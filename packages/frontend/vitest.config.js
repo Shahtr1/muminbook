@@ -22,6 +22,9 @@ export default defineConfig({
         'src/theme/**',
         'public/**',
         'dist/**',
+        'dist-mobile/**',
+        'android/**',
+        'ios/**',
       ],
       thresholds: {
         lines: 30,

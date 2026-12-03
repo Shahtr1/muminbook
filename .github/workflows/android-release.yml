@@ -1,0 +1,88 @@
+name: Publish Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - run: npm ci
+      - name: Package the production app
+        env:
+          VITE_API_URL: ${{ vars.ANDROID_PRODUCTION_API_URL }}
+        run: |
+          : "${VITE_API_URL:?Set the ANDROID_PRODUCTION_API_URL repository variable}"
+          npm run sync:android --workspace=@muminbook/frontend
+      - name: Check and build the release
+        working-directory: packages/frontend/android
+        run: bash gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease --console=plain
+      - name: Sign and verify the APK
+        id: apk
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?Set the ANDROID_KEYSTORE_BASE64 secret}"
+          : "${ANDROID_KEYSTORE_PASSWORD:?Set the ANDROID_KEYSTORE_PASSWORD secret}"
+          : "${ANDROID_KEY_ALIAS:?Set the ANDROID_KEY_ALIAS secret}"
+          : "${ANDROID_KEY_PASSWORD:?Set the ANDROID_KEY_PASSWORD secret}"
+          umask 077
+          build_tools="$ANDROID_HOME/build-tools/36.0.0"
+          unsigned_apk="packages/frontend/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          signed_apk="$RUNNER_TEMP/muminbook-android.apk"
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/android-signing.XXXXXX")
+          trap 'rm -f -- "$signing_dir/release.keystore" "$signing_dir/aligned.apk"; rmdir -- "$signing_dir"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.keystore"
+          "$build_tools/zipalign" -P 16 -f 4 "$unsigned_apk" "$signing_dir/aligned.apk"
+          "$build_tools/apksigner" sign \
+            --ks "$signing_dir/release.keystore" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+            --out "$signed_apk" "$signing_dir/aligned.apk"
+          "$build_tools/apksigner" verify "$signed_apk"
+
+          version=$("$build_tools/aapt" dump badging "$signed_apk" | sed -n "s/^package: .*versionName='\([^']*\)'.*$/\1/p")
+          if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+)+([.-][A-Za-z0-9]+)*$ ]]; then
+            echo 'Use an Android versionName such as 1.0 or 1.1.0-beta.' >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANDROID_VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          tag="android-v$ANDROID_VERSION"
+          gh auth setup-git
+          git push origin "$GITHUB_SHA:refs/tags/$tag"
+          gh release create "$tag" "$RUNNER_TEMP/muminbook-android.apk" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "Muminbook Android $ANDROID_VERSION" --generate-notes

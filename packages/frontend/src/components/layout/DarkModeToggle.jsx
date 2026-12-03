@@ -1,5 +1,6 @@
-import { IconButton, useColorMode } from '@chakra-ui/react';
+import { IconButton } from '@chakra-ui/react';
 import { MoonIcon, SunIcon } from '@chakra-ui/icons';
+import { useAppearance } from '@/features/mobile/appearance.js';
 
 export const DarkModeToggle = ({
   position,
@@ -8,7 +9,7 @@ export const DarkModeToggle = ({
   variant = 'auth',
   height = 'auto',
 }) => {
-  const { colorMode, toggleColorMode } = useColorMode();
+  const { colorMode, toggleAppearance } = useAppearance();
 
   return (
     <IconButton
@@ -20,7 +21,7 @@ export const DarkModeToggle = ({
           <SunIcon color={variant === 'navbar' ? 'white' : undefined} />
         )
       }
-      onClick={toggleColorMode}
+      onClick={toggleAppearance}
       variant="ghost"
       size={variant === 'window' ? 'xs' : 'lg'}
       position={position}

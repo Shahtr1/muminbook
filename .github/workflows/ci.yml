@@ -11,13 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Enforce branch naming convention
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BRANCH="${{ github.head_ref }}"
-          else
-            BRANCH="${{ github.ref_name }}"
-          fi
-
           if [[ "$BRANCH" == "main" || "$BRANCH" == "develop" ]]; then
             echo "Protected branch '$BRANCH' allowed."
             exit 0
@@ -32,6 +28,7 @@ jobs:
           echo "Branch naming policy passed: $BRANCH"
 
   lint-and-format:
+    name: Lint & Format Check
     runs-on: ubuntu-latest
     needs: [branch-name-policy]
     steps:
@@ -47,6 +44,7 @@ jobs:
       - run: npm run format:check
 
   test-backend:
+    name: Backend Tests
     runs-on: ubuntu-latest
     needs: [branch-name-policy]
     steps:
@@ -75,6 +73,7 @@ jobs:
         continue-on-error: true
 
   test-frontend:
+    name: Frontend Tests
     runs-on: ubuntu-latest
     needs: [branch-name-policy]
     steps:
@@ -140,7 +139,8 @@ jobs:
           retention-days: 7
 
   e2e-fast:
-    runs-on: ubuntu-latest
+    # Playwright 1.58 supports Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     needs: [branch-name-policy]
     if: github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'develop'
 
@@ -172,9 +172,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-ubuntu-24.04-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            playwright-${{ runner.os }}-
+            playwright-ubuntu-24.04-
 
       # 🔥 Install browsers (fast if cached)
       - run: npx playwright install
@@ -204,7 +204,7 @@ jobs:
           MONGO_URI: mongodb://localhost:27017/muminbook_test
 
   e2e-full:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [branch-name-policy, lint-and-format, test-backend, test-frontend]
     if: (github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')) || (github.event_name == 'pull_request' && (github.base_ref == 'develop' || github.base_ref == 'main'))
 
@@ -233,9 +233,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-ubuntu-24.04-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            playwright-${{ runner.os }}-
+            playwright-ubuntu-24.04-
 
       - run: npx playwright install
 
@@ -245,6 +245,7 @@ jobs:
           MONGO_URI: mongodb://localhost:27017/muminbook_test
 
   all-checks-passed:
+    name: All Checks Passed
     runs-on: ubuntu-latest
     needs:
       [
@@ -269,6 +270,7 @@ jobs:
              [[ "${{ needs.e2e-fast.result }}" == "cancelled" ]] || \
              [[ "${{ needs.e2e-full.result }}" == "failure" ]] || \
              [[ "${{ needs.e2e-full.result }}" == "cancelled" ]] || \
+             [[ "${{ needs.e2e-fast.result }}" != "success" && "${{ needs.e2e-full.result }}" != "success" ]] || \
              [[ "${{ needs.build-frontend.result }}" != "success" ]]; then
             echo "One or more checks failed!"
             exit 1

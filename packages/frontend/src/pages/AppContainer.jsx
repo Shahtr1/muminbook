@@ -1,5 +1,5 @@
 import useAuth from '../hooks/common/useAuth.js';
-import { Flex, useTheme } from '@chakra-ui/react';
+import { Button, Flex, useTheme } from '@chakra-ui/react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar/Navbar.jsx';
 import { Loader } from '@/components/layout/Loader.jsx';
@@ -11,10 +11,12 @@ import { WinManager } from '@/components/layout/WinManager.jsx';
 import { useEffect, useState } from 'react';
 import { updateNavigationPath } from '@/utils/updateNavigationPath.js';
 import { useSemanticColors } from '@/theme/hooks/useSemanticColors.js';
+import { isNativeApp } from '@/features/mobile/platform.js';
+import { PrayerShortcut } from '@/features/mobile/prayers/PrayerShortcut.jsx';
 
 export const AppContainer = () => {
   const { surface } = useSemanticColors();
-  const { user, isLoading, isError } = useAuth();
+  const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
   const queryClient = useQueryClient();
   const { navbarChildren } = useWindowNavbar();
   const theme = useTheme();
@@ -38,6 +40,41 @@ export const AppContainer = () => {
   const winManagerHeight = winManagerVisible
     ? parseInt(theme.space['win-manager-height'])
     : 0;
+
+  if (isNativeApp && isError && error?.status === 401) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ redirectUrl: location.pathname }}
+      />
+    );
+  }
+
+  if (isNativeApp && (isError || isLoading)) {
+    return (
+      <Flex
+        direction="column"
+        align="center"
+        justify="center"
+        minH="75dvh"
+        gap={4}
+        p={4}
+      >
+        {isLoading ? (
+          <Loader height="96px" />
+        ) : (
+          <SomethingWentWrong height="160px" />
+        )}
+        <PrayerShortcut />
+        {isError && (
+          <Button isLoading={isFetching} onClick={() => refetch()}>
+            Try again
+          </Button>
+        )}
+      </Flex>
+    );
+  }
 
   if (isError) return <SomethingWentWrong height="100dvh" />;
   if (isLoading) return <Loader height="100dvh" />;

@@ -4,79 +4,66 @@
 
 A **streamlined GitHub Actions CI pipeline** perfect for solo development:
 
-- ✅ **Automated Testing** - All 188 tests on every push
+- ✅ **Automated Testing** - Backend, frontend, and end-to-end checks
 - ✅ **Code Quality Checks** - Linting and formatting
 - ✅ **Build Verification** - Ensures code compiles
-- ✅ **PR Validation** - Title format, size checks
-- ✅ **Auto-Labeling** - Categorizes PRs automatically
-- ✅ **Security Scanning** - Finds vulnerabilities
+- ✅ **PR Validation** - Title format and dependency review
 
 ---
 
 ## 📁 What We Created
 
-### GitHub Workflows (2 files)
+### GitHub Workflows
 
 1. **`.github/workflows/ci.yml`** - Main CI Pipeline
-   - Runs 188 tests automatically
+   - Runs backend and frontend tests
    - Linting and formatting checks
    - Build verification for backend and frontend
-   - Security audit
    - Code coverage reporting
    - **Execution time:** ~5-7 minutes
 
 2. **`.github/workflows/pr-checks.yml`** - PR Validation
    - PR title format enforcement (conventional commits)
-   - PR size checks (warns > 500 lines)
    - Test coverage comments on PR
    - Dependency security review
    - Code quality analysis
-   - Auto-labeling based on changed files
    - **Execution time:** ~4-6 minutes
 
-### Configuration Files
+3. **`.github/workflows/mobile-android.yml`** - Android build verification
+   - Runs on matching pushes to `feature/**`, `develop`, and `main`, and matching pull requests into `develop` and `main`
+   - Runs Android unit tests and lint, then builds a debug APK using a placeholder API URL
 
-- **`.github/labeler.yml`** - Auto-labels PRs based on files changed
+4. **`.github/workflows/android-release.yml`** - Android APK publishing
+   - Run manually from `main` to build, sign, and publish an APK to GitHub Releases
+   - See [Android releases](MOBILE.md#android-releases) for the repository variable and signing secrets
 
 ## 🚀 Quick Setup (5 minutes)
 
 ### Step 1: Commit the CI Files
 
 ```bash
+git switch -c feature/ci-updates
 git add .github/ docs/ README.md
-git commit -m "ci: add GitHub Actions CI pipeline
-
-- Automated testing (188 tests)
-- Code quality checks
-- PR validation
-- Auto-labeling"
-git push origin develop
+git commit -m "ci: Update GitHub Actions workflows"
+git push -u origin feature/ci-updates
 ```
 
 ### Step 2: Enable GitHub Actions
 
 1. Go to your repository on GitHub
 2. **Settings** → **Actions** → **General**
-3. Under "Workflow permissions":
-   - ✅ Select **"Read and write permissions"**
-   - ✅ Check **"Allow GitHub Actions to create and approve pull requests"**
-4. Click **Save**
+3. Enable GitHub Actions for the repository.
 
-### Step 3: Set Branch Protection (Optional but Recommended)
+### Step 3: Check the Branch Rules
 
-1. Go to **Settings** → **Branches**
-2. Click **"Add branch protection rule"**
-3. Branch name pattern: `main`
-4. Enable:
-   - ✅ **Require a pull request before merging**
-   - ✅ **Require status checks to pass before merging**
-   - ✅ **Require branches to be up to date before merging**
-5. Add required status checks:
-   - `All Checks Passed`
-   - `Backend Tests`
-   - `Frontend Tests`
-   - `Lint & Format Check`
-6. Click **Create**
+Open **Settings → Rules → Rulesets**. The active rules for `develop` and `main` require a pull request, one approving review, and an up-to-date branch. Both rulesets expect these exact check names.
+
+- `All Checks Passed`
+- `Backend Tests`
+- `Frontend Tests`
+- `Lint & Format Check`
+
+Resolve review conversations before merging into `main`. That ruleset also restricts who can update the branch.
 
 ### Step 4: Watch It Work!
 
@@ -97,12 +84,12 @@ CI Pipeline Runs:
 │  ├─ ESLint validation
 │  └─ Prettier formatting check
 │
-├─ Backend Tests (~3 sec)
-│  ├─ 119 tests run
+├─ Backend Tests
+│  ├─ Backend test suite
 │  └─ Coverage report generated
 │
-├─ Frontend Tests (~3 sec)
-│  ├─ 69 tests run
+├─ Frontend Tests
+│  ├─ Frontend test suite
 │  └─ Coverage report generated
 │
 ├─ Build Backend (~1 min)
@@ -113,8 +100,7 @@ CI Pipeline Runs:
 │  ├─ Vite production build
 │  └─ Build artifacts saved
 │
-└─ Security Audit (~20 sec)
-   └─ npm audit for vulnerabilities
+└─ Full browser test suite
 
 Total: ~5-7 minutes
 ```
@@ -126,37 +112,22 @@ PR Checks Run:
 ├─ PR Title Check
 │  └─ Enforces: feat|fix|docs|style|refactor|perf|test|ci|chore: Description
 │
-├─ PR Size Check
-│  ├─ Warns if > 500 lines
-│  └─ Fails if > 1000 lines
-│
 ├─ Test Coverage Report
 │  └─ Comments coverage on PR
 │
 ├─ Dependency Review
 │  └─ Scans for security issues
 │
-├─ Code Quality
-│  ├─ ESLint check
-│  └─ TypeScript check
-│
-└─ Auto Labeling
-   └─ Labels based on files changed
+└─ Code Quality
+   ├─ ESLint check
+   └─ TypeScript check
 
 Total: ~4-6 minutes
 ```
 
-### On Merge to `main`:
+### On Merge to `main`
 
-```
-Automatic Deployment:
-├─ CI Pipeline runs
-├─ If all checks pass → merge succeeds
-├─ Render.com auto-deploys backend (from Dockerfile)
-└─ Vercel auto-deploys frontend (from vercel.json)
-
-No manual steps needed! 🎉
-```
+Open a pull request from `develop` into `main`. Wait for the required checks and review before merging. The web deployment integrations run after the merge. Android APK publishing is a separate manual workflow. See [Android releases](MOBILE.md#android-releases).
 
 ---
 
@@ -166,7 +137,7 @@ No manual steps needed! 🎉
 
 ✅ **Catch bugs before production**
 
-- All 188 tests run automatically
+- Backend and frontend tests run automatically
 - If tests fail, code can't be merged
 - Prevents broken code in main branch
 
@@ -180,12 +151,11 @@ No manual steps needed! 🎉
 
 - Scans for vulnerable dependencies
 - Alerts you to security issues
-- Runs on every push
+- Dependency review runs on pull requests
 
 ✅ **Better workflow**
 
 - PR titles follow standard format
-- PRs are automatically labeled
 - Coverage reports show test quality
 - Encourages smaller, focused PRs
 
@@ -208,27 +178,12 @@ Old way (manual):
 New way (automated):
 1. Write code
 2. Push to GitHub
-3. ✅ CI runs all 188 tests automatically
+3. ✅ CI runs backend and frontend tests
 4. ✅ CI validates build
 5. ✅ CI checks code quality
 6. If on main: Render/Vercel auto-deploy
 7. Done! 🎉
 ```
-
----
-
-## 🏷️ PR Labels (Automatic)
-
-PRs are automatically labeled based on files changed:
-
-- **backend** - Changes to `packages/backend/**`
-- **frontend** - Changes to `packages/frontend/**`
-- **tests** - Changes to test files
-- **docs** - Changes to documentation
-- **ci/cd** - Changes to `.github/**`
-- **dependencies** - Changes to `package.json`
-- **auth** - Changes to auth-related files
-- **api** - Changes to routes/controllers/services
 
 ---
 
@@ -240,12 +195,12 @@ Even though you're solo, PRs are still useful:
 
 ```bash
 # Create feature branch
-git checkout -b feat/add-new-feature
+git checkout -b feature/add-new-feature
 
 # Make changes and commit
 git add .
 git commit -m "feat: Add new feature"
-git push origin feat/add-new-feature
+git push origin feature/add-new-feature
 
 # Create PR on GitHub
 # CI runs automatically
@@ -259,20 +214,9 @@ git push origin feat/add-new-feature
 - Clear history of what changed
 - Can easily revert if needed
 
-### Skip PRs for Quick Fixes
+### Quick Fixes
 
-For urgent fixes, you can push directly to `main`:
-
-```bash
-git checkout main
-git add .
-git commit -m "fix: Critical bug fix"
-git push origin main
-
-# CI still runs
-# Render/Vercel auto-deploy
-# Just no PR overhead
-```
+Use a `feature/*` branch and open a pull request into `develop`. Promote the reviewed change through a pull request into `main`.
 
 ### Conventional Commit Format
 

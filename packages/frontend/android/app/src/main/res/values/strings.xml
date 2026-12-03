@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Muminbook</string>
+    <string name="title_activity_main">Muminbook</string>
+    <string name="package_name">com.muminbook.app</string>
+    <string name="custom_url_scheme">com.muminbook.app</string>
+    <string name="next_prayer_widget">Next prayer</string>
+</resources>
