@@ -6,6 +6,9 @@
   "scripts": {
     "frontend": "vite --host",
     "build": "vite build",
+    "build:mobile": "vite build --mode mobile --outDir dist-mobile",
+    "sync:android": "npm run build:mobile && cap sync android",
+    "sync:ios": "npm run build:mobile && cap sync ios",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest --run",
@@ -14,6 +17,10 @@
     "test:ui": "vitest --ui"
   },
   "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/geolocation": "8.0.0",
+    "@capacitor/ios": "8.6.3",
     "@chakra-ui/icons": "^2.2.4",
     "@chakra-ui/react": "^2.10.6",
     "@chakra-ui/theme-tools": "^2.2.7",
@@ -40,6 +47,7 @@
     "split.js": "^1.6.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@eslint/js": "^9.17.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.2.0",

@@ -30,6 +30,9 @@ import { RemoveTrailingSlash } from '@/utils/RemoveTrailingSlash.jsx';
 import { ExplorerLayout } from '@/pages/explorer/ExplorerLayout.jsx';
 import { setNavigate } from '@/services/index.js';
 import { Suhuf } from '@/pages/Suhuf.jsx';
+import { isAndroidApp } from '@/features/mobile/platform.js';
+import { SoundCreditsPage } from '@/features/mobile/prayers/SoundCreditsPage.jsx';
+import { PrayersPage } from '@/features/mobile/prayers/PrayersPage.jsx';
 
 export function getPageTitleFromPath(pathname) {
   // Normalize non-string inputs
@@ -66,6 +69,10 @@ function App() {
       <RemoveTrailingSlash />
 
       <Routes>
+        {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
+        {isAndroidApp && (
+          <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
+        )}
         <Route path="/" element={<AppContainer />}>
           {/*/////////////////////////////////////////*/}
           {/* USER ROUTES */}

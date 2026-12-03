@@ -145,6 +145,8 @@ Note: The project uses Vitest for testing in both packages.
 
 ## Documentation
 
+For native setup, build commands, and Android prayer reminders, see [Mobile development](docs/MOBILE.md).
+
 This repository includes additional documentation in the `docs/` folder. Please refer to these for deep dives, architecture, deployment and CI/CD details:
 
 - docs/API.md — API endpoints and schemas

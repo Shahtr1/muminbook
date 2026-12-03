@@ -21,6 +21,13 @@ import { Folder } from '@/components/explorer/components/Folder.jsx';
 import { useIsMyFilesEmpty } from '@/hooks/explorer/useIsMyFilesEmpty.js';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/hooks/suhuf/useOpenSuhuf.js';
+import { isAndroidApp } from '@/features/mobile/platform.js';
+import { PrayerShortcut } from '@/features/mobile/prayers/PrayerShortcut.jsx';
+import { usePrayers } from '@/features/mobile/prayers/usePrayers.js';
+import {
+  prayerNames,
+  prayerTimeLabel,
+} from '@/features/mobile/prayers/prayers.js';
 
 dayjs.extend(duration);
 
@@ -178,6 +185,22 @@ const NextPrayerTile = ({ prayerData, text }) => {
         {nextPrayer ? getRemaining(nextPrayer.time, now) : ''}
       </Text>
     </>
+  );
+};
+
+const AndroidNextPrayer = () => {
+  const { state } = usePrayers();
+  const next = state?.nextPrayer;
+  return (
+    <Flex direction="column" align="flex-start" gap={2}>
+      {next && (
+        <Text fontSize="xl" fontWeight="bold">
+          {prayerNames[next.name]} ·{' '}
+          {prayerTimeLabel(next.time, state.settings.location?.zone)}
+        </Text>
+      )}
+      <PrayerShortcut />
+    </Flex>
   );
 };
 
@@ -411,15 +434,26 @@ export const Dashboard = () => {
               Next Prayer
             </Text>
 
-            <NextPrayerTile prayerData={prayerData} text={text} />
+            {isAndroidApp ? (
+              <AndroidNextPrayer />
+            ) : (
+              <NextPrayerTile prayerData={prayerData} text={text} />
+            )}
           </Box>
 
-          <Divider borderColor={border.subtle} />
-
-          <Flex justify="space-between" fontSize="xs" color={text.secondary}>
-            <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
-            <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
-          </Flex>
+          {!isAndroidApp && (
+            <>
+              <Divider borderColor={border.subtle} />
+              <Flex
+                justify="space-between"
+                fontSize="xs"
+                color={text.secondary}
+              >
+                <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
+                <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
+              </Flex>
+            </>
+          )}
         </Tile>
 
         {/* Prayer Progress (Mock) */}

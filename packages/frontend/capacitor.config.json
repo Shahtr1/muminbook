@@ -1,0 +1,10 @@
+{
+  "appId": "com.muminbook.app",
+  "appName": "Muminbook",
+  "loggingBehavior": "none",
+  "webDir": "dist-mobile",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "SystemBars": { "insetsHandling": "disable" }
+  }
+}
