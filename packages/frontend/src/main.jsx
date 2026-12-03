@@ -11,11 +11,26 @@ import { HelmetProvider } from 'react-helmet-async';
 import { WindowNavbarProvider } from '@/context/WindowNavbarContext.jsx';
 import './styles/split.css';
 import { ModalProvider } from '@/context/ModalContext.jsx';
+import { isNativeApp } from '@/features/mobile/platform.js';
+import {
+  appearanceKey,
+  mobileColorModeManager,
+  MobileAppearanceListener,
+} from '@/features/mobile/appearance.js';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <ChakraProvider theme={theme}>
-      <ColorModeScript initialColorMode={theme.config.initialColorMode} />
+    <ChakraProvider
+      theme={theme}
+      colorModeManager={isNativeApp ? mobileColorModeManager : undefined}
+    >
+      <ColorModeScript
+        initialColorMode={
+          isNativeApp ? 'system' : theme.config.initialColorMode
+        }
+        storageKey={isNativeApp ? appearanceKey : undefined}
+      />
+      {isNativeApp && <MobileAppearanceListener />}
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <HelmetProvider>

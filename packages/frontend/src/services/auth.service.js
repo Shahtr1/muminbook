@@ -1,7 +1,11 @@
-import API from '../config/apiClient.js';
+import API, { endNativeSession } from '../config/apiClient.js';
+import { isNativeApp } from '@/features/mobile/platform.js';
 
 export const login = (data) => API.post('/auth/login', data);
-export const logout = () => API.get('/auth/logout');
+export const logout = () =>
+  isNativeApp
+    ? endNativeSession(() => API.get('/auth/logout', { timeout: 5000 }))
+    : API.get('/auth/logout');
 export const register = (data) => API.post('/auth/register', data);
 export const verifyEmail = (code) => API.get(`/auth/email/verify/${code}`);
 export const reverifyEmail = (email) =>

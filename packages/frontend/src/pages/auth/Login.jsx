@@ -19,6 +19,8 @@ import { XAlert } from '@/components/layout/x/XAlert.jsx';
 import { XDivider } from '@/components/layout/x/XDivider.jsx';
 import { login } from '@/services/index.js';
 import { useSemanticColors } from '@/theme/hooks/useSemanticColors.js';
+import { isNativeApp } from '@/features/mobile/platform.js';
+import { PrayerShortcut } from '@/features/mobile/prayers/PrayerShortcut.jsx';
 
 const Login = () => {
   const location = useLocation();
@@ -34,6 +36,7 @@ const Login = () => {
     mutate: signIn,
     isPending,
     isError,
+    error,
   } = useMutation({
     mutationFn: login,
     onSuccess: () => {
@@ -87,13 +90,17 @@ const Login = () => {
             {isError && (
               <XAlert
                 status="error"
-                message="Invalid email or password"
+                message={
+                  isNativeApp && (!error?.status || error.status >= 500)
+                    ? 'Could not reach Muminbook. Check your connection and try again.'
+                    : 'Invalid email or password'
+                }
               ></XAlert>
             )}
             <FormControl id="email">
               <Input
                 type="email"
-                autoFocus
+                autoFocus={!isNativeApp}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email address"
@@ -157,6 +164,7 @@ const Login = () => {
           >
             Create new account
           </Button>
+          <PrayerShortcut />
         </Stack>
       </Flex>
     </>
