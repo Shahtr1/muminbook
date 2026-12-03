@@ -40,13 +40,13 @@ The **Publish Android APK** workflow packages the production app, runs Android c
 
 Set up signing once in GitHub under **Settings → Secrets and variables → Actions**:
 
-| Type | Name | Value |
-| --- | --- | --- |
+| Type     | Name                         | Value                                                                      |
+| -------- | ---------------------------- | -------------------------------------------------------------------------- |
 | Variable | `ANDROID_PRODUCTION_API_URL` | The live HTTPS API URL, currently `https://muminbook-backend.onrender.com` |
-| Secret | `ANDROID_KEYSTORE_BASE64` | The release keystore file encoded as Base64 |
-| Secret | `ANDROID_KEYSTORE_PASSWORD` | The password for the keystore |
-| Secret | `ANDROID_KEY_ALIAS` | The alias of the release key |
-| Secret | `ANDROID_KEY_PASSWORD` | The password for the release key |
+| Secret   | `ANDROID_KEYSTORE_BASE64`    | The release keystore file encoded as Base64                                |
+| Secret   | `ANDROID_KEYSTORE_PASSWORD`  | The password for the keystore                                              |
+| Secret   | `ANDROID_KEY_ALIAS`          | The alias of the release key                                               |
+| Secret   | `ANDROID_KEY_PASSWORD`       | The password for the release key                                           |
 
 Use the existing release key if the app has already been distributed. For a first release, create a keystore in Android Studio's **Generate Signed App Bundle or APK** wizard. Keep the keystore and passwords backed up privately. In PowerShell, copy the encoded file to the clipboard with `[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\release.jks')) | Set-Clipboard` and paste it directly into the corresponding GitHub secret.
 
@@ -73,7 +73,7 @@ npm run sync:ios --workspace=@muminbook/frontend
 
 ### Next prayer widget
 
-After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next daily prayer and its local time in Muminbook teal. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
+After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next prayer's name above its local time, both centered in white dot lettering. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

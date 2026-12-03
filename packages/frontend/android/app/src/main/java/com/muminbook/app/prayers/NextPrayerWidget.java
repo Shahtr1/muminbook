@@ -52,28 +52,26 @@ public final class NextPrayerWidget extends AppWidgetProvider {
             var next = PrayerSchedule.next(settings, System.currentTimeMillis(), PrayerSettings.DAILY, Collections.emptySet());
             if (next == null) {
                 String message = settings.location() == null ? "Set location" : "Unavailable";
-                manager.updateAppWidget(ids, views(context, "Next prayer", message, "Next prayer. " + message));
+                manager.updateAppWidget(ids, views(context, "", message, "Next prayer. " + message));
                 return;
             }
             String pattern = DateFormat.is24HourFormat(context) ? "HH:mm" : "h:mm a";
             String time = DateTimeFormatter.ofPattern(pattern, Locale.US)
                 .withZone(settings.location().zoneId()).format(Instant.ofEpochMilli(next.time()));
             String name = next.prayer().name();
-            manager.updateAppWidget(ids, views(context, "Next prayer · " + name, time,
-                "Next prayer: " + name + " at " + time));
+            manager.updateAppWidget(ids, views(context, name, time, name + " at " + time));
             scheduleRefresh(context, next.time());
         } catch (JSONException | RuntimeException failure) {
             Log.w("MuminbookPrayers", "Could not update the next-prayer widget", failure);
-            manager.updateAppWidget(ids, views(context, "Next prayer", "Unavailable", "Next prayer unavailable"));
+            manager.updateAppWidget(ids, views(context, "", "Unavailable", "Next prayer unavailable"));
         }
     }
 
-    private static RemoteViews views(Context context, String label, String value, String description) {
+    private static RemoteViews views(Context context, String name, String value, String description) {
         var view = new RemoteViews(context.getPackageName(), R.layout.next_prayer_widget);
         var open = PendingIntent.getActivity(context, OPEN_REQUEST, new Intent(context, MainActivity.class),
             PendingIntent.FLAG_IMMUTABLE);
-        view.setImageViewBitmap(R.id.next_prayer_widget,
-            PrayerDotDisplay.render(label, value, context.getColor(R.color.ic_launcher_background)));
+        view.setImageViewBitmap(R.id.next_prayer_widget, PrayerDotDisplay.render(name, value));
         view.setContentDescription(R.id.next_prayer_widget, description);
         view.setOnClickPendingIntent(R.id.next_prayer_widget, open);
         return view;

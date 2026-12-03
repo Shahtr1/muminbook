@@ -2,6 +2,7 @@ package com.muminbook.app.prayers;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import java.util.Locale;
 
@@ -13,21 +14,26 @@ final class PrayerDotDisplay {
 
     private PrayerDotDisplay() {}
 
-    static Bitmap render(String label, String time, int color) {
+    static Bitmap render(String name, String value) {
         var bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
         var canvas = new Canvas(bitmap);
         var paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(color);
-        drawLine(canvas, paint, label, 3.7f, 28);
-        drawLine(canvas, paint, time, 8f, 68);
+        paint.setColor(Color.WHITE);
+        if (name.isEmpty()) {
+            drawLine(canvas, paint, value, 8f, HEIGHT / 2f);
+        } else {
+            drawLine(canvas, paint, name, 3.7f, 39f);
+            drawLine(canvas, paint, value, 8f, 92f);
+        }
         return bitmap;
     }
 
-    private static void drawLine(Canvas canvas, Paint paint, String text, float maxPitch, float y) {
+    private static void drawLine(Canvas canvas, Paint paint, String text, float maxPitch, float centerY) {
         String line = text.toUpperCase(Locale.ROOT);
         int columns = line.length() * (COLUMNS + 1) - 1;
         float pitch = Math.min(maxPitch, (WIDTH - 56f) / columns);
         float x = (WIDTH - (columns - 1) * pitch) / 2;
+        float y = centerY - (ROWS - 1) * pitch / 2;
         for (int index = 0; index < line.length(); index++) {
             var rows = glyph(line.charAt(index));
             for (int row = 0; row < ROWS; row++) {
@@ -77,7 +83,6 @@ final class PrayerDotDisplay {
             case 'X' -> new int[] { 17, 17, 10, 4, 10, 17, 17 };
             case 'Y' -> new int[] { 17, 17, 10, 4, 4, 4, 4 };
             case ':' -> new int[] { 0, 0, 4, 0, 4, 0, 0 };
-            case '·' -> new int[] { 0, 0, 0, 4, 0, 0, 0 };
             default -> new int[ROWS];
         };
     }
