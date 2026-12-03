@@ -15,10 +15,12 @@ record PrayerSettings(
     boolean hanafi,
     EnumMap<Prayer, Mode> reminderModes,
     String azanSound,
+    String fajrAzanSound,
     String phoneSound
 ) {
     static final Set<Prayer> DAILY = EnumSet.of(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA);
     static final String DEFAULT_AZAN = PrayerSound.ADHAN.id;
+    static final String DEFAULT_FAJR_AZAN = PrayerSound.ADHAN_FAJR.id;
     static final String SYSTEM_TONE = PrayerSound.NOTIFICATION.id;
 
     enum Mode { OFF, AZAN, PHONE, VIBRATE }
@@ -60,6 +62,7 @@ record PrayerSettings(
         return new PrayerSettings(location, CalculationMethod.valueOf(data.optString("method", "NORTH_AMERICA")),
             data.optBoolean("hanafi"), modes,
             data.optString("azanSound", legacyMode == Mode.AZAN ? legacySound : DEFAULT_AZAN),
+            data.optString("fajrAzanSound", DEFAULT_FAJR_AZAN),
             data.optString("phoneSound", legacyMode == Mode.PHONE ? legacySound : SYSTEM_TONE));
     }
 
@@ -76,8 +79,9 @@ record PrayerSettings(
         return reminderModes.keySet();
     }
 
-    String soundFor(Mode mode) {
-        return mode == Mode.PHONE ? phoneSound : azanSound;
+    String soundFor(Prayer prayer, Mode mode) {
+        if (mode == Mode.PHONE) return phoneSound;
+        return prayer == Prayer.FAJR ? fajrAzanSound : azanSound;
     }
 
     JSONObject json() throws JSONException {
@@ -88,11 +92,12 @@ record PrayerSettings(
         for (var entry : reminderModes.entrySet()) modes.put(entry.getKey().name(), entry.getValue().name());
         return new JSONObject().put("location", position == null ? JSONObject.NULL : position)
             .put("method", method.name()).put("hanafi", hanafi).put("reminderModes", modes)
-            .put("azanSound", azanSound).put("phoneSound", phoneSound);
+            .put("azanSound", azanSound).put("fajrAzanSound", fajrAzanSound).put("phoneSound", phoneSound);
     }
 
     PrayerSettings withoutSound(String id) {
-        if (!id.equals(azanSound)) return this;
-        return new PrayerSettings(location, method, hanafi, reminderModes, DEFAULT_AZAN, phoneSound);
+        return new PrayerSettings(location, method, hanafi, reminderModes,
+            id.equals(azanSound) ? DEFAULT_AZAN : azanSound,
+            id.equals(fajrAzanSound) ? DEFAULT_FAJR_AZAN : fajrAzanSound, phoneSound);
     }
 }

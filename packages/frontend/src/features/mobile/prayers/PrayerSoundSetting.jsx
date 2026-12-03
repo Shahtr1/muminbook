@@ -35,12 +35,7 @@ export function PrayerSoundSetting({
   const { settings, sounds, previewingSound } = state;
   const [modeIndex, setModeIndex] = useState(0);
   const mode = modes[modeIndex];
-  const choices = sounds.filter(
-    ({ group }) =>
-      group === mode.id || (mode.id === 'azan' && group === 'imported')
-  );
-  const current =
-    choices.find(({ id }) => id === settings[mode.setting]) ?? choices[0];
+  const [previewSetting, setPreviewSetting] = useState(null);
   const surface = useColorModeValue('white', 'gray.800');
   const border = useColorModeValue('blackAlpha.200', 'whiteAlpha.200');
 
@@ -49,13 +44,13 @@ export function PrayerSoundSetting({
     setModeIndex((modeIndex + 1) % modes.length);
   }
 
-  function stepSound(offset) {
-    const index = choices.indexOf(current);
-    const sound = choices[(index + offset + choices.length) % choices.length];
-    save({ [mode.setting]: sound.id });
-  }
-
-  const playing = current?.id === previewingSound;
+  const rows =
+    mode.id === 'azan'
+      ? [
+          { ...mode, label: 'Azan for other prayers' },
+          { id: 'fajr', label: 'Fajr Azan', setting: 'fajrAzanSound' },
+        ]
+      : [mode];
 
   return (
     <Stack
@@ -78,53 +73,35 @@ export function PrayerSoundSetting({
           {mode.label}
         </Text>
       </Button>
-      {current && (
-        <HStack borderTopWidth="1px" borderColor={border} spacing={0} px={1}>
-          <IconButton
-            aria-label="Previous sound"
-            icon={<FiChevronLeft />}
-            variant="ghost"
-            minW="44px"
-            minH="44px"
-            isDisabled={busy || choices.length < 2}
-            onClick={() => stepSound(-1)}
+      {rows.map(({ id, label, setting }) => {
+        const choices = sounds.filter(
+          ({ group }) =>
+            group === id || (id !== 'phone' && group === 'imported')
+        );
+        const current =
+          choices.find((sound) => sound.id === settings[setting]) ?? choices[0];
+        if (!current) return null;
+        return (
+          <SoundPicker
+            key={setting}
+            label={label}
+            group={id}
+            choices={choices}
+            current={current}
+            border={border}
+            busy={busy}
+            playing={
+              current.id === previewingSound && previewSetting === setting
+            }
+            onSelect={(sound) => save({ [setting]: sound.id })}
+            onPreview={() => {
+              setPreviewSetting(setting);
+              togglePreview(current.id);
+            }}
+            onRemove={() => run(() => Prayers.deleteSound({ id: current.id }))}
           />
-          <Box flex="1" minW={0} textAlign="center">
-            <Text fontSize="sm" aria-live="polite">
-              {current.label}
-            </Text>
-          </Box>
-          <IconButton
-            aria-label="Next sound"
-            icon={<FiChevronRight />}
-            variant="ghost"
-            minW="44px"
-            minH="44px"
-            isDisabled={busy || choices.length < 2}
-            onClick={() => stepSound(1)}
-          />
-          <IconButton
-            aria-label={playing ? 'Stop preview' : 'Preview sound'}
-            icon={playing ? <FiPause /> : <FiPlay />}
-            variant="ghost"
-            minW="44px"
-            minH="44px"
-            isDisabled={busy}
-            onClick={() => togglePreview(current.id)}
-          />
-          {current.group === 'imported' && (
-            <IconButton
-              aria-label={`Remove ${current.label}`}
-              icon={<FiTrash2 />}
-              variant="ghost"
-              minW="44px"
-              minH="44px"
-              isDisabled={busy}
-              onClick={() => run(() => Prayers.deleteSound({ id: current.id }))}
-            />
-          )}
-        </HStack>
-      )}
+        );
+      })}
       {mode.id === 'azan' && (
         <Button
           alignSelf="end"
@@ -137,6 +114,89 @@ export function PrayerSoundSetting({
           Import sound
         </Button>
       )}
+    </Stack>
+  );
+}
+
+function SoundPicker({
+  label,
+  group,
+  choices,
+  current,
+  border,
+  busy,
+  playing,
+  onSelect,
+  onPreview,
+  onRemove,
+}) {
+  const soundLabel = group === 'fajr' ? 'Fajr sound' : 'sound';
+
+  function stepSound(offset) {
+    const index = choices.indexOf(current);
+    onSelect(choices[(index + offset + choices.length) % choices.length]);
+  }
+
+  return (
+    <Stack
+      role="group"
+      aria-label={label}
+      borderTopWidth="1px"
+      borderColor={border}
+      spacing={0}
+    >
+      {group !== 'phone' && (
+        <Text px={3} pt={2} fontSize="sm" fontWeight="semibold">
+          {label}
+        </Text>
+      )}
+      <HStack spacing={0} px={1}>
+        <IconButton
+          aria-label={`Previous ${soundLabel}`}
+          icon={<FiChevronLeft />}
+          variant="ghost"
+          minW="44px"
+          minH="44px"
+          isDisabled={busy || choices.length < 2}
+          onClick={() => stepSound(-1)}
+        />
+        <Box flex="1" minW={0} textAlign="center">
+          <Text fontSize="sm" aria-live="polite">
+            {current.label}
+          </Text>
+        </Box>
+        <IconButton
+          aria-label={`Next ${soundLabel}`}
+          icon={<FiChevronRight />}
+          variant="ghost"
+          minW="44px"
+          minH="44px"
+          isDisabled={busy || choices.length < 2}
+          onClick={() => stepSound(1)}
+        />
+        <IconButton
+          aria-label={
+            playing ? `Stop ${soundLabel} preview` : `Preview ${soundLabel}`
+          }
+          icon={playing ? <FiPause /> : <FiPlay />}
+          variant="ghost"
+          minW="44px"
+          minH="44px"
+          isDisabled={busy}
+          onClick={onPreview}
+        />
+        {current.group === 'imported' && (
+          <IconButton
+            aria-label={`Remove ${current.label}`}
+            icon={<FiTrash2 />}
+            variant="ghost"
+            minW="44px"
+            minH="44px"
+            isDisabled={busy}
+            onClick={onRemove}
+          />
+        )}
+      </HStack>
     </Stack>
   );
 }
