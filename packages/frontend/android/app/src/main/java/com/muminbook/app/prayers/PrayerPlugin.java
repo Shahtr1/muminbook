@@ -32,6 +32,7 @@ public final class PrayerPlugin extends Plugin {
     @Override
     protected void handleOnResume() {
         PrayerAlarms.reconcile(getContext());
+        NextPrayerWidget.refresh(getContext());
     }
 
     @Override
@@ -63,6 +64,7 @@ public final class PrayerPlugin extends Plugin {
                     AzanAudio.stopPreview();
                 }
                 PrayerAlarms.reconcile(getContext());
+                NextPrayerWidget.refresh(getContext());
                 resolveState(call);
             } catch (IOException failure) {
                 call.reject(failure.getMessage());

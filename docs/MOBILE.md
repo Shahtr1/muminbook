@@ -34,6 +34,12 @@ npm run sync:android --workspace=@muminbook/frontend
 
 Open `packages/frontend/android` in Android Studio and select a device. For a CLI debug build, run `./gradlew assembleDebug` from that folder or `gradlew.bat assembleDebug` in Windows. The APK lands in `app/build/outputs/apk/debug/`. The development package ID is `com.muminbook.app`. Confirm the final identifier and configure signing before publishing.
 
+### Android releases
+
+Sync Android using the production HTTPS API URL, then generate a signed release APK from the Android project. Keep the release signing key for future updates and increment `versionCode` for each release. Attach the signed APK and release notes to a tagged [GitHub Release](https://github.com/Shahtr1/muminbook/releases).
+
+The current Mobile Android workflow runs on qualifying pushes and pull requests. It uses a placeholder API URL for its debug build. Publishing a signed APK to Releases is a separate step. Once the release is published, its APK is available to people who can access the repository without another push.
+
 ### iOS
 
 Use macOS with an Xcode version supported by Capacitor 8. Run the sync below, then open `packages/frontend/ios/App/App.xcodeproj`. Select the App scheme and a simulator or attach a phone. Configure an Apple signing team for device or distribution builds. The Project uses Swift Package Manager. The Prayers screen and Azan are Android features in this version.
@@ -50,6 +56,10 @@ npm run sync:ios --workspace=@muminbook/frontend
 - The mobile app follows the device's light or dark theme initially. The header toggle saves a manual choice. **Use device theme** in Prayer settings restores automatic switching.
 
 ## Android permissions and reminders
+
+### Next prayer widget
+
+After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next daily prayer and its local time in Muminbook teal. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

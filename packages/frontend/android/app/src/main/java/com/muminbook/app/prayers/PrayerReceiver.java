@@ -11,6 +11,7 @@ public final class PrayerReceiver extends BroadcastReceiver {
             PrayerAlarms.deliver(context, intent);
         } else {
             PrayerAlarms.reconcile(context);
+            NextPrayerWidget.refresh(context);
         }
     }
 }

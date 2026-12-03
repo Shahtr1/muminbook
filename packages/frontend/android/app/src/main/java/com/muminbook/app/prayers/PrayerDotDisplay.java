@@ -1,0 +1,84 @@
+package com.muminbook.app.prayers;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import java.util.Locale;
+
+final class PrayerDotDisplay {
+    private static final int WIDTH = 480;
+    private static final int HEIGHT = 156;
+    private static final int COLUMNS = 5;
+    private static final int ROWS = 7;
+
+    private PrayerDotDisplay() {}
+
+    static Bitmap render(String label, String time, int color) {
+        var bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888);
+        var canvas = new Canvas(bitmap);
+        var paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        drawLine(canvas, paint, label, 3.7f, 28);
+        drawLine(canvas, paint, time, 8f, 68);
+        return bitmap;
+    }
+
+    private static void drawLine(Canvas canvas, Paint paint, String text, float maxPitch, float y) {
+        String line = text.toUpperCase(Locale.ROOT);
+        int columns = line.length() * (COLUMNS + 1) - 1;
+        float pitch = Math.min(maxPitch, (WIDTH - 56f) / columns);
+        float x = (WIDTH - (columns - 1) * pitch) / 2;
+        for (int index = 0; index < line.length(); index++) {
+            var rows = glyph(line.charAt(index));
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLUMNS; col++) {
+                    if ((rows[row] & (1 << (COLUMNS - 1 - col))) != 0) {
+                        canvas.drawCircle(x + col * pitch, y + row * pitch, pitch * .38f, paint);
+                    }
+                }
+            }
+            x += (COLUMNS + 1) * pitch;
+        }
+    }
+
+    // Each row is a five-bit mask, read from the leftmost dot.
+    private static int[] glyph(char letter) {
+        return switch (letter) {
+            case '0' -> new int[] { 14, 17, 17, 17, 17, 17, 14 };
+            case '1' -> new int[] { 4, 12, 4, 4, 4, 4, 14 };
+            case '2' -> new int[] { 14, 17, 1, 2, 4, 8, 31 };
+            case '3' -> new int[] { 30, 1, 1, 14, 1, 1, 30 };
+            case '4' -> new int[] { 2, 6, 10, 18, 31, 2, 2 };
+            case '5' -> new int[] { 31, 16, 16, 30, 1, 1, 30 };
+            case '6' -> new int[] { 14, 16, 16, 30, 17, 17, 14 };
+            case '7' -> new int[] { 31, 1, 2, 4, 8, 8, 8 };
+            case '8' -> new int[] { 14, 17, 17, 14, 17, 17, 14 };
+            case '9' -> new int[] { 14, 17, 17, 15, 1, 1, 14 };
+            case 'A' -> new int[] { 14, 17, 17, 31, 17, 17, 17 };
+            case 'B' -> new int[] { 30, 17, 17, 30, 17, 17, 30 };
+            case 'C' -> new int[] { 14, 17, 16, 16, 16, 17, 14 };
+            case 'D' -> new int[] { 30, 17, 17, 17, 17, 17, 30 };
+            case 'E' -> new int[] { 31, 16, 16, 30, 16, 16, 31 };
+            case 'F' -> new int[] { 31, 16, 16, 30, 16, 16, 16 };
+            case 'G' -> new int[] { 14, 17, 16, 23, 17, 17, 15 };
+            case 'H' -> new int[] { 17, 17, 17, 31, 17, 17, 17 };
+            case 'I' -> new int[] { 14, 4, 4, 4, 4, 4, 14 };
+            case 'J' -> new int[] { 7, 2, 2, 2, 2, 18, 12 };
+            case 'L' -> new int[] { 16, 16, 16, 16, 16, 16, 31 };
+            case 'M' -> new int[] { 17, 27, 21, 21, 17, 17, 17 };
+            case 'N' -> new int[] { 17, 25, 21, 19, 17, 17, 17 };
+            case 'O' -> new int[] { 14, 17, 17, 17, 17, 17, 14 };
+            case 'P' -> new int[] { 30, 17, 17, 30, 16, 16, 16 };
+            case 'R' -> new int[] { 30, 17, 17, 30, 20, 18, 17 };
+            case 'S' -> new int[] { 15, 16, 16, 14, 1, 1, 30 };
+            case 'T' -> new int[] { 31, 4, 4, 4, 4, 4, 4 };
+            case 'U' -> new int[] { 17, 17, 17, 17, 17, 17, 14 };
+            case 'V' -> new int[] { 17, 17, 17, 17, 17, 10, 4 };
+            case 'X' -> new int[] { 17, 17, 10, 4, 10, 17, 17 };
+            case 'Y' -> new int[] { 17, 17, 10, 4, 4, 4, 4 };
+            case ':' -> new int[] { 0, 0, 4, 0, 4, 0, 0 };
+            case '·' -> new int[] { 0, 0, 0, 4, 0, 0, 0 };
+            default -> new int[ROWS];
+        };
+    }
+}

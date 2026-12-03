@@ -10,7 +10,7 @@
 
 _Empowering Muslims worldwide to share knowledge, study Quran & Hadith collaboratively, and connect through live study rooms_
 
-[Features](#features) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Contributing](#contributing) • [Support](#support)
+[Features](#features) • [Android app](#android-app) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Contributing](#contributing) • [Support](#support)
 
 ---
 
@@ -33,6 +33,12 @@ This README has been updated to reflect the current repository state (scripts, e
 - Rich editor and flow-based UI in the frontend (Monaco + React Flow)
 - Email sending via Resend and background jobs (cron)
 - Tests with Vitest for both frontend and backend
+
+## Android app
+
+Muminbook for Android includes offline prayer times, per-prayer Azan and phone-sound reminders, vibration-only reminders, and a compact **Next prayer** home-screen widget. Open **Prayer times & Azan** to set your location. To add the widget, touch and hold a blank spot on your home screen, open **Widgets**, and choose **Muminbook → Next prayer**.
+
+Check [GitHub Releases](https://github.com/Shahtr1/muminbook/releases) for published Android APKs. See the [mobile guide](docs/MOBILE.md) for local installation and release build instructions.
 
 ## Requirements
 

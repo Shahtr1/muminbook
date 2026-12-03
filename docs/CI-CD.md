@@ -15,7 +15,7 @@ A **streamlined GitHub Actions CI pipeline** perfect for solo development:
 
 ## 📁 What We Created
 
-### GitHub Workflows (2 files)
+### GitHub Workflows
 
 1. **`.github/workflows/ci.yml`** - Main CI Pipeline
    - Runs 188 tests automatically
@@ -33,6 +33,11 @@ A **streamlined GitHub Actions CI pipeline** perfect for solo development:
    - Code quality analysis
    - Auto-labeling based on changed files
    - **Execution time:** ~4-6 minutes
+
+3. **`.github/workflows/mobile-android.yml`** - Android build verification
+   - Runs on matching pushes to `feature/**`, `develop`, and `main`, and matching pull requests into `develop` and `main`
+   - Runs Android unit tests and lint, then builds a debug APK using a placeholder API URL
+   - For signed release builds and APK distribution, see [Android releases](MOBILE.md#android-releases)
 
 ### Configuration Files
 
