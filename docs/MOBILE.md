@@ -36,9 +36,23 @@ Open `packages/frontend/android` in Android Studio and select a device. For a CL
 
 ### Android releases
 
-Sync Android using the production HTTPS API URL, then generate a signed release APK from the Android project. Keep the release signing key for future updates and increment `versionCode` for each release. Attach the signed APK and release notes to a tagged [GitHub Release](https://github.com/Shahtr1/muminbook/releases).
+The **Publish Android APK** workflow packages the production app, runs Android checks, signs the APK, and publishes it to [GitHub Releases](https://github.com/Shahtr1/muminbook/releases). The download is named `muminbook-android.apk`. Merge the workflow into `develop`, the repository's default branch, and then into `main`, the release branch.
 
-The current Mobile Android workflow runs on qualifying pushes and pull requests. It uses a placeholder API URL for its debug build. Publishing a signed APK to Releases is a separate step. Once the release is published, its APK is available to people who can access the repository without another push.
+Set up signing once in GitHub under **Settings → Secrets and variables → Actions**:
+
+| Type | Name | Value |
+| --- | --- | --- |
+| Variable | `ANDROID_PRODUCTION_API_URL` | The live HTTPS API URL, currently `https://muminbook-backend.onrender.com` |
+| Secret | `ANDROID_KEYSTORE_BASE64` | The release keystore file encoded as Base64 |
+| Secret | `ANDROID_KEYSTORE_PASSWORD` | The password for the keystore |
+| Secret | `ANDROID_KEY_ALIAS` | The alias of the release key |
+| Secret | `ANDROID_KEY_PASSWORD` | The password for the release key |
+
+Use the existing release key if the app has already been distributed. For a first release, create a keystore in Android Studio's **Generate Signed App Bundle or APK** wizard. Keep the keystore and passwords backed up privately. In PowerShell, copy the encoded file to the clipboard with `[Convert]::ToBase64String([IO.File]::ReadAllBytes('C:\path\to\release.jks')) | Set-Clipboard` and paste it directly into the corresponding GitHub secret.
+
+In GitHub, open **Actions → Publish Android APK → Run workflow**, select `main`, and run it. The workflow uses the Android `versionName` as the tag suffix, for example `android-v1.0`. Increase both `versionCode` and `versionName` in `packages/frontend/android/app/build.gradle` before publishing an update.
+
+The **Mobile Android** workflow still verifies qualifying pushes and pull requests with a debug build. People who can access a published release can download its APK at any time.
 
 ### iOS
 

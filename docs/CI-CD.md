@@ -37,7 +37,10 @@ A **streamlined GitHub Actions CI pipeline** perfect for solo development:
 3. **`.github/workflows/mobile-android.yml`** - Android build verification
    - Runs on matching pushes to `feature/**`, `develop`, and `main`, and matching pull requests into `develop` and `main`
    - Runs Android unit tests and lint, then builds a debug APK using a placeholder API URL
-   - For signed release builds and APK distribution, see [Android releases](MOBILE.md#android-releases)
+
+4. **`.github/workflows/android-release.yml`** - Android APK publishing
+   - Run manually from `main` to build, sign, and publish an APK to GitHub Releases
+   - See [Android releases](MOBILE.md#android-releases) for the repository variable and signing secrets
 
 ### Configuration Files
 
