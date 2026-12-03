@@ -45,10 +45,12 @@ public class PrayerAudioInstrumentedTest {
             String id = imported.iterator().next();
             assertTrue(reopened.soundFile(id).isFile());
             reopened.save(new PrayerSettings(previous.location(), previous.method(), previous.hanafi(),
-                previous.reminderModes(), id, previous.phoneSound()));
+                previous.reminderModes(), id, id, previous.phoneSound()));
             assertEquals(id, new PrayerStore(context).settings().azanSound());
+            assertEquals(id, new PrayerStore(context).settings().fajrAzanSound());
             reopened.deleteSound(id);
             assertEquals(PrayerSettings.DEFAULT_AZAN, store.settings().azanSound());
+            assertEquals(PrayerSettings.DEFAULT_FAJR_AZAN, store.settings().fajrAzanSound());
             assertFalse(store.soundFile(id).exists());
         } finally {
             for (String id : imported) {
@@ -66,6 +68,7 @@ public class PrayerAudioInstrumentedTest {
         assertEquals(PrayerSettings.Mode.VIBRATE, migrated.modeFor(Prayer.ISHA));
         assertEquals(PrayerSettings.Mode.OFF, migrated.modeFor(Prayer.DHUHR));
         assertEquals(PrayerSettings.DEFAULT_AZAN, migrated.azanSound());
+        assertEquals(PrayerSettings.DEFAULT_FAJR_AZAN, migrated.fajrAzanSound());
         assertEquals(PrayerSettings.SYSTEM_TONE, migrated.phoneSound());
         assertEquals(migrated, PrayerSettings.read(migrated.json()));
 

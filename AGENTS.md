@@ -1,0 +1,15 @@
+# Android release versioning
+
+When implementing a user-facing change that will ship in the Android app, check the version in [`packages/frontend/android/app/build.gradle`](packages/frontend/android/app/build.gradle) against the latest published `android-v*` GitHub Release. Include the version bump in the change if the upcoming release still uses the published version. Tests, docs, build-only changes, and local debug installs by themselves require no bump.
+
+Choose `versionName` based on the most significant change since the last Android release.
+
+- **Major** for a change that breaks compatibility for existing Android users. Example `1.1.2` → `2.0`.
+- **Minor** for a backward-compatible feature or new user-facing capability. A separate Fajr Azan selector qualifies, so `1.0` → `1.1`.
+- **Patch** for a backward-compatible bug fix, performance improvement, or small UI correction. Example `1.1` → `1.1.1`.
+
+Treat a two-part version such as `1.1` as patch zero. Keep the existing two-part format when resetting the patch to zero.
+
+Set `versionCode` to one more than the highest published Android APK version code. Changes queued for the same release share that code. If a later change warrants a larger version bump, recalculate `versionName` from the last published version and keep the pending `versionCode`.
+
+The **Publish Android APK** workflow runs manually from `main` and uses the APK's `versionName` to create the release tag. Follow the [Android publishing guide](docs/MOBILE.md) when preparing a release.
