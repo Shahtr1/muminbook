@@ -8,6 +8,7 @@ export default [
     ignores: [
       'dist/',
       'dist-mobile/',
+      'coverage/',
       'android/**/build/',
       'android/app/src/main/assets/public/',
       'android/capacitor-cordova-android-plugins/',
