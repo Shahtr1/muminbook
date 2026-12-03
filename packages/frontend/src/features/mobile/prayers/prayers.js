@@ -2,7 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 
 /** @typedef {'FAJR'|'DHUHR'|'ASR'|'MAGHRIB'|'ISHA'} Prayer */
 /** @typedef {{label: string, latitude: number, longitude: number, zone: string}} Location */
-/** @typedef {{location: Location|null, method: string, hanafi: boolean, reminderModes: Partial<Record<Prayer, 'AZAN'|'PHONE'|'VIBRATE'|'OFF'>>, azanSound: string, phoneSound: string}} PrayerSettings */
+/** @typedef {{location: Location|null, method: string, hanafi: boolean, reminderModes: Partial<Record<Prayer, 'AZAN'|'PHONE'|'VIBRATE'|'OFF'>>, azanSound: string, fajrAzanSound: string, phoneSound: string}} PrayerSettings */
 /** @typedef {{settings: PrayerSettings, sounds: {id: string, label: string, group: 'azan'|'phone'|'silent'|'imported'}[], times: Partial<Record<Prayer|'SUNRISE', number>>, nextPrayer: {name: Prayer, time: number}|null, notificationsAllowed: boolean, exactAlarmsAllowed: boolean, scheduleAvailable: boolean, previewingSound?: string}} PrayerState */
 /** @typedef {{getState(): Promise<PrayerState>, saveSettings(input: {settings: PrayerSettings}): Promise<PrayerState>, requestNotifications(): Promise<void>, openNotificationSettings(): Promise<void>, openAlarmSettings(): Promise<void>, importSound(): Promise<{cancelled?: boolean, state?: PrayerState}>, deleteSound(input: {id: string}): Promise<PrayerState>, previewSound(input: {id: string}): Promise<void>, stopPreview(): Promise<void>, addListener(event: 'previewEnded', listener: () => void): Promise<import('@capacitor/core').PluginListenerHandle>}} PrayerPlugin */
 

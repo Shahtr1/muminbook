@@ -15,7 +15,7 @@ public class PrayerScheduleTest {
     private final PrayerSettings settings = new PrayerSettings(
         new PrayerSettings.Location("Delhi", 28.61, 77.21, "Asia/Kolkata"),
         CalculationMethod.KARACHI, true, testModes(),
-        PrayerSettings.DEFAULT_AZAN, PrayerSettings.SYSTEM_TONE);
+        PrayerSettings.DEFAULT_AZAN, PrayerSettings.DEFAULT_FAJR_AZAN, PrayerSettings.SYSTEM_TONE);
 
     private static EnumMap<Prayer, PrayerSettings.Mode> testModes() {
         var modes = new EnumMap<Prayer, PrayerSettings.Mode>(Prayer.class);
@@ -65,10 +65,20 @@ public class PrayerScheduleTest {
     @Test
     public void deletingTheSelectedSoundRestoresDefault() {
         var configured = new PrayerSettings(settings.location(), settings.method(), settings.hanafi(),
-            settings.reminderModes(), "custom", settings.phoneSound());
+            settings.reminderModes(), "custom", "custom", settings.phoneSound());
         var updated = configured.withoutSound("custom");
         assertEquals(PrayerSettings.DEFAULT_AZAN, updated.azanSound());
+        assertEquals(PrayerSettings.DEFAULT_FAJR_AZAN, updated.fajrAzanSound());
         assertEquals(configured.enabled(), updated.enabled());
         assertEquals("custom", configured.azanSound());
+    }
+
+    @Test
+    public void selectsFajrRecordingOnlyForFajrInAzanMode() {
+        for (var prayer : PrayerSettings.DAILY) {
+            String expected = prayer == Prayer.FAJR ? PrayerSettings.DEFAULT_FAJR_AZAN : PrayerSettings.DEFAULT_AZAN;
+            assertEquals(expected, settings.soundFor(prayer, PrayerSettings.Mode.AZAN));
+            assertEquals(PrayerSettings.SYSTEM_TONE, settings.soundFor(prayer, PrayerSettings.Mode.PHONE));
+        }
     }
 }

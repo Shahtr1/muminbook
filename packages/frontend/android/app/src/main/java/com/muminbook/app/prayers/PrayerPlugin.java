@@ -60,7 +60,9 @@ public final class PrayerPlugin extends Plugin {
                 var previous = store.settings();
                 var next = PrayerSettings.read(settings);
                 store.save(next);
-                if (!previous.azanSound().equals(next.azanSound()) || !previous.phoneSound().equals(next.phoneSound())) {
+                if (!previous.azanSound().equals(next.azanSound())
+                    || !previous.fajrAzanSound().equals(next.fajrAzanSound())
+                    || !previous.phoneSound().equals(next.phoneSound())) {
                     AzanAudio.stopPreview();
                 }
                 PrayerAlarms.reconcile(getContext());

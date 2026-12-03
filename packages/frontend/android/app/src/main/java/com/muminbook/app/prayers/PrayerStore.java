@@ -31,21 +31,29 @@ final class PrayerStore {
 
     PrayerSettings settings() throws JSONException {
         var settings = PrayerSettings.read(new JSONObject(data.getString("settings", "{}")));
-        if (!knownSound(settings.azanSound(), sounds())) return settings.withoutSound(settings.azanSound());
+        JSONObject sounds = sounds();
+        if (!isAzanSound(settings.azanSound(), "azan", sounds)) settings = settings.withoutSound(settings.azanSound());
+        if (!isAzanSound(settings.fajrAzanSound(), "fajr", sounds)) settings = settings.withoutSound(settings.fajrAzanSound());
         return settings;
     }
 
     void save(PrayerSettings settings) throws JSONException, IOException {
         JSONObject sounds = sounds();
-        if (PrayerSettings.isPhoneSound(settings.azanSound()) || PrayerSound.SILENT.id.equals(settings.azanSound())
-            || !knownSound(settings.azanSound(), sounds) || !PrayerSettings.isPhoneSound(settings.phoneSound())) {
-            throw new IOException("Choose an existing Azan and phone sound.");
+        if (!isAzanSound(settings.azanSound(), "azan", sounds)
+            || !isAzanSound(settings.fajrAzanSound(), "fajr", sounds)
+            || !PrayerSettings.isPhoneSound(settings.phoneSound())) {
+            throw new IOException("Choose existing recordings for Azan and Fajr Azan, and an existing phone sound.");
         }
         commit(data.edit().putString("settings", settings.json().toString()));
     }
 
     JSONObject sounds() throws JSONException {
         return new JSONObject(data.getString("sounds", "{}"));
+    }
+
+    private boolean isAzanSound(String id, String group, JSONObject sounds) {
+        var builtIn = PrayerSound.forId(id);
+        return builtIn != null ? group.equals(builtIn.group) : sounds.has(id) && knownSound(id, sounds);
     }
 
     boolean knownSound(String id, JSONObject sounds) {

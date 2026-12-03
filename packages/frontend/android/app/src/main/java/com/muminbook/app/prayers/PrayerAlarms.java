@@ -103,7 +103,7 @@ final class PrayerAlarms {
                     notifyWithVibration(context, prayer);
                 } else {
                     context.startForegroundService(new Intent(context, AzanPlaybackService.class)
-                        .putExtra("sound", settings.soundFor(mode)).putExtra("prayer", prayer.name()));
+                        .putExtra("sound", settings.soundFor(prayer, mode)).putExtra("prayer", prayer.name()));
                 }
             }
         } catch (JSONException | RuntimeException failure) {

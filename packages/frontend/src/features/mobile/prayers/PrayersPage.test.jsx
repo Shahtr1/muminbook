@@ -23,10 +23,12 @@ const emptyState = {
     hanafi: false,
     reminderModes: {},
     azanSound: 'adhan',
+    fajrAzanSound: 'adhan-fajr',
     phoneSound: 'system-alarm',
   },
   sounds: [
     { id: 'adhan', label: 'Azan 1', group: 'azan' },
+    { id: 'adhan-fajr', label: 'Malmö Mosque', group: 'fajr' },
     { id: 'system-alarm', label: 'Phone alarm', group: 'phone' },
   ],
   times: {},
@@ -120,12 +122,13 @@ describe('Android Prayers screen', () => {
     );
   });
 
-  it('selects the Azan and phone tone independently', async () => {
+  it('selects the Azan, Fajr Azan, and phone tone independently', async () => {
     const initial = {
       ...emptyState,
       sounds: [
         ...emptyState.sounds,
         { id: 'other-azan', label: 'Another Azan', group: 'azan' },
+        { id: 'custom-fajr', label: 'My Fajr recording', group: 'imported' },
         { id: 'system', label: 'Phone notification', group: 'phone' },
       ],
     };
@@ -137,17 +140,25 @@ describe('Android Prayers screen', () => {
     openPrayers();
     fireEvent.click(await screen.findByRole('button', { name: 'Next sound' }));
     await screen.findByText('Another Azan');
+    await screen.findByText('Malmö Mosque');
+    fireEvent.click(screen.getByRole('button', { name: 'Next Fajr sound' }));
+    await screen.findByText('My Fajr recording');
     fireEvent.click(
       screen.getByRole('button', { name: /reminder sound.*azan/i })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Next sound' }));
     await screen.findByText('Phone notification');
+    expect(screen.queryByRole('group', { name: 'Fajr Azan' })).toBeNull();
     fireEvent.click(
       screen.getByRole('button', { name: /reminder sound.*phone sound/i })
     );
     await screen.findByText('Another Azan');
     expect(Prayers.saveSettings.mock.lastCall[0].settings).toEqual(
-      expect.objectContaining({ azanSound: 'other-azan', phoneSound: 'system' })
+      expect.objectContaining({
+        azanSound: 'other-azan',
+        fajrAzanSound: 'custom-fajr',
+        phoneSound: 'system',
+      })
     );
   });
 });

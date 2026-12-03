@@ -8,6 +8,7 @@ enum PrayerSound {
     ADHAN_AAQIB("adhan-aaqib", "Aaqib Azeez", "azan", R.raw.adhan_aaqib, 0),
     ADHAN_MAAHUR("adhan-maahur", "Maahur, Iran", "azan", R.raw.adhan_maahur, 0),
     ADHAN_NIGERIA("adhan-nigeria", "Nigeria", "azan", R.raw.adhan_nigeria, 0),
+    ADHAN_FAJR("adhan-fajr", "Malmö Mosque", "fajr", R.raw.adhan_fajr, 0),
     NOTIFICATION("system", "Phone notification", "phone", 0, RingtoneManager.TYPE_NOTIFICATION),
     ALARM("system-alarm", "Phone alarm", "phone", 0, RingtoneManager.TYPE_ALARM),
     RINGTONE("system-ringtone", "Phone ringtone", "phone", 0, RingtoneManager.TYPE_RINGTONE),
