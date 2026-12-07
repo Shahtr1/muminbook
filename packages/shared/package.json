@@ -9,6 +9,7 @@
     }
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "build": "tsc",
     "dev": "tsc -w",
     "test": "vitest --run",

@@ -1,5 +1,5 @@
 import { PrimaryId } from '../constants/ids.js';
-import UserModel from '../models/user.model.js';
+import UserModel from '../features/account/user.model.js';
 import appAssert from './appAssert.js';
 import { NOT_FOUND } from '../constants/http.js';
 

@@ -1,0 +1,95 @@
+import { Box, Collapse, Flex, Icon, Text, Tooltip } from '@chakra-ui/react';
+import { ChevronDownIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { useState } from 'react';
+import { FolderSVG } from '@/ui/icons/FolderSVG';
+import { FileSVG } from '@/ui/icons/FileSVG';
+import { useReadings } from '@/features/reading/hooks/useReadings';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+
+export const ReadingsTree = ({ onSelect }) => {
+  const { text } = useSemanticColors();
+  const defaultTextColor = text.primary;
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const { readings, isPending } = useReadings();
+
+  const toggle = () => {
+    const nextExpanded = !isExpanded;
+    setIsExpanded(nextExpanded);
+  };
+
+  return (
+    <Box>
+      <Flex
+        align="center"
+        p={1}
+        cursor="pointer"
+        borderRadius="sm"
+        role="group"
+      >
+        <Icon
+          as={isExpanded ? ChevronDownIcon : ChevronRightIcon}
+          mr={2}
+          fontSize="text13"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggle();
+          }}
+          color={defaultTextColor}
+        />
+        <Flex align="center" gap="5px" overflow="hidden">
+          <FolderSVG dimensions="13px" />
+          <Tooltip label="Readings" placement="auto-end" variant="inverted">
+            <Text
+              whiteSpace="nowrap"
+              fontSize="text12"
+              _groupHover={{ color: 'brand.600' }}
+            >
+              Readings
+            </Text>
+          </Tooltip>
+        </Flex>
+      </Flex>
+
+      <Collapse in={isExpanded}>
+        {!isPending &&
+          readings?.map((res) => {
+            const source = res.uuid;
+            return (
+              <Box key={source} pl={2}>
+                <Flex
+                  align="center"
+                  p={1}
+                  cursor="pointer"
+                  gap="5px"
+                  onClick={
+                    typeof onSelect === 'function'
+                      ? () => onSelect(source)
+                      : undefined
+                  }
+                  borderRadius="sm"
+                  role="group"
+                >
+                  <FileSVG dimensions="12px" activeColor="brand.500" />
+
+                  <Tooltip
+                    label={res.label}
+                    placement="auto-end"
+                    variant="inverted"
+                  >
+                    <Text
+                      fontSize="text12"
+                      whiteSpace="nowrap"
+                      _groupHover={{ color: 'brand.600' }}
+                    >
+                      {res.label}
+                    </Text>
+                  </Tooltip>
+                </Flex>
+              </Box>
+            );
+          })}
+      </Collapse>
+    </Box>
+  );
+};

@@ -6,13 +6,13 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getUserId } from '../getUserId.js';
-import UserModel from '../../models/user.model.js';
+import UserModel from '../../features/account/user.model.js';
 import AppError from '../AppError.js';
 import { NOT_FOUND } from '../../constants/http.js';
 import { Types } from 'mongoose';
 
 // Mock the UserModel
-vi.mock('../../models/user.model', () => ({
+vi.mock('../../features/account/user.model', () => ({
   default: {
     findById: vi.fn(),
   },
