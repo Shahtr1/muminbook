@@ -19,6 +19,7 @@ export const WorkspaceSplitView = () => {
     useSafeBreakpointValue({ base: true, sm: false }) || false;
 
   const isSecondPanelOpen = layout?.isSplit;
+  const splitVertically = isSecondPanelOpen && isSmallScreen;
 
   const { sizes, handleResize } = useHandleSplitPanelSizes({
     isSecondPanelOpen,
@@ -124,28 +125,20 @@ export const WorkspaceSplitView = () => {
 
   return (
     <Split
-      key={`${isSmallScreen ? 'vertical' : 'horizontal'}-${
+      key={`${splitVertically ? 'vertical' : 'horizontal'}-${
         isSecondPanelOpen ? '2' : '1'
       }`}
-      direction={isSmallScreen ? 'vertical' : 'horizontal'}
-      sizes={
-        isSmallScreen
-          ? isSecondPanelOpen
-            ? [50, 50] // vertical height split
-            : [100]
-          : isSecondPanelOpen
-            ? sizes
-            : [100]
-      }
-      minSize={isSmallScreen ? 0 : 200}
-      gutterSize={isSmallScreen ? 0 : 3}
+      direction={splitVertically ? 'vertical' : 'horizontal'}
+      sizes={splitVertically ? [50, 50] : isSecondPanelOpen ? sizes : [100]}
+      minSize={splitVertically ? 0 : 200}
+      gutterSize={splitVertically ? 0 : 3}
       style={{
         display: 'flex',
         width: '100%',
         height: '100%',
-        flexDirection: isSmallScreen ? 'column' : undefined,
+        flexDirection: splitVertically ? 'column' : undefined,
       }}
-      onDragEnd={isSmallScreen ? undefined : handleResize}
+      onDragEnd={splitVertically ? undefined : handleResize}
     >
       {panelElements}
     </Split>

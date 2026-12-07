@@ -10,6 +10,7 @@ import { ReadingSidebarPanel } from '@/features/reading/components/ReadingSideba
 import { ReadingToolSidebar } from '@/features/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@/features/reading/components/content/EnglishContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import type { ReadingFlowViewport } from './content/VirtualReadingFlow';
 
 export const ReadingViewPanel = ({
   source,
@@ -23,7 +24,7 @@ export const ReadingViewPanel = ({
     string,
     | {
         divisionType: string;
-        component: ComponentType<{ data: AyahContent[] }>;
+        component: ComponentType<{ data: AyahContent[] } & ReadingFlowViewport>;
         category: string;
       }
     | undefined
@@ -53,10 +54,11 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
+        key={source}
         source={source}
         divisionType={divisionType}
         category={category}
-        render={(data) => <Component data={data} />}
+        render={(data, viewport) => <Component data={data} {...viewport} />}
       />
     );
   };
@@ -64,16 +66,7 @@ export const ReadingViewPanel = ({
   return (
     <Flex height="100%" overflowY="auto" bgColor={bgContentColor} w="100%">
       <ReadingSidebarPanel direction={direction} />
-      <Flex
-        flex={1}
-        w="100%"
-        flexDir="column"
-        overflow="auto"
-        scrollBehavior="smooth"
-        py={1}
-      >
-        {renderContent()}
-      </Flex>
+      {renderContent()}
 
       <ReadingToolSidebar />
     </Flex>
