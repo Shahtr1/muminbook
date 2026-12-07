@@ -160,16 +160,20 @@ test('keeps the visible text anchored when the Quran reader narrows', async ({
 
   await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
   await reader.evaluate((element) => (element.scrollTop = 1807));
-  const visibleWord = () =>
-    reader.evaluate((element) => {
-      const top = element.getBoundingClientRect().top;
-      const line = Array.from(
-        element.querySelectorAll('[data-reading-line]')
-      ).find((row) => row.getBoundingClientRect().bottom > top);
-      return line?.textContent?.split(' ')[0] ?? '';
-    });
-  const anchor = await visibleWord();
-  expect(anchor).toMatch(/آيَة\d+كَلِمَة\d+/);
+  // The virtualized rows update after the reader handles the scroll event.
+  let anchor = '';
+  await expect
+    .poll(async () => {
+      anchor = await reader.evaluate((element) => {
+        const top = element.getBoundingClientRect().top;
+        const line = Array.from(
+          element.querySelectorAll('[data-reading-line]')
+        ).find((row) => row.getBoundingClientRect().bottom > top);
+        return line?.textContent?.split(' ')[0] ?? '';
+      });
+      return anchor;
+    })
+    .toMatch(/آيَة\d+كَلِمَة\d+/);
   const originalWidth = await reader.evaluate((element) => element.clientWidth);
   // The first word may move sideways within its line at the new width.
   await page.setViewportSize({ width: 440, height: 650 });
