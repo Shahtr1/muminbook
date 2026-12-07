@@ -74,15 +74,27 @@ const locators = {
 /* Creation */
 /* -------------------------------------------------- */
 
+async function submitCreate(page: Page) {
+  const confirmBtn = page.getByTestId('confirm-create');
+  await expect(confirmBtn).toBeVisible();
+  // Some callers navigate immediately, which would abort an unfinished create request.
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/resources'
+    ),
+    confirmBtn.click(),
+  ]);
+}
+
 const create = {
   async folder(page: Page, name: string) {
     await page.getByTestId('explorer-add').click();
     await page.getByTestId('add-folder-option').click();
     await page.getByTestId('add-input').fill(name);
 
-    const confirmBtn = page.getByTestId('confirm-create');
-    await expect(confirmBtn).toBeVisible();
-    await confirmBtn.click();
+    await submitCreate(page);
   },
 
   async file(page: Page, baseName: string) {
@@ -90,9 +102,7 @@ const create = {
     await page.getByTestId('add-file-option').click();
     await page.getByTestId('add-input').fill(baseName);
 
-    const confirmBtn = page.getByTestId('confirm-create');
-    await expect(confirmBtn).toBeVisible();
-    await confirmBtn.click();
+    await submitCreate(page);
   },
 };
 
@@ -201,8 +211,16 @@ async function maybeConfirm(page: Page) {
 const trash = {
   async move(page: Page, item: Locator) {
     const menu = await openItemMenu(item);
-    await clickMenuItem(menu, 'Move to Trash', 'move-to-trash');
-    await maybeConfirm(page);
+    await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PATCH' &&
+          /^\/resources\/[^/]+\/trash$/.test(new URL(response.url()).pathname)
+      ),
+      clickMenuItem(menu, 'Move to Trash', 'move-to-trash').then(() =>
+        maybeConfirm(page)
+      ),
+    ]);
   },
 
   async restore(page: Page, item: Locator) {

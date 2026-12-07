@@ -123,19 +123,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Tests are located alongside source files in `__tests__` directories:
-
-```
-packages/backend/src/
-├── utils/
-│   ├── __tests__/
-│   │   ├── bcrypt.test.ts
-│   │   ├── jwt.test.ts
-│   │   ├── AppError.test.ts
-│   ├── bcrypt.ts
-│   ├── jwt.ts
-│   └── ...
-```
+Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/backend/src/features/explorer/services/__tests__).
 
 ### Example Backend Test
 
@@ -176,7 +164,7 @@ describe('Bcrypt Password Hashing', () => {
 
 ### Configuration
 
-Frontend tests are configured in `packages/frontend/vitest.config.js`:
+Frontend tests are configured in `packages/frontend/vitest.config.ts`:
 
 ```javascript
 import { defineConfig } from 'vitest/config';
@@ -188,7 +176,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./vitest.setup.js'],
+    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
@@ -205,18 +193,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Tests are in `packages/frontend/src/__tests__/`:
-
-```
-packages/frontend/src/
-├── __tests__/
-│   ├── setup.test.jsx
-│   ├── ComponentExample.test.jsx
-│   └── utils.test.js
-├── components/
-├── pages/
-└── utils/
-```
+Frontend tests live next to the code they cover or in the feature's `__tests__` folder. See the [Quran content test](../packages/frontend/src/features/reading/components/content/QuranContent.test.tsx) and the [Explorer hook tests](../packages/frontend/src/features/explorer/hooks/__tests__).
 
 ### Example Frontend Component Test
 
@@ -567,7 +544,7 @@ Following the values from CONTRIBUTING.md:
 **Tests not found:**
 
 ```bash
-# Ensure test files match pattern: *.test.js, *.test.ts, *.test.jsx
+# Ensure test files match pattern: *.test.ts, *.test.ts, *.test.tsx
 # Check vitest.config include/exclude patterns
 ```
 
@@ -590,7 +567,7 @@ import { something } from './module'; // ✅
 
 ```bash
 # Ensure jsdom environment in config
-# Verify vitest.setup.js imports @testing-library/jest-dom
+# Verify vitest.setup.ts imports @testing-library/jest-dom
 ```
 
 ### Getting Help

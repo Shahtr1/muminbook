@@ -1,9 +1,9 @@
 import { RequestHandler } from 'express';
 import appAssert from '../utils/appAssert.js';
 import { FORBIDDEN, UNAUTHORIZED } from '../constants/http.js';
-import AppErrorCode from '../constants/types/appErrorCode.js';
-import { AccessTokenPayload, verifyToken } from '../utils/jwt.js';
-import RoleType from '../constants/types/roleType.js';
+import AppErrorCode from '../constants/appErrorCode.js';
+import { AccessTokenPayload, verifyToken } from '../features/auth/jwt.js';
+import RoleType from '../features/auth/roleType.js';
 import { PrimaryId } from '../constants/ids.js';
 
 const authenticate = (isAdmin: boolean = false): RequestHandler => {

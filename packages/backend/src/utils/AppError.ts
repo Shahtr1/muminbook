@@ -1,5 +1,5 @@
 import { HttpStatusCode } from '../constants/http.js';
-import AppErrorCode from '../constants/types/appErrorCode.js';
+import AppErrorCode from '../constants/appErrorCode.js';
 
 class AppError extends Error {
   constructor(

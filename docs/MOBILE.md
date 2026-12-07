@@ -4,12 +4,12 @@ The Android and iOS applications package the existing React and Vite frontend wi
 
 ## Project layout
 
-| Location                                | Responsibility                                                                                 |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `packages/frontend/src/features/mobile` | Platform checks, mobile appearance, and the Android Prayers UI                                 |
-| `packages/frontend/android`             | Android Studio project, local prayer calculation, persistence, exact alarms, and Azan playback |
-| `packages/frontend/ios`                 | Xcode project for the shared client                                                            |
-| `.github/workflows/mobile-android.yml`  | Android sync, JVM tests, lint, and debug APK build                                             |
+| Location                                                                          | Responsibility                                                                                 |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `packages/frontend/src/app/platform` and `packages/frontend/src/features/prayers` | Platform checks, mobile appearance, and the Android Prayers UI                                 |
+| `packages/frontend/android`                                                       | Android Studio project, local prayer calculation, persistence, exact alarms, and Azan playback |
+| `packages/frontend/ios`                                                           | Xcode project for the shared client                                                            |
+| `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, lint, and debug APK build                                             |
 
 Android-specific Prayers code lives under the `com.muminbook.app.prayers` package. It uses Adhan Kotlin from Java so a receiver can calculate the next reminder while the WebView is closed. The UI reads the same calculations through the Capacitor bridge. `SharedPreferences` holds the small settings and sound index, and app-private files hold audio. Stored data stays with the installation and is lost when app data is cleared.
 
@@ -87,7 +87,7 @@ The app schedules one pending exact alarm. Each delivery checks current settings
 
 Tap **Reminder sound** to switch between the Azan and phone sound selections. Use the arrows to change the current selection and the play button to preview it. Tap the icon beside a prayer to cycle through Azan, Phone sound, Vibrate only, and Off. Enabled reminders vibrate through the Android notification channel, subject to device settings. On upgrade, enabled prayers inherit the previous global sound mode, with Silent becoming Vibrate only. The app validates and copies imported files of up to 20 MB and 10 minutes into private storage. Deleting the selected imported Azan restores the default Azan. Audio plays through a native foreground media service for the length of the supported file, with a stop action in the notification. Some Android devices deny audio focus while locked. Scheduled reminders can still use the system alarm stream when the device is in normal audio mode. A scheduled reminder takes precedence over a preview. The in-app audio preview requires audio focus and stops when the app leaves the foreground.
 
-The app bundles offline Azan recordings with attribution available on the **Sound credits** page in Prayers. The [sound credits catalog](../packages/frontend/src/features/mobile/prayers/soundCredits.json) lists each recording, source, license, and format changes.
+The app bundles offline Azan recordings with attribution available on the **Sound credits** page in Prayers. The [sound credits catalog](../packages/frontend/src/features/prayers/soundCredits.json) lists each recording, source, license, and format changes.
 
 ## Verification
 

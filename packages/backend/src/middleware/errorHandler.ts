@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from 'express';
 import { BAD_REQUEST, INTERNAL_SERVER_ERROR } from '../constants/http.js';
 import { z } from 'zod';
 import AppError from '../utils/AppError.js';
-import { clearAuthCookies, REFRESH_PATH } from '../utils/cookies.js';
+import { clearAuthCookies, REFRESH_PATH } from '../features/auth/cookies.js';
 import { log } from '../utils/log.js';
 
 function handleZodError(res: Response, error: z.ZodError) {

@@ -152,16 +152,7 @@ docker compose ps
 
 ### Local Development with Docker
 
-For development, you might prefer running services separately:
-
-```bash
-# Start only MongoDB
-docker compose up -d mongodb
-
-# Run backend and frontend locally
-cd packages/backend && npm run dev
-cd packages/frontend && npm run dev
-```
+To run MongoDB in Docker and start the backend and frontend on your machine with `npm run dev`, follow the [README's local setup](../README.md#quick-start) and use the [MongoDB connection settings for Docker](../README.md#run-only-mongodb-in-docker).
 
 ### Building Individual Services
 

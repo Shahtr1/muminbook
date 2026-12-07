@@ -13,7 +13,7 @@ import {
   NOT_FOUND,
   UNAUTHORIZED,
 } from '../../constants/http.js';
-import AppErrorCode from '../../constants/types/appErrorCode.js';
+import AppErrorCode from '../../constants/appErrorCode.js';
 
 describe('appAssert', () => {
   describe('when condition is true', () => {
