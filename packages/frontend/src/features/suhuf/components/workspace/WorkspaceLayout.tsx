@@ -5,6 +5,7 @@ import { WorkspaceSidebar } from '@/features/suhuf/components/workspace/Workspac
 import { BottomPanelWithHeader } from '@/features/suhuf/components/workspace/BottomPanelWithHeader';
 import { BottomPanelHeader } from '@/features/suhuf/components/workspace/BottomPanelHeader';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const WorkspaceLayout = ({ readings }) => {
   const { colorMode } = useColorMode();
@@ -20,14 +21,20 @@ export const WorkspaceLayout = ({ readings }) => {
       <WorkspaceSidebar />
 
       {/* Main Content Area */}
-      <Flex flex="1" display="flex" flexDirection="column" overflow="auto">
+      <Flex
+        className={suhufScrollbarClassName}
+        flex="1"
+        display="flex"
+        flexDirection="column"
+        overflow="auto"
+      >
         <Split
           key={`with-bottom-open-${isBottomOpen}`}
           direction="vertical"
           sizes={sizes}
           minSize={isBottomOpen ? [200, 100] : [200]}
           gutterSize={3}
-          className={colorMode === 'dark' ? 'gutter-dark' : 'gutter-light'}
+          className={`${suhufScrollbarClassName} ${colorMode === 'dark' ? 'gutter-dark' : 'gutter-light'}`}
           style={{
             height: '100%',
             display: 'flex',
@@ -36,7 +43,11 @@ export const WorkspaceLayout = ({ readings }) => {
           }}
         >
           {/* Main Panel */}
-          <Flex overflowY="auto" position="relative">
+          <Flex
+            className={suhufScrollbarClassName}
+            overflowY="auto"
+            position="relative"
+          >
             <WorkspaceSplitView />
           </Flex>
 

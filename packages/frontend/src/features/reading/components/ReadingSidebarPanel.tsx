@@ -8,6 +8,7 @@ import { QuranDivisionListContent } from '@/features/reading/divisions/QuranDivi
 import { CommentsListContent } from '@/features/suhuf/components/sidebar/CommentsListContent';
 import { HighlightsListContent } from '@/features/suhuf/components/sidebar/HighlightsListContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -126,6 +127,7 @@ export const ReadingSidebarPanel = ({ direction }) => {
 
       {/* Sidebar content */}
       <Flex
+        className={suhufScrollbarClassName}
         position="absolute"
         top={0}
         left="30px"

@@ -3,6 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { getReading } from '@/features/reading/api/reading.service';
 import type { AyahContent, ReadingParams } from '@/features/reading/types';
+import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
@@ -62,6 +63,7 @@ export function ReadingContentLoader({
   return (
     <Box
       ref={setViewport}
+      className={suhufScrollbarClassName}
       role="region"
       aria-label="Reading text"
       tabIndex={0}
@@ -70,7 +72,7 @@ export function ReadingContentLoader({
       minH={0}
       overflowY="auto"
       overflowX="auto"
-      sx={{ overflowAnchor: 'none' }}
+      sx={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
     >
       {isPending && <Loader />}
       {isError && !data && <SomethingWentWrong />}

@@ -54,6 +54,11 @@ const colors = {
       dark: '#3f3f3f',
       light: '#d6d6d6',
     },
+    scrollbar: {
+      thumb: { light: '#7e838a', dark: '#747980' },
+      hover: { light: '#646a71', dark: '#91969e' },
+      active: { light: '#4f565e', dark: '#b3b7bd' },
+    },
     icon: {
       dark: '#868686',
       light: '#616161',

@@ -3,6 +3,7 @@ import { SuhufSVG } from '@/ui/icons/SuhufSVG';
 import { sidebarMenuData } from '@/features/suhuf/components/sidebar/sidebarMenuData';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const WelcomePanel = () => {
   const { icon, surface } = useSemanticColors();
@@ -22,7 +23,13 @@ export const WelcomePanel = () => {
   };
 
   return (
-    <Flex height="100%" overflowY="auto" bgColor={bgColor} flexDir="column">
+    <Flex
+      className={suhufScrollbarClassName}
+      height="100%"
+      overflowY="auto"
+      bgColor={bgColor}
+      flexDir="column"
+    >
       <Box
         flex="1"
         display="flex"

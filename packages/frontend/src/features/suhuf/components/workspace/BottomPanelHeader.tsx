@@ -3,6 +3,7 @@ import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
   const { layout, updateLayout } = useSuhufWorkspaceContext();
@@ -28,7 +29,13 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
       borderColor={border.default}
       onClick={toggleBottomTab}
     >
-      <Flex w="100%" gap={5} overflowX="auto" flex="1">
+      <Flex
+        className={suhufScrollbarClassName}
+        w="100%"
+        gap={5}
+        overflowX="auto"
+        flex="1"
+      >
         <Text variant="wn" cursor="pointer" fontSize="text12" py={1}>
           Debug
         </Text>

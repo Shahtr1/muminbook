@@ -16,7 +16,8 @@ function verse(uuid: number, text: string, surahStart = false) {
 async function openReading(
   page: Page,
   source: 'uthmani' | 'sahih',
-  respond: (route: Route) => Promise<void>
+  respond: (route: Route) => Promise<void>,
+  split = false
 ) {
   const responses: Record<string, unknown> = {
     '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },
@@ -24,8 +25,19 @@ async function openReading(
       _id: 'reading-test',
       title: 'Reading test',
       config: {
+        layout: { isSplit: split, splitRatio: [50, 50] },
         panels: [
           { active: true, direction: 'left', fileType: 'reading', source },
+          ...(split
+            ? [
+                {
+                  active: false,
+                  direction: 'right',
+                  fileType: 'reading',
+                  source,
+                },
+              ]
+            : []),
         ],
       },
     },
@@ -199,4 +211,53 @@ test('the English reading uses separate lines for separate verses', async ({
     'First verse.',
     'Second verse.',
   ]);
+});
+
+test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1160, height: 880 });
+  const readers = await openReading(
+    page,
+    'uthmani',
+    (route) =>
+      route.fulfill({
+        json: {
+          data: Array.from({ length: 40 }, (_, i) =>
+            verse(
+              i + 1,
+              'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(6)
+            )
+          ),
+          hasNext: false,
+          nextCursor: null,
+        },
+      }),
+    true
+  );
+  await expect(readers).toHaveCount(2);
+  for (const reader of await readers.all()) {
+    await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
+  }
+  await readers.first().evaluate((element) => (element.scrollTop = 250));
+  expect(
+    await readers.evaluateAll((panes) => panes.map((pane) => pane.scrollTop))
+  ).toEqual([250, 0]);
+
+  const scrollbarStyles = () =>
+    readers.evaluateAll((panes) =>
+      panes.map((pane) => ({
+        display: getComputedStyle(pane, '::-webkit-scrollbar').display,
+        color: getComputedStyle(pane, '::-webkit-scrollbar-thumb')
+          .backgroundColor,
+      }))
+    );
+  const light = { display: 'block', color: 'rgb(126, 131, 138)' };
+  await expect.poll(scrollbarStyles).toEqual([light, light]);
+  await page.evaluate(() =>
+    localStorage.setItem('chakra-ui-color-mode', 'dark')
+  );
+  await page.reload();
+  const dark = { display: 'block', color: 'rgb(116, 121, 128)' };
+  await expect.poll(scrollbarStyles).toEqual([dark, dark]);
 });

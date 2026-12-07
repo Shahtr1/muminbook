@@ -36,6 +36,7 @@ export const EditorViewPanel = ({
       options={{
         wordWrap: 'on',
         fontSize: 14,
+        scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
       }}
     />
   );

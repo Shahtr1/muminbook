@@ -24,6 +24,7 @@ import SurahRow from '@/features/reading/divisions/SurahRow';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { OtherDivisionRow } from '@/features/reading/divisions/OtherDivisionRow';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
+import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
 
 export const QuranDivisionListContent = ({ panel }) => {
   /* =========================================================
@@ -378,6 +379,7 @@ export const QuranDivisionListContent = ({ panel }) => {
                   ) : (
                     <List
                       ref={listRef}
+                      className={suhufScrollbarClassName}
                       height={height}
                       width={width}
                       itemCount={filteredItems.length}

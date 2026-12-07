@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { sidebarMenuData } from '@/features/suhuf/components/sidebar/sidebarMenuData';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const WorkspaceSidebar = () => {
   const { layout, updateLayout } = useSuhufWorkspaceContext();
@@ -54,7 +55,7 @@ export const WorkspaceSidebar = () => {
         <Text fontSize="xs" fontWeight="bold" mb={2}>
           {activeTabData.label}
         </Text>
-        <Flex overflow="auto" pr={1}>
+        <Flex className={suhufScrollbarClassName} overflow="auto" pr={1}>
           <ActiveComponent />
         </Flex>
       </Flex>
@@ -72,7 +73,13 @@ export const WorkspaceSidebar = () => {
         borderColor={border.default}
         zIndex={1}
       >
-        <VStack spacing={5} align="center" w="100%" overflow="auto">
+        <VStack
+          className={suhufScrollbarClassName}
+          spacing={5}
+          align="center"
+          w="100%"
+          overflow="auto"
+        >
           {sidebarMenuData.map(({ key, label, icon: Icon }) => (
             <Tooltip
               key={key}
