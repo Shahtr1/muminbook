@@ -10,7 +10,7 @@ import { ReadingSidebarPanel } from '@/features/reading/components/ReadingSideba
 import { ReadingToolSidebar } from '@/features/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@/features/reading/components/content/EnglishContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import type { ReadingFlowViewport } from './content/VirtualReadingFlow';
+import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 
 export const ReadingViewPanel = ({
   source,

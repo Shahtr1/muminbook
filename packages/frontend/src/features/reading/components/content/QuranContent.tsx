@@ -8,8 +8,8 @@ import { SurahHeader } from './SurahHeader';
 import {
   VirtualReadingFlow,
   type ReadingFlowViewport,
-} from './VirtualReadingFlow';
-import type { ReadingFlowItem } from './readingFlowLayout';
+} from '../reader/VirtualReadingFlow';
+import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 

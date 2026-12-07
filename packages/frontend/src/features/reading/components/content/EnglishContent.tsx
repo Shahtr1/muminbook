@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import {
   VirtualReadingFlow,
   type ReadingFlowViewport,
-} from './VirtualReadingFlow';
-import type { ReadingFlowItem } from './readingFlowLayout';
+} from '../reader/VirtualReadingFlow';
+import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 
 export const EnglishContent = ({
   data,

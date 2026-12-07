@@ -5,7 +5,7 @@ import { getReading } from '@/features/reading/api/reading.service';
 import type { AyahContent, ReadingParams } from '@/features/reading/types';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import type { ReadingFlowViewport } from './content/VirtualReadingFlow';
+import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 
 export function ReadingContentLoader({
   source,
