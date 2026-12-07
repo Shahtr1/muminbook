@@ -1,8 +1,7 @@
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import { BrowserRouter } from 'react-router-dom';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './lib/api/queryClient';
 import { ChakraProvider, ColorModeScript } from '@chakra-ui/react';
@@ -17,6 +16,10 @@ import {
   mobileColorModeManager,
   MobileAppearanceListener,
 } from '@/app/platform/appearance';
+
+const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
+  ? lazy(() => import('./app/LocalQueryDevtools'))
+  : null;
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -40,7 +43,11 @@ createRoot(document.getElementById('root')!).render(
               </WindowNavbarProvider>
             </ModalProvider>
           </HelmetProvider>
-          <ReactQueryDevtools position="bottom" initialIsOpen={false} />
+          {LocalQueryDevtools && (
+            <Suspense fallback={null}>
+              <LocalQueryDevtools />
+            </Suspense>
+          )}
         </BrowserRouter>
       </QueryClientProvider>
     </ChakraProvider>

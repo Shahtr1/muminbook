@@ -92,6 +92,8 @@ Access the apps in your browser:
 - Backend API: http://localhost:4004
 - Health check: http://localhost:4004/
 
+TanStack Query Devtools starts hidden in local development. With the app focused, press **Ctrl+Shift+.** (Windows/Linux) or **Cmd+Shift+.** (macOS) to toggle the panel. **Ctrl+Alt+Q** and **Cmd+Option+Q** also work when the browser receives them.
+
 ### Run only MongoDB in Docker
 
 With Docker running, start the database from the repository root before running `npm run dev`.
