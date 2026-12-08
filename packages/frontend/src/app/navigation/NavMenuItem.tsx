@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { NavbarItem } from './NavItem';
 import { Flex, Text } from '@chakra-ui/react';
-import { ChevronDownIcon } from '@chakra-ui/icons';
+import { ChevronDownIcon } from '@/ui/icons/chakraIcons';
 import { useState } from 'react';
 import { NavItem } from '@/app/navigation/NavItem';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';

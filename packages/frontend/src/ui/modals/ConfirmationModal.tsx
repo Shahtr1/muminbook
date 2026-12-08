@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '@chakra-ui/react';
+import { Button, type ButtonProps } from '@chakra-ui/react';
 import { XModal } from '@/ui/modals/XModal';
 
 const ConfirmationModal = ({
@@ -19,7 +19,7 @@ const ConfirmationModal = ({
   children?: ReactNode;
   title?: ReactNode;
   onSave: () => void;
-  yesVariant?: string;
+  yesVariant?: ButtonProps['variant'];
 }) => {
   const handleSave = () => {
     onSave();

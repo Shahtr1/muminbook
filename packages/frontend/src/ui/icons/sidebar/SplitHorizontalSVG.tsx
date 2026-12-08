@@ -1,6 +1,7 @@
 import type { IconProps } from '@/ui/icons/SVG';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { SVG } from '@/ui/icons/SVG';
-import { useColorModeValue, useToken } from '@chakra-ui/react';
+import { useToken } from '@chakra-ui/react';
 
 export const SplitHorizontalSVG = ({
   active,

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import {
   Box,
   Button,
@@ -7,7 +8,6 @@ import {
   IconButton,
   Stack,
   Text,
-  useColorModeValue,
 } from '@chakra-ui/react';
 import {
   FiChevronLeft,
@@ -20,8 +20,16 @@ import {
 import { Prayers } from './prayers';
 
 const modes = [
-  { id: 'azan', label: 'Azan', setting: 'azanSound' },
-  { id: 'phone', label: 'Phone sound', setting: 'phoneSound' },
+  {
+    id: 'azan',
+    label: 'Azan',
+    setting: 'azanSound',
+  },
+  {
+    id: 'phone',
+    label: 'Phone sound',
+    setting: 'phoneSound',
+  },
 ];
 
 export function PrayerSoundSetting({
@@ -48,13 +56,17 @@ export function PrayerSoundSetting({
     mode.id === 'azan'
       ? [
           { ...mode, label: 'Azan for other prayers' },
-          { id: 'fajr', label: 'Fajr Azan', setting: 'fajrAzanSound' },
+          {
+            id: 'fajr',
+            label: 'Fajr Azan',
+            setting: 'fajrAzanSound',
+          },
         ]
       : [mode];
 
   return (
     <Stack
-      spacing={0}
+      gap={0}
       bg={surface}
       borderWidth="1px"
       borderColor={border}
@@ -63,15 +75,19 @@ export function PrayerSoundSetting({
       <Button
         variant="ghost"
         justifyContent="space-between"
+        borderWidth={0}
+        gap={2}
         minH="54px"
-        rightIcon={<Icon as={FiRepeat} />}
-        isDisabled={busy}
+        disabled={busy}
         onClick={cycleMode}
       >
         <Text>Reminder sound</Text>
         <Text ml="auto" fontSize="sm" aria-live="polite">
           {mode.label}
         </Text>
+        <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
+          <FiRepeat />
+        </Icon>
       </Button>
       {rows.map(({ id, label, setting }) => {
         const choices = sounds.filter(
@@ -108,7 +124,8 @@ export function PrayerSoundSetting({
           variant="ghost"
           size="sm"
           minH="44px"
-          isDisabled={busy}
+          borderWidth={0}
+          disabled={busy}
           onClick={importSound}
         >
           Import sound
@@ -143,23 +160,25 @@ function SoundPicker({
       aria-label={label}
       borderTopWidth="1px"
       borderColor={border}
-      spacing={0}
+      gap={0}
     >
       {group !== 'phone' && (
         <Text px={3} pt={2} fontSize="sm" fontWeight="semibold">
           {label}
         </Text>
       )}
-      <HStack spacing={0} px={1}>
+      <HStack gap={0} px={1}>
         <IconButton
           aria-label={`Previous ${soundLabel}`}
-          icon={<FiChevronLeft />}
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
-          isDisabled={busy || choices.length < 2}
+          disabled={busy || choices.length < 2}
           onClick={() => stepSound(-1)}
-        />
+        >
+          <FiChevronLeft />
+        </IconButton>
         <Box flex="1" minW={0} textAlign="center">
           <Text fontSize="sm" aria-live="polite">
             {current.label}
@@ -167,34 +186,40 @@ function SoundPicker({
         </Box>
         <IconButton
           aria-label={`Next ${soundLabel}`}
-          icon={<FiChevronRight />}
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
-          isDisabled={busy || choices.length < 2}
+          disabled={busy || choices.length < 2}
           onClick={() => stepSound(1)}
-        />
+        >
+          <FiChevronRight />
+        </IconButton>
         <IconButton
           aria-label={
             playing ? `Stop ${soundLabel} preview` : `Preview ${soundLabel}`
           }
-          icon={playing ? <FiPause /> : <FiPlay />}
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
-          isDisabled={busy}
+          disabled={busy}
           onClick={onPreview}
-        />
+        >
+          {playing ? <FiPause /> : <FiPlay />}
+        </IconButton>
         {current.group === 'imported' && (
           <IconButton
             aria-label={`Remove ${current.label}`}
-            icon={<FiTrash2 />}
             variant="ghost"
+            size="sm"
             minW="44px"
             minH="44px"
-            isDisabled={busy}
+            disabled={busy}
             onClick={onRemove}
-          />
+          >
+            <FiTrash2 />
+          </IconButton>
         )}
       </HStack>
     </Stack>

@@ -6,14 +6,16 @@ import {
   absoluteSvgStyles,
 } from '@/ui/icons/MaleFemaleCommonStyles';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-
 export const FemaleSVG = ({
   color,
   dimensions = '25px',
 }: IconProps & { color?: string }) => {
   const { surface } = useSemanticColors();
   const bgColor = surface.elevated;
-  const isMdScreen = useBreakpointValue({ base: true, md: false });
+  const isMdScreen = useBreakpointValue({
+    base: true,
+    md: false,
+  });
 
   return (
     <Flex position="relative" height="100%" width="100%" overflow="hidden">

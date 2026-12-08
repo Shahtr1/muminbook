@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import {
   Alert,
-  AlertIcon,
   Button,
   Flex,
-  FormControl,
   Input,
-  InputGroup,
-  InputRightElement,
   Link as ChakraLink,
+  Field,
 } from '@chakra-ui/react';
+import { InputGroup, InputRightElement } from '@/ui/forms/InputGroup';
+
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { XEyeIcon } from '@/ui/forms/XEyeIcon';
@@ -42,17 +41,19 @@ export const ResetPasswordForm = ({ code }) => {
       )}
       {isSuccess ? (
         <Flex w="100%" align="center" flexDirection="column">
-          <Alert status="success" mb={3}>
-            <AlertIcon />
+          <Alert.Root status="success" mb={3}>
+            <Alert.Indicator />
             Password updated successfully!
-          </Alert>
-          <ChakraLink as={Link} to="/login" replace>
-            Sign in
+          </Alert.Root>
+          <ChakraLink asChild>
+            <Link to="/login" replace>
+              Sign in
+            </Link>
           </ChakraLink>
         </Flex>
       ) : (
         <>
-          <FormControl id="password">
+          <Field.Root id="password">
             <InputGroup>
               <Input
                 type="password"
@@ -60,7 +61,10 @@ export const ResetPasswordForm = ({ code }) => {
                 onChange={(e) => setPassword(e.target.value)}
                 onKeyDown={(e) =>
                   e.key === 'Enter' &&
-                  resetUserPassword({ password, verificationCode: code })
+                  resetUserPassword({
+                    password,
+                    verificationCode: code,
+                  })
                 }
                 autoFocus
                 placeholder="New Password"
@@ -76,11 +80,11 @@ export const ResetPasswordForm = ({ code }) => {
                 </InputRightElement>
               )}
             </InputGroup>
-          </FormControl>
+          </Field.Root>
           <Button
             my={2}
-            isLoading={isPending}
-            isDisabled={password.length < 6}
+            loading={isPending}
+            disabled={password.length < 6}
             onClick={() =>
               resetUserPassword({ password, verificationCode: code })
             }

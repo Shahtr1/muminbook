@@ -1,4 +1,5 @@
-import { Box, Flex, Text, useColorModeValue } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { TreeNode } from '@/features/family-tree/nodes/TreeNode';
 
 export const FlagNode = ({ data }) => {

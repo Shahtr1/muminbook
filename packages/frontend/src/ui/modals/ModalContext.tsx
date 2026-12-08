@@ -1,3 +1,4 @@
+import type { ButtonProps } from '@chakra-ui/react';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { GlobalModalHost } from '@/ui/modals/GlobalModalHost';
 
@@ -5,7 +6,7 @@ export interface ConfirmationOptions {
   title?: ReactNode;
   body?: ReactNode;
   yesLabel?: string;
-  yesVariant?: string;
+  yesVariant?: ButtonProps['variant'];
 }
 
 export interface ConfirmationConfig {

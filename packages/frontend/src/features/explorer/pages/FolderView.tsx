@@ -1,12 +1,8 @@
 import type { ResourceItemData } from '@/features/explorer/types';
-import {
-  Alert,
-  AlertIcon,
-  Flex,
-  Text,
-  Tooltip,
-  useBreakpointValue,
-} from '@chakra-ui/react';
+import { InfoIcon } from '@/ui/icons/chakraIcons';
+import { Alert, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { Loader } from '@/ui/Loader';
@@ -33,7 +29,10 @@ export const FolderView = () => {
   const { mutate: restoreResource } = useRestoreFromTrashResource();
   const { mutate: deleteResource } = useDeleteResource();
 
-  const itemWidth = useBreakpointValue({ base: '70px', sm: '100px' });
+  const itemWidth = useBreakpointValue({
+    base: '70px',
+    sm: '100px',
+  });
 
   const originalPath = location.state?.originalPath;
 
@@ -142,17 +141,32 @@ export const FolderView = () => {
       >
         {isTrashView && (
           <Flex px={3} w="95%" align="center" mt={1} mb={2} mx="auto">
-            <Alert
+            <Alert.Root
               status="info"
-              variant="left-accent"
+              variant="subtle"
               fontSize={{ base: '10px', sm: 'sm' }}
               h={{ base: '40px', sm: '50px' }}
+              alignItems="center"
+              gap={3}
+              lineHeight={1.5}
+              overflow="hidden"
+              px={4}
+              py={3}
+              paddingStart={3}
+              borderStartWidth="4px"
+              borderStartColor={{ base: 'blue.600', _dark: 'blue.200' }}
+              bg={{ base: 'blue.100', _dark: 'rgba(144, 205, 244, 0.16)' }}
             >
-              <AlertIcon />
+              <InfoIcon
+                w={5}
+                h={6}
+                flexShrink={0}
+                color={{ base: 'blue.600', _dark: 'blue.200' }}
+              />
               <Text>
                 Items in trash will be automatically deleted after 30 days
               </Text>
-            </Alert>
+            </Alert.Root>
           </Flex>
         )}
 
@@ -206,12 +220,17 @@ export const FolderView = () => {
                   />
                   {isTrashView && (
                     <Tooltip
-                      label={pathWithoutMyFiles}
-                      hasArrow
-                      placement="bottom"
+                      content={pathWithoutMyFiles}
+                      showArrow
+                      positioning={{
+                        placement: 'bottom',
+                      }}
                     >
                       <Text
-                        fontSize={{ base: '9px', sm: 'text12' }}
+                        fontSize={{
+                          base: '9px',
+                          sm: 'text12',
+                        }}
                         maxW={itemWidth}
                         overflowX="auto"
                         whiteSpace="nowrap"

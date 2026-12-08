@@ -1,4 +1,5 @@
-import { Flex, useColorMode } from '@chakra-ui/react';
+import { Flex } from '@chakra-ui/react';
+import { useColorMode } from '@/app/platform/ColorMode';
 import Split from 'react-split';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
 import { WorkspaceSidebar } from '@/features/suhuf/components/workspace/WorkspaceSidebar';

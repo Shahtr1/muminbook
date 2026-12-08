@@ -1,4 +1,6 @@
-import { Flex, Text, Tooltip, VStack } from '@chakra-ui/react';
+import { Flex, Text, VStack } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { useCallback, useEffect, useMemo } from 'react';
 import { sidebarMenuData } from '@/features/suhuf/components/sidebar/sidebarMenuData';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
@@ -75,7 +77,7 @@ export const WorkspaceSidebar = () => {
       >
         <VStack
           className={suhufScrollbarClassName}
-          spacing={5}
+          gap={5}
           align="center"
           w="100%"
           overflow="auto"
@@ -84,8 +86,10 @@ export const WorkspaceSidebar = () => {
             <Tooltip
               key={key}
               variant="inverted"
-              label={label}
-              placement="right"
+              content={label}
+              positioning={{
+                placement: 'right',
+              }}
             >
               <Flex
                 color={
@@ -113,7 +117,7 @@ export const WorkspaceSidebar = () => {
         marginLeft={isOpen ? '0' : `-${width}`}
         h="100%"
       >
-        <VStack spacing={5} align="flex-start" w="100%" pl={2} h="100%">
+        <VStack gap={5} align="flex-start" w="100%" pl={2} h="100%">
           {activeContent}
         </VStack>
       </Flex>

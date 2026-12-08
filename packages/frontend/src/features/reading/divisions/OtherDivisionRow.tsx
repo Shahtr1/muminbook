@@ -1,5 +1,7 @@
 import React from 'react';
-import { Box, Flex, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { MdNumbers } from 'react-icons/md';
 
 export const OtherDivisionRow = ({
@@ -29,8 +31,10 @@ export const OtherDivisionRow = ({
           </Text>
           <Tooltip
             variant="inverted"
-            placement="right"
-            label={`Total ayat: ${item.totalAyat}`}
+            content={`Total ayat: ${item.totalAyat}`}
+            positioning={{
+              placement: 'right',
+            }}
           >
             <Flex align="center" fontSize="10px" gap="2px" color={infoColor}>
               <Box display="flex" alignItems="center">

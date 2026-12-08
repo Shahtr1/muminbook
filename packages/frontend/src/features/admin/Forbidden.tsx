@@ -1,13 +1,5 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertIcon,
-  AlertTitle,
-  Button,
-  Flex,
-  Text,
-} from '@chakra-ui/react';
-import { ArrowBackIcon } from '@chakra-ui/icons';
+import { Alert, Button, Flex, Text } from '@chakra-ui/react';
+import { ArrowBackIcon } from '@/ui/icons/chakraIcons';
 import { useNavigate } from 'react-router-dom';
 import React from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -23,7 +15,7 @@ export const Forbidden = () => {
 
   return (
     <Flex width="100%" height="100dvh" justify="center" align="center">
-      <Alert
+      <Alert.Root
         status="warning"
         w="fit-content"
         flexDirection="column"
@@ -31,18 +23,17 @@ export const Forbidden = () => {
         textAlign="center"
         p={6}
       >
-        <AlertIcon boxSize="24px" />
-        <AlertTitle>
+        <Alert.Indicator boxSize="24px" />
+        <Alert.Title>
           <Text fontSize="lg" fontWeight="bold">
             Access Denied
           </Text>
-        </AlertTitle>
-        <AlertDescription mb={4}>
+        </Alert.Title>
+        <Alert.Description mb={4}>
           <Text>You do not have permission to access this page.</Text>
-        </AlertDescription>
+        </Alert.Description>
 
         <Button
-          leftIcon={<ArrowBackIcon />}
           size="sm"
           variant="outline"
           color={iconColor}
@@ -64,9 +55,10 @@ export const Forbidden = () => {
             borderColor: iconColor,
           }}
         >
+          <ArrowBackIcon />
           Go to Homepage
         </Button>
-      </Alert>
+      </Alert.Root>
     </Flex>
   );
 };

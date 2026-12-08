@@ -30,7 +30,7 @@ const SessionCard = ({ session }) => {
           color="red.400"
           title="Delete Session"
           onClick={() => deleteSession()}
-          isLoading={isPending}
+          loading={isPending}
         >
           &times;
         </Button>

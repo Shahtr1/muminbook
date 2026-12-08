@@ -4,7 +4,8 @@ import type {
   ResourceActions,
 } from '@/features/explorer/types';
 import { useEffect, useState } from 'react';
-import { Flex, Text, Tooltip, useBreakpointValue } from '@chakra-ui/react';
+import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Tooltip } from '@/components/ui/tooltip';
 import { FileSVG } from '@/ui/icons/FileSVG';
 import { ItemToolbar } from '@/features/explorer/components/toolbar/ItemToolbar';
 import { ResourcesActionItems } from '@/features/explorer/components/ResourcesActionItems';
@@ -17,7 +18,6 @@ interface FileProps
   folderPath?: string;
   resource: ResourceItemData;
 }
-
 export const File = ({
   onClick,
   width,
@@ -78,7 +78,13 @@ export const File = ({
         overflow="hidden"
       >
         <FileSVG dimensions={dimensions} activeColor="brand.500" />
-        <Tooltip label={resource.name} hasArrow placement="bottom">
+        <Tooltip
+          content={resource.name}
+          showArrow
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
           <Text
             fontSize={{ base: '10px', sm: 'text13' }}
             color="brand.500"

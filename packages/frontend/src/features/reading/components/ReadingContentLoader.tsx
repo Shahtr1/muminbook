@@ -72,13 +72,17 @@ export function ReadingContentLoader({
       minH={0}
       overflowY="auto"
       overflowX="auto"
-      sx={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
+      css={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
     >
       {isPending && <Loader />}
       {isError && !data && <SomethingWentWrong />}
       {data &&
         viewport &&
-        render(items, { viewport, prefetchDistance, onNearEnd: loadMore })}
+        render(items, {
+          viewport,
+          prefetchDistance,
+          onNearEnd: loadMore,
+        })}
       {isFetchNextPageError && (
         <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>
           Retry loading more text

@@ -1,19 +1,16 @@
 import {
   Button,
   Drawer,
-  DrawerBody,
-  DrawerCloseButton,
-  DrawerContent,
-  DrawerHeader,
-  DrawerOverlay,
-  FormControl,
-  FormLabel,
   Icon,
-  Select,
+  NativeSelect,
   Stack,
   Text,
+  Portal,
+  Field,
 } from '@chakra-ui/react';
 import { FiMonitor, FiNavigation } from 'react-icons/fi';
+import { XNativeSelectIndicator } from '@/ui/forms/XNativeSelectIndicator';
+import { CloseIcon } from '@/ui/icons/chakraIcons';
 import { useAppearance } from '../../app/platform/appearance';
 import { calculationMethods, cities } from './prayers';
 
@@ -27,89 +24,136 @@ export function PrayerSettingsSheet({
 }) {
   const { followDevice } = useAppearance();
   return (
-    <Drawer isOpen placement="bottom" onClose={onClose}>
-      <DrawerOverlay />
-      <DrawerContent maxH="90dvh" roundedTop="2xl">
-        <DrawerCloseButton minW="44px" minH="44px" />
-        <DrawerHeader>Prayer settings</DrawerHeader>
-        <DrawerBody pb={6}>
-          <Stack spacing={4}>
-            <FormControl>
-              <FormLabel>Location</FormLabel>
-              <Select
-                minH="44px"
-                isDisabled={busy}
-                value={settings.location?.label || ''}
-                placeholder="Choose a city"
-                onChange={({ target }) => {
-                  const location = cities.find(
-                    ({ label }) => label === target.value
-                  );
-                  if (location) save({ location });
-                }}
-              >
-                {settings.location?.label === 'Device location' && (
-                  <option>Device location</option>
+    <Drawer.Root
+      open
+      placement="bottom"
+      onOpenChange={(e) => {
+        if (!e.open) {
+          onClose();
+        }
+      }}
+    >
+      <Portal>
+        <Drawer.Backdrop bg="blackAlpha.600" />
+        <Drawer.Positioner>
+          <Drawer.Content
+            maxH="90dvh"
+            roundedTop="2xl"
+            bg={{ base: 'white', _dark: 'gray.700' }}
+          >
+            <Drawer.CloseTrigger minW="44px" minH="44px" top={2} insetEnd={3}>
+              <CloseIcon
+                css={{ '&&': { boxSize: '12px' } }}
+                color={{ base: 'black', _dark: 'whiteAlpha.900' }}
+              />
+            </Drawer.CloseTrigger>
+            <Drawer.Header py={4}>
+              <Drawer.Title fontSize="xl" lineHeight={1.5}>
+                Prayer settings
+              </Drawer.Title>
+            </Drawer.Header>
+            <Drawer.Body pb={6}>
+              <Stack gap={4}>
+                <Field.Root>
+                  <Field.Label>Location</Field.Label>
+                  <NativeSelect.Root disabled={busy}>
+                    <NativeSelect.Field
+                      minH="44px"
+                      value={settings.location?.label || ''}
+                      placeholder="Choose a city"
+                      onChange={({ target }) => {
+                        const location = cities.find(
+                          ({ label }) => label === target.value
+                        );
+                        if (location) save({ location });
+                      }}
+                    >
+                      {settings.location?.label === 'Device location' && (
+                        <option>Device location</option>
+                      )}
+                      {cities.map(({ label }) => (
+                        <option key={label}>{label}</option>
+                      ))}
+                    </NativeSelect.Field>
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
+                  </NativeSelect.Root>
+                </Field.Root>
+                <Button
+                  minH="44px"
+                  variant="outline"
+                  fontSize="md"
+                  lineHeight={1.2}
+                  disabled={busy}
+                  onClick={useDeviceLocation}
+                >
+                  <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
+                    <FiNavigation />
+                  </Icon>
+                  Use device location
+                </Button>
+                {error && (
+                  <Text color="red.500" role="alert">
+                    {error}
+                  </Text>
                 )}
-                {cities.map(({ label }) => (
-                  <option key={label}>{label}</option>
-                ))}
-              </Select>
-            </FormControl>
-            <Button
-              minH="44px"
-              variant="outline"
-              leftIcon={<Icon as={FiNavigation} />}
-              isDisabled={busy}
-              onClick={useDeviceLocation}
-            >
-              Use device location
-            </Button>
-            {error && (
-              <Text color="red.500" role="alert">
-                {error}
-              </Text>
-            )}
-            <FormControl>
-              <FormLabel>Calculation method</FormLabel>
-              <Select
-                minH="44px"
-                value={settings.method}
-                isDisabled={busy}
-                onChange={({ target }) => save({ method: target.value })}
-              >
-                {Object.entries(calculationMethods).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </Select>
-            </FormControl>
-            <FormControl>
-              <FormLabel>Asr calculation</FormLabel>
-              <Select
-                minH="44px"
-                value={String(settings.hanafi)}
-                isDisabled={busy}
-                onChange={({ target }) =>
-                  save({ hanafi: target.value === 'true' })
-                }
-              >
-                <option value="false">Standard</option>
-                <option value="true">Hanafi</option>
-              </Select>
-            </FormControl>
-            <Button
-              minH="44px"
-              variant="outline"
-              leftIcon={<Icon as={FiMonitor} />}
-              onClick={followDevice}
-            >
-              Use device theme
-            </Button>
-          </Stack>
-        </DrawerBody>
-      </DrawerContent>
-    </Drawer>
+                <Field.Root>
+                  <Field.Label>Calculation method</Field.Label>
+                  <NativeSelect.Root disabled={busy}>
+                    <NativeSelect.Field
+                      minH="44px"
+                      value={settings.method}
+                      onChange={({ target }) => save({ method: target.value })}
+                    >
+                      {Object.entries(calculationMethods).map(
+                        ([value, label]) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        )
+                      )}
+                    </NativeSelect.Field>
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
+                  </NativeSelect.Root>
+                </Field.Root>
+                <Field.Root>
+                  <Field.Label>Asr calculation</Field.Label>
+                  <NativeSelect.Root disabled={busy}>
+                    <NativeSelect.Field
+                      minH="44px"
+                      value={String(settings.hanafi)}
+                      onChange={({ target }) =>
+                        save({ hanafi: target.value === 'true' })
+                      }
+                    >
+                      <option value="false">Standard</option>
+                      <option value="true">Hanafi</option>
+                    </NativeSelect.Field>
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
+                  </NativeSelect.Root>
+                </Field.Root>
+                <Button
+                  minH="44px"
+                  variant="outline"
+                  fontSize="md"
+                  lineHeight={1.2}
+                  onClick={followDevice}
+                >
+                  <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
+                    <FiMonitor />
+                  </Icon>
+                  Use device theme
+                </Button>
+              </Stack>
+            </Drawer.Body>
+          </Drawer.Content>
+        </Drawer.Positioner>
+      </Portal>
+    </Drawer.Root>
   );
 }
