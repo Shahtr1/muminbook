@@ -75,6 +75,8 @@ export function PrayerSoundSetting({
       <Button
         variant="ghost"
         justifyContent="space-between"
+        borderWidth={0}
+        gap={2}
         minH="54px"
         disabled={busy}
         onClick={cycleMode}
@@ -83,7 +85,7 @@ export function PrayerSoundSetting({
         <Text ml="auto" fontSize="sm" aria-live="polite">
           {mode.label}
         </Text>
-        <Icon asChild>
+        <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
           <FiRepeat />
         </Icon>
       </Button>
@@ -122,6 +124,7 @@ export function PrayerSoundSetting({
           variant="ghost"
           size="sm"
           minH="44px"
+          borderWidth={0}
           disabled={busy}
           onClick={importSound}
         >
@@ -168,6 +171,7 @@ function SoundPicker({
         <IconButton
           aria-label={`Previous ${soundLabel}`}
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
           disabled={busy || choices.length < 2}
@@ -183,6 +187,7 @@ function SoundPicker({
         <IconButton
           aria-label={`Next ${soundLabel}`}
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
           disabled={busy || choices.length < 2}
@@ -195,17 +200,19 @@ function SoundPicker({
             playing ? `Stop ${soundLabel} preview` : `Preview ${soundLabel}`
           }
           variant="ghost"
+          size="sm"
           minW="44px"
           minH="44px"
           disabled={busy}
           onClick={onPreview}
         >
-          playing ? <FiPause /> : <FiPlay />
+          {playing ? <FiPause /> : <FiPlay />}
         </IconButton>
         {current.group === 'imported' && (
           <IconButton
             aria-label={`Remove ${current.label}`}
             variant="ghost"
+            size="sm"
             minW="44px"
             minH="44px"
             disabled={busy}

@@ -1,6 +1,7 @@
 import { Flex, NativeSelect, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { XNativeSelectIndicator } from './XNativeSelectIndicator';
 
 export const XDate = ({
   errorMessage,
@@ -64,6 +65,9 @@ export const XDate = ({
         <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
           <NativeSelect.Field
             placeholder="Day"
+            fontWeight="normal"
+            lineHeight="normal"
+            _dark={{ color: day === '' ? placeholderColor : optionColor }}
             value={day}
             onChange={(e) => setDay(e.target.value)}
             css={{
@@ -77,11 +81,14 @@ export const XDate = ({
               </option>
             ))}
           </NativeSelect.Field>
-          <NativeSelect.Indicator />
+          <XNativeSelectIndicator />
         </NativeSelect.Root>
         <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
           <NativeSelect.Field
             placeholder="Month"
+            fontWeight="normal"
+            lineHeight="normal"
+            _dark={{ color: month === '' ? placeholderColor : optionColor }}
             value={month}
             onChange={(e) => setMonth(e.target.value)}
             css={{
@@ -95,11 +102,14 @@ export const XDate = ({
               </option>
             ))}
           </NativeSelect.Field>
-          <NativeSelect.Indicator />
+          <XNativeSelectIndicator />
         </NativeSelect.Root>
         <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
           <NativeSelect.Field
             placeholder="Year"
+            fontWeight="normal"
+            lineHeight="normal"
+            _dark={{ color: year === '' ? placeholderColor : optionColor }}
             value={year}
             onChange={(e) => setYear(e.target.value)}
             css={{
@@ -113,7 +123,7 @@ export const XDate = ({
               </option>
             ))}
           </NativeSelect.Field>
-          <NativeSelect.Indicator />
+          <XNativeSelectIndicator />
         </NativeSelect.Root>
       </Flex>
       <Field.ErrorText>{errorMessage}</Field.ErrorText>

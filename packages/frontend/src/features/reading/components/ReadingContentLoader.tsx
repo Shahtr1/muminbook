@@ -72,10 +72,7 @@ export function ReadingContentLoader({
       minH={0}
       overflowY="auto"
       overflowX="auto"
-      css={{
-        '& overflowAnchor': 'none',
-        '& scrollbarGutter': 'stable',
-      }}
+      css={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
     >
       {isPending && <Loader />}
       {isError && !data && <SomethingWentWrong />}

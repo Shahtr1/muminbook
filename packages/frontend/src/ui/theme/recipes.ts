@@ -9,6 +9,18 @@ export const recipes = {
     },
     variants: {
       variant: {
+        ghost: {
+          color: 'var(--muminbook-ghost-button-color)',
+          _hover: {
+            bg: { base: 'brand.50', _dark: 'rgba(151, 237, 230, 0.12)' },
+          },
+          _active: {
+            bg: { base: 'brand.100', _dark: 'rgba(151, 237, 230, 0.24)' },
+          },
+        },
+        plain: {
+          color: { base: 'brand.500', _dark: 'brand.200' },
+        },
         solid: {
           bg: {
             base: 'brand.500',
@@ -95,24 +107,28 @@ export const recipes = {
           minW: 6,
           px: 2,
           fontSize: 'xs',
+          lineHeight: 1.2,
         },
         sm: {
           h: 8,
           minW: 8,
           px: 3,
           fontSize: 'sm',
+          lineHeight: 1.2,
         },
         md: {
           h: 10,
           minW: 10,
           px: 4,
           fontSize: 'md',
+          lineHeight: 1.2,
         },
         lg: {
           h: 12,
           minW: 12,
           px: 6,
           fontSize: 'lg',
+          lineHeight: 1.2,
         },
       },
     },
@@ -157,17 +173,19 @@ export const recipes = {
   },
   input: {
     base: {
-      fontWeight: 'medium',
+      fontWeight: 'normal',
+      lineHeight: 1.5,
     },
     variants: {
       size: {
-        xs: { height: 6, px: 2, fontSize: 'xs' },
-        sm: { height: 8, px: 3, fontSize: 'sm' },
-        md: { height: 10, px: 4, fontSize: 'md' },
-        lg: { height: 12, px: 4, fontSize: 'lg' },
+        xs: { height: 6, px: 2, fontSize: 'xs', lineHeight: 1.5 },
+        sm: { height: 8, px: 3, fontSize: 'sm', lineHeight: 1.5 },
+        md: { height: 10, px: 4, fontSize: 'md', lineHeight: 1.5 },
+        lg: { height: 12, px: 4, fontSize: 'lg', lineHeight: 1.5 },
       },
       variant: {
         outline: {
+          focusVisibleRing: 'none',
           borderRadius: 'sm',
           borderColor: {
             base: 'gray.300',
@@ -225,33 +243,19 @@ export const recipes = {
   },
   text: {
     base: {
-      color: {
-        base: 'text.primary',
-        _dark: 'whiteAlpha.900',
-      },
+      color: 'var(--muminbook-text-color)',
       fontWeight: 'small',
     },
     variants: {
       variant: {
         heading: {
           lineHeight: 'short',
-          color: {
-            base: 'text.primary',
-            _dark: 'whiteAlpha.900',
-          },
         },
         body: {
           fontWeight: 'small',
-          color: {
-            base: 'text.primary',
-            _dark: 'whiteAlpha.900',
-          },
         },
         subtle: {
-          color: {
-            base: 'text.secondary',
-            _dark: 'whiteAlpha.600',
-          },
+          color: 'var(--muminbook-subtle-text-color)',
           fontSize: 'sm',
         },
         wn: {
@@ -265,6 +269,30 @@ export const recipes = {
     },
     defaultVariants: {
       variant: 'body',
+    },
+  },
+  heading: {
+    base: { fontWeight: 'bold', lineHeight: 1.2 },
+    variants: {
+      size: {
+        xs: { fontSize: 'sm', lineHeight: 1.2 },
+        sm: { fontSize: 'md', lineHeight: 1.2 },
+        md: { fontSize: 'xl', lineHeight: 1.2 },
+        lg: {
+          fontSize: { base: '2xl', md: '3xl' },
+          lineHeight: { base: 1.33, md: 1.2 },
+        },
+        xl: {
+          fontSize: { base: '3xl', md: '4xl' },
+          lineHeight: { base: 1.33, md: 1.2 },
+        },
+        '2xl': {
+          fontSize: { base: '4xl', md: '5xl' },
+          lineHeight: { base: 1.2, md: 1 },
+        },
+        '3xl': { fontSize: { base: '5xl', md: '6xl' }, lineHeight: 1 },
+        '4xl': { fontSize: { base: '6xl', md: '7xl' }, lineHeight: 1 },
+      },
     },
   },
 };
@@ -415,6 +443,8 @@ export const slotRecipes = {
     base: {
       root: { gap: 0 },
       label: {
+        width: '100%',
+        lineHeight: 1.5,
         fontSize: 'sm',
         fontWeight: 'medium',
         color: {
@@ -478,7 +508,7 @@ export const slotRecipes = {
   },
   nativeSelect: {
     base: {
-      field: { fontWeight: 'medium' },
+      field: { fontWeight: 'normal', lineHeight: 'normal' },
     },
     variants: {
       size: {

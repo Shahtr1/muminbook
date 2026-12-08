@@ -153,7 +153,17 @@ const FamilyTreeContent = () => {
   if (isError) return <SomethingWentWrong />;
 
   return (
-    <Box width="100%" height="100%">
+    <Box
+      width="100%"
+      height="100%"
+      css={{
+        '& .react-flow__controls-button': {
+          bg: '#fefefe',
+          color: 'black',
+          _hover: { bg: '#f4f4f4' },
+        },
+      }}
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}

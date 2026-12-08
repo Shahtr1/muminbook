@@ -1,5 +1,6 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
 import colors from './colors';
+import { palettes } from './palettes';
 import spacings from './spacings';
 import { recipes, slotRecipes } from './recipes';
 
@@ -14,25 +15,21 @@ function tokens(values: Record<string, string | object>): Tokens {
   );
 }
 
-const gray = {
-  50: '#F7FAFC',
-  100: '#EDF2F7',
-  200: '#E2E8F0',
-  300: '#CBD5E0',
-  400: '#A0AEC0',
-  500: '#718096',
-  600: '#4A5568',
-  700: '#2D3748',
-  800: '#1A202C',
-  900: '#171923',
-  '950': '#09090b',
-};
-
 const system = createSystem(
   defaultConfig,
   defineConfig({
     disableLayers: true,
     globalCss: {
+      ':root': {
+        '--muminbook-text-color': 'colors.text.primary',
+        '--muminbook-subtle-text-color': 'colors.text.secondary',
+        '--muminbook-ghost-button-color': 'colors.brand.600',
+      },
+      ':root.dark': {
+        '--muminbook-text-color': 'colors.whiteAlpha.900',
+        '--muminbook-subtle-text-color': 'colors.whiteAlpha.600',
+        '--muminbook-ghost-button-color': 'colors.brand.200',
+      },
       html: {
         '@media screen and (min-width: 48em)': {
           '--muminbook-font-size-12': '0.8125rem',
@@ -68,7 +65,7 @@ const system = createSystem(
         '2xl': '96em',
       },
       tokens: {
-        colors: tokens({ ...colors, gray }),
+        colors: tokens({ ...palettes, ...colors }),
         sizes: tokens(spacings.sizes),
         spacing: tokens(spacings.space),
         fontSizes: tokens({

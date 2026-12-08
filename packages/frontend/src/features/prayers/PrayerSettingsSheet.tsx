@@ -9,6 +9,8 @@ import {
   Field,
 } from '@chakra-ui/react';
 import { FiMonitor, FiNavigation } from 'react-icons/fi';
+import { XNativeSelectIndicator } from '@/ui/forms/XNativeSelectIndicator';
+import { CloseIcon } from '@/ui/icons/chakraIcons';
 import { useAppearance } from '../../app/platform/appearance';
 import { calculationMethods, cities } from './prayers';
 
@@ -32,11 +34,24 @@ export function PrayerSettingsSheet({
       }}
     >
       <Portal>
-        <Drawer.Backdrop />
+        <Drawer.Backdrop bg="blackAlpha.600" />
         <Drawer.Positioner>
-          <Drawer.Content maxH="90dvh" roundedTop="2xl">
-            <Drawer.CloseTrigger minW="44px" minH="44px" />
-            <Drawer.Header>Prayer settings</Drawer.Header>
+          <Drawer.Content
+            maxH="90dvh"
+            roundedTop="2xl"
+            bg={{ base: 'white', _dark: 'gray.700' }}
+          >
+            <Drawer.CloseTrigger minW="44px" minH="44px" top={2} insetEnd={3}>
+              <CloseIcon
+                css={{ '&&': { boxSize: '12px' } }}
+                color={{ base: 'black', _dark: 'whiteAlpha.900' }}
+              />
+            </Drawer.CloseTrigger>
+            <Drawer.Header py={4}>
+              <Drawer.Title fontSize="xl" lineHeight={1.5}>
+                Prayer settings
+              </Drawer.Title>
+            </Drawer.Header>
             <Drawer.Body pb={6}>
               <Stack gap={4}>
                 <Field.Root>
@@ -60,16 +75,20 @@ export function PrayerSettingsSheet({
                         <option key={label}>{label}</option>
                       ))}
                     </NativeSelect.Field>
-                    <NativeSelect.Indicator />
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
                   </NativeSelect.Root>
                 </Field.Root>
                 <Button
                   minH="44px"
                   variant="outline"
+                  fontSize="md"
+                  lineHeight={1.2}
                   disabled={busy}
                   onClick={useDeviceLocation}
                 >
-                  <Icon asChild>
+                  <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
                     <FiNavigation />
                   </Icon>
                   Use device location
@@ -95,7 +114,9 @@ export function PrayerSettingsSheet({
                         )
                       )}
                     </NativeSelect.Field>
-                    <NativeSelect.Indicator />
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
                   </NativeSelect.Root>
                 </Field.Root>
                 <Field.Root>
@@ -111,11 +132,19 @@ export function PrayerSettingsSheet({
                       <option value="false">Standard</option>
                       <option value="true">Hanafi</option>
                     </NativeSelect.Field>
-                    <NativeSelect.Indicator />
+                    <XNativeSelectIndicator
+                      color={{ base: 'gray.600', _dark: 'whiteAlpha.700' }}
+                    />
                   </NativeSelect.Root>
                 </Field.Root>
-                <Button minH="44px" variant="outline" onClick={followDevice}>
-                  <Icon asChild>
+                <Button
+                  minH="44px"
+                  variant="outline"
+                  fontSize="md"
+                  lineHeight={1.2}
+                  onClick={followDevice}
+                >
+                  <Icon css={{ '&&': { boxSize: '1em' } }} asChild>
                     <FiMonitor />
                   </Icon>
                   Use device theme

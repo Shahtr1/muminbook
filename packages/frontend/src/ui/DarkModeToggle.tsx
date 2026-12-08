@@ -27,6 +27,9 @@ export const DarkModeToggle = ({
       _active={disableInteraction ? { transform: 'none' } : undefined}
       borderRadius="none"
       w="28px"
+      minW={variant === 'window' ? 6 : 12}
+      fontSize={variant === 'window' ? 'xs' : 'lg'}
+      css={{ '& > svg': { boxSize: variant === 'window' ? '12px' : '16px' } }}
       h={variant === 'auth' ? '40px' : height}
     >
       {colorMode === 'light' ? (

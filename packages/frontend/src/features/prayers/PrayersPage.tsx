@@ -267,7 +267,7 @@ export function PrayersPage() {
                   fontSize="xl"
                   color={accent}
                   fontWeight="bold"
-                  css={{ '& fontVariantNumeric': 'tabular-nums' }}
+                  fontVariantNumeric="tabular-nums"
                 >
                   {prayerTimeLabel(state.nextPrayer.time, zone)}
                 </Text>
@@ -324,7 +324,7 @@ export function PrayersPage() {
                     </Text>
                   </HStack>
                   <Text
-                    css={{ '& fontVariantNumeric': 'tabular-nums' }}
+                    fontVariantNumeric="tabular-nums"
                     color={sunrise ? muted : undefined}
                   >
                     {state.times[id]
@@ -365,6 +365,8 @@ export function PrayersPage() {
             alignSelf="center"
             size="sm"
             minH="44px"
+            borderWidth={0}
+            lineHeight="normal"
             asChild
           >
             <Link to="/prayers/sound-credits">Sound credits</Link>

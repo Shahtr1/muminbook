@@ -118,7 +118,7 @@ const Book = ({
           width={{ base: '100%', md: '310px' }}
         >
           <Text
-            fontFamily="QuattrocentoRegular"
+            fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
             fontSize="35px"
             color={brand.dark}
           >
@@ -129,9 +129,9 @@ const Book = ({
             display={{ base: 'none', md: 'block' }}
             width="100%"
             height="2px"
-            bgGradient={`linear(to-l, ${
-              isDark ? 'bg.dark' : 'bg.light'
-            }, ${brand.dark})`}
+            bgGradient="to-l"
+            gradientFrom={isDark ? 'bg.dark' : 'bg.light'}
+            gradientTo={brand.dark}
             mb={2}
           />
 
@@ -144,9 +144,9 @@ const Book = ({
             maxH="120px"
             overflowY="auto"
             css={{
-              '& scrollbarWidth': 'none',
-              '& msOverflowStyle': 'none',
-              '& &::-webkit-scrollbar': {
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none',
+              '&::-webkit-scrollbar': {
                 display: 'none',
               },
             }}

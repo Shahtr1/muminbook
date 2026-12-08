@@ -10,6 +10,7 @@ export const XRadio = ({ value, label, hasError }) => {
   return (
     <Flex
       width="100%"
+      minW={0}
       borderWidth={borderWidth}
       borderStyle="solid"
       borderColor={borderColor}
@@ -24,11 +25,18 @@ export const XRadio = ({ value, label, hasError }) => {
         flexDirection="row-reverse"
         justifyContent="space-between"
         width="100%"
+        gap={0}
       >
         <RadioGroup.ItemHiddenInput />
-        <RadioGroup.ItemIndicator boxSize={3} />
+        <RadioGroup.ItemIndicator
+          boxSize={3}
+          borderWidth="2px"
+          flexShrink={0}
+        />
         <RadioGroup.ItemText ml={2}>
-          <Text fontSize="sm">{label}</Text>
+          <Text fontSize="sm" fontWeight="normal" lineHeight={1.5}>
+            {label}
+          </Text>
         </RadioGroup.ItemText>
       </RadioGroup.Item>
     </Flex>

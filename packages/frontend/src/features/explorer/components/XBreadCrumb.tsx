@@ -5,7 +5,7 @@ import {
   ArrowUpIcon,
   ChevronRightIcon,
 } from '@/ui/icons/chakraIcons';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoListUnordered } from 'react-icons/go';
 import { useEffect, useRef, useState } from 'react';
 
@@ -141,9 +141,57 @@ export const XBreadCrumb = () => {
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
         }}
-        asChild
       >
-        <Breadcrumb.List gap="5px"></Breadcrumb.List>
+        <Breadcrumb.List
+          gap="5px"
+          flexWrap="nowrap"
+          fontSize="inherit"
+          lineHeight={1.5}
+        >
+          {breadcrumbItems.map(
+            ({ path, state, label, SegmentIcon, isLast }) => (
+              <Breadcrumb.Item key={path}>
+                <Breadcrumb.Link
+                  asChild
+                  color="brand.500"
+                  fontWeight="semibold"
+                >
+                  <Link
+                    to={path}
+                    state={state}
+                    aria-current={isLast ? 'page' : undefined}
+                  >
+                    <Flex align="center" gap={1} lineHeight="1">
+                      {SegmentIcon && (
+                        <Icon
+                          boxSize="14px"
+                          transform="translateY(-1px)"
+                          strokeWidth={1.5}
+                          asChild
+                        >
+                          <SegmentIcon />
+                        </Icon>
+                      )}
+                      <Text
+                        color="brand.500"
+                        maxW="120px"
+                        truncate
+                        lineHeight="1"
+                      >
+                        {label}
+                      </Text>
+                    </Flex>
+                  </Link>
+                </Breadcrumb.Link>
+                {!isLast && (
+                  <Breadcrumb.Separator ml="5px" color="brand.500">
+                    <ChevronRightIcon transform="translateY(-1px)" />
+                  </Breadcrumb.Separator>
+                )}
+              </Breadcrumb.Item>
+            )
+          )}
+        </Breadcrumb.List>
       </Breadcrumb.Root>
     </Flex>
   );

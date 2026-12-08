@@ -1,4 +1,5 @@
 import type { ResourceItemData } from '@/features/explorer/types';
+import { InfoIcon } from '@/ui/icons/chakraIcons';
 import { Alert, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
@@ -145,10 +146,23 @@ export const FolderView = () => {
               variant="subtle"
               fontSize={{ base: '10px', sm: 'sm' }}
               h={{ base: '40px', sm: '50px' }}
-              borderStartWidth="3px"
-              borderStartColor="colorPalette.solid"
+              alignItems="center"
+              gap={3}
+              lineHeight={1.5}
+              overflow="hidden"
+              px={4}
+              py={3}
+              paddingStart={3}
+              borderStartWidth="4px"
+              borderStartColor={{ base: 'blue.600', _dark: 'blue.200' }}
+              bg={{ base: 'blue.100', _dark: 'rgba(144, 205, 244, 0.16)' }}
             >
-              <Alert.Indicator />
+              <InfoIcon
+                w={5}
+                h={6}
+                flexShrink={0}
+                color={{ base: 'blue.600', _dark: 'blue.200' }}
+              />
               <Text>
                 Items in trash will be automatically deleted after 30 days
               </Text>
