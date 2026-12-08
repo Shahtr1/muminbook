@@ -1,14 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  ModalOverlay,
-  useBreakpointValue,
-} from '@chakra-ui/react';
+import { useBreakpointValue, Dialog, Portal } from '@chakra-ui/react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const XModal = ({
@@ -26,43 +17,53 @@ export const XModal = ({
   footer?: ReactNode;
   showCloseButton?: boolean;
 }) => {
-  const isMobile = useBreakpointValue({ base: true, sm: false });
+  const isMobile = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      isCentered={true}
+    <Dialog.Root
+      open={isOpen}
+      placement="center"
       motionPreset="scale"
       scrollBehavior="inside"
       trapFocus
-      blockScrollOnMount
-      returnFocusOnClose={false}
+      preventScroll
+      onOpenChange={(e) => {
+        if (!e.open) {
+          onClose();
+        }
+      }}
     >
-      <ModalOverlay />
+      <Portal>
+        <Dialog.Backdrop />
 
-      <ModalContent
-        width={isMobile ? 'calc(100% - 32px)' : undefined}
-        borderRadius="sm"
-        boxShadow="lg"
-        overflow="hidden"
-        height="auto"
-      >
-        {title && (
-          <ModalHeader
-            fontSize={{ base: '15px', sm: '17px' }}
-            borderBottom="1px solid"
+        <Dialog.Positioner>
+          <Dialog.Content
+            width={isMobile ? 'calc(100% - 32px)' : undefined}
+            borderRadius="sm"
+            boxShadow="lg"
+            overflow="hidden"
+            height="auto"
           >
-            {title}
-          </ModalHeader>
-        )}
+            {title && (
+              <Dialog.Header
+                fontSize={{ base: '15px', sm: '17px' }}
+                borderBottom="1px solid"
+              >
+                {title}
+              </Dialog.Header>
+            )}
 
-        {showCloseButton && <ModalCloseButton />}
+            {showCloseButton && <Dialog.CloseTrigger />}
 
-        <ModalBody display="flex">{children}</ModalBody>
+            <Dialog.Body display="flex">{children}</Dialog.Body>
 
-        {footer && <ModalFooter>{footer}</ModalFooter>}
-      </ModalContent>
-    </Modal>
+            {footer && <Dialog.Footer>{footer}</Dialog.Footer>}
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
   );
 };

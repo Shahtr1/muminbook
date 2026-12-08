@@ -59,10 +59,10 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
       </Flex>
 
       <Icon
-        as={isOpen ? IoIosArrowDown : IoIosArrowUp}
         boxSize={5}
         color={boldColor}
         cursor="pointer"
+        as={isOpen ? IoIosArrowDown : IoIosArrowUp}
       />
     </Flex>
   );

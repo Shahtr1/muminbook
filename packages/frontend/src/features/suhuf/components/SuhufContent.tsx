@@ -1,11 +1,8 @@
+import spacings from '@/ui/theme/spacings';
 import { useWindowNavbar } from '@/features/suhuf/components/windows/WindowNavbarContext';
-import {
-  Flex,
-  Tooltip,
-  useBreakpointValue,
-  useTheme,
-  useToken,
-} from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
+import { Flex, useBreakpointValue, useToken } from '@chakra-ui/react';
 import { WorkspaceMenu } from '@/features/suhuf/components/workspace/WorkspaceMenu';
 import { SidebarLeftSVG } from '@/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarBottomSVG } from '@/ui/icons/sidebar/SidebarBottomSVG';
@@ -18,14 +15,16 @@ import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const SuhufContent = ({ readings }) => {
   const { setNavbarChildren } = useWindowNavbar();
-  const theme = useTheme();
 
   const { icon } = useSemanticColors();
 
   const { layout, toggleSplit, toggleLeftSidebar, toggleBottomPanel, suhuf } =
     useSuhufWorkspaceContext();
 
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
 
   const iconColorKey = icon.active;
 
@@ -40,9 +39,11 @@ export const SuhufContent = ({ readings }) => {
 
         <Flex gap={1} align="center">
           <Tooltip
-            label="Toggle left tab"
-            placement="bottom"
+            content="Toggle left tab"
             variant="inverted"
+            positioning={{
+              placement: 'bottom',
+            }}
           >
             <div onClick={toggleLeftSidebar}>
               <SidebarLeftSVG
@@ -53,9 +54,11 @@ export const SuhufContent = ({ readings }) => {
           </Tooltip>
 
           <Tooltip
-            label="Toggle bottom tab"
-            placement="bottom"
+            content="Toggle bottom tab"
             variant="inverted"
+            positioning={{
+              placement: 'bottom',
+            }}
           >
             <div onClick={toggleBottomPanel}>
               <SidebarBottomSVG
@@ -65,7 +68,13 @@ export const SuhufContent = ({ readings }) => {
             </div>
           </Tooltip>
 
-          <Tooltip label="Toggle split" placement="bottom" variant="inverted">
+          <Tooltip
+            content="Toggle split"
+            variant="inverted"
+            positioning={{
+              placement: 'bottom',
+            }}
+          >
             <div onClick={toggleSplit}>
               {isSmallScreen ? (
                 <SplitVerticalSVG
@@ -103,7 +112,7 @@ export const SuhufContent = ({ readings }) => {
 
   return (
     <Flex
-      h={`calc(100dvh - ${theme.sizes['win-manager-height']} - ${winNavbarHeight})`}
+      h={`calc(100dvh - ${spacings.sizes['win-manager-height']} - ${winNavbarHeight})`}
       w="100%"
       overflow="hidden"
     >

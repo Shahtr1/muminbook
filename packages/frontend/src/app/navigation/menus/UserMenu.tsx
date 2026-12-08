@@ -1,12 +1,5 @@
 import type { User } from '@/features/account/types';
-import {
-  Flex,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  Text,
-} from '@chakra-ui/react';
+import { Flex, Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
@@ -39,73 +32,95 @@ export const UserMenu = ({
   });
 
   return (
-    <Menu
-      isLazy
-      placement="bottom-end"
+    <Menu.Root
+      lazyMount
+      unmountOnExit
       variant="underline"
-      onOpen={onOpen}
-      onClose={onClose}
+      onOpenChange={({ open }) => {
+        if (open) {
+          onOpen?.();
+        } else {
+          onClose?.();
+        }
+      }}
+      positioning={{
+        placement: 'bottom-end',
+      }}
     >
-      <MenuButton
-        as={Flex}
-        align="center"
+      <Menu.Trigger
+        alignItems="center"
         cursor="pointer"
         height="100%"
-        sx={{
-          '> span': {
+        css={{
+          '& > span': {
             height: '100%',
           },
         }}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
+        asChild
       >
-        {children}
-      </MenuButton>
+        <Flex onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+          {children}
+        </Flex>
+      </Menu.Trigger>
 
-      <MenuList minW="150px" maxW="250px">
-        <Text
-          fontSize="17px"
-          fontWeight="medium"
-          px={2.5}
-          whiteSpace="nowrap"
-          overflow="hidden"
-          textOverflow="ellipsis"
-          maxW="230px"
-          display="block"
-          pb={2}
-        >
-          {username}
-        </Text>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content>
+            <Text
+              fontSize="17px"
+              fontWeight="medium"
+              px={2.5}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              maxW="230px"
+              display="block"
+              pb={2}
+            >
+              {username}
+            </Text>
 
-        <XDivider />
+            <XDivider />
 
-        <Text
-          fontSize="14px"
-          fontWeight="medium"
-          pl={2.5}
-          pt={1}
-          color="text.secondary"
-        >
-          Account
-        </Text>
+            <Text
+              fontSize="14px"
+              fontWeight="medium"
+              pl={2.5}
+              pt={1}
+              color="text.secondary"
+            >
+              Account
+            </Text>
 
-        {userData
-          .filter(
-            (item) =>
-              !item.roles || item.roles.some((role) => roles.includes(role))
-          )
-          .map((item) => (
-            <MenuItem py={1} key={item.id} onClick={() => navigate(item.link)}>
-              <Text fontSize="text13">{item.label}</Text>
-            </MenuItem>
-          ))}
+            {userData
+              .filter(
+                (item) =>
+                  !item.roles || item.roles.some((role) => roles.includes(role))
+              )
+              .map((item) => (
+                <Menu.Item
+                  py={1}
+                  key={item.id}
+                  onSelect={() => navigate(item.link)}
+                  value="item-0"
+                >
+                  <Text fontSize="text13">{item.label}</Text>
+                </Menu.Item>
+              ))}
 
-        <XDivider />
+            <XDivider />
 
-        <MenuItem color="red.500" fontWeight="medium" onClick={() => signOut()}>
-          Logout
-        </MenuItem>
-      </MenuList>
-    </Menu>
+            <Menu.Item
+              color="red.500"
+              fontWeight="medium"
+              onSelect={() => signOut()}
+              value="item-1"
+            >
+              Logout
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
   );
 };

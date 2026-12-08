@@ -1,5 +1,5 @@
-import { useColorMode } from '@chakra-ui/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useColorMode } from '@/app/platform/ColorMode';
 import { useMemo } from 'react';
 
 export const useSemanticColors = () => {

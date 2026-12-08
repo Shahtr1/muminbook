@@ -1,4 +1,4 @@
-import { ChakraProvider } from '@chakra-ui/react';
+import { DesignProvider } from '@/ui/theme/Provider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import LocalQueryDevtools from '../LocalQueryDevtools';
@@ -8,9 +8,9 @@ describe('LocalQueryDevtools', () => {
     'renders only when opened by a shortcut with %j',
     (modifier) => {
       render(
-        <ChakraProvider>
+        <DesignProvider>
           <LocalQueryDevtools />
-        </ChakraProvider>
+        </DesignProvider>
       );
       expect(
         screen.queryByRole('region', { name: 'TanStack Query Devtools' })

@@ -26,10 +26,10 @@ export const ProphetNode = ({ data }) => {
             top="50%"
             left="50%"
             transform="translate(-50%, -50%)"
-            bgImage={`/images/prophets_and_caliphs/pngs/${data.uuid}.png`}
+            bgImage={`url("/images/prophets_and_caliphs/pngs/${data.uuid}.png")`}
             bgSize="contain"
             bgRepeat="no-repeat"
-            bgPosition="center"
+            backgroundPosition="center"
             position="absolute"
           />
         </Flex>

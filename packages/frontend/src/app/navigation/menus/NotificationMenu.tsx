@@ -1,11 +1,4 @@
-import {
-  Flex,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  Text,
-} from '@chakra-ui/react';
+import { Flex, Menu, Text, Portal } from '@chakra-ui/react';
 import { XDivider } from '@/ui/XDivider';
 import { useNavigate } from 'react-router-dom';
 import { notificationsData } from '@/app/navigation/notificationsData';
@@ -19,46 +12,67 @@ export const NotificationMenu = ({
 }) => {
   const navigate = useNavigate();
   return (
-    <Menu isLazy placement="bottom-end" onOpen={onOpen} onClose={onClose}>
-      <MenuButton
-        as={Flex}
-        align="center"
+    <Menu.Root
+      lazyMount
+      unmountOnExit
+      onOpenChange={({ open }) => {
+        if (open) {
+          onOpen?.();
+        } else {
+          onClose?.();
+        }
+      }}
+      positioning={{
+        placement: 'bottom-end',
+      }}
+    >
+      <Menu.Trigger
+        alignItems="center"
         cursor="pointer"
         height="100%"
-        sx={{
-          '> span': {
+        css={{
+          '& > span': {
             height: '100%',
           },
         }}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
+        asChild
       >
-        {children}
-      </MenuButton>
+        <Flex onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
+          {children}
+        </Flex>
+      </Menu.Trigger>
 
-      <MenuList minW="300px" maxW="300px">
-        <Text
-          fontSize="17px"
-          fontWeight="medium"
-          px={2.5}
-          whiteSpace="nowrap"
-          overflow="hidden"
-          textOverflow="ellipsis"
-          maxW="230px"
-          display="block"
-          pb={2}
-        >
-          Notifications
-        </Text>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content>
+            <Text
+              fontSize="17px"
+              fontWeight="medium"
+              px={2.5}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              maxW="230px"
+              display="block"
+              pb={2}
+            >
+              Notifications
+            </Text>
 
-        <XDivider />
+            <XDivider />
 
-        {notificationsData.map((item) => (
-          <MenuItem key={item.id} onClick={() => navigate(item.link)}>
-            <Text fontSize="text13">{item.label}</Text>
-          </MenuItem>
-        ))}
-      </MenuList>
-    </Menu>
+            {notificationsData.map((item) => (
+              <Menu.Item
+                key={item.id}
+                onSelect={() => navigate(item.link)}
+                value={String(item.id)}
+              >
+                <Text fontSize="text13">{item.label}</Text>
+              </Menu.Item>
+            ))}
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
   );
 };

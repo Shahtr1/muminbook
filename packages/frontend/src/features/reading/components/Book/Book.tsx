@@ -1,7 +1,8 @@
-import type { ListProps } from '@chakra-ui/react';
+import type { ListRootProps } from '@chakra-ui/react';
+import { useColorMode } from '@/app/platform/ColorMode';
 import type { CSSProperties } from 'react';
 import React, { useMemo } from 'react';
-import { Box, Flex, Image, List, Text, useColorMode } from '@chakra-ui/react';
+import { Box, Flex, Image, List, Text } from '@chakra-ui/react';
 import './Book.css';
 import { useColorShades } from '@/ui/theme/useColorShades';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -20,7 +21,7 @@ const Book = ({
   pagesCount = 5,
   width = '500px',
   ...rest
-}: ListProps & {
+}: ListRootProps & {
   coverColor?: string;
   ribbon?: string | false;
   title?: string;
@@ -50,7 +51,7 @@ const Book = ({
   );
 
   return (
-    <List minW={width} {...rest} className="book-wrapper">
+    <List.Root minW={width} {...rest} className="book-wrapper">
       <Flex direction={{ base: 'column', md: 'row' }} align="center">
         {/* 3D Book ONLY */}
         <Box
@@ -67,6 +68,7 @@ const Book = ({
             <Box as="li">
               {imageSrc ? (
                 <Image
+                  fit="fill"
                   src={imageSrc}
                   alt={captionTitle}
                   width="100%"
@@ -116,7 +118,7 @@ const Book = ({
           width={{ base: '100%', md: '310px' }}
         >
           <Text
-            fontFamily="QuattrocentoRegular"
+            fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
             fontSize="35px"
             color={brand.dark}
           >
@@ -127,9 +129,9 @@ const Book = ({
             display={{ base: 'none', md: 'block' }}
             width="100%"
             height="2px"
-            bgGradient={`linear(to-l, ${
-              isDark ? 'bg.dark' : 'bg.light'
-            }, ${brand.dark})`}
+            bgGradient="to-l"
+            gradientFrom={isDark ? 'bg.dark' : 'bg.light'}
+            gradientTo={brand.dark}
             mb={2}
           />
 
@@ -141,7 +143,7 @@ const Book = ({
             display={{ base: 'none', md: 'block' }}
             maxH="120px"
             overflowY="auto"
-            sx={{
+            css={{
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
               '&::-webkit-scrollbar': {
@@ -153,7 +155,7 @@ const Book = ({
           </Box>
         </Box>
       </Flex>
-    </List>
+    </List.Root>
   );
 };
 

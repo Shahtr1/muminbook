@@ -1,4 +1,4 @@
-import { Box, Radio, RadioGroup, Stack, Text } from '@chakra-ui/react';
+import { Box, RadioGroup, Stack, Text } from '@chakra-ui/react';
 
 import {
   QURAN_DIVISION_LABELS,
@@ -25,15 +25,22 @@ export const QuranDivisionFilter = ({ value, onChange }) => {
         </Text>
       </Box>
 
-      <RadioGroup value={value} onChange={onChange}>
-        <Stack spacing={2} fontSize="sm">
+      <RadioGroup.Root
+        value={value}
+        onValueChange={({ value }) => onChange(value)}
+      >
+        <Stack gap={2} fontSize="sm">
           {QURAN_DIVISION_TYPES.map((type) => (
-            <Radio key={type} value={type}>
-              {QURAN_DIVISION_LABELS[type]}
-            </Radio>
+            <RadioGroup.Item key={type} value={type}>
+              <RadioGroup.ItemHiddenInput />
+              <RadioGroup.ItemIndicator />
+              <RadioGroup.ItemText>
+                {QURAN_DIVISION_LABELS[type]}
+              </RadioGroup.ItemText>
+            </RadioGroup.Item>
           ))}
         </Stack>
-      </RadioGroup>
+      </RadioGroup.Root>
     </Box>
   );
 };

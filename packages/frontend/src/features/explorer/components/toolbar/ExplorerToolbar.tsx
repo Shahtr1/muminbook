@@ -1,13 +1,12 @@
-import {
-  Box,
-  Flex,
-  Icon,
-  Text,
-  useColorModeValue,
-  useTheme,
-} from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { Box, Flex, Icon, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { XBreadCrumb } from '@/features/explorer/components/XBreadCrumb';
-import { ChevronDownIcon, ChevronUpIcon, StarIcon } from '@chakra-ui/icons';
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  StarIcon,
+} from '@/ui/icons/chakraIcons';
 import { XSearch } from '@/ui/XSearch';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AddMenu } from '@/features/explorer/components/toolbar/AddMenu';
@@ -21,13 +20,13 @@ export const ExplorerToolbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const boxShadowColor = overlay.subtle;
-  const theme = useTheme();
+
   const headerRef = useRef<HTMLDivElement>(null);
   // Keep the latest route path in a ref so delayed search callbacks
   // (debounced in XSearch) never use an outdated folder path.
   const latestPathRef = useRef(location.pathname);
 
-  const navbarHeight = parseInt(theme.space['navbar-height']);
+  const navbarHeight = parseInt(spacings.space['navbar-height']);
 
   const [isSticky, setIsSticky] = useState(false);
   const [showExtras, setShowExtras] = useState(false);
@@ -121,12 +120,12 @@ export const ExplorerToolbar = () => {
           )}
           <Icon
             ml={2}
-            as={showExtras ? ChevronUpIcon : ChevronDownIcon}
             display={{ base: 'flex', sm: 'none' }}
             fontSize="18px"
             cursor="pointer"
-            onClick={() => setShowExtras(!showExtras)}
             color="brand.500"
+            as={showExtras ? ChevronUpIcon : ChevronDownIcon}
+            onClick={() => setShowExtras(!showExtras)}
           />
         </Flex>
       </Flex>

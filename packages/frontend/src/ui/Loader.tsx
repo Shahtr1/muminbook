@@ -1,6 +1,5 @@
 import { Flex, Image, Spinner } from '@chakra-ui/react';
 import { useLocation } from 'react-router-dom';
-
 export const Loader = ({ height = '100%', width = '100%', ...rest }) => {
   const location = useLocation();
   const isSuhuf = location.pathname.startsWith('/suhuf');
@@ -21,12 +20,13 @@ export const Loader = ({ height = '100%', width = '100%', ...rest }) => {
         size="xl"
         w="50px"
         h="50px"
-        thickness="1px"
-        speed="0.6s"
+        borderWidth="1px"
+        animationDuration="0.6s"
         color="brand.500"
       />
 
       <Image
+        fit="fill"
         src={`/images/logos/${logoImg}`}
         alt="Logo"
         position="absolute"

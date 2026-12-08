@@ -1,4 +1,6 @@
-import { Flex, Icon, Tooltip } from '@chakra-ui/react';
+import { Flex, Icon } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
 import { useCallback } from 'react';
@@ -12,8 +14,16 @@ import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/S
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
-  { label: 'Comments', id: 'comments', icon: FaComments },
-  { label: 'Highlights', id: 'highlights', icon: BsHighlights },
+  {
+    label: 'Comments',
+    id: 'comments',
+    icon: FaComments,
+  },
+  {
+    label: 'Highlights',
+    id: 'highlights',
+    icon: BsHighlights,
+  },
 ];
 
 export const ReadingSidebarPanel = ({ direction }) => {
@@ -44,7 +54,11 @@ export const ReadingSidebarPanel = ({ direction }) => {
       if (!entry) {
         newReadingLayouts = [
           ...readingLayouts,
-          { direction, sidebar: tabKey, sidebarOpen: true },
+          {
+            direction,
+            sidebar: tabKey,
+            sidebarOpen: true,
+          },
         ];
       } else {
         const newSidebarOpen =
@@ -52,7 +66,11 @@ export const ReadingSidebarPanel = ({ direction }) => {
 
         newReadingLayouts = readingLayouts.map((r) =>
           r.direction === direction
-            ? { ...r, sidebar: tabKey, sidebarOpen: newSidebarOpen }
+            ? {
+                ...r,
+                sidebar: tabKey,
+                sidebarOpen: newSidebarOpen,
+              }
             : r
         );
       }
@@ -98,8 +116,10 @@ export const ReadingSidebarPanel = ({ direction }) => {
           <Tooltip
             key={item.id}
             variant="inverted"
-            label={item.label}
-            placement="right"
+            content={item.label}
+            positioning={{
+              placement: 'right',
+            }}
           >
             <Flex
               _hover={{ bg: iconHoverGray }}
@@ -114,12 +134,14 @@ export const ReadingSidebarPanel = ({ direction }) => {
               onClick={() => toggleTab(item.id)}
             >
               <Icon
-                as={item.icon}
                 boxSize={3}
                 color={
                   activeTab === item.id && isOpen ? iconActiveColor : iconColor
                 }
-              />
+                asChild
+              >
+                <item.icon />
+              </Icon>
             </Flex>
           </Tooltip>
         ))}

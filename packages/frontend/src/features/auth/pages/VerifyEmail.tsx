@@ -1,6 +1,5 @@
 import {
   Alert,
-  AlertIcon,
   Flex,
   Image,
   Link as ChakraLink,
@@ -28,18 +27,19 @@ const VerifyEmail = () => {
     <>
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
       <Flex minH="100dvh" align="center" justify="center">
-        <Stack spacing={8} align="center">
+        <Stack gap={8} align="center">
           <Image
+            fit="fill"
             cursor="pointer"
             w={{ base: 150, md: 200 }}
             src="/images/logos/logo-text.png"
             alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
-          <Alert status={isSuccess ? 'success' : 'error'} w="fit-content">
-            <AlertIcon />
+          <Alert.Root status={isSuccess ? 'success' : 'error'} w="fit-content">
+            <Alert.Indicator />
             {isSuccess ? 'Email Verified!' : 'Invalid link'}
-          </Alert>
+          </Alert.Root>
           <Stack
             rounded="sm"
             bg={surface.elevated}
@@ -47,22 +47,26 @@ const VerifyEmail = () => {
             p={3}
             minW={{ base: 300, sm: 400 }}
             maxW={{ base: 300, sm: 400 }}
-            spacing={2}
+            gap={2}
           >
             {isPending ? (
               <Spinner />
             ) : (
-              <VStack align="center" spacing={4}>
+              <VStack align="center" gap={4}>
                 {isError && (
                   <Text>
                     The link is either invalid or expired.{' '}
-                    <ChakraLink as={Link} to="/email/reverify" replace>
-                      Get a new link
+                    <ChakraLink asChild>
+                      <Link to="/email/reverify" replace>
+                        Get a new link
+                      </Link>
                     </ChakraLink>
                   </Text>
                 )}
-                <ChakraLink as={Link} to="/" replace>
-                  Back to home
+                <ChakraLink asChild>
+                  <Link to="/" replace>
+                    Back to home
+                  </Link>
                 </ChakraLink>
               </VStack>
             )}

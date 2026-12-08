@@ -1,11 +1,4 @@
-import {
-  Flex,
-  Menu,
-  MenuButton,
-  MenuList,
-  Text,
-  useDisclosure,
-} from '@chakra-ui/react';
+import { Flex, Menu, Text, useDisclosure, Portal } from '@chakra-ui/react';
 import { TrashSVG } from '@/ui/icons/TrashSVG';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { HiDotsVertical } from 'react-icons/hi';
@@ -29,7 +22,7 @@ export const ResourcesTrash = () => {
 
   const isTrashView = location.pathname.includes('/reading/trash');
 
-  const { isOpen, onOpen, onClose } = useDisclosure();
+  const { open: isOpen, onOpen, onClose } = useDisclosure();
   const [actionType, setActionType] = useState(null);
 
   const openModal = (type) => {
@@ -66,7 +59,9 @@ export const ResourcesTrash = () => {
         >
           <Text
             fontSize="14px"
-            _groupHover={{ color: isTrashView ? 'brand.500' : 'brand.600' }}
+            _groupHover={{
+              color: isTrashView ? 'brand.500' : 'brand.600',
+            }}
             color={isTrashView ? 'brand.500' : defaultTextColor}
           >
             Trash
@@ -74,32 +69,44 @@ export const ResourcesTrash = () => {
           <TrashSVG dimensions="50px" empty={emptyTrash} />
         </Flex>
 
-        <Menu isLazy placement="right-start">
-          <MenuButton
-            as={Flex}
-            align="center"
+        <Menu.Root
+          lazyMount
+          unmountOnExit
+          positioning={{
+            placement: 'right-start',
+          }}
+        >
+          <Menu.Trigger
+            alignItems="center"
             cursor="pointer"
             height="100%"
             data-testid="trash-actions-menu"
-            sx={{
-              '> span': {
+            css={{
+              '& > span': {
                 height: '100%',
                 display: 'flex',
                 alignItems: 'center',
               },
             }}
+            asChild
           >
-            <HiDotsVertical size={15} />
-          </MenuButton>
+            <Flex>
+              <HiDotsVertical size={15} />
+            </Flex>
+          </Menu.Trigger>
 
-          <MenuList minW="fit-content" maxW="fit-content">
-            <ActionItems
-              variant="trash"
-              onEmptyTrash={() => openModal('empty')}
-              onRestoreAll={() => openModal('restore')}
-            />
-          </MenuList>
-        </Menu>
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content>
+                <ActionItems
+                  variant="trash"
+                  onEmptyTrash={() => openModal('empty')}
+                  onRestoreAll={() => openModal('restore')}
+                />
+              </Menu.Content>
+            </Menu.Positioner>
+          </Portal>
+        </Menu.Root>
       </Flex>
 
       <ConfirmationModal

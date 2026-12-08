@@ -1,4 +1,5 @@
-import { Box, useColorModeValue } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { toArabicNumeral } from '@/features/reading/toArabicNumeral';
 
 export function AyahMarker({ number, size }: { number: number; size: number }) {

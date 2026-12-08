@@ -1,4 +1,6 @@
-import { Box, Flex, Icon, Tooltip } from '@chakra-ui/react';
+import { Box, Flex, Icon } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { useState } from 'react';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
@@ -18,9 +20,21 @@ export const ReadingToolSidebar = ({
   const iconHoverGray = icon.hover;
 
   const baseTools = [
-    { label: 'Select text', id: 'text-select', icon: FaArrowPointer },
-    { label: 'Add a comment', id: 'comment', icon: FaComment },
-    { label: 'Highlight text', id: 'highlight', icon: FaHighlighter },
+    {
+      label: 'Select text',
+      id: 'text-select',
+      icon: FaArrowPointer,
+    },
+    {
+      label: 'Add a comment',
+      id: 'comment',
+      icon: FaComment,
+    },
+    {
+      label: 'Highlight text',
+      id: 'highlight',
+      icon: FaHighlighter,
+    },
   ];
 
   const fullScreenTool = isFullscreen
@@ -29,7 +43,11 @@ export const ReadingToolSidebar = ({
         id: 'exitFullScreen',
         icon: RiFullscreenExitFill,
       }
-    : { label: 'Full screen', id: 'fullScreen', icon: RiFullscreenFill };
+    : {
+        label: 'Full screen',
+        id: 'fullScreen',
+        icon: RiFullscreenFill,
+      };
 
   const handleClick = (id) => {
     if (id === 'fullScreen') setIsFullscreen(true);
@@ -57,9 +75,11 @@ export const ReadingToolSidebar = ({
         {[...baseTools, fullScreenTool].map((item) => (
           <Tooltip
             key={item.id}
-            label={item.label}
-            placement="left"
+            content={item.label}
             variant="inverted"
+            positioning={{
+              placement: 'left',
+            }}
           >
             <Flex
               _hover={{ bg: iconHoverGray }}
@@ -70,7 +90,9 @@ export const ReadingToolSidebar = ({
               cursor="pointer"
               onClick={() => handleClick(item.id)}
             >
-              <Icon as={item.icon} boxSize={3} color={iconColor} />
+              <Icon boxSize={3} color={iconColor} asChild>
+                <item.icon />
+              </Icon>
             </Flex>
           </Tooltip>
         ))}

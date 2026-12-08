@@ -58,9 +58,9 @@ export const SVG = ({
       xmlns="http://www.w3.org/2000/svg"
       cursor="pointer"
       overflow="visible"
+      {...(absolute ? abStyles : {})}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      {...(absolute ? abStyles : {})}
     >
       {children}
     </chakra.svg>
