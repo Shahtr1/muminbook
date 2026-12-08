@@ -35,7 +35,11 @@ export function ToastRegion() {
     <Portal>
       <Toaster toaster={toaster}>
         {(toast) => (
-          <Toast.Root>
+          <Toast.Root
+            w="fit-content"
+            maxW="min(100%, 28rem)"
+            overflowWrap="anywhere"
+          >
             {toast.meta?.render?.() ?? (
               <>
                 <Toast.Indicator />

@@ -54,6 +54,57 @@ for (const mode of ['light', 'dark'] as const) {
       await screenshot(page, `register-${mode}.png`);
     });
 
+    test('toast notifications fit short messages and wrap long messages', async ({
+      page,
+    }) => {
+      const longMessage = 'Could not delete the window. '.repeat(12).trim();
+      await mockAccount(page, {
+        '/windows': [
+          { _id: 'window', typeId: { _id: 'suhuf', title: 'Test window' } },
+        ],
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [],
+        '/readings': [],
+      });
+      let deleted = false;
+      await page.route('http://localhost:4005/windows/window', (route) =>
+        deleted
+          ? route.fulfill({ json: { message: 'Window deleted' } })
+          : route.fulfill({ status: 500, json: { message: longMessage } })
+      );
+      await page.goto('/reading');
+
+      const deleteButton = page
+        .getByText('Test window', { exact: true })
+        .locator('..')
+        .getByRole('button')
+        .last();
+      await deleteButton.click();
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+
+      const error = page.getByRole('status', {
+        name: longMessage,
+        exact: true,
+      });
+      await expect(error).toContainText(longMessage);
+      await expect(error).toBeInViewport({ ratio: 1 });
+      const errorBox = (await error.boundingBox())!;
+      expect(errorBox.width).toBeLessThanOrEqual(448);
+      await error.getByRole('button', { name: 'Close', exact: true }).click();
+
+      deleted = true;
+      await deleteButton.click();
+      await page.getByRole('button', { name: 'Yes', exact: true }).click();
+      const success = page.getByRole('status', {
+        name: 'Window deleted',
+        exact: true,
+      });
+      await expect(success).toBeInViewport({ ratio: 1 });
+      const successBox = (await success.boundingBox())!;
+      expect(successBox.width).toBeLessThan(240);
+      expect(successBox.height).toBeLessThan(errorBox.height);
+    });
+
     test('password visibility buttons have space beside long values', async ({
       page,
     }) => {

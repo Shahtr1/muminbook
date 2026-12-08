@@ -145,11 +145,10 @@ export const FolderView = () => {
               status="info"
               variant="subtle"
               fontSize={{ base: '10px', sm: 'sm' }}
-              h={{ base: '40px', sm: '50px' }}
+              minH={{ base: '40px', sm: '50px' }}
               alignItems="center"
               gap={3}
               lineHeight={1.5}
-              overflow="hidden"
               px={4}
               py={3}
               paddingStart={3}

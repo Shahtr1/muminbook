@@ -57,6 +57,7 @@ export const useRetryToast = () => {
           status={status}
           borderRadius="md"
           p={3}
+          pe={10}
           alignItems="start"
           backgroundColor={backgroundColor}
         >

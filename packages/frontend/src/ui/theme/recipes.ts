@@ -301,6 +301,9 @@ export const slotRecipes = {
   alert: {
     base: {
       root: {
+        width: 'fit-content',
+        maxWidth: '100%',
+        overflowWrap: 'anywhere',
         borderRadius: 'sm',
         fontSize: 'sm',
       },
