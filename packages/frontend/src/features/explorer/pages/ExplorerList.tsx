@@ -11,12 +11,8 @@ import { Folder } from '@/features/explorer/components/Folder';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const ExplorerList = () => {
-  const gapSize = useBreakpointValue({
-    base: '80px',
-    md: '100px',
-  });
-
   const bgColor = useColorModeValue('bg.light', 'bg.dark');
+  const folderSize = useBreakpointValue({ base: '64px', md: '90px' });
 
   const { border } = useSemanticColors();
 
@@ -43,13 +39,14 @@ export const ExplorerList = () => {
   return (
     <Flex
       data-testid="explorer-list"
-      gap={gapSize}
-      pt={5}
+      gap={{ base: 8, md: '100px' }}
+      pt={{ base: 3, md: 5 }}
+      px={{ base: 4, md: 0 }}
       width="100%"
       wrap="wrap"
       justify="center"
       pos="relative"
-      pb={{ base: 100, md: 180 }}
+      pb={{ base: 100, md: 8 }}
     >
       {readings.map((item) => {
         const newBook = isWithinLastDays(item.createdAt, 5);
@@ -80,18 +77,15 @@ export const ExplorerList = () => {
       })}
       <Box
         pos="fixed"
-        bottom={{
-          base: `${winManagerHeight}px`,
-          md: `${winManagerHeight + 8}px`,
-        }}
-        right={{ base: 0, md: 7 }}
-        left={{ base: 0, md: 'unset' }}
-        p={{ base: 'unset', md: 7 }}
+        bottom={`${winManagerHeight + 8}px`}
+        right={{ base: 'unset', md: 7 }}
+        left={{ base: 2, md: 'unset' }}
+        p={{ base: 0, md: 7 }}
         borderRadius={{ base: '10px', md: '500px' }}
         display="inline-block"
         height="fit-content"
         zIndex={999}
-        bgColor={bgColor}
+        bgColor={{ base: 'transparent', md: bgColor }}
         width={{ base: 'fit-content' }}
         borderWidth={{ base: 0, md: '1px' }}
         borderBottomRadius={{ base: 'none' }}
@@ -100,10 +94,12 @@ export const ExplorerList = () => {
       >
         <Folder
           data-testid="explorer-reading-folder"
-          dimensions="90px"
+          dimensions={folderSize}
+          px={0}
+          py={0}
           resource={{ empty: emptyMyFiles }}
           isMainEntry
-          bgColor="unset"
+          bgColor="transparent"
           shadow="none"
         />
       </Box>

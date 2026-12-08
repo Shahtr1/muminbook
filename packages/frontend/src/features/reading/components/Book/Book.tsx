@@ -51,7 +51,12 @@ const Book = ({
   );
 
   return (
-    <List.Root minW={width} {...rest} className="book-wrapper">
+    <List.Root
+      width={{ base: '100%', md: 'auto' }}
+      minW={{ base: 0, md: width }}
+      {...rest}
+      className="book-wrapper"
+    >
       <Flex direction={{ base: 'column', md: 'row' }} align="center">
         {/* 3D Book ONLY */}
         <Box
@@ -119,7 +124,7 @@ const Book = ({
         >
           <Text
             fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
-            fontSize="35px"
+            fontSize={{ base: 'clamp(1.375rem, 6vw, 1.75rem)', md: '35px' }}
             color={brand.dark}
           >
             {captionTitle}
