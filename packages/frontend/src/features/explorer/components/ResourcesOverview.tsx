@@ -67,10 +67,10 @@ const OverviewItem = ({ item, isPinned }) => {
         </Tooltip>
 
         {isPinned ? (
-          <BsPinAngleFill fontSize="14px" onClick={togglePin} />
+          <BsPinAngleFill size={14} onClick={togglePin} />
         ) : (
           <Box display="none" _groupHover={{ display: 'inline-block' }}>
-            <BsPinAngle fontSize="14px" onClick={togglePin} />
+            <BsPinAngle size={14} onClick={togglePin} />
           </Box>
         )}
       </Flex>

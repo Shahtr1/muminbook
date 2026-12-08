@@ -7,6 +7,7 @@ import { MdNumbers } from 'react-icons/md';
 const SurahRow = ({
   surah,
   style,
+  ariaAttributes,
   isSelected,
   onClick,
   borderColor,
@@ -14,7 +15,7 @@ const SurahRow = ({
   infoColor,
 }) => {
   return (
-    <div style={style}>
+    <div style={style} {...ariaAttributes}>
       <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
         <Flex
           cursor="pointer"

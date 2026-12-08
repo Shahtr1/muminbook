@@ -1,7 +1,13 @@
-import { Editor, useMonaco } from '@monaco-editor/react';
 import { useColorMode } from '@/app/platform/ColorMode';
-import { useEffect, useState } from 'react';
+import { Editor, loader } from '@monaco-editor/react';
+import * as monaco from 'monaco-editor';
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import { defineMbTheme } from '@/ui/theme/monacoTheme';
+
+self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
+loader.config({ monaco });
+defineMbTheme(monaco, 'light');
+defineMbTheme(monaco, 'dark');
 
 export const EditorViewPanel = ({
   value,
@@ -11,19 +17,9 @@ export const EditorViewPanel = ({
   onValueChange?: (value: string | undefined) => void;
 }) => {
   const { colorMode } = useColorMode();
-  const monaco = useMonaco();
-  const [themeReady, setThemeReady] = useState(false);
-
   const selectedTheme =
     colorMode === 'dark' ? 'mb-theme-dark' : 'mb-theme-light';
   const editorKey = `editor-${selectedTheme}`;
-
-  useEffect(() => {
-    if (monaco) {
-      defineMbTheme(monaco, colorMode);
-      setThemeReady(true);
-    }
-  }, [monaco, colorMode]);
 
   return (
     <Editor

@@ -12,7 +12,6 @@ import ForgotPassword from '../features/auth/pages/ForgotPassword';
 import { ResetPassword } from '../features/auth/pages/ResetPassword';
 import { AppContainer } from './AppContainer';
 import { Dashboard } from '../features/dashboard/Dashboard';
-import { Helmet } from 'react-helmet-async';
 import { Terms } from '@/features/legal/Terms';
 import { Cookies } from '@/features/legal/Cookies';
 import { PrivacyPolicy } from '@/features/legal/PrivacyPolicy';
@@ -62,9 +61,7 @@ function App() {
 
   return (
     <>
-      <Helmet>
-        <title>{getPageTitle()}</title>
-      </Helmet>
+      <title>{getPageTitle()}</title>
 
       <RemoveTrailingSlash />
 

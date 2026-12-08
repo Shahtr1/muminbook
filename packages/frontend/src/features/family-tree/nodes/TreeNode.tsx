@@ -1,4 +1,4 @@
-import { Handle, Position } from 'reactflow';
+import { Handle, Position } from '@xyflow/react';
 import { useColorModeValue } from '@/app/platform/ColorMode';
 import { Fragment } from 'react';
 import { Flex, Text } from '@chakra-ui/react';

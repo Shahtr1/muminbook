@@ -91,7 +91,7 @@ export const ResourcesTrash = () => {
             asChild
           >
             <Flex>
-              <HiDotsVertical fontSize="15px" />
+              <HiDotsVertical size={15} />
             </Flex>
           </Menu.Trigger>
 

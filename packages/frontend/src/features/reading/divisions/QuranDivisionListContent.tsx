@@ -8,8 +8,7 @@ import React, {
 
 import { Box, Flex, Portal } from '@chakra-ui/react';
 
-import { FixedSizeList as List } from 'react-window';
-import AutoSizer from 'react-virtualized-auto-sizer';
+import { List, useListRef, type RowComponentProps } from 'react-window';
 import { VscFilterFilled } from 'react-icons/vsc';
 
 import { XSearch } from '@/ui/XSearch';
@@ -53,13 +52,7 @@ export const QuranDivisionListContent = ({ panel }) => {
      HEIGHT STATE (CRITICAL FOR SCROLL TIMING)
      ========================================================= */
 
-  /**
-   * AutoSizer initially renders with height = 0.
-   * React-window cannot scroll correctly until it has
-   * a non-zero measured height.
-   *
-   * We store the measured height once it becomes available.
-   */
+  // Wait until the scroll container has measured its viewport.
   const [listHeight, setListHeight] = useState(0);
 
   /* =========================================================
@@ -126,7 +119,7 @@ export const QuranDivisionListContent = ({ panel }) => {
      LIST REF (react-window imperative API)
      ========================================================= */
 
-  const listRef = useRef<List>(null);
+  const listRef = useListRef(null);
 
   /* =========================================================
      FILTER STATE
@@ -135,8 +128,8 @@ export const QuranDivisionListContent = ({ panel }) => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filterButtonRef = useRef(null);
-  const filterPanelRef = useRef(null);
+  const filterButtonRef = useRef<HTMLDivElement>(null);
+  const filterPanelRef = useRef<HTMLDivElement>(null);
 
   /**
    * Positions floating filter panel.
@@ -227,7 +220,7 @@ export const QuranDivisionListContent = ({ panel }) => {
     );
 
     if (index >= 0) {
-      listRef.current.scrollToItem(index, 'smart');
+      listRef.current.scrollToRow({ index, align: 'smart' });
     }
   }, [divisionNumber, divisionType, filteredItems, listHeight]);
 
@@ -240,7 +233,7 @@ export const QuranDivisionListContent = ({ panel }) => {
    * react-window reuses row components heavily.
    */
   const Row = useCallback(
-    ({ index, style }) => {
+    ({ index, style, ariaAttributes }: RowComponentProps) => {
       const item = filteredItems[index];
       if (!item) return null;
 
@@ -271,6 +264,7 @@ export const QuranDivisionListContent = ({ panel }) => {
           <SurahRow
             surah={item}
             style={style}
+            ariaAttributes={ariaAttributes}
             isSelected={isSelected}
             onClick={handleClick}
             borderColor={borderColor}
@@ -285,6 +279,7 @@ export const QuranDivisionListContent = ({ panel }) => {
           <JuzRow
             item={item}
             style={style}
+            ariaAttributes={ariaAttributes}
             isSelected={isSelected}
             onClick={handleClick}
             borderColor={borderColor}
@@ -298,6 +293,7 @@ export const QuranDivisionListContent = ({ panel }) => {
         <OtherDivisionRow
           item={item}
           style={style}
+          ariaAttributes={ariaAttributes}
           isSelected={isSelected}
           onClick={handleClick}
           borderColor={borderColor}
@@ -350,48 +346,27 @@ export const QuranDivisionListContent = ({ panel }) => {
         </Flex>
 
         {/* Virtualized List */}
-        <Flex flex={1}>
-          <AutoSizer>
-            {({ height, width }) => {
-              /**
-               * IMPORTANT:
-               * We cannot call setState during render.
-               * So we defer height capture using setTimeout.
-               *
-               * This avoids:
-               * "Cannot update a component while rendering another component"
-               */
-              if (height !== listHeight && height > 0) {
-                setTimeout(() => setListHeight(height), 0);
-              }
-
-              return (
-                <>
-                  {filteredItems.length === 0 && searchQuery.trim() ? (
-                    <Flex h={height} w={width} align="center" justify="center">
-                      <NoMatchingResults
-                        height="100%"
-                        width="100%"
-                        title={`No matching ${selectedDivisionLabel}`}
-                        fontSize="sm"
-                      />
-                    </Flex>
-                  ) : (
-                    <List
-                      ref={listRef}
-                      className={suhufScrollbarClassName}
-                      height={height}
-                      width={width}
-                      itemCount={filteredItems.length}
-                      itemSize={ITEM_SIZE}
-                    >
-                      {Row}
-                    </List>
-                  )}
-                </>
-              );
-            }}
-          </AutoSizer>
+        <Flex flex={1} minH={0}>
+          {filteredItems.length === 0 && searchQuery.trim() ? (
+            <NoMatchingResults
+              height="100%"
+              width="100%"
+              title={`No matching ${selectedDivisionLabel}`}
+              fontSize="sm"
+            />
+          ) : (
+            <List
+              listRef={listRef}
+              className={suhufScrollbarClassName}
+              style={{ height: '100%', width: '100%' }}
+              onResize={({ height }) => setListHeight(height)}
+              rowCount={filteredItems.length}
+              rowHeight={ITEM_SIZE}
+              rowComponent={Row}
+              rowProps={{}}
+              overscanCount={2}
+            />
+          )}
         </Flex>
       </Flex>
 

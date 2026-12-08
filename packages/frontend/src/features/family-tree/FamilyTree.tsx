@@ -6,17 +6,17 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import ReactFlow, {
+import {
+  ReactFlow,
   type Edge,
   type Node,
-  applyEdgeChanges,
-  applyNodeChanges,
   Background,
   Controls,
   ReactFlowProvider,
+  useNodesInitialized,
   useReactFlow,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
+} from '@xyflow/react';
+import '@xyflow/react/style.css';
 import { Box } from '@chakra-ui/react';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
@@ -57,6 +57,14 @@ const handlePositions = (parent, node) => {
   }
   return { sourceHandle, targetHandle };
 };
+
+const fitViewOptions = { padding: '4.55%' } as const;
+const minimumZoom = 0.1;
+const maximumZoom = 2;
+const gridGap = 20;
+const gridDotSize = 1;
+// Keep the dots anchored to the graph coordinates after the grid API change.
+const gridOffset = (gridDotSize - gridGap) / 2;
 
 const createEdges = (nodes, color) => {
   return nodes
@@ -100,7 +108,10 @@ const FamilyTreeContent = () => {
     Node<ReturnType<typeof createFamilyTree>[number]['data']>[]
   >([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const { fitView, setCenter } = useReactFlow();
+  const { getNodes, getNodesBounds, setCenter, setViewport } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const initialViewportSet = useRef(false);
   const memoizedNodeTypes = useMemo(() => nodeTypes, []);
 
   useEffect(() => {
@@ -111,6 +122,32 @@ const FamilyTreeContent = () => {
       setEdges(newEdges);
     }
   }, [familyTree]);
+
+  useEffect(() => {
+    if (!nodesInitialized || initialViewportSet.current || !canvasRef.current) {
+      return;
+    }
+
+    const { clientWidth: width, clientHeight: height } = canvasRef.current;
+    const bounds = getNodesBounds(getNodes());
+    if (!width || !height || !bounds.width || !bounds.height) return;
+
+    // Preserve the original fit-to-view padding, which was relative to the node bounds.
+    const zoom = Math.max(
+      minimumZoom,
+      Math.min(
+        maximumZoom,
+        width / (bounds.width * 1.1),
+        height / (bounds.height * 1.1)
+      )
+    );
+    initialViewportSet.current = true;
+    void setViewport({
+      x: width / 2 - (bounds.x + bounds.width / 2) * zoom,
+      y: height / 2 - (bounds.y + bounds.height / 2) * zoom,
+      zoom,
+    });
+  }, [nodesInitialized, getNodes, getNodesBounds, setViewport]);
 
   const goto = (member) =>
     setCenter(member?.position.x + 100, member?.position.y + 100, {
@@ -136,15 +173,15 @@ const FamilyTreeContent = () => {
     if (nodes.length > 0) {
       zoomToLastProphet();
     }
-  }, [nodes, fitView, setCenter]);
+  }, [nodes, setCenter]);
 
   const onNodesChange = useCallback(
-    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
+    (changes) => setNodes((nds) => changes.applyTo(nds)),
     []
   );
 
   const onEdgesChange = useCallback(
-    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+    (changes) => setEdges((eds) => changes.applyTo(eds)),
     []
   );
 
@@ -154,12 +191,21 @@ const FamilyTreeContent = () => {
 
   return (
     <Box
+      ref={canvasRef}
       width="100%"
       height="100%"
       css={{
+        '& .react-flow__controls': {
+          margin: '15px',
+        },
         '& .react-flow__controls-button': {
+          boxSizing: 'content-box',
+          width: '16px',
+          height: '16px',
+          padding: '5px',
           bg: '#fefefe',
           color: 'black',
+          borderBottom: '1px solid #eee',
           _hover: { bg: '#f4f4f4' },
         },
       }}
@@ -170,12 +216,13 @@ const FamilyTreeContent = () => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={memoizedNodeTypes}
-        fitView
         proOptions={{ hideAttribution: true }}
-        minZoom={0.1}
+        minZoom={minimumZoom}
+        maxZoom={maximumZoom}
+        forceColorMode="light"
       >
-        <Controls />
-        <Background />
+        <Controls fitViewOptions={fitViewOptions} />
+        <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
     </Box>
   );

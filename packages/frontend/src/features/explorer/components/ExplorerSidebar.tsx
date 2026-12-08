@@ -35,7 +35,7 @@ export const ExplorerSidebar = ({ overview }) => {
         variant="ghost"
         borderRadius="sm"
       >
-        <LuMenu fontSize="20px" />
+        <LuMenu size={20} />
       </IconButton>
 
       <Flex

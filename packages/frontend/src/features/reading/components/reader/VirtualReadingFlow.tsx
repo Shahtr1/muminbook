@@ -110,8 +110,8 @@ export function VirtualReadingFlow({
   });
   const [scrollTop, setScrollTop] = useState(0);
   const lastScrollTop = useRef(0);
-  const scrollAnchor = useRef<ScrollAnchor>();
-  const lastLayout = useRef<Layout>();
+  const scrollAnchor = useRef<ScrollAnchor>(undefined);
+  const lastLayout = useRef<Layout>(undefined);
 
   useLayoutEffect(() => {
     const flow = flowRef.current;

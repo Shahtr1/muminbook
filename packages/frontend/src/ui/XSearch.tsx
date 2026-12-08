@@ -89,7 +89,7 @@ export const XSearch = ({
 
   const [isFocused, setIsFocused] = useState(focused);
   const [internalSearch, setInternalSearch] = useState('');
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const borderColor = border.light;
   const isControlled = value !== undefined;

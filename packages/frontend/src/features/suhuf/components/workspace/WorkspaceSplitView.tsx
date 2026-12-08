@@ -1,16 +1,23 @@
 import type { SuhufPanel } from '@/features/suhuf/types';
 import { Box } from '@chakra-ui/react';
-import { useCallback, useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 import Split from 'react-split';
 
 import { useHandleSplitPanelSizes } from '@/features/suhuf/hooks/useHandleSplitPanelSizes';
 import { ReadingViewPanel } from '@/features/reading/components/ReadingViewPanel';
-import { EditorViewPanel } from '@/features/suhuf/components/panels/EditorViewPanel';
 import { WelcomePanel } from '@/features/suhuf/components/panels/WelcomePanel';
 import { Loader } from '@/ui/Loader';
 import { useSafeBreakpointValue } from '@/ui/hooks/useSafeBreakpointValue';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { PanelHeader } from '@/features/suhuf/components/panels/PanelHeader';
+
+const EditorViewPanel = lazy(() =>
+  import('@/features/suhuf/components/panels/EditorViewPanel').then(
+    ({ EditorViewPanel }) => ({
+      default: EditorViewPanel,
+    })
+  )
+);
 
 export const WorkspaceSplitView = () => {
   const { layout, panels, updatePanels } = useSuhufWorkspaceContext();
@@ -73,7 +80,11 @@ export const WorkspaceSplitView = () => {
           break;
 
         case 'user':
-          content = <EditorViewPanel />;
+          content = (
+            <Suspense fallback={<Loader />}>
+              <EditorViewPanel />
+            </Suspense>
+          );
           break;
 
         default:

@@ -184,7 +184,7 @@ export const XBreadCrumb = () => {
                   </Link>
                 </Breadcrumb.Link>
                 {!isLast && (
-                  <Breadcrumb.Separator ml="5px" color="brand.500">
+                <Breadcrumb.Separator as="span" ml="5px" color="brand.500">
                     <ChevronRightIcon transform="translateY(-1px)" />
                   </Breadcrumb.Separator>
                 )}
