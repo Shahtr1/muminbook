@@ -39,6 +39,7 @@ interface SearchProps {
   color?: InputProps['color'];
   size?: string;
   width?: InputProps['width'];
+  height?: InputProps['height'];
   parentWidth?: InputGroupProps['width'];
   variant?: string;
   inputVariant?: InputProps['variant'];
@@ -67,6 +68,7 @@ export const XSearch = ({
   color,
   size = 'sm',
   width,
+  height,
   parentWidth = '100%',
   variant = 'default',
   inputVariant,
@@ -256,6 +258,7 @@ export const XSearch = ({
         bgColor={bgColor}
         _placeholder={{ color: color }}
         width={width}
+        height={height}
         paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
         paddingInlineEnd={
           shouldShowClearButton ? (size === 'xs' ? 7 : 10) : undefined

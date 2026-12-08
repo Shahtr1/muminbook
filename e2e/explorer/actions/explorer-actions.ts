@@ -32,7 +32,10 @@ async function gotoWithRetry(page: Page, url: string) {
 const navigation = {
   async openReadingRoot(page: Page) {
     await gotoWithRetry(page, '/reading');
-    await page.getByTestId('explorer-reading-folder').click();
+    await page
+      .getByRole('navigation', { name: 'Library views' })
+      .getByRole('link', { name: 'My Files' })
+      .click();
   },
 
   async goToTrash(page: Page) {

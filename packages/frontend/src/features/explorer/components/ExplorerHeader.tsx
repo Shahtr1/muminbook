@@ -1,54 +1,125 @@
-import { isNativeApp } from '@/app/platform/platform';
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { ExplorerSearch } from '@/features/explorer/components/toolbar/ExplorerSearch';
+import { useColorModeValue } from '@/app/platform/ColorMode';
+import { FolderSVG } from '@/ui/icons/FolderSVG';
+import { ReadingSVG } from '@/ui/icons/ReadingSVG';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { Box, Flex } from '@chakra-ui/react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { StarIcon } from '@/ui/icons/chakraIcons';
 
-export const ExplorerHeader = ({ isFolderView }) => {
+const libraryViews = [
+  { label: 'Reading', to: '/reading', icon: <ReadingSVG dimensions="18px" /> },
+  {
+    label: 'My Files',
+    to: '/reading/my-files',
+    icon: <FolderSVG dimensions="18px" monochrome />,
+  },
+];
+
+const libraryControlHeight = '24px';
+
+const tabStyles = {
+  align: 'center',
+  gap: { base: 1, md: 2 },
+  px: { base: 1, md: 2 },
+  fontSize: { base: 'text12', md: 'sm' },
+  fontWeight: 'semibold',
+  whiteSpace: 'nowrap',
+  borderTopWidth: '2px',
+  borderTopColor: 'transparent',
+  borderBottomWidth: '2px',
+} as const;
+
+export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
+  const { state } = useSemanticColors();
+  const [favouritesSelected, setFavouritesSelected] = useState(false);
+  const bgColor = useColorModeValue('bg.light', 'bg.dark');
+
   return (
     <Flex
-      flexDirection="column"
+      h="reading-view-switch-height"
       flexShrink={0}
-      gap={2}
-      px={{ base: 2, sm: 8 }}
-      minH={
-        isFolderView
-          ? { base: 'reading-header-sm', sm: 'reading-header-lg' }
-          : undefined
-      }
+      position="sticky"
+      top={0}
+      zIndex="sticky"
+      bg={bgColor}
+      px={{ base: 2, md: 8 }}
+      align="center"
+      justify="space-between"
+      gap={{ base: 1, md: 4 }}
     >
-      <Text fontSize={{ base: 'l', sm: 'xl' }}>
-        {isFolderView ? 'File Explorer' : 'Explore Islamic Knowledge & Wisdom'}
-      </Text>
-      {isFolderView ? (
-        <Text fontSize={{ base: 'text12', sm: '14px' }}>
-          Select a file or browse subfolders
-        </Text>
-      ) : (
-        !isNativeApp && (
-          <Box
-            display={{ base: 'none', md: 'block' }}
-            minH="3rem"
-            maxH="8rem"
-            overflowY="auto"
-            tabIndex={0}
-            role="region"
-            aria-label="Reading introduction"
-            css={{
-              scrollbarWidth: 'thin',
-              '&::-webkit-scrollbar': { display: 'block', width: '6px' },
-            }}
-          >
-            <Text fontSize={{ base: 'text12', sm: '14px' }}>
-              Deepen your understanding of Islam through a vast collection of
-              authentic books on Quran, Hadith, Tafsir, and Seerah. Whether
-              you're exploring the teachings of Prophet Muhammad ﷺ, studying the
-              meanings of the Quran, or learning about Islamic rulings, you'll
-              find trusted sources to guide your journey.
-            </Text>
-            <Text fontSize={{ base: 'text12', sm: '14px' }}>
-              Select a book to start explorer and enrich your knowledge today!
-            </Text>
+      <Flex
+        as="nav"
+        aria-label="Library views"
+        h="full"
+        gap={{ base: 1, md: 5 }}
+        flexShrink={0}
+      >
+        {libraryViews.map(({ label, to, icon }) => {
+          const selected = isFolderView === (to === '/reading/my-files');
+
+          return (
+            <Flex
+              asChild
+              key={to}
+              {...tabStyles}
+              color={selected ? 'brand.500' : state.default}
+              _hover={{ color: selected ? 'brand.500' : state.active }}
+              _focusVisible={{ color: selected ? 'brand.500' : state.active }}
+              borderBottomColor={selected ? 'brand.500' : 'transparent'}
+            >
+              <Link to={to} aria-current={selected ? 'page' : undefined}>
+                <Box
+                  aria-hidden="true"
+                  css={{
+                    '& svg, & svg path': { fill: 'currentColor' },
+                    '& svg': { boxSize: { base: '14px', md: '18px' } },
+                  }}
+                >
+                  {icon}
+                </Box>
+                {label}
+              </Link>
+            </Flex>
+          );
+        })}
+      </Flex>
+      <Flex align="center" gap={{ base: 1, md: 3 }} flexShrink={0}>
+        <Flex
+          as="button"
+          align="center"
+          gap={{ base: 1, md: 2 }}
+          px={{ base: 1.5, md: 3 }}
+          h={libraryControlHeight}
+          borderWidth="1px"
+          borderColor="currentColor"
+          borderRadius="full"
+          fontSize={{ base: 'text12', md: 'sm' }}
+          fontWeight="medium"
+          aria-label="Favourites"
+          aria-pressed={favouritesSelected}
+          color={favouritesSelected ? 'brand.500' : state.default}
+          _hover={{ color: favouritesSelected ? 'brand.500' : state.active }}
+          _focusVisible={{
+            color: favouritesSelected ? 'brand.500' : state.active,
+          }}
+          _active={{ color: 'brand.500' }}
+          onClick={() => setFavouritesSelected((selected) => !selected)}
+          cursor="pointer"
+        >
+          <StarIcon boxSize={{ base: '12px', md: '14px' }} />
+          <Box as="span" display={{ base: 'none', md: 'inline' }}>
+            Favourites
           </Box>
-        )
-      )}
+        </Flex>
+        <ExplorerSearch
+          height={libraryControlHeight}
+          placeholder={
+            isFolderView ? 'Search for files and folders' : 'Search readings'
+          }
+        />
+      </Flex>
     </Flex>
   );
 };

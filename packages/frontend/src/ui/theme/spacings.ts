@@ -3,7 +3,7 @@ const common_spacings = {
   'reading-layout-padding-top-sm': '12px',
   'reading-layout-padding-top-lg': '32px',
   'reading-header-sm': '50px',
-  'reading-header-lg': '60px',
+  'reading-view-switch-height': '44px',
   'sidebar-width': '200px',
   'win-manager-height': '25px',
   'ayat-base-height': '55px',

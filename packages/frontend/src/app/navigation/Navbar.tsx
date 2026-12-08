@@ -38,6 +38,7 @@ export const Navbar = () => {
 
   return (
     <Flex
+      as="header"
       position="fixed"
       h="navbar-height"
       inset={0}

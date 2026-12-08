@@ -16,14 +16,7 @@ export const ExplorerLayout = () => {
     location.pathname.includes('/reading/trash');
 
   return (
-    <Flex
-      flexDirection="column"
-      pt={{
-        base: 'reading-layout-padding-top-sm',
-        sm: 'reading-layout-padding-top-lg',
-      }}
-      w="full"
-    >
+    <Flex flexDirection="column" w="full">
       {isPending && <Loader />}
 
       {isError && <SomethingWentWrong />}
@@ -31,7 +24,7 @@ export const ExplorerLayout = () => {
       {!isPending && !isError && (
         <>
           <ExplorerHeader isFolderView={isFolderView} />
-          <ExplorerToolbar />
+          {isFolderView && <ExplorerToolbar />}
           <Flex h="100%">
             {isFolderView && <ExplorerSidebar overview={overview} />}
             <Outlet />
