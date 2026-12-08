@@ -1,17 +1,16 @@
-import type { DividerProps } from '@chakra-ui/react';
-import { Divider } from '@chakra-ui/react';
+import { Separator, type SeparatorProps } from '@chakra-ui/react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const XDivider = ({
   orientation,
   height,
-}: Pick<DividerProps, 'orientation' | 'height'>) => {
+}: Pick<SeparatorProps, 'orientation' | 'height'>) => {
   const { border } = useSemanticColors();
   return (
-    <Divider
+    <Separator
       orientation={orientation}
       height={height}
-      backgroundColor={border.subtle}
+      borderColor={border.subtle}
     />
   );
 };

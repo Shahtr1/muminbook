@@ -1,11 +1,4 @@
-import {
-  Button,
-  Flex,
-  FormControl,
-  FormErrorMessage,
-  Input,
-  Text,
-} from '@chakra-ui/react';
+import { Button, Flex, Input, Text, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { XModal } from '@/ui/modals/XModal';
 import { useCopyResource } from '@/features/explorer/hooks/useCopyResource';
@@ -51,8 +44,15 @@ const TransferResourceModal = ({
       : destinationPath;
 
     if (isCopy)
-      copyResource({ id, destinationPath: decodeURIComponent(cleanedPath) });
-    else moveResource({ id, destinationPath: decodeURIComponent(cleanedPath) });
+      copyResource({
+        id,
+        destinationPath: decodeURIComponent(cleanedPath),
+      });
+    else
+      moveResource({
+        id,
+        destinationPath: decodeURIComponent(cleanedPath),
+      });
 
     onClose();
   };
@@ -76,7 +76,7 @@ const TransferResourceModal = ({
         Cancel
       </Button>
       <Button
-        colorScheme="blue"
+        colorPalette="blue"
         onClick={handleSave}
         size={{ base: 'sm', sm: 'md' }}
         data-testid={isCopy ? 'transfer-copy-submit' : 'transfer-move-submit'}
@@ -94,7 +94,7 @@ const TransferResourceModal = ({
       footer={footer}
     >
       <Flex flexDir="column" w="100%" gap={2}>
-        <FormControl id="destinationPath" isInvalid={!!errors?.destinationPath}>
+        <Field.Root id="destinationPath" invalid={!!errors?.destinationPath}>
           <Input
             data-testid="transfer-destination-input"
             autoFocus
@@ -107,8 +107,8 @@ const TransferResourceModal = ({
             size={{ base: 'sm', sm: 'md' }}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           />
-          <FormErrorMessage>{errors?.destinationPath}</FormErrorMessage>
-        </FormControl>
+          <Field.ErrorText>{errors?.destinationPath}</Field.ErrorText>
+        </Field.Root>
         <Text fontSize="text13">Choose destination folder:</Text>
         <Flex
           maxH="150px"

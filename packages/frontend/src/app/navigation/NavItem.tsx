@@ -26,7 +26,10 @@ export const NavItem = ({
   const navigate = useNavigate();
   const activeColor = state.active;
   const defaultColor = state.default;
-  const isMdScreen = useBreakpointValue({ base: true, md: false });
+  const isMdScreen = useBreakpointValue({
+    base: true,
+    md: false,
+  });
 
   const [hovering, setHovering] = useState(false);
   const IconComponent = item.icon;
@@ -41,7 +44,11 @@ export const NavItem = ({
       pr={{ base: 1, md: 'unset' }}
       align="center"
       h="100%"
-      w={{ base: '45px', sm: '65px', md: '80px' }}
+      w={{
+        base: '45px',
+        sm: '65px',
+        md: '80px',
+      }}
       borderBottom="2px solid"
       borderColor={
         item.active

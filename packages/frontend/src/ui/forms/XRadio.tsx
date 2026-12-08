@@ -1,4 +1,4 @@
-import { Flex, Radio, Text } from '@chakra-ui/react';
+import { Flex, RadioGroup, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const XRadio = ({ value, label, hasError }) => {
@@ -19,14 +19,18 @@ export const XRadio = ({ value, label, hasError }) => {
       pl={{ base: '1', md: '2' }}
       pr={{ base: '3' }}
     >
-      <Radio
+      <RadioGroup.Item
         value={value}
         flexDirection="row-reverse"
         justifyContent="space-between"
         width="100%"
       >
-        <Text fontSize="sm">{label}</Text>
-      </Radio>
+        <RadioGroup.ItemHiddenInput />
+        <RadioGroup.ItemIndicator boxSize={3} />
+        <RadioGroup.ItemText ml={2}>
+          <Text fontSize="sm">{label}</Text>
+        </RadioGroup.ItemText>
+      </RadioGroup.Item>
     </Flex>
   );
 };

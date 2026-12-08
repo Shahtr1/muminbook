@@ -35,6 +35,7 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
     >
       <Flex gap={2} py="2px" align="center" pr={2}>
         <Image
+          fit="fill"
           w={25}
           src="/images/logos/logo-image.png"
           alt="Muminbook Logo"
@@ -63,7 +64,9 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
           w="28px"
           onClick={() => onMinimize(typeId)}
         >
-          <Icon as={IoRemoveOutline} boxSize={5} color={iconActiveColor} />
+          <Icon boxSize={5} color={iconActiveColor} asChild>
+            <IoRemoveOutline />
+          </Icon>
         </Flex>
         <Flex
           _hover={{ bg: 'red.600' }}
@@ -75,12 +78,14 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
           onClick={() => onClose(typeId)}
         >
           <Icon
-            as={IoCloseOutline}
             boxSize={5}
             color={iconActiveColor}
             _hover={{ bg: 'red.600' }}
             _groupHover={{ color: invertedIconActiveColor }}
-          />
+            asChild
+          >
+            <IoCloseOutline />
+          </Icon>
         </Flex>
       </Flex>
     </Flex>

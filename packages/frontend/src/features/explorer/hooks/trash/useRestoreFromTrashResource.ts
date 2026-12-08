@@ -19,7 +19,9 @@ export const useRestoreFromTrashResource = () => {
       const parentPath = segments.slice(0, -1).join('/');
 
       if (id && parentPath) {
-        queryClient.invalidateQueries({ queryKey: ['resources', parentPath] });
+        queryClient.invalidateQueries({
+          queryKey: ['resources', parentPath],
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ['trash'] });

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, AlertIcon, Box, CloseButton } from '@chakra-ui/react';
+import { Alert, Box, CloseButton } from '@chakra-ui/react';
 
 export const XAlert = ({
   message = 'Alert message',
@@ -17,8 +17,8 @@ export const XAlert = ({
 
   return (
     <Box position="relative" zIndex="1000">
-      <Alert status={status} pr="32px" lineHeight={1}>
-        <AlertIcon />
+      <Alert.Root status={status} pr="32px" lineHeight={1}>
+        <Alert.Indicator />
         {message}
         <CloseButton
           position="absolute"
@@ -27,7 +27,7 @@ export const XAlert = ({
           size="sm"
           onClick={() => setShow(false)}
         />
-      </Alert>
+      </Alert.Root>
     </Box>
   );
 };

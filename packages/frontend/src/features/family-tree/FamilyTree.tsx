@@ -1,3 +1,4 @@
+import colors from '@/ui/theme/colors';
 import React, {
   useCallback,
   useEffect,
@@ -16,7 +17,7 @@ import ReactFlow, {
   useReactFlow,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
-import { Box, useTheme } from '@chakra-ui/react';
+import { Box } from '@chakra-ui/react';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
 import { CaliphNode } from '@/features/family-tree/nodes/CaliphNode';
@@ -94,7 +95,6 @@ export const FamilyTree = () => {
 };
 
 const FamilyTreeContent = () => {
-  const theme = useTheme();
   const { familyTree, isPending, isError } = useFamilyTree();
   const [nodes, setNodes] = useState<
     Node<ReturnType<typeof createFamilyTree>[number]['data']>[]
@@ -106,7 +106,7 @@ const FamilyTreeContent = () => {
   useEffect(() => {
     if (familyTree && familyTree.length > 0) {
       const formattedNodes = createFamilyTree(familyTree);
-      const newEdges = createEdges(formattedNodes, `${theme.colors.node}`);
+      const newEdges = createEdges(formattedNodes, `${colors.node}`);
       setNodes(formattedNodes);
       setEdges(newEdges);
     }

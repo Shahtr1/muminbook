@@ -3,16 +3,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
   Alert,
-  AlertIcon,
   Button,
   Flex,
-  FormControl,
-  FormErrorMessage,
   Image,
   Input,
   Link as ChakraLink,
   Stack,
   Text,
+  Field,
 } from '@chakra-ui/react';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { XAlert } from '@/ui/XAlert';
@@ -55,8 +53,9 @@ const ForgotPassword = () => {
     <>
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
       <Flex minH="100dvh" align="center" justify="center">
-        <Stack spacing={8} align="center">
+        <Stack gap={8} align="center">
           <Image
+            fit="fill"
             w={{ base: 150, md: 200 }}
             src="/images/logos/logo-text.png"
             alt="Muminbook Logo"
@@ -70,19 +69,19 @@ const ForgotPassword = () => {
             p={3}
             minW={{ base: 300, sm: 400 }}
             maxW={{ base: 300, sm: 400 }}
-            spacing={2}
+            gap={2}
           >
             {unknownError && (
               <XAlert status="error" message="Something went wrong!"></XAlert>
             )}
             {isSuccess ? (
-              <Alert status="success" borderRadius="sm">
-                <AlertIcon />
+              <Alert.Root status="success" borderRadius="sm">
+                <Alert.Indicator />
                 Email sent! Check your inbox for further instructions.
-              </Alert>
+              </Alert.Root>
             ) : (
               <>
-                <FormControl id="email" isInvalid={!!errorMessage}>
+                <Field.Root id="email" invalid={!!errorMessage}>
                   <Input
                     autoFocus
                     type="email"
@@ -97,14 +96,14 @@ const ForgotPassword = () => {
                       e.key === 'Enter' && processAndSend(email)
                     }
                   />
-                  <FormErrorMessage>{errorMessage}</FormErrorMessage>
-                </FormControl>
+                  <Field.ErrorText>{errorMessage}</Field.ErrorText>
+                </Field.Root>
 
                 <Button
                   my={2}
                   size={{ base: 'sm', md: 'md' }}
-                  isLoading={isPending}
-                  isDisabled={!email}
+                  loading={isPending}
+                  disabled={!email}
                   onClick={() => processAndSend(email)}
                 >
                   Reset password
@@ -112,14 +111,18 @@ const ForgotPassword = () => {
               </>
             )}
 
-            <Text align="center" fontSize="sm">
+            <Text textAlign="center" fontSize="sm">
               Go back to{' '}
-              <ChakraLink as={Link} to="/login" replace>
-                Sign in
+              <ChakraLink asChild>
+                <Link to="/login" replace>
+                  Sign in
+                </Link>
               </ChakraLink>
               &nbsp;or&nbsp;
-              <ChakraLink as={Link} to="/register" replace>
-                Sign up
+              <ChakraLink asChild>
+                <Link to="/register" replace>
+                  Sign up
+                </Link>
               </ChakraLink>
             </Text>
           </Stack>

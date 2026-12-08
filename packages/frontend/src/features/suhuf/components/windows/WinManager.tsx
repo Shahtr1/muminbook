@@ -3,10 +3,11 @@ import {
   Flex,
   Input,
   Text,
-  Tooltip,
   useBreakpointValue,
   useDisclosure,
 } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { RiCheckboxFill, RiCloseCircleFill } from 'react-icons/ri';
@@ -21,12 +22,15 @@ import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
   const { text, icon, brand, surface } = useSemanticColors();
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
   const { mutate: renameSuhuf } = useRenameSuhuf();
   const { mutate: deleteWindow } = useDeleteWindow();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isOpen, onOpen: openModal, onClose } = useDisclosure();
+  const { open: isOpen, onOpen: openModal, onClose } = useDisclosure();
   const textDisabledColor = text.disabled;
   const hoverBg = brand.hover;
   const winModeHoverBg = icon.hover;
@@ -94,7 +98,11 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
       } else navigate('/', { replace: true });
     }
 
-    deleteWindow({ id: windowToClose._id, typeId, type: 'suhuf' });
+    deleteWindow({
+      id: windowToClose._id,
+      typeId,
+      type: 'suhuf',
+    });
   };
 
   const openWindow = (id) => {
@@ -176,50 +184,58 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                   />
 
                   <Tooltip
-                    label="Confirm"
-                    hasArrow={!windowMode}
-                    placement="top"
+                    content="Confirm"
+                    showArrow={!windowMode}
                     variant={windowMode ? 'inverted' : undefined}
+                    positioning={{
+                      placement: 'top',
+                    }}
                   >
                     <Box
-                      as="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        confirmEdit(type._id);
-                      }}
                       _hover={{ color: 'green.600' }}
                       color={windowMode ? 'green.500' : 'white'}
+                      asChild
                     >
-                      <RiCheckboxFill size="13px" />
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          confirmEdit(type._id);
+                        }}
+                      >
+                        <RiCheckboxFill size="13px" />
+                      </button>
                     </Box>
                   </Tooltip>
 
                   <Tooltip
-                    label="Cancel"
-                    hasArrow={!windowMode}
-                    placement="top"
+                    content="Cancel"
+                    showArrow={!windowMode}
                     variant={windowMode ? 'inverted' : undefined}
+                    positioning={{
+                      placement: 'top',
+                    }}
                   >
-                    <Box
-                      as="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        cancelEdit(type._id);
-                      }}
-                      _hover={{ color: 'red.500' }}
-                      color="red.600"
-                    >
-                      <RiCloseCircleFill size="13px" />
+                    <Box _hover={{ color: 'red.500' }} color="red.600" asChild>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          cancelEdit(type._id);
+                        }}
+                      >
+                        <RiCloseCircleFill size="13px" />
+                      </button>
                     </Box>
                   </Tooltip>
                 </Flex>
               ) : (
                 <>
                   <Tooltip
-                    label={type.title}
-                    hasArrow={!windowMode}
-                    placement="top"
+                    content={type.title}
+                    showArrow={!windowMode}
                     variant={windowMode ? 'inverted' : undefined}
+                    positioning={{
+                      placement: 'top',
+                    }}
                   >
                     <Text
                       fontSize="text12"
@@ -241,17 +257,14 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
 
                   <Flex gap={2}>
                     <Tooltip
-                      label="Rename window"
-                      hasArrow={!windowMode}
-                      placement="top"
+                      content="Rename window"
+                      showArrow={!windowMode}
                       variant={windowMode ? 'inverted' : undefined}
+                      positioning={{
+                        placement: 'top',
+                      }}
                     >
                       <Box
-                        as="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          startEdit(type._id, type.title);
-                        }}
                         _hover={{
                           color: isActiveWindow(type?._id)
                             ? 'brand.600'
@@ -264,24 +277,28 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                               : textDisabledColor
                             : undefined
                         }
+                        asChild
                       >
-                        <BsPencilFill size="12px" />
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            startEdit(type._id, type.title);
+                          }}
+                        >
+                          <BsPencilFill size="12px" />
+                        </button>
                       </Box>
                     </Tooltip>
                     {!isActiveWindow(type._id) && (
                       <Tooltip
-                        label="Delete window"
-                        hasArrow={!windowMode}
-                        placement="top"
+                        content="Delete window"
+                        showArrow={!windowMode}
                         variant={windowMode ? 'inverted' : undefined}
+                        positioning={{
+                          placement: 'top',
+                        }}
                       >
                         <Box
-                          as="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPendingCloseId(type._id);
-                            openModal();
-                          }}
                           _hover={{ color: 'red.600' }}
                           color={
                             windowMode
@@ -290,8 +307,17 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                                 : textDisabledColor
                               : undefined
                           }
+                          asChild
                         >
-                          <RiCloseCircleFill size="12px" />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPendingCloseId(type._id);
+                              openModal();
+                            }}
+                          >
+                            <RiCloseCircleFill size="12px" />
+                          </button>
                         </Box>
                       </Tooltip>
                     )}

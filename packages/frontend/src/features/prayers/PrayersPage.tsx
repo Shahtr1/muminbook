@@ -1,6 +1,5 @@
 import {
   Alert,
-  AlertIcon,
   Box,
   Button,
   Flex,
@@ -12,8 +11,8 @@ import {
   Spinner,
   Stack,
   Text,
-  useColorModeValue,
 } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -44,18 +43,19 @@ const schedule = [
   ['MAGHRIB', FiSunset],
   ['ISHA', FiMoon],
 ] as const;
-
 function VibrateIcon(props) {
   return (
-    <Icon viewBox="0 0 24 24" {...props}>
-      <circle cx="12" cy="12" r="3.5" fill="currentColor" />
-      <path
-        d="M6 7a8 8 0 0 0 0 10M18 7a8 8 0 0 1 0 10"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-      />
+    <Icon {...props} asChild>
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.5" fill="currentColor" />
+        <path
+          d="M6 7a8 8 0 0 0 0 10M18 7a8 8 0 0 1 0 10"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+        />
+      </svg>
     </Icon>
   );
 }
@@ -72,15 +72,15 @@ function ReminderAccess({ state, busy, run }) {
 
   if (!state.notificationsAllowed) {
     return (
-      <Alert status="warning" rounded="lg" alignItems="flex-start">
-        <AlertIcon />
-        <Stack spacing={2}>
+      <Alert.Root status="warning" rounded="lg" alignItems="flex-start">
+        <Alert.Indicator />
+        <Stack gap={2}>
           <Text>Allow notifications for prayer reminders.</Text>
           <Flex gap={2} wrap="wrap">
             <Button
               size="sm"
               minH="44px"
-              isDisabled={busy}
+              disabled={busy}
               onClick={() =>
                 run(async () => {
                   await Prayers.requestNotifications();
@@ -94,41 +94,41 @@ function ReminderAccess({ state, busy, run }) {
               size="sm"
               minH="44px"
               variant="ghost"
-              isDisabled={busy}
+              disabled={busy}
               onClick={() => run(() => Prayers.openNotificationSettings())}
             >
               Settings
             </Button>
           </Flex>
         </Stack>
-      </Alert>
+      </Alert.Root>
     );
   }
   if (!state.exactAlarmsAllowed) {
     return (
-      <Alert status="warning" rounded="lg" alignItems="flex-start">
-        <AlertIcon />
+      <Alert.Root status="warning" rounded="lg" alignItems="flex-start">
+        <Alert.Indicator />
         <Stack>
           <Text>Allow Alarms &amp; reminders to get alerts on time.</Text>
           <Button
             size="sm"
             minH="44px"
             w="fit-content"
-            isDisabled={busy}
+            disabled={busy}
             onClick={() => run(() => Prayers.openAlarmSettings())}
           >
             Alarm settings
           </Button>
         </Stack>
-      </Alert>
+      </Alert.Root>
     );
   }
   if (!state.scheduleAvailable) {
     return (
-      <Alert status="warning" rounded="lg">
-        <AlertIcon />
+      <Alert.Root status="warning" rounded="lg">
+        <Alert.Indicator />
         Check your location and calculation method to schedule a reminder.
-      </Alert>
+      </Alert.Root>
     );
   }
   return null;
@@ -166,7 +166,7 @@ export function PrayersPage() {
   }
 
   return (
-    <Stack as="main" maxW="520px" mx="auto" px={4} pt={2} pb={6} spacing={4}>
+    <Stack as="main" maxW="520px" mx="auto" px={4} pt={2} pb={6} gap={4}>
       <Grid
         as="header"
         templateColumns="44px 1fr 44px"
@@ -175,11 +175,14 @@ export function PrayersPage() {
       >
         <IconButton
           aria-label="Back"
-          icon={<Icon as={FiArrowLeft} boxSize={5} />}
           variant="ghost"
           onClick={goBack}
           minH="44px"
-        />
+        >
+          <Icon boxSize={5} asChild>
+            <FiArrowLeft />
+          </Icon>
+        </IconButton>
         <Heading as="h1" size="md" textAlign="center">
           Prayers
         </Heading>
@@ -189,17 +192,18 @@ export function PrayersPage() {
               ? 'Switch to light mode'
               : 'Switch to dark mode'
           }
-          icon={<Icon as={colorMode === 'dark' ? FiSun : FiMoon} boxSize={5} />}
           variant="ghost"
           onClick={toggleAppearance}
           minH="44px"
-        />
+        >
+          <Icon boxSize={5} as={colorMode === 'dark' ? FiSun : FiMoon} />
+        </IconButton>
       </Grid>
       {error && !sheet && (
-        <Alert status="error" rounded="lg">
-          <AlertIcon />
+        <Alert.Root status="error" rounded="lg">
+          <Alert.Indicator />
           {error}
-        </Alert>
+        </Alert.Root>
       )}
       {!settings && !error && (
         <Spinner aria-label="Loading prayer settings" alignSelf="center" />
@@ -216,10 +220,12 @@ export function PrayersPage() {
             pb={4}
           >
             <Flex align="center" justify="space-between" gap={3}>
-              <Stack spacing={0} minW={0}>
-                <HStack color={accent} spacing={2}>
-                  <Icon as={FiMapPin} />
-                  <Text fontWeight="semibold" noOfLines={1}>
+              <Stack gap={0} minW={0}>
+                <HStack color={accent} gap={2}>
+                  <Icon asChild>
+                    <FiMapPin />
+                  </Icon>
+                  <Text fontWeight="semibold" lineClamp={1}>
                     {settings.location?.label || 'Set your location'}
                   </Text>
                 </HStack>
@@ -229,12 +235,15 @@ export function PrayersPage() {
               </Stack>
               <IconButton
                 aria-label="Prayer settings"
-                icon={<Icon as={FiSettings} boxSize={5} />}
                 variant="ghost"
                 minW="44px"
                 minH="44px"
                 onClick={() => setSheet('settings')}
-              />
+              >
+                <Icon boxSize={5} asChild>
+                  <FiSettings />
+                </Icon>
+              </IconButton>
             </Flex>
             {state.nextPrayer ? (
               <Flex
@@ -258,7 +267,7 @@ export function PrayersPage() {
                   fontSize="xl"
                   color={accent}
                   fontWeight="bold"
-                  sx={{ fontVariantNumeric: 'tabular-nums' }}
+                  css={{ '& fontVariantNumeric': 'tabular-nums' }}
                 >
                   {prayerTimeLabel(state.nextPrayer.time, zone)}
                 </Text>
@@ -280,7 +289,7 @@ export function PrayersPage() {
           <Stack
             as="section"
             aria-label="Prayer times"
-            spacing={0}
+            gap={0}
             bg={surface}
             borderWidth="1px"
             borderColor={border}
@@ -303,7 +312,7 @@ export function PrayersPage() {
                   borderTopWidth={index ? '1px' : 0}
                   borderColor={border}
                 >
-                  <HStack spacing={2} color={sunrise ? muted : undefined}>
+                  <HStack gap={2} color={sunrise ? muted : undefined}>
                     <Icon
                       as={symbol}
                       boxSize={5}
@@ -315,7 +324,7 @@ export function PrayersPage() {
                     </Text>
                   </HStack>
                   <Text
-                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                    css={{ '& fontVariantNumeric': 'tabular-nums' }}
                     color={sunrise ? muted : undefined}
                   >
                     {state.times[id]
@@ -326,19 +335,10 @@ export function PrayersPage() {
                     <IconButton
                       aria-label={`${name} reminder, ${reminder.label}. Tap for ${reminderModes[reminder.next].label}`}
                       title={reminder.label}
-                      icon={
-                        <Icon
-                          as={reminder.icon}
-                          boxSize={5}
-                          aria-hidden="true"
-                        />
-                      }
                       color={mode === 'OFF' ? muted : accent}
                       variant="ghost"
                       minH="44px"
-                      isDisabled={
-                        busy || (mode === 'OFF' && !settings.location)
-                      }
+                      disabled={busy || (mode === 'OFF' && !settings.location)}
                       onClick={() =>
                         save({
                           reminderModes: {
@@ -347,7 +347,11 @@ export function PrayersPage() {
                           },
                         })
                       }
-                    />
+                    >
+                      <Icon boxSize={5} aria-hidden="true" asChild>
+                        <reminder.icon />
+                      </Icon>
+                    </IconButton>
                   )}
                 </Grid>
               );
@@ -357,14 +361,13 @@ export function PrayersPage() {
             {...{ state, busy, save, run, importSound, togglePreview }}
           />
           <Button
-            as={Link}
-            to="/prayers/sound-credits"
-            variant="link"
+            variant="plain"
             alignSelf="center"
             size="sm"
             minH="44px"
+            asChild
           >
-            Sound credits
+            <Link to="/prayers/sound-credits">Sound credits</Link>
           </Button>
           {sheet === 'settings' && (
             <PrayerSettingsSheet

@@ -1,5 +1,6 @@
+import spacings from '@/ui/theme/spacings';
 import useAuth from '../features/auth/useAuth';
-import { Button, Flex, useTheme } from '@chakra-ui/react';
+import { Button, Flex } from '@chakra-ui/react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
 import { Loader } from '@/ui/Loader';
@@ -19,7 +20,6 @@ export const AppContainer = () => {
   const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
   const queryClient = useQueryClient();
   const { navbarChildren } = useWindowNavbar();
-  const theme = useTheme();
   const location = useLocation();
   const windowBgColor = surface.base;
   const isWindowRoute = location.pathname.startsWith('/suhuf/');
@@ -38,7 +38,7 @@ export const AppContainer = () => {
   }, [isWindowRoute, queryClient]);
 
   const winManagerHeight = winManagerVisible
-    ? parseInt(theme.space['win-manager-height'])
+    ? parseInt(spacings.space['win-manager-height'])
     : 0;
 
   if (isNativeApp && isError && error?.status === 401) {
@@ -68,7 +68,7 @@ export const AppContainer = () => {
         )}
         <PrayerShortcut />
         {isError && (
-          <Button isLoading={isFetching} onClick={() => refetch()}>
+          <Button loading={isFetching} onClick={() => refetch()}>
             Try again
           </Button>
         )}

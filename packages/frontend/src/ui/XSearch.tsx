@@ -1,16 +1,19 @@
+import spacings from '@/ui/theme/spacings';
 import {
   Flex,
   IconButton,
   Input,
-  InputGroup,
-  InputLeftElement,
-  InputRightElement,
   Text,
-  useTheme,
   type InputProps,
   type InputGroupProps,
 } from '@chakra-ui/react';
-import { CloseIcon, Search2Icon } from '@chakra-ui/icons';
+import {
+  InputGroup,
+  InputLeftElement,
+  InputRightElement,
+} from '@/ui/forms/InputGroup';
+
+import { CloseIcon, Search2Icon } from '@/ui/icons/chakraIcons';
 import {
   useEffect,
   useRef,
@@ -80,7 +83,6 @@ export const XSearch = ({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const theme = useTheme();
   const queryClient = useQueryClient();
 
   const windowMode = queryClient.getQueryData(['windowMode']) || false;
@@ -192,7 +194,7 @@ export const XSearch = ({
       direction="column"
       // Use fixed positioning for nav search so the dropdown anchors below the navbar.
       pos={isNavSearch ? 'fixed' : 'unset'}
-      top={windowMode ? '30px' : `${theme.sizes['navbar-height']}`}
+      top={windowMode ? '30px' : `${spacings.sizes['navbar-height']}`}
       left={isNavSearch ? '50%' : 'unset'}
       transform={isNavSearch ? 'translateX(-50%)' : 'unset'}
       w={isNavSearch ? '99vw' : 'auto'}
@@ -212,7 +214,7 @@ export const XSearch = ({
             p={2}
             color="red.400"
             bgColor={bgColor}
-            align="center"
+            textAlign="center"
           >
             Warning: `dropdownContent` is not provided for dropdown variant.
           </Text>
@@ -232,7 +234,10 @@ export const XSearch = ({
     >
       {showIcon && (
         <InputLeftElement height="100%" w={size === 'xs' ? 7 : undefined}>
-          <Search2Icon color={xColor} fontSize={size} />
+          <Search2Icon
+            color={xColor}
+            boxSize={size === 'xs' ? '12px' : '14px'}
+          />
         </InputLeftElement>
       )}
       <Input
@@ -241,13 +246,17 @@ export const XSearch = ({
         value={normalizedSearchValue}
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
-        size={size}
+        size={size as 'xs' | 'sm' | 'md' | 'lg'}
         onFocus={handleFocus}
         onKeyDown={handleInputKeyDown}
         transition="all 0.3s ease-in-out"
         bgColor={bgColor}
         _placeholder={{ color: color }}
         width={width}
+        paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
+        paddingInlineEnd={
+          shouldShowClearButton ? (size === 'xs' ? 7 : 10) : undefined
+        }
       />
       {shouldShowClearButton && (
         <InputRightElement
@@ -259,13 +268,14 @@ export const XSearch = ({
           <IconButton
             data-testid={clearButtonTestId}
             aria-label="Clear search"
-            icon={<CloseIcon boxSize={clearIconSize} />}
             size={clearButtonSize}
             variant="ghost"
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={clearSearch}
-          />
+          >
+            <CloseIcon boxSize={clearIconSize} />
+          </IconButton>
         </InputRightElement>
       )}
       {!shouldShowClearButton && isNavSearch && !isFocused && (

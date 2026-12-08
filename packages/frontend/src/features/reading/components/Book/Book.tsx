@@ -1,7 +1,8 @@
-import type { ListProps } from '@chakra-ui/react';
+import type { ListRootProps } from '@chakra-ui/react';
+import { useColorMode } from '@/app/platform/ColorMode';
 import type { CSSProperties } from 'react';
 import React, { useMemo } from 'react';
-import { Box, Flex, Image, List, Text, useColorMode } from '@chakra-ui/react';
+import { Box, Flex, Image, List, Text } from '@chakra-ui/react';
 import './Book.css';
 import { useColorShades } from '@/ui/theme/useColorShades';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -20,7 +21,7 @@ const Book = ({
   pagesCount = 5,
   width = '500px',
   ...rest
-}: ListProps & {
+}: ListRootProps & {
   coverColor?: string;
   ribbon?: string | false;
   title?: string;
@@ -50,7 +51,7 @@ const Book = ({
   );
 
   return (
-    <List minW={width} {...rest} className="book-wrapper">
+    <List.Root minW={width} {...rest} className="book-wrapper">
       <Flex direction={{ base: 'column', md: 'row' }} align="center">
         {/* 3D Book ONLY */}
         <Box
@@ -67,6 +68,7 @@ const Book = ({
             <Box as="li">
               {imageSrc ? (
                 <Image
+                  fit="fill"
                   src={imageSrc}
                   alt={captionTitle}
                   width="100%"
@@ -141,10 +143,10 @@ const Book = ({
             display={{ base: 'none', md: 'block' }}
             maxH="120px"
             overflowY="auto"
-            sx={{
-              scrollbarWidth: 'none',
-              msOverflowStyle: 'none',
-              '&::-webkit-scrollbar': {
+            css={{
+              '& scrollbarWidth': 'none',
+              '& msOverflowStyle': 'none',
+              '& &::-webkit-scrollbar': {
                 display: 'none',
               },
             }}
@@ -153,7 +155,7 @@ const Book = ({
           </Box>
         </Box>
       </Flex>
-    </List>
+    </List.Root>
   );
 };
 

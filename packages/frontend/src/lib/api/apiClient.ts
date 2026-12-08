@@ -73,7 +73,10 @@ API.interceptors.response.use(
             navigate('/login', { state: { redirectUrl } });
           }
         }
-        throw { status: failedResponse?.status, ...failedResponse?.data };
+        throw {
+          status: failedResponse?.status,
+          ...failedResponse?.data,
+        };
       }
     }
 

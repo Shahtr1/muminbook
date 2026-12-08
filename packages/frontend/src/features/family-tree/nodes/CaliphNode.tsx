@@ -14,10 +14,10 @@ export const CaliphNode = ({ data }) => {
           p="3px"
           w={14}
           h={14}
-          bgGradient="linear(to-br, #004020, #006030, #008040)"
           position="relative"
           overflow="hidden"
           justifyContent="center"
+          bgGradient="linear-gradient(to bottom right, #004020, #006030, #008040)"
         >
           <Box
             position="absolute"
@@ -25,10 +25,10 @@ export const CaliphNode = ({ data }) => {
             left="0"
             w="100%"
             h="100%"
-            bgGradient="linear(to-br, rgba(255, 255, 255, 0.1), transparent)"
             opacity="0.2"
             borderRadius="full"
             pointerEvents="none"
+            bgGradient="linear-gradient(to bottom right, rgba(255,255,255,0.1), transparent)"
           />
 
           <Box
@@ -37,7 +37,7 @@ export const CaliphNode = ({ data }) => {
             bgImage={`/images/prophets_and_caliphs/pngs/${data.uuid}.png`}
             bgSize="contain"
             bgRepeat="no-repeat"
-            bgPosition="center"
+            backgroundPosition="center"
             borderRadius="full"
           />
         </Flex>

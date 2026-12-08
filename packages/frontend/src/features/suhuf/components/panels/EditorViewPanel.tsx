@@ -1,5 +1,5 @@
-import { useColorMode } from '@chakra-ui/react';
 import { Editor, useMonaco } from '@monaco-editor/react';
+import { useColorMode } from '@/app/platform/ColorMode';
 import { useEffect, useState } from 'react';
 import { defineMbTheme } from '@/ui/theme/monacoTheme';
 
@@ -36,7 +36,10 @@ export const EditorViewPanel = ({
       options={{
         wordWrap: 'on',
         fontSize: 14,
-        scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10 },
+        scrollbar: {
+          verticalScrollbarSize: 10,
+          horizontalScrollbarSize: 10,
+        },
       }}
     />
   );

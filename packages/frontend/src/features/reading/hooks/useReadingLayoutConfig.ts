@@ -1,24 +1,24 @@
-import { useBreakpointValue, useTheme } from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { useBreakpointValue } from '@chakra-ui/react';
 import { useWindows } from '@/features/suhuf/hooks/useWindows';
 
 export const useReadingLayoutConfig = () => {
-  const theme = useTheme();
   const { windows = [] } = useWindows();
 
-  const navbarHeight = parseInt(theme.space['navbar-height']);
+  const navbarHeight = parseInt(spacings.space['navbar-height']);
   const breadcrumbHeight = 40;
 
   const readingPaddingTop = parseInt(
     useBreakpointValue({
-      base: theme.space['reading-layout-padding-top-sm'],
-      sm: theme.space['reading-layout-padding-top-lg'],
+      base: spacings.space['reading-layout-padding-top-sm'],
+      sm: spacings.space['reading-layout-padding-top-lg'],
     }) || '0'
   );
 
   const readingHeaderHeight = parseInt(
     useBreakpointValue({
-      base: theme.space['reading-header-sm'],
-      sm: theme.space['reading-header-lg'],
+      base: spacings.space['reading-header-sm'],
+      sm: spacings.space['reading-header-lg'],
     }) || '0'
   );
 
@@ -27,9 +27,9 @@ export const useReadingLayoutConfig = () => {
     breadcrumbHeight +
     readingPaddingTop +
     readingHeaderHeight +
-    parseInt(windows.length > 0 ? theme.sizes['win-manager-height'] : '0');
+    parseInt(windows.length > 0 ? spacings.sizes['win-manager-height'] : '0');
 
-  const sidebarWidth = theme.space['sidebar-width'];
+  const sidebarWidth = spacings.space['sidebar-width'];
 
   return {
     breadcrumbHeight,

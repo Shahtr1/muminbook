@@ -74,26 +74,66 @@ export const calculationMethods = {
 };
 
 export const cities: PrayerLocation[] = [
-  { label: 'Delhi', latitude: 28.61, longitude: 77.21, zone: 'Asia/Kolkata' },
-  { label: 'Mumbai', latitude: 19.08, longitude: 72.88, zone: 'Asia/Kolkata' },
+  {
+    label: 'Delhi',
+    latitude: 28.61,
+    longitude: 77.21,
+    zone: 'Asia/Kolkata',
+  },
+  {
+    label: 'Mumbai',
+    latitude: 19.08,
+    longitude: 72.88,
+    zone: 'Asia/Kolkata',
+  },
   {
     label: 'Bengaluru',
     latitude: 12.97,
     longitude: 77.59,
     zone: 'Asia/Kolkata',
   },
-  { label: 'Dhaka', latitude: 23.81, longitude: 90.41, zone: 'Asia/Dhaka' },
-  { label: 'Karachi', latitude: 24.86, longitude: 67.01, zone: 'Asia/Karachi' },
-  { label: 'Makkah', latitude: 21.43, longitude: 39.83, zone: 'Asia/Riyadh' },
-  { label: 'Dubai', latitude: 25.2, longitude: 55.27, zone: 'Asia/Dubai' },
-  { label: 'Cairo', latitude: 30.04, longitude: 31.24, zone: 'Africa/Cairo' },
+  {
+    label: 'Dhaka',
+    latitude: 23.81,
+    longitude: 90.41,
+    zone: 'Asia/Dhaka',
+  },
+  {
+    label: 'Karachi',
+    latitude: 24.86,
+    longitude: 67.01,
+    zone: 'Asia/Karachi',
+  },
+  {
+    label: 'Makkah',
+    latitude: 21.43,
+    longitude: 39.83,
+    zone: 'Asia/Riyadh',
+  },
+  {
+    label: 'Dubai',
+    latitude: 25.2,
+    longitude: 55.27,
+    zone: 'Asia/Dubai',
+  },
+  {
+    label: 'Cairo',
+    latitude: 30.04,
+    longitude: 31.24,
+    zone: 'Africa/Cairo',
+  },
   {
     label: 'Istanbul',
     latitude: 41.01,
     longitude: 28.98,
     zone: 'Europe/Istanbul',
   },
-  { label: 'London', latitude: 51.51, longitude: -0.13, zone: 'Europe/London' },
+  {
+    label: 'London',
+    latitude: 51.51,
+    longitude: -0.13,
+    zone: 'Europe/London',
+  },
   {
     label: 'New York',
     latitude: 40.71,

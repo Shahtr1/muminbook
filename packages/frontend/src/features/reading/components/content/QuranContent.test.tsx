@@ -1,8 +1,7 @@
-﻿import { ChakraProvider } from '@chakra-ui/react';
+﻿import { DesignProvider } from '@/ui/theme/Provider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import theme from '@/ui/theme';
 import type { AyahContent } from '@/features/reading/types';
 import { QuranContent } from './QuranContent';
 
@@ -29,9 +28,9 @@ function verse(surahId: string, uuid: number, ayahNumber = 1): AyahContent {
 function renderVerses(data: AyahContent[]) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <ChakraProvider theme={theme}>
+      <DesignProvider>
         <QuranContent data={data} />
-      </ChakraProvider>
+      </DesignProvider>
     </QueryClientProvider>
   );
 }

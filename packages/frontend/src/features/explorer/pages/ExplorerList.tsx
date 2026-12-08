@@ -1,10 +1,6 @@
-import {
-  Box,
-  Flex,
-  useBreakpointValue,
-  useColorModeValue,
-  useTheme,
-} from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { Box, Flex, useBreakpointValue } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
@@ -15,7 +11,10 @@ import { Folder } from '@/features/explorer/components/Folder';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const ExplorerList = () => {
-  const gapSize = useBreakpointValue({ base: '80px', md: '100px' });
+  const gapSize = useBreakpointValue({
+    base: '80px',
+    md: '100px',
+  });
 
   const bgColor = useColorModeValue('bg.light', 'bg.dark');
 
@@ -33,15 +32,13 @@ export const ExplorerList = () => {
     isError: isReadingError,
   } = useReadings();
 
-  const theme = useTheme();
-
   const isPending = isMyFilesEmptyPending || isReadingPending;
   const isError = isMyFilesEmptyError || isReadingError;
 
   if (isPending) return <Loader data-testid="explorer-loading" />;
   if (isError) return <SomethingWentWrong data-testid="explorer-error" />;
 
-  const winManagerHeight = parseInt(theme.sizes['win-manager-height']);
+  const winManagerHeight = parseInt(spacings.sizes['win-manager-height']);
 
   return (
     <Flex
@@ -60,9 +57,9 @@ export const ExplorerList = () => {
         return (
           <Box
             key={item._id}
-            w={{
-              base: '100%',
-              '1250px': 'calc(50% - 50px)',
+            w="100%"
+            css={{
+              '@media (min-width: 1250px)': { width: 'calc(50% - 50px)' },
             }}
             display="flex"
             justifyContent="center"

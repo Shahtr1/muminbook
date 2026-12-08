@@ -1,4 +1,4 @@
-import { useToast, type ToastId } from '@chakra-ui/react';
+import { useToast, type ToastId } from './toast';
 import { useRef } from 'react';
 import { useRetryToast } from './useRetryToast';
 

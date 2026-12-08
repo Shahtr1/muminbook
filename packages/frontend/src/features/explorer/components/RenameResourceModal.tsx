@@ -1,11 +1,6 @@
-import {
-  Button,
-  FormControl,
-  FormErrorMessage,
-  Input,
-  InputGroup,
-  InputRightAddon,
-} from '@chakra-ui/react';
+import { Button, Input, Field } from '@chakra-ui/react';
+import { InputGroup, InputRightAddon } from '@/ui/forms/InputGroup';
+
 import { useEffect, useState } from 'react';
 import { XModal } from '@/ui/modals/XModal';
 import { useRenameResource } from '@/features/explorer/hooks/useRenameResource';
@@ -58,7 +53,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
         Cancel
       </Button>
       <Button
-        colorScheme="blue"
+        colorPalette="blue"
         onClick={handleSave}
         size={{ base: 'sm', sm: 'md' }}
       >
@@ -69,7 +64,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
 
   return (
     <XModal isOpen={isOpen} onClose={onClose} title={title} footer={footer}>
-      <FormControl id="name" isInvalid={!!errors?.name}>
+      <Field.Root id="name" invalid={!!errors?.name}>
         <InputGroup size={{ base: 'sm', sm: 'md' }} flex="1">
           <Input
             autoFocus
@@ -84,8 +79,8 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
           />
           {type === 'file' && <InputRightAddon>.txt</InputRightAddon>}
         </InputGroup>
-        <FormErrorMessage>{errors?.name}</FormErrorMessage>
-      </FormControl>
+        <Field.ErrorText>{errors?.name}</Field.ErrorText>
+      </Field.Root>
     </XModal>
   );
 };

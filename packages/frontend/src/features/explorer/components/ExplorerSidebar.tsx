@@ -26,7 +26,6 @@ export const ExplorerSidebar = ({ overview }) => {
   return (
     <>
       <IconButton
-        icon={<LuMenu fontSize="20px" />}
         aria-label="Toggle Sidebar"
         onClick={toggleSidebar}
         position="fixed"
@@ -35,7 +34,9 @@ export const ExplorerSidebar = ({ overview }) => {
         size="xs"
         variant="ghost"
         borderRadius="sm"
-      />
+      >
+        <LuMenu fontSize="20px" />
+      </IconButton>
 
       <Flex
         h={`calc(100dvh - ${totalHeaderOffset}px)`}

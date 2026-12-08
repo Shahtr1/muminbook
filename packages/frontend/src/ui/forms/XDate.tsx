@@ -1,10 +1,4 @@
-import {
-  Flex,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
-  Select,
-} from '@chakra-ui/react';
+import { Flex, NativeSelect, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
@@ -62,52 +56,67 @@ export const XDate = ({
   }, [day, month, year, onDateChange]);
 
   return (
-    <FormControl id="dob" isInvalid={!!errorMessage}>
+    <Field.Root id="dob" invalid={!!errorMessage}>
       {label && (
-        <FormLabel fontSize={{ base: 'xs', md: 'sm' }}>{label}</FormLabel>
+        <Field.Label fontSize={{ base: 'xs', md: 'sm' }}>{label}</Field.Label>
       )}
-      <Flex gap={gap}>
-        <Select
-          placeholder="Day"
-          value={day}
-          onChange={(e) => setDay(e.target.value)}
-          size={{ base: 'sm', md: 'md' }}
-          sx={{ ...sx, color: day === '' ? placeholderColor : optionColor }}
-        >
-          {days.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </Select>
-        <Select
-          placeholder="Month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          size={{ base: 'sm', md: 'md' }}
-          sx={{ ...sx, color: month === '' ? placeholderColor : optionColor }}
-        >
-          {months.map((m, index) => (
-            <option key={index} value={m}>
-              {m}
-            </option>
-          ))}
-        </Select>
-        <Select
-          placeholder="Year"
-          value={year}
-          onChange={(e) => setYear(e.target.value)}
-          size={{ base: 'sm', md: 'md' }}
-          sx={{ ...sx, color: year === '' ? placeholderColor : optionColor }}
-        >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </Select>
+      <Flex gap={gap} w="100%">
+        <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
+          <NativeSelect.Field
+            placeholder="Day"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            css={{
+              ...sx,
+              color: day === '' ? placeholderColor : optionColor,
+            }}
+          >
+            {days.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+        <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
+          <NativeSelect.Field
+            placeholder="Month"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            css={{
+              ...sx,
+              color: month === '' ? placeholderColor : optionColor,
+            }}
+          >
+            {months.map((m, index) => (
+              <option key={index} value={m}>
+                {m}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
+        <NativeSelect.Root flex={1} minW={0} size={{ base: 'sm', md: 'md' }}>
+          <NativeSelect.Field
+            placeholder="Year"
+            value={year}
+            onChange={(e) => setYear(e.target.value)}
+            css={{
+              ...sx,
+              color: year === '' ? placeholderColor : optionColor,
+            }}
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </NativeSelect.Field>
+          <NativeSelect.Indicator />
+        </NativeSelect.Root>
       </Flex>
-      <FormErrorMessage>{errorMessage}</FormErrorMessage>
-    </FormControl>
+      <Field.ErrorText>{errorMessage}</Field.ErrorText>
+    </Field.Root>
   );
 };

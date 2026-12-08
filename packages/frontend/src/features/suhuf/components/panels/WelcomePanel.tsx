@@ -10,7 +10,10 @@ export const WelcomePanel = () => {
   const { layout, updateLayout } = useSuhufWorkspaceContext();
 
   const secondaryColor = surface.gutter;
-  const suhufLogoSize = useBreakpointValue({ base: '90px', sm: '130px' });
+  const suhufLogoSize = useBreakpointValue({
+    base: '90px',
+    sm: '130px',
+  });
   const primaryColor = icon.default;
   const bgColor = surface.content;
 
@@ -19,7 +22,10 @@ export const WelcomePanel = () => {
 
   const toggleTab = (tabKey) => {
     const isSame = activeTab === tabKey;
-    updateLayout({ leftTab: tabKey, isLeftTabOpen: isSame ? !isOpen : true });
+    updateLayout({
+      leftTab: tabKey,
+      isLeftTabOpen: isSame ? !isOpen : true,
+    });
   };
 
   return (
@@ -46,7 +52,7 @@ export const WelcomePanel = () => {
           color={secondaryColor}
           overflow="hidden"
           mb={2}
-          align="center"
+          textAlign="center"
         >
           Welcome to Suhuf
         </Text>

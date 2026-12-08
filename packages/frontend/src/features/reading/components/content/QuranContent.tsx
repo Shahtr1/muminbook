@@ -1,6 +1,7 @@
+import spacings from '@/ui/theme/spacings';
 import type { AyahContent } from '@/features/reading/types';
 import { useMemo } from 'react';
-import { useBreakpointValue, useTheme } from '@chakra-ui/react';
+import { useBreakpointValue } from '@chakra-ui/react';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { AyahMarker } from './AyahMarker';
@@ -19,12 +20,11 @@ export function QuranContent({
 }: { data: AyahContent[] } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
   const { surahs } = useSuhufWorkspaceContext();
-  const theme = useTheme();
   const lineHeight = parseInt(
     useBreakpointValue<string>({
-      base: theme.space['ayat-base-height'],
-      md: theme.space['ayat-md-height'],
-    }) ?? theme.space['ayat-base-height']
+      base: spacings.space['ayat-base-height'],
+      md: spacings.space['ayat-md-height'],
+    }) ?? spacings.space['ayat-base-height']
   );
   const markerSize = useBreakpointValue({ base: 28, md: 36 }) ?? 28;
   const items = useMemo(() => {
@@ -75,13 +75,15 @@ export function QuranContent({
       textAlign="right"
       lineHeight={lineHeight}
       fontSize={{ base: '32px', md: '35px' }}
-      sx={{
+      css={{
         wordSpacing: '3px',
         backgroundImage: `repeating-linear-gradient(
           to bottom, transparent 0px, transparent ${lineHeight - 1}px,
           ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
         )`,
-        '& [data-reading-text]:hover': { backgroundColor: icon.hover },
+        '& [data-reading-text]:hover': {
+          backgroundColor: icon.hover,
+        },
       }}
     />
   );

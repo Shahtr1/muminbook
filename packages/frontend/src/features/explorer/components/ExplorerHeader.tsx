@@ -8,7 +8,10 @@ export const ExplorerHeader = ({ isFolderView }) => {
         gap={2}
         px={{ base: 2, sm: 8 }}
         maxH="92px"
-        minH={{ base: 'reading-header-sm', sm: 'reading-header-lg' }}
+        minH={{
+          base: 'reading-header-sm',
+          sm: 'reading-header-lg',
+        }}
       >
         <Text fontSize={{ base: 'l', sm: 'xl' }}>
           {isFolderView

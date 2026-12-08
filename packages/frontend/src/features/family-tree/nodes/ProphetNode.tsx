@@ -29,7 +29,7 @@ export const ProphetNode = ({ data }) => {
             bgImage={`/images/prophets_and_caliphs/pngs/${data.uuid}.png`}
             bgSize="contain"
             bgRepeat="no-repeat"
-            bgPosition="center"
+            backgroundPosition="center"
             position="absolute"
           />
         </Flex>

@@ -14,7 +14,13 @@ export const EnglishContent = ({
     () =>
       data.flatMap<ReadingFlowItem>((ayah) =>
         ayah.content?.text
-          ? [{ id: ayah._id, kind: 'text', text: ayah.content.text }]
+          ? [
+              {
+                id: ayah._id,
+                kind: 'text',
+                text: ayah.content.text,
+              },
+            ]
           : []
       ),
     [data]

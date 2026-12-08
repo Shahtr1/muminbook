@@ -1,4 +1,4 @@
-import { ChakraProvider } from '@chakra-ui/react';
+import { DesignProvider } from '@/ui/theme/Provider';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -40,11 +40,11 @@ const emptyState = {
 
 function openPrayers() {
   render(
-    <ChakraProvider>
+    <DesignProvider>
       <MemoryRouter>
         <PrayersPage />
       </MemoryRouter>
-    </ChakraProvider>
+    </DesignProvider>
   );
 }
 

@@ -1,11 +1,11 @@
-import { Box, Image, useColorModeValue, useTheme } from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { Box, Image } from '@chakra-ui/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import React from 'react';
 
 export const SurahHeader = ({ name }: { name: string }) => {
-  const theme = useTheme();
-
-  const minHeightBase = theme.space['ayat-base-height'];
-  const minHeightMd = theme.space['ayat-md-height'];
+  const minHeightBase = spacings.space['ayat-base-height'];
+  const minHeightMd = spacings.space['ayat-md-height'];
   const surahHeaderFrame = useColorModeValue(
     '/images/frames/surah-dark.png',
     '/images/frames/surah-light.png'
@@ -17,6 +17,7 @@ export const SurahHeader = ({ name }: { name: string }) => {
   return (
     <Box position="relative" textAlign="center">
       <Image
+        fit="fill"
         src={surahHeaderFrame}
         alt="Surah Header Frame"
         mx="auto"

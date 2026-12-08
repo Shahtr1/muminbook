@@ -1,4 +1,6 @@
-import { Box, Flex, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { BsPinAngle, BsPinAngleFill } from 'react-icons/bs';
 import { useTogglePinResource } from '@/features/explorer/hooks/useTogglePinResource';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -18,7 +20,10 @@ const OverviewItem = ({ item, isPinned }) => {
   const togglePin = (e) => {
     e.stopPropagation();
     if (item.name !== 'my-files') {
-      togglePinResource({ id: item._id, pinned: isPinned });
+      togglePinResource({
+        id: item._id,
+        pinned: isPinned,
+      });
     }
   };
 
@@ -42,7 +47,13 @@ const OverviewItem = ({ item, isPinned }) => {
         py="1px"
         onClick={() => goTo(item.path)}
       >
-        <Tooltip label={item.name} hasArrow placement="bottom">
+        <Tooltip
+          content={item.name}
+          showArrow
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
           <Text
             fontSize="text13"
             whiteSpace="nowrap"
