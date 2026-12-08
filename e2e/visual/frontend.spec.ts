@@ -1,0 +1,268 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const date = '2026-12-08T12:00:00Z';
+
+async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
+  const responses: Record<string, unknown> = {
+    '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },
+    '/windows': [],
+    '/resources/is-my-files-empty': true,
+    '/resources/is-trash-empty': true,
+    ...fixtures,
+  };
+  await page.route('http://localhost:4005/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return Object.hasOwn(responses, path)
+      ? route.fulfill({ json: responses[path] })
+      : route.fallback();
+  });
+}
+
+async function screenshot(page: Page, name: string) {
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page).toHaveScreenshot(name);
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test.describe(mode, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(new Date(date));
+      await page.addInitScript((mode) => {
+        localStorage.setItem('chakra-ui-color-mode', mode);
+      }, mode);
+      await page.emulateMedia({ colorScheme: mode });
+    });
+
+    test('sign-in and API error', async ({ page }) => {
+      await page.route('http://localhost:4005/auth/login', (route) =>
+        route.fulfill({ status: 401, json: { message: 'Invalid credentials' } })
+      );
+      await page.goto('/login');
+      const signIn = page.getByRole('button', { name: 'Sign in' });
+      await expect(signIn).toBeDisabled();
+      await screenshot(page, `login-${mode}.png`);
+      await page.getByPlaceholder('Email address').fill('reader@example.test');
+      await page.getByPlaceholder('Password').fill('TestPassword123');
+      await signIn.click();
+      await expect(page.getByText('Invalid email or password')).toBeVisible();
+      await screenshot(page, `login-error-${mode}.png`);
+    });
+
+    test('register', async ({ page }) => {
+      await page.goto('/register');
+      await expect(page.getByPlaceholder('Email address')).toBeVisible();
+      await screenshot(page, `register-${mode}.png`);
+    });
+
+    test('dashboard', async ({ page, context }) => {
+      await mockAccount(page, {});
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: 51.51, longitude: -0.13 });
+      await page.route('https://api.aladhan.com/v1/**', (route) => {
+        const path = new URL(route.request().url()).pathname;
+        const data = path.includes('/gToH')
+          ? {
+              hijri: {
+                day: '28',
+                month: { en: 'Jumada al-Thani' },
+                year: '1448',
+              },
+            }
+          : path.includes('/qibla')
+            ? { direction: 119 }
+            : {
+                timings: {
+                  Fajr: '06:12',
+                  Sunrise: '07:54',
+                  Dhuhr: '11:54',
+                  Asr: '13:39',
+                  Sunset: '15:53',
+                  Maghrib: '15:53',
+                  Isha: '17:35',
+                },
+              };
+        return route.fulfill({ json: { data } });
+      });
+      await page.route('https://api.alquran.cloud/v1/**', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              text: 'In the name of Allah, the Most Gracious, the Most Merciful.',
+              surah: { englishName: 'Al-Fatihah' },
+              numberInSurah: 1,
+            },
+          },
+        })
+      );
+      await page.goto('/dashboard');
+      await expect(page.getByText('Sunrise 07:54')).toBeVisible();
+      await screenshot(page, `dashboard-${mode}.png`);
+    });
+
+    test('Explorer reading list and Trash', async ({ page }) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [],
+        '/readings': [
+          {
+            _id: 'quran',
+            uuid: 'uthmani',
+            label: 'The Quran',
+            image: 'quran-cover.jpg',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+        '/resources/trash': [],
+      });
+      await page.goto('/reading');
+      await expect(page.getByTestId('explorer-reading-book')).toBeVisible();
+      await screenshot(page, `explorer-${mode}.png`);
+      await page.goto('/reading/trash');
+      await expect(
+        page.getByText('Trash', { exact: true }).first()
+      ).toBeVisible();
+      await screenshot(page, `trash-${mode}.png`);
+    });
+
+    test('Suhuf Quran and translation', async ({ page }) => {
+      const panels = [
+        {
+          active: true,
+          direction: 'left',
+          fileType: 'reading',
+          source: 'uthmani',
+        },
+        {
+          active: false,
+          direction: 'right',
+          fileType: 'reading',
+          source: 'sahih',
+        },
+      ];
+      function reading(text: string) {
+        return {
+          data: [
+            {
+              _id: '1',
+              uuid: 1,
+              surahId: 'surah',
+              surahStart: true,
+              ayahNumber: 1,
+              content: { text },
+            },
+          ],
+          hasNext: false,
+        };
+      }
+      await mockAccount(page, {
+        '/suhuf/reading-test': {
+          _id: 'reading-test',
+          title: 'Reading test',
+          config: { layout: { isSplit: true, splitRatio: [50, 50] }, panels },
+        },
+        '/readings': [
+          { uuid: 'uthmani', label: 'The Quran' },
+          { uuid: 'sahih', label: 'Translation' },
+        ],
+        '/readings/quran-structure': {},
+        '/readings/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
+        '/readings/sahih': reading(
+          'All praise is for Allah, Lord of all worlds.'
+        ),
+        '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/juz': [],
+      });
+      await page.goto('/suhuf/reading-test');
+      await expect(
+        page.getByRole('region', { name: 'Reading text' }).first()
+      ).toContainText('ٱلْحَمْدُ');
+      if ((page.viewportSize()?.width ?? 0) >= 480) {
+        await expect(
+          page.getByText('All praise is for Allah, Lord of all worlds.')
+        ).toBeVisible();
+      }
+      await screenshot(page, `suhuf-${mode}.png`);
+    });
+
+    test('Family Tree', async ({ page }) => {
+      await mockAccount(page, {
+        '/family-tree': [
+          {
+            _id: 'adam',
+            uuid: 'adam',
+            islamicName: 'Adam',
+            arabicName: 'آدم',
+            parents: [],
+            lineages: [],
+          },
+          {
+            _id: 'idris',
+            uuid: 'idris',
+            islamicName: 'Idris',
+            arabicName: 'إدريس',
+            parents: ['adam'],
+            lineages: [],
+          },
+        ],
+      });
+      await page.goto('/features/family-tree');
+      await expect(page.getByText('Idris', { exact: true })).toBeVisible();
+      await screenshot(page, `family-tree-${mode}.png`);
+    });
+
+    test('Android Prayers and settings sheet', async ({ page }) => {
+      await page.addInitScript(() => {
+        const state = {
+          settings: {
+            location: {
+              label: 'Delhi',
+              latitude: 28.61,
+              longitude: 77.21,
+              zone: 'Asia/Kolkata',
+            },
+            method: 'NORTH_AMERICA',
+            hanafi: false,
+            reminderModes: {},
+            azanSound: 'adhan',
+            fajrAzanSound: 'adhan-fajr',
+            phoneSound: 'system-alarm',
+          },
+          sounds: [{ id: 'adhan', label: 'Azan', group: 'azan' }],
+          times: { FAJR: Date.parse('2026-12-08T00:30:00Z') },
+          nextPrayer: null,
+          notificationsAllowed: false,
+          exactAlarmsAllowed: false,
+          scheduleAvailable: false,
+        };
+        Object.assign(window, {
+          CapacitorCustomPlatform: { name: 'android' },
+          Capacitor: {
+            PluginHeaders: [
+              {
+                name: 'MuminbookPrayers',
+                methods: ['getState', 'stopPreview', 'removeListener'].map(
+                  (name) => ({
+                    name,
+                    rtype: 'promise',
+                  })
+                ),
+              },
+            ],
+            nativePromise: async (_plugin: string, method: string) =>
+              method === 'getState' ? state : undefined,
+            nativeCallback: async () => 'fixture-listener',
+          },
+        });
+      });
+      await page.goto('/prayers');
+      const settings = page.getByRole('button', { name: 'Prayer settings' });
+      await expect(settings).toBeVisible();
+      await screenshot(page, `prayers-${mode}.png`);
+      await settings.click();
+      await expect(
+        page.getByRole('combobox', { name: 'Location' })
+      ).toBeVisible();
+      await screenshot(page, `prayer-settings-${mode}.png`);
+    });
+  });
+}

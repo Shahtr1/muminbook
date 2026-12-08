@@ -16,13 +16,17 @@ export default defineConfig(({ command, isPreview, mode }) => {
 
   return {
     plugins: [react()],
+    // Preserve the existing bundle targets across the Vite major upgrade.
+    build: {
+      target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],
+    },
     define: {
       'import.meta.env.LOCAL_QUERY_DEVTOOLS':
         command === 'serve' && !isPreview && mode === 'development',
     },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, 'src'),
+        '@': path.resolve(import.meta.dirname, 'src'),
       },
     },
   };

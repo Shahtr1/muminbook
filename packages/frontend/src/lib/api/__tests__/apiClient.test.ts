@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 
 // Use vi.hoisted to ensure this runs before vi.mock
 const { mockAxiosInstance, mockAxiosCreate } = vi.hoisted(() => {
@@ -31,8 +31,6 @@ vi.mock('axios', () => ({
   },
 }));
 
-import API from '../apiClient';
-
 // Mock queryClient
 vi.mock('../queryClient', () => ({
   default: {
@@ -46,24 +44,21 @@ vi.mock('@/app/navigation/navigation.service', () => ({
 }));
 
 describe('apiClient', () => {
+  let API: typeof import('../apiClient').default;
+  let createOptions;
   let responseSuccessHandler;
   let responseErrorHandler;
 
+  beforeAll(async () => {
+    // Initialize both clients before reading their registered interceptors.
+    ({ default: API } = await import('../apiClient'));
+    createOptions = mockAxiosCreate.mock.calls[0]?.[0];
+    const interceptor =
+      mockAxiosInstance.interceptors.response.use.mock.calls[1];
+    [responseSuccessHandler, responseErrorHandler] = interceptor;
+  });
+
   beforeEach(() => {
-    // Get the actual interceptor handlers that were registered
-    // The apiClient.js creates two axios instances: TokenRefreshClient and API
-    // We want the interceptors from the API instance (second call to use)
-    const interceptorCalls =
-      mockAxiosInstance.interceptors.response.use.mock.calls;
-
-    // The API interceptor is the second one registered (index 1)
-    // First one is TokenRefreshClient with just success handler
-    if (interceptorCalls.length > 1) {
-      const apiInterceptorCall = interceptorCalls[1];
-      responseSuccessHandler = apiInterceptorCall?.[0];
-      responseErrorHandler = apiInterceptorCall?.[1];
-    }
-
     // Clear mocks
     mockAxiosInstance.get.mockClear();
     mockAxiosInstance.post.mockClear();
@@ -72,8 +67,7 @@ describe('apiClient', () => {
     mockAxiosInstance.patch.mockClear();
 
     // Set up window.location for tests
-    delete window.location;
-    window.location = { pathname: '/test-path' };
+    history.replaceState({}, '', '/test-path');
   });
 
   describe('Response Interceptor - Success Handler', () => {
@@ -227,10 +221,8 @@ describe('apiClient', () => {
 
   describe('API Configuration', () => {
     it('should create axios instance with correct baseURL and credentials', () => {
-      expect(mockAxiosCreate).toHaveBeenCalled();
-      const createCall = mockAxiosCreate.mock.calls[0][0];
-      expect(createCall).toHaveProperty('baseURL');
-      expect(createCall.withCredentials).toBe(true);
+      expect(createOptions).toHaveProperty('baseURL');
+      expect(createOptions?.withCredentials).toBe(true);
     });
 
     it('should export the configured API instance', () => {
