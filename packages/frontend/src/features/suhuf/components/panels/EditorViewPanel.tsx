@@ -1,7 +1,7 @@
 import { useColorMode } from '@chakra-ui/react';
 import { Editor, loader } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import { defineMbTheme } from '@/ui/theme/monacoTheme';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
