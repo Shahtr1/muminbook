@@ -42,8 +42,8 @@ Check [GitHub Releases](https://github.com/Shahtr1/muminbook/releases) for publi
 
 ## Requirements
 
-- Node.js >= 18.0.0
-- npm >= 9.0.0
+- Node.js 26 LTS (see `.nvmrc`)
+- npm 11 or later
 - MongoDB (local installation, Docker, or Atlas)
 - Git
 

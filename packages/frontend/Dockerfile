@@ -1,7 +1,7 @@
 # -------------------------
 # Stage 1: Builder
 # -------------------------
-FROM node:24-alpine AS builder
+FROM node:26.14.0-alpine AS builder
 
 WORKDIR /app
 
@@ -25,7 +25,7 @@ RUN npm run build --workspace=@muminbook/frontend
 # -------------------------
 # Stage 2: Nginx Runner
 # -------------------------
-FROM nginx:1.25-alpine
+FROM nginx:1.30.8-alpine
 
 # Copy custom nginx config
 COPY packages/frontend/nginx.conf /etc/nginx/conf.d/default.conf
