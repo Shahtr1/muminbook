@@ -2,7 +2,7 @@ import colors from '@/ui/theme/colors';
 import React, {
   useCallback,
   useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -27,6 +27,10 @@ import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
+import { useColorMode } from '@/app/platform/ColorMode';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+
+type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 
 const nodeTypes = {
   prophet: ProphetNode,
@@ -61,6 +65,7 @@ const handlePositions = (parent, node) => {
 const fitViewOptions = { padding: '4.55%' } as const;
 const minimumZoom = 0.1;
 const maximumZoom = 2;
+const prophetZoom = 1.2;
 const gridGap = 20;
 const gridDotSize = 1;
 // Keep the dots anchored to the graph coordinates after the grid API change.
@@ -104,15 +109,15 @@ export const FamilyTree = () => {
 
 const FamilyTreeContent = () => {
   const { familyTree, isPending, isError } = useFamilyTree();
-  const [nodes, setNodes] = useState<
-    Node<ReturnType<typeof createFamilyTree>[number]['data']>[]
-  >([]);
+  const { colorMode } = useColorMode();
+  const { border, icon, state, surface, brand } = useSemanticColors();
+  const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const { getNodes, getNodesBounds, setCenter, setViewport } = useReactFlow();
+  const { getNodes, getNodesBounds, setViewport, viewportInitialized } =
+    useReactFlow<FamilyTreeNode>();
   const nodesInitialized = useNodesInitialized();
   const canvasRef = useRef<HTMLDivElement>(null);
   const initialViewportSet = useRef(false);
-  const memoizedNodeTypes = useMemo(() => nodeTypes, []);
 
   useEffect(() => {
     if (familyTree && familyTree.length > 0) {
@@ -123,13 +128,19 @@ const FamilyTreeContent = () => {
     }
   }, [familyTree]);
 
-  useEffect(() => {
-    if (!nodesInitialized || initialViewportSet.current || !canvasRef.current) {
+  useLayoutEffect(() => {
+    if (
+      !viewportInitialized ||
+      !nodesInitialized ||
+      initialViewportSet.current ||
+      !canvasRef.current
+    ) {
       return;
     }
 
     const { clientWidth: width, clientHeight: height } = canvasRef.current;
-    const bounds = getNodesBounds(getNodes());
+    const measuredNodes = getNodes();
+    const bounds = getNodesBounds(measuredNodes);
     if (!width || !height || !bounds.width || !bounds.height) return;
 
     // Preserve the original fit-to-view padding, which was relative to the node bounds.
@@ -141,39 +152,42 @@ const FamilyTreeContent = () => {
         height / (bounds.height * 1.1)
       )
     );
-    initialViewportSet.current = true;
-    void setViewport({
-      x: width / 2 - (bounds.x + bounds.width / 2) * zoom,
-      y: height / 2 - (bounds.y + bounds.height / 2) * zoom,
+    const centeredViewport = (
+      rect: ReturnType<typeof getNodesBounds>,
+      zoom: number
+    ) => ({
+      x: width / 2 - (rect.x + rect.width / 2) * zoom,
+      y: height / 2 - (rect.y + rect.height / 2) * zoom,
       zoom,
     });
-  }, [nodesInitialized, getNodes, getNodesBounds, setViewport]);
 
-  const goto = (member) =>
-    setCenter(member?.position.x + 100, member?.position.y + 100, {
-      zoom: 1.2,
-      duration: 1000,
+    initialViewportSet.current = true;
+    const overview = centeredViewport(bounds, zoom);
+    const prophet = measuredNodes.find((node) => node.data.uuid === 'muhammad');
+    if (!prophet) {
+      void setViewport(overview);
+      return;
+    }
+
+    const focus = centeredViewport(getNodesBounds([prophet]), prophetZoom);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void setViewport(focus);
+      return;
+    }
+
+    void setViewport(overview);
+    void setViewport(focus, {
+      duration: 800,
+      interpolate: 'linear',
+      ease: (progress) => 1 - (1 - progress) ** 2,
     });
-
-  const zoomedRef = useRef(false);
-
-  const zoomToLastProphet = () => {
-    if (zoomedRef.current) return;
-
-    const lastProphet = nodes.find((node) => node.data.uuid === 'muhammad');
-    if (lastProphet) {
-      setTimeout(() => {
-        goto(lastProphet);
-        zoomedRef.current = true;
-      }, 500);
-    }
-  };
-
-  useEffect(() => {
-    if (nodes.length > 0) {
-      zoomToLastProphet();
-    }
-  }, [nodes, setCenter]);
+  }, [
+    viewportInitialized,
+    nodesInitialized,
+    getNodes,
+    getNodesBounds,
+    setViewport,
+  ]);
 
   const onNodesChange = useCallback(
     (changes) => setNodes((nds) => changes.applyTo(nds)),
@@ -195,18 +209,30 @@ const FamilyTreeContent = () => {
       width="100%"
       height="100%"
       css={{
+        '& .react-flow': {
+          '--xy-background-color': 'transparent',
+        },
         '& .react-flow__controls': {
           margin: '15px',
+          borderWidth: '1px',
+          borderColor: border.subtle,
+          borderRadius: 'md',
+          boxShadow: 'sm',
+          overflow: 'hidden',
         },
         '& .react-flow__controls-button': {
-          boxSizing: 'content-box',
-          width: '16px',
-          height: '16px',
-          padding: '5px',
-          bg: '#fefefe',
-          color: 'black',
-          borderBottom: '1px solid #eee',
-          _hover: { bg: '#f4f4f4' },
+          boxSize: { base: 10, md: 8 },
+          bg: surface.elevated,
+          color: icon.default,
+          borderBottom: '1px solid',
+          borderBottomColor: border.subtle,
+          _last: { borderBottom: '0' },
+          _hover: { bg: state.hoverSurface },
+          _focusVisible: {
+            outline: '2px solid',
+            outlineColor: brand.primary,
+            outlineOffset: '-2px',
+          },
         },
       }}
     >
@@ -215,11 +241,11 @@ const FamilyTreeContent = () => {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        nodeTypes={memoizedNodeTypes}
+        nodeTypes={nodeTypes}
         proOptions={{ hideAttribution: true }}
         minZoom={minimumZoom}
         maxZoom={maximumZoom}
-        forceColorMode="light"
+        forceColorMode={colorMode}
       >
         <Controls fitViewOptions={fitViewOptions} />
         <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />

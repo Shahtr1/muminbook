@@ -280,6 +280,84 @@ for (const mode of ['light', 'dark'] as const) {
       await screenshot(page, `family-tree-${mode}.png`);
     });
 
+    test('Family Tree opening zoom starts promptly and centers Muhammad', async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await mockAccount(page, {
+        '/family-tree': [
+          {
+            _id: 'adam',
+            uuid: 'adam',
+            islamicName: 'Adam',
+            parents: [],
+            lineages: [],
+          },
+          {
+            _id: 'muhammad',
+            uuid: 'muhammad',
+            islamicName: 'Muhammad',
+            parents: [],
+            lineages: [],
+          },
+        ],
+      });
+
+      const frames: { time: number; zoom: number }[] = [];
+      await page.exposeFunction(
+        'recordTreeZoom',
+        (time: number, zoom: number) => {
+          if (frames.at(-1)?.zoom !== zoom) frames.push({ time, zoom });
+        }
+      );
+      await page.addInitScript(() => {
+        const instrumentedWindow = window as Window & {
+          recordTreeZoom: (time: number, zoom: number) => void;
+        };
+        const observer = new MutationObserver(() => {
+          const viewport = document.querySelector('.react-flow__viewport');
+          if (!viewport) return;
+          const transform = new DOMMatrix(getComputedStyle(viewport).transform);
+          instrumentedWindow.recordTreeZoom(performance.now(), transform.a);
+        });
+        observer.observe(document, {
+          subtree: true,
+          childList: true,
+          attributes: true,
+          attributeFilter: ['style'],
+        });
+      });
+
+      await page.goto('/features/family-tree');
+      await expect.poll(() => frames.at(-1)?.zoom).toBe(1.2);
+
+      const overviewIndex = frames.findIndex(({ zoom }) => zoom < 0.9);
+      expect(overviewIndex).toBeGreaterThanOrEqual(0);
+      const overview = frames[overviewIndex];
+      const transition = frames.slice(overviewIndex + 1);
+      expect(transition.length).toBeGreaterThan(2);
+      expect(transition[0].time - overview.time).toBeLessThan(400);
+      expect(transition.map(({ zoom }) => zoom)).toEqual(
+        transition.map(({ zoom }) => zoom).sort((a, b) => a - b)
+      );
+
+      const tree = page.locator('.react-flow');
+      const canvas = await tree.boundingBox();
+      const prophet = await tree.locator('[data-id="muhammad"]').boundingBox();
+      expect(canvas).not.toBeNull();
+      expect(prophet).not.toBeNull();
+      expect(
+        Math.abs(
+          prophet!.x + prophet!.width / 2 - canvas!.x - canvas!.width / 2
+        )
+      ).toBeLessThan(2);
+      expect(
+        Math.abs(
+          prophet!.y + prophet!.height / 2 - canvas!.y - canvas!.height / 2
+        )
+      ).toBeLessThan(2);
+    });
+
     test('Android Prayers and settings sheet', async ({ page }) => {
       await page.addInitScript(() => {
         const state = {
