@@ -169,6 +169,7 @@ This repository includes additional documentation in the `docs/` folder. Please 
 - docs/API.md — API endpoints and schemas
 - [Repository map](docs/ARCHITECTURE.md#repository-map)
 - [Suhuf implementation plan](docs/implementation/suhuf/README.md)
+- [Explorer implementation plan](docs/implementation/explorer/README.md)
 - docs/CI-CD.md — CI/CD pipeline notes
 - docs/DEPLOYMENT.md — deployment instructions
 - docs/DEV-TOOLS.md — local development utilities and tips

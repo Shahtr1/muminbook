@@ -4,6 +4,7 @@ Suhuf is an Islamic studies workspace where you can read books side by side, com
 
 - [Workspace design](WORKSPACE.md) covers panes, linked book tabs, sidebars, notes, and feature boundaries.
 - [Books and admin](BOOKS-AND-ADMIN.md) covers book structure, passage identity, imports, and editorial references.
+- [Explorer implementation plan](../explorer/README.md) covers file and book browsing, browser test improvements, and the reusable Explorer package.
 
 ## Where the code stands today
 
