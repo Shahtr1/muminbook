@@ -54,6 +54,37 @@ for (const mode of ['light', 'dark'] as const) {
       await screenshot(page, `register-${mode}.png`);
     });
 
+    test('password visibility buttons have space beside long values', async ({
+      page,
+    }) => {
+      const value = 'LongPassword123'.repeat(6);
+      const forms = [
+        { path: '/login', fields: ['Password'] },
+        { path: '/register', fields: ['New password', 'Confirm password'] },
+        {
+          path: `/password/reset?code=test&exp=${Date.parse(date) + 60_000}`,
+          fields: ['New Password'],
+        },
+      ];
+
+      for (const { path, fields } of forms) {
+        await page.goto(path);
+        for (const placeholder of fields) {
+          const input = page.getByPlaceholder(placeholder, { exact: true });
+          await input.fill(value);
+          const group = input.locator('..');
+          const show = group.getByRole('button', { name: 'Show password' });
+          await expect(input).toHaveCSS('padding-inline-end', '40px');
+          await expect(show).toHaveCSS('width', '40px');
+          await show.press('Space');
+          await expect(input).toHaveAttribute('type', 'text');
+          await group.getByRole('button', { name: 'Hide password' }).click();
+          await expect(input).toHaveAttribute('type', 'password');
+          await expect(input).toHaveValue(value);
+        }
+      }
+    });
+
     test('dashboard', async ({ page, context }) => {
       await mockAccount(page, {});
       await context.grantPermissions(['geolocation']);

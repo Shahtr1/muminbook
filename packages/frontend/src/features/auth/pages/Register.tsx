@@ -15,12 +15,11 @@ import {
   Text,
   Field,
 } from '@chakra-ui/react';
-import { InputGroup, InputRightElement } from '@/ui/forms/InputGroup';
+import { PasswordInput } from '@/ui/forms/PasswordInput';
 
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { XDate } from '@/ui/forms/XDate';
 import { XRadio } from '@/ui/forms/XRadio';
-import { XEyeIcon } from '@/ui/forms/XEyeIcon';
 import { XAlert } from '@/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -35,8 +34,6 @@ const Register = () => {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState('');
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -59,9 +56,6 @@ const Register = () => {
       }
     },
   });
-
-  const togglePassword = () => setShowPassword(!showPassword);
-  const toggleCPassword = () => setShowConfirmPassword(!showConfirmPassword);
 
   const processAndRegister = () => {
     setErrors({});
@@ -225,27 +219,15 @@ const Register = () => {
             </Field.Root>
 
             <Field.Root id="password" invalid={!!errors?.password}>
-              <InputGroup>
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    removeError('password');
-                  }}
-                  placeholder="New password"
-                  size={{ base: 'sm', md: 'md' }}
-                />
-                {password && (
-                  <InputRightElement
-                    cursor="pointer"
-                    onClick={togglePassword}
-                    height="100%"
-                  >
-                    <XEyeIcon show={showPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
+              <PasswordInput
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  removeError('password');
+                }}
+                placeholder="New password"
+                size={{ base: 'sm', md: 'md' }}
+              />
               <Field.ErrorText>{errors?.password}</Field.ErrorText>
             </Field.Root>
 
@@ -253,28 +235,16 @@ const Register = () => {
               id="confirmPassword"
               invalid={!!errors?.confirmPassword}
             >
-              <InputGroup>
-                <Input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    removeError('confirmPassword');
-                  }}
-                  placeholder="Confirm password"
-                  size={{ base: 'sm', md: 'md' }}
-                  onKeyDown={(e) => e.key === 'Enter' && processAndRegister()}
-                />
-                {confirmPassword && (
-                  <InputRightElement
-                    height="100%"
-                    cursor="pointer"
-                    onClick={toggleCPassword}
-                  >
-                    <XEyeIcon show={showConfirmPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  removeError('confirmPassword');
+                }}
+                placeholder="Confirm password"
+                size={{ base: 'sm', md: 'md' }}
+                onKeyDown={(e) => e.key === 'Enter' && processAndRegister()}
+              />
               <Field.ErrorText>{errors?.confirmPassword}</Field.ErrorText>
             </Field.Root>
             <Text fontSize="0.6rem" mx="auto">

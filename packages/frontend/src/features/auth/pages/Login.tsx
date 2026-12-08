@@ -8,13 +8,12 @@ import {
   Text,
   Field,
 } from '@chakra-ui/react';
-import { InputGroup, InputRightElement } from '@/ui/forms/InputGroup';
+import { PasswordInput } from '@/ui/forms/PasswordInput';
 
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { XEyeIcon } from '@/ui/forms/XEyeIcon';
 import { XAlert } from '@/ui/XAlert';
 import { XDivider } from '@/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
@@ -27,7 +26,6 @@ const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const { surface } = useSemanticColors();
 
   const redirectUrl = location.state?.redirectUrl || '/';
@@ -45,8 +43,6 @@ const Login = () => {
       });
     },
   });
-
-  const togglePassword = () => setShowPassword(!showPassword);
 
   return (
     <>
@@ -118,27 +114,15 @@ const Login = () => {
               />
             </Field.Root>
             <Field.Root id="password">
-              <InputGroup>
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) =>
-                    e.key === 'Enter' && signIn({ email, password })
-                  }
-                  placeholder="Password"
-                  size={{ base: 'sm', md: 'md' }}
-                />
-                {password && (
-                  <InputRightElement
-                    height="100%"
-                    cursor="pointer"
-                    onClick={togglePassword}
-                  >
-                    <XEyeIcon show={showPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' && signIn({ email, password })
+                }
+                placeholder="Password"
+                size={{ base: 'sm', md: 'md' }}
+              />
             </Field.Root>
 
             <Button
