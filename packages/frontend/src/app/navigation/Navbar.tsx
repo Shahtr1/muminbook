@@ -149,7 +149,7 @@ export const Navbar = () => {
             }
           })}
           <XDivider orientation="vertical" height="100%" />
-          <DarkModeToggle disableInteraction={true} variant="navbar" />
+          <DarkModeToggle variant="navbar" height="100%" />
         </Flex>
       </Flex>
     </Flex>
