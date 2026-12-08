@@ -48,7 +48,9 @@
     "jiti": "^2.7.0",
     "lint-staged": "^16.2.7",
     "prettier": "^3.10.2",
-    "prettier-plugin-organize-imports": "^4.3.0"
+    "prettier-plugin-organize-imports": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "engines": {
     "node": "^24.15.0 || ^26.0.0",
