@@ -1,14 +1,9 @@
 import { Box, Flex, Grid, Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { featureData } from '@/app/navigation/featureData';
+import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
 
-export const FeaturesMenu = ({
-  children,
-  onOpen,
-  onClose,
-  onMouseEnter,
-  onMouseLeave,
-}) => {
+export const FeaturesMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
   const navigate = useNavigate();
   const handleFeatureClick = (item) => {
     if (item.action) item.action();
@@ -29,21 +24,7 @@ export const FeaturesMenu = ({
         placement: 'bottom-end',
       }}
     >
-      <Menu.Trigger
-        alignItems="center"
-        cursor="pointer"
-        height="100%"
-        css={{
-          '& > span': {
-            height: '100%',
-          },
-        }}
-        asChild
-      >
-        <Flex onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-          {children}
-        </Flex>
-      </Menu.Trigger>
+      <Menu.Trigger asChild>{children}</Menu.Trigger>
 
       <Portal>
         <Menu.Positioner>

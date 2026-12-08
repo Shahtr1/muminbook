@@ -1,6 +1,5 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { IconProps } from '@/ui/icons/SVG';
-import { useNavigate } from 'react-router-dom';
 import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import { useState } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -17,13 +16,14 @@ export const NavItem = ({
   item,
   activeBorderColor,
   children,
+  onClick,
 }: {
   item: NavbarItem;
-  activeBorderColor?: string | boolean;
+  activeBorderColor?: string;
   children?: ReactNode;
+  onClick?: () => void;
 }) => {
   const { state } = useSemanticColors();
-  const navigate = useNavigate();
   const activeColor = state.active;
   const defaultColor = state.default;
   const isMdScreen = useBreakpointValue({
@@ -36,10 +36,11 @@ export const NavItem = ({
 
   return (
     <Flex
+      as="span"
       gap={0}
       key={item.id}
       flexDir="column"
-      onClick={() => navigate(item.link)}
+      onClick={onClick}
       justify={{ base: 'center', md: 'end' }}
       pr={{ base: 1, md: 'unset' }}
       align="center"
@@ -51,9 +52,7 @@ export const NavItem = ({
       }}
       borderBottom="2px solid"
       borderColor={
-        item.active
-          ? ((activeBorderColor ?? activeColor) as string)
-          : 'transparent'
+        item.active ? (activeBorderColor ?? activeColor) : 'transparent'
       }
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
@@ -69,6 +68,7 @@ export const NavItem = ({
         children
       ) : (
         <Text
+          as="span"
           display={{ base: 'none', md: 'block' }}
           fontSize="xs"
           fontWeight="medium"

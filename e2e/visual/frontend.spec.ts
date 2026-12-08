@@ -99,6 +99,45 @@ for (const mode of ['light', 'dark'] as const) {
       await screenshot(page, `dashboard-${mode}.png`);
     });
 
+    test('navbar dropdowns open without changing the current route', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/user': {
+          _id: 'reader',
+          firstname: 'Test',
+          lastname: 'Reader',
+          roles: ['admin'],
+        },
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [],
+        '/readings': [],
+      });
+      await page.goto('/reading');
+
+      await page.getByRole('button', { name: 'Notifications' }).click();
+      const notifications = page.getByRole('menu', { name: 'Notifications' });
+      await expect(notifications.getByRole('menuitem')).toHaveCount(5);
+      await expect(notifications).toBeInViewport({ ratio: 1 });
+      await expect(page).toHaveURL('/reading');
+      await page.keyboard.press('Escape');
+      await expect(notifications).toBeHidden();
+
+      const me = page.getByRole('button', { name: 'Me', exact: true });
+      await me.press('Enter');
+      const account = page.getByRole('menu', { name: 'Me', exact: true });
+      await expect(account.getByText('Test Reader')).toBeVisible();
+      await expect(page).toHaveURL('/reading');
+      await expect(
+        account.getByRole('menuitem', { name: 'Logout' })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(account).toBeHidden();
+      await me.click();
+      await account.getByRole('menuitem', { name: 'Admin' }).click();
+      await expect(page).toHaveURL('/admin/superboard');
+    });
+
     test('Explorer reading list and Trash', async ({ page }) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },

@@ -140,7 +140,11 @@ export const Navbar = () => {
 
               default:
                 return (
-                  <NavItem key={item.id} item={{ ...item, active: isActive }} />
+                  <NavItem
+                    key={item.id}
+                    item={{ ...item, active: isActive }}
+                    onClick={() => navigate(item.link)}
+                  />
                 );
             }
           })}

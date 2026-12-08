@@ -1,20 +1,17 @@
 import type { User } from '@/features/account/types';
-import { Flex, Menu, Text, Portal } from '@chakra-ui/react';
+import { Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { XDivider } from '@/ui/XDivider';
 import { userData } from '@/app/navigation/userData';
 import { logout } from '@/features/auth/auth.service';
+import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const UserMenu = ({
-  children,
-  onOpen,
-  onClose,
-  onMouseEnter,
-  onMouseLeave,
-}) => {
+export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
   const queryClient = useQueryClient();
+  const { border } = useSemanticColors();
   const user = queryClient.getQueryData<User>([AUTH]);
   const navigate = useNavigate();
   const roles = user?.roles || [];
@@ -47,25 +44,18 @@ export const UserMenu = ({
         placement: 'bottom-end',
       }}
     >
-      <Menu.Trigger
-        alignItems="center"
-        cursor="pointer"
-        height="100%"
-        css={{
-          '& > span': {
-            height: '100%',
-          },
-        }}
-        asChild
-      >
-        <Flex onMouseEnter={onMouseEnter} onMouseLeave={onMouseLeave}>
-          {children}
-        </Flex>
-      </Menu.Trigger>
+      <Menu.Trigger asChild>{children}</Menu.Trigger>
 
       <Portal>
         <Menu.Positioner>
-          <Menu.Content>
+          <Menu.Content
+            minWidth="150px"
+            maxWidth="250px"
+            px={0}
+            py={2}
+            borderWidth="1px"
+            borderColor={border.subtle}
+          >
             <Text
               fontSize="17px"
               fontWeight="medium"
@@ -99,10 +89,11 @@ export const UserMenu = ({
               )
               .map((item) => (
                 <Menu.Item
+                  px={3}
                   py={1}
                   key={item.id}
                   onSelect={() => navigate(item.link)}
-                  value="item-0"
+                  value={item.id}
                 >
                   <Text fontSize="text13">{item.label}</Text>
                 </Menu.Item>
@@ -111,12 +102,13 @@ export const UserMenu = ({
             <XDivider />
 
             <Menu.Item
-              color="red.500"
+              px={3}
+              py={1.5}
               fontWeight="medium"
               onSelect={() => signOut()}
-              value="item-1"
+              value="logout"
             >
-              Logout
+              <Text color="red.500">Logout</Text>
             </Menu.Item>
           </Menu.Content>
         </Menu.Positioner>
