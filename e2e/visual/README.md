@@ -1,0 +1,13 @@
+# Frontend visual regression tests
+
+The snapshots were captured from the existing UI on Ubuntu 24.04 with Playwright Chromium. The suite uses a desktop and a phone viewport, in light and dark mode. API responses are fixtures, so the tests run without a backend, a database, or a signed-in account.
+
+From the repository root on Ubuntu 24.04, run:
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+npm run test:visual
+```
+
+Inspect the expected, actual, and diff images in `test-results/visual` when a screenshot fails. Update snapshots only for reviewed visual changes. Use the same Ubuntu release and the browser bundled with the repo's Playwright version when regenerating them.
