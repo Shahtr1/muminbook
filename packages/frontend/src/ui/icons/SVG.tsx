@@ -1,4 +1,4 @@
-import { Box, type BoxProps } from '@chakra-ui/react';
+import { chakra, type BoxProps } from '@chakra-ui/react';
 import { useState, type ReactNode } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
@@ -50,8 +50,7 @@ export const SVG = ({
   };
 
   return (
-    <Box
-      as="svg"
+    <chakra.svg
       width={width || dimensions}
       height={height || dimensions}
       viewBox={viewBox}
@@ -64,6 +63,6 @@ export const SVG = ({
       {...(absolute ? abStyles : {})}
     >
       {children}
-    </Box>
+    </chakra.svg>
   );
 };

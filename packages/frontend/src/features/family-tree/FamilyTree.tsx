@@ -5,17 +5,16 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import ReactFlow, {
+import {
+  ReactFlow,
   type Edge,
   type Node,
-  applyEdgeChanges,
-  applyNodeChanges,
   Background,
   Controls,
   ReactFlowProvider,
   useReactFlow,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
+} from '@xyflow/react';
+import '@xyflow/react/style.css';
 import { Box, useTheme } from '@chakra-ui/react';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
@@ -139,12 +138,12 @@ const FamilyTreeContent = () => {
   }, [nodes, fitView, setCenter]);
 
   const onNodesChange = useCallback(
-    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
+    (changes) => setNodes((nds) => changes.applyTo(nds)),
     []
   );
 
   const onEdgesChange = useCallback(
-    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+    (changes) => setEdges((eds) => changes.applyTo(eds)),
     []
   );
 
@@ -163,6 +162,7 @@ const FamilyTreeContent = () => {
         fitView
         proOptions={{ hideAttribution: true }}
         minZoom={0.1}
+        forceColorMode="light"
       >
         <Controls />
         <Background />

@@ -6,7 +6,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './lib/api/queryClient';
 import { ChakraProvider, ColorModeScript } from '@chakra-ui/react';
 import theme from './ui/theme/index';
-import { HelmetProvider } from 'react-helmet-async';
 import { WindowNavbarProvider } from '@/features/suhuf/components/windows/WindowNavbarContext';
 import './features/suhuf/split.css';
 import { ModalProvider } from '@/ui/modals/ModalContext';
@@ -36,13 +35,11 @@ createRoot(document.getElementById('root')!).render(
       {isNativeApp && <MobileAppearanceListener />}
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <HelmetProvider>
-            <ModalProvider>
-              <WindowNavbarProvider>
-                <App />
-              </WindowNavbarProvider>
-            </ModalProvider>
-          </HelmetProvider>
+          <ModalProvider>
+            <WindowNavbarProvider>
+              <App />
+            </WindowNavbarProvider>
+          </ModalProvider>
           {LocalQueryDevtools && (
             <Suspense fallback={null}>
               <LocalQueryDevtools />

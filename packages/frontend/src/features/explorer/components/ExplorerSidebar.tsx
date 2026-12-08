@@ -26,7 +26,7 @@ export const ExplorerSidebar = ({ overview }) => {
   return (
     <>
       <IconButton
-        icon={<LuMenu fontSize="20px" />}
+        icon={<LuMenu size={20} />}
         aria-label="Toggle Sidebar"
         onClick={toggleSidebar}
         position="fixed"

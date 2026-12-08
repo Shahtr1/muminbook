@@ -89,7 +89,7 @@ export const ResourcesTrash = () => {
               },
             }}
           >
-            <HiDotsVertical fontSize="15px" />
+            <HiDotsVertical size={15} />
           </MenuButton>
 
           <MenuList minW="fit-content" maxW="fit-content">
