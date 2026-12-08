@@ -19,13 +19,11 @@ import { logout } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const WindowMenu = () => {
-  const { icon, surface, border } = useSemanticColors();
+  const { icon, border } = useSemanticColors();
   const isSmallScreen = useBreakpointValue({
     base: true,
     sm: false,
   });
-  const hoverGray = icon.hover;
-  const bgColor = surface.base;
   const iconActiveColor = icon.active;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -68,6 +66,7 @@ export const WindowMenu = () => {
   const menuList = (list, label?: string, isSubMenu = false) => {
     return (
       <Menu.Root
+        variant="wn"
         lazyMount
         unmountOnExit
         positioning={{
@@ -88,13 +87,11 @@ export const WindowMenu = () => {
         >
           <Flex>
             <Flex
-              _hover={{ bg: 'red.600' }}
               cursor="pointer"
               align="center"
               justify={isSubMenu ? 'space-between' : 'center'}
               w={label ? 'auto' : '28px'}
               role="group"
-              onClick={close}
             >
               {label ? (
                 <>
@@ -134,7 +131,6 @@ export const WindowMenu = () => {
                       display="flex"
                       alignItems="center"
                       whiteSpace="nowrap"
-                      _hover={{ bg: hoverGray }}
                       w="100%"
                       onSelect={() => handleActionClick(it)}
                       borderTop={it.id === 'logout' ? '1px solid' : undefined}

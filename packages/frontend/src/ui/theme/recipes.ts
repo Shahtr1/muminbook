@@ -1,3 +1,31 @@
+const outlineInput = {
+  focusVisibleRing: 'none',
+  borderRadius: 'sm',
+  borderWidth: '1px',
+  borderColor: {
+    base: 'gray.300',
+    _dark: 'whiteAlpha.500',
+  },
+  bg: {
+    base: 'white',
+    _dark: 'gray.800',
+  },
+  color: {
+    base: 'text.primary',
+    _dark: 'whiteAlpha.900',
+  },
+  _placeholder: {
+    color: {
+      base: 'text.secondary',
+      _dark: 'whiteAlpha.600',
+    },
+  },
+  _focus: {
+    borderColor: 'brand.500',
+    boxShadow: 'none',
+  },
+};
+
 export const recipes = {
   icon: { base: { boxSize: '1em' } },
   button: {
@@ -184,30 +212,12 @@ export const recipes = {
         lg: { height: 12, px: 4, fontSize: 'lg', lineHeight: 1.5 },
       },
       variant: {
-        outline: {
-          focusVisibleRing: 'none',
-          borderRadius: 'sm',
-          borderColor: {
-            base: 'gray.300',
-            _dark: 'whiteAlpha.500',
-          },
+        outline: outlineInput,
+        wn: {
+          ...outlineInput,
           bg: {
-            base: 'white',
-            _dark: 'gray.800',
-          },
-          color: {
-            base: 'text.primary',
-            _dark: 'whiteAlpha.900',
-          },
-          _placeholder: {
-            color: {
-              base: 'text.secondary',
-              _dark: 'whiteAlpha.600',
-            },
-          },
-          _focus: {
-            borderColor: 'brand.500',
-            boxShadow: 'none',
+            base: 'wn.bg_content.light',
+            _dark: 'wn.bg_content.dark',
           },
         },
         filled: {
@@ -500,6 +510,22 @@ export const slotRecipes = {
                 _dark: 'white',
               },
               borderRadius: 'sm',
+            },
+          },
+        },
+        wn: {
+          content: {
+            bg: { base: 'wn.bg.light', _dark: 'wn.bg.dark' },
+            minW: '120px',
+            p: 0,
+            boxShadow: 'none',
+          },
+          item: {
+            p: 0,
+            cursor: 'pointer',
+            borderRadius: 'none',
+            _highlighted: {
+              bg: { base: 'wn.icon.hover.light', _dark: 'wn.icon.hover.dark' },
             },
           },
         },

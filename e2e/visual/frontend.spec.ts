@@ -74,11 +74,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await page.goto('/reading');
 
-      const deleteButton = page
-        .getByText('Test window', { exact: true })
-        .locator('..')
-        .getByRole('button')
-        .last();
+      const deleteButton = page.getByRole('button', { name: 'Delete window' });
       await deleteButton.click();
       await page.getByRole('button', { name: 'Yes', exact: true }).click();
 
@@ -103,6 +99,78 @@ for (const mode of ['light', 'dark'] as const) {
       const successBox = (await success.boundingBox())!;
       expect(successBox.width).toBeLessThan(240);
       expect(successBox.height).toBeLessThan(errorBox.height);
+    });
+
+    test('bottom window tab actions and rename field fill the tab height', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [],
+        '/readings': [],
+      });
+      let title = 'Test window';
+      await page.route('http://localhost:4005/windows', (route) =>
+        route.fulfill({
+          json: [{ _id: 'window', typeId: { _id: 'suhuf', title } }],
+        })
+      );
+      await page.route('http://localhost:4005/suhuf/suhuf/rename', (route) => {
+        title = route.request().postDataJSON().title;
+        return route.fulfill({ json: { title } });
+      });
+      await page.goto('/reading');
+
+      const rename = page.getByRole('button', { name: 'Rename window' });
+      const remove = page.getByRole('button', { name: 'Delete window' });
+      const open = page.getByRole('button', {
+        name: 'Test window',
+        exact: true,
+      });
+      for (const action of [open, rename, remove]) {
+        await expect(action).toHaveCSS('cursor', 'pointer');
+        await expect(action).toHaveCSS('height', '24px');
+        await expect(action).toHaveCSS('padding-block-start', '0px');
+        await expect(action).toHaveCSS('padding-block-end', '0px');
+      }
+      if ((page.viewportSize()?.width ?? 0) >= 480) {
+        const iconColor = await rename.evaluate(
+          (button) => getComputedStyle(button).color
+        );
+        await rename.hover();
+        await expect(rename).toHaveCSS('color', iconColor);
+      }
+      await rename.click();
+
+      const input = page.getByRole('textbox', { name: 'Window title' });
+      const confirm = page.getByRole('button', { name: 'Confirm rename' });
+      const cancel = page.getByRole('button', { name: 'Cancel rename' });
+      await expect(input).toBeFocused();
+      await expect(input).toHaveCSS('height', '24px');
+      await expect(input).toHaveCSS('padding-block-start', '0px');
+      await expect(input).toHaveCSS('padding-block-end', '0px');
+      await expect(input).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(26, 32, 44)' : 'rgb(255, 255, 255)'
+      );
+      for (const action of [confirm, cancel]) {
+        await expect(action).toHaveCSS('cursor', 'pointer');
+        await expect(action).toHaveCSS('height', '24px');
+        await expect(action).toHaveCSS('padding-block-start', '0px');
+        await expect(action).toHaveCSS('padding-block-end', '0px');
+      }
+
+      await input.fill('Renamed window');
+      await confirm.click({ position: { x: 14, y: 2 } });
+      const renamed = page.getByRole('button', {
+        name: 'Renamed window',
+        exact: true,
+      });
+      await expect(renamed).toBeVisible();
+      await rename.click();
+      await input.fill('Discard changes');
+      await cancel.click();
+      await expect(renamed).toBeVisible();
     });
 
     test('password visibility buttons have space beside long values', async ({
@@ -279,6 +347,7 @@ for (const mode of ['light', 'dark'] as const) {
         '/suhuf/reading-test': {
           _id: 'reading-test',
           title: 'Reading test',
+          createdAt: '2026-11-28T12:00:00Z',
           config: { layout: { isSplit: true, splitRatio: [50, 50] }, panels },
         },
         '/readings': [
@@ -294,6 +363,12 @@ for (const mode of ['light', 'dark'] as const) {
         '/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const search = page.getByPlaceholder('Search', { exact: true });
+      await expect(search).toHaveCSS('border-top-width', '1px');
+      await expect(search).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
       await expect(
         page.getByRole('region', { name: 'Reading text' }).first()
       ).toContainText('ٱلْحَمْدُ');
@@ -303,6 +378,68 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeVisible();
       }
       await screenshot(page, `suhuf-${mode}.png`);
+
+      if ((page.viewportSize()?.width ?? 0) >= 480) {
+        const notifications = page.getByText('Notifications', { exact: true });
+        await notifications.hover();
+        await expect(notifications.locator('..')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await notifications.click();
+        const menu = page
+          .getByRole('menu')
+          .filter({ hasText: 'Notification 1' });
+        await expect(menu).toHaveCSS(
+          'background-color',
+          mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+        );
+        const notification = menu.getByRole('menuitem', {
+          name: 'Notification 2',
+        });
+        await notification.hover();
+        await expect(notification).toHaveCSS(
+          'background-color',
+          mode === 'dark' ? 'rgb(59, 59, 59)' : 'rgb(215, 214, 214)'
+        );
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      }
+
+      await page.getByRole('button', { name: 'Suhuf options' }).click();
+      const options = page.getByRole('dialog', { name: 'Suhuf options' });
+      await expect(options).toHaveCSS('width', '200px');
+      await expect(options).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
+      await expect(
+        options.getByText('Reading test', { exact: true })
+      ).toBeVisible();
+      await expect(
+        options.getByText('11/28/2026', { exact: true })
+      ).toBeVisible();
+      await expect(
+        options.getByRole('button', { name: 'Add new Suhuf' })
+      ).toBeVisible();
+      const rename = options.getByRole('button', { name: 'Rename Suhuf' });
+      await expect(rename).toHaveCSS('cursor', 'pointer');
+      await rename.click();
+      const titleInput = options.getByRole('textbox', { name: 'Suhuf title' });
+      await expect(titleInput).toBeFocused();
+      await expect(titleInput).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
+      await expect(
+        options.getByRole('button', { name: 'Confirm rename' })
+      ).toHaveCSS('cursor', 'pointer');
+      const cancel = options.getByRole('button', { name: 'Cancel rename' });
+      await expect(cancel).toHaveCSS('cursor', 'pointer');
+      await cancel.click();
+      await expect(
+        options.getByText('Reading test', { exact: true })
+      ).toBeVisible();
     });
 
     test('Family Tree', async ({ page }) => {

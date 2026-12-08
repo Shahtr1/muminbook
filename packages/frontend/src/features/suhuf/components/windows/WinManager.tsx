@@ -1,5 +1,5 @@
 import {
-  Box,
+  chakra,
   Flex,
   Input,
   Text,
@@ -9,7 +9,6 @@ import {
 
 import { Tooltip } from '@/components/ui/tooltip';
 import { useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { RiCheckboxFill, RiCloseCircleFill } from 'react-icons/ri';
 import { useWindows } from '@/features/suhuf/hooks/useWindows';
 import { useDeleteWindow } from '@/features/suhuf/hooks/useDeleteWindow';
@@ -20,8 +19,20 @@ import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { getPreviousNonWindowPath } from '@/app/navigation/updateNavigationPath';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
+const windowActionProps = {
+  type: 'button',
+  display: 'grid',
+  placeItems: 'center',
+  h: '100%',
+  py: 0,
+  w: 7,
+  flexShrink: 0,
+  cursor: 'pointer',
+  focusVisibleRing: 'inside',
+} as const;
+
 export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
-  const { text, icon, brand, surface } = useSemanticColors();
+  const { text, icon, brand, surface, isWin: windowMode } = useSemanticColors();
   const isSmallScreen = useBreakpointValue({
     base: true,
     sm: false,
@@ -37,10 +48,6 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
   const activeWindowColor = surface.content;
   const inActiveWindowColor = surface.base;
   const { windows = [] } = useWindows();
-
-  const queryClient = useQueryClient();
-
-  const windowMode = queryClient.getQueryData(['windowMode']) || false;
 
   const [editModes, setEditModes] = useState<Record<string, boolean>>({});
   const [editedTitles, setEditedTitles] = useState<Record<string, string>>({});
@@ -118,6 +125,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
       <Flex
         px={isSmallScreen ? 3 : 1}
         h="win-manager-height"
+        flexShrink={0}
         w="100%"
         overflowX="auto"
         gap="1px"
@@ -143,24 +151,32 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                     : winModeHoverBg
                   : hoverBg,
               }}
-              p={1}
-              cursor="pointer"
-              align="center"
+              overflow="hidden"
               borderTopRadius="md"
               border="1px solid"
               borderBottom="none"
               borderColor={windowMode ? activeWindowColor : 'brand.500'}
               flex="1 1 0"
-              minW="120px"
-              maxW="145px"
-              justify="space-between"
-              gap={2}
-              onClick={() => !isEditing && openWindow(type?._id)}
+              minW="144px"
+              maxW="180px"
             >
               {isEditing ? (
-                <Flex align="center" gap={1}>
+                <Flex
+                  w="100%"
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) {
+                      cancelEdit(type._id);
+                    }
+                  }}
+                >
                   <Input
                     size="xs"
+                    variant={windowMode ? 'wn' : undefined}
+                    aria-label="Window title"
+                    h="100%"
+                    py={0}
+                    flex="1"
+                    minW={0}
                     value={editedTitles[type._id]}
                     onChange={(e) =>
                       setEditedTitles((prev) => ({
@@ -177,9 +193,6 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                         cancelEdit(type._id);
                       }
                     }}
-                    onBlur={() => {
-                      cancelEdit(type._id);
-                    }}
                     autoFocus
                   />
 
@@ -191,20 +204,16 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       placement: 'top',
                     }}
                   >
-                    <Box
+                    <chakra.button
+                      {...windowActionProps}
+                      aria-label="Confirm rename"
                       _hover={{ color: 'green.600' }}
                       color={windowMode ? 'green.500' : 'white'}
-                      asChild
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => confirmEdit(type._id)}
                     >
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          confirmEdit(type._id);
-                        }}
-                      >
-                        <RiCheckboxFill size="13px" />
-                      </button>
-                    </Box>
+                      <RiCheckboxFill size="17px" />
+                    </chakra.button>
                   </Tooltip>
 
                   <Tooltip
@@ -215,16 +224,16 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       placement: 'top',
                     }}
                   >
-                    <Box _hover={{ color: 'red.500' }} color="red.600" asChild>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          cancelEdit(type._id);
-                        }}
-                      >
-                        <RiCloseCircleFill size="13px" />
-                      </button>
-                    </Box>
+                    <chakra.button
+                      {...windowActionProps}
+                      aria-label="Cancel rename"
+                      _hover={{ color: 'red.500' }}
+                      color="red.600"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => cancelEdit(type._id)}
+                    >
+                      <RiCloseCircleFill size="17px" />
+                    </chakra.button>
                   </Tooltip>
                 </Flex>
               ) : (
@@ -237,12 +246,22 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       placement: 'top',
                     }}
                   >
-                    <Text
+                    <chakra.button
+                      type="button"
+                      cursor="pointer"
+                      flex="1"
+                      minW={0}
+                      h="100%"
+                      px={2}
+                      py={0}
+                      textAlign="start"
+                      focusVisibleRing="inside"
                       fontSize="text12"
                       fontWeight="600"
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
+                      onClick={() => openWindow(type._id)}
                       color={
                         windowMode
                           ? isActiveWindow(type._id)
@@ -252,10 +271,10 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       }
                     >
                       {type.title}
-                    </Text>
+                    </chakra.button>
                   </Tooltip>
 
-                  <Flex gap={2}>
+                  <Flex>
                     <Tooltip
                       content="Rename window"
                       showArrow={!windowMode}
@@ -264,12 +283,14 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                         placement: 'top',
                       }}
                     >
-                      <Box
-                        _hover={{
-                          color: isActiveWindow(type?._id)
-                            ? 'brand.600'
-                            : 'gray.500',
-                        }}
+                      <chakra.button
+                        {...windowActionProps}
+                        aria-label="Rename window"
+                        _hover={
+                          windowMode && isActiveWindow(type._id)
+                            ? { color: 'brand.600' }
+                            : undefined
+                        }
                         color={
                           windowMode
                             ? isActiveWindow(type?._id)
@@ -277,17 +298,10 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                               : textDisabledColor
                             : undefined
                         }
-                        asChild
+                        onClick={() => startEdit(type._id, type.title)}
                       >
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            startEdit(type._id, type.title);
-                          }}
-                        >
-                          <BsPencilFill size="12px" />
-                        </button>
-                      </Box>
+                        <BsPencilFill size="16px" />
+                      </chakra.button>
                     </Tooltip>
                     {!isActiveWindow(type._id) && (
                       <Tooltip
@@ -298,7 +312,9 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                           placement: 'top',
                         }}
                       >
-                        <Box
+                        <chakra.button
+                          {...windowActionProps}
+                          aria-label="Delete window"
                           _hover={{ color: 'red.600' }}
                           color={
                             windowMode
@@ -307,18 +323,13 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                                 : textDisabledColor
                               : undefined
                           }
-                          asChild
+                          onClick={() => {
+                            setPendingCloseId(type._id);
+                            openModal();
+                          }}
                         >
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setPendingCloseId(type._id);
-                              openModal();
-                            }}
-                          >
-                            <RiCloseCircleFill size="12px" />
-                          </button>
-                        </Box>
+                          <RiCloseCircleFill size="17px" />
+                        </chakra.button>
                       </Tooltip>
                     )}
                   </Flex>

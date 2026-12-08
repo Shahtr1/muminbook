@@ -59,7 +59,7 @@ export const QuranDivisionListContent = ({ panel }) => {
      COLOR MODES
      ========================================================= */
 
-  const { border, surface, icon } = useSemanticColors();
+  const { border, surface, icon, isWin } = useSemanticColors();
 
   const bgContentColor = surface.content;
   const infoColor = icon.default;
@@ -327,7 +327,8 @@ export const QuranDivisionListContent = ({ panel }) => {
         {/* Search + Filter Header */}
         <Flex gap={1} align="center">
           <XSearch
-            bgColor={bgContentColor}
+            inputVariant={isWin ? 'wn' : undefined}
+            bgColor={isWin ? undefined : bgContentColor}
             size="xs"
             expand={false}
             placeholder="Search"

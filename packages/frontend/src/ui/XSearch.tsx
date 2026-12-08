@@ -41,6 +41,7 @@ interface SearchProps {
   width?: InputProps['width'];
   parentWidth?: InputGroupProps['width'];
   variant?: string;
+  inputVariant?: InputProps['variant'];
   isNavSearch?: boolean;
   debounceDelay?: number;
   placeholder?: string;
@@ -68,6 +69,7 @@ export const XSearch = ({
   width,
   parentWidth = '100%',
   variant = 'default',
+  inputVariant,
   isNavSearch = false,
   debounceDelay = 300,
   placeholder = 'Search',
@@ -247,6 +249,7 @@ export const XSearch = ({
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
         size={size as 'xs' | 'sm' | 'md' | 'lg'}
+        variant={inputVariant}
         onFocus={handleFocus}
         onKeyDown={handleInputKeyDown}
         transition="all 0.3s ease-in-out"

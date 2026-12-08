@@ -4,8 +4,9 @@ import {
   Flex,
   Icon,
   Input,
-  Menu,
+  Popover,
   Text,
+  chakra,
   useBreakpointValue,
   Portal,
 } from '@chakra-ui/react';
@@ -23,8 +24,7 @@ import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 export const WorkspaceMenu = ({ suhuf }) => {
   const openSuhuf = useOpenSuhuf();
   const { mutate: renameSuhuf } = useRenameSuhuf();
-  const { surface, icon, text } = useSemanticColors();
-  const bgColor = surface.base;
+  const { surface, icon, text, border } = useSemanticColors();
   const iconColor = icon.default;
   const addButtonColor = text.contrast;
   const isSmallScreen = useBreakpointValue({
@@ -58,62 +58,56 @@ export const WorkspaceMenu = ({ suhuf }) => {
   };
 
   return (
-    <Menu.Root
+    <Popover.Root
       lazyMount
       unmountOnExit
       open={isMenuOpen}
+      autoFocus={false}
       onOpenChange={({ open }) => {
-        if (open) {
-          (() => setIsMenuOpen(true))?.();
-        } else {
-          (() => {
-            setIsMenuOpen(false);
-            setIsEditing(false); // Reset editing when menu closes
-          })?.();
-        }
+        setIsMenuOpen(open);
+        if (!open) setIsEditing(false);
       }}
       positioning={{
         placement: 'bottom',
       }}
     >
-      <Menu.Trigger
-        alignItems="center"
-        cursor="pointer"
-        height="100%"
-        css={{
-          '& > span': {
-            height: '100%',
-          },
-        }}
-        asChild
-      >
-        <Flex>
-          <Flex
-            border="none"
-            cursor="pointer"
-            align="center"
-            justify="center"
-            w={isSmallScreen ? '24px' : 'auto'}
-            h={isSmallScreen ? '24px' : 'auto'}
-            mr={1}
-            p={isSmallScreen ? '0' : '1px'}
-          >
-            <SuhufSVG dimensions="20px" activeColor="brand.500" />
-            {!isSmallScreen && (
-              <Icon fontSize="12px" color="brand.500" asChild>
-                <ChevronDownIcon />
-              </Icon>
-            )}
-          </Flex>
-        </Flex>
-      </Menu.Trigger>
+      <Popover.Trigger asChild>
+        <chakra.button
+          type="button"
+          aria-label="Suhuf options"
+          display="flex"
+          cursor="pointer"
+          alignItems="center"
+          justifyContent="center"
+          boxSize={isSmallScreen ? '24px' : 'auto'}
+          mr={1}
+          p={isSmallScreen ? '0' : '1px'}
+        >
+          <SuhufSVG dimensions="20px" activeColor="brand.500" />
+          {!isSmallScreen && (
+            <Icon fontSize="12px" color="brand.500" asChild>
+              <ChevronDownIcon />
+            </Icon>
+          )}
+        </chakra.button>
+      </Popover.Trigger>
 
       <Portal>
-        <Menu.Positioner>
-          <Menu.Content>
+        <Popover.Positioner>
+          <Popover.Content
+            aria-label="Suhuf options"
+            css={{ '--popover-size': '200px' }}
+            maxW="var(--available-width)"
+            p={2}
+            bg={surface.base}
+            borderWidth="1px"
+            borderColor={border.subtle}
+            borderRadius="sm"
+            shadow="sm"
+          >
             <Flex direction="column" gap={2}>
               {!isEditing ? (
-                <Flex w="100%" justify="space-between" align="center">
+                <Flex w="100%" justify="space-between" align="center" gap={2}>
                   <Tooltip
                     content={suhuf?.title || 'Loading...'}
                     variant="inverted"
@@ -124,6 +118,7 @@ export const WorkspaceMenu = ({ suhuf }) => {
                     <Text
                       fontSize="sm"
                       fontWeight="semibold"
+                      minW={0}
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
@@ -139,8 +134,10 @@ export const WorkspaceMenu = ({ suhuf }) => {
                       placement: 'right',
                     }}
                   >
-                    <Box asChild>
+                    <Box cursor="pointer" asChild>
                       <button
+                        type="button"
+                        aria-label="Rename Suhuf"
                         onClick={(e) => {
                           e.stopPropagation();
                           startEdit();
@@ -155,6 +152,9 @@ export const WorkspaceMenu = ({ suhuf }) => {
                 <Flex align="center" justify="space-between" gap={2}>
                   <Input
                     size="xs"
+                    variant="wn"
+                    aria-label="Suhuf title"
+                    minW={0}
                     value={editedTitle}
                     onChange={(e) => setEditedTitle(e.target.value)}
                     onKeyDown={(e) => {
@@ -167,7 +167,6 @@ export const WorkspaceMenu = ({ suhuf }) => {
                       }
                     }}
                     autoFocus
-                    bg="transparent"
                   />
 
                   <Flex>
@@ -178,8 +177,10 @@ export const WorkspaceMenu = ({ suhuf }) => {
                         placement: 'top',
                       }}
                     >
-                      <Box color="brand.500" asChild>
+                      <Box color="brand.500" cursor="pointer" asChild>
                         <button
+                          type="button"
+                          aria-label="Confirm rename"
                           onClick={(e) => {
                             e.stopPropagation();
                             confirmEdit(suhuf._id);
@@ -197,8 +198,10 @@ export const WorkspaceMenu = ({ suhuf }) => {
                         placement: 'top',
                       }}
                     >
-                      <Box color="red.500" asChild>
+                      <Box color="red.500" cursor="pointer" asChild>
                         <button
+                          type="button"
+                          aria-label="Cancel rename"
                           onClick={(e) => {
                             e.stopPropagation();
                             cancelEdit();
@@ -225,21 +228,20 @@ export const WorkspaceMenu = ({ suhuf }) => {
               </Flex>
 
               {/* Add New Suhuf */}
-              <Button size={{ base: 'sm', md: 'md' }} onClick={handleAddSuhuf}>
-                <Flex p={1} justify="center" align="center" w="100%" gap={3}>
-                  <Text fontSize="xs" color={addButtonColor}>
-                    Add new Suhuf
-                  </Text>
-                  <AddIcon
-                    color={addButtonColor}
-                    fontSize={{ base: '8px', sm: '9px' }}
-                  />
-                </Flex>
+              <Button
+                size="xs"
+                h="22px"
+                gap={3}
+                color={addButtonColor}
+                onClick={handleAddSuhuf}
+              >
+                Add new Suhuf
+                <AddIcon fontSize="9px" />
               </Button>
             </Flex>
-          </Menu.Content>
-        </Menu.Positioner>
+          </Popover.Content>
+        </Popover.Positioner>
       </Portal>
-    </Menu.Root>
+    </Popover.Root>
   );
 };

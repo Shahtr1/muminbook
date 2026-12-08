@@ -9,7 +9,6 @@ import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 export const WindowNavbar = ({ children, onClose, onMinimize }) => {
   const { surface, icon, invert } = useSemanticColors();
   const bgColor = surface.base;
-  const bgContentColor = surface.content;
   const iconActiveColor = icon.active;
   const invertedIconActiveColor = invert(icon.active);
   const iconHoverGray = icon.hover;
@@ -47,7 +46,7 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
         <XSearch
           size="xs"
           width="100%"
-          bgColor={bgContentColor}
+          inputVariant="wn"
           variant="dropdown"
           isNavSearch
         />
