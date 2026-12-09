@@ -1,7 +1,11 @@
 import { z } from 'zod';
+import GenderType from '../account/genderType.js';
 
 export const emailSchema = z.string().email().min(1).max(255);
 const passwordSchema = z.string().min(6).max(255);
+export const genderSchema = z.enum(GenderType, {
+  message: "Gender must be 'Male' or 'Female'",
+});
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -33,9 +37,7 @@ export const registerSchema = loginSchema
       })
       .transform((val) => new Date(val)),
 
-    gender: z.enum(['female', 'male'], {
-      message: "Gender must be 'Male' or 'Female'",
-    }),
+    gender: genderSchema,
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Passwords do not match',

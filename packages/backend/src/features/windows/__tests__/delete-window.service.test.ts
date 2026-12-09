@@ -17,7 +17,7 @@ beforeEach(() => {
     _id: windowId,
     type: 'ExampleApp',
     typeId: contentId,
-  });
+  } as InstanceType<typeof WindowModel>);
 });
 
 it('calls the registered app to delete its content before removing the window', async () => {

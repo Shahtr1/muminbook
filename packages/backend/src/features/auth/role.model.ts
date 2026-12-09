@@ -1,7 +1,8 @@
 import mongoose from 'mongoose';
 import RoleType from './roleType.js';
+import { PrimaryId } from '../../constants/ids.js';
 
-export interface RoleDocument extends mongoose.Document {
+export interface RoleDocument extends mongoose.Document<PrimaryId> {
   type: RoleType;
   description: string;
   createdAt: Date;

@@ -328,6 +328,10 @@ GitHub → Actions → CI Pipeline run
 
 ### Security Alerts
 
+The Security workflow runs CodeQL on JavaScript and TypeScript and audits the npm lockfile for known vulnerabilities. It runs on pull requests and pushes targeting `develop` or `main`, and weekly on the default branch. Dependency Review checks new or changed dependencies in pull requests.
+
+In the repository's **Settings → Advanced Security**, enable **Dependabot alerts**, **Dependabot security updates**, and **Push protection**. The checked-in Dependabot configuration groups npm security fixes into a single pull request. The checked-in Security workflow configures CodeQL.
+
 ```
 GitHub → Security tab
 ├─ Dependabot alerts (if enabled)

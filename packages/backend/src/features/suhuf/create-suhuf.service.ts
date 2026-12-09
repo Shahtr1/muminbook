@@ -17,8 +17,6 @@ export const createSuhuf = async ({
   const suhuf = await SuhufModel.create({
     userId,
     title,
-    fileIds: [],
-    activeFileId: null,
   });
 
   const window = await WindowModel.create({

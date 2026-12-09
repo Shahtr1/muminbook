@@ -88,10 +88,10 @@ describe('Cookie Utilities', () => {
 
   describe('setAuthCookies', () => {
     let mockResponse: Partial<Response>;
-    let cookieSpy: ReturnType<typeof vi.fn>;
+    let cookieSpy: ReturnType<typeof vi.fn<Response['cookie']>>;
 
     beforeEach(() => {
-      cookieSpy = vi.fn().mockReturnThis();
+      cookieSpy = vi.fn<Response['cookie']>().mockReturnThis();
       mockResponse = {
         cookie: cookieSpy,
       };
@@ -166,10 +166,10 @@ describe('Cookie Utilities', () => {
 
   describe('clearAuthCookies', () => {
     let mockResponse: Partial<Response>;
-    let clearCookieSpy: ReturnType<typeof vi.fn>;
+    let clearCookieSpy: ReturnType<typeof vi.fn<Response['clearCookie']>>;
 
     beforeEach(() => {
-      clearCookieSpy = vi.fn().mockReturnThis();
+      clearCookieSpy = vi.fn<Response['clearCookie']>().mockReturnThis();
       mockResponse = {
         clearCookie: clearCookieSpy,
       };
