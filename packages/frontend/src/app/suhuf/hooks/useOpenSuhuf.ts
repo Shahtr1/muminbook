@@ -3,7 +3,7 @@ import { generatePath, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateSuhuf } from '@/features/suhuf/hooks/useCreateSuhuf';
 import { useXToast } from '@/ui/toast/useXToast';
-import { windowsQueryKey } from './window.service';
+import { windowsQueryKey } from '@/app/windows/window.service';
 
 export const suhufRoute = '/suhuf/:id';
 
@@ -31,14 +31,7 @@ const generateUniqueTitle = (
   return candidate;
 };
 
-/**
- * Hook: useOpenSuhuf
- * - Returns a function that creates a new "Suhuf" window + entity.
- * - Ensures the new Suhuf title doesn't collide with currently open Suhuf titles.
- * - Navigates to the created suhuf and calls onSuccess(suhufId) if provided.
- *
- * The returned function accepts an optional opts object: { initialFileId, isReading }
- */
+/** Creates a Suhuf with a unique title among open Suhuf windows, then navigates to it. */
 export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();

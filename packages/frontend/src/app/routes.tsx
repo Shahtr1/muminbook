@@ -35,7 +35,7 @@ import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
-import { suhufRoute, useOpenSuhuf } from './windows/useOpenSuhuf';
+import { suhufRoute, useOpenSuhuf } from './suhuf/hooks/useOpenSuhuf';
 import { windowsQueryKey } from './windows/window.service';
 
 function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {

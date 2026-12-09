@@ -11,8 +11,8 @@ import { Navbar } from '@/app/navigation/Navbar';
 import { useQueryClient } from '@tanstack/react-query';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import { WindowManager } from './windows/WindowManager';
-import { useWindows } from './windows/useWindows';
-import { useDeleteWindow } from './windows/useDeleteWindow';
+import { useWindows } from './windows/hooks/useWindows';
+import { useDeleteWindow } from './windows/hooks/useDeleteWindow';
 import type { WindowApp, WindowTab } from './windows/types';
 import { useEffect, useState } from 'react';
 import {

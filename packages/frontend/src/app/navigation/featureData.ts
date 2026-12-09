@@ -1,6 +1,6 @@
 import { FamilyTreeSVG } from '@/ui/icons/FamilyTreeSVG';
 import { SuhufSVG } from '@/ui/icons/SuhufSVG';
-import { useOpenSuhuf } from '@/app/windows/useOpenSuhuf';
+import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 
 export const featureData = () => {
   const openSuhuf = useOpenSuhuf();

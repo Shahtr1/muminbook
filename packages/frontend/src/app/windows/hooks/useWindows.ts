@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getWindows, windowsQueryKey } from './window.service';
+import { getWindows, windowsQueryKey } from '../window.service';
 
 export const useWindows = () => {
   const { data = [], ...rest } = useQuery({

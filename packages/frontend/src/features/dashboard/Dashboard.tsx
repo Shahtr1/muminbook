@@ -18,7 +18,7 @@ import duration from 'dayjs/plugin/duration';
 import { Folder } from '@/features/explorer/components/Folder';
 import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
 import { useNavigate } from 'react-router-dom';
-import { useOpenSuhuf } from '@/app/windows/useOpenSuhuf';
+import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
