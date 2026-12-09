@@ -49,7 +49,7 @@ async function openReading(
   };
   await page.route(
     (url) =>
-      Object.hasOwn(responses, url.pathname) ||
+      Object.prototype.hasOwnProperty.call(responses, url.pathname) ||
       url.pathname === `/readings/${source}`,
     async (route) => {
       if (route.request().isNavigationRequest()) return route.fallback();
