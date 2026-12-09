@@ -70,7 +70,7 @@ const linkParents = async (
  */
 const initFamilyTree = async (): Promise<void> => {
   try {
-    log.debug('🌳 Initializing Family Tree...');
+    log.debug('Initializing Family Tree...');
 
     const existing = await countExisting();
     if (existing > 0) {
@@ -87,7 +87,7 @@ const initFamilyTree = async (): Promise<void> => {
     );
     log.info(`Linked parent relationships for ${linked} members.`);
 
-    console.log('🎉 Family Tree initialized successfully.');
+    log.success('Family Tree initialized successfully.');
   } catch (err) {
     log.error('Error while initializing Family Tree:', err);
     process.exit(1);

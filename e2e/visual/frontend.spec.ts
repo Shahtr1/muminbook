@@ -2,6 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 
 const date = '2026-12-08T12:00:00Z';
 
+test.beforeEach(async ({ page }) => {
+  await page.route('http://localhost:4005/auth/csrf', (route) =>
+    route.fulfill({ json: { csrfToken: 'visual-test-token' } })
+  );
+});
+
 async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   const responses: Record<string, unknown> = {
     '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },

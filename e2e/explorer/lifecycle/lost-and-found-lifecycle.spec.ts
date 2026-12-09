@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test, type Page } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -20,12 +21,20 @@ test.describe('Lost+Found Semantics', () => {
   }
 
   async function moveToTrashById(page: Page, id: string) {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/trash`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/trash`
+    );
     expect(res.ok()).toBeTruthy();
   }
 
   async function deleteById(page: Page, id: string) {
-    const res = await page.request.delete(`${API_BASE}/resources/${id}`);
+    const res = await apiMutation(
+      page.request,
+      'DELETE',
+      `${API_BASE}/resources/${id}`
+    );
     expect(res.ok()).toBeTruthy();
   }
 

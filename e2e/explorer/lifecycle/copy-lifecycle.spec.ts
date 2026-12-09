@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -57,7 +58,9 @@ const restoreTrashedByName = async (
   const match = items.find((r: any) => r.name === name && r.type === type);
   expect(match).toBeTruthy();
 
-  const res = await page.request.patch(
+  const res = await apiMutation(
+    page.request,
+    'PATCH',
     `${API_BASE}/resources/${match._id}/restore`
   );
   expect(res.ok()).toBeTruthy();

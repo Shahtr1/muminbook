@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test, type Page } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -20,12 +21,20 @@ test.describe('Parent-Child Trash Semantics', () => {
   };
 
   const deleteById = async (page: Page, id: string) => {
-    const res = await page.request.delete(`${API_BASE}/resources/${id}`);
+    const res = await apiMutation(
+      page.request,
+      'DELETE',
+      `${API_BASE}/resources/${id}`
+    );
     expect(res.ok()).toBeTruthy();
   };
 
   const restoreById = async (page: Page, id: string) => {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/restore`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/restore`
+    );
     expect(res.ok()).toBeTruthy();
   };
 

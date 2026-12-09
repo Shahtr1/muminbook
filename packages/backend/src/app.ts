@@ -2,6 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import { APP_ORIGIN } from './constants/env.js';
 import cookieParser from 'cookie-parser';
+import { rateLimit } from 'express-rate-limit';
+import { issueCsrfToken, protectAgainstCsrf } from './middleware/csrf.js';
 import errorHandler from './middleware/errorHandler.js';
 import { OK } from './constants/http.js';
 import authRoutes from './features/auth/auth.route.js';
@@ -21,6 +23,10 @@ import surahRoutes from './features/reading/surah.route.js';
 import juzRoutes from './features/reading/juz.route.js';
 
 const app = express();
+if (process.env.RENDER === 'true') {
+  app.set('trust proxy', 1);
+}
+
 const windowContentHandlers: WindowContentHandlers = new Map([
   [
     WindowType.Suhuf,
@@ -28,8 +34,6 @@ const windowContentHandlers: WindowContentHandlers = new Map([
   ],
 ]);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
 app.use(
   cors({
     origin: APP_ORIGIN,
@@ -37,7 +41,20 @@ app.use(
   })
 );
 
+app.use(
+  rateLimit({
+    windowMs: 60_000,
+    limit: 600,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: { message: 'Too many requests. Try again shortly.' },
+  })
+);
 app.use(cookieParser());
+app.get('/auth/csrf', issueCsrfToken);
+app.use(protectAgainstCsrf);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (_req, res) => {
   res.status(OK).json({ status: 'healthy' });

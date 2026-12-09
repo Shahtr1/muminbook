@@ -1,3 +1,4 @@
+import { apiMutation } from '../auth/api-mutation';
 import { expect, test } from '@playwright/test';
 
 test('restores independent surah and juz selections in split panes', async ({
@@ -15,7 +16,9 @@ test('restores independent surah and juz selections in split panes', async ({
 
   const { suhufId } = await created.json();
   const configPath = `/suhuf/${suhufId}/config`;
-  const configured = await page.request.patch(
+  const configured = await apiMutation(
+    page.request,
+    'PATCH',
     new URL(configPath, created.url()).href,
     {
       data: {

@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test, type Page } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -22,9 +23,14 @@ test.describe('Hierarchy Restore Semantics', () => {
     name: string,
     path: string
   ) => {
-    const res = await page.request.post(`${API_BASE}/resources`, {
-      data: { type, name, path },
-    });
+    const res = await apiMutation(
+      page.request,
+      'POST',
+      `${API_BASE}/resources`,
+      {
+        data: { type, name, path },
+      }
+    );
     expect(res.ok()).toBeTruthy();
     return res.json();
   };
@@ -44,17 +50,29 @@ test.describe('Hierarchy Restore Semantics', () => {
   };
 
   const moveToTrashById = async (page: Page, id: string) => {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/trash`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/trash`
+    );
     expect(res.ok()).toBeTruthy();
   };
 
   const restoreById = async (page: Page, id: string) => {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/restore`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/restore`
+    );
     expect(res.ok()).toBeTruthy();
   };
 
   const deleteById = async (page: Page, id: string) => {
-    const res = await page.request.delete(`${API_BASE}/resources/${id}`);
+    const res = await apiMutation(
+      page.request,
+      'DELETE',
+      `${API_BASE}/resources/${id}`
+    );
     expect(res.ok() || res.status() === 404).toBeTruthy();
   };
 

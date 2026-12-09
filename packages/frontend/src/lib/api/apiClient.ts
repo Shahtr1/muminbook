@@ -1,7 +1,9 @@
 import axios, {
+  type AxiosError,
   type AxiosInstance,
   type AxiosRequestConfig,
   type AxiosResponse,
+  type InternalAxiosRequestConfig,
 } from 'axios';
 import { CapacitorCookies } from '@capacitor/core';
 import queryClient from './queryClient';
@@ -15,10 +17,62 @@ const options = {
 };
 
 const TokenRefreshClient = axios.create(options);
+const API = axios.create(options);
+const CsrfClient = axios.create(options);
+const csrfHeader = 'X-CSRF-Token';
+const safeMethods = new Set(['get', 'head', 'options']);
+let csrfToken: Promise<string> | undefined;
 
+function getCsrfToken(timeout?: number) {
+  csrfToken ??= CsrfClient.get<{ csrfToken: string }>('/auth/csrf', {
+    headers: { [csrfHeader]: 'fetch' },
+    timeout,
+  })
+    .then(({ data }) => data.csrfToken)
+    .catch((error) => {
+      csrfToken = undefined;
+      throw error;
+    });
+  return csrfToken;
+}
+
+async function addCsrfToken(config: InternalAxiosRequestConfig) {
+  if (!safeMethods.has(config.method ?? 'get')) {
+    config.headers.set(csrfHeader, await getCsrfToken(config.timeout));
+  }
+  return config;
+}
+
+async function retryAfterCsrfFailure(
+  error: AxiosError<{ errorCode?: string }>
+) {
+  const { config, response } = error;
+  if (
+    !config ||
+    response?.status !== 403 ||
+    response.data?.errorCode !== 'InvalidCsrfToken'
+  ) {
+    throw error;
+  }
+
+  // Another tab may have replaced the cookie. Retry once with its token.
+  const cachedToken = csrfToken;
+  if (
+    cachedToken &&
+    (await cachedToken) === config.headers.get(csrfHeader) &&
+    csrfToken === cachedToken
+  ) {
+    csrfToken = undefined;
+  }
+  return CsrfClient(await addCsrfToken(config));
+}
+
+for (const client of [API, TokenRefreshClient]) {
+  client.interceptors.request.use(addCsrfToken);
+  client.interceptors.response.use(undefined, retryAfterCsrfFailure);
+}
 TokenRefreshClient.interceptors.response.use((response) => response.data);
 
-const API = axios.create(options);
 let nativeRefresh: Promise<unknown> | undefined;
 let nativeLogout: Promise<unknown> | undefined;
 
@@ -28,7 +82,11 @@ async function clearNativeSession(logout) {
     return await logout();
   } finally {
     // Clear the local cookie jar even if Render cannot revoke the remote session now.
-    await CapacitorCookies.clearAllCookies();
+    try {
+      await CapacitorCookies.clearAllCookies();
+    } finally {
+      csrfToken = undefined;
+    }
   }
 }
 
@@ -41,7 +99,7 @@ export function endNativeSession(logout) {
 
 function refreshNativeSession() {
   // The backend can rotate the refresh cookie. Parallel protected requests share one refresh.
-  nativeRefresh ??= TokenRefreshClient.get('/auth/refresh').finally(() => {
+  nativeRefresh ??= TokenRefreshClient.post('/auth/refresh').finally(() => {
     nativeRefresh = undefined;
   });
   return nativeRefresh;
@@ -83,7 +141,7 @@ API.interceptors.response.use(
     // try to refresh access token behind the scenes
     if (status === 401 && data?.errorCode === 'InvalidAccessToken') {
       try {
-        await TokenRefreshClient.get('/auth/refresh');
+        await TokenRefreshClient.post('/auth/refresh');
         return TokenRefreshClient(config);
       } catch (error) {
         queryClient.clear();

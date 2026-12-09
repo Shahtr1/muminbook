@@ -89,7 +89,7 @@ const ensureAdminFolder = async (adminId: PrimaryId) => {
 
 const initDefaultRBAC = async (): Promise<void> => {
   try {
-    log.debug('🔐 Initializing default RBAC...');
+    log.debug('Initializing default RBAC...');
 
     const userRole = await ensureRole(
       RoleType.User,

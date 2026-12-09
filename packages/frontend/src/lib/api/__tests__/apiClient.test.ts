@@ -48,13 +48,18 @@ describe('apiClient', () => {
   let createOptions;
   let responseSuccessHandler;
   let responseErrorHandler;
+  let attachToken;
+  let retryAfterCsrfFailure;
 
   beforeAll(async () => {
     // Initialize both clients before reading their registered interceptors.
     ({ default: API } = await import('../apiClient'));
     createOptions = mockAxiosCreate.mock.calls[0]?.[0];
+    [[attachToken]] = mockAxiosInstance.interceptors.request.use.mock.calls;
+    [[, retryAfterCsrfFailure]] =
+      mockAxiosInstance.interceptors.response.use.mock.calls;
     const interceptor =
-      mockAxiosInstance.interceptors.response.use.mock.calls[1];
+      mockAxiosInstance.interceptors.response.use.mock.calls[3];
     [responseSuccessHandler, responseErrorHandler] = interceptor;
   });
 
@@ -165,15 +170,15 @@ describe('apiClient', () => {
       };
 
       // Mock successful refresh and retry
-      // First call: TokenRefreshClient.get('/auth/refresh') - returns success
+      // First call: TokenRefreshClient.post('/auth/refresh') - returns success
       // Second call: TokenRefreshClient(config) - retries the original request
-      mockAxiosInstance.get.mockResolvedValueOnce({ success: true });
+      mockAxiosInstance.post.mockResolvedValueOnce({ success: true });
       mockAxiosInstance.mockResolvedValueOnce({ id: 1, name: 'User' });
 
       const result = await responseErrorHandler(mockError);
 
       // Verify refresh was attempted
-      expect(mockAxiosInstance.get).toHaveBeenCalledWith('/auth/refresh');
+      expect(mockAxiosInstance.post).toHaveBeenCalledWith('/auth/refresh');
 
       // Verify original request was retried
       expect(mockAxiosInstance).toHaveBeenCalledWith(originalRequest);
@@ -192,7 +197,7 @@ describe('apiClient', () => {
       };
 
       // Mock failed refresh
-      mockAxiosInstance.get.mockRejectedValueOnce(new Error('Refresh failed'));
+      mockAxiosInstance.post.mockRejectedValueOnce(new Error('Refresh failed'));
 
       // Import the mocked modules to verify they were called
       const queryClient = (await import('../queryClient')).default;
@@ -229,5 +234,38 @@ describe('apiClient', () => {
       expect(API).toBeDefined();
       expect(API).toBe(mockAxiosInstance);
     });
+  });
+
+  it('shares the CSRF token across writes and replaces it on a token rejection', async () => {
+    const read = { method: 'get', headers: new Map() };
+    const write = { method: 'patch', headers: new Map(), timeout: 5000 };
+    const concurrentWrite = { ...write, headers: new Map() };
+
+    await attachToken(read);
+    expect(mockAxiosInstance.get).not.toHaveBeenCalled();
+
+    mockAxiosInstance.get.mockResolvedValueOnce({
+      data: { csrfToken: 'first' },
+    });
+    await Promise.all([attachToken(write), attachToken(concurrentWrite)]);
+    expect(mockAxiosInstance.get).toHaveBeenCalledExactlyOnceWith(
+      '/auth/csrf',
+      {
+        headers: { 'X-CSRF-Token': 'fetch' },
+        timeout: 5000,
+      }
+    );
+    expect(write.headers.get('X-CSRF-Token')).toBe('first');
+    expect(concurrentWrite.headers.get('X-CSRF-Token')).toBe('first');
+
+    mockAxiosInstance.get.mockResolvedValueOnce({
+      data: { csrfToken: 'fresh' },
+    });
+    await retryAfterCsrfFailure({
+      config: write,
+      response: { status: 403, data: { errorCode: 'InvalidCsrfToken' } },
+    });
+    expect(write.headers.get('X-CSRF-Token')).toBe('fresh');
+    expect(mockAxiosInstance).toHaveBeenCalledWith(write);
   });
 });
