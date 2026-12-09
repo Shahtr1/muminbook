@@ -567,11 +567,13 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Dashboard',
       });
       await expect(dashboard).toBeVisible();
+      await expect(dashboard).toHaveCSS('cursor', 'pointer');
       const dashboardLabel = (await dashboard
         .getByText('Dashboard')
         .boundingBox())!;
       for (const label of ['Features', 'Notifications', 'Me']) {
         const row = compactPopup.getByRole('menuitem', { name: label });
+        await expect(row).toHaveCSS('cursor', 'pointer');
         const rowBounds = (await row.boundingBox())!;
         const labelBounds = (await row
           .getByText(label, { exact: true })
@@ -726,9 +728,44 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/library/books');
 
+      await page.getByRole('button', { name: 'Features', exact: true }).click();
+      const features = page.getByRole('menu', { name: 'Features' });
+      const familyTree = features.getByRole('menuitem', {
+        name: 'Family Tree',
+      });
+      const familyTreeIcon = familyTree.locator('svg');
+      const suhufIcon = features
+        .getByRole('menuitem', { name: 'Suhuf' })
+        .locator('img');
+      for (const icon of [familyTreeIcon, suhufIcon]) {
+        await expect(icon).toBeVisible();
+        await expect(icon).toHaveCSS('width', '20px');
+        await expect(icon).toHaveCSS('height', '20px');
+        await expect(icon.locator('..')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+      }
+      await expect(suhufIcon).toHaveAttribute(
+        'src',
+        '/images/logos/suhuf-logo.png'
+      );
+      await expect(features).toBeInViewport({ ratio: 1 });
+      const familyTreeLabel = familyTree.getByText('Family Tree', {
+        exact: true,
+      });
+      await familyTreeLabel.hover();
+      await expect(familyTreeLabel).toHaveCSS('cursor', 'pointer');
+      await page.keyboard.press('Escape');
+      await expect(features).toBeHidden();
+
       await page.getByRole('button', { name: 'Notifications' }).click();
       const notifications = page.getByRole('menu', { name: 'Notifications' });
       await expect(notifications.getByRole('menuitem')).toHaveCount(5);
+      await expect(notifications.getByRole('menuitem').first()).toHaveCSS(
+        'cursor',
+        'pointer'
+      );
       await expect(notifications).toBeInViewport({ ratio: 1 });
       await expect(page).toHaveURL('/library/books');
       await page.keyboard.press('Escape');
@@ -739,9 +776,10 @@ for (const mode of ['light', 'dark'] as const) {
       const account = page.getByRole('menu', { name: 'Me', exact: true });
       await expect(account.getByText('Test Reader')).toBeVisible();
       await expect(page).toHaveURL('/library/books');
-      await expect(
-        account.getByRole('menuitem', { name: 'Logout' })
-      ).toBeVisible();
+      await expect(account.getByRole('menuitem', { name: 'Logout' })).toHaveCSS(
+        'cursor',
+        'pointer'
+      );
       await page.keyboard.press('Escape');
       await expect(account).toBeHidden();
       await me.click();

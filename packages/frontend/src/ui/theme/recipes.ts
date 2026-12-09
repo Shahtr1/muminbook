@@ -480,6 +480,7 @@ export const slotRecipes = {
       },
       item: {
         fontSize: 'sm',
+        cursor: 'pointer',
         color: {
           base: 'gray.600',
           _dark: 'whiteAlpha.700',
@@ -522,7 +523,6 @@ export const slotRecipes = {
           },
           item: {
             p: 0,
-            cursor: 'pointer',
             borderRadius: 'none',
             _highlighted: {
               bg: { base: 'wn.icon.hover.light', _dark: 'wn.icon.hover.dark' },

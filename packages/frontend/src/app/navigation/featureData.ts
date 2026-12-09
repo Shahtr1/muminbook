@@ -15,7 +15,6 @@ export const featureData = () => {
       id: 'suhuf',
       label: suhufIdentity.name,
       icon: suhufIdentity.icon,
-      isWindowApp: true as const,
       action: openSuhuf,
     },
   ];

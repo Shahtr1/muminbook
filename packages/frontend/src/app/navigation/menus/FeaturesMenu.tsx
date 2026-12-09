@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Menu, Text, Portal } from '@chakra-ui/react';
+import { Grid, Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { featureData } from '@/app/navigation/featureData';
 import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
@@ -29,46 +29,23 @@ export const FeaturesMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
       <Portal>
         <Menu.Positioner>
           <Menu.Content>
-            <Grid
-              templateColumns={{
-                base: 'repeat(2, 1fr)',
-                sm: 'repeat(3, 1fr)',
-              }}
-              gap={{ base: 2, sm: 5 }}
-            >
+            <Grid templateColumns="repeat(2, 1fr)" gap={2}>
               {featureData().map((item) => (
                 <Menu.Item
                   key={item.id}
                   display="flex"
                   alignItems="center"
-                  justifyContent="center"
-                  flexShrink={0}
+                  gap={2}
+                  px={3}
                   whiteSpace="nowrap"
-                  h={50}
+                  h={10}
                   value={item.id}
                   onSelect={() => handleFeatureClick(item)}
                 >
-                  <Flex borderRadius="sm" padding={3} align="center" gap={2}>
-                    {item.isWindowApp ? (
-                      <item.icon />
-                    ) : (
-                      <Box
-                        backgroundColor="brand.500"
-                        padding={1}
-                        borderRadius="sm"
-                      >
-                        <item.icon activeColor="white" />
-                      </Box>
-                    )}
-                    <Text
-                      color="brand.500"
-                      fontWeight="medium"
-                      ml={2}
-                      mx="auto"
-                    >
-                      {item.label}
-                    </Text>
-                  </Flex>
+                  <item.icon dimensions="20px" activeColor="brand.500" />
+                  <Text color="brand.500" fontWeight="medium">
+                    {item.label}
+                  </Text>
                 </Menu.Item>
               ))}
             </Grid>
