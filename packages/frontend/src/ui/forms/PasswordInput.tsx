@@ -1,7 +1,7 @@
 import { chakra, Input, type InputProps } from '@chakra-ui/react';
 import { useState } from 'react';
 import { InputGroup, InputRightElement } from './InputGroup';
-import { XEyeIcon } from './XEyeIcon';
+import { PasswordVisibilityIcon } from './PasswordVisibilityIcon';
 
 type PasswordInputProps = Omit<InputProps, 'type' | 'value'> & {
   value: string;
@@ -36,7 +36,7 @@ export const PasswordInput = ({ value, ...props }: PasswordInputProps) => {
             focusVisibleRing="inside"
             onClick={() => setVisible(!visible)}
           >
-            <XEyeIcon show={visible} />
+            <PasswordVisibilityIcon show={visible} />
           </chakra.button>
         </InputRightElement>
       )}

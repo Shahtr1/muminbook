@@ -1,3 +1,9 @@
+# Frontend component naming
+
+Prefix the component and filename with `X` when creating a local wrapper that adapts a Chakra UI primitive. Follow existing names such as `XModal.tsx` for Chakra's `Dialog`, `XDivider.tsx` for `Separator`, and `XRadio.tsx` for `RadioGroup.Item`.
+
+Use descriptive names for feature components and providers, and the `use` prefix for hooks. For example, `ModalProvider` manages confirmation dialogs, and `useModal` gives callers access to them.
+
 # Android release versioning
 
 When implementing a user-facing change that will ship in the Android app, check the version in [`packages/frontend/android/app/build.gradle`](packages/frontend/android/app/build.gradle) against the latest published `android-v*` GitHub Release. Include the version bump in the change if the upcoming release still uses the published version. Tests, docs, build-only changes, and local debug installs by themselves require no bump.

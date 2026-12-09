@@ -196,6 +196,7 @@ function UserCard(props) {
 - Destructure props
 - Use React hooks properly
 - Follow Chakra UI patterns
+- Follow the [frontend component naming rules](AGENTS.md#frontend-component-naming) for local Chakra UI wrappers
 - Keep components small
 
 ### File Naming

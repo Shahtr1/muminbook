@@ -15,7 +15,7 @@ import { useMemo, useState } from 'react';
 import RenameResourceModal from '@/features/explorer/components/RenameResourceModal';
 import TransferResourceModal from '@/features/explorer/components/TransferResourceModal';
 import { ResourceItem } from '@/features/explorer/components/ResourceItem';
-import { useXModal } from '@/ui/modals/ModalContext';
+import { useModal } from '@/ui/modals/useModal';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
 
 export const FolderView = () => {
@@ -23,7 +23,7 @@ export const FolderView = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const { confirm } = useXModal();
+  const { confirm } = useModal();
 
   const { mutate: trashResource } = useMoveToTrashResource();
   const { mutate: restoreResource } = useRestoreFromTrashResource();

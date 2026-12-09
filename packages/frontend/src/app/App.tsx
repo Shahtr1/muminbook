@@ -3,7 +3,7 @@ import { RemoveTrailingSlash } from '@/app/navigation/RemoveTrailingSlash';
 import { setNavigate } from '@/app/navigation/navigation.service';
 import { AppRoutes } from './routes';
 
-export function getPageTitleFromPath(pathname) {
+function getPageTitleFromPath(pathname: string | null) {
   // Normalize non-string inputs
   if (typeof pathname !== 'string') {
     if (pathname == null) pathname = '';

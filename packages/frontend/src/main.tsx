@@ -7,7 +7,7 @@ import queryClient from './lib/api/queryClient';
 import './features/suhuf/split.css';
 import './ui/theme/fonts.css';
 import { ToastRegion } from '@/ui/toast/toast';
-import { ModalProvider } from '@/ui/modals/ModalContext';
+import { ModalProvider } from '@/ui/modals/ModalProvider';
 import { DesignProvider } from '@/ui/theme/Provider';
 
 const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS

@@ -1,7 +1,7 @@
 import { GoEye, GoEyeClosed } from 'react-icons/go';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const XEyeIcon = ({ show }) => {
+export const PasswordVisibilityIcon = ({ show }) => {
   const { icon } = useSemanticColors();
   const iconColor = icon.muted;
 
