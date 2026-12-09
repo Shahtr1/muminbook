@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-export const RemoveTrailingSlash = () => {
+export const useRemoveTrailingSlash = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -10,6 +10,4 @@ export const RemoveTrailingSlash = () => {
       navigate(location.pathname.slice(0, -1), { replace: true });
     }
   }, [location, navigate]);
-
-  return null;
 };
