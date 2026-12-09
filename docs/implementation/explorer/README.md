@@ -1,6 +1,6 @@
 # Explorer implementation plan
 
-Make Explorer reusable in Muminbook and the standalone Suhuf app. Improve test feedback first by changing how CI selects and runs Explorer tests. Extract the private npm workspace once both apps can use the same Explorer interface.
+Make Explorer reusable in Muminbook and the standalone Suhuf app. Extract the private npm workspace once both apps can use the same Explorer interface.
 
 [Testing and CI plan](TESTING.md) · [Suhuf implementation plan](../suhuf/README.md)
 
@@ -19,10 +19,9 @@ Today the Explorer list imports Reading's hooks and book component, its sidebar 
 
 ## Delivery order
 
-### 1. Give Explorer its own test command and CI job
+### 1. Measure test performance in CI
 
-- [ ] Add a dedicated Explorer Playwright command and a small PR smoke suite. Select the Explorer job from production code and test changes, including shared dependencies.
-- [ ] Record Explorer and overall PR test time before and after. Verify the selection against representative changes before replacing the current full PR run. Keep the full suite on pushes to `main` and `develop`.
+- [ ] Compare Explorer runtime and overall PR test time before and after the CI change. [Testing and CI plan](TESTING.md)
 
 ### 2. Move targeted cases to faster tests and isolate browser runs
 
@@ -46,5 +45,3 @@ Today the Explorer list imports Reading's hooks and book component, its sidebar 
 - [ ] Create `packages/explorer` as private `@muminbook/explorer` once Muminbook and standalone Suhuf can use the same interface. Export the reusable UI and the types needed by the hosts. Keep app-specific route components and backend resource code in their current app workspaces.
 - [ ] Give the package separate type, component, and contract checks. Keep browser flows that require routing, sign-in, and MongoDB in the app-level E2E suite.
 - [ ] Use imports through the package's public entry point in both apps. Verify clean workspace install and build, the web and Capacitor builds, and the Explorer and Suhuf smoke flows.
-
-**First PR** covers test commands, change detection, and a baseline for CI timing. The package can follow independently once there is a second consumer.
