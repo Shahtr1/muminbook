@@ -19,6 +19,7 @@ import { Folder } from '@/features/explorer/components/Folder';
 import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
+import { suhufWindowAppearance } from '@/features/suhuf/suhufIdentity';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -390,7 +391,7 @@ export const Dashboard = () => {
             ) : (
               <Image
                 fit="fill"
-                src={`/images/logos/suhuf-logo.png`}
+                src={suhufWindowAppearance.loadingLogoSrc}
                 alt="Logo"
                 boxSize="30px"
                 w={{ base: '100px', sm: '140px' }}

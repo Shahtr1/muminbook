@@ -5,58 +5,66 @@ import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { WindowMenu } from './WindowMenu';
 import { XSearch } from '@/ui/XSearch';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import type { Ref } from 'react';
+import { useParentWidth } from '@/ui/hooks/useParentWidth';
+import type { WindowHeaderProps } from '@/app/windows/types';
+
+const fullNavigationMinWidth = 520;
 
 export const WindowNavbar = ({
   contentRef,
   onClose,
   onMinimize,
-}: {
-  contentRef: Ref<HTMLDivElement>;
-  onClose: () => void;
-  onMinimize: () => void;
-}) => {
-  const { surface, icon, invert } = useSemanticColors();
+}: WindowHeaderProps) => {
+  const { surface, icon, invert, border } = useSemanticColors();
   const bgColor = surface.base;
   const iconActiveColor = icon.active;
   const invertedIconActiveColor = invert(icon.active);
   const iconHoverGray = icon.hover;
-  const { border } = useSemanticColors();
   const navigate = useNavigate();
+  const [navigationRef, navigationWidth] = useParentWidth();
+  const compactNavigation = navigationWidth < fullNavigationMinWidth;
 
   return (
     <Flex
       as="header"
       bgColor={bgColor}
       align="center"
-      justify="space-between"
       pl={2}
       zIndex={2}
       borderBottom="1px solid"
       borderColor={border.default}
     >
-      <Flex gap={2} py="2px" align="center" pr={2}>
+      <Flex
+        ref={navigationRef}
+        flex="0 1 560px"
+        minW={0}
+        gap={2}
+        py="2px"
+        align="center"
+        pr={2}
+      >
         <Image
           fit="fill"
           w={25}
+          flexShrink={0}
           src="/images/logos/logo-image.png"
           alt="Muminbook Logo"
           cursor="pointer"
           onClick={() => navigate('/')}
         />
 
-        <WindowMenu />
+        <WindowMenu compact={compactNavigation} />
         <XSearch
           size="xs"
           width="100%"
-          inputVariant="wn"
           variant="dropdown"
           isNavSearch
+          showShortcutHint={!compactNavigation}
         />
       </Flex>
-      <Flex ref={contentRef} flex={1} />
+      <Flex ref={contentRef} flex="1 0 auto" />
 
-      <Flex h="100%">
+      <Flex h="100%" flexShrink={0}>
         <DarkModeToggle variant="window" height="100%" />
         <chakra.button
           type="button"

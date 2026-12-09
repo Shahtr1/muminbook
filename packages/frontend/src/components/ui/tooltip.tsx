@@ -1,9 +1,14 @@
-import { Portal, Tooltip as ChakraTooltip } from '@chakra-ui/react';
+import {
+  Portal,
+  Tooltip as ChakraTooltip,
+  type SystemStyleObject,
+} from '@chakra-ui/react';
 import type { ReactElement, ReactNode } from 'react';
 
 type TooltipProps = ChakraTooltip.RootProps & {
   children: ReactElement;
   content?: ReactNode;
+  contentStyles?: SystemStyleObject;
   label?: ReactNode;
   placement?:
     | 'top'
@@ -26,6 +31,7 @@ type TooltipProps = ChakraTooltip.RootProps & {
 export function Tooltip({
   children,
   content,
+  contentStyles,
   label,
   showArrow,
   hasArrow,
@@ -39,7 +45,7 @@ export function Tooltip({
       <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
       <Portal>
         <ChakraTooltip.Positioner>
-          <ChakraTooltip.Content data-variant={variant}>
+          <ChakraTooltip.Content data-variant={variant} css={contentStyles}>
             {(showArrow || hasArrow) && (
               <ChakraTooltip.Arrow>
                 <ChakraTooltip.ArrowTip />

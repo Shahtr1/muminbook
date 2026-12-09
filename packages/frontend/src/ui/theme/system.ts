@@ -30,6 +30,9 @@ const system = createSystem(
         '--muminbook-subtle-text-color': 'colors.whiteAlpha.600',
         '--muminbook-ghost-button-color': 'colors.brand.200',
       },
+      ':root:has([data-window-tab-bar])': {
+        '--app-toast-bottom-clearance': spacings.sizes['window-tab-bar-height'],
+      },
       html: {
         '@media screen and (min-width: 48em)': {
           '--muminbook-font-size-12': '0.8125rem',

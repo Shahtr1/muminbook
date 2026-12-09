@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react';
-import { useBreakpointValue, Dialog, Portal } from '@chakra-ui/react';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import {
+  useBreakpointValue,
+  Dialog,
+  Portal,
+  type SystemStyleObject,
+} from '@chakra-ui/react';
 
 export const XModal = ({
   isOpen,
@@ -9,6 +13,7 @@ export const XModal = ({
   children,
   footer = null,
   showCloseButton = true,
+  contentStyles,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -16,6 +21,7 @@ export const XModal = ({
   children: ReactNode;
   footer?: ReactNode;
   showCloseButton?: boolean;
+  contentStyles?: SystemStyleObject;
 }) => {
   const isMobile = useBreakpointValue({
     base: true,
@@ -42,7 +48,7 @@ export const XModal = ({
         <Dialog.Positioner>
           <Dialog.Content
             width={isMobile ? 'calc(100% - 32px)' : undefined}
-            borderRadius="sm"
+            css={[{ borderRadius: 'sm' }, contentStyles]}
             boxShadow="lg"
             overflow="hidden"
             height="auto"

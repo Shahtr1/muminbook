@@ -1,13 +1,6 @@
-import {
-  Box,
-  Flex,
-  Icon,
-  Menu,
-  Text,
-  useBreakpointValue,
-  Portal,
-} from '@chakra-ui/react';
+import { Box, Flex, Icon, Menu, Text, chakra, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
 import { userData } from './userData';
 import { notificationsData } from '@/app/navigation/notificationsData';
 import { featureData } from '@/app/navigation/featureData';
@@ -18,16 +11,25 @@ import { navItems } from '@/app/navigation/navbarData';
 import { logout } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const WindowMenu = () => {
-  const { icon, border } = useSemanticColors();
-  const isSmallScreen = useBreakpointValue({
-    base: true,
-    sm: false,
-  });
+const menuRow = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  textAlign: 'start',
+  w: 'full',
+  gap: 2,
+  p: '3px',
+  whiteSpace: 'nowrap',
+} as const;
+
+export const WindowMenu = ({ compact }: { compact: boolean }) => {
+  const { icon, border, usesEditorControls } = useSemanticColors();
+  const controlVariant = usesEditorControls ? 'wn' : undefined;
   const iconActiveColor = icon.active;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = queryClient.getQueryData([AUTH]);
+  const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
 
   const { mutate: signOut } = useMutation({
     mutationFn: logout,
@@ -63,75 +65,97 @@ export const WindowMenu = () => {
 
   const parentItems = navItems(user);
 
-  const menuList = (list, label?: string, isSubMenu = false) => {
+  const menuList = (list, label?: string, submenuId?: string) => {
     return (
       <Menu.Root
-        variant="wn"
+        variant={controlVariant}
         lazyMount
         unmountOnExit
+        open={submenuId ? openSubmenu === submenuId : undefined}
+        onOpenChange={({ open }) => {
+          if (submenuId) {
+            setOpenSubmenu((current) =>
+              open ? submenuId : current === submenuId ? null : current
+            );
+          } else if (!label) {
+            setOpenSubmenu(null);
+          }
+        }}
+        onInteractOutside={
+          submenuId
+            ? (event) => {
+                const target = event.detail.originalEvent.target;
+                // A sibling trigger switches the submenu on click.
+                if (
+                  target instanceof Element &&
+                  target.closest('[data-window-submenu-trigger]')
+                ) {
+                  event.preventDefault();
+                }
+              }
+            : undefined
+        }
         positioning={{
-          placement: isSubMenu ? 'right-start' : 'bottom-start',
+          placement: submenuId ? 'right-start' : 'bottom-start',
         }}
       >
-        <Menu.Trigger
-          alignItems="center"
-          justifyContent="center"
-          cursor="pointer"
-          height="100%"
-          css={{
-            '& > span': {
-              height: '100%',
-            },
-          }}
-          asChild
-        >
-          <Flex>
-            <Flex
-              cursor="pointer"
-              align="center"
-              justify={isSubMenu ? 'space-between' : 'center'}
-              w={label ? 'auto' : '28px'}
-              role="group"
+        {submenuId ? (
+          <Menu.TriggerItem {...menuRow} data-window-submenu-trigger="">
+            <Text as="span" variant={controlVariant} fontSize="text12">
+              {label}
+            </Text>
+            <Icon
+              boxSize="9px"
+              flexShrink={0}
+              color={iconActiveColor}
+              aria-hidden="true"
+              asChild
             >
-              {label ? (
-                <>
-                  <Text variant="wn" cursor="pointer" p="3px" fontSize="text12">
+              <IoChevronForwardOutline />
+            </Icon>
+          </Menu.TriggerItem>
+        ) : (
+          <Menu.Trigger
+            alignItems="center"
+            justifyContent="center"
+            cursor="pointer"
+            height="100%"
+            asChild
+          >
+            <chakra.button
+              type="button"
+              aria-label={label ?? 'Window navigation'}
+              flexShrink={0}
+            >
+              <Flex align="center" justify="center" w={label ? 'auto' : '28px'}>
+                {label ? (
+                  <Text variant={controlVariant} p="3px" fontSize="text12">
                     {label}
                   </Text>
-                  {isSubMenu && (
-                    <Box pr="3px">
-                      <Icon boxSize="9px" color={iconActiveColor} asChild>
-                        <IoChevronForwardOutline />
-                      </Icon>
-                    </Box>
-                  )}
-                </>
-              ) : (
-                <Icon boxSize={5} color={iconActiveColor} asChild>
-                  <IoMenuOutline />
-                </Icon>
-              )}
-            </Flex>
-          </Flex>
-        </Menu.Trigger>
+                ) : (
+                  <Icon boxSize={5} color={iconActiveColor} asChild>
+                    <IoMenuOutline />
+                  </Icon>
+                )}
+              </Flex>
+            </chakra.button>
+          </Menu.Trigger>
+        )}
         <Portal>
           <Menu.Positioner>
             <Menu.Content>
               {list.map((it) => {
                 if (itemMap[it.id])
                   return (
-                    <Box key={it.id}>
-                      {menuList(itemMap[it.id], it.label, true)}
+                    <Box key={it.id} w="full">
+                      {menuList(itemMap[it.id], it.label, it.id)}
                     </Box>
                   );
                 else
                   return (
                     <Menu.Item
                       key={it.id}
-                      display="flex"
-                      alignItems="center"
-                      whiteSpace="nowrap"
-                      w="100%"
+                      {...menuRow}
                       onSelect={() => handleActionClick(it)}
                       borderTop={it.id === 'logout' ? '1px solid' : undefined}
                       borderBottom={
@@ -143,8 +167,7 @@ export const WindowMenu = () => {
                       value={String(it.id)}
                     >
                       <Text
-                        variant="wn"
-                        p="3px"
+                        variant={controlVariant}
                         fontSize="text12"
                         color={it.id === 'logout' ? 'red.500' : undefined}
                         fontWeight={it.id === 'logout' ? 'medium' : undefined}
@@ -170,7 +193,7 @@ export const WindowMenu = () => {
           return (
             <Text
               key={it.id}
-              variant="wn"
+              variant={controlVariant}
               cursor="pointer"
               p="3px"
               fontSize="text12"
@@ -183,5 +206,5 @@ export const WindowMenu = () => {
     }
   };
 
-  return isSmallScreen ? menuList(parentItems) : desktopNav();
+  return compact ? menuList(parentItems) : desktopNav();
 };

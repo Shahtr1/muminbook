@@ -1,8 +1,8 @@
 import { Box, Button } from '@chakra-ui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { getReading } from '@/features/reading/api/reading.service';
-import type { AyahContent, ReadingParams } from '@/features/reading/types';
+import { readingPagesOptions } from '@/features/reading/api/readingPagesOptions';
+import type { AyahContent } from '@/features/reading/types';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
@@ -25,7 +25,6 @@ export function ReadingContentLoader({
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
 }) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const limit = 40;
   const {
     data,
     isPending,
@@ -34,30 +33,9 @@ export function ReadingContentLoader({
     isFetching,
     hasNextPage,
     fetchNextPage,
-  } = useInfiniteQuery({
-    queryKey: [
-      'reading-pages',
-      source,
-      divisionType,
-      divisionNumber,
-      category,
-      limit,
-    ],
-    initialPageParam: { divisionType, divisionNumber } as ReadingParams,
-    queryFn: ({ pageParam, signal }) =>
-      getReading(source, { ...pageParam, category, limit }, signal),
-    getNextPageParam: (
-      lastPage,
-      _pages,
-      lastParam
-    ): ReadingParams | undefined =>
-      lastPage.hasNext &&
-      lastPage.nextCursor !== null &&
-      lastPage.nextCursor > (lastParam.afterUuid ?? -Infinity)
-        ? { afterUuid: lastPage.nextCursor }
-        : undefined,
-    staleTime: Infinity,
-  });
+  } = useInfiniteQuery(
+    readingPagesOptions({ source, divisionType, divisionNumber, category })
+  );
 
   const items = useMemo(
     () => data?.pages.flatMap((page) => page.data) ?? [],

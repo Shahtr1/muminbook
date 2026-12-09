@@ -26,9 +26,15 @@ const secondWindow: WorkspaceWindow = {
   type: 'Notes',
   typeId: { _id: 'note-2', title: 'Second note' },
 };
+const thirdWindow: WorkspaceWindow = {
+  _id: 'window-3',
+  type: 'Notes',
+  typeId: { _id: 'note-3', title: 'Third note' },
+};
 
 const windowApps = {
   Notes: {
+    identity: { name: 'Notes', icon: () => null },
     route: '/notes/:id',
     rename: vi.fn(),
     contentQueryKey: (id) => ['note', id],
@@ -89,17 +95,50 @@ it('opens a tab and minimizes it back to the last regular page', () => {
   expect(deleteWindow).not.toHaveBeenCalled();
 });
 
-it('switches to the next tab when the active window closes', () => {
-  useWindows.mockReturnValue({ windows: [primaryWindow, secondWindow] });
-  const { result } = renderNavigation('/notes/note-1');
+it('closes to the last focused window instead of the first saved tab', () => {
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow, thirdWindow],
+  });
+  const { result } = renderNavigation('/notes/note-2');
+  act(() =>
+    result.current.navigation.openWindow(result.current.navigation.tabs[2])
+  );
 
   act(() => result.current.navigation.closeActiveWindow());
 
   expect(result.current.location.pathname).toBe('/notes/note-2');
   expect(deleteWindow).toHaveBeenCalledWith({
-    id: 'window-1',
-    contentQueryKey: ['note', 'note-1'],
+    id: 'window-3',
+    contentQueryKey: ['note', 'note-3'],
   });
+});
+
+it('keeps minimized tabs and skips them until the user reopens them', () => {
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow, thirdWindow],
+  });
+  const { result } = renderNavigation('/library/books?sort=title#catalog');
+
+  act(() =>
+    result.current.navigation.openWindow(result.current.navigation.tabs[1])
+  );
+  act(() =>
+    result.current.navigation.openWindow(result.current.navigation.tabs[2])
+  );
+  act(() => result.current.navigation.minimizeWindow());
+  expect(result.current.location.pathname).toBe('/notes/note-2');
+  expect(result.current.navigation.tabs).toHaveLength(3);
+
+  act(() => result.current.navigation.minimizeWindow());
+  expect(result.current.location.pathname).toBe('/library/books');
+  expect(result.current.location.search).toBe('?sort=title');
+  expect(result.current.location.hash).toBe('#catalog');
+
+  act(() =>
+    result.current.navigation.openWindow(result.current.navigation.tabs[2])
+  );
+  expect(result.current.location.pathname).toBe('/notes/note-3');
+  expect(deleteWindow).not.toHaveBeenCalled();
 });
 
 it('replaces the URL with the root when the final active window closes', () => {

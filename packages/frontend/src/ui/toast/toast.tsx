@@ -1,7 +1,15 @@
 import { createToaster, Portal, Toast, Toaster } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 
-const toaster = createToaster({ placement: 'bottom' });
+const toaster = createToaster({
+  placement: 'bottom',
+  offsets: {
+    top: '1rem',
+    right: '1rem',
+    bottom: 'calc(1rem + var(--app-toast-bottom-clearance, 0px))',
+    left: '1rem',
+  },
+});
 
 type ToastOptions = {
   title?: string;

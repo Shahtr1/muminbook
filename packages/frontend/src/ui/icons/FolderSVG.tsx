@@ -10,18 +10,32 @@ export const FolderSVG = ({
   dimensions = '25px',
   empty = true,
   monochrome = false,
-}: IconProps & { empty?: boolean; monochrome?: boolean }) => {
+  outline = false,
+}: IconProps & {
+  empty?: boolean;
+  monochrome?: boolean;
+  outline?: boolean;
+}) => {
   const folderFillId = `folder-fill-${empty ? 'empty' : 'full'}`;
   const folderSideFillId = `folder-side-fill-${empty ? 'empty' : 'full'}`;
 
-  if (monochrome) {
+  if (monochrome || outline) {
     return (
-      <SVG dimensions={dimensions} activeColor="currentColor" viewBox="0 0 48 48">
-        <path d={folderOutline} />
+      <SVG
+        dimensions={dimensions}
+        activeColor="currentColor"
+        viewBox="0 0 48 48"
+      >
+        <path
+          d={folderOutline}
+          fill={outline ? 'none' : undefined}
+          stroke={outline ? 'currentColor' : undefined}
+          strokeWidth={outline ? 3 : undefined}
+          strokeLinejoin="round"
+        />
       </SVG>
     );
   }
-
 
   return (
     <>
@@ -42,10 +56,7 @@ export const FolderSVG = ({
           <stop offset="0" stopColor="#27A69F" /> {/* Brand 500 */}
           <stop offset=".909" stopColor="#1e857f" /> {/* Brand 600 */}
         </linearGradient>
-        <path
-          fill="url(#Om5yvFr6YrdlC0q2Vet0Ha)"
-          d={folderOutline}
-        />
+        <path fill="url(#Om5yvFr6YrdlC0q2Vet0Ha)" d={folderOutline} />
         <linearGradient
           id={folderFillId}
           x1="5.851"

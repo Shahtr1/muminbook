@@ -1,4 +1,4 @@
-import { Box, Collapsible, Flex, Icon, Text } from '@chakra-ui/react';
+import { Box, chakra, Collapsible, Flex, Icon, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
 import { ChevronDownIcon, ChevronRightIcon } from '@/ui/icons/chakraIcons';
@@ -21,25 +21,27 @@ export const ReadingsTree = ({ onSelect }) => {
   };
 
   return (
-    <Box>
-      <Flex
-        align="center"
+    <Box w="full">
+      <chakra.button
+        type="button"
+        aria-expanded={isExpanded}
+        display="flex"
+        width="full"
+        alignItems="center"
+        textAlign="start"
         p={1}
         cursor="pointer"
         borderRadius="sm"
-        role="group"
+        data-group=""
+        onClick={toggle}
       >
         <Icon
           mr={2}
           fontSize="text13"
           color={defaultTextColor}
           as={isExpanded ? ChevronDownIcon : ChevronRightIcon}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggle();
-          }}
         />
-        <Flex align="center" gap="5px" overflow="hidden">
+        <Flex as="span" align="center" gap="5px" overflow="hidden">
           <FolderSVG dimensions="13px" />
           <Tooltip
             content="Readings"
@@ -49,6 +51,7 @@ export const ReadingsTree = ({ onSelect }) => {
             }}
           >
             <Text
+              as="span"
               whiteSpace="nowrap"
               fontSize="text12"
               _groupHover={{ color: 'brand.600' }}
@@ -57,7 +60,7 @@ export const ReadingsTree = ({ onSelect }) => {
             </Text>
           </Tooltip>
         </Flex>
-      </Flex>
+      </chakra.button>
 
       <Collapsible.Root open={isExpanded}>
         <Collapsible.Content>

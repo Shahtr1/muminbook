@@ -1,13 +1,13 @@
-import { Box, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
-import { SuhufSVG } from '@/ui/icons/SuhufSVG';
+import { Box, chakra, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+import { suhufIdentity } from '@/features/suhuf/suhufIdentity';
 import { sidebarMenuData } from '@/features/suhuf/components/sidebar/sidebarMenuData';
-import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
+import { useSuhufSidebar } from '@/features/suhuf/hooks/useSuhufSidebar';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const WelcomePanel = () => {
   const { icon, surface } = useSemanticColors();
-  const { layout, updateLayout } = useSuhufWorkspaceContext();
+  const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
 
   const secondaryColor = surface.gutter;
   const suhufLogoSize = useBreakpointValue({
@@ -17,19 +17,10 @@ export const WelcomePanel = () => {
   const primaryColor = icon.default;
   const bgColor = surface.content;
 
-  const activeTab = layout.leftTab;
-  const isOpen = layout.isLeftTabOpen;
-
-  const toggleTab = (tabKey) => {
-    const isSame = activeTab === tabKey;
-    updateLayout({
-      leftTab: tabKey,
-      isLeftTabOpen: isSame ? !isOpen : true,
-    });
-  };
-
   return (
     <Flex
+      as="section"
+      aria-label="Suhuf welcome"
       className={suhufScrollbarClassName}
       height="100%"
       overflowY="auto"
@@ -45,7 +36,7 @@ export const WelcomePanel = () => {
         px={4}
         py={6}
       >
-        <SuhufSVG dimensions={suhufLogoSize} activeColor={secondaryColor} />
+        <suhufIdentity.icon dimensions={suhufLogoSize} />
         <Text
           fontSize={{ base: '17px', sm: '22px' }}
           fontWeight="semibold"
@@ -68,32 +59,38 @@ export const WelcomePanel = () => {
           </Flex>
 
           {sidebarMenuData.map(({ key, label, icon: Icon, description }) => (
-            <Flex
+            <chakra.button
               key={key}
-              align="center"
+              type="button"
+              aria-label={label}
+              aria-pressed={activeTab.key === key && isOpen}
+              display="flex"
+              alignItems="center"
+              textAlign="start"
               mb={2}
               cursor="pointer"
               onClick={() => toggleTab(key)}
               color="brand.500"
               gap={2}
-              role="group"
+              data-group=""
             >
-              <Flex>
+              <Flex as="span" flexShrink={0}>
                 <Icon size="20px" />
               </Flex>
-              <Flex flexDir="column">
+              <Flex as="span" flexDir="column">
                 <Text
+                  as="span"
                   fontSize={{ base: '14px', sm: '17px' }}
                   color="brand.500"
                   _groupHover={{ textDecoration: 'underline' }}
                 >
                   {label}
                 </Text>
-                <Text fontSize="text12" color={primaryColor}>
+                <Text as="span" fontSize="text12" color={primaryColor}>
                   {description}
                 </Text>
               </Flex>
-            </Flex>
+            </chakra.button>
           ))}
         </Flex>
       </Box>

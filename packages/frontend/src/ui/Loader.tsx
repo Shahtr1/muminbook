@@ -1,12 +1,9 @@
-import { Flex, Image, Spinner } from '@chakra-ui/react';
-import { useLocation } from 'react-router-dom';
+import { Box, Flex, Image, Spinner } from '@chakra-ui/react';
+import { useContext } from 'react';
+import { WindowAppearanceContext } from './theme/WindowAppearanceContext';
 export const Loader = ({ height = '100%', width = '100%', ...rest }) => {
-  const location = useLocation();
-  const isSuhuf = location.pathname.startsWith('/suhuf');
-  let logoImg = 'logo-image.png';
-  if (isSuhuf) {
-    logoImg = 'suhuf-logo.png';
-  }
+  const appearance = useContext(WindowAppearanceContext);
+  const LoadingIcon = appearance?.loadingIcon;
   return (
     <Flex
       w={width}
@@ -25,18 +22,23 @@ export const Loader = ({ height = '100%', width = '100%', ...rest }) => {
         color="brand.500"
       />
 
-      <Image
-        fit="fill"
-        src={`/images/logos/${logoImg}`}
-        alt="Logo"
+      <Box
         position="absolute"
         top="50%"
         left="50%"
         transform="translate(-50%, -50%)"
-        boxSize="30px"
-        w="30px"
-        h="30px"
-      />
+      >
+        {LoadingIcon && !appearance?.loadingLogoSrc ? (
+          <LoadingIcon dimensions="26px" />
+        ) : (
+          <Image
+            fit="fill"
+            src={appearance?.loadingLogoSrc ?? '/images/logos/logo-image.png'}
+            alt="Logo"
+            boxSize="30px"
+          />
+        )}
+      </Box>
     </Flex>
   );
 };

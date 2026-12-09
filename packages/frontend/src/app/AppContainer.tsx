@@ -2,40 +2,53 @@ import spacings from '@/ui/theme/spacings';
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
-import { useQueryClient } from '@tanstack/react-query';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
-import { WindowManager } from './windows/WindowManager';
+import { WindowTabBar } from './windows/WindowTabBar';
 import { useWindowNavigation } from './windows/hooks/useWindowNavigation';
+import {
+  useWindowTransition,
+  windowEntrance,
+} from './windows/hooks/useWindowTransition';
 import type { WindowApp } from './windows/types';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const AppContainer = ({
   windowApps,
+  animateWindow,
 }: {
   windowApps: Partial<Record<string, WindowApp>>;
+  animateWindow: boolean;
 }) => {
   const { surface } = useSemanticColors();
-  const queryClient = useQueryClient();
   const {
     tabs,
     activeWindowId,
+    windowApp,
+    windowTitle,
     isWindowRoute,
     openWindow,
     minimizeWindow,
     closeWindow,
     closeActiveWindow,
   } = useWindowNavigation(windowApps);
+  const { frameRef, tabBarRef, leaveWindow } = useWindowTransition(
+    isWindowRoute && animateWindow
+  );
+  const closeWindowWithTransition = (id: string) => {
+    if (id === activeWindowId) leaveWindow('close', closeActiveWindow);
+    else closeWindow(id);
+  };
+  const WindowHeader =
+    windowApp?.header === null ? null : (windowApp?.header ?? WindowNavbar);
+  const TabBar = windowApp?.tabBar ?? WindowTabBar;
+
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
 
   const bottomBarHeight = tabs.length
-    ? spacings.sizes['win-manager-height']
+    ? (windowApp?.tabBarHeight ?? spacings.sizes['window-tab-bar-height'])
     : '0px';
-
-  useEffect(() => {
-    queryClient.setQueryData(['windowMode'], isWindowRoute);
-  }, [isWindowRoute, queryClient]);
 
   return (
     <Flex
@@ -45,34 +58,54 @@ export const AppContainer = ({
       overflow="hidden"
       css={{ '--app-bottom-bar-height': bottomBarHeight }}
       backgroundColor={isWindowRoute ? surface.base : 'unset'}
+      data-window-backdrop=""
+      _motionSafe={{
+        transition: `background-color ${windowEntrance.duration}ms ${windowEntrance.easing}`,
+      }}
     >
       <Flex
+        ref={frameRef}
+        data-window-frame={isWindowRoute ? '' : undefined}
         direction="column"
         minH="calc(100dvh - var(--app-bottom-bar-height))"
         h="calc(100dvh - var(--app-bottom-bar-height))"
+        bg={isWindowRoute ? surface.base : undefined}
         overflow="auto"
         pt={isWindowRoute ? undefined : 'navbar-height'}
       >
         {isWindowRoute ? (
-          <WindowNavbar
-            contentRef={setWindowHeaderSlot}
-            onClose={closeActiveWindow}
-            onMinimize={minimizeWindow}
-          />
+          WindowHeader && (
+            <WindowHeader
+              title={windowTitle}
+              contentRef={setWindowHeaderSlot}
+              onClose={() => {
+                if (activeWindowId !== undefined)
+                  closeWindowWithTransition(activeWindowId);
+              }}
+              onMinimize={() => leaveWindow('minimize', minimizeWindow)}
+            />
+          )
         ) : (
           <Navbar />
         )}
-        <Flex flex="1">
+        <Flex flex="1" minH={isWindowRoute ? 0 : undefined}>
           <Outlet context={windowHeaderSlot} />
         </Flex>
       </Flex>
 
-      <WindowManager
-        tabs={tabs}
-        activeWindowId={activeWindowId}
-        onOpen={openWindow}
-        onClose={closeWindow}
-      />
+      {tabs.length > 0 && (
+        <Flex ref={tabBarRef} h="var(--app-bottom-bar-height)" flexShrink={0}>
+          <TabBar
+            tabs={tabs}
+            styles={windowApp?.tabBarStyles}
+            tabAppearance={windowApp?.tabAppearance}
+            accent={windowApp?.identity.accent}
+            activeWindowId={activeWindowId}
+            onOpen={openWindow}
+            onClose={closeWindowWithTransition}
+          />
+        </Flex>
+      )}
     </Flex>
   );
 };

@@ -28,12 +28,17 @@ import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
 import { SuhufRoute } from './suhuf/SuhufRoute';
 import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
+import { getWindowAppForPath } from './windows/getWindowAppForPath';
+import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
+import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
 
 export function AppRoutes() {
   const { windowApps, refreshWindows } = useWindowApps();
+  const { location, animateWindow } = usePresentedWindowLocation(windowApps);
+  const windowApp = getWindowAppForPath(windowApps, location.pathname);
 
   return (
-    <Routes>
+    <Routes location={location}>
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
@@ -41,9 +46,23 @@ export function AppRoutes() {
       <Route
         path="/"
         element={
-          <RequireSession>
-            <AppContainer windowApps={windowApps} />
-          </RequireSession>
+          <WindowAppearanceContext.Provider
+            value={
+              windowApp
+                ? {
+                    ...windowApp.appearance,
+                    loadingIcon: windowApp.identity.icon,
+                  }
+                : undefined
+            }
+          >
+            <RequireSession>
+              <AppContainer
+                windowApps={windowApps}
+                animateWindow={animateWindow}
+              />
+            </RequireSession>
+          </WindowAppearanceContext.Provider>
         }
       >
         {/* USER ROUTES */}
@@ -64,7 +83,6 @@ export function AppRoutes() {
           path={suhufRoute}
           element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
         />
-
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />
           <Route path="family-tree" element={<FamilyTree />}></Route>

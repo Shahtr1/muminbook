@@ -14,15 +14,17 @@ import {
 import { Tooltip } from '@/components/ui/tooltip';
 import { AddIcon, ChevronDownIcon } from '@/ui/icons/chakraIcons';
 import { useState } from 'react';
-import { SuhufSVG } from '@/ui/icons/SuhufSVG';
+import { suhufIdentity } from '@/features/suhuf/suhufIdentity';
 import { BsPencilFill } from 'react-icons/bs';
 import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { IoCheckmarkOutline, IoCloseOutline } from 'react-icons/io5';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useWindowInputAppearance } from '@/ui/theme/hooks/useWindowInputAppearance';
 
 export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const { mutate: renameSuhuf } = useRenameSuhuf(onSuhufRenamed);
   const { surface, icon, text, border } = useSemanticColors();
+  const inputAppearance = useWindowInputAppearance();
   const iconColor = icon.default;
   const addButtonColor = text.contrast;
   const isSmallScreen = useBreakpointValue({
@@ -81,7 +83,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
           mr={1}
           p={isSmallScreen ? '0' : '1px'}
         >
-          <SuhufSVG dimensions="20px" activeColor="brand.500" />
+          <suhufIdentity.icon dimensions="20px" />
           {!isSmallScreen && (
             <Icon fontSize="12px" color="brand.500" asChild>
               <ChevronDownIcon />
@@ -150,7 +152,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                 <Flex align="center" justify="space-between" gap={2}>
                   <Input
                     size="xs"
-                    variant="wn"
+                    {...inputAppearance}
                     aria-label="Suhuf title"
                     minW={0}
                     value={editedTitle}

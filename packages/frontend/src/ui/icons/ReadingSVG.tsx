@@ -1,10 +1,19 @@
 import type { IconProps } from '@/ui/icons/SVG';
 import { SVG } from '@/ui/icons/SVG';
 
-export const ReadingSVG = ({ active, dimensions = '25px' }: IconProps) => {
+export const ReadingSVG = ({
+  active,
+  activeColor,
+  dimensions = '25px',
+}: IconProps) => {
   return (
     <>
-      <SVG dimensions={dimensions} active={active} viewBox="0 0 395.78 395.78">
+      <SVG
+        dimensions={dimensions}
+        active={active}
+        activeColor={activeColor}
+        viewBox="0 0 395.78 395.78"
+      >
         <g>
           <g>
             <path

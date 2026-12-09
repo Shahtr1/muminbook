@@ -16,7 +16,6 @@ export function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
       }
-      workspaceHeight="calc(100dvh - var(--app-bottom-bar-height, 0px) - 30px)"
     />
   );
 }

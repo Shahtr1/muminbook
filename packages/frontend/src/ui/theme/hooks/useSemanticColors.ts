@@ -1,34 +1,28 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useColorMode } from '@/app/platform/ColorMode';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import { WindowAppearanceContext } from '../WindowAppearanceContext';
+
+/** Groups the light and dark colors for one UI role. */
+const createColorModePair = (light: string, dark: string) => ({ light, dark });
+
+/** Gives a window the regular page colors when it supplies no override for a role. */
+const createAppColorPair = (
+  defaultColors: ReturnType<typeof createColorModePair>,
+  appColors = defaultColors
+) => ({ appColors, defaultColors });
 
 /** Returns UI colors for the current light or dark theme and window or page mode. */
 export const useSemanticColors = () => {
   const { colorMode } = useColorMode();
-  const queryClient = useQueryClient();
-
+  const appearance = useContext(WindowAppearanceContext);
+  const windowColors = appearance?.colors;
+  const isWindowMode = appearance !== undefined;
   const isLightMode = colorMode === 'light';
 
-  // AppContainer updates this cache entry when navigation enters or leaves a window route.
-  const { data: isWindowMode = false } = useQuery({
-    queryKey: ['windowMode'],
-    queryFn: () => queryClient.getQueryData(['windowMode']) ?? false,
-    initialData: () => queryClient.getQueryData(['windowMode']) ?? false,
-    staleTime: Infinity,
-  });
-
-  /** Groups the light and dark colors for one UI role. */
-  const createColorModePair = (light, dark) => ({ light, dark });
-
   /** Picks the light or dark color from a pair using the active theme. */
-  const resolveLightOrDarkColor = (tokenPair) =>
-    isLightMode ? tokenPair.light : tokenPair.dark;
-
-  /** Groups two light/dark pairs for a UI role that differs between windows and pages. */
-  const createWindowModePair = (windowColors, pageColors) => ({
-    windowColors,
-    pageColors,
-  });
+  const resolveLightOrDarkColor = (
+    tokenPair: ReturnType<typeof createColorModePair>
+  ) => (isLightMode ? tokenPair.light : tokenPair.dark);
 
   /** Named light/dark pairs used by the returned colors and the `invert` lookup. */
   const colorModePairs = {
@@ -36,7 +30,9 @@ export const useSemanticColors = () => {
     textDisabled: createColorModePair('text.secondary', 'text.disabled'),
     textContrast: createColorModePair('white', 'text.primary'),
 
-    iconActive: createColorModePair('wn.bold.light', 'wn.bold.dark'),
+    iconActive:
+      windowColors?.iconActive ??
+      createColorModePair('iconTone.strong.light', 'iconTone.strong.dark'),
 
     borderDefault: createColorModePair('gray.300', 'whiteAlpha.500'),
     borderSubtle: createColorModePair('gray.300', 'whiteAlpha.300'),
@@ -46,38 +42,39 @@ export const useSemanticColors = () => {
     stateActive: createColorModePair('active.light', 'active.dark'),
     stateDefault: createColorModePair('default.light', 'default.dark'),
 
-    gutter: createColorModePair('wn.gutter.light', 'wn.gutter.dark'),
+    gutter:
+      windowColors?.gutter ??
+      createColorModePair('gutter.light', 'gutter.dark'),
   };
 
   /** Window/page pairs used by the returned colors and the `invertWin` lookup. */
-  const windowModePairs = {
-    surfaceBase: createWindowModePair(
-      createColorModePair('wn.bg.light', 'wn.bg.dark'),
-      createColorModePair('gray.50', 'gray.900')
-    ),
+  const appColorPairs = useMemo(
+    () => ({
+      surfaceBase: createAppColorPair(
+        createColorModePair('gray.50', 'gray.900'),
+        windowColors?.frame
+      ),
+      surfaceContent: createAppColorPair(
+        createColorModePair('white', 'gray.800'),
+        windowColors?.content
+      ),
+      iconDefault: createAppColorPair(
+        createColorModePair('gray.700', 'gray.300'),
+        windowColors?.icon
+      ),
+      iconHover: createAppColorPair(
+        createColorModePair('gray.200', 'gray.600'),
+        windowColors?.iconHover
+      ),
+    }),
+    [windowColors]
+  );
 
-    surfaceContent: createWindowModePair(
-      createColorModePair('wn.bg_content.light', 'wn.bg_content.dark'),
-      createColorModePair('white', 'gray.800')
-    ),
-
-    iconDefault: createWindowModePair(
-      createColorModePair('wn.icon.light', 'wn.icon.dark'),
-      createColorModePair('gray.700', 'gray.300')
-    ),
-
-    iconHover: createWindowModePair(
-      createColorModePair('wn.icon.hover.light', 'wn.icon.hover.dark'),
-      createColorModePair('gray.200', 'gray.600')
-    ),
-  };
-
-  /** Selects the window or page pair first, then picks its light or dark color. */
-  const resolveColorForWindowMode = ({
-    windowColors,
-    pageColors,
-  }: ReturnType<typeof createWindowModePair>) =>
-    resolveLightOrDarkColor(isWindowMode ? windowColors : pageColors);
+  /** Picks the current theme's color from the app override or the default pair. */
+  const resolveAppColor = ({
+    appColors,
+  }: ReturnType<typeof createAppColorPair>) =>
+    resolveLightOrDarkColor(appColors);
 
   /** Maps each registered light token to its dark counterpart and back. */
   const lightDarkInverseMap = useMemo(() => {
@@ -89,7 +86,7 @@ export const useSemanticColors = () => {
     });
 
     return map;
-  }, []);
+  }, [windowColors]);
 
   /** Returns the paired token for the opposite theme, or the input if it has no pair. */
   const invert = (token) => lightDarkInverseMap.get(token) ?? token;
@@ -98,16 +95,16 @@ export const useSemanticColors = () => {
   const windowPageInverseMap = useMemo(() => {
     const map = new Map();
 
-    Object.values(windowModePairs).forEach(({ windowColors, pageColors }) => {
-      map.set(windowColors.light, pageColors.light);
-      map.set(pageColors.light, windowColors.light);
+    Object.values(appColorPairs).forEach(({ appColors, defaultColors }) => {
+      map.set(appColors.light, defaultColors.light);
+      map.set(defaultColors.light, appColors.light);
 
-      map.set(windowColors.dark, pageColors.dark);
-      map.set(pageColors.dark, windowColors.dark);
+      map.set(appColors.dark, defaultColors.dark);
+      map.set(defaultColors.dark, appColors.dark);
     });
 
     return map;
-  }, []);
+  }, [appColorPairs]);
 
   /** Returns the paired window or page token, or the input if it has no pair. */
   const invertWin = (token: any) => windowPageInverseMap.get(token) ?? token;
@@ -118,8 +115,8 @@ export const useSemanticColors = () => {
 
   const surface = {
     page: resolveLightOrDarkColor(createColorModePair('bg.light', 'bg.dark')),
-    base: resolveColorForWindowMode(windowModePairs.surfaceBase),
-    content: resolveColorForWindowMode(windowModePairs.surfaceContent),
+    base: resolveAppColor(appColorPairs.surfaceBase),
+    content: resolveAppColor(appColorPairs.surfaceContent),
     elevated: resolveLightOrDarkColor(createColorModePair('white', 'gray.800')),
     subtle: resolveLightOrDarkColor(
       createColorModePair('gray.100', 'gray.700')
@@ -135,14 +132,16 @@ export const useSemanticColors = () => {
   };
 
   const icon = {
-    default: resolveColorForWindowMode(windowModePairs.iconDefault),
-    hover: resolveColorForWindowMode(windowModePairs.iconHover),
+    default: resolveAppColor(appColorPairs.iconDefault),
+    hover: resolveAppColor(appColorPairs.iconHover),
     muted: resolveLightOrDarkColor(createColorModePair('gray.600', 'gray.400')),
     active: resolveLightOrDarkColor(colorModePairs.iconActive),
   };
 
   const border = {
-    default: resolveLightOrDarkColor(colorModePairs.borderDefault),
+    default: resolveLightOrDarkColor(
+      windowColors?.divider ?? colorModePairs.borderDefault
+    ),
     subtle: resolveLightOrDarkColor(colorModePairs.borderSubtle),
     light: resolveLightOrDarkColor(colorModePairs.borderLight),
     error: resolveLightOrDarkColor(colorModePairs.borderError),
@@ -191,5 +190,6 @@ export const useSemanticColors = () => {
     invertWin,
 
     isWin: isWindowMode,
+    usesEditorControls: appearance?.controlStyle === 'editor',
   };
 };

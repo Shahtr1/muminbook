@@ -1,18 +1,13 @@
 import type { ReactNode } from 'react';
-import type {
-  AyahContent,
-  QuranDivisionSelection,
-  Surah,
-} from '@/features/reading/types';
+import type { QuranDivisionSelection, Surah } from '@/features/reading/types';
 import { Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import { QuranDivisionType } from '@muminbook/shared';
+import { getReadingPanelParams } from '@/features/reading/api/readingPagesOptions';
 import { QuranContent } from '@/features/reading/components/content/QuranContent';
 import { ReadingContentLoader } from '@/features/reading/components/ReadingContentLoader';
 import { ReadingToolSidebar } from '@/features/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@/features/reading/components/content/EnglishContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 
 export const ReadingViewPanel = ({
   source,
@@ -28,51 +23,29 @@ export const ReadingViewPanel = ({
   scrollbarClassName?: string;
 }) => {
   const { surface } = useSemanticColors();
-  const readingRegistry: Record<
-    string,
-    | {
-        render: (
-          data: AyahContent[],
-          viewport: ReadingFlowViewport
-        ) => ReactNode;
-        category: string;
-      }
-    | undefined
-  > = {
-    uthmani: {
-      render: (data, viewport) => (
-        <QuranContent data={data} surahs={surahs} {...viewport} />
-      ),
-      category: 'quran',
-    },
-    sahih: {
-      render: (data, viewport) => <EnglishContent data={data} {...viewport} />,
-      category: 'translation',
-    },
-  };
-
   const bgContentColor = surface.content;
 
   const renderContent = () => {
-    const config = source ? readingRegistry[source.toLowerCase()] : undefined;
-    if (!source || !config) {
+    const params = getReadingPanelParams(source, division);
+    if (!params) {
       console.error('config not present');
       return <SomethingWentWrong />;
     }
 
-    const { render, category } = config;
-    const divisionType = division?.divisionType ?? QuranDivisionType.Surah;
-    const divisionNumber = division?.divisionNumber ?? 1;
+    const { divisionType, divisionNumber, category } = params;
 
     return (
       <ReadingContentLoader
         key={`${source}:${divisionType}:${divisionNumber}`}
-        source={source}
-        divisionType={divisionType}
-        divisionNumber={divisionNumber}
-        category={category}
+        {...params}
         className={scrollbarClassName}
-        render={render}
+        render={(data, viewport) =>
+          category === 'quran' ? (
+            <QuranContent data={data} surahs={surahs} {...viewport} />
+          ) : (
+            <EnglishContent data={data} {...viewport} />
+          )
+        }
       />
     );
   };

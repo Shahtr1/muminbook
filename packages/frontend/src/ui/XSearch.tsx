@@ -21,9 +21,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { useClickOutside } from '@/ui/hooks/useClickOutside';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useWindowInputAppearance } from '@/ui/theme/hooks/useWindowInputAppearance';
 
 interface SearchProps {
   focused?: boolean;
@@ -44,6 +44,7 @@ interface SearchProps {
   variant?: string;
   inputVariant?: InputProps['variant'];
   isNavSearch?: boolean;
+  showShortcutHint?: boolean;
   debounceDelay?: number;
   placeholder?: string;
   showIcon?: boolean;
@@ -73,6 +74,7 @@ export const XSearch = ({
   variant = 'default',
   inputVariant,
   isNavSearch = false,
+  showShortcutHint = true,
   debounceDelay = 300,
   placeholder = 'Search',
   showIcon = true,
@@ -82,14 +84,12 @@ export const XSearch = ({
   inputTestId,
   clearButtonTestId,
 }: SearchProps) => {
-  const { state, border } = useSemanticColors();
+  const { state, border, isWin: windowMode } = useSemanticColors();
+  const windowInput = useWindowInputAppearance();
   const xColor = color || state.default;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const queryClient = useQueryClient();
-
-  const windowMode = queryClient.getQueryData(['windowMode']) || false;
 
   const [isFocused, setIsFocused] = useState(focused);
   const [internalSearch, setInternalSearch] = useState('');
@@ -104,6 +104,8 @@ export const XSearch = ({
     showClearButton && normalizedSearchValue.length > 0;
   const clearButtonSize = size === 'xs' ? 'xs' : 'sm';
   const clearIconSize = size === 'xs' ? 2 : 2.5;
+  const showShortcut =
+    isNavSearch && showShortcutHint && !isFocused && !shouldShowClearButton;
 
   const setSearchValue = (nextValue) => {
     if (!isControlled) {
@@ -234,6 +236,7 @@ export const XSearch = ({
       transition="all 0.3s ease-in-out"
       position="relative"
       w={parentWidth}
+      minW={0}
       flexDir="column"
     >
       {showIcon && (
@@ -251,7 +254,8 @@ export const XSearch = ({
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
         size={size as 'xs' | 'sm' | 'md' | 'lg'}
-        variant={inputVariant}
+        variant={inputVariant ?? windowInput?.variant}
+        css={windowInput?.css}
         onFocus={handleFocus}
         onKeyDown={handleInputKeyDown}
         transition="all 0.3s ease-in-out"
@@ -261,7 +265,13 @@ export const XSearch = ({
         height={height}
         paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
         paddingInlineEnd={
-          shouldShowClearButton ? (size === 'xs' ? 7 : 10) : undefined
+          shouldShowClearButton
+            ? size === 'xs'
+              ? 7
+              : 10
+            : showShortcut
+              ? { sm: 16 }
+              : undefined
         }
       />
       {shouldShowClearButton && (
@@ -284,7 +294,7 @@ export const XSearch = ({
           </IconButton>
         </InputRightElement>
       )}
-      {!shouldShowClearButton && isNavSearch && !isFocused && (
+      {showShortcut && (
         <InputRightElement
           height="100%"
           pr={3}

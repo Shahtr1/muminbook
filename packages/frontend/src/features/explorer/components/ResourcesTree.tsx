@@ -53,7 +53,7 @@ const TreeNode = ({
         align="center"
         p={1}
         cursor="pointer"
-        onClick={() => onSelect?.(path)}
+        onClick={onSelect ? () => onSelect(path) : toggle}
         borderRadius="sm"
         role="group"
       >
@@ -183,7 +183,7 @@ export const ResourcesTree = ({
 }: {
   rootPath?: string;
   activePath?: string;
-  onSelect: (path: string) => void;
+  onSelect?: (path: string) => void;
   showFiles?: boolean;
   windowMode?: boolean;
 }) => {

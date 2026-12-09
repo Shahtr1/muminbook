@@ -5,7 +5,7 @@ const common_spacings = {
   'reading-header-sm': '50px',
   'reading-view-switch-height': '44px',
   'sidebar-width': '200px',
-  'win-manager-height': '25px',
+  'window-tab-bar-height': '44px',
   'ayat-base-height': '55px',
   'ayat-md-height': '60px',
 };

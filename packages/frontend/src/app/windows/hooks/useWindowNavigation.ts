@@ -1,65 +1,76 @@
-import { useEffect } from 'react';
-import {
-  generatePath,
-  matchPath,
-  useLocation,
-  useNavigate,
-} from 'react-router-dom';
+import { useLayoutEffect, useRef } from 'react';
+import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 import {
   getPreviousNonWindowPath,
   updateNavigationPath,
 } from '@/app/navigation/updateNavigationPath';
 import type { WindowApp, WindowTab } from '../types';
+import { getWindowAppForPath } from '../getWindowAppForPath';
 import { useDeleteWindow } from './useDeleteWindow';
 import { useWindows } from './useWindows';
 
 export function useWindowNavigation(
   windowApps: Partial<Record<string, WindowApp>>
 ) {
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const windowStack = useRef(new Map<string, string>());
   const navigate = useNavigate();
   const { windows } = useWindows();
   const { mutate: deleteWindow } = useDeleteWindow();
 
   // A direct link can match a window route before the saved tabs load.
-  const isWindowRoute = Object.values(windowApps).some(
-    (app) => app && matchPath(app.route, pathname)
-  );
+  const windowApp = getWindowAppForPath(windowApps, pathname);
+  const isWindowRoute = Boolean(windowApp);
 
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
     if (!app || !typeId) return [];
 
+    const contentQueryKey = app.contentQueryKey(typeId._id);
     return [
       {
         id: _id,
         title: typeId.title,
+        identity: app.identity,
         path: generatePath(app.route, { id: typeId._id }),
         rename: (title) => app.rename(typeId._id, title),
-        contentQueryKey: app.contentQueryKey(typeId._id),
+        delete: () => deleteWindow({ id: _id, contentQueryKey }),
       },
     ];
   });
-  const activeWindowId = tabs.find((tab) => tab.path === pathname)?.id;
+  const activeWindow = tabs.find((tab) => tab.path === pathname);
+  const activeWindowId = activeWindow?.id;
 
-  useEffect(() => {
-    updateNavigationPath(pathname, isWindowRoute);
-  }, [isWindowRoute, pathname]);
+  useLayoutEffect(() => {
+    const destination = pathname + search + hash;
+    if (isWindowRoute) {
+      windowStack.current.delete(pathname);
+      windowStack.current.set(pathname, destination);
+    }
+    updateNavigationPath(destination, isWindowRoute);
+  }, [hash, isWindowRoute, pathname, search]);
 
   const openWindow = (tab: WindowTab) => navigate(tab.path);
-  const minimizeWindow = () => navigate(getPreviousNonWindowPath());
+  const leaveActiveWindow = () => {
+    windowStack.current.delete(pathname);
+    const nextWindow = [...windowStack.current]
+      .reverse()
+      .find(([path]) => tabs.some((tab) => tab.path === path));
+    navigate(nextWindow?.[1] ?? getPreviousNonWindowPath(), { replace: true });
+  };
+
+  const minimizeWindow = () => {
+    if (isWindowRoute) leaveActiveWindow();
+  };
 
   const closeWindow = (id: string) => {
     const tab = tabs.find((candidate) => candidate.id === id);
     if (!tab) return;
 
-    if (tab.id === activeWindowId) {
-      const nextTab = tabs.find((candidate) => candidate.id !== id);
-      if (nextTab) navigate(nextTab.path);
-      else navigate('/', { replace: true });
-    }
+    if (tab.id === activeWindowId) leaveActiveWindow();
+    else windowStack.current.delete(tab.path);
 
-    deleteWindow({ id, contentQueryKey: tab.contentQueryKey });
+    tab.delete();
   };
 
   const closeActiveWindow = () => {
@@ -69,6 +80,8 @@ export function useWindowNavigation(
   return {
     tabs,
     activeWindowId,
+    windowApp,
+    windowTitle: activeWindow?.title?.trim() || windowApp?.identity.name || '',
     isWindowRoute,
     openWindow,
     minimizeWindow,

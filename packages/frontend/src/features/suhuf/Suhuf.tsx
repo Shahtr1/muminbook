@@ -18,7 +18,7 @@ import type { SuhufPresentation } from '@/features/suhuf/types';
 export const Suhuf = ({
   suhufId,
   renderHeader,
-  workspaceHeight,
+  workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
@@ -59,7 +59,7 @@ export const Suhuf = ({
     isJuzLoading ||
     isStructureLoading
   )
-    return <Loader height="100dvh" />;
+    return <Loader height={workspaceHeight} />;
 
   if (
     isSuhufError ||
@@ -68,7 +68,7 @@ export const Suhuf = ({
     isJuzError ||
     isStructureError
   )
-    return <SomethingWentWrong height="100dvh" />;
+    return <SomethingWentWrong height={workspaceHeight} />;
 
   return (
     <SuhufProvider

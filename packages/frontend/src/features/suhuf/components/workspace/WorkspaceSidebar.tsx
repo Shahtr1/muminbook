@@ -1,14 +1,13 @@
-import { Flex, Text, VStack } from '@chakra-ui/react';
+import { chakra, Flex, Text, VStack } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
-import { useCallback, useEffect, useMemo } from 'react';
 import { sidebarMenuData } from '@/features/suhuf/components/sidebar/sidebarMenuData';
-import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
+import { useSuhufSidebar } from '@/features/suhuf/hooks/useSuhufSidebar';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export const WorkspaceSidebar = () => {
-  const { layout, updateLayout } = useSuhufWorkspaceContext();
+  const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
 
   const iconActiveColor = icon.active;
@@ -17,56 +16,31 @@ export const WorkspaceSidebar = () => {
 
   const width = '150px';
 
-  const activeTab = layout?.leftTab;
-  const isOpen = layout?.isLeftTabOpen;
+  const ActiveComponent = activeTab.component;
 
-  /**
-   * Ensure default tab when opened
-   */
-  useEffect(() => {
-    if (isOpen && !activeTab) {
-      updateLayout({ leftTab: 'explorer' });
-    }
-  }, [isOpen, activeTab, updateLayout]);
-
-  /**
-   * Toggle sidebar tab
-   */
-  const toggleTab = useCallback(
-    (tabKey) => {
-      const isSame = tabKey === activeTab;
-
-      updateLayout({
-        leftTab: tabKey,
-        isLeftTabOpen: isSame ? !isOpen : true,
-      });
-    },
-    [activeTab, isOpen, updateLayout]
-  );
-
-  const activeTabData = useMemo(
-    () => sidebarMenuData.find((tab) => tab.key === activeTab),
-    [activeTab]
-  );
-
-  const ActiveComponent = activeTabData?.component;
-
-  const activeContent =
-    isOpen && activeTabData && ActiveComponent ? (
-      <Flex flexDir="column" w="100%" overflow="auto">
-        <Text fontSize="xs" fontWeight="bold" mb={2}>
-          {activeTabData.label}
-        </Text>
-        <Flex className={suhufScrollbarClassName} overflow="auto" pr={1}>
-          <ActiveComponent />
-        </Flex>
+  const activeContent = isOpen ? (
+    <Flex
+      as="section"
+      aria-label={`${activeTab.label} sidebar`}
+      flexDir="column"
+      w="100%"
+      overflow="auto"
+    >
+      <Text fontSize="xs" fontWeight="bold" mb={2}>
+        {activeTab.label}
+      </Text>
+      <Flex className={suhufScrollbarClassName} overflow="auto" pr={1}>
+        <ActiveComponent />
       </Flex>
-    ) : null;
+    </Flex>
+  ) : null;
 
   return (
     <Flex h="100%">
       {/* Icon bar */}
       <Flex
+        as="nav"
+        aria-label="Suhuf sidebar"
         w="40px"
         bg={bgColor}
         pt={5}
@@ -91,16 +65,21 @@ export const WorkspaceSidebar = () => {
                 placement: 'right',
               }}
             >
-              <Flex
+              <chakra.button
+                type="button"
+                aria-label={label}
+                aria-pressed={activeTab.key === key && isOpen}
+                display="grid"
+                placeItems="center"
                 color={
-                  activeTab === key && isOpen ? iconActiveColor : iconColor
+                  activeTab.key === key && isOpen ? iconActiveColor : iconColor
                 }
                 _hover={{ color: iconActiveColor }}
                 cursor="pointer"
                 onClick={() => toggleTab(key)}
               >
                 <Icon size="20px" />
-              </Flex>
+              </chakra.button>
             </Tooltip>
           ))}
         </VStack>

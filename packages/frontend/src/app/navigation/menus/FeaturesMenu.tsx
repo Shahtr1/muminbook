@@ -46,21 +46,20 @@ export const FeaturesMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
                   whiteSpace="nowrap"
                   h={50}
                   value={item.id}
+                  onSelect={() => handleFeatureClick(item)}
                 >
-                  <Flex
-                    onClick={() => handleFeatureClick(item)}
-                    borderRadius="sm"
-                    padding={3}
-                    align="center"
-                    gap={2}
-                  >
-                    <Box
-                      backgroundColor="brand.500"
-                      padding={1}
-                      borderRadius="sm"
-                    >
-                      <item.icon activeColor="white" />
-                    </Box>
+                  <Flex borderRadius="sm" padding={3} align="center" gap={2}>
+                    {item.isWindowApp ? (
+                      <item.icon />
+                    ) : (
+                      <Box
+                        backgroundColor="brand.500"
+                        padding={1}
+                        borderRadius="sm"
+                      >
+                        <item.icon activeColor="white" />
+                      </Box>
+                    )}
                     <Text
                       color="brand.500"
                       fontWeight="medium"
