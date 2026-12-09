@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useOutletContext } from 'react-router-dom';
+import { createPortal } from 'react-dom';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
@@ -35,6 +36,18 @@ function ExplorerRoute() {
   return <ExplorerLayout additionalHeaderHeight={windowBarHeight} />;
 }
 
+function SuhufRoute() {
+  const headerSlot = useOutletContext<HTMLDivElement | null>();
+  return (
+    <Suhuf
+      renderHeader={(controls) =>
+        headerSlot ? createPortal(controls, headerSlot) : null
+      }
+      workspaceHeight={`calc(100dvh - ${spacings.sizes['win-manager-height']} - 30px)`}
+    />
+  );
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -55,7 +68,7 @@ export function AppRoutes() {
           <Route path="trash/*" element={<FolderView />} />
         </Route>
 
-        <Route path="suhuf/:id" element={<Suhuf />} />
+        <Route path="suhuf/:id" element={<SuhufRoute />} />
 
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />

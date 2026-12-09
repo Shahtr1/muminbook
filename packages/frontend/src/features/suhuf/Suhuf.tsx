@@ -15,8 +15,9 @@ import {
   useRuku,
 } from '@/features/reading/hooks/useSecondaryDivision';
 import { useQuranStructure } from '@/features/reading/hooks/useQuranStructure';
+import type { SuhufPresentation } from '@/features/suhuf/types';
 
-export const Suhuf = () => {
+export const Suhuf = ({ renderHeader, workspaceHeight }: SuhufPresentation) => {
   const { id: suhufId } = useParams();
 
   const {
@@ -77,7 +78,11 @@ export const Suhuf = () => {
       rukus={rukus}
       quranStructure={quranStructure}
     >
-      <SuhufContent readings={readings} />
+      <SuhufContent
+        readings={readings}
+        renderHeader={renderHeader}
+        workspaceHeight={workspaceHeight}
+      />
     </SuhufProvider>
   );
 };

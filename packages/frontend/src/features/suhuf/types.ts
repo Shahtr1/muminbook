@@ -1,4 +1,10 @@
 import type { QuranDivisionSelection } from '@/features/reading/types';
+import type { ReactNode } from 'react';
+
+export interface SuhufPresentation {
+  renderHeader?: (controls: ReactNode) => ReactNode;
+  workspaceHeight?: string;
+}
 
 export type Direction = 'left' | 'right';
 

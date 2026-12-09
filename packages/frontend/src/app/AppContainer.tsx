@@ -6,8 +6,7 @@ import { Navbar } from '@/app/navigation/Navbar';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { useQueryClient } from '@tanstack/react-query';
-import { WindowNavbar } from '@/features/suhuf/components/windows/WindowNavbar';
-import { useWindowNavbar } from '@/features/suhuf/components/windows/WindowNavbarContext';
+import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import { WinManager } from '@/features/suhuf/components/windows/WinManager';
 import { useEffect, useState } from 'react';
 import { updateNavigationPath } from '@/app/navigation/updateNavigationPath';
@@ -19,14 +18,19 @@ export const AppContainer = () => {
   const { surface } = useSemanticColors();
   const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
   const queryClient = useQueryClient();
-  const { navbarChildren } = useWindowNavbar();
   const location = useLocation();
   const windowBgColor = surface.base;
   const isWindowRoute = location.pathname.startsWith('/suhuf/');
 
   const [winManagerVisible, setWinManagerVisible] = useState(false);
-  const [handleWindowClose, setHandleWindowClose] = useState(null);
-  const [handleWindowMinimize, setHandleWindowMinimize] = useState(null);
+  const [windowHeaderSlot, setWindowHeaderSlot] =
+    useState<HTMLDivElement | null>(null);
+  const [handleWindowClose, setHandleWindowClose] = useState<string | null>(
+    null
+  );
+  const [handleWindowMinimize, setHandleWindowMinimize] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     updateNavigationPath(location.pathname);
@@ -96,23 +100,22 @@ export const AppContainer = () => {
       >
         {isWindowRoute ? (
           <WindowNavbar
+            contentRef={setWindowHeaderSlot}
             onClose={(id) => {
-              setHandleWindowClose(id);
+              setHandleWindowClose(id ?? null);
               setTimeout(() => setHandleWindowClose(null), 100);
             }}
             onMinimize={(id) => {
-              setHandleWindowMinimize(id);
+              setHandleWindowMinimize(id ?? null);
               // Reset after short delay to allow re-minimize of same tab
               setTimeout(() => setHandleWindowMinimize(null), 100);
             }}
-          >
-            {navbarChildren}
-          </WindowNavbar>
+          />
         ) : (
           <Navbar />
         )}
         <Flex flex="1">
-          <Outlet />
+          <Outlet context={windowHeaderSlot} />
         </Flex>
       </Flex>
 

@@ -8,7 +8,7 @@ import {
   Portal,
 } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
-import { userData } from '@/app/navigation/userData';
+import { userData } from './userData';
 import { notificationsData } from '@/app/navigation/notificationsData';
 import { featureData } from '@/app/navigation/featureData';
 import { AUTH } from '@/features/auth/useAuth';

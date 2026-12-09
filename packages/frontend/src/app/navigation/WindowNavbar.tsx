@@ -2,11 +2,20 @@ import { Flex, Icon, Image } from '@chakra-ui/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { WindowMenu } from '@/features/suhuf/components/windows/WindowMenu';
+import { WindowMenu } from './WindowMenu';
 import { XSearch } from '@/ui/XSearch';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import type { Ref } from 'react';
 
-export const WindowNavbar = ({ children, onClose, onMinimize }) => {
+export const WindowNavbar = ({
+  contentRef,
+  onClose,
+  onMinimize,
+}: {
+  contentRef: Ref<HTMLDivElement>;
+  onClose: (id?: string) => void;
+  onMinimize: (id?: string) => void;
+}) => {
   const { surface, icon, invert } = useSemanticColors();
   const bgColor = surface.base;
   const iconActiveColor = icon.active;
@@ -24,6 +33,7 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
 
   return (
     <Flex
+      as="header"
       bgColor={bgColor}
       align="center"
       justify="space-between"
@@ -51,7 +61,7 @@ export const WindowNavbar = ({ children, onClose, onMinimize }) => {
           isNavSearch
         />
       </Flex>
-      <Flex flex={1}>{children}</Flex>
+      <Flex ref={contentRef} flex={1} />
 
       <Flex h="100%">
         <DarkModeToggle variant="window" height="100%" />

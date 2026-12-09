@@ -1,21 +1,21 @@
-import spacings from '@/ui/theme/spacings';
-import { useWindowNavbar } from '@/features/suhuf/components/windows/WindowNavbarContext';
-
 import { Tooltip } from '@/components/ui/tooltip';
-import { Flex, useBreakpointValue, useToken } from '@chakra-ui/react';
+import { chakra, Flex, useBreakpointValue, useToken } from '@chakra-ui/react';
 import { WorkspaceMenu } from '@/features/suhuf/components/workspace/WorkspaceMenu';
 import { SidebarLeftSVG } from '@/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarBottomSVG } from '@/ui/icons/sidebar/SidebarBottomSVG';
 import { SplitVerticalSVG } from '@/ui/icons/sidebar/SplitVerticalSVG';
 import { SplitHorizontalSVG } from '@/ui/icons/sidebar/SplitHorizontalSVG';
-import { useEffect, useMemo } from 'react';
+import type { Reading } from '@/features/reading/types';
+import type { SuhufPresentation } from '@/features/suhuf/types';
 import { WorkspaceLayout } from '@/features/suhuf/components/workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const SuhufContent = ({ readings }) => {
-  const { setNavbarChildren } = useWindowNavbar();
-
+export const SuhufContent = ({
+  readings,
+  renderHeader,
+  workspaceHeight = '100%',
+}: SuhufPresentation & { readings: Reading[] }) => {
   const { icon } = useSemanticColors();
 
   const { layout, toggleSplit, toggleLeftSidebar, toggleBottomPanel, suhuf } =
@@ -30,92 +30,88 @@ export const SuhufContent = ({ readings }) => {
 
   const [iconActiveColor] = useToken('colors', [iconColorKey]);
 
-  const winNavbarHeight = '30px';
+  const headerControls = (
+    <Flex width="100%" justify="space-between">
+      <WorkspaceMenu suhuf={suhuf} />
 
-  const navbarContent = useMemo(
-    () => (
-      <Flex width="100%" justify="space-between">
-        <WorkspaceMenu suhuf={suhuf} />
-
-        <Flex gap={1} align="center">
-          <Tooltip
-            content="Toggle left tab"
-            variant="inverted"
-            positioning={{
-              placement: 'bottom',
-            }}
+      <Flex gap={1} align="center">
+        <Tooltip
+          content="Toggle left tab"
+          variant="inverted"
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
+          <chakra.button
+            type="button"
+            aria-label="Toggle left tab"
+            aria-pressed={!!layout.isLeftTabOpen}
+            onClick={toggleLeftSidebar}
           >
-            <div onClick={toggleLeftSidebar}>
-              <SidebarLeftSVG
+            <SidebarLeftSVG
+              activeColor={iconActiveColor}
+              active={layout.isLeftTabOpen}
+            />
+          </chakra.button>
+        </Tooltip>
+
+        <Tooltip
+          content="Toggle bottom tab"
+          variant="inverted"
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
+          <chakra.button
+            type="button"
+            aria-label="Toggle bottom tab"
+            aria-pressed={!!layout.isBottomTabOpen}
+            onClick={toggleBottomPanel}
+          >
+            <SidebarBottomSVG
+              activeColor={iconActiveColor}
+              active={layout.isBottomTabOpen}
+            />
+          </chakra.button>
+        </Tooltip>
+
+        <Tooltip
+          content="Toggle split"
+          variant="inverted"
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
+          <chakra.button
+            type="button"
+            aria-label="Toggle split"
+            aria-pressed={!!layout.isSplit}
+            onClick={toggleSplit}
+          >
+            {isSmallScreen ? (
+              <SplitVerticalSVG
                 activeColor={iconActiveColor}
-                active={layout.isLeftTabOpen}
+                active={layout.isSplit}
               />
-            </div>
-          </Tooltip>
-
-          <Tooltip
-            content="Toggle bottom tab"
-            variant="inverted"
-            positioning={{
-              placement: 'bottom',
-            }}
-          >
-            <div onClick={toggleBottomPanel}>
-              <SidebarBottomSVG
+            ) : (
+              <SplitHorizontalSVG
                 activeColor={iconActiveColor}
-                active={layout.isBottomTabOpen}
+                active={layout.isSplit}
               />
-            </div>
-          </Tooltip>
-
-          <Tooltip
-            content="Toggle split"
-            variant="inverted"
-            positioning={{
-              placement: 'bottom',
-            }}
-          >
-            <div onClick={toggleSplit}>
-              {isSmallScreen ? (
-                <SplitVerticalSVG
-                  activeColor={iconActiveColor}
-                  active={layout.isSplit}
-                />
-              ) : (
-                <SplitHorizontalSVG
-                  activeColor={iconActiveColor}
-                  active={layout.isSplit}
-                />
-              )}
-            </div>
-          </Tooltip>
-        </Flex>
+            )}
+          </chakra.button>
+        </Tooltip>
       </Flex>
-    ),
-    [
-      suhuf,
-      layout.isLeftTabOpen,
-      layout.isBottomTabOpen,
-      layout.isSplit,
-      isSmallScreen,
-      iconActiveColor,
-    ]
+    </Flex>
   );
 
-  useEffect(() => {
-    setNavbarChildren(navbarContent);
-
-    return () => {
-      setNavbarChildren(null);
-    };
-  }, [navbarContent, setNavbarChildren]);
-
   return (
-    <Flex
-      h={`calc(100dvh - ${spacings.sizes['win-manager-height']} - ${winNavbarHeight})`}
-      w="100%"
-      overflow="hidden"
-    >
+    <Flex h={workspaceHeight} w="100%" direction="column" overflow="hidden">
+      {renderHeader ? (
+        renderHeader(headerControls)
+      ) : (
+        <Flex flexShrink={0}>{headerControls}</Flex>
+      )}
       <WorkspaceLayout readings={readings} />
     </Flex>
   );
