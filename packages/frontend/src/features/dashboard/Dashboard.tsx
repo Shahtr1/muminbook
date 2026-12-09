@@ -10,7 +10,6 @@ import {
   useBreakpointValue,
   Separator,
 } from '@chakra-ui/react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
 import { ProgressRing } from './ProgressRing';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
@@ -19,7 +18,7 @@ import duration from 'dayjs/plugin/duration';
 import { Folder } from '@/features/explorer/components/Folder';
 import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
 import { useNavigate } from 'react-router-dom';
-import { useOpenSuhuf } from '@/features/suhuf/hooks/useOpenSuhuf';
+import { useOpenSuhuf } from '@/app/windows/useOpenSuhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -252,7 +251,6 @@ const Tile = ({ children, colSpan = 1, rowSpan = 1 }) => {
 export const Dashboard = () => {
   const { surface, text, border, brand } = useSemanticColors();
   const openSuhuf = useOpenSuhuf();
-  const bgColor = useColorModeValue('bg.light', 'bg.dark');
 
   const { emptyMyFiles, isPending: isMyFilesEmptyPending } =
     useIsMyFilesEmpty();
@@ -276,7 +274,7 @@ export const Dashboard = () => {
     <Box
       h="100%"
       w="100%"
-      bg={bgColor}
+      bg={surface.page}
       overflow={{ base: 'auto', lg: 'hidden' }}
       p={{ base: 4, md: 6 }}
     >

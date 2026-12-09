@@ -71,7 +71,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   }) => {
     const base = `copy-file-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.file(page, base);
     await explorer.search.set(page, base);
@@ -97,7 +97,7 @@ test.describe('Copy Explorer Lifecycle', () => {
 
     await restoreTrashedByName(page, `${base}.txt`, 'file');
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.search.set(page, base);
     await expect(explorer.locators.file(page, `${base}.txt`)).toBeVisible();
     await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
@@ -108,7 +108,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   }) => {
     const base = `copy-folder-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, base);
     await explorer.search.set(page, base);
@@ -131,7 +131,7 @@ test.describe('Copy Explorer Lifecycle', () => {
 
     await restoreTrashedByName(page, base, 'folder');
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.search.set(page, base);
     await explorer.expect.folderVisible(page, base);
     await explorer.expect.folderVisible(page, `(1) ${base}`);
@@ -140,7 +140,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   test('copied file lifecycle → trash copy → restore', async ({ page }) => {
     const base = `copy-trash-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.file(page, base);
     await explorer.search.set(page, base);
@@ -164,7 +164,7 @@ test.describe('Copy Explorer Lifecycle', () => {
 
     await restoreTrashedByName(page, `(1) ${base}.txt`, 'file');
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.search.set(page, base);
     await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
   });
@@ -174,7 +174,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   }) => {
     const base = `folder-seq-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
     await explorer.search.set(page, base);
 
@@ -188,7 +188,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   }) => {
     const base = `file-seq-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
     await explorer.search.set(page, base);
 
@@ -208,7 +208,7 @@ test.describe('Copy Explorer Lifecycle', () => {
     const suffix = `${Date.now()}`.slice(-10);
     const base = `${'A'.repeat(90)}${suffix}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
     await explorer.search.set(page, base);
     await explorer.edit.copy(
@@ -225,7 +225,7 @@ test.describe('Copy Explorer Lifecycle', () => {
   }) => {
     const base = `copy-max-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
     await explorer.search.set(page, base);
 
@@ -241,7 +241,7 @@ test.describe('Copy Explorer Lifecycle', () => {
     const raw = `My   Folder   Name   ${token}`;
     const normalized = `My Folder Name ${token}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, raw);
     await explorer.search.set(page, normalized);
 
@@ -261,7 +261,7 @@ test.describe('Copy Explorer Lifecycle', () => {
     const suffix = `${Date.now()}`.slice(-10);
     const base = `${'B'.repeat(90)}${suffix}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
     await explorer.search.set(page, base);
 

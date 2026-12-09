@@ -8,16 +8,12 @@ import { useOverviewResource } from '@/features/explorer/hooks/useOverviewResour
 import { Loader } from '@/ui/Loader';
 import React from 'react';
 
-export const ExplorerLayout = ({
-  additionalHeaderHeight = 0,
-}: {
-  additionalHeaderHeight?: number;
-}) => {
+export const LibraryLayout = () => {
   const location = useLocation();
   const { overview, isPending, isError } = useOverviewResource();
   const isFolderView =
-    location.pathname.includes('/reading/my-files') ||
-    location.pathname.includes('/reading/trash');
+    location.pathname.startsWith('/library/my-files') ||
+    location.pathname.startsWith('/library/trash');
 
   return (
     <Flex flexDirection="column" w="full">
@@ -30,12 +26,7 @@ export const ExplorerLayout = ({
           <ExplorerHeader isFolderView={isFolderView} />
           {isFolderView && <ExplorerToolbar />}
           <Flex h="100%">
-            {isFolderView && (
-              <ExplorerSidebar
-                overview={overview}
-                additionalHeaderHeight={additionalHeaderHeight}
-              />
-            )}
+            {isFolderView && <ExplorerSidebar overview={overview} />}
             <Outlet />
           </Flex>
         </>

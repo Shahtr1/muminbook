@@ -47,7 +47,33 @@ test('renders Suhuf controls in the app header and applies their actions', async
     1
   );
 
-  await header.getByRole('img', { name: 'Muminbook Logo' }).click();
+  const workspaceUrl = page.url();
+  const renamedTitle = `Workspace ${new URL(workspaceUrl).pathname.split('/').pop()}`;
+  await header.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(options).toHaveCount(0);
+
+  const rename = page.getByRole('button', { name: 'Rename window' }).first();
+  await rename.click();
+  const title = page.getByRole('textbox', { name: 'Window title' });
+  await title.fill(renamedTitle);
+  await title.press('Enter');
+  const windowTab = page.getByRole('button', {
+    name: renamedTitle,
+    exact: true,
+  });
+  await windowTab.click();
+  await expect(page).toHaveURL(workspaceUrl);
+  await expect(options).toBeVisible();
+
+  const deletion = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'DELETE' &&
+      /^\/windows\/[^/]+$/.test(new URL(response.url()).pathname)
+  );
+  await header
+    .getByRole('button', { name: 'Close window', exact: true })
+    .click();
+  expect((await deletion).ok()).toBe(true);
+  await expect(windowTab).toHaveCount(0);
 });

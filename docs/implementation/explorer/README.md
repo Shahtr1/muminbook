@@ -15,7 +15,7 @@ Explorer presents the book catalog, file and folder navigation, and resource act
 | **Reading and Suhuf** | Render books and notes. Own reading position, pane state, linked bottom tabs, and passage connections.                                                                         |
 | **Backend**           | Keep the resource API, database operations, ownership checks, name and conflict rules, and Trash semantics.                                                                    |
 
-Today the Explorer list imports Reading's hooks and book component, its sidebar uses Reading layout configuration, and some mutations use the app's query client directly. Those are the first boundaries to address before extracting the package. [Explorer list](../../../packages/frontend/src/features/explorer/pages/ExplorerList.tsx) · [Explorer sidebar](../../../packages/frontend/src/features/explorer/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/frontend/src/features/explorer/hooks/useMoveResource.ts) · [Resource routes](../../../packages/backend/src/features/explorer/resource.route.ts)
+Today the book catalog imports Reading's hooks and book component, its sidebar uses Reading layout configuration, and some mutations use the app's query client directly. Those are the first boundaries to address before extracting the package. [Book catalog](../../../packages/frontend/src/features/explorer/pages/BookCatalog.tsx) · [Explorer sidebar](../../../packages/frontend/src/features/explorer/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/frontend/src/features/explorer/hooks/useMoveResource.ts) · [Resource routes](../../../packages/backend/src/features/explorer/resource.route.ts)
 
 ## Delivery order
 

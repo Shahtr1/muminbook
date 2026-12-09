@@ -41,9 +41,9 @@ export const ActionItems = ({
   const { surface } = useSemanticColors();
   const bg = surface.subtle;
   const location = useLocation();
-  const isTrashView = location.pathname.includes('/reading/trash');
-  const isLostAndFound = location.pathname.includes(
-    '/reading/my-files/lost%2Bfound'
+  const isTrashView = location.pathname.startsWith('/library/trash');
+  const isLostAndFound = location.pathname.startsWith(
+    '/library/my-files/lost%2Bfound'
   );
   const currentIsTrash = isTrashView && variant === 'resources';
 

@@ -60,7 +60,11 @@ for (const mode of ['light', 'dark'] as const) {
       const longMessage = 'Could not delete the window. '.repeat(12).trim();
       await mockAccount(page, {
         '/windows': [
-          { _id: 'window', typeId: { _id: 'suhuf', title: 'Test window' } },
+          {
+            _id: 'window',
+            type: 'Suhuf',
+            typeId: { _id: 'suhuf', title: 'Test window' },
+          },
         ],
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
@@ -72,7 +76,7 @@ for (const mode of ['light', 'dark'] as const) {
           ? route.fulfill({ json: { message: 'Window deleted' } })
           : route.fulfill({ status: 500, json: { message: longMessage } })
       );
-      await page.goto('/reading');
+      await page.goto('/library/books');
 
       const deleteButton = page.getByRole('button', { name: 'Delete window' });
       await deleteButton.click();
@@ -112,14 +116,16 @@ for (const mode of ['light', 'dark'] as const) {
       let title = 'Test window';
       await page.route('http://localhost:4005/windows', (route) =>
         route.fulfill({
-          json: [{ _id: 'window', typeId: { _id: 'suhuf', title } }],
+          json: [
+            { _id: 'window', type: 'Suhuf', typeId: { _id: 'suhuf', title } },
+          ],
         })
       );
       await page.route('http://localhost:4005/suhuf/suhuf/rename', (route) => {
         title = route.request().postDataJSON().title;
         return route.fulfill({ json: { title } });
       });
-      await page.goto('/reading');
+      await page.goto('/library/books');
 
       const rename = page.getByRole('button', { name: 'Rename window' });
       const remove = page.getByRole('button', { name: 'Delete window' });
@@ -263,13 +269,13 @@ for (const mode of ['light', 'dark'] as const) {
         '/resources': [],
         '/readings': [],
       });
-      await page.goto('/reading');
+      await page.goto('/library/books');
 
       await page.getByRole('button', { name: 'Notifications' }).click();
       const notifications = page.getByRole('menu', { name: 'Notifications' });
       await expect(notifications.getByRole('menuitem')).toHaveCount(5);
       await expect(notifications).toBeInViewport({ ratio: 1 });
-      await expect(page).toHaveURL('/reading');
+      await expect(page).toHaveURL('/library/books');
       await page.keyboard.press('Escape');
       await expect(notifications).toBeHidden();
 
@@ -277,7 +283,7 @@ for (const mode of ['light', 'dark'] as const) {
       await me.press('Enter');
       const account = page.getByRole('menu', { name: 'Me', exact: true });
       await expect(account.getByText('Test Reader')).toBeVisible();
-      await expect(page).toHaveURL('/reading');
+      await expect(page).toHaveURL('/library/books');
       await expect(
         account.getByRole('menuitem', { name: 'Logout' })
       ).toBeVisible();
@@ -288,7 +294,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL('/admin/superboard');
     });
 
-    test('Explorer reading list and Trash', async ({ page }) => {
+    test('Library Books and Trash', async ({ page }) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
@@ -303,10 +309,10 @@ for (const mode of ['light', 'dark'] as const) {
         ],
         '/resources/trash': [],
       });
-      await page.goto('/reading');
+      await page.goto('/library/books');
       await expect(page.getByTestId('explorer-reading-book')).toBeVisible();
       await screenshot(page, `explorer-${mode}.png`);
-      await page.goto('/reading/trash');
+      await page.goto('/library/trash');
       await expect(
         page.getByText('Trash', { exact: true }).first()
       ).toBeVisible();

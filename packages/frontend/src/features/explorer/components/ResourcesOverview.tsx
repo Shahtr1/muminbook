@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import { Box, Flex, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
@@ -11,7 +12,7 @@ const OverviewItem = ({ item, isPinned }) => {
   const { mutate: togglePinResource } = useTogglePinResource();
   const location = useLocation();
   const activePath = decodeURIComponent(
-    location.pathname.replace(/^\/reading\//, '')
+    getLibraryResourcePath(location.pathname)
   );
   const navigate = useNavigate();
   const activeBg = surface.subtle;

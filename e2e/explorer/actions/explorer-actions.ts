@@ -30,8 +30,8 @@ async function gotoWithRetry(page: Page, url: string) {
 }
 
 const navigation = {
-  async openReadingRoot(page: Page) {
-    await gotoWithRetry(page, '/reading');
+  async openMyFiles(page: Page) {
+    await gotoWithRetry(page, '/library/books');
     await page
       .getByRole('navigation', { name: 'Library views' })
       .getByRole('link', { name: 'My Files' })
@@ -39,7 +39,7 @@ const navigation = {
   },
 
   async goToTrash(page: Page) {
-    await gotoWithRetry(page, '/reading/trash');
+    await gotoWithRetry(page, '/library/trash');
   },
 };
 

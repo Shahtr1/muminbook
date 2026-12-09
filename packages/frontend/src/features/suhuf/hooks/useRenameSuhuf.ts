@@ -3,7 +3,7 @@ import queryClient from '@/lib/api/queryClient';
 import { useXToast } from '@/ui/toast/useXToast';
 import { renameSuhuf } from '@/features/suhuf/suhuf.service';
 
-export const useRenameSuhuf = () => {
+export const useRenameSuhuf = (onRenamed?: () => void) => {
   const toast = useXToast();
 
   return useMutation({
@@ -14,7 +14,7 @@ export const useRenameSuhuf = () => {
     onSuccess: (updatedSuhuf, variables) => {
       toast.success('Suhuf renamed.');
       queryClient.invalidateQueries({ queryKey: ['suhuf', variables.id] });
-      queryClient.invalidateQueries({ queryKey: ['windows'] });
+      onRenamed?.();
     },
     onError: toast.error,
     onSettled: toast.stopLoading,

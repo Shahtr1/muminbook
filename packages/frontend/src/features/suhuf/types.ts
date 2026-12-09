@@ -4,6 +4,8 @@ import type { ReactNode } from 'react';
 export interface SuhufPresentation {
   renderHeader?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
+  onOpenNewSuhuf?: () => void;
+  onSuhufRenamed?: () => void;
 }
 
 export type Direction = 'left' | 'right';
@@ -36,10 +38,4 @@ export interface Suhuf {
   _id: string;
   title: string;
   config?: SuhufConfig;
-}
-
-export interface WorkspaceWindow {
-  _id: string;
-  type: string;
-  typeId: { _id: string; title?: string };
 }

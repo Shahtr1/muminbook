@@ -15,6 +15,8 @@ export const SuhufContent = ({
   readings,
   renderHeader,
   workspaceHeight = '100%',
+  onOpenNewSuhuf,
+  onSuhufRenamed,
 }: SuhufPresentation & { readings: Reading[] }) => {
   const { icon } = useSemanticColors();
 
@@ -32,7 +34,11 @@ export const SuhufContent = ({
 
   const headerControls = (
     <Flex width="100%" justify="space-between">
-      <WorkspaceMenu suhuf={suhuf} />
+      <WorkspaceMenu
+        suhuf={suhuf}
+        onOpenNewSuhuf={onOpenNewSuhuf}
+        onSuhufRenamed={onSuhufRenamed}
+      />
 
       <Flex gap={1} align="center">
         <Tooltip

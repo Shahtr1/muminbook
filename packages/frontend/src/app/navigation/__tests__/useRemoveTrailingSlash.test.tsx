@@ -35,7 +35,7 @@ describe('useRemoveTrailingSlash', () => {
 
   it.each([
     ['/dashboard/', '/dashboard'],
-    ['/reading/documents/', '/reading/documents'],
+    ['/library/my-files/documents/', '/library/my-files/documents'],
     ['/page//', '/page/'],
   ])('replaces %s with %s', (pathname, expected) => {
     renderAt(pathname);

@@ -73,6 +73,9 @@ export const useSemanticColors = () => {
     ),
   };
 
+  const windowColor = ({ win, normal }: ReturnType<typeof winPair>) =>
+    mode(isWin ? win : normal);
+
   /* =========================================================
      MODE INVERSION MAP (light ↔ dark)
      ========================================================= */
@@ -108,21 +111,16 @@ export const useSemanticColors = () => {
     return map;
   }, []);
 
-  const invertWin = (token) => winInverseMap.get(token) ?? token;
+  const invertWin = (token: any) => winInverseMap.get(token) ?? token;
 
   /* =========================================================
      RESOLVED SEMANTIC GROUPS
      ========================================================= */
 
   const surface = {
-    base: isWin
-      ? mode(pair('wn.bg.light', 'wn.bg.dark'))
-      : mode(pair('gray.50', 'gray.900')),
-
-    content: isWin
-      ? mode(pair('wn.bg_content.light', 'wn.bg_content.dark'))
-      : mode(pair('white', 'gray.800')),
-
+    page: mode(pair('bg.light', 'bg.dark')),
+    base: windowColor(winTokens.surfaceBase),
+    content: windowColor(winTokens.surfaceContent),
     elevated: mode(pair('white', 'gray.800')),
     subtle: mode(pair('gray.100', 'gray.700')),
     gutter: mode(tokens.gutter),
@@ -136,14 +134,8 @@ export const useSemanticColors = () => {
   };
 
   const icon = {
-    default: isWin
-      ? mode(pair('wn.icon.light', 'wn.icon.dark'))
-      : mode(pair('gray.700', 'gray.300')),
-
-    hover: isWin
-      ? mode(pair('wn.icon.hover.light', 'wn.icon.hover.dark'))
-      : mode(pair('gray.200', 'gray.600')),
-
+    default: windowColor(winTokens.iconDefault),
+    hover: windowColor(winTokens.iconHover),
     muted: mode(pair('gray.600', 'gray.400')),
     active: mode(tokens.iconActive),
   };

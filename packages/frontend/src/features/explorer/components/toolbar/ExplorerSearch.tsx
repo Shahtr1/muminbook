@@ -1,5 +1,5 @@
-import { useColorModeValue } from '@/app/platform/ColorMode';
 import { XSearch } from '@/ui/XSearch';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { Box } from '@chakra-ui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -11,7 +11,7 @@ export const ExplorerSearch = ({
   height: string;
   placeholder: string;
 }) => {
-  const bgColor = useColorModeValue('bg.light', 'bg.dark');
+  const { surface } = useSemanticColors();
   const location = useLocation();
   const navigate = useNavigate();
   const latestPath = useRef(location.pathname);
@@ -47,6 +47,7 @@ export const ExplorerSearch = ({
 
   return (
     <Box
+      minW={0}
       w={{
         base: 'clamp(112px, calc(100vw - 200px), 176px)',
         md: '224px',
@@ -55,7 +56,7 @@ export const ExplorerSearch = ({
       <XSearch
         inputTestId="explorer-search-input"
         clearButtonTestId="explorer-search-clear"
-        bgColor={bgColor}
+        bgColor={surface.page}
         size="xs"
         height={height}
         placeholder={placeholder}

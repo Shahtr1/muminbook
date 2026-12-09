@@ -13,7 +13,6 @@ import {
 
 import { Tooltip } from '@/components/ui/tooltip';
 import { AddIcon, ChevronDownIcon } from '@/ui/icons/chakraIcons';
-import { useOpenSuhuf } from '@/features/suhuf/hooks/useOpenSuhuf';
 import { useState } from 'react';
 import { SuhufSVG } from '@/ui/icons/SuhufSVG';
 import { BsPencilFill } from 'react-icons/bs';
@@ -21,9 +20,8 @@ import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { IoCheckmarkOutline, IoCloseOutline } from 'react-icons/io5';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const WorkspaceMenu = ({ suhuf }) => {
-  const openSuhuf = useOpenSuhuf();
-  const { mutate: renameSuhuf } = useRenameSuhuf();
+export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
+  const { mutate: renameSuhuf } = useRenameSuhuf(onSuhufRenamed);
   const { surface, icon, text, border } = useSemanticColors();
   const iconColor = icon.default;
   const addButtonColor = text.contrast;
@@ -37,7 +35,7 @@ export const WorkspaceMenu = ({ suhuf }) => {
   const [editedTitle, setEditedTitle] = useState(suhuf?.title || '');
 
   const handleAddSuhuf = () => {
-    openSuhuf();
+    onOpenNewSuhuf();
     setIsMenuOpen(false);
     cancelEdit();
   };
@@ -227,17 +225,18 @@ export const WorkspaceMenu = ({ suhuf }) => {
                 </Text>
               </Flex>
 
-              {/* Add New Suhuf */}
-              <Button
-                size="xs"
-                h="22px"
-                gap={3}
-                color={addButtonColor}
-                onClick={handleAddSuhuf}
-              >
-                Add new Suhuf
-                <AddIcon fontSize="9px" />
-              </Button>
+              {onOpenNewSuhuf && (
+                <Button
+                  size="xs"
+                  h="22px"
+                  gap={3}
+                  color={addButtonColor}
+                  onClick={handleAddSuhuf}
+                >
+                  Add new Suhuf
+                  <AddIcon fontSize="9px" />
+                </Button>
+              )}
             </Flex>
           </Popover.Content>
         </Popover.Positioner>

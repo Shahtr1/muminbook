@@ -1,11 +1,19 @@
-import { Navigate, Route, Routes, useOutletContext } from 'react-router-dom';
+import {
+  Navigate,
+  Route,
+  Routes,
+  useOutletContext,
+  useParams,
+} from 'react-router-dom';
 import { createPortal } from 'react-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
 import ForgotPassword from '../features/auth/pages/ForgotPassword';
 import { ResetPassword } from '@/features/auth/pages/ResetPassword';
 import { AppContainer } from './AppContainer';
+import { RequireSession } from './RequireSession';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { Terms } from '@/features/legal/Terms';
 import { Cookies } from '@/features/legal/Cookies';
@@ -18,57 +26,82 @@ import AdminGuard from '@/features/admin/AdminGuard';
 import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
-import { FolderView } from '@/features/explorer/pages/FolderView';
-import { ExplorerList } from '@/features/explorer/pages/ExplorerList';
-import { ExplorerLayout } from '@/features/explorer/pages/ExplorerLayout';
+import { BookCatalog } from '@/features/explorer/pages/BookCatalog';
+import { LibraryLayout } from '@/features/explorer/pages/LibraryLayout';
+import { MyFilesPage } from '@/features/explorer/pages/MyFilesPage';
+import { TrashPage } from '@/features/explorer/pages/TrashPage';
 import { Suhuf } from '@/features/suhuf/Suhuf';
+import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
-import { useWindows } from '@/features/suhuf/hooks/useWindows';
-import spacings from '@/ui/theme/spacings';
+import { suhufRoute, useOpenSuhuf } from './windows/useOpenSuhuf';
+import { windowsQueryKey } from './windows/window.service';
 
-function ExplorerRoute() {
-  const { windows } = useWindows();
-  const windowBarHeight = windows.length
-    ? parseInt(spacings.sizes['win-manager-height'])
-    : 0;
-  return <ExplorerLayout additionalHeaderHeight={windowBarHeight} />;
-}
-
-function SuhufRoute() {
+function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {
   const headerSlot = useOutletContext<HTMLDivElement | null>();
+  const { id } = useParams<'id'>();
+  const openNewSuhuf = useOpenSuhuf();
   return (
     <Suhuf
+      suhufId={id}
+      onOpenNewSuhuf={openNewSuhuf}
+      onSuhufRenamed={onSuhufRenamed}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
       }
-      workspaceHeight={`calc(100dvh - ${spacings.sizes['win-manager-height']} - 30px)`}
+      workspaceHeight="calc(100dvh - var(--app-bottom-bar-height, 0px) - 30px)"
     />
   );
 }
 
 export function AppRoutes() {
+  const queryClient = useQueryClient();
+  const refreshWindows = () => {
+    void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
+  };
+  const { mutate: renameSuhuf } = useRenameSuhuf(refreshWindows);
+
   return (
     <Routes>
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
       )}
-      <Route path="/" element={<AppContainer />}>
+      <Route
+        path="/"
+        element={
+          <RequireSession>
+            <AppContainer
+              windowApps={{
+                Suhuf: {
+                  route: suhufRoute,
+                  rename: (id, title) => renameSuhuf({ id, title }),
+                  contentQueryKey: (id) => ['suhuf', id],
+                },
+              }}
+            />
+          </RequireSession>
+        }
+      >
         {/* USER ROUTES */}
 
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />}></Route>
 
-        <Route path="reading" element={<ExplorerRoute />}>
-          {/* READING ROUTES */}
-          <Route index element={<ExplorerList />} />
-          <Route path="my-files/*" element={<FolderView />} />
-          <Route path="trash/*" element={<FolderView />} />
+        <Route path="library">
+          <Route index element={<Navigate to="books" replace />} />
+          <Route element={<LibraryLayout />}>
+            <Route path="books" element={<BookCatalog />} />
+            <Route path="my-files/*" element={<MyFilesPage />} />
+            <Route path="trash/*" element={<TrashPage />} />
+          </Route>
         </Route>
 
-        <Route path="suhuf/:id" element={<SuhufRoute />} />
+        <Route
+          path={suhufRoute}
+          element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
+        />
 
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />

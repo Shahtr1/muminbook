@@ -8,7 +8,7 @@ import { isWithinLastDays } from '@muminbook/shared';
 
 const desktopColumnGap = 64;
 
-export const ExplorerList = () => {
+export const BookCatalog = () => {
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
   const { readings, isPending, isError } = useReadings();

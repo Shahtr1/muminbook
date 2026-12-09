@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import { Button, Flex, Input, Text, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { XModal } from '@/ui/modals/XModal';
@@ -17,8 +18,7 @@ const TransferResourceModal = ({
   const { border } = useSemanticColors();
   const borderColor = border.subtle;
   const location = useLocation();
-  const currentPath =
-    location.pathname.replace(/^\/reading\//, '') || 'my-files';
+  const currentPath = getLibraryResourcePath(location.pathname) || 'my-files';
 
   const [destinationPath, setDestinationPath] = useState(path || '');
   const [errors, setErrors] = useState<Record<string, string>>({});

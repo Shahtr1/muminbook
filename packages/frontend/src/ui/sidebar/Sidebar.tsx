@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/ui/icons/chakraIcons';
 import { motion } from 'framer-motion';
 import { SidebarItem, type SidebarEntry } from '@/ui/sidebar/SidebarItem';
-import { useWindows } from '@/features/suhuf/hooks/useWindows';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const Sidebar = ({
@@ -32,8 +31,6 @@ export const Sidebar = ({
   const [isOpen, setIsOpen] = useState(!isMediumScreen);
   const [isReady, setIsReady] = useState(false);
 
-  const { windows = [] } = useWindows();
-
   useEffect(() => {
     setIsOpen(!isMediumScreen);
   }, [isMediumScreen]);
@@ -47,7 +44,7 @@ export const Sidebar = ({
   const flexDirection = isSmallScreen ? 'row' : 'column';
   const height = isSmallScreen
     ? 'auto'
-    : `calc(100dvh - ${spacings.sizes['navbar-height']} - ${windows.length > 0 ? spacings.sizes['win-manager-height'] : '0px'})`;
+    : `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`;
   const width = isSmallScreen ? '100%' : isOpen ? '250px' : 'auto';
 
   const activeItemRef = useRef<HTMLDivElement>(null);

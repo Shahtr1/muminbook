@@ -6,11 +6,11 @@ test.describe('Parent-Child Trash Semantics', () => {
 
   const openFolder = async (page: Page, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/my-files/${encoded}`);
+    await page.goto(`/library/my-files/${encoded}`);
   };
   const openTrashFolder = async (page: Page, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/trash/${encoded}`);
+    await page.goto(`/library/trash/${encoded}`);
   };
 
   const getTrashItems = async (page: Page) => {
@@ -34,7 +34,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     const parent = `pct-parent-${id}`;
     const childFile = `pct-child-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -47,7 +47,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     );
     await explorer.expect.fileNotVisible(page, childFile);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
   });
 
@@ -59,7 +59,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     const childFile = `pct-chain-child-${id}`;
     const childFileWithExt = `${childFile}.txt`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -72,7 +72,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     );
     await explorer.expect.fileNotVisible(page, childFile);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
     await explorer.expect.folderNotVisible(page, parent);
@@ -102,7 +102,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     const childFolder = `pct-soft-child-${id}`;
     const nestedFile = `pct-soft-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -110,7 +110,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     await openFolder(page, parent, childFolder);
     await explorer.create.file(page, nestedFile);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
     await explorer.expect.folderNotVisible(page, parent);
 
@@ -140,12 +140,12 @@ test.describe('Parent-Child Trash Semantics', () => {
     const parent = `pct-restore-parent-${id}`;
     const childFile = `pct-restore-child-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
     await openFolder(page, parent);
     await explorer.create.file(page, childFile);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
 
     const trashItems = await getTrashItems(page);
@@ -156,7 +156,7 @@ test.describe('Parent-Child Trash Semantics', () => {
 
     await restoreById(page, trashedChild._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await explorer.expect.fileVisible(page, childFile);
@@ -170,7 +170,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     const childFolder = `pct-del-child-${id}`;
     const nestedFile = `pct-del-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -178,7 +178,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     await openFolder(page, parent, childFolder);
     await explorer.create.file(page, nestedFile);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
 
     const trashItems = await getTrashItems(page);

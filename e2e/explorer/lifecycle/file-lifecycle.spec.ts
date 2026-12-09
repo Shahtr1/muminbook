@@ -8,7 +8,7 @@ test.describe('Create File Explorer Lifecycle', () => {
     async ({ page }) => {
       const base = `mb-file-${Date.now()}`;
 
-      await explorer.navigation.openReadingRoot(page);
+      await explorer.navigation.openMyFiles(page);
 
       await explorer.create.file(page, base);
       await explorer.expect.fileVisible(page, base);
@@ -27,7 +27,7 @@ test.describe('Create File Explorer Lifecycle', () => {
         explorer.locators.file(page, `${base}.txt`)
       );
 
-      await explorer.navigation.openReadingRoot(page);
+      await explorer.navigation.openMyFiles(page);
       await explorer.expect.fileVisible(page, base);
     }
   );
@@ -35,7 +35,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('Resource item -> create → trash → delete', async ({ page }) => {
     const base = `mb-file-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.file(page, base);
     await explorer.expect.fileVisible(page, base);
@@ -52,14 +52,14 @@ test.describe('Create File Explorer Lifecycle', () => {
       explorer.locators.file(page, `${base}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.fileNotVisible(page, base);
   });
 
   test('create file with valid alphanumeric name', async ({ page }) => {
     const base = `Valid123_${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.fileVisible(page, base);
@@ -68,7 +68,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file rejects name with only dash and underscore combination', async ({
     page,
   }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, '---___');
 
     await explorer.expect.toastVisible(
@@ -78,7 +78,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   });
 
   test('create file rejects name with only dashes', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, '------');
 
     await explorer.expect.toastVisible(
@@ -88,7 +88,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   });
 
   test('create file rejects special characters', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, 'file@name');
 
     await explorer.expect.toastVisible(
@@ -98,7 +98,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   });
 
   test('create file rejects empty name', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, '');
 
     await explorer.expect.toastVisible(page, 'Name is required');
@@ -107,7 +107,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file allows name at max length boundary', async ({ page }) => {
     const base = 'A'.repeat(100);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.fileVisible(page, base);
@@ -116,14 +116,14 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file rejects name exceeding max length', async ({ page }) => {
     const base = 'A'.repeat(101);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
   });
 
   test('create file rejects name with only underscores', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, '_____');
 
     await explorer.expect.toastVisible(
@@ -133,7 +133,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   });
 
   test('create file rejects name with only spaces', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, '     ');
 
     await explorer.expect.toastVisible(page, 'Name is required');
@@ -145,7 +145,7 @@ test.describe('Create File Explorer Lifecycle', () => {
     const raw = 'My   File   Name';
     const expected = 'My File Name';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, raw);
 
     await explorer.expect.fileVisible(page, expected);
@@ -154,7 +154,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file with spaces between words', async ({ page }) => {
     const base = `My File ${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.fileVisible(page, base);
@@ -163,7 +163,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file with mixed case name', async ({ page }) => {
     const base = `TestCase${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.fileVisible(page, base);
@@ -173,7 +173,7 @@ test.describe('Create File Explorer Lifecycle', () => {
     const raw = '   Trim Me   ';
     const expected = 'Trim Me';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, raw);
 
     await explorer.expect.fileVisible(page, expected);
@@ -182,7 +182,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   test('create file with dash and underscore anywhere', async ({ page }) => {
     const base = `file-name_${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, base);
 
     await explorer.expect.fileVisible(page, base);
@@ -193,7 +193,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   }) => {
     const base = `Shared${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, base);
     await explorer.create.file(page, base);
@@ -207,7 +207,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   }) => {
     const base = `SharedMove${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, base);
     await explorer.create.file(page, base);
@@ -221,7 +221,7 @@ test.describe('Create File Explorer Lifecycle', () => {
   }) => {
     const base = `RestoreShared${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.file(page, base);
 
@@ -239,7 +239,7 @@ test.describe('Create File Explorer Lifecycle', () => {
       explorer.locators.file(page, `${base}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.expect.fileVisible(page, base);
   });

@@ -46,12 +46,12 @@ describe('useMoveResource', () => {
     });
   });
 
-  const createWrapper = (initialPath = '/reading/my-files') => {
+  const createWrapper = (initialPath = '/library/my-files') => {
     return ({ children }) => (
       <QueryClientProvider client={testQueryClient}>
         <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
-            <Route path="/reading/*" element={children} />
+            <Route path="/library/my-files/*" element={children} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -114,7 +114,7 @@ describe('useMoveResource', () => {
     });
 
     it('should remove item from old path cache', async () => {
-      const wrapper = createWrapper('/reading/documents');
+      const wrapper = createWrapper('/library/my-files/documents');
       services.moveResource.mockResolvedValue({ id: '2', name: 'moved' });
 
       const { result } = renderHook(() => useMoveResource(), { wrapper });
@@ -123,14 +123,14 @@ describe('useMoveResource', () => {
 
       await waitFor(() => {
         expect(queryClient.setQueryData).toHaveBeenCalledWith(
-          ['resources', 'documents'],
+          ['resources', 'my-files/documents'],
           expect.any(Function)
         );
       });
     });
 
     it('should filter out moved item from cache', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.moveResource.mockResolvedValue({ id: '2', name: 'moved' });
 
       const oldData = [
@@ -160,7 +160,7 @@ describe('useMoveResource', () => {
     });
 
     it('should return oldData if not array', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.moveResource.mockResolvedValue({ id: '1', name: 'moved' });
 
       let updaterFunction;
@@ -243,7 +243,7 @@ describe('useMoveResource', () => {
 
   describe('integration workflow', () => {
     it('should complete full move workflow', async () => {
-      const wrapper = createWrapper('/reading/documents');
+      const wrapper = createWrapper('/library/my-files/documents');
       services.moveResource.mockResolvedValue({ id: '100', name: 'file.pdf' });
 
       const { result } = renderHook(() => useMoveResource(), { wrapper });

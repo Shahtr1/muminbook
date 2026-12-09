@@ -13,10 +13,10 @@ export const navItems = (user) => [
     link: '/dashboard',
   },
   {
-    id: 'reading',
-    label: 'Reading',
+    id: 'library',
+    label: 'Library',
     icon: ReadingSVG,
-    link: '/reading',
+    link: '/library',
   },
   {
     id: 'features',

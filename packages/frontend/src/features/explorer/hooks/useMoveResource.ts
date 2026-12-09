@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import { useMutation } from '@tanstack/react-query';
 import queryClient from '@/lib/api/queryClient';
 import { useXToast } from '@/ui/toast/useXToast';
@@ -7,7 +8,7 @@ import { moveResource } from '@/features/explorer/resources.service';
 export const useMoveResource = () => {
   const toast = useXToast();
   const location = useLocation();
-  const oldPath = location.pathname.replace('/reading/', '');
+  const oldPath = getLibraryResourcePath(location.pathname);
 
   return useMutation({
     mutationFn: async (variables: Parameters<typeof moveResource>[0]) => {

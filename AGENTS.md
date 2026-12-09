@@ -4,6 +4,10 @@ Prefix the component and filename with `X` when creating a local wrapper that ad
 
 Use descriptive names for feature components and providers, and the `use` prefix for hooks. For example, `ModalProvider` manages confirmation dialogs, and `useModal` gives callers access to them.
 
+# Frontend colors
+
+Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).
+
 # Android release versioning
 
 When implementing a user-facing change that will ship in the Android app, check the version in [`packages/frontend/android/app/build.gradle`](packages/frontend/android/app/build.gradle) against the latest published `android-v*` GitHub Release. Include the version bump in the change if the upcoming release still uses the published version. Tests, docs, build-only changes, and local debug installs by themselves require no bump.

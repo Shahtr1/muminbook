@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import type { Resource } from '@/features/explorer/types';
 import { useMutation } from '@tanstack/react-query';
 import queryClient from '@/lib/api/queryClient';
@@ -9,7 +10,7 @@ const sanitizeName = (value = '') => value.replace(/\s+/g, ' ').trim();
 
 export const useRenameResource = () => {
   const location = useLocation();
-  const path = location.pathname.replace('/reading/', '');
+  const path = getLibraryResourcePath(location.pathname);
   const toast = useXToast();
 
   return useMutation({

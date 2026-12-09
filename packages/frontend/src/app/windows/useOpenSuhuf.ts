@@ -1,8 +1,11 @@
-import type { WorkspaceWindow } from '@/features/suhuf/types';
-import { useNavigate } from 'react-router-dom';
+import type { WorkspaceWindow } from '@/app/windows/types';
+import { generatePath, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCreateSuhuf } from '@/features/suhuf/hooks/useCreateSuhuf';
 import { useXToast } from '@/ui/toast/useXToast';
+import { windowsQueryKey } from './window.service';
+
+export const suhufRoute = '/suhuf/:id';
 
 /**
  * Generate a unique title from a base title by appending a counter in parentheses
@@ -40,18 +43,20 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useXToast();
-  const { mutate: createSuhuf } = useCreateSuhuf();
+  const { mutate: createSuhuf } = useCreateSuhuf(() => {
+    void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
+  });
 
   return (_opts = {}) => {
     // Read currently open windows from the cache (synchronous)
     const windows =
-      queryClient.getQueryData<WorkspaceWindow[]>(['windows']) || [];
+      queryClient.getQueryData<WorkspaceWindow[]>(windowsQueryKey) || [];
     const baseTitle = 'Untitled Suhuf';
 
     // Collect titles of open Suhuf windows that have a title
     const openTitles = windows
       .filter((win) => win.type === 'Suhuf' && win.typeId?.title)
-      .map((win) => win.typeId.title);
+      .map((win) => win.typeId?.title);
 
     // Compute a non-colliding title
     const newTitle = generateUniqueTitle(baseTitle, openTitles);
@@ -61,7 +66,7 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
         { title: newTitle },
         {
           onSuccess: ({ suhufId }) => {
-            navigate(`/suhuf/${suhufId}`);
+            navigate(generatePath(suhufRoute, { id: suhufId }));
             if (typeof onSuccess === 'function') onSuccess(suhufId);
           },
           onError: () => {

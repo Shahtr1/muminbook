@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import { Flex, IconButton } from '@chakra-ui/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ResourcesTree } from '@/features/explorer/components/ResourcesTree';
@@ -15,7 +16,7 @@ const headerHeight =
   parseInt(spacings.sizes['reading-view-switch-height']);
 const sidebarWidth = spacings.space['sidebar-width'];
 
-export const ExplorerSidebar = ({ overview, additionalHeaderHeight = 0 }) => {
+export const ExplorerSidebar = ({ overview }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { border } = useSemanticColors();
@@ -24,10 +25,8 @@ export const ExplorerSidebar = ({ overview, additionalHeaderHeight = 0 }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
-  const totalHeaderOffset = headerHeight + additionalHeaderHeight;
-
-  const currentPath =
-    location.pathname.replace(/^\/reading\//, '') || 'my-files';
+  const sidebarHeight = `calc(100dvh - ${headerHeight}px - var(--app-bottom-bar-height, 0px))`;
+  const currentPath = getLibraryResourcePath(location.pathname) || 'my-files';
 
   return (
     <>
@@ -45,8 +44,8 @@ export const ExplorerSidebar = ({ overview, additionalHeaderHeight = 0 }) => {
       </IconButton>
 
       <Flex
-        h={`calc(100dvh - ${totalHeaderOffset}px)`}
-        minH={`calc(100dvh - ${totalHeaderOffset}px)`}
+        h={sidebarHeight}
+        minH={sidebarHeight}
         top={`${breadcrumbHeight}px`}
         position="sticky"
         w={sidebarWidth}
@@ -66,7 +65,7 @@ export const ExplorerSidebar = ({ overview, additionalHeaderHeight = 0 }) => {
         <Flex overflow="auto" py={1}>
           <ResourcesTree
             activePath={currentPath}
-            onSelect={(path) => navigate(`/reading/${path}`)}
+            onSelect={(path) => navigate(`/library/${path}`)}
           />
         </Flex>
       </Flex>

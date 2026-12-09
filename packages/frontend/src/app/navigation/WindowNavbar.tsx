@@ -1,5 +1,5 @@
-import { Flex, Icon, Image } from '@chakra-ui/react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { chakra, Flex, Icon, Image } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { WindowMenu } from './WindowMenu';
@@ -13,8 +13,8 @@ export const WindowNavbar = ({
   onMinimize,
 }: {
   contentRef: Ref<HTMLDivElement>;
-  onClose: (id?: string) => void;
-  onMinimize: (id?: string) => void;
+  onClose: () => void;
+  onMinimize: () => void;
 }) => {
   const { surface, icon, invert } = useSemanticColors();
   const bgColor = surface.base;
@@ -23,13 +23,6 @@ export const WindowNavbar = ({
   const iconHoverGray = icon.hover;
   const { border } = useSemanticColors();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  let pathArray = location.pathname.split('/');
-  let typeId;
-  if (pathArray && pathArray.length > 0) {
-    typeId = location.pathname.split('/')[pathArray.length - 1];
-  }
 
   return (
     <Flex
@@ -65,26 +58,32 @@ export const WindowNavbar = ({
 
       <Flex h="100%">
         <DarkModeToggle variant="window" height="100%" />
-        <Flex
+        <chakra.button
+          type="button"
+          aria-label="Minimize window"
           _hover={{ bg: iconHoverGray }}
           cursor="pointer"
-          align="center"
-          justify="center"
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
           w="28px"
-          onClick={() => onMinimize(typeId)}
+          onClick={onMinimize}
         >
           <Icon boxSize={5} color={iconActiveColor} asChild>
             <IoRemoveOutline />
           </Icon>
-        </Flex>
-        <Flex
+        </chakra.button>
+        <chakra.button
+          type="button"
+          aria-label="Close window"
           _hover={{ bg: 'red.600' }}
           cursor="pointer"
-          align="center"
-          justify="center"
+          display="flex"
+          alignItems="center"
+          justifyContent="center"
           w="28px"
-          role="group"
-          onClick={() => onClose(typeId)}
+          data-group=""
+          onClick={onClose}
         >
           <Icon
             boxSize={5}
@@ -95,7 +94,7 @@ export const WindowNavbar = ({
           >
             <IoCloseOutline />
           </Icon>
-        </Flex>
+        </chakra.button>
       </Flex>
     </Flex>
   );

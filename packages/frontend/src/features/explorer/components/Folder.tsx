@@ -51,9 +51,9 @@ export const Folder = ({
   const myFiles = isMainEntry || resource.name === 'my-files' || !resource.name;
   const showItemToolbar = !lostAndFound && !myFiles;
 
-  const isTrashView = location.pathname.includes('/reading/trash');
+  const isTrashView = location.pathname.startsWith('/library/trash');
   const isFolderView =
-    location.pathname.includes('/reading/my-files') || isTrashView;
+    location.pathname.startsWith('/library/my-files') || isTrashView;
 
   bgColor = bgColor || surface.elevated;
   const isSmallScreen = useBreakpointValue({
@@ -74,7 +74,7 @@ export const Folder = ({
   const handleClick = () => {
     if (!lostAndFound && !myFiles && !isTrashView) updateAccessedAt(id);
     if (isMainEntry) {
-      navigate('/reading/my-files');
+      navigate('/library/my-files');
       return;
     }
     if (onClick) onClick();

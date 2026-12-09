@@ -1,19 +1,28 @@
 import { ExplorerSearch } from '@/features/explorer/components/toolbar/ExplorerSearch';
-import { useColorModeValue } from '@/app/platform/ColorMode';
 import { FolderSVG } from '@/ui/icons/FolderSVG';
 import { ReadingSVG } from '@/ui/icons/ReadingSVG';
+import { TrashSVG } from '@/ui/icons/TrashSVG';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { Box, Flex } from '@chakra-ui/react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, matchPath, useLocation } from 'react-router-dom';
 import { StarIcon } from '@/ui/icons/chakraIcons';
 
 const libraryViews = [
-  { label: 'Reading', to: '/reading', icon: <ReadingSVG dimensions="18px" /> },
+  {
+    label: 'Books',
+    to: '/library/books',
+    icon: <ReadingSVG dimensions="18px" />,
+  },
   {
     label: 'My Files',
-    to: '/reading/my-files',
+    to: '/library/my-files',
     icon: <FolderSVG dimensions="18px" monochrome />,
+  },
+  {
+    label: 'Trash',
+    to: '/library/trash',
+    icon: <TrashSVG dimensions="18px" />,
   },
 ];
 
@@ -32,9 +41,9 @@ const tabStyles = {
 } as const;
 
 export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
-  const { state } = useSemanticColors();
+  const { pathname } = useLocation();
+  const { state, surface } = useSemanticColors();
   const [favouritesSelected, setFavouritesSelected] = useState(false);
-  const bgColor = useColorModeValue('bg.light', 'bg.dark');
 
   return (
     <Flex
@@ -43,7 +52,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
       position="sticky"
       top={0}
       zIndex="sticky"
-      bg={bgColor}
+      bg={surface.page}
       px={{ base: 2, md: 8 }}
       align="center"
       justify="space-between"
@@ -57,7 +66,9 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         flexShrink={0}
       >
         {libraryViews.map(({ label, to, icon }) => {
-          const selected = isFolderView === (to === '/reading/my-files');
+          const selected = Boolean(
+            matchPath({ path: to, end: false }, pathname)
+          );
 
           return (
             <Flex
@@ -75,6 +86,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
                   css={{
                     '& svg, & svg path': { fill: 'currentColor' },
                     '& svg': { boxSize: { base: '14px', md: '18px' } },
+                    '@media (max-width: 359px)': { display: 'none' },
                   }}
                 >
                   {icon}
@@ -85,9 +97,10 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
           );
         })}
       </Flex>
-      <Flex align="center" gap={{ base: 1, md: 3 }} flexShrink={0}>
+      <Flex align="center" gap={{ base: 1, md: 3 }} minW={0}>
         <Flex
           as="button"
+          flexShrink={0}
           align="center"
           gap={{ base: 1, md: 2 }}
           px={{ base: 1.5, md: 3 }}
@@ -116,7 +129,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         <ExplorerSearch
           height={libraryControlHeight}
           placeholder={
-            isFolderView ? 'Search for files and folders' : 'Search readings'
+            isFolderView ? 'Search for files and folders' : 'Search books'
           }
         />
       </Flex>

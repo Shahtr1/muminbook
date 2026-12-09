@@ -8,13 +8,13 @@ describe('getPageTitleFromPath', () => {
 
   it('returns capitalized first segment for simple paths', () => {
     expect(getPageTitleFromPath('/dashboard')).toBe('Dashboard');
-    expect(getPageTitleFromPath('/reading/my-files')).toBe('Reading');
+    expect(getPageTitleFromPath('/library/my-files')).toBe('Library');
     expect(getPageTitleFromPath('/features/family-tree')).toBe('Features');
   });
 
   it('handles trailing and multiple slashes', () => {
-    expect(getPageTitleFromPath('///reading///my-files//')).toBe('Reading');
-    expect(getPageTitleFromPath('/reading/')).toBe('Reading');
+    expect(getPageTitleFromPath('///library///my-files//')).toBe('Library');
+    expect(getPageTitleFromPath('/library/')).toBe('Library');
   });
 
   it('handles empty string and null/undefined inputs', () => {
@@ -36,8 +36,8 @@ describe('getPageTitleFromPath', () => {
 
   it('handles many sub-parts by returning the first segment capitalized', () => {
     expect(getPageTitleFromPath('/a/b/c/d/e/f')).toBe('A');
-    expect(getPageTitleFromPath('/reading/my-files/trash/more/deep')).toBe(
-      'Reading'
+    expect(getPageTitleFromPath('/library/my-files/trash/more/deep')).toBe(
+      'Library'
     );
     expect(getPageTitleFromPath('////a////b////c')).toBe('A');
   });

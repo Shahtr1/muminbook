@@ -1,11 +1,12 @@
-let previousPathname = null;
-let currentPathname = null;
+let previousPathname = '/';
 
-export const updateNavigationPath = (nextPathname) => {
-  if (!nextPathname.startsWith('/suhuf')) {
+export const updateNavigationPath = (
+  nextPathname: string,
+  isWindowRoute: boolean
+) => {
+  if (!isWindowRoute) {
     previousPathname = nextPathname;
   }
-  currentPathname = nextPathname;
 };
 
 export const getPreviousNonWindowPath = () => previousPathname || '/';

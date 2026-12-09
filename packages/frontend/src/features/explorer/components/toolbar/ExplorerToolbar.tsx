@@ -1,16 +1,15 @@
 import spacings from '@/ui/theme/spacings';
 import { Box, Flex } from '@chakra-ui/react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
 import { XBreadCrumb } from '@/features/explorer/components/XBreadCrumb';
 import { useEffect, useRef, useState } from 'react';
 import { AddMenu } from '@/features/explorer/components/toolbar/AddMenu';
 import { useCreateResource } from '@/features/explorer/hooks/useCreateResource';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { useLocation } from 'react-router-dom';
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 
 export const ExplorerToolbar = () => {
-  const { overlay } = useSemanticColors();
-  const bgColor = useColorModeValue('bg.light', 'bg.dark');
+  const { overlay, surface } = useSemanticColors();
   const location = useLocation();
   const boxShadowColor = overlay.subtle;
 
@@ -30,17 +29,12 @@ export const ExplorerToolbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const isMyFilesView = location.pathname.includes('/reading/my-files');
+  const isMyFilesView = location.pathname.startsWith('/library/my-files');
 
   const { mutate: createResource } = useCreateResource();
 
   const addNew = ({ type, name }) => {
-    let path = location.pathname;
-
-    if (path.startsWith('/reading')) {
-      path = path.replace('/reading/', '');
-    }
-
+    const path = getLibraryResourcePath(location.pathname);
     createResource({ name, type, path });
   };
 
@@ -49,7 +43,7 @@ export const ExplorerToolbar = () => {
       ref={headerRef}
       align="center"
       justify="space-between"
-      bg={bgColor}
+      bg={surface.page}
       position="sticky"
       top="0"
       zIndex="1099"

@@ -7,14 +7,19 @@ let navigateMock;
 let getQueryDataMock;
 
 // Mock react-router navigation
-vi.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
   useNavigate: () => navigateMock,
   useLocation: () => ({ pathname: '/' }),
 }));
 
 // Mock react-query's useQueryClient
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ getQueryData: getQueryDataMock }),
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({
+    getQueryData: getQueryDataMock,
+    invalidateQueries: vi.fn(),
+  }),
 }));
 
 // Mock useCreateSuhuf hook to return mutate function
@@ -23,7 +28,7 @@ vi.mock('@/features/suhuf/hooks/useCreateSuhuf', () => ({
 }));
 
 // Import the hook after mocks
-import { useOpenSuhuf } from '@/features/suhuf/hooks/useOpenSuhuf';
+import { useOpenSuhuf } from '../useOpenSuhuf';
 
 function TestComponent({ onReady, onCreated }) {
   const open = useOpenSuhuf(onCreated);

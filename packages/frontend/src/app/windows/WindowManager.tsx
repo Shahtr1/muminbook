@@ -8,16 +8,12 @@ import {
 } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RiCheckboxFill, RiCloseCircleFill } from 'react-icons/ri';
-import { useWindows } from '@/features/suhuf/hooks/useWindows';
-import { useDeleteWindow } from '@/features/suhuf/hooks/useDeleteWindow';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { BsPencilFill } from 'react-icons/bs';
 import ConfirmationModal from '@/ui/modals/ConfirmationModal';
-import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
-import { getPreviousNonWindowPath } from '@/app/navigation/updateNavigationPath';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import type { WindowTab } from './types';
 
 const windowActionProps = {
   type: 'button',
@@ -31,94 +27,53 @@ const windowActionProps = {
   focusVisibleRing: 'inside',
 } as const;
 
-export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
+export const WindowManager = ({
+  tabs,
+  activeWindowId,
+  onOpen,
+  onClose: onCloseWindow,
+}: {
+  tabs: WindowTab[];
+  activeWindowId?: string;
+  onOpen: (tab: WindowTab) => void;
+  onClose: (id: string) => void;
+}) => {
   const { text, icon, brand, surface, isWin: windowMode } = useSemanticColors();
   const isSmallScreen = useBreakpointValue({
     base: true,
     sm: false,
   });
-  const { mutate: renameSuhuf } = useRenameSuhuf();
-  const { mutate: deleteWindow } = useDeleteWindow();
-  const navigate = useNavigate();
-  const location = useLocation();
   const { open: isOpen, onOpen: openModal, onClose } = useDisclosure();
   const textDisabledColor = text.disabled;
   const hoverBg = brand.hover;
   const winModeHoverBg = icon.hover;
   const activeWindowColor = surface.content;
   const inActiveWindowColor = surface.base;
-  const { windows = [] } = useWindows();
 
   const [editModes, setEditModes] = useState<Record<string, boolean>>({});
   const [editedTitles, setEditedTitles] = useState<Record<string, string>>({});
   const [pendingCloseId, setPendingCloseId] = useState<string | null>(null);
 
-  useEffect(() => {
-    onEmpty?.(windows.length === 0);
-  }, [windows.length]);
-
-  useEffect(() => {
-    if (closeWindowId) {
-      closeWindow(closeWindowId);
-    }
-  }, [closeWindowId]);
-
-  useEffect(() => {
-    if (minimizeWindowId) {
-      navigate(getPreviousNonWindowPath());
-    }
-  }, [minimizeWindowId]);
-
-  const startEdit = (typeId, currentTitle) => {
-    setEditModes((prev) => ({ ...prev, [typeId]: true }));
-    setEditedTitles((prev) => ({ ...prev, [typeId]: currentTitle }));
+  const startEdit = (id: string, currentTitle = '') => {
+    setEditModes((prev) => ({ ...prev, [id]: true }));
+    setEditedTitles((prev) => ({ ...prev, [id]: currentTitle }));
   };
 
-  const cancelEdit = (typeId) => {
-    setEditModes((prev) => ({ ...prev, [typeId]: false }));
+  const cancelEdit = (id: string) => {
+    setEditModes((prev) => ({ ...prev, [id]: false }));
     setEditedTitles((prev) => {
       const updated = { ...prev };
-      delete updated[typeId];
+      delete updated[id];
       return updated;
     });
   };
 
-  const confirmEdit = (typeId) => {
-    const newTitle = editedTitles[typeId];
-    renameSuhuf({ id: typeId, title: newTitle });
-    cancelEdit(typeId);
+  const confirmEdit = (tab: WindowTab) => {
+    tab.rename(editedTitles[tab.id]);
+    cancelEdit(tab.id);
   };
 
-  if (!windows.length) return null;
-
-  const closeWindow = (typeId) => {
-    const windowToClose = windows.find((w) => w.typeId._id === typeId);
-    if (!windowToClose) return;
-
-    const isActive = isActiveWindow(typeId);
-    const remainingWindows = windows.filter((w) => w.typeId._id !== typeId);
-
-    if (isActive) {
-      if (remainingWindows.length > 0) {
-        const next = remainingWindows[0];
-        navigate(`/suhuf/${next.typeId._id}`);
-      } else navigate('/', { replace: true });
-    }
-
-    deleteWindow({
-      id: windowToClose._id,
-      typeId,
-      type: 'suhuf',
-    });
-  };
-
-  const openWindow = (id) => {
-    navigate(`/suhuf/${id}`);
-  };
-
-  const isActiveWindow = (id) => {
-    return location.pathname === `/suhuf/${id}`;
-  };
+  if (!tabs.length) return null;
 
   return (
     <>
@@ -130,23 +85,24 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
         overflowX="auto"
         gap="1px"
       >
-        {windows.map((win) => {
-          const { _id, typeId: type } = win;
-          const isEditing = editModes[type._id];
+        {tabs.map((tab) => {
+          const { id, title } = tab;
+          const isEditing = editModes[id];
+          const isActive = id === activeWindowId;
 
           return (
             <Flex
-              key={_id}
+              key={id}
               bgColor={
                 windowMode
-                  ? isActiveWindow(type._id)
+                  ? isActive
                     ? activeWindowColor
                     : inActiveWindowColor
                   : 'brand.500'
               }
               _hover={{
                 bgColor: windowMode
-                  ? isActiveWindow(type._id)
+                  ? isActive
                     ? activeWindowColor
                     : winModeHoverBg
                   : hoverBg,
@@ -165,7 +121,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                   w="100%"
                   onBlur={(e) => {
                     if (!e.currentTarget.contains(e.relatedTarget)) {
-                      cancelEdit(type._id);
+                      cancelEdit(id);
                     }
                   }}
                 >
@@ -177,20 +133,20 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                     py={0}
                     flex="1"
                     minW={0}
-                    value={editedTitles[type._id]}
+                    value={editedTitles[id]}
                     onChange={(e) =>
                       setEditedTitles((prev) => ({
                         ...prev,
-                        [type._id]: e.target.value,
+                        [id]: e.target.value,
                       }))
                     }
                     onKeyDown={(e) => {
                       e.stopPropagation();
                       if (e.key === 'Enter') {
-                        confirmEdit(type._id);
+                        confirmEdit(tab);
                       }
                       if (e.key === 'Escape') {
-                        cancelEdit(type._id);
+                        cancelEdit(id);
                       }
                     }}
                     autoFocus
@@ -210,7 +166,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       _hover={{ color: 'green.600' }}
                       color={windowMode ? 'green.500' : 'white'}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => confirmEdit(type._id)}
+                      onClick={() => confirmEdit(tab)}
                     >
                       <RiCheckboxFill size="17px" />
                     </chakra.button>
@@ -230,7 +186,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       _hover={{ color: 'red.500' }}
                       color="red.600"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => cancelEdit(type._id)}
+                      onClick={() => cancelEdit(id)}
                     >
                       <RiCloseCircleFill size="17px" />
                     </chakra.button>
@@ -239,7 +195,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
               ) : (
                 <>
                   <Tooltip
-                    content={type.title}
+                    content={title}
                     showArrow={!windowMode}
                     variant={windowMode ? 'inverted' : undefined}
                     positioning={{
@@ -261,16 +217,16 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                       whiteSpace="nowrap"
                       overflow="hidden"
                       textOverflow="ellipsis"
-                      onClick={() => openWindow(type._id)}
+                      onClick={() => onOpen(tab)}
                       color={
                         windowMode
-                          ? isActiveWindow(type._id)
+                          ? isActive
                             ? 'brand.500'
                             : textDisabledColor
                           : undefined
                       }
                     >
-                      {type.title}
+                      {title}
                     </chakra.button>
                   </Tooltip>
 
@@ -287,23 +243,23 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                         {...windowActionProps}
                         aria-label="Rename window"
                         _hover={
-                          windowMode && isActiveWindow(type._id)
+                          windowMode && isActive
                             ? { color: 'brand.600' }
                             : undefined
                         }
                         color={
                           windowMode
-                            ? isActiveWindow(type?._id)
+                            ? isActive
                               ? 'brand.500'
                               : textDisabledColor
                             : undefined
                         }
-                        onClick={() => startEdit(type._id, type.title)}
+                        onClick={() => startEdit(id, title)}
                       >
                         <BsPencilFill size="16px" />
                       </chakra.button>
                     </Tooltip>
-                    {!isActiveWindow(type._id) && (
+                    {!isActive && (
                       <Tooltip
                         content="Delete window"
                         showArrow={!windowMode}
@@ -318,13 +274,13 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
                           _hover={{ color: 'red.600' }}
                           color={
                             windowMode
-                              ? isActiveWindow(type?._id)
+                              ? isActive
                                 ? undefined
                                 : textDisabledColor
                               : undefined
                           }
                           onClick={() => {
-                            setPendingCloseId(type._id);
+                            setPendingCloseId(id);
                             openModal();
                           }}
                         >
@@ -351,7 +307,7 @@ export const WinManager = ({ onEmpty, closeWindowId, minimizeWindowId }) => {
         yesVariant="danger"
         onSave={() => {
           if (pendingCloseId) {
-            closeWindow(pendingCloseId);
+            onCloseWindow(pendingCloseId);
             setPendingCloseId(null);
             onClose();
           }

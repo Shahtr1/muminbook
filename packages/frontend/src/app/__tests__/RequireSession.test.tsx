@@ -1,0 +1,117 @@
+import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { RequireSession } from '../RequireSession';
+
+const session = vi.hoisted(() => ({ useAuth: vi.fn(), platform: 'web' }));
+
+vi.mock('@/features/auth/useAuth', () => ({ default: session.useAuth }));
+vi.mock('@/app/platform/platform', () => ({
+  get isNativeApp() {
+    return session.platform !== 'web';
+  },
+  get isAndroidApp() {
+    return session.platform === 'android';
+  },
+}));
+vi.mock('@/ui/Loader', () => ({ Loader: () => <p>Loading account</p> }));
+vi.mock('@/ui/SomethingWentWrong', () => ({
+  SomethingWentWrong: () => <p>Account unavailable</p>,
+}));
+
+function LoginDestination() {
+  const { state } = useLocation();
+  return <p>Login return path {state?.redirectUrl}</p>;
+}
+
+function renderSession() {
+  render(
+    <ChakraProvider value={defaultSystem}>
+      <MemoryRouter initialEntries={['/library/my-files/Notes']}>
+        <Routes>
+          <Route
+            path="/library/*"
+            element={
+              <RequireSession>
+                <p>Private page</p>
+              </RequireSession>
+            }
+          />
+          <Route path="/login" element={<LoginDestination />} />
+        </Routes>
+      </MemoryRouter>
+    </ChakraProvider>
+  );
+}
+
+beforeEach(() => {
+  session.platform = 'web';
+  session.useAuth.mockReset();
+});
+
+it('renders the protected page for a signed-in user', () => {
+  session.useAuth.mockReturnValue({ user: { _id: 'reader' } });
+
+  renderSession();
+
+  expect(screen.getByText('Private page')).toBeVisible();
+});
+
+it.each([
+  ['web', {}],
+  ['android', { isError: true, error: { status: 401 } }],
+])(
+  'preserves the return path when redirecting to login on %s',
+  (platform, auth) => {
+    session.platform = platform;
+    session.useAuth.mockReturnValue(auth);
+
+    renderSession();
+
+    expect(
+      screen.getByText('Login return path /library/my-files/Notes')
+    ).toBeVisible();
+    expect(screen.queryByText('Private page')).toBeNull();
+  }
+);
+
+it('keeps the Android prayer shortcut available while the account loads', () => {
+  session.platform = 'android';
+  session.useAuth.mockReturnValue({ isLoading: true });
+
+  renderSession();
+
+  expect(screen.getByText('Loading account')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: 'Prayer times & Azan' })
+  ).toHaveAttribute('href', '/prayers');
+});
+
+it.each(['android', 'ios'])('retries the account request on %s', (platform) => {
+  session.platform = platform;
+  const refetch = vi.fn();
+  session.useAuth.mockReturnValue({
+    isError: true,
+    error: { status: 503 },
+    refetch,
+  });
+
+  renderSession();
+
+  expect(screen.getByText('Account unavailable')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(refetch).toHaveBeenCalledOnce();
+});
+
+it('uses the web error screen when the account request fails in a browser', () => {
+  session.useAuth.mockReturnValue({ isError: true, error: { status: 503 } });
+
+  renderSession();
+
+  expect(screen.getByText('Account unavailable')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  expect(
+    screen.queryByRole('link', { name: 'Prayer times & Azan' })
+  ).toBeNull();
+});

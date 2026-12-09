@@ -1,11 +1,9 @@
 import mongoose from 'mongoose';
-import WindowType from './windowType.js';
 import { PrimaryId } from '../../constants/ids.js';
-import './suhuf.model.js';
 
 export interface WindowDocument extends mongoose.Document {
   userId: PrimaryId;
-  type: WindowType;
+  type: string;
   typeId: PrimaryId;
   createdAt: Date;
   updatedAt: Date;
@@ -21,7 +19,6 @@ const windowSchema = new mongoose.Schema<WindowDocument>(
     },
     type: {
       type: String,
-      enum: Object.values(WindowType),
       required: true,
     },
     typeId: {

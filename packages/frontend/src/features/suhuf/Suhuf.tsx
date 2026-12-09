@@ -1,5 +1,3 @@
-import { useParams } from 'react-router-dom';
-
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 
@@ -17,9 +15,13 @@ import {
 import { useQuranStructure } from '@/features/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from '@/features/suhuf/types';
 
-export const Suhuf = ({ renderHeader, workspaceHeight }: SuhufPresentation) => {
-  const { id: suhufId } = useParams();
-
+export const Suhuf = ({
+  suhufId,
+  renderHeader,
+  workspaceHeight,
+  onOpenNewSuhuf,
+  onSuhufRenamed,
+}: SuhufPresentation & { suhufId: string | undefined }) => {
   const {
     data: suhuf,
     isPending: isSuhufLoading,
@@ -82,6 +84,8 @@ export const Suhuf = ({ renderHeader, workspaceHeight }: SuhufPresentation) => {
         readings={readings}
         renderHeader={renderHeader}
         workspaceHeight={workspaceHeight}
+        onOpenNewSuhuf={onOpenNewSuhuf}
+        onSuhufRenamed={onSuhufRenamed}
       />
     </SuhufProvider>
   );

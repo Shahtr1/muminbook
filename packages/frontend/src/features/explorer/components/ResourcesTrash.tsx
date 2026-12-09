@@ -20,7 +20,7 @@ export const ResourcesTrash = () => {
   const { mutate: emptyTrashResource } = useEmptyTrashResource();
   const { mutate: restoreAllResource } = useRestoreAllResource();
 
-  const isTrashView = location.pathname.includes('/reading/trash');
+  const isTrashView = location.pathname.startsWith('/library/trash');
 
   const { open: isOpen, onOpen, onClose } = useDisclosure();
   const [actionType, setActionType] = useState(null);
@@ -55,7 +55,7 @@ export const ResourcesTrash = () => {
           gap={5}
           cursor="pointer"
           role="group"
-          onClick={() => navigate('trash')}
+          onClick={() => navigate('/library/trash')}
         >
           <Text
             fontSize="14px"

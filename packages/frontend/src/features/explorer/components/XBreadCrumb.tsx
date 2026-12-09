@@ -10,7 +10,7 @@ import { GoListUnordered } from 'react-icons/go';
 import { useEffect, useRef, useState } from 'react';
 
 const labelMap = {
-  reading: { label: 'Reading', icon: GoListUnordered },
+  library: { label: 'Library', icon: GoListUnordered },
   'my-files': { label: 'My Files' },
   trash: { label: 'Trash' },
 };
@@ -20,10 +20,10 @@ export const XBreadCrumb = () => {
   const navigate = useNavigate();
   const originalPath = location.state?.originalPath;
 
-  const isTrashView = location.pathname.includes('/reading/trash');
+  const isTrashView = location.pathname.startsWith('/library/trash');
 
   const isFolderView =
-    location.pathname.includes('/reading/my-files') || isTrashView;
+    location.pathname.startsWith('/library/my-files') || isTrashView;
 
   const segments = location.pathname.split('/').filter(Boolean);
 
@@ -56,7 +56,7 @@ export const XBreadCrumb = () => {
       const newSegments = segments.slice(0, -1);
       navigate(`/${newSegments.join('/')}`);
     } else {
-      navigate('/reading');
+      navigate('/library/books');
     }
   };
 
@@ -76,9 +76,10 @@ export const XBreadCrumb = () => {
         .join('/');
     }
 
-    const label = labelMap[segment]?.label || decodeURIComponent(segment);
+    const section = index < 2 ? labelMap[segment] : undefined;
+    const label = section?.label || decodeURIComponent(segment);
 
-    const SegmentIcon = labelMap[segment]?.icon;
+    const SegmentIcon = section?.icon;
 
     const isLast = index === segments.length - 1;
 
@@ -184,7 +185,7 @@ export const XBreadCrumb = () => {
                   </Link>
                 </Breadcrumb.Link>
                 {!isLast && (
-                <Breadcrumb.Separator as="span" ml="5px" color="brand.500">
+                  <Breadcrumb.Separator as="span" ml="5px" color="brand.500">
                     <ChevronRightIcon transform="translateY(-1px)" />
                   </Breadcrumb.Separator>
                 )}

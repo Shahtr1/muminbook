@@ -45,12 +45,12 @@ describe('useRenameResource', () => {
     });
   });
 
-  const createWrapper = (initialPath = '/reading/my-files') => {
+  const createWrapper = (initialPath = '/library/my-files') => {
     return ({ children }) => (
       <QueryClientProvider client={testQueryClient}>
         <MemoryRouter initialEntries={[initialPath]}>
           <Routes>
-            <Route path="/reading/*" element={children} />
+            <Route path="/library/my-files/*" element={children} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>
@@ -76,8 +76,8 @@ describe('useRenameResource', () => {
   });
 
   describe('path extraction', () => {
-    it('should extract path from /reading/ route', () => {
-      const wrapper = createWrapper('/reading/documents');
+    it('should extract path from /library/ route', () => {
+      const wrapper = createWrapper('/library/my-files/documents');
       const { result } = renderHook(() => useRenameResource(), { wrapper });
 
       services.renameResource.mockResolvedValue({ id: '1', name: 'renamed' });
@@ -85,14 +85,14 @@ describe('useRenameResource', () => {
 
       waitFor(() => {
         expect(queryClient.setQueryData).toHaveBeenCalledWith(
-          ['resources', 'documents'],
+          ['resources', 'my-files/documents'],
           expect.any(Function)
         );
       });
     });
 
     it('should handle nested path', () => {
-      const wrapper = createWrapper('/reading/docs/projects/work');
+      const wrapper = createWrapper('/library/my-files/docs/projects/work');
       const { result } = renderHook(() => useRenameResource(), { wrapper });
 
       services.renameResource.mockResolvedValue({ id: '1', name: 'test' });
@@ -100,14 +100,14 @@ describe('useRenameResource', () => {
 
       waitFor(() => {
         expect(queryClient.setQueryData).toHaveBeenCalledWith(
-          ['resources', 'docs/projects/work'],
+          ['resources', 'my-files/docs/projects/work'],
           expect.any(Function)
         );
       });
     });
 
     it('should handle my-files path', () => {
-      const wrapper = createWrapper('/reading/my-files');
+      const wrapper = createWrapper('/library/my-files');
       const { result } = renderHook(() => useRenameResource(), { wrapper });
 
       services.renameResource.mockResolvedValue({ id: '1', name: 'file' });
@@ -185,7 +185,7 @@ describe('useRenameResource', () => {
     });
 
     it('should update cache with new name', async () => {
-      const wrapper = createWrapper('/reading/documents');
+      const wrapper = createWrapper('/library/my-files/documents');
       services.renameResource.mockResolvedValue({ id: '1', name: 'Updated' });
 
       const { result } = renderHook(() => useRenameResource(), { wrapper });
@@ -194,14 +194,14 @@ describe('useRenameResource', () => {
 
       await waitFor(() => {
         expect(queryClient.setQueryData).toHaveBeenCalledWith(
-          ['resources', 'documents'],
+          ['resources', 'my-files/documents'],
           expect.any(Function)
         );
       });
     });
 
     it('should update correct item in cache', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.renameResource.mockResolvedValue({ id: '2', name: 'NewName' });
 
       const oldData = [
@@ -232,7 +232,7 @@ describe('useRenameResource', () => {
     });
 
     it('should return oldData if cache is empty', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.renameResource.mockResolvedValue({ id: '1', name: 'New' });
 
       let updaterFunction;
@@ -255,7 +255,7 @@ describe('useRenameResource', () => {
     });
 
     it('should return oldData if undefined', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.renameResource.mockResolvedValue({ id: '1', name: 'New' });
 
       let updaterFunction;
@@ -536,7 +536,7 @@ describe('useRenameResource', () => {
 
   describe('integration scenarios', () => {
     it('should complete full rename workflow', async () => {
-      const wrapper = createWrapper('/reading/documents');
+      const wrapper = createWrapper('/library/my-files/documents');
       const mockResponse = { id: '100', name: 'report-final.pdf' };
       services.renameResource.mockResolvedValue(mockResponse);
 
@@ -613,7 +613,7 @@ describe('useRenameResource', () => {
     });
 
     it('should handle resource not in cache', () => {
-      const wrapper = createWrapper('/reading/files');
+      const wrapper = createWrapper('/library/my-files/files');
       services.renameResource.mockResolvedValue({ id: '999', name: 'New' });
 
       const oldData = [

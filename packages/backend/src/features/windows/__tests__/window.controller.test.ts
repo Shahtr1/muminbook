@@ -9,19 +9,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import {
-  deleteWindowHandler,
+  createDeleteWindowHandler,
   getWindowsHandler,
 } from '../window.controller.js';
 import WindowModel from '../window.model.js';
 import * as getUserIdUtil from '../../../utils/getUserId.js';
 import * as deleteWindowService from '../delete-window.service.js';
 import { NOT_FOUND, OK } from '../../../constants/http.js';
-import WindowType from '../windowType.js';
+import WindowType from '../../suhuf/windowType.js';
 import AppError from '../../../utils/AppError.js';
 
 vi.mock('../window.model');
 vi.mock('../../../utils/getUserId');
 vi.mock('../delete-window.service');
+
+const contentHandlers = new Map([[WindowType.Suhuf, vi.fn()]]);
+const deleteWindowHandler = createDeleteWindowHandler(contentHandlers);
 
 describe('Window Controller', () => {
   let mockRequest: Partial<Request>;
@@ -224,7 +227,8 @@ describe('Window Controller', () => {
       expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
       expect(deleteWindowService.deleteWindow).toHaveBeenCalledWith(
         mockWindowId.toString(),
-        mockUserId
+        mockUserId,
+        contentHandlers
       );
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -295,7 +299,8 @@ describe('Window Controller', () => {
 
       expect(deleteWindowService.deleteWindow).toHaveBeenCalledWith(
         undefined,
-        mockUserId
+        mockUserId,
+        contentHandlers
       );
     });
 
@@ -342,7 +347,8 @@ describe('Window Controller', () => {
 
       expect(deleteWindowService.deleteWindow).toHaveBeenCalledWith(
         mockWindowId.toString(),
-        mockUserId
+        mockUserId,
+        contentHandlers
       );
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -440,7 +446,8 @@ describe('Window Controller', () => {
 
         expect(deleteWindowService.deleteWindow).toHaveBeenCalledWith(
           null,
-          mockUserId
+          mockUserId,
+          contentHandlers
         );
       });
 

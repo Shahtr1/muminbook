@@ -1,13 +1,11 @@
-import type { ResourceItemData } from '@/features/explorer/types';
+import type { Resource, ResourceItemData } from '@/features/explorer/types';
 import { InfoIcon } from '@/ui/icons/chakraIcons';
 import { Alert, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { Loader } from '@/ui/Loader';
-import { useResources } from '@/features/explorer/hooks/useResources';
-import { useTrashResource } from '@/features/explorer/hooks/trash/useTrashResource';
 import { useMoveToTrashResource } from '@/features/explorer/hooks/trash/useMoveToTrashResource';
 import { useRestoreFromTrashResource } from '@/features/explorer/hooks/trash/useRestoreFromTrashResource';
 import { useDeleteResource } from '@/features/explorer/hooks/trash/useDeleteResource';
@@ -18,8 +16,19 @@ import { ResourceItem } from '@/features/explorer/components/ResourceItem';
 import { useModal } from '@/ui/modals/useModal';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
 
-export const FolderView = () => {
-  const location = useLocation();
+export const FolderView = ({
+  folderPath,
+  resources,
+  isPending,
+  isError,
+  isTrashView = false,
+}: {
+  folderPath: string;
+  resources: Resource[];
+  isPending: boolean;
+  isError: boolean;
+  isTrashView?: boolean;
+}) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
@@ -34,18 +43,6 @@ export const FolderView = () => {
     sm: '100px',
   });
 
-  const originalPath = location.state?.originalPath;
-
-  const pathSegments = location.pathname.split('/').filter(Boolean);
-
-  const isTrashView = location.pathname.includes('/reading/trash');
-  const baseSegment = isTrashView ? 'trash' : 'my-files';
-  const folderPathIndex = pathSegments.indexOf(baseSegment);
-  const folderPath = pathSegments.slice(folderPathIndex).join('/');
-
-  const { resources, isPending, isError } = isTrashView
-    ? useTrashResource(folderPath, originalPath)
-    : useResources(folderPath);
   const searchQuery = (searchParams.get('q') || '').trim().toLowerCase();
 
   const filteredResources = useMemo(() => {
@@ -206,10 +203,7 @@ export const FolderView = () => {
                     width={itemWidth}
                     onClickFolder={() => {
                       navigate(
-                        `/reading/${baseSegment}/${[
-                          ...pathSegments.slice(folderPathIndex + 1),
-                          encodeURIComponent(res.name),
-                        ].join('/')}`,
+                        `/library/${folderPath}/${encodeURIComponent(res.name)}`,
                         isTrashView
                           ? { state: { originalPath: res.path } }
                           : undefined

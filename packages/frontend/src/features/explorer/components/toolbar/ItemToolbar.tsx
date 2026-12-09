@@ -21,8 +21,8 @@ export const ItemToolbar = ({
     sm: false,
   });
   const isFolderView =
-    location.pathname.includes('/reading/my-files') ||
-    location.pathname.includes('/reading/trash');
+    location.pathname.startsWith('/library/my-files') ||
+    location.pathname.startsWith('/library/trash');
 
   return (
     <Flex

@@ -1,115 +1,107 @@
 import spacings from '@/ui/theme/spacings';
-import useAuth from '../features/auth/useAuth';
-import { Button, Flex } from '@chakra-ui/react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Flex } from '@chakra-ui/react';
+import {
+  generatePath,
+  matchPath,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
-import { Loader } from '@/ui/Loader';
-import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { useQueryClient } from '@tanstack/react-query';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
-import { WinManager } from '@/features/suhuf/components/windows/WinManager';
+import { WindowManager } from './windows/WindowManager';
+import { useWindows } from './windows/useWindows';
+import { useDeleteWindow } from './windows/useDeleteWindow';
+import type { WindowApp, WindowTab } from './windows/types';
 import { useEffect, useState } from 'react';
-import { updateNavigationPath } from '@/app/navigation/updateNavigationPath';
+import {
+  getPreviousNonWindowPath,
+  updateNavigationPath,
+} from '@/app/navigation/updateNavigationPath';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { isNativeApp } from '@/app/platform/platform';
-import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 
-export const AppContainer = () => {
+export const AppContainer = ({
+  windowApps,
+}: {
+  windowApps: Partial<Record<string, WindowApp>>;
+}) => {
   const { surface } = useSemanticColors();
-  const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
   const queryClient = useQueryClient();
   const location = useLocation();
+  const navigate = useNavigate();
+  const { windows } = useWindows();
+  const { mutate: deleteWindow } = useDeleteWindow();
   const windowBgColor = surface.base;
-  const isWindowRoute = location.pathname.startsWith('/suhuf/');
-
-  const [winManagerVisible, setWinManagerVisible] = useState(false);
+  const isWindowRoute = Object.values(windowApps).some(
+    (app) => app && matchPath(app.route, location.pathname)
+  );
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
-  const [handleWindowClose, setHandleWindowClose] = useState<string | null>(
-    null
-  );
-  const [handleWindowMinimize, setHandleWindowMinimize] = useState<
-    string | null
-  >(null);
+
+  const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
+    const app = windowApps[type];
+    if (!app || !typeId) return [];
+
+    return [
+      {
+        id: _id,
+        title: typeId.title,
+        path: generatePath(app.route, { id: typeId._id }),
+        rename: (title) => app.rename(typeId._id, title),
+        contentQueryKey: app.contentQueryKey(typeId._id),
+      },
+    ];
+  });
+  const activeTab = tabs.find((tab) => tab.path === location.pathname);
+  const bottomBarHeight = tabs.length
+    ? spacings.sizes['win-manager-height']
+    : '0px';
 
   useEffect(() => {
-    updateNavigationPath(location.pathname);
-  }, [location.pathname]);
+    updateNavigationPath(location.pathname, isWindowRoute);
+  }, [isWindowRoute, location.pathname]);
 
   useEffect(() => {
-    // Keep window mode in sync with route so we do not flicker while Suhuf data is loading.
     queryClient.setQueryData(['windowMode'], isWindowRoute);
   }, [isWindowRoute, queryClient]);
 
-  const winManagerHeight = winManagerVisible
-    ? parseInt(spacings.space['win-manager-height'])
-    : 0;
+  const closeWindow = (id: string) => {
+    const tab = tabs.find((candidate) => candidate.id === id);
+    if (!tab) return;
 
-  if (isNativeApp && isError && error?.status === 401) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ redirectUrl: location.pathname }}
-      />
-    );
-  }
+    if (tab.id === activeTab?.id) {
+      const nextTab = tabs.find((candidate) => candidate.id !== id);
+      if (nextTab) navigate(nextTab.path);
+      else navigate('/', { replace: true });
+    }
 
-  if (isNativeApp && (isError || isLoading)) {
-    return (
-      <Flex
-        direction="column"
-        align="center"
-        justify="center"
-        minH="75dvh"
-        gap={4}
-        p={4}
-      >
-        {isLoading ? (
-          <Loader height="96px" />
-        ) : (
-          <SomethingWentWrong height="160px" />
-        )}
-        <PrayerShortcut />
-        {isError && (
-          <Button loading={isFetching} onClick={() => refetch()}>
-            Try again
-          </Button>
-        )}
-      </Flex>
-    );
-  }
+    deleteWindow({ id, contentQueryKey: tab.contentQueryKey });
+  };
 
-  if (isError) return <SomethingWentWrong height="100dvh" />;
-  if (isLoading) return <Loader height="100dvh" />;
-
-  return user ? (
+  return (
     <Flex
       direction="column"
       minH="100dvh"
       h="100dvh"
       overflow="hidden"
+      css={{ '--app-bottom-bar-height': bottomBarHeight }}
       backgroundColor={isWindowRoute ? windowBgColor : 'unset'}
     >
       <Flex
         direction="column"
-        minH={`calc(100dvh - ${winManagerHeight}px)`}
-        h={`calc(100dvh - ${winManagerHeight}px)`}
+        minH="calc(100dvh - var(--app-bottom-bar-height))"
+        h="calc(100dvh - var(--app-bottom-bar-height))"
         overflow="auto"
         pt={isWindowRoute ? undefined : 'navbar-height'}
       >
         {isWindowRoute ? (
           <WindowNavbar
             contentRef={setWindowHeaderSlot}
-            onClose={(id) => {
-              setHandleWindowClose(id ?? null);
-              setTimeout(() => setHandleWindowClose(null), 100);
+            onClose={() => {
+              if (activeTab) closeWindow(activeTab.id);
             }}
-            onMinimize={(id) => {
-              setHandleWindowMinimize(id ?? null);
-              // Reset after short delay to allow re-minimize of same tab
-              setTimeout(() => setHandleWindowMinimize(null), 100);
-            }}
+            onMinimize={() => navigate(getPreviousNonWindowPath())}
           />
         ) : (
           <Navbar />
@@ -119,13 +111,12 @@ export const AppContainer = () => {
         </Flex>
       </Flex>
 
-      <WinManager
-        onEmpty={(isEmpty) => setWinManagerVisible(!isEmpty)}
-        closeWindowId={handleWindowClose}
-        minimizeWindowId={handleWindowMinimize}
+      <WindowManager
+        tabs={tabs}
+        activeWindowId={activeTab?.id}
+        onOpen={(tab) => navigate(tab.path)}
+        onClose={closeWindow}
       />
     </Flex>
-  ) : (
-    <Navigate to="/login" replace state={{ redirectUrl: location.pathname }} />
   );
 };
