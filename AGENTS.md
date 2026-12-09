@@ -2,6 +2,10 @@
 
 Put new files in the workspace package that owns the responsibility, alongside the feature or module they serve. For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
 
+# Formatting and linting
+
+Follow the repository's Prettier and ESLint configuration. Always run `npm run format` from the repository root before handing off changes. This runs Prettier with `--write` on all files covered by the repository's formatting scripts, including Playwright specs and Markdown. Then run `npm run format:check` and `npm run lint` to match CI.
+
 # Frontend component naming
 
 Prefix the component and filename with `X` when creating a local wrapper that adapts a Chakra UI primitive. Follow existing names such as `XModal.tsx` for Chakra's `Dialog`, `XDivider.tsx` for `Separator`, and `XRadio.tsx` for `RadioGroup.Item`.

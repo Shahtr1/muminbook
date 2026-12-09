@@ -69,10 +69,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   const firstPage = [
     verse(1, 'ٱلْحَمْدُ', true),
     ...Array.from({ length: 37 }, (_, i) =>
-      verse(
-        i + 2,
-        'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(10)
-      )
+      verse(i + 2, 'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(10))
     ),
     verse(39, 'وَٱلْعَصْرِ', true),
     verse(40, 'نِهَايَةُ'),
@@ -91,10 +88,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
     await route.fulfill({
       json: {
         data: after
-          ? [
-              verse(41, 'بِدَايَةُ'),
-              verse(42, 'قُلْ هُوَ ٱللَّهُ أَحَدٌ '.repeat(25)),
-            ]
+          ? [verse(41, 'بِدَايَةُ'), verse(42, 'قُلْ هُوَ ٱللَّهُ أَحَدٌ '.repeat(25))]
           : firstPage,
         nextCursor: after ? 42 : 40,
         hasNext: !after,
@@ -147,9 +141,7 @@ test('keeps the visible text anchored when the Quran reader narrows', async ({
         data: Array.from({ length: 40 }, (_, i) =>
           verse(
             i + 1,
-            Array.from({ length: 30 }, (_, j) => `آيَة${i}كَلِمَة${j}`).join(
-              ' '
-            )
+            Array.from({ length: 30 }, (_, j) => `آيَة${i}كَلِمَة${j}`).join(' ')
           )
         ),
         hasNext: false,
@@ -228,10 +220,7 @@ test('split Suhuf panes scroll independently and share the themed scrollbar', as
       route.fulfill({
         json: {
           data: Array.from({ length: 40 }, (_, i) =>
-            verse(
-              i + 1,
-              'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(6)
-            )
+            verse(i + 1, 'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(6))
           ),
           hasNext: false,
           nextCursor: null,
