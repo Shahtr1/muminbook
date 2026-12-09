@@ -2,31 +2,35 @@ import { test } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
 test.describe('Create File Explorer Lifecycle', () => {
-  test('File -> create → trash → restore', async ({ page }) => {
-    const base = `mb-file-${Date.now()}`;
+  test(
+    'File -> create → trash → restore',
+    { tag: '@smoke' },
+    async ({ page }) => {
+      const base = `mb-file-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+      await explorer.navigation.openReadingRoot(page);
 
-    await explorer.create.file(page, base);
-    await explorer.expect.fileVisible(page, base);
+      await explorer.create.file(page, base);
+      await explorer.expect.fileVisible(page, base);
 
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
-    await explorer.expect.fileNotVisible(page, base);
+      await explorer.trash.move(
+        page,
+        explorer.locators.file(page, `${base}.txt`)
+      );
+      await explorer.expect.fileNotVisible(page, base);
 
-    await explorer.navigation.goToTrash(page);
-    await explorer.expect.fileVisible(page, base);
+      await explorer.navigation.goToTrash(page);
+      await explorer.expect.fileVisible(page, base);
 
-    await explorer.trash.restore(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+      await explorer.trash.restore(
+        page,
+        explorer.locators.file(page, `${base}.txt`)
+      );
 
-    await explorer.navigation.openReadingRoot(page);
-    await explorer.expect.fileVisible(page, base);
-  });
+      await explorer.navigation.openReadingRoot(page);
+      await explorer.expect.fileVisible(page, base);
+    }
+  );
 
   test('Resource item -> create → trash → delete', async ({ page }) => {
     const base = `mb-file-${Date.now()}`;

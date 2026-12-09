@@ -472,7 +472,11 @@ docker run -d -p 27017:27017 --name muminbook-e2e mongo:7
 
 ```bash
 npm run test:e2e
+npm run test:e2e:explorer
+npm run test:e2e:smoke
 ```
+
+The Explorer command runs the file and folder regression suite. The smoke command runs the signed-in dashboard, Explorer file create/trash/restore, and opening a Quran translation from the Suhuf Explorer. Both commands use the standard authentication setup.
 
 3. Running E2E in CI
    GitHub Actions starts Mongo as a service container:
@@ -486,6 +490,8 @@ services:
 ```
 
 CI runs Playwright in headless mode automatically.
+
+PRs to `main` and `develop` run smoke coverage. Explorer, Reading, or Suhuf changes also select the Explorer regression suite. Changes with a wider or unclear impact run the full functional suite, which includes the smoke tests. Feature-branch pushes use the same path selection and skip functional E2E for docs-only or other unrelated changes. Pushes to `main` and `develop` and manual runs of the CI Pipeline run the full suite.
 
 ## Best Practices
 

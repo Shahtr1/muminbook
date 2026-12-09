@@ -30,6 +30,8 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "test:ui": "npm run test:ui --workspace=@muminbook/frontend",
     "test:e2e": "playwright test",
+    "test:e2e:explorer": "playwright test e2e/explorer",
+    "test:e2e:smoke": "playwright test --grep @smoke",
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "postinstall": "npm run build --workspace=@muminbook/shared"
   },

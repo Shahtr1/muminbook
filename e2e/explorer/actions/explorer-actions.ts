@@ -61,7 +61,9 @@ const locators = {
   },
 
   toast(page: Page, message: string): Locator {
-    return page.locator('.chakra-alert').filter({ hasText: message });
+    return page
+      .getByRole('region', { name: /^Notifications,/ })
+      .getByText(message, { exact: true });
   },
 
   searchInput(page: Page): Locator {
@@ -343,9 +345,7 @@ const expectors = {
   },
 
   async toastVisible(page: Page, message: string) {
-    await expect(
-      page.locator('.chakra-alert').filter({ hasText: message })
-    ).toBeVisible();
+    await expect(locators.toast(page, message)).toBeVisible();
   },
 };
 
