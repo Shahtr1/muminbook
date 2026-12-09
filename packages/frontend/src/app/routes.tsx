@@ -1,12 +1,4 @@
-import {
-  Navigate,
-  Route,
-  Routes,
-  useOutletContext,
-  useParams,
-} from 'react-router-dom';
-import { createPortal } from 'react-dom';
-import { useQueryClient } from '@tanstack/react-query';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
@@ -14,6 +6,7 @@ import ForgotPassword from '../features/auth/pages/ForgotPassword';
 import { ResetPassword } from '@/features/auth/pages/ResetPassword';
 import { AppContainer } from './AppContainer';
 import { RequireSession } from './RequireSession';
+import { useWindowApps } from './hooks/useWindowApps';
 import { Dashboard } from '@/features/dashboard/Dashboard';
 import { Terms } from '@/features/legal/Terms';
 import { Cookies } from '@/features/legal/Cookies';
@@ -30,37 +23,14 @@ import { BookCatalog } from '@/features/explorer/pages/BookCatalog';
 import { LibraryLayout } from '@/features/explorer/pages/LibraryLayout';
 import { MyFilesPage } from '@/features/explorer/pages/MyFilesPage';
 import { TrashPage } from '@/features/explorer/pages/TrashPage';
-import { Suhuf } from '@/features/suhuf/Suhuf';
-import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
-import { suhufRoute, useOpenSuhuf } from './suhuf/hooks/useOpenSuhuf';
-import { windowsQueryKey } from './windows/window.service';
-
-function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {
-  const headerSlot = useOutletContext<HTMLDivElement | null>();
-  const { id } = useParams<'id'>();
-  const openNewSuhuf = useOpenSuhuf();
-  return (
-    <Suhuf
-      suhufId={id}
-      onOpenNewSuhuf={openNewSuhuf}
-      onSuhufRenamed={onSuhufRenamed}
-      renderHeader={(controls) =>
-        headerSlot ? createPortal(controls, headerSlot) : null
-      }
-      workspaceHeight="calc(100dvh - var(--app-bottom-bar-height, 0px) - 30px)"
-    />
-  );
-}
+import { SuhufRoute } from './suhuf/SuhufRoute';
+import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 
 export function AppRoutes() {
-  const queryClient = useQueryClient();
-  const refreshWindows = () => {
-    void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
-  };
-  const { mutate: renameSuhuf } = useRenameSuhuf(refreshWindows);
+  const { windowApps, refreshWindows } = useWindowApps();
 
   return (
     <Routes>
@@ -72,15 +42,7 @@ export function AppRoutes() {
         path="/"
         element={
           <RequireSession>
-            <AppContainer
-              windowApps={{
-                Suhuf: {
-                  route: suhufRoute,
-                  rename: (id, title) => renameSuhuf({ id, title }),
-                  contentQueryKey: (id) => ['suhuf', id],
-                },
-              }}
-            />
+            <AppContainer windowApps={windowApps} />
           </RequireSession>
         }
       >
