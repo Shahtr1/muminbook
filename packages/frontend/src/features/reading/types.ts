@@ -1,3 +1,5 @@
+import type { QuranDivisionType } from '@muminbook/shared';
+
 export interface Reading {
   _id: string;
   uuid: string;
@@ -20,6 +22,11 @@ export interface QuranDivision {
   name?: string;
   meaning?: string;
   revelationPlace?: string;
+}
+
+export interface QuranDivisionSelection {
+  divisionType: QuranDivisionType;
+  divisionNumber: number;
 }
 
 export interface Surah extends QuranDivision {

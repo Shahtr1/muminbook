@@ -1,3 +1,5 @@
+import type { QuranDivisionSelection } from '@/features/reading/types';
+
 export type Direction = 'left' | 'right';
 
 export interface SuhufPanel {
@@ -6,7 +8,7 @@ export interface SuhufPanel {
   scrollPosition?: number;
   active: boolean;
   direction: Direction;
-  division?: { divisionType: string; divisionNumber: number };
+  division?: QuranDivisionSelection;
 }
 
 export interface SuhufLayout {

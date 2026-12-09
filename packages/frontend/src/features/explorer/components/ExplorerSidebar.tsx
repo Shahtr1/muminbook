@@ -5,10 +5,17 @@ import { ResourcesTrash } from '@/features/explorer/components/ResourcesTrash';
 import { ResourcesOverview } from '@/features/explorer/components/ResourcesOverview';
 import { LuMenu } from 'react-icons/lu';
 import { useState } from 'react';
-import { useReadingLayoutConfig } from '@/features/reading/hooks/useReadingLayoutConfig';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import spacings from '@/ui/theme/spacings';
 
-export const ExplorerSidebar = ({ overview }) => {
+const breadcrumbHeight = 40;
+const headerHeight =
+  parseInt(spacings.space['navbar-height']) +
+  breadcrumbHeight +
+  parseInt(spacings.sizes['reading-view-switch-height']);
+const sidebarWidth = spacings.space['sidebar-width'];
+
+export const ExplorerSidebar = ({ overview, additionalHeaderHeight = 0 }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { border } = useSemanticColors();
@@ -17,8 +24,7 @@ export const ExplorerSidebar = ({ overview }) => {
   const [isSidebarOpen, setSidebarOpen] = useState(true);
   const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
-  const { sidebarWidth, totalHeaderOffset, breadcrumbHeight } =
-    useReadingLayoutConfig();
+  const totalHeaderOffset = headerHeight + additionalHeaderHeight;
 
   const currentPath =
     location.pathname.replace(/^\/reading\//, '') || 'my-files';

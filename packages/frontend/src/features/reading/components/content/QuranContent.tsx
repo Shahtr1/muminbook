@@ -1,8 +1,7 @@
 import spacings from '@/ui/theme/spacings';
-import type { AyahContent } from '@/features/reading/types';
+import type { AyahContent, Surah } from '@/features/reading/types';
 import { useMemo } from 'react';
 import { useBreakpointValue } from '@chakra-ui/react';
-import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { AyahMarker } from './AyahMarker';
 import { SurahHeader } from './SurahHeader';
@@ -16,10 +15,13 @@ const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلر�
 
 export function QuranContent({
   data,
+  surahs,
   ...viewport
-}: { data: AyahContent[] } & ReadingFlowViewport) {
+}: {
+  data: AyahContent[];
+  surahs: readonly Pick<Surah, '_id' | 'name'>[];
+} & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
-  const { surahs } = useSuhufWorkspaceContext();
   const lineHeight = parseInt(
     useBreakpointValue<string>({
       base: spacings.space['ayat-base-height'],
@@ -28,7 +30,7 @@ export function QuranContent({
   );
   const markerSize = useBreakpointValue({ base: 28, md: 36 }) ?? 28;
   const items = useMemo(() => {
-    const names = new Map(surahs?.map((surah) => [surah._id, surah.name]));
+    const names = new Map(surahs.map((surah) => [surah._id, surah.name]));
     const items: ReadingFlowItem[] = [];
 
     for (const ayah of data) {

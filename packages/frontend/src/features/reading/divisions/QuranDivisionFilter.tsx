@@ -1,4 +1,5 @@
 import { Box, RadioGroup, Stack, Text } from '@chakra-ui/react';
+import type { QuranDivisionType } from '@muminbook/shared';
 
 import {
   QURAN_DIVISION_LABELS,
@@ -6,7 +7,13 @@ import {
 } from '@/features/reading/divisions/quranDivisionLabels';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const QuranDivisionFilter = ({ value, onChange }) => {
+export const QuranDivisionFilter = ({
+  value,
+  onChange,
+}: {
+  value: QuranDivisionType;
+  onChange: (type: QuranDivisionType) => void;
+}) => {
   const { surface, border } = useSemanticColors();
   const bgColor = surface.base;
   const borderColor = border.light;
@@ -27,7 +34,10 @@ export const QuranDivisionFilter = ({ value, onChange }) => {
 
       <RadioGroup.Root
         value={value}
-        onValueChange={({ value }) => onChange(value)}
+        onValueChange={({ value }) => {
+          const type = QURAN_DIVISION_TYPES.find((type) => type === value);
+          if (type) onChange(type);
+        }}
       >
         <Stack gap={2} fontSize="sm">
           {QURAN_DIVISION_TYPES.map((type) => (

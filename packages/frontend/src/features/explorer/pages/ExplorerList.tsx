@@ -2,8 +2,7 @@ import { NoMatchingResults } from '@/ui/NoMatchingResults';
 import { useSearchParams } from 'react-router-dom';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import { useReadings } from '@/features/reading/hooks/useReadings';
-import Book from '@/features/reading/components/Book/Book';
+import { Book, useReadings } from '@/features/reading/catalog';
 import { Box, Flex } from '@chakra-ui/react';
 import { isWithinLastDays } from '@muminbook/shared';
 

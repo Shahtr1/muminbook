@@ -6,13 +6,16 @@ import React, {
   useState,
 } from 'react';
 
-import { Box, Flex, Portal } from '@chakra-ui/react';
+import { Box, chakra, Flex, Portal } from '@chakra-ui/react';
 
 import { List, useListRef, type RowComponentProps } from 'react-window';
 import { VscFilterFilled } from 'react-icons/vsc';
 
 import { XSearch } from '@/ui/XSearch';
-import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
+import type {
+  QuranDivision,
+  QuranDivisionSelection,
+} from '@/features/reading/types';
 import { QuranDivisionType } from '@muminbook/shared';
 import { QURAN_DIVISION_LABELS } from '@/features/reading/divisions/quranDivisionLabels';
 import { QuranDivisionFilter } from '@/features/reading/divisions/QuranDivisionFilter';
@@ -23,35 +26,20 @@ import SurahRow from '@/features/reading/divisions/SurahRow';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { OtherDivisionRow } from '@/features/reading/divisions/OtherDivisionRow';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
-import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
 
-export const QuranDivisionListContent = ({ panel }) => {
-  /* =========================================================
-     CONTEXT
-     ========================================================= */
+type QuranDivisionListProps = {
+  divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
+  selection?: QuranDivisionSelection;
+  onSelect: (selection: QuranDivisionSelection) => void;
+  className?: string;
+};
 
-  /**
-   * Workspace context gives us:
-   * - All division datasets (surahs, juz, hizb, etc.)
-   * - Current panel configuration
-   * - Layout state (split / non-split)
-   * - updatePanels() to persist selection changes
-   */
-  const {
-    surahs = [],
-    juzList = [],
-    hizbs = [],
-    manzils = [],
-    rukus = [],
-    panels = [],
-    layout,
-    updatePanels,
-  } = useSuhufWorkspaceContext();
-
-  /* =========================================================
-     HEIGHT STATE (CRITICAL FOR SCROLL TIMING)
-     ========================================================= */
-
+export const QuranDivisionListContent = ({
+  divisions,
+  selection,
+  onSelect,
+  className,
+}: QuranDivisionListProps) => {
   // Wait until the scroll container has measured its viewport.
   const [listHeight, setListHeight] = useState(0);
 
@@ -66,58 +54,10 @@ export const QuranDivisionListContent = ({ panel }) => {
   const hoverColor = icon.hover;
   const borderColor = border.default;
 
-  /* =========================================================
-     DETERMINE CURRENT PANEL
-     ========================================================= */
-
-  /**
-   * If layout is not split → use active panel.
-   * If split → use panel matching direction.
-   */
-  const currentPanel = useMemo(() => {
-    if (!layout?.isSplit) {
-      return panels.find((p) => p.active);
-    }
-    return panels.find((p) => p.direction === panel.direction);
-  }, [panels, layout?.isSplit, panel.direction]);
-
-  /* =========================================================
-     ACTIVE DIVISION
-     ========================================================= */
-
-  const divisionNumber = currentPanel?.division?.divisionNumber || 1;
-  const divisionType =
-    currentPanel?.division?.divisionType || QuranDivisionType.Surah;
-  const selectedDivisionLabel =
-    QURAN_DIVISION_LABELS[divisionType] || 'Quran division';
-
-  /* =========================================================
-     SELECT DATASET BASED ON DIVISION TYPE
-     ========================================================= */
-
-  /**
-   * Memoized to avoid recalculating on every render.
-   */
-  const items = useMemo(() => {
-    switch (divisionType) {
-      case QuranDivisionType.Surah:
-        return surahs;
-      case QuranDivisionType.Juz:
-        return juzList;
-      case QuranDivisionType.Hizb:
-        return hizbs;
-      case QuranDivisionType.Manzil:
-        return manzils;
-      case QuranDivisionType.Ruku:
-        return rukus;
-      default:
-        return surahs;
-    }
-  }, [divisionType, surahs, juzList, hizbs, manzils, rukus]);
-
-  /* =========================================================
-     LIST REF (react-window imperative API)
-     ========================================================= */
+  const divisionNumber = selection?.divisionNumber ?? 1;
+  const divisionType = selection?.divisionType ?? QuranDivisionType.Surah;
+  const selectedDivisionLabel = QURAN_DIVISION_LABELS[divisionType];
+  const items = divisions[divisionType];
 
   const listRef = useListRef(null);
 
@@ -128,7 +68,7 @@ export const QuranDivisionListContent = ({ panel }) => {
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const filterButtonRef = useRef<HTMLDivElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterPanelRef = useRef<HTMLDivElement>(null);
 
   /**
@@ -148,26 +88,8 @@ export const QuranDivisionListContent = ({ panel }) => {
     setIsFilterOpen(false)
   );
 
-  /**
-   * Handles switching division type.
-   * Updates workspace config.
-   * Scroll effect will auto-trigger afterward.
-   */
-  const handleDivisionTypeChange = (type) => {
-    const newPanels = panels.map((p) =>
-      p.direction === currentPanel?.direction
-        ? {
-            ...p,
-            active: true,
-            division: {
-              divisionType: type,
-              divisionNumber: 1,
-            },
-          }
-        : { ...p, active: false }
-    );
-
-    updatePanels(newPanels);
+  const handleDivisionTypeChange = (divisionType: QuranDivisionType) => {
+    onSelect({ divisionType, divisionNumber: 1 });
     setIsFilterOpen(false);
     setSearchQuery('');
   };
@@ -242,20 +164,7 @@ export const QuranDivisionListContent = ({ panel }) => {
       const handleClick = (e) => {
         e.stopPropagation();
 
-        const newPanels = panels.map((p) =>
-          p.direction === currentPanel?.direction
-            ? {
-                ...p,
-                active: true,
-                division: {
-                  divisionType,
-                  divisionNumber: item.uuid,
-                },
-              }
-            : { ...p, active: false }
-        );
-
-        updatePanels(newPanels);
+        onSelect({ divisionType, divisionNumber: item.uuid });
       };
 
       // Render Surah-specific UI or generic row
@@ -306,9 +215,7 @@ export const QuranDivisionListContent = ({ panel }) => {
       filteredItems,
       divisionNumber,
       divisionType,
-      panels,
-      currentPanel,
-      updatePanels,
+      onSelect,
       borderColor,
       hoverColor,
       infoColor,
@@ -337,13 +244,16 @@ export const QuranDivisionListContent = ({ panel }) => {
             onClear={() => setSearchQuery('')}
           />
 
-          <Box
+          <chakra.button
+            type="button"
+            aria-label="Filter Quran divisions"
+            aria-expanded={isFilterOpen}
             ref={filterButtonRef}
             onClick={() => setIsFilterOpen((p) => !p)}
             cursor="pointer"
           >
             <VscFilterFilled size={15} />
-          </Box>
+          </chakra.button>
         </Flex>
 
         {/* Virtualized List */}
@@ -358,7 +268,7 @@ export const QuranDivisionListContent = ({ panel }) => {
           ) : (
             <List
               listRef={listRef}
-              className={suhufScrollbarClassName}
+              className={className}
               style={{ height: '100%', width: '100%' }}
               onResize={({ height }) => setListHeight(height)}
               rowCount={filteredItems.length}

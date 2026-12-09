@@ -3,7 +3,6 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { getReading } from '@/features/reading/api/reading.service';
 import type { AyahContent, ReadingParams } from '@/features/reading/types';
-import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
@@ -11,13 +10,17 @@ import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 export function ReadingContentLoader({
   source,
   divisionType,
+  divisionNumber,
   category,
+  className,
   prefetchDistance = 800,
   render,
 }: {
   source: string;
   divisionType: string;
+  divisionNumber: number;
   category: string;
+  className?: string;
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
 }) {
@@ -32,8 +35,15 @@ export function ReadingContentLoader({
     hasNextPage,
     fetchNextPage,
   } = useInfiniteQuery({
-    queryKey: ['reading-pages', source, divisionType, category, limit],
-    initialPageParam: { divisionType, divisionNumber: 1 } as ReadingParams,
+    queryKey: [
+      'reading-pages',
+      source,
+      divisionType,
+      divisionNumber,
+      category,
+      limit,
+    ],
+    initialPageParam: { divisionType, divisionNumber } as ReadingParams,
     queryFn: ({ pageParam, signal }) =>
       getReading(source, { ...pageParam, category, limit }, signal),
     getNextPageParam: (
@@ -63,7 +73,7 @@ export function ReadingContentLoader({
   return (
     <Box
       ref={setViewport}
-      className={suhufScrollbarClassName}
+      className={className}
       role="region"
       aria-label="Reading text"
       tabIndex={0}

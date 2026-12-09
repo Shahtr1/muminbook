@@ -5,14 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AyahContent } from '@/features/reading/types';
 import { QuranContent } from './QuranContent';
 
-vi.mock('@/features/suhuf/SuhufWorkspaceContext', () => ({
-  useSuhufWorkspaceContext: () => ({
-    surahs: [
-      { _id: 'fatiha', name: 'Al-Fatiha' },
-      { _id: 'baqarah', name: 'Al-Baqarah' },
-    ],
-  }),
-}));
+const surahs = [
+  { _id: 'fatiha', name: 'Al-Fatiha' },
+  { _id: 'baqarah', name: 'Al-Baqarah' },
+];
 
 function verse(surahId: string, uuid: number, ayahNumber = 1): AyahContent {
   return {
@@ -29,7 +25,7 @@ function renderVerses(data: AyahContent[]) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <DesignProvider>
-        <QuranContent data={data} />
+        <QuranContent data={data} surahs={surahs} />
       </DesignProvider>
     </QueryClientProvider>
   );

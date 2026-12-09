@@ -1,4 +1,4 @@
-import { Flex, Icon } from '@chakra-ui/react';
+import { chakra, Flex, Icon } from '@chakra-ui/react';
 
 import { Tooltip } from '@/components/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
@@ -7,10 +7,13 @@ import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@/features/reading/divisions/QuranDivisionListContent';
+import type { QuranDivisionSelection } from '@/features/reading/types';
+import type { SuhufPanel } from '@/features/suhuf/types';
 import { CommentsListContent } from '@/features/suhuf/components/sidebar/CommentsListContent';
 import { HighlightsListContent } from '@/features/suhuf/components/sidebar/HighlightsListContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
+import { QuranDivisionType } from '@muminbook/shared';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -26,15 +29,24 @@ const sidebarTabs = [
   },
 ];
 
-export const ReadingSidebarPanel = ({ direction }) => {
+export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
   const { border, icon, surface } = useSemanticColors();
 
-  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
+  const {
+    layout,
+    panels,
+    updateLayout,
+    updatePanels,
+    surahs,
+    juzList,
+    manzils,
+    hizbs,
+    rukus,
+  } = useSuhufWorkspaceContext();
 
+  const { direction } = panel;
   const readingLayouts = layout?.reading || [];
   const readingState = readingLayouts.find((r) => r.direction === direction);
-
-  const panel = panels.find((r) => r.direction === direction);
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
@@ -80,12 +92,38 @@ export const ReadingSidebarPanel = ({ direction }) => {
     [readingLayouts, direction, updateLayout]
   );
 
+  const selectDivision = useCallback(
+    (division: QuranDivisionSelection) => {
+      updatePanels(
+        panels.map((pane) =>
+          pane.direction === direction
+            ? { ...pane, active: true, division }
+            : { ...pane, active: false }
+        )
+      );
+    },
+    [direction, panels, updatePanels]
+  );
+
   const renderListContent = () => {
     if (!isOpen) return null;
 
     switch (activeTab) {
       case 'list':
-        return <QuranDivisionListContent panel={panel} />;
+        return (
+          <QuranDivisionListContent
+            divisions={{
+              [QuranDivisionType.Surah]: surahs,
+              [QuranDivisionType.Juz]: juzList,
+              [QuranDivisionType.Manzil]: manzils,
+              [QuranDivisionType.Hizb]: hizbs,
+              [QuranDivisionType.Ruku]: rukus,
+            }}
+            selection={panel.division}
+            onSelect={selectDivision}
+            className={suhufScrollbarClassName}
+          />
+        );
       case 'comments':
         return <CommentsListContent />;
       case 'highlights':
@@ -121,13 +159,17 @@ export const ReadingSidebarPanel = ({ direction }) => {
               placement: 'right',
             }}
           >
-            <Flex
+            <chakra.button
+              type="button"
+              aria-label={item.label}
+              aria-pressed={activeTab === item.id && isOpen}
               _hover={{ bg: iconHoverGray }}
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }
               w="80%"
-              justify="center"
+              display="flex"
+              justifyContent="center"
               p={1}
               borderRadius="sm"
               cursor="pointer"
@@ -142,7 +184,7 @@ export const ReadingSidebarPanel = ({ direction }) => {
               >
                 <item.icon />
               </Icon>
-            </Flex>
+            </chakra.button>
           </Tooltip>
         ))}
       </Flex>

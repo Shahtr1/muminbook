@@ -8,7 +8,11 @@ import { useOverviewResource } from '@/features/explorer/hooks/useOverviewResour
 import { Loader } from '@/ui/Loader';
 import React from 'react';
 
-export const ExplorerLayout = () => {
+export const ExplorerLayout = ({
+  additionalHeaderHeight = 0,
+}: {
+  additionalHeaderHeight?: number;
+}) => {
   const location = useLocation();
   const { overview, isPending, isError } = useOverviewResource();
   const isFolderView =
@@ -26,7 +30,12 @@ export const ExplorerLayout = () => {
           <ExplorerHeader isFolderView={isFolderView} />
           {isFolderView && <ExplorerToolbar />}
           <Flex h="100%">
-            {isFolderView && <ExplorerSidebar overview={overview} />}
+            {isFolderView && (
+              <ExplorerSidebar
+                overview={overview}
+                additionalHeaderHeight={additionalHeaderHeight}
+              />
+            )}
             <Outlet />
           </Flex>
         </>
