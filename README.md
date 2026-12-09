@@ -124,7 +124,7 @@ The root `package.json` exposes helpful workspace scripts. Key scripts (run from
 - `npm run preview:frontend` — preview production frontend build
 - `npm run lint` — run lint across workspaces (if configured)
 - `npm run format` / `npm run format:check` — run Prettier formatting
-- `npm run clean` — remove node_modules folders (note: uses `rm -rf`, run in bash-compatible shells)
+- `npm run clean` — remove root and workspace `node_modules` folders
 - `npm run test` — run tests across workspaces (if present)
 - `npm run test:e2e` — run end-to-end tests (requires additional setup, see `docs/TESTING.md`)
 
@@ -224,17 +224,19 @@ npm run preview:frontend
 
 ## Cleaning up
 
-To remove installed node modules (works in bash-compatible shells):
+To remove installed dependencies on Windows or Linux:
 
 ```bash
 npm run clean
 ```
 
-To clean and reinstall:
+To clean and reinstall in one step:
 
 ```bash
 npm run clean:install
 ```
+
+Cleanup runs when you explicitly invoke either of these scripts. `npm install` runs the shared workspace build through `postinstall`.
 
 ## Contributing
 
