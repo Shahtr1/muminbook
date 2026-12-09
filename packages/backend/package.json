@@ -18,7 +18,7 @@
   "description": "",
   "dependencies": {
     "@muminbook/shared": "*",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -38,7 +38,7 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^24.0.0",
     "@types/node-cron": "^3.0.11",
-    "@vitest/coverage-v8": "^3.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "tsx": "^4.21.0",
     "typescript": "^5.7.3",
     "vitest": "^3.1.1"
