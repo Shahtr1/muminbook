@@ -1,12 +1,22 @@
 import { createContext, type ComponentType } from 'react';
-import type { InputProps } from '@chakra-ui/react';
+import type {
+  InputProps,
+  Menu,
+  SystemStyleObject,
+  TextProps,
+} from '@chakra-ui/react';
 import type { IconProps } from '@/ui/icons/SVG';
 
 export interface WindowAppearance {
   loadingLogoSrc?: string;
   loadingIcon?: ComponentType<Pick<IconProps, 'dimensions'>>;
-  controlStyle?: 'editor';
   input?: Pick<InputProps, 'variant' | 'css'>;
+  menu?: {
+    variant?: Menu.RootProps['variant'];
+    content?: SystemStyleObject;
+    item?: SystemStyleObject;
+    labelColor?: TextProps['color'];
+  };
   colors?: Partial<
     Record<
       | 'frame'

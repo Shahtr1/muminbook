@@ -2,12 +2,14 @@ import { useColorMode } from '@/app/platform/ColorMode';
 import { Editor, loader } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
-import { defineMbTheme } from '@/ui/theme/monacoTheme';
+import {
+  defineSuhufEditorThemes,
+  suhufEditorThemes,
+} from '@/features/suhuf/monacoTheme';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 loader.config({ monaco });
-defineMbTheme(monaco, 'light');
-defineMbTheme(monaco, 'dark');
+defineSuhufEditorThemes(monaco);
 
 export const EditorViewPanel = ({
   value,
@@ -17,8 +19,7 @@ export const EditorViewPanel = ({
   onValueChange?: (value: string | undefined) => void;
 }) => {
   const { colorMode } = useColorMode();
-  const selectedTheme =
-    colorMode === 'dark' ? 'mb-theme-dark' : 'mb-theme-light';
+  const selectedTheme = suhufEditorThemes[colorMode];
   const editorKey = `editor-${selectedTheme}`;
 
   return (

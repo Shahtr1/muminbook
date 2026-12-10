@@ -1,5 +1,5 @@
 import type { IconProps } from '@/ui/icons/SVG';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { SVG } from '@/ui/icons/SVG';
 import { useToken } from '@chakra-ui/react';
 
@@ -8,8 +8,8 @@ export const SplitVerticalSVG = ({
   activeColor,
   dimensions = '20px',
 }: IconProps) => {
-  const [lightBg, darkBg] = useToken('colors', ['wn.bg.light', 'wn.bg.dark']);
-  const bgColor = useColorModeValue(lightBg, darkBg);
+  const { surface } = useSemanticColors();
+  const [bgColor] = useToken('colors', [surface.base]);
   return (
     <SVG
       dimensions={dimensions}

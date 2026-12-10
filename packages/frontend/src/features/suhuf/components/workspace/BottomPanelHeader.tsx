@@ -40,12 +40,11 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
         overflowX="auto"
         flex="1"
       >
-        <Text variant="wn" cursor="pointer" fontSize="text12" py={1}>
+        <Text color={boldColor} cursor="pointer" fontSize="text12" py={1}>
           Debug
         </Text>
 
         <Text
-          variant="wn"
           cursor="pointer"
           fontSize="text12"
           color={suhufActiveAccent}
@@ -57,7 +56,7 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
           Terminal
         </Text>
 
-        <Text variant="wn" cursor="pointer" fontSize="text12" py={1}>
+        <Text color={boldColor} cursor="pointer" fontSize="text12" py={1}>
           Code
         </Text>
       </Flex>

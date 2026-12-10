@@ -1,4 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { Loader } from '@/ui/Loader';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
@@ -31,6 +33,8 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
+
+const UiStudio = lazy(() => import('@/features/admin/ui-studio/UiStudio'));
 
 export function AppRoutes() {
   const { windowApps, refreshWindows } = useWindowApps();
@@ -93,6 +97,14 @@ export function AppRoutes() {
             {/* ADMIN ROUTES */}
             <Route index element={<Navigate to="superboard" />} />
             <Route path="superboard" element={<SuperBoard />}></Route>
+            <Route
+              path="ui-studio"
+              element={
+                <Suspense fallback={<Loader height="10rem" />}>
+                  <UiStudio />
+                </Suspense>
+              }
+            />
             <Route path="features">
               <Route index element={<Navigate to="family-tree" />} />
               <Route path="family-tree" element={<AdminFamilyTree />} />

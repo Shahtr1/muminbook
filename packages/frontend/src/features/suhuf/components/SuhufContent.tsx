@@ -10,6 +10,7 @@ import type { SuhufPresentation } from '@/features/suhuf/types';
 import { WorkspaceLayout } from '@/features/suhuf/components/workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 
 export const SuhufContent = ({
   readings,
@@ -112,7 +113,13 @@ export const SuhufContent = ({
   );
 
   return (
-    <Flex h={workspaceHeight} w="100%" direction="column" overflow="hidden">
+    <Flex
+      h={workspaceHeight}
+      w="100%"
+      direction="column"
+      overflow="hidden"
+      css={suhufScrollbarStyles}
+    >
       {renderHeader ? (
         renderHeader(headerControls)
       ) : (

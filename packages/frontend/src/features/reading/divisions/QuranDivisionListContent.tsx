@@ -24,6 +24,7 @@ import { useFloatingPosition } from '@/ui/hooks/useFloatingPosition';
 import JuzRow from '@/features/reading/divisions/JuzRow';
 import SurahRow from '@/features/reading/divisions/SurahRow';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useWindowInputAppearance } from '@/ui/theme/hooks/useWindowInputAppearance';
 import { OtherDivisionRow } from '@/features/reading/divisions/OtherDivisionRow';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
 
@@ -47,7 +48,8 @@ export const QuranDivisionListContent = ({
      COLOR MODES
      ========================================================= */
 
-  const { border, surface, icon, usesEditorControls } = useSemanticColors();
+  const { border, surface, icon } = useSemanticColors();
+  const windowInput = useWindowInputAppearance();
 
   const bgContentColor = surface.content;
   const infoColor = icon.default;
@@ -234,8 +236,7 @@ export const QuranDivisionListContent = ({
         {/* Search + Filter Header */}
         <Flex gap={1} align="center">
           <XSearch
-            inputVariant={usesEditorControls ? 'wn' : undefined}
-            bgColor={usesEditorControls ? undefined : bgContentColor}
+            bgColor={windowInput ? undefined : bgContentColor}
             size="xs"
             expand={false}
             placeholder="Search"

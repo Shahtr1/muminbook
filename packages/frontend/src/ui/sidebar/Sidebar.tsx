@@ -1,5 +1,10 @@
 import spacings from '@/ui/theme/spacings';
-import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+import {
+  Flex,
+  Text,
+  useBreakpointValue,
+  type FlexProps,
+} from '@chakra-ui/react';
 import { useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/ui/icons/chakraIcons';
@@ -11,10 +16,16 @@ export const Sidebar = ({
   items = [],
   label,
   closeable = true,
+  expandedWidth = '250px',
+  desktopHeight = `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`,
+  activePath,
 }: {
   items?: SidebarEntry[];
   label?: string;
   closeable?: boolean;
+  expandedWidth?: FlexProps['w'];
+  desktopHeight?: FlexProps['h'];
+  activePath?: string;
 }) => {
   const { surface } = useSemanticColors();
   const location = useLocation();
@@ -42,10 +53,8 @@ export const Sidebar = ({
   const bgColor = surface.elevated;
 
   const flexDirection = isSmallScreen ? 'row' : 'column';
-  const height = isSmallScreen
-    ? 'auto'
-    : `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`;
-  const width = isSmallScreen ? '100%' : isOpen ? '250px' : 'auto';
+  const height = isSmallScreen ? 'auto' : desktopHeight;
+  const width = isSmallScreen ? '100%' : isOpen ? expandedWidth : 'auto';
 
   const activeItemRef = useRef<HTMLDivElement>(null);
 
@@ -65,6 +74,7 @@ export const Sidebar = ({
   const toggle = () => {
     return (
       <Flex
+        asChild
         position="absolute"
         right={-4}
         top="50%"
@@ -75,10 +85,16 @@ export const Sidebar = ({
         borderTopRightRadius="sm"
         align="center"
         cursor="pointer"
-        onClick={() => setIsOpen(!isOpen)}
         height={14}
       >
-        {isOpen ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+        <button
+          type="button"
+          aria-label={isOpen ? 'Collapse sidebar' : 'Expand sidebar'}
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+        >
+          {isOpen ? <ChevronLeftIcon /> : <ChevronRightIcon />}
+        </button>
       </Flex>
     );
   };
@@ -121,7 +137,9 @@ export const Sidebar = ({
         marginTop={isSmallScreen ? 0 : 2}
       >
         {items.map((item, index) => {
-          const active = location.pathname.includes(item.link!);
+          const active = Boolean(
+            item.link && (activePath ?? location.pathname).includes(item.link)
+          );
           return (
             <SidebarItem
               key={index}

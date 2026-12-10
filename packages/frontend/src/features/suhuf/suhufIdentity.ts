@@ -1,6 +1,7 @@
 import { SuhufLogo, suhufLogoSrc } from './components/SuhufLogo';
 import type { WindowTabAppearance } from '@/app/windows/types';
 import type { WindowAppearance } from '@/ui/theme/WindowAppearanceContext';
+import { suhufColors } from './suhufColors';
 
 export const suhufActiveAccent = 'brand.500';
 
@@ -12,16 +13,42 @@ export const suhufIdentity = {
 
 export const suhufWindowAppearance = {
   loadingLogoSrc: suhufLogoSrc,
-  controlStyle: 'editor',
-  input: { variant: 'wn' },
-  colors: {
-    frame: { light: 'wn.bg.light', dark: 'wn.bg.dark' },
-    content: { light: 'wn.bg_content.light', dark: 'wn.bg_content.dark' },
-    icon: { light: 'wn.icon.light', dark: 'wn.icon.dark' },
-    iconHover: { light: 'wn.icon.hover.light', dark: 'wn.icon.hover.dark' },
-    iconActive: { light: 'wn.bold.light', dark: 'wn.bold.dark' },
-    gutter: { light: 'wn.gutter.light', dark: 'wn.gutter.dark' },
+  input: {
+    variant: 'outline',
+    css: {
+      '--window-input-background': {
+        base: suhufColors.content.light,
+        _dark: suhufColors.content.dark,
+      },
+    },
   },
+  menu: {
+    variant: 'plain',
+    content: {
+      '--window-menu-background': {
+        base: suhufColors.frame.light,
+        _dark: suhufColors.frame.dark,
+      },
+      minW: '120px',
+      p: 0,
+      boxShadow: 'none',
+    },
+    item: {
+      p: 0,
+      borderRadius: 'none',
+      _highlighted: {
+        bg: {
+          base: suhufColors.iconHover.light,
+          _dark: suhufColors.iconHover.dark,
+        },
+      },
+    },
+    labelColor: {
+      base: suhufColors.iconActive.light,
+      _dark: suhufColors.iconActive.dark,
+    },
+  },
+  colors: suhufColors,
 } satisfies WindowAppearance;
 
 export const suhufTabAppearance = {

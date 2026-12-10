@@ -7,6 +7,7 @@ import { BottomPanelWithHeader } from '@/features/suhuf/components/workspace/Bot
 import { BottomPanelHeader } from '@/features/suhuf/components/workspace/BottomPanelHeader';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { suhufColors } from '../../suhufColors';
 
 export const WorkspaceLayout = ({ readings }) => {
   const { colorMode } = useColorMode();
@@ -39,8 +40,8 @@ export const WorkspaceLayout = ({ readings }) => {
             sizes={[75, 25]}
             minSize={[200, 100]}
             gutterSize={3}
-            className={colorMode === 'dark' ? 'gutter-dark' : 'gutter-light'}
             style={{
+              backgroundColor: suhufColors.gutter[colorMode],
               flex: 1,
               minHeight: 0,
               display: 'flex',

@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
+import {
+  MemoryRouter,
+  useLocation,
+  useNavigate,
+  useNavigationType,
+} from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { updateNavigationPath } from '@/app/navigation/updateNavigationPath';
 import type { WindowApp, WorkspaceWindow } from '../../types';
@@ -23,13 +28,18 @@ const primaryWindow: WorkspaceWindow = {
 };
 const secondWindow: WorkspaceWindow = {
   _id: 'window-2',
-  type: 'Notes',
-  typeId: { _id: 'note-2', title: 'Second note' },
+  type: 'References',
+  typeId: { _id: 'reference-2', title: 'Second reference' },
 };
 const thirdWindow: WorkspaceWindow = {
   _id: 'window-3',
+  type: 'References',
+  typeId: { _id: 'reference-3', title: 'Third reference' },
+};
+const fourthWindow: WorkspaceWindow = {
+  _id: 'window-4',
   type: 'Notes',
-  typeId: { _id: 'note-3', title: 'Third note' },
+  typeId: { _id: 'note-4', title: 'Fourth note' },
 };
 
 const windowApps = {
@@ -39,6 +49,12 @@ const windowApps = {
     rename: vi.fn(),
     contentQueryKey: (id) => ['note', id],
   },
+  References: {
+    identity: { name: 'References', icon: () => null },
+    route: '/references/:id',
+    rename: vi.fn(),
+    contentQueryKey: (id) => ['reference', id],
+  },
 } satisfies Record<string, WindowApp>;
 
 function renderNavigation(pathname: string) {
@@ -46,6 +62,7 @@ function renderNavigation(pathname: string) {
     () => ({
       navigation: useWindowNavigation(windowApps),
       location: useLocation(),
+      navigate: useNavigate(),
       navigationType: useNavigationType(),
     }),
     {
@@ -95,61 +112,86 @@ it('opens a tab and minimizes it back to the last regular page', () => {
   expect(deleteWindow).not.toHaveBeenCalled();
 });
 
-it('closes to the last focused window instead of the first saved tab', () => {
-  useWindows.mockReturnValue({
-    windows: [primaryWindow, secondWindow, thirdWindow],
-  });
-  const { result } = renderNavigation('/notes/note-2');
-  act(() =>
-    result.current.navigation.openWindow(result.current.navigation.tabs[2])
-  );
+it.each([
+  {
+    sequence: 'regular pages followed by several windows',
+    targets: [
+      '/library/books',
+      '/library/my-files?sort=title#catalog',
+      'window-1',
+      'window-2',
+      'window-3',
+    ],
+    lastWindow: 'window-3',
+    path: '/references/reference-3',
+    contentQueryKey: ['reference', 'reference-3'],
+  },
+  {
+    sequence: 'interleaved regular pages and windows',
+    targets: [
+      'window-1',
+      '/library/books',
+      'window-2',
+      '/library/my-files?sort=title#catalog',
+      'window-4',
+    ],
+    lastWindow: 'window-4',
+    path: '/notes/note-4',
+    contentQueryKey: ['note', 'note-4'],
+  },
+])(
+  'returns to the most recent regular page after $sequence',
+  ({ targets, lastWindow, path, contentQueryKey }) => {
+    useWindows.mockReturnValue({
+      windows: [primaryWindow, secondWindow, thirdWindow, fourthWindow],
+    });
+    const { result } = renderNavigation('/dashboard');
+    const openTab = (id: string) => {
+      const { tabs, openWindow } = result.current.navigation;
+      openWindow(tabs.find((tab) => tab.id === id)!);
+    };
+    for (const target of targets) {
+      act(() => {
+        if (target.startsWith('/')) result.current.navigate(target);
+        else openTab(target);
+      });
+    }
+    expect(result.current.location.pathname).toBe(path);
 
-  act(() => result.current.navigation.closeActiveWindow());
+    const expectRegularPage = () => {
+      expect(result.current.location.pathname).toBe('/library/my-files');
+      expect(result.current.location.search).toBe('?sort=title');
+      expect(result.current.location.hash).toBe('#catalog');
+      expect(result.current.navigationType).toBe('REPLACE');
+    };
+    act(() => result.current.navigation.minimizeWindow());
+    expectRegularPage();
+    expect(result.current.navigation.tabs).toHaveLength(4);
+    expect(deleteWindow).not.toHaveBeenCalled();
 
-  expect(result.current.location.pathname).toBe('/notes/note-2');
-  expect(deleteWindow).toHaveBeenCalledWith({
-    id: 'window-3',
-    contentQueryKey: ['note', 'note-3'],
-  });
-});
+    act(() => openTab(lastWindow));
+    expect(result.current.location.pathname).toBe(path);
+    act(() => result.current.navigation.closeActiveWindow());
+    expectRegularPage();
+    expect(deleteWindow).toHaveBeenCalledExactlyOnceWith({
+      id: lastWindow,
+      contentQueryKey,
+    });
+  }
+);
 
-it('keeps minimized tabs and skips them until the user reopens them', () => {
-  useWindows.mockReturnValue({
-    windows: [primaryWindow, secondWindow, thirdWindow],
-  });
-  const { result } = renderNavigation('/library/books?sort=title#catalog');
+it.each(['closeActiveWindow', 'minimizeWindow'] as const)(
+  'replaces the URL with the root on %s when no regular page was visited',
+  (action) => {
+    useWindows.mockReturnValue({ windows: [primaryWindow] });
+    const { result } = renderNavigation('/notes/note-1');
 
-  act(() =>
-    result.current.navigation.openWindow(result.current.navigation.tabs[1])
-  );
-  act(() =>
-    result.current.navigation.openWindow(result.current.navigation.tabs[2])
-  );
-  act(() => result.current.navigation.minimizeWindow());
-  expect(result.current.location.pathname).toBe('/notes/note-2');
-  expect(result.current.navigation.tabs).toHaveLength(3);
+    act(() => result.current.navigation[action]());
 
-  act(() => result.current.navigation.minimizeWindow());
-  expect(result.current.location.pathname).toBe('/library/books');
-  expect(result.current.location.search).toBe('?sort=title');
-  expect(result.current.location.hash).toBe('#catalog');
-
-  act(() =>
-    result.current.navigation.openWindow(result.current.navigation.tabs[2])
-  );
-  expect(result.current.location.pathname).toBe('/notes/note-3');
-  expect(deleteWindow).not.toHaveBeenCalled();
-});
-
-it('replaces the URL with the root when the final active window closes', () => {
-  useWindows.mockReturnValue({ windows: [primaryWindow] });
-  const { result } = renderNavigation('/notes/note-1');
-
-  act(() => result.current.navigation.closeActiveWindow());
-
-  expect(result.current.location.pathname).toBe('/');
-  expect(result.current.navigationType).toBe('REPLACE');
-});
+    expect(result.current.location.pathname).toBe('/');
+    expect(result.current.navigationType).toBe('REPLACE');
+  }
+);
 
 it('keeps the current page when an inactive tab closes', () => {
   useWindows.mockReturnValue({ windows: [primaryWindow, secondWindow] });
@@ -160,6 +202,6 @@ it('keeps the current page when an inactive tab closes', () => {
   expect(result.current.location.pathname).toBe('/notes/note-1');
   expect(deleteWindow).toHaveBeenCalledWith({
     id: 'window-2',
-    contentQueryKey: ['note', 'note-2'],
+    contentQueryKey: ['reference', 'reference-2'],
   });
 });

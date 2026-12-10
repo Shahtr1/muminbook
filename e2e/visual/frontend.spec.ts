@@ -658,8 +658,12 @@ for (const mode of ['light', 'dark'] as const) {
       const suhufSearch = page
         .getByRole('banner')
         .getByRole('textbox', { name: 'Search' });
-      const searchBackground = await suhufSearch.evaluate(
-        (element) => getComputedStyle(element).backgroundColor
+      const searchBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(suhufSearch).toHaveCSS('background-color', searchBackground);
+      await expect(page.locator('.suhuf-scrollbar').first()).toHaveCSS(
+        '--suhuf-scrollbar-thumb',
+        mode === 'dark' ? '#747980' : '#7e838a'
       );
       await suhufSearch.focus();
       const searchFocusColor = 'rgb(39, 166, 159)';
@@ -698,6 +702,10 @@ for (const mode of ['light', 'dark'] as const) {
       const compactPopup = page.getByRole('menu', {
         name: 'Window navigation',
       });
+      await expect(compactPopup).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
       const dashboard = compactPopup.getByRole('menuitem', {
         name: 'Dashboard',
       });
@@ -945,6 +953,24 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByText('Trash', { exact: true }).first()
       ).toBeVisible();
       await screenshot(page, `trash-${mode}.png`);
+
+      await mockAccount(page, {
+        '/resources/is-trash-empty': false,
+        '/resources/trash': [
+          {
+            _id: 'study-notes',
+            name: 'Study notes',
+            type: 'file',
+            path: 'my-files/study-notes',
+            updatedAt: date,
+          },
+        ],
+      });
+      await page.reload();
+      await expect(
+        page.getByText('Study notes', { exact: true })
+      ).toBeVisible();
+      await screenshot(page, `trash-full-${mode}.png`);
     });
 
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
@@ -1085,6 +1111,31 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByText('Line 20', { exact: true }).scrollIntoViewIfNeeded();
       await expect(page.getByText('Line 20', { exact: true })).toBeInViewport();
       await expectNoFrameScroll();
+    });
+
+    test('Suhuf editor uses the workspace palette', async ({ page }) => {
+      await mockAccount(page, {
+        '/suhuf/editor-test': {
+          _id: 'editor-test',
+          title: 'Editor test',
+          config: {
+            panels: [{ active: true, direction: 'left', fileType: 'user' }],
+          },
+        },
+        '/readings': [],
+        '/readings/quran-structure': {},
+        '/surahs': [],
+        '/juz': [],
+      });
+      await page.goto('/suhuf/editor-test');
+      const editor = page
+        .locator('.monaco-editor .monaco-editor-background')
+        .first();
+      await expect(editor).toBeVisible({ timeout: 20_000 });
+      await expect(editor).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
     });
 
     test('Suhuf Quran and translation', async ({ page }) => {

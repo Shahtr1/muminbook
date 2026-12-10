@@ -7,8 +7,8 @@ const outlineInput = {
     _dark: 'whiteAlpha.500',
   },
   bg: {
-    base: 'white',
-    _dark: 'gray.800',
+    base: 'var(--window-input-background, {colors.white})',
+    _dark: 'var(--window-input-background, {colors.gray.800})',
   },
   color: {
     base: 'text.primary',
@@ -213,13 +213,6 @@ export const recipes = {
       },
       variant: {
         outline: outlineInput,
-        wn: {
-          ...outlineInput,
-          bg: {
-            base: 'wn.bg_content.light',
-            _dark: 'wn.bg_content.dark',
-          },
-        },
         filled: {
           borderRadius: 'sm',
           bg: {
@@ -267,13 +260,6 @@ export const recipes = {
         subtle: {
           color: 'var(--muminbook-subtle-text-color)',
           fontSize: 'sm',
-        },
-        wn: {
-          color: {
-            base: 'wn.bold.light',
-            _dark: 'wn.bold.dark',
-          },
-          fontSize: 'text13',
         },
       },
     },
@@ -422,6 +408,8 @@ export const slotRecipes = {
         },
       },
       body: {
+        pt: '4',
+        pb: '4',
         color: {
           base: 'text.primary',
           _dark: 'whiteAlpha.900',
@@ -473,8 +461,8 @@ export const slotRecipes = {
       content: {
         borderRadius: 'sm',
         bg: {
-          base: 'white',
-          _dark: 'gray.800',
+          base: 'var(--window-menu-background, {colors.white})',
+          _dark: 'var(--window-menu-background, {colors.gray.800})',
         },
         boxShadow: 'sm',
       },
@@ -514,21 +502,7 @@ export const slotRecipes = {
             },
           },
         },
-        wn: {
-          content: {
-            bg: { base: 'wn.bg.light', _dark: 'wn.bg.dark' },
-            minW: '120px',
-            p: 0,
-            boxShadow: 'none',
-          },
-          item: {
-            p: 0,
-            borderRadius: 'none',
-            _highlighted: {
-              bg: { base: 'wn.icon.hover.light', _dark: 'wn.icon.hover.dark' },
-            },
-          },
-        },
+        plain: {},
       },
     },
     defaultVariants: {
@@ -692,30 +666,6 @@ export const slotRecipes = {
     },
     defaultVariants: {
       size: 'sm',
-    },
-  },
-  tooltip: {
-    variants: {
-      variant: {
-        inverted: {
-          content: {
-            bg: {
-              base: 'wn.bg.light',
-              _dark: 'wn.bg.dark',
-            },
-            color: {
-              base: 'wn.bold.light',
-              _dark: 'wn.bold.dark',
-            },
-            border: '1px solid',
-            borderColor: {
-              base: 'wn.icon.light',
-              _dark: 'wn.icon.dark',
-            },
-            fontSize: 'text12',
-          },
-        },
-      },
     },
   },
 };

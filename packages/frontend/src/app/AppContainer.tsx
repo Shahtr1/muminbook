@@ -105,7 +105,12 @@ export const AppContainer = ({
       </Flex>
 
       {tabs.length > 0 && (
-        <Flex ref={tabBarRef} h="var(--app-bottom-bar-height)" flexShrink={0}>
+        <Flex
+          ref={tabBarRef}
+          data-window-tab-bar=""
+          h="var(--app-bottom-bar-height)"
+          flexShrink={0}
+        >
           <TabBar
             tabs={tabs}
             styles={windowApp?.tabBarStyles}

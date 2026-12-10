@@ -10,11 +10,3 @@
 .gutter.gutter-vertical {
   cursor: row-resize;
 }
-
-.gutter-light {
-  background-color: #d6d6d6;
-}
-
-.gutter-dark {
-  background-color: #3f3f3f;
-}

@@ -1,15 +1,6 @@
 .suhuf-scrollbar {
-  --suhuf-scrollbar-thumb: var(--chakra-colors-wn-scrollbar-thumb-light);
-  --suhuf-scrollbar-hover: var(--chakra-colors-wn-scrollbar-hover-light);
-  --suhuf-scrollbar-active: var(--chakra-colors-wn-scrollbar-active-light);
   scrollbar-width: thin;
   scrollbar-color: var(--suhuf-scrollbar-thumb) transparent;
-}
-
-.dark .suhuf-scrollbar {
-  --suhuf-scrollbar-thumb: var(--chakra-colors-wn-scrollbar-thumb-dark);
-  --suhuf-scrollbar-hover: var(--chakra-colors-wn-scrollbar-hover-dark);
-  --suhuf-scrollbar-active: var(--chakra-colors-wn-scrollbar-active-dark);
 }
 
 @supports selector(::-webkit-scrollbar) {
@@ -46,8 +37,7 @@
 }
 
 @media (forced-colors: active) {
-  .suhuf-scrollbar,
-  .dark .suhuf-scrollbar {
+  .suhuf-scrollbar {
     --suhuf-scrollbar-thumb: CanvasText;
     --suhuf-scrollbar-hover: Highlight;
     --suhuf-scrollbar-active: Highlight;
