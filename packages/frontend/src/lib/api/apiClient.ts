@@ -9,19 +9,55 @@ import { CapacitorCookies } from '@capacitor/core';
 import queryClient from './queryClient';
 import { navigate } from '@/app/navigation/navigation.service';
 import { isNativeApp } from '@/app/platform/platform';
+import { BackendStartupError, withBackendStartup } from './backendConnection';
 
+const nativeTimeout = 65_000;
+const csrfHeader = 'X-CSRF-Token';
+const safeMethods = new Set(['get', 'head', 'options']);
 const options = {
   baseURL: import.meta.env.VITE_API_URL,
   withCredentials: true,
-  ...(isNativeApp && { timeout: 65_000 }),
+  ...(isNativeApp && { timeout: nativeTimeout }),
+  adapter: (config: InternalAxiosRequestConfig) => {
+    const adapter = axios.getAdapter(axios.defaults.adapter, config);
+    // Native sign-out clears local cookies even when its short remote attempt fails.
+    if (isNativeApp && config.timeout && config.timeout < nativeTimeout) {
+      return adapter(config);
+    }
+    const send = async (startupEnabled: boolean) => {
+      if (config.signal?.aborted) throw new axios.CanceledError();
+      const response = await adapter(config);
+      if (
+        startupEnabled &&
+        String(response.headers['content-type']).includes('text/html')
+      ) {
+        // The hosting provider can answer with an HTML page before Express starts.
+        throw new axios.AxiosError(
+          'Expected an API response',
+          'ERR_NETWORK',
+          config
+        );
+      }
+      return response;
+    };
+    return withBackendStartup(
+      send,
+      safeMethods.has(config.method ?? 'get') ? isGatewayError : undefined
+    );
+  },
 };
 
 const TokenRefreshClient = axios.create(options);
 const API = axios.create(options);
 const CsrfClient = axios.create(options);
-const csrfHeader = 'X-CSRF-Token';
-const safeMethods = new Set(['get', 'head', 'options']);
 let csrfToken: Promise<string> | undefined;
+
+function isGatewayError(error: unknown) {
+  const { code, response } = error as AxiosError;
+  return (
+    code === 'ERR_NETWORK' || [502, 503, 504].includes(response?.status ?? 0)
+  );
+}
 
 function getCsrfToken(timeout?: number) {
   csrfToken ??= CsrfClient.get<{ csrfToken: string }>('/auth/csrf', {
@@ -108,6 +144,7 @@ function refreshNativeSession() {
 API.interceptors.response.use(
   (response) => response.data,
   async (error) => {
+    if (error instanceof BackendStartupError) throw error;
     const { config, response } = error;
     const { status, data } = response || {};
 
@@ -121,6 +158,7 @@ API.interceptors.response.use(
         await refreshNativeSession();
         return await TokenRefreshClient(config);
       } catch (failure) {
+        if (failure instanceof BackendStartupError) throw failure;
         const failedResponse = (
           failure as { response?: AxiosResponse } | undefined
         )?.response;
@@ -143,7 +181,8 @@ API.interceptors.response.use(
       try {
         await TokenRefreshClient.post('/auth/refresh');
         return TokenRefreshClient(config);
-      } catch (error) {
+      } catch (failure) {
+        if (failure instanceof BackendStartupError) throw failure;
         queryClient.clear();
         navigate('/login', {
           state: { redirectUrl: window.location.pathname },

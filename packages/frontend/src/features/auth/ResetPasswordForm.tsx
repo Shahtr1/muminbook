@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { XAlert } from '@/ui/XAlert';
 import { resetPassword } from '@/features/auth/auth.service';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 export const ResetPasswordForm = ({ code }) => {
   const [password, setPassword] = useState('');
@@ -72,6 +73,7 @@ export const ResetPasswordForm = ({ code }) => {
           >
             Reset Password
           </Button>
+          {isPending && <BackendWaitMessage />}
         </>
       )}
     </>

@@ -16,6 +16,7 @@ import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { XAlert } from '@/ui/XAlert';
 import { reverifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const ReverifyEmail = () => {
   const { surface } = useSemanticColors();
@@ -109,6 +110,7 @@ const ReverifyEmail = () => {
                 >
                   Reverify Email
                 </Button>
+                {isPending && <BackendWaitMessage />}
               </>
             )}
 
