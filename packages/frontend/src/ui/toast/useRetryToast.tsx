@@ -1,12 +1,5 @@
 import React, { useEffect } from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  CloseButton,
-  HStack,
-  Text,
-} from '@chakra-ui/react';
+import { Alert, Button, CloseButton, HStack } from '@chakra-ui/react';
 import { useToast, type ToastId } from './toast';
 import { useLocation } from 'react-router-dom';
 
@@ -53,33 +46,18 @@ export const useRetryToast = () => {
       status,
       render: () => (
         <Alert.Root
-          position="relative"
           status={status}
           borderRadius="md"
           p={3}
-          pe={10}
           alignItems="start"
           backgroundColor={backgroundColor}
         >
-          <CloseButton
-            position="absolute"
-            top="8px"
-            right="8px"
-            onClick={() => {
-              // remove the stored id when the toast is manually closed
-              toastIds.delete(toastId);
-              toast.close(toastId);
-            }}
-            color={color}
-            zIndex={1}
-          />
-
           <Alert.Indicator color={color} />
 
-          <Box flex="1" color={color}>
-            <Text fontWeight="bold" color={color}>
+          <Alert.Content minW={0} color={color}>
+            <Alert.Description fontWeight="bold" overflowWrap="anywhere">
               {message}
-            </Text>
+            </Alert.Description>
 
             <HStack gap={2} mt={2}>
               <Button
@@ -108,7 +86,18 @@ export const useRetryToast = () => {
                 Retry
               </Button>
             </HStack>
-          </Box>
+          </Alert.Content>
+          <CloseButton
+            aria-label="Close retry notification"
+            size="xs"
+            flexShrink={0}
+            color={color}
+            onClick={() => {
+              // remove the stored id when the toast is manually closed
+              toastIds.delete(toastId);
+              toast.close(toastId);
+            }}
+          />
         </Alert.Root>
       ),
     });

@@ -53,7 +53,7 @@ export const createResourceHandler = catchErrors(async (req, res) => {
 });
 
 export const deleteResourceHandler = catchErrors(async (req, res) => {
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
@@ -65,7 +65,7 @@ export const deleteResourceHandler = catchErrors(async (req, res) => {
 });
 
 export const moveToTrashResourceHandler = catchErrors(async (req, res) => {
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
@@ -79,7 +79,7 @@ export const moveToTrashResourceHandler = catchErrors(async (req, res) => {
 export const restoreResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
   const { message } = await restoreResource(resourceId, userId);
@@ -113,7 +113,7 @@ export const emptyTrashHandler = catchErrors(async (req, res) => {
 export const renameResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
@@ -126,7 +126,7 @@ export const renameResourceHandler = catchErrors(async (req, res) => {
 export const moveResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
   const { destinationPath } = dstPathSchema.parse(req.body);
@@ -138,7 +138,7 @@ export const moveResourceHandler = catchErrors(async (req, res) => {
 export const copyResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const resourceId = new mongoose.Types.ObjectId(id);
   const { destinationPath } = dstPathSchema.parse(req.body);
@@ -166,7 +166,7 @@ export const getOverviewHandler = catchErrors(async (req, res) => {
 
 export const togglePinResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const result = await togglePinResource(userId, id);
   return res.status(OK).json(result);
@@ -174,7 +174,7 @@ export const togglePinResourceHandler = catchErrors(async (req, res) => {
 
 export const updateAccessedAtHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const result = await updateAccessedAt(userId, id);
 

@@ -464,7 +464,7 @@ E2E runs in an isolated test environment:
 1. Start Mongo (Docker required)
 
 ```bash
-docker run -d -p 27017:27017 --name muminbook-e2e mongo:7
+docker run -d -p 27017:27017 --name muminbook-e2e mongo:9.0.9
 ```
 
 2. Run E2E Tests
@@ -484,7 +484,7 @@ The Explorer command runs the file and folder regression suite. The smoke comman
 ```yaml
 services:
   mongo:
-    image: mongo:7
+    image: mongo:9.0.9
     ports:
       - 27017:27017
 ```

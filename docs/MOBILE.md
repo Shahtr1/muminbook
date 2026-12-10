@@ -26,7 +26,7 @@ Android-specific Prayers code lives under the `com.muminbook.app.prayers` packag
 
 ### Android
 
-Install Android Studio, JDK 21, Android SDK Platform 36 and Build Tools 36.0.0. Select JDK 21 as this project's Gradle JDK in Android Studio. The Capacitor 8 Gradle wrapper runs on JDK 21, so you can keep JDK 25 as the system default. For CLI builds, point `JAVA_HOME` at JDK 21 in the build terminal and set `ANDROID_HOME`. The app supports Android 8 and later.
+Install Android Studio, JDK 21 LTS, Android SDK Platform 36 and Build Tools 36.0.0. Select JDK 21 as this project's Gradle JDK in Android Studio. The project uses the Gradle 8.14.8 wrapper and Android Gradle Plugin 8.13.2. For CLI builds, point `JAVA_HOME` at JDK 21 in the build terminal and set `ANDROID_HOME`. The app supports Android 8 and later.
 
 ```sh
 npm run sync:android --workspace=@muminbook/frontend

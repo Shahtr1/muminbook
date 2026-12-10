@@ -6,6 +6,7 @@ This guide covers containerization and deployment of the Muminbook application u
 
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
+- [Upgrade an existing MongoDB volume](#upgrade-an-existing-mongodb-volume)
 - [Architecture](#architecture)
 - [Configuration](#configuration)
 - [Development Workflow](#development-workflow)
@@ -80,6 +81,24 @@ docker compose down
 # Stop and remove volumes (⚠️ deletes all data)
 docker compose down -v
 ```
+
+## Upgrade an existing MongoDB volume
+
+Fresh Compose installs start on MongoDB 9.0. If you have an existing 6.0 volume,
+start it with `MONGO_IMAGE=mongo:6.0` before running the new Compose defaults.
+Stop the backend during the migration. Back up the database and test restoring
+the backup to a separate instance before upgrading the existing volume.
+
+Upgrade one major version at a time, from 6.0 to 7.0 to 8.0 to 9.0. Use
+`MONGO_IMAGE` to select the latest patch for each intermediate series and
+recreate only the MongoDB service with `docker compose up -d --no-deps mongodb`.
+Follow the MongoDB standalone upgrade guide for each step, including its
+feature compatibility version checks and updates. Once you reach 9.0, use the
+Compose default and verify the data and application before resuming writes.
+
+- [MongoDB 7.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/7.0-upgrade-standalone/)
+- [MongoDB 8.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/8.0-upgrade-standalone/)
+- [MongoDB 9.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/9.0-upgrade-standalone/)
 
 ## Architecture
 

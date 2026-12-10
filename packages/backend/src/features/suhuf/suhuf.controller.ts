@@ -28,7 +28,7 @@ export const createSuhufHandler = catchErrors(async (req, res) => {
 export const getSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const suhufId = new mongoose.Types.ObjectId(id);
 
@@ -43,7 +43,7 @@ export const renameSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
   const { title } = titleSchema.parse(req.body);
 
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const { message } = await renameSuhuf(id, userId, title as string);
 
@@ -52,7 +52,7 @@ export const renameSuhufHandler = catchErrors(async (req, res) => {
 
 export const configSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
-  const { id } = req.params;
+  const id = req.params.id as string;
 
   const { layout, panels } = suhufConfigSchema.parse(req.body);
 

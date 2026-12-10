@@ -16,7 +16,9 @@ const initServer = async () => {
   await connectToDatabase();
   await initReadings();
 
-  app.listen(Number(PORT), '0.0.0.0', async () => {
+  app.listen(Number(PORT), '0.0.0.0', async (error) => {
+    if (error) throw error;
+
     log.success(
       `Server is running on port ${PORT} in ${NODE_ENV} environment.`
     );

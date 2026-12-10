@@ -16,6 +16,8 @@ import {
   refreshUserAccessToken,
   verifyEmail,
   resetPassword,
+  sendVerifyEmailLink,
+  sendPasswordResetEmail,
 } from '../auth.service.js';
 import UserModel from '../../account/user.model.js';
 import SessionModel from '../../account/session.model.js';
@@ -55,6 +57,24 @@ describe('Auth Service - Core Flows', () => {
       expiresAt,
       tokenHash: createHash('sha256').update(token).digest('hex'),
     });
+  });
+
+  it.each([
+    ['email verification', sendVerifyEmailLink],
+    ['password reset', sendPasswordResetEmail],
+  ] as const)('uses literal email equality for %s', async (_name, sendLink) => {
+    const email = 'user@example.com';
+    vi.mocked(UserModel.findOne).mockResolvedValue(null);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    try {
+      await sendLink(email);
+
+      expect(UserModel.findOne).toHaveBeenCalledWith({ email: { $eq: email } });
+      expect(VerificationCodeModel.create).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   describe('loginUser', () => {

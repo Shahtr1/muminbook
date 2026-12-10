@@ -1,7 +1,7 @@
 services:
   # MongoDB Database
   mongodb:
-    image: mongo:6.0
+    image: ${MONGO_IMAGE:-mongo:9.0.9}
     container_name: muminbook-mongodb
     restart: unless-stopped
     environment:
