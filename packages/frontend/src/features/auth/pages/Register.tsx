@@ -23,6 +23,7 @@ import { XRadio } from '@/ui/forms/XRadio';
 import { XAlert } from '@/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const Register = () => {
   const navigate = useNavigate();
@@ -274,6 +275,7 @@ const Register = () => {
             >
               Sign Up
             </Button>
+            {isPending && <BackendWaitMessage />}
 
             <Text textAlign="center" fontSize="sm">
               Already have an account?{' '}

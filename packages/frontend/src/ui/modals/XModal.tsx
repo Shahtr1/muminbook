@@ -16,7 +16,7 @@ export const XModal = ({
   contentStyles,
 }: {
   isOpen: boolean;
-  onClose: () => void;
+  onClose?: () => void;
   title?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
@@ -34,11 +34,13 @@ export const XModal = ({
       placement="center"
       motionPreset="scale"
       scrollBehavior="inside"
+      closeOnEscape={Boolean(onClose)}
+      closeOnInteractOutside={Boolean(onClose)}
       trapFocus
       preventScroll
       onOpenChange={(e) => {
         if (!e.open) {
-          onClose();
+          onClose?.();
         }
       }}
     >
@@ -62,7 +64,7 @@ export const XModal = ({
               </Dialog.Header>
             )}
 
-            {showCloseButton && <Dialog.CloseTrigger />}
+            {onClose && showCloseButton && <Dialog.CloseTrigger />}
 
             <Dialog.Body display="flex">{children}</Dialog.Body>
 

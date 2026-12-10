@@ -155,6 +155,25 @@ describe('apiClient', () => {
   });
 
   describe('Token Refresh Flow', () => {
+    it('preserves the web session if token refresh is waiting for Render and times out', async () => {
+      const { BackendStartupError } = await import('../backendConnection');
+      const queryClient = (await import('../queryClient')).default;
+      const { navigate } = await import('@/app/navigation/navigation.service');
+      vi.mocked(queryClient.clear).mockClear();
+      vi.mocked(navigate).mockClear();
+      const failure = new BackendStartupError();
+      mockAxiosInstance.post.mockRejectedValueOnce(failure);
+
+      await expect(
+        responseErrorHandler({
+          config: { url: '/user' },
+          response: { status: 401, data: { errorCode: 'InvalidAccessToken' } },
+        })
+      ).rejects.toBe(failure);
+      expect(queryClient.clear).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it('should attempt token refresh on 401 with InvalidAccessToken and retry original request on success', async () => {
       const originalRequest = {
         url: '/api/user/profile',

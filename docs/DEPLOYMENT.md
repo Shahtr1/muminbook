@@ -222,6 +222,8 @@ In **Workers & Pages**, create a **Pages** project and import the `Shahtr1/mumin
 
 The build runs from the repository root so npm can install all workspaces and build the shared package. After **Save and Deploy**, check that `https://muminbook.pages.dev` loads. Cloudflare Pages serves `index.html` for client-side routes by default when the build has no top-level `404.html`. [Cloudflare Pages routing](https://developers.cloudflare.com/pages/configuration/serving-pages/#single-page-application-spa-rendering)
 
+The [backend hosting switch](../packages/frontend/public/backend-hosting.json) enables startup checks and waiting tips for the configured Render Free API. When moving to always-on hosting, set `wakeUpEnabled` to `false` and deploy the frontend to Cloudflare Pages. Android builds with this feature fetch the same file from `muminbook.com`. Open clients check for updates on their next API use after the five-minute settings cache expires. Local development skips the startup checks.
+
 ### 3.2 Attach the production domain
 
 1. Add `muminbook.com` to the Cloudflare account that owns the Pages project. Review the imported DNS records and set the domain's registrar to the nameservers assigned by Cloudflare. [Cloudflare DNS setup](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)

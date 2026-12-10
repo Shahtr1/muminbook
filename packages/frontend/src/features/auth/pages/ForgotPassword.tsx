@@ -16,6 +16,7 @@ import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { XAlert } from '@/ui/XAlert';
 import { sendPasswordResetEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
@@ -108,6 +109,7 @@ const ForgotPassword = () => {
                 >
                   Reset password
                 </Button>
+                {isPending && <BackendWaitMessage />}
               </>
             )}
 

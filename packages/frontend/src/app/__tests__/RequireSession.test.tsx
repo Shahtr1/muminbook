@@ -1,8 +1,9 @@
-import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { RequireSession } from '../RequireSession';
+import { DesignProvider } from '@/ui/theme/Provider';
+import { BackendStartupError } from '@/lib/api/backendConnection';
 
 const session = vi.hoisted(() => ({ useAuth: vi.fn(), platform: 'web' }));
 
@@ -27,7 +28,7 @@ function LoginDestination() {
 
 function renderSession() {
   render(
-    <ChakraProvider value={defaultSystem}>
+    <DesignProvider>
       <MemoryRouter initialEntries={['/library/my-files/Notes']}>
         <Routes>
           <Route
@@ -41,7 +42,7 @@ function renderSession() {
           <Route path="/login" element={<LoginDestination />} />
         </Routes>
       </MemoryRouter>
-    </ChakraProvider>
+    </DesignProvider>
   );
 }
 
@@ -86,6 +87,38 @@ it('keeps the Android prayer shortcut available while the account loads', () => 
   expect(
     screen.getByRole('link', { name: 'Prayer times & Azan' })
   ).toHaveAttribute('href', '/prayers');
+});
+
+it('shows the existing error screen and prayer shortcut when Android is offline', () => {
+  session.platform = 'android';
+  session.useAuth.mockReturnValue({ isPaused: true });
+
+  renderSession();
+
+  expect(screen.getByText('Account unavailable')).toBeVisible();
+  expect(
+    screen.getByRole('link', { name: 'Prayer times & Azan' })
+  ).toBeVisible();
+});
+
+it('keeps an already-open account page if the Render wait expires', () => {
+  session.useAuth.mockReturnValue({
+    user: { _id: 'reader' },
+    isError: true,
+    error: new BackendStartupError(),
+  });
+
+  renderSession();
+
+  expect(screen.getByText('Private page')).toBeVisible();
+});
+
+it('shows the existing web error screen when the session is offline', () => {
+  session.useAuth.mockReturnValue({ isPaused: true });
+  renderSession();
+
+  expect(screen.getByText('Account unavailable')).toBeVisible();
+  expect(screen.queryByText(/Login return path/)).toBeNull();
 });
 
 it.each(['android', 'ios'])('retries the account request on %s', (platform) => {

@@ -6,30 +6,36 @@ import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { isNativeApp } from './platform/platform';
+import { BackendWaitMessage } from './BackendWaitMessage';
+import { BackendStartupError } from '@/lib/api/backendConnection';
 
 export function RequireSession({ children }: { children: ReactNode }) {
-  const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
+  const { user, isLoading, isError, isPaused, error, refetch, isFetching } =
+    useAuth();
   const { pathname } = useLocation();
   const loginRedirect = (
     <Navigate to="/login" replace state={{ redirectUrl: pathname }} />
   );
 
-  if (isNativeApp && isError && error?.status === 401) {
-    return loginRedirect;
-  }
+  if (isNativeApp && isError && error?.status === 401) return loginRedirect;
+  if (user && error instanceof BackendStartupError) return children;
 
-  if (isNativeApp && (isError || isLoading)) {
+  const sessionPaused = isPaused && !user;
+  if (isLoading || (isNativeApp && (isError || sessionPaused))) {
     return (
       <Flex
         direction="column"
         align="center"
         justify="center"
-        minH="75dvh"
+        minH={isNativeApp ? '75dvh' : '100dvh'}
         gap={4}
         p={4}
       >
         {isLoading ? (
-          <Loader height="96px" />
+          <>
+            <Loader height="96px" />
+            <BackendWaitMessage />
+          </>
         ) : (
           <SomethingWentWrong height="160px" />
         )}
@@ -43,7 +49,6 @@ export function RequireSession({ children }: { children: ReactNode }) {
     );
   }
 
-  if (isError) return <SomethingWentWrong height="100dvh" />;
-  if (isLoading) return <Loader height="100dvh" />;
+  if (isError || sessionPaused) return <SomethingWentWrong height="100dvh" />;
   return user ? children : loginRedirect;
 }

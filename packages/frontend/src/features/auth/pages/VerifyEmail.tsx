@@ -13,12 +13,15 @@ import { useMutation } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { verifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendStartupError } from '@/lib/api/backendConnection';
 
 const VerifyEmail = () => {
   const { code } = useParams();
-  const { isPending, isSuccess, isError, mutate } = useMutation({
+  const { isPending, isSuccess, isError, error, mutate } = useMutation({
     mutationFn: verifyEmail,
   });
+  const startupFailed = error instanceof BackendStartupError;
   const hasValidCode = Boolean(code && /^[a-f0-9]{64}$/.test(code));
   const navigate = useNavigate();
 
@@ -43,7 +46,11 @@ const VerifyEmail = () => {
               w="fit-content"
             >
               <Alert.Indicator />
-              {isSuccess ? 'Email verified' : 'Could not verify email'}
+              {isSuccess
+                ? 'Email verified'
+                : startupFailed
+                  ? error.message
+                  : 'Could not verify email'}
             </Alert.Root>
           )}
           <Stack
@@ -61,7 +68,8 @@ const VerifyEmail = () => {
                   Verify email
                 </Button>
               )}
-              {(isError || !hasValidCode) && (
+              {isPending && <BackendWaitMessage />}
+              {((isError && !startupFailed) || !hasValidCode) && (
                 <Text>
                   The link is either invalid or expired.{' '}
                   <ChakraLink asChild>
