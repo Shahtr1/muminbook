@@ -4,7 +4,9 @@ Use the `feature/` prefix whenever you create or suggest a branch name, includin
 
 # File placement
 
-Put new files in the workspace package that owns the responsibility, alongside the feature or module they serve. For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and all SVG assets in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
+
+For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
 
 # Formatting and linting
 

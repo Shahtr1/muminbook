@@ -20,7 +20,7 @@ import { StorySVG } from '@/ui/icons/StorySVG';
 import { TrashSVG } from '@/ui/icons/TrashSVG';
 import { createElement, lazy } from 'react';
 import { matchesSearch } from './catalog';
-import { UiStudioSVG } from './UiStudioSVG';
+import { UiStudioSVG } from '../../../ui/icons/UiStudioSVG';
 
 // Load the large illustrations only when the icon gallery renders them.
 const CardSVG = lazy(async () => {
