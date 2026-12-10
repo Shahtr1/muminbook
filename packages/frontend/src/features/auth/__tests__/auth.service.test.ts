@@ -73,13 +73,13 @@ describe('Auth Service', () => {
   });
 
   describe('logout', () => {
-    it('should call POST /auth/logout', async () => {
+    it('should call POST /auth/refresh/logout', async () => {
       const mockResponse = { data: { message: 'Logout successful' } };
       vi.mocked(API.post).mockResolvedValue(mockResponse);
 
       const result = await logout();
 
-      expect(API.post).toHaveBeenCalledWith('/auth/logout');
+      expect(API.post).toHaveBeenCalledWith('/auth/refresh/logout');
       expect(result).toEqual(mockResponse);
     });
 
@@ -129,22 +129,22 @@ describe('Auth Service', () => {
   });
 
   describe('verifyEmail', () => {
-    it('should call GET /auth/email/verify/:code', async () => {
+    it('should call POST /auth/email/verify', async () => {
       const verificationCode = 'abc123xyz';
       const mockResponse = { data: { message: 'Email verified' } };
-      vi.mocked(API.get).mockResolvedValue(mockResponse);
+      vi.mocked(API.post).mockResolvedValue(mockResponse);
 
       const result = await verifyEmail(verificationCode);
 
-      expect(API.get).toHaveBeenCalledWith(
-        `/auth/email/verify/${verificationCode}`
-      );
+      expect(API.post).toHaveBeenCalledWith('/auth/email/verify', {
+        verificationCode,
+      });
       expect(result).toEqual(mockResponse);
     });
 
     it('should handle invalid verification code', async () => {
       const error = new Error('Invalid or expired verification code');
-      vi.mocked(API.get).mockRejectedValue(error);
+      vi.mocked(API.post).mockRejectedValue(error);
 
       await expect(verifyEmail('invalid-code')).rejects.toThrow(
         'Invalid or expired verification code'

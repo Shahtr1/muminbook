@@ -90,6 +90,31 @@ describe('Copy Resource Service', () => {
   });
 
   describe('copyResource - Basic validation', () => {
+    it('rejects oversized folders before generating a name or cloning anything', async () => {
+      const folder = createMockFolder('my-files/large');
+      vi.mocked(ResourceModel.findOne)
+        .mockResolvedValueOnce(folder)
+        .mockResolvedValueOnce(createMockFolder('my-files/target'));
+      vi.mocked(findDescendantsByPath).mockResolvedValue(
+        Array(500).fill(folder)
+      );
+
+      await expect(
+        copyResource(mockResourceId, 'my-files/target', mockUserId)
+      ).rejects.toMatchObject({
+        statusCode: BAD_REQUEST,
+        message: expect.stringContaining('at most 500 items'),
+      });
+      expect(findDescendantsByPath).toHaveBeenCalledWith(
+        folder.path,
+        mockUserId,
+        false,
+        500
+      );
+      expect(generateCopyName).not.toHaveBeenCalled();
+      expect(ResourceModel.bulkWrite).not.toHaveBeenCalled();
+    });
+
     it('should throw NOT_FOUND error when resource does not exist', async () => {
       vi.mocked(ResourceModel.findOne).mockResolvedValue(null);
 
@@ -505,7 +530,8 @@ describe('Copy Resource Service', () => {
       expect(findDescendantsByPath).toHaveBeenCalledWith(
         'my-files/documents/empty-folder',
         mockUserId,
-        false
+        false,
+        500
       );
       expect(buildClonedDescendants).not.toHaveBeenCalled();
       expect(ResourceModel.bulkWrite).toHaveBeenCalledWith([mockInsertOp]);
@@ -576,7 +602,8 @@ describe('Copy Resource Service', () => {
       expect(findDescendantsByPath).toHaveBeenCalledWith(
         'my-files/documents/project',
         mockUserId,
-        false
+        false,
+        500
       );
       expect(buildClonedDescendants).toHaveBeenCalledWith(
         mockDescendants,

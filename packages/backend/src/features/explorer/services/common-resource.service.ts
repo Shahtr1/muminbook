@@ -14,7 +14,8 @@ export const assertNotRootFolder = (
 export const findDescendantsByPath = async (
   parentPath: string,
   userId: PrimaryId,
-  includeTrashed = true
+  includeTrashed = true,
+  limit = 0
 ) => {
   const escapedPath = parentPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -27,5 +28,6 @@ export const findDescendantsByPath = async (
     filter.deleted = false;
   }
 
-  return ResourceModel.find(filter);
+  const query = ResourceModel.find(filter);
+  return limit > 0 ? query.limit(limit) : query;
 };

@@ -11,6 +11,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   email: string;
   password: string;
   verified: boolean;
+  sessionVersion?: string;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
@@ -30,6 +31,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
     email: { type: String, unique: true, required: true },
     password: { type: String, required: true },
     verified: { type: Boolean, required: true, default: false },
+    sessionVersion: { type: String },
   },
   { timestamps: true }
 );
@@ -47,6 +49,7 @@ userSchema.methods.comparePassword = async function (val: string) {
 userSchema.methods.omitPassword = function () {
   const user = this.toObject();
   delete user.password;
+  delete user.sessionVersion;
   return user;
 };
 

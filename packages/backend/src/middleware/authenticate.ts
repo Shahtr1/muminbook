@@ -5,9 +5,12 @@ import AppErrorCode from '../constants/appErrorCode.js';
 import { AccessTokenPayload, verifyToken } from '../features/auth/jwt.js';
 import RoleType from '../features/auth/roleType.js';
 import { PrimaryId } from '../constants/ids.js';
+import SessionModel from '../features/account/session.model.js';
+import { isCurrentSessionVersion } from '../features/account/session.service.js';
+import catchErrors from '../utils/catchErrors.js';
 
 const authenticate = (isAdmin: boolean = false): RequestHandler => {
-  return (req, res, next) => {
+  return catchErrors(async (req, _res, next) => {
     const accessToken = req.cookies.accessToken as string | undefined;
     appAssert(
       accessToken,
@@ -35,11 +38,24 @@ const authenticate = (isAdmin: boolean = false): RequestHandler => {
       AppErrorCode.ForbiddenAccessToken
     );
 
+    const session = await SessionModel.findOne({
+      _id: payload.sessionId,
+      userId: payload.userId,
+      expiresAt: { $gt: new Date() },
+    });
+    appAssert(
+      session &&
+        (await isCurrentSessionVersion(session.userId, session.sessionVersion)),
+      UNAUTHORIZED,
+      'Session expired or revoked',
+      AppErrorCode.InvalidAccessToken
+    );
+
     req.role = payload.role;
     req.userId = payload.userId as PrimaryId;
     req.sessionId = payload.sessionId as PrimaryId;
     next();
-  };
+  });
 };
 
 export default authenticate;

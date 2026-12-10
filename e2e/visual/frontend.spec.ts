@@ -29,6 +29,38 @@ async function screenshot(page: Page, name: string) {
   await expect(page).toHaveScreenshot(name);
 }
 
+for (const mode of ['light', 'dark'] as const) {
+  test(`email verification asks for confirmation in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    const token = 'a'.repeat(64);
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    const methods: string[] = [];
+    await page.route('http://localhost:4005/auth/email/verify', (route) => {
+      methods.push(route.request().method());
+      expect(route.request().postDataJSON()).toEqual({
+        verificationCode: token,
+      });
+      return route.fulfill({ json: { message: 'Email verified' } });
+    });
+
+    await page.goto(`/email/verify/${token}`);
+    const verify = page.getByRole('button', { name: 'Verify email' });
+    await expect(verify).toBeInViewport();
+    expect(methods).toEqual([]);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: testInfo.outputPath('verification-confirmation.png'),
+    });
+    await verify.click();
+    await expect(page.getByRole('status')).toHaveText('Email verified');
+    expect(methods).toEqual(['POST']);
+  });
+}
+
 test('window transitions animate open, minimize, and close and respect reduced motion', async ({
   page,
 }) => {
