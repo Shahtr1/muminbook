@@ -10,7 +10,7 @@ import {
 } from '@chakra-ui/react';
 import { PasswordInput } from '@/ui/forms/PasswordInput';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
@@ -20,6 +20,8 @@ import { login } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { isNativeApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
+import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { warmBackend } from '@/lib/api/backendConnection';
 
 const Login = () => {
   const location = useLocation();
@@ -29,6 +31,10 @@ const Login = () => {
   const { surface } = useSemanticColors();
 
   const redirectUrl = location.state?.redirectUrl || '/';
+
+  useEffect(() => {
+    void warmBackend();
+  }, []);
 
   const {
     mutate: signIn,
@@ -43,6 +49,11 @@ const Login = () => {
       });
     },
   });
+
+  const submit = () => {
+    if (!isPending && email && password.length >= 6)
+      signIn({ email, password });
+  };
 
   return (
     <>
@@ -117,9 +128,7 @@ const Login = () => {
               <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                onKeyDown={(e) =>
-                  e.key === 'Enter' && signIn({ email, password })
-                }
+                onKeyDown={(e) => e.key === 'Enter' && submit()}
                 placeholder="Password"
                 size={{ base: 'sm', md: 'md' }}
               />
@@ -129,15 +138,11 @@ const Login = () => {
               disabled={!email || password.length < 6}
               loading={isPending}
               size={{ base: 'sm', md: 'md' }}
-              onClick={() =>
-                signIn({
-                  email,
-                  password,
-                })
-              }
+              onClick={submit}
             >
               Sign in
             </Button>
+            {isPending && <BackendWaitMessage />}
           </Stack>
 
           <ChakraLink fontSize="xs" textAlign="center" asChild>

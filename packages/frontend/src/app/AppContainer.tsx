@@ -10,8 +10,13 @@ import {
   windowEntrance,
 } from './windows/hooks/useWindowTransition';
 import type { WindowApp } from './windows/types';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { BackendWaitMessage } from './BackendWaitMessage';
+import {
+  isWaitingForBackend,
+  subscribeToBackend,
+} from '@/lib/api/backendConnection';
 
 export const AppContainer = ({
   windowApps,
@@ -21,6 +26,10 @@ export const AppContainer = ({
   animateWindow: boolean;
 }) => {
   const { surface } = useSemanticColors();
+  const waitingForBackend = useSyncExternalStore(
+    subscribeToBackend,
+    isWaitingForBackend
+  );
   const {
     tabs,
     activeWindowId,
@@ -56,6 +65,7 @@ export const AppContainer = ({
       minH="100dvh"
       h="100dvh"
       overflow="hidden"
+      isolation={waitingForBackend ? 'isolate' : undefined}
       css={{ '--app-bottom-bar-height': bottomBarHeight }}
       backgroundColor={isWindowRoute ? surface.base : 'unset'}
       data-window-backdrop=""
@@ -88,6 +98,7 @@ export const AppContainer = ({
         ) : (
           <Navbar />
         )}
+        <BackendWaitMessage connectingInDialog />
         <Flex flex="1" minH={isWindowRoute ? 0 : undefined}>
           <Outlet context={windowHeaderSlot} />
         </Flex>
