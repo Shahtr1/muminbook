@@ -1,6 +1,6 @@
 import { FeaturesSVG } from '@/ui/icons/FeaturesSVG';
 import { DashboardSVG } from '@/ui/icons/DashboardSVG';
-import { UiStudioSVG } from './ui-studio/UiStudioSVG';
+import { UiStudioSVG } from '../../ui/icons/UiStudioSVG';
 
 export const adminData = () => [
   {

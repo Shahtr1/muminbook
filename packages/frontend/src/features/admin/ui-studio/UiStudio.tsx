@@ -18,7 +18,7 @@ import { findIcons } from './iconCatalog';
 import { IconGallery } from './IconGallery';
 import { findSpecimens } from './specimenCatalog';
 import { Specimens } from './Specimens';
-import { UiStudioSVG } from './UiStudioSVG';
+import { UiStudioSVG } from '../../../ui/icons/UiStudioSVG';
 
 const searchPlaceholder = 'Search the studio';
 
