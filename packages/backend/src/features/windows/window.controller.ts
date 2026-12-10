@@ -25,7 +25,7 @@ export const createDeleteWindowHandler = (
 ) =>
   catchErrors(async (req, res) => {
     const userId = await getUserId(req);
-    const { id } = req.params;
+    const id = req.params.id as string;
 
     await deleteWindow(id, userId, contentHandlers);
 

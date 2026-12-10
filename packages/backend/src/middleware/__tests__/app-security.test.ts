@@ -9,8 +9,11 @@ let server: Server;
 let baseUrl: string;
 
 beforeAll(async () => {
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, '127.0.0.1', resolve);
+  await new Promise<void>((resolve, reject) => {
+    server = app.listen(0, '127.0.0.1', (error) => {
+      if (error) reject(error);
+      else resolve();
+    });
   });
   const address = server.address();
   if (!address || typeof address === 'string') {
@@ -67,6 +70,25 @@ describe('API security middleware', () => {
     expect(bootstrap.status).toBe(403);
     expect(bootstrap.headers.getSetCookie()).toEqual([]);
   });
+
+  it.each(['/auth/email/reverify', '/auth/password/forgot'])(
+    'validates a request with no body at %s',
+    async (route) => {
+      const bootstrap = await fetch(`${baseUrl}/auth/csrf`, {
+        headers: { Origin: APP_ORIGIN, 'X-CSRF-Token': 'fetch' },
+      });
+      const { csrfToken } = await bootstrap.json();
+      const cookie = bootstrap.headers.getSetCookie()[0].split(';')[0];
+
+      const response = await fetch(`${baseUrl}${route}`, {
+        method: 'POST',
+        headers: { Cookie: cookie, 'X-CSRF-Token': csrfToken },
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toHaveProperty('errors');
+    }
+  );
 
   it('applies the rate limit to window requests before authentication', async () => {
     const response = await fetch(`${baseUrl}/windows`);

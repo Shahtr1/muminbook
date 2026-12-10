@@ -3,5 +3,11 @@
 **/dist
 **/dist-mobile
 **/coverage
+**/.gradle
+**/.kotlin
+**/build
 **/.env
 **/.env.*
+**/local.properties
+**/*.jks
+**/*.keystore

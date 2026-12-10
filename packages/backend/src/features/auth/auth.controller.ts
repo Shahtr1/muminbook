@@ -103,13 +103,13 @@ export const verifyEmailHandler = catchErrors(async (req, res) => {
 });
 
 export const reverifyEmailHandler = catchErrors(async (req, res) => {
-  const email = emailSchema.parse(req.body.email);
+  const email = emailSchema.parse(req.body?.email);
   await sendVerifyEmailLink(email);
   return res.status(OK).json({ message: 'Verification link sent' });
 });
 
 export const sendPasswordResetHandler = catchErrors(async (req, res) => {
-  const email = emailSchema.parse(req.body.email);
+  const email = emailSchema.parse(req.body?.email);
 
   await sendPasswordResetEmail(email);
 

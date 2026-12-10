@@ -11,7 +11,7 @@ export const getAllReadingsHandler = catchErrors(async (req, res) => {
 });
 
 export const getReadingHandler = catchErrors(async (req, res) => {
-  const { source } = req.params;
+  const source = req.params.source as string;
 
   const query = readingSchema.parse(req.query);
 

@@ -23,6 +23,7 @@ import surahRoutes from './features/reading/surah.route.js';
 import juzRoutes from './features/reading/juz.route.js';
 
 const app = express();
+app.set('query parser', 'extended');
 if (process.env.RENDER === 'true') {
   app.set('trust proxy', 1);
 }

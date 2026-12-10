@@ -60,7 +60,7 @@ export type CreateAccountParams = {
 };
 
 export const createAccount = async (data: CreateAccountParams) => {
-  const existingUser = await UserModel.exists({ email: data.email });
+  const existingUser = await UserModel.exists({ email: { $eq: data.email } });
 
   appAssert(!existingUser, CONFLICT, 'Email already in use');
 
@@ -143,7 +143,7 @@ export const loginUser = async ({
   password,
   userAgent,
 }: LoginParams) => {
-  const user = await UserModel.findOne({ email });
+  const user = await UserModel.findOne({ email: { $eq: email } });
   appAssert(user, UNAUTHORIZED, 'Invalid email or password');
 
   const isValid = await user.comparePassword(password);
@@ -234,7 +234,7 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
 
 export const sendVerifyEmailLink = async (email: string) => {
   try {
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email: { $eq: email } });
     appAssert(user, NOT_FOUND, 'User not found');
 
     const userId = user._id;
@@ -296,7 +296,7 @@ export const verifyEmail = async (code: string) => {
 
 export const sendPasswordResetEmail = async (email: string) => {
   try {
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email: { $eq: email } });
     appAssert(user, NOT_FOUND, 'User not found');
 
     const fiveMinAgo = fiveMinutesAgo();
