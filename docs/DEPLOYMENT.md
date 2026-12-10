@@ -8,7 +8,7 @@ Complete guide for deploying Muminbook to production using free tier services.
 - [Prerequisites](#prerequisites)
 - [Step 1: MongoDB Atlas](#step-1-mongodb-atlas-database)
 - [Step 2: Render](#step-2-render-backend-api)
-- [Step 3: Vercel](#step-3-vercel-frontend)
+- [Step 3: Cloudflare Pages](#-step-3-cloudflare-pages-frontend)
 - [Environment Variables](#environment-variables)
 - [Post-Deployment](#post-deployment)
 - [Troubleshooting](#troubleshooting)
@@ -23,7 +23,7 @@ Complete guide for deploying Muminbook to production using free tier services.
 ├─────────────────────────────────────────────────────┤
 │                                                      │
 │  ┌──────────────┐    ┌──────────────┐              │
-│  │   Vercel     │───▶│    Render    │              │
+│  │  Cloudflare  │───▶│    Render    │              │
 │  │  (Frontend)  │    │  (Backend)   │              │
 │  │              │    │              │              │
 │  │  React App   │    │  Express API │              │
@@ -42,7 +42,7 @@ Complete guide for deploying Muminbook to production using free tier services.
 
 - **MongoDB Atlas**: Free 512MB database (M0 cluster)
 - **Render**: Free backend hosting (spins down after 15min inactivity)
-- **Vercel**: Unlimited free frontend hosting with global CDN
+- **Cloudflare Pages**: Static frontend hosting with GitHub integration
 
 **Cost:** $0/month (100% free forever)
 
@@ -135,10 +135,10 @@ mongodb+srv://muminbook_prod:YourPassword123@cluster0.abc123.mongodb.net/muminbo
 ```
 Name: muminbook-backend
 Region: Singapore (closest to India)
-Branch: master
+Branch: main
 Runtime: Docker
 Dockerfile Path: packages/backend/Dockerfile
-Docker Context: packages/backend
+Docker Context: .
 ```
 
 **Environment:**
@@ -155,22 +155,22 @@ Click **"Advanced"** → **"Add Environment Variable"**
 
 Add these one by one:
 
-| Key                   | Value                          | Notes               |
-| --------------------- | ------------------------------ | ------------------- |
-| `NODE_ENV`            | `production`                   | Already set         |
-| `PORT`                | `4004`                         | Render uses this    |
-| `MONGO_URI`           | `mongodb+srv://...`            | From Step 1.5       |
-| `JWT_SECRET`          | Generate random                | See below           |
-| `JWT_REFRESH_SECRET`  | Generate random                | See below           |
-| `RESEND_API_KEY`      | Your Resend key                | From Resend.com     |
-| `EMAIL_SENDER`        | `noreply@yourdomain.com`       | Your email          |
-| `APP_ORIGIN`          | `https://muminbook.vercel.app` | Update after Vercel |
-| `ADMIN_FIRSTNAME`     | `Admin`                        |                     |
-| `ADMIN_LASTNAME`      | `User`                         |                     |
-| `ADMIN_DATE_OF_BIRTH` | `1990-01-01`                   |                     |
-| `ADMIN_GENDER`        | `male`                         |                     |
-| `ADMIN_EMAIL`         | `admin@example.com`            | Your admin email    |
-| `ADMIN_PASSWORD`      | Strong password                | Change this!        |
+| Key                   | Value                    | Notes            |
+| --------------------- | ------------------------ | ---------------- |
+| `NODE_ENV`            | `production`             | Already set      |
+| `PORT`                | `4004`                   | Render uses this |
+| `MONGO_URI`           | `mongodb+srv://...`      | From Step 1.5    |
+| `JWT_SECRET`          | Generate random          | See below        |
+| `JWT_REFRESH_SECRET`  | Generate random          | See below        |
+| `RESEND_API_KEY`      | Your Resend key          | From Resend.com  |
+| `EMAIL_SENDER`        | `noreply@yourdomain.com` | Your email       |
+| `APP_ORIGIN`          | `https://muminbook.com`  | Frontend origin  |
+| `ADMIN_FIRSTNAME`     | `Admin`                  |                  |
+| `ADMIN_LASTNAME`      | `User`                   |                  |
+| `ADMIN_DATE_OF_BIRTH` | `1990-01-01`             |                  |
+| `ADMIN_GENDER`        | `male`                   |                  |
+| `ADMIN_EMAIL`         | `admin@example.com`      | Your admin email |
+| `ADMIN_PASSWORD`      | Strong password          | Change this!     |
 
 **Generate secrets (run locally):**
 
@@ -204,76 +204,29 @@ In Render dashboard:
 
 ---
 
-## 🌐 Step 3: Vercel (Frontend)
+## 🌐 Step 3: Cloudflare Pages (Frontend)
 
-### 3.1 Create Account
+### 3.1 Connect GitHub and deploy
 
-1. Go to [Vercel](https://vercel.com/signup)
-2. Sign up with **GitHub** (recommended)
-3. Authorize Vercel to access repositories
+In **Workers & Pages**, create a **Pages** project and import the `Shahtr1/muminbook` repository. Use these production build settings. [Cloudflare Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
 
-### 3.2 Import Project
+| Setting                | Value                                    |
+| ---------------------- | ---------------------------------------- |
+| Project name           | `muminbook`                              |
+| Production branch      | `main`                                   |
+| Framework preset       | `None`                                   |
+| Root directory         | Leave blank to use the repository root   |
+| Build command          | `npm run build:frontend`                 |
+| Build output directory | `packages/frontend/dist`                 |
+| `VITE_API_URL`         | `https://muminbook-backend.onrender.com` |
 
-1. Click **"Add New..."** → **"Project"**
-2. Import your **muminbook** repository
-3. Click **"Import"**
+The build runs from the repository root so npm can install all workspaces and build the shared package. After **Save and Deploy**, check that `https://muminbook.pages.dev` loads. Cloudflare Pages serves `index.html` for client-side routes by default when the build has no top-level `404.html`. [Cloudflare Pages routing](https://developers.cloudflare.com/pages/configuration/serving-pages/#single-page-application-spa-rendering)
 
-### 3.3 Configure Project
+### 3.2 Attach the production domain
 
-**Framework Preset:** Vite
-
-**Root Directory:** `packages/frontend`
-
-**Build Settings:**
-
-```bash
-# Build Command (auto-detected)
-npm run build
-
-# Output Directory
-dist
-
-# Install Command
-npm install
-```
-
-### 3.4 Environment Variables
-
-Click **"Environment Variables"** and add:
-
-| Key            | Value                                    |
-| -------------- | ---------------------------------------- |
-| `VITE_API_URL` | `https://muminbook-backend.onrender.com` |
-
-**Use your Render URL from Step 2.5!**
-
-### 3.5 Deploy
-
-1. Click **"Deploy"**
-2. Wait 2-3 minutes
-3. You'll get a URL like:
-   ```
-   https://muminbook-abc123.vercel.app
-   ```
-
-### 3.6 Update Backend APP_ORIGIN
-
-**Go back to Render:**
-
-1. Dashboard → **muminbook-backend** → **"Environment"**
-2. Edit `APP_ORIGIN`
-3. Change to your Vercel URL: `https://muminbook-abc123.vercel.app`
-4. Click **"Save Changes"**
-5. Render will auto-redeploy (2-3 minutes)
-
-### 3.7 Custom Domain (Optional)
-
-In Vercel dashboard:
-
-1. Go to **"Settings"** → **"Domains"**
-2. Add your custom domain
-3. Update DNS records as instructed
-4. SSL certificate auto-generated
+1. Add `muminbook.com` to the Cloudflare account that owns the Pages project. Review the imported DNS records and set the domain's registrar to the nameservers assigned by Cloudflare. [Cloudflare DNS setup](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)
+2. When the zone is active, go to **Workers & Pages → muminbook → Custom domains** and add `muminbook.com`. Wait for the custom domain to show **Active**. [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
+3. In **Render → muminbook-backend → Environment**, set `APP_ORIGIN` to `https://muminbook.com` and choose **Save and deploy**. Render uses this origin for credentialed API requests and for account verification and password reset links. [Render environment variables](https://render.com/docs/configure-environment-variables)
 
 ---
 
@@ -295,7 +248,7 @@ JWT_SECRET=<64-char-random-hex>
 JWT_REFRESH_SECRET=<64-char-random-hex>
 RESEND_API_KEY=re_xxxxxxxxxxxxx
 EMAIL_SENDER=noreply@yourdomain.com
-APP_ORIGIN=https://your-app.vercel.app
+APP_ORIGIN=https://muminbook.com
 ADMIN_FIRSTNAME=Admin
 ADMIN_LASTNAME=User
 ADMIN_DATE_OF_BIRTH=1990-01-01
@@ -304,10 +257,10 @@ ADMIN_EMAIL=admin@yourdomain.com
 ADMIN_PASSWORD=<strong-password>
 ```
 
-#### Vercel (Frontend)
+#### Cloudflare Pages (Frontend)
 
 ```env
-VITE_API_URL=https://your-backend.onrender.com
+VITE_API_URL=https://muminbook-backend.onrender.com
 ```
 
 ---
@@ -324,7 +277,7 @@ VITE_API_URL=https://your-backend.onrender.com
    ```
 
 2. **Open Frontend:**
-   - Visit your Vercel URL
+   - Visit `https://muminbook.com`
    - Try logging in with admin credentials
    - Test a few features
 
@@ -334,19 +287,12 @@ VITE_API_URL=https://your-backend.onrender.com
 
 ### Enable Auto-Deploy
 
-Both Vercel and Render auto-deploy on `git push`:
-
-```bash
-git add .
-git commit -m "Update feature"
-git push origin master
-# Both services will auto-deploy!
-```
+Merge the production pull request from `develop` into `main` after the required GitHub checks pass. Cloudflare Pages deploys the frontend and Render deploys the backend from `main`. See the [CI/CD guide](./CI-CD.md#on-merge-to-main).
 
 ### Monitor Services
 
 - **Render Logs:** Dashboard → Logs (real-time)
-- **Vercel Logs:** Dashboard → Deployments → View Function Logs
+- **Cloudflare Pages build logs** are under **Workers & Pages → muminbook → Deployments**.
 - **MongoDB Metrics:** Atlas Dashboard → Metrics tab
 
 ---
@@ -373,7 +319,7 @@ Dashboard → muminbook-backend → Logs
 
 **Solutions:**
 
-1. Verify `VITE_API_URL` in Vercel environment variables
+1. Verify the production `VITE_API_URL` under **Cloudflare Pages → Settings → Variables and Secrets**.
 2. Check Render backend is running (not sleeping)
 3. Test backend directly: `curl https://your-backend.onrender.com/`
 4. Redeploy frontend after changing env vars
@@ -406,9 +352,7 @@ Dashboard → muminbook-backend → Logs
 
 **Solution:**
 
-1. In Render, check `APP_ORIGIN` matches your Vercel URL exactly
-2. Include protocol: `https://` (not `http://`)
-3. No trailing slash: `https://app.vercel.app` ✅ not `https://app.vercel.app/` ❌
+In Render, set `APP_ORIGIN` to the exact production frontend origin `https://muminbook.com` with no trailing slash. Redeploy Render to apply the change.
 
 ### Email Not Sending
 
@@ -430,15 +374,13 @@ Dashboard → muminbook-backend → Logs
 
 ## 📊 Service Limits (Free Tier)
 
-| Service           | Limit                          | Notes                      |
-| ----------------- | ------------------------------ | -------------------------- |
-| **MongoDB Atlas** | 512MB storage                  | Enough for 100K+ documents |
-| **Render**        | 750 hours/month                | One service = 24/7         |
-|                   | Spins down after 15min         | First request slow         |
-|                   | 100GB bandwidth/month          | Usually sufficient         |
-| **Vercel**        | 100GB bandwidth/month          | Per team                   |
-|                   | 100 deployments/day            | More than enough           |
-|                   | Serverless function: 100GB-hrs | Plenty                     |
+| Service              | Limit                                                                        | Notes                                 |
+| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------- |
+| **MongoDB Atlas**    | 512MB storage                                                                | Enough for 100K+ documents            |
+| **Render**           | 750 hours/month                                                              | One service = 24/7                    |
+|                      | Spins down after 15min                                                       | First request slow                    |
+|                      | 100GB bandwidth/month                                                        | Usually sufficient                    |
+| **Cloudflare Pages** | See [Pages limits](https://developers.cloudflare.com/pages/platform/limits/) | Applies to frontend builds and assets |
 
 ---
 
@@ -461,9 +403,7 @@ Dashboard → muminbook-backend → Logs
 
 - 🔴 Atlas M0 storage full (512MB) → **$9/month for 2GB**
 - 🔴 Cold starts unacceptable → **Render $7/month**
-- 🔴 High traffic → **Vercel Pro $20/month**
-
-**Total cost if upgraded:** ~$36/month for production-ready hosting
+- 🔴 Build quota reached → review the [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/)
 
 ---
 
@@ -471,7 +411,7 @@ Dashboard → muminbook-backend → Logs
 
 - [MongoDB Atlas Docs](https://docs.atlas.mongodb.com/)
 - [Render Docs](https://render.com/docs)
-- [Vercel Docs](https://vercel.com/docs)
+- [Cloudflare Pages Docs](https://developers.cloudflare.com/pages/)
 - [Docker Deployment Guide](./DOCKER.md)
 
 ---
@@ -480,8 +420,8 @@ Dashboard → muminbook-backend → Logs
 
 **URLs to save:**
 
-- Frontend: `https://your-app.vercel.app`
-- Backend: `https://your-backend.onrender.com`
+- Frontend: `https://muminbook.com`
+- Backend: `https://muminbook-backend.onrender.com`
 - Database: MongoDB Atlas dashboard
 
 Share your app and enjoy! 🚀

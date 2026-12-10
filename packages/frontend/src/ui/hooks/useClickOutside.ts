@@ -7,7 +7,7 @@ import { useEffect, type RefObject } from 'react';
  * @param {Function} handler - called when click happens outside all refs
  */
 export const useClickOutside = (
-  refs: RefObject<HTMLElement>[] = [],
+  refs: RefObject<HTMLElement | null>[] = [],
   handler: (event: MouseEvent | TouchEvent) => void
 ) => {
   useEffect(() => {

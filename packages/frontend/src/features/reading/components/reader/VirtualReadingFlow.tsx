@@ -61,7 +61,11 @@ function getScrollAnchor(
   const offset = top % layout.lineHeight;
   if (line.kind === 'block') return { id: layout.items[line.item].id, offset };
   const first = line.fragments[0];
-  return { id: layout.items[first.item].id, word: first.firstWord, offset };
+  return {
+    id: layout.items[first.item].id,
+    word: first.firstWord,
+    offset,
+  };
 }
 
 function findAnchorLine(
@@ -83,7 +87,6 @@ function findAnchorLine(
         );
   return matches(lines[index]) ? index : lines.findIndex(matches);
 }
-
 export function VirtualReadingFlow({
   items,
   mode,
@@ -107,8 +110,8 @@ export function VirtualReadingFlow({
   });
   const [scrollTop, setScrollTop] = useState(0);
   const lastScrollTop = useRef(0);
-  const scrollAnchor = useRef<ScrollAnchor>();
-  const lastLayout = useRef<Layout>();
+  const scrollAnchor = useRef<ScrollAnchor>(undefined);
+  const lastLayout = useRef<Layout>(undefined);
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
@@ -155,7 +158,9 @@ export function VirtualReadingFlow({
     const observer = new ResizeObserver(readSize);
     observer.observe(flow);
     observer.observe(viewport);
-    viewport.addEventListener('scroll', handleScroll, { passive: true });
+    viewport.addEventListener('scroll', handleScroll, {
+      passive: true,
+    });
     // A breakpoint can change typography without changing the panel width.
     window.addEventListener('resize', readSize);
     readSize();

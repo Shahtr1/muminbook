@@ -1,13 +1,6 @@
 import type { ComponentType } from 'react';
 import type { IconProps } from '@/ui/icons/SVG';
-import {
-  Flex,
-  Menu,
-  MenuButton,
-  MenuList,
-  Text,
-  useBreakpointValue,
-} from '@chakra-ui/react';
+import { Flex, Menu, Text, useBreakpointValue } from '@chakra-ui/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { forwardRef } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -50,7 +43,10 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       else if (item.link) navigate(item.link);
     };
     const textColor = text.primary;
-    const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+    const isSmallScreen = useBreakpointValue({
+      base: true,
+      sm: false,
+    });
     const navigate = useNavigate();
 
     const subItems = item.items || [];
@@ -83,8 +79,8 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
 
     const parentContent = (isMenu, ref) => {
       const menuButtonStyles = {
-        sx: {
-          '> span': {
+        css: {
+          '& > span': {
             height: '100%',
             width: '100%',
             display: 'flex',
@@ -100,7 +96,6 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
 
       return (
         <Flex
-          as={isMenu ? MenuButton : Flex}
           ref={ref}
           align="center"
           justify={isOpen ? 'flex-start' : 'center'}
@@ -151,34 +146,44 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
         gap: '10px',
         padding: '20px',
       };
-      return (
-        <Flex
-          as={isMenu ? Menu : Flex}
-          flexDir="column"
-          {...{ placement: isSmallScreen ? 'bottom' : 'right' }}
-        >
-          {parentContent(isMenu, ref)}
-          <Flex
-            flexDir="column"
-            as={isMenu ? MenuList : Flex}
-            {...(isMenu ? menuListStyles : {})}
-          >
-            {subItems &&
-              subItems.map((subItem, index) => {
-                const active = location.pathname === subItem.link;
-                return (
-                  <SidebarItem
-                    key={index}
-                    item={subItem}
-                    isOpen={isOpen}
-                    active={active}
-                    fontSize="text13"
-                    isSubItem={true}
-                  ></SidebarItem>
-                );
-              })}
+      const entries = (
+        <>
+          {subItems &&
+            subItems.map((subItem, index) => {
+              const active = location.pathname === subItem.link;
+              return (
+                <SidebarItem
+                  key={index}
+                  item={subItem}
+                  isOpen={isOpen}
+                  active={active}
+                  fontSize="text13"
+                  isSubItem={true}
+                ></SidebarItem>
+              );
+            })}
+        </>
+      );
+      const trigger = parentContent(isMenu, ref);
+      if (!isMenu)
+        return (
+          <Flex flexDir="column">
+            {trigger}
+            {entries}
           </Flex>
-        </Flex>
+        );
+
+      return (
+        <Menu.Root
+          positioning={{ placement: isSmallScreen ? 'bottom' : 'right' }}
+        >
+          <Menu.Trigger asChild>{trigger}</Menu.Trigger>
+          <Menu.Positioner>
+            <Menu.Content display="flex" flexDir="column" {...menuListStyles}>
+              {entries}
+            </Menu.Content>
+          </Menu.Positioner>
+        </Menu.Root>
       );
     };
 

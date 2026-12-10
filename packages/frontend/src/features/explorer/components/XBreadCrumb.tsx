@@ -1,23 +1,16 @@
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  Flex,
-  Icon,
-  Text,
-} from '@chakra-ui/react';
+import { Breadcrumb, Flex, Icon, Text } from '@chakra-ui/react';
 import {
   ArrowBackIcon,
   ArrowForwardIcon,
   ArrowUpIcon,
   ChevronRightIcon,
-} from '@chakra-ui/icons';
-import { useLocation, useNavigate } from 'react-router-dom';
+} from '@/ui/icons/chakraIcons';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GoListUnordered } from 'react-icons/go';
 import { useEffect, useRef, useState } from 'react';
 
 const labelMap = {
-  reading: { label: 'Reading', icon: GoListUnordered },
+  library: { label: 'Library', icon: GoListUnordered },
   'my-files': { label: 'My Files' },
   trash: { label: 'Trash' },
 };
@@ -27,10 +20,10 @@ export const XBreadCrumb = () => {
   const navigate = useNavigate();
   const originalPath = location.state?.originalPath;
 
-  const isTrashView = location.pathname.includes('/reading/trash');
+  const isTrashView = location.pathname.startsWith('/library/trash');
 
   const isFolderView =
-    location.pathname.includes('/reading/my-files') || isTrashView;
+    location.pathname.startsWith('/library/my-files') || isTrashView;
 
   const segments = location.pathname.split('/').filter(Boolean);
 
@@ -63,7 +56,7 @@ export const XBreadCrumb = () => {
       const newSegments = segments.slice(0, -1);
       navigate(`/${newSegments.join('/')}`);
     } else {
-      navigate('/reading');
+      navigate('/library/books');
     }
   };
 
@@ -83,9 +76,10 @@ export const XBreadCrumb = () => {
         .join('/');
     }
 
-    const label = labelMap[segment]?.label || decodeURIComponent(segment);
+    const section = index < 2 ? labelMap[segment] : undefined;
+    const label = section?.label || decodeURIComponent(segment);
 
-    const SegmentIcon = labelMap[segment]?.icon;
+    const SegmentIcon = section?.icon;
 
     const isLast = index === segments.length - 1;
 
@@ -106,39 +100,39 @@ export const XBreadCrumb = () => {
       {isFolderView && (
         <Flex gap={1} align="center">
           <Icon
-            as={ArrowBackIcon}
             boxSize={4}
             color="brand.500"
             cursor={canGoBack ? 'pointer' : 'not-allowed'}
             opacity={canGoBack ? 1 : 0.4}
-            onClick={canGoBack ? handleBack : undefined}
-          />
+            asChild
+          >
+            <ArrowBackIcon onClick={canGoBack ? handleBack : undefined} />
+          </Icon>
           <Icon
-            as={ArrowForwardIcon}
             boxSize={4}
             color="brand.500"
             cursor={canGoForward ? 'pointer' : 'not-allowed'}
             opacity={canGoForward ? 1 : 0.4}
-            onClick={canGoForward ? handleForward : undefined}
-          />
+            asChild
+          >
+            <ArrowForwardIcon
+              onClick={canGoForward ? handleForward : undefined}
+            />
+          </Icon>
           <Icon
-            as={ArrowUpIcon}
             boxSize={4}
             color="brand.500"
             cursor={canGoUp ? 'pointer' : 'not-allowed'}
             opacity={canGoUp ? 1 : 0.4}
-            onClick={canGoUp ? goUp : undefined}
-          />
+            asChild
+          >
+            <ArrowUpIcon onClick={canGoUp ? goUp : undefined} />
+          </Icon>
         </Flex>
       )}
 
       {/* Breadcrumb Navigation */}
-      <Breadcrumb
-        as={Flex}
-        spacing="5px"
-        separator={
-          <ChevronRightIcon color="brand.500" transform="translateY(-1px)" />
-        }
+      <Breadcrumb.Root
         fontWeight="medium"
         fontSize={{ base: 'text12', sm: 'text13' }}
         overflowX="auto"
@@ -149,39 +143,57 @@ export const XBreadCrumb = () => {
           msOverflowStyle: 'none',
         }}
       >
-        {breadcrumbItems.map(({ path, state, label, SegmentIcon, isLast }) => (
-          <BreadcrumbItem key={path} isCurrentPage={isLast}>
-            <BreadcrumbLink
-              onClick={() => navigate(path, { state })}
-              color="brand.500"
-              fontWeight="semibold"
-              cursor="pointer"
-            >
-              <Flex align="center" gap={1} lineHeight="1">
-                {SegmentIcon && (
-                  <Icon
-                    as={SegmentIcon}
-                    boxSize="14px"
-                    color="brand.500"
-                    transform="translateY(-1px)"
-                    style={{ strokeWidth: 1.5 }}
-                  />
-                )}
-                <Text
+        <Breadcrumb.List
+          gap="5px"
+          flexWrap="nowrap"
+          fontSize="inherit"
+          lineHeight={1.5}
+        >
+          {breadcrumbItems.map(
+            ({ path, state, label, SegmentIcon, isLast }) => (
+              <Breadcrumb.Item key={path}>
+                <Breadcrumb.Link
+                  asChild
                   color="brand.500"
-                  maxW="120px"
-                  overflow="hidden"
-                  textOverflow="ellipsis"
-                  whiteSpace="nowrap"
-                  lineHeight="1"
+                  fontWeight="semibold"
                 >
-                  {label}
-                </Text>
-              </Flex>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-        ))}
-      </Breadcrumb>
+                  <Link
+                    to={path}
+                    state={state}
+                    aria-current={isLast ? 'page' : undefined}
+                  >
+                    <Flex align="center" gap={1} lineHeight="1">
+                      {SegmentIcon && (
+                        <Icon
+                          boxSize="14px"
+                          transform="translateY(-1px)"
+                          strokeWidth={1.5}
+                          asChild
+                        >
+                          <SegmentIcon />
+                        </Icon>
+                      )}
+                      <Text
+                        color="brand.500"
+                        maxW="120px"
+                        truncate
+                        lineHeight="1"
+                      >
+                        {label}
+                      </Text>
+                    </Flex>
+                  </Link>
+                </Breadcrumb.Link>
+                {!isLast && (
+                  <Breadcrumb.Separator as="span" ml="5px" color="brand.500">
+                    <ChevronRightIcon transform="translateY(-1px)" />
+                  </Breadcrumb.Separator>
+                )}
+              </Breadcrumb.Item>
+            )
+          )}
+        </Breadcrumb.List>
+      </Breadcrumb.Root>
     </Flex>
   );
 };

@@ -69,23 +69,16 @@
 
 /* reverse */
 .hardcover_back li:last-child {
-  background: var(--cover-light);
+  background: var(--cover-base);
 }
 
-.book_spine li:first-child {
-  background-color: var(--cover-base);
-  background-image: linear-gradient(
-    top,
-    var(--cover-base) 58%,
-    var(--cover-dark) 0%
-  );
-}
+.book_spine li:first-child,
 .book_spine li:last-child {
   background-color: var(--cover-base);
   background-image: linear-gradient(
-    top,
-    var(--cover-base) 58%,
-    var(--cover-dark) 0%
+    to right,
+    var(--cover-base),
+    var(--cover-dark)
   );
 }
 
@@ -104,11 +97,6 @@
 .book_spine li:last-child:after,
 .book_spine li:last-child:before {
   background-color: var(--cover-base);
-  background-image: linear-gradient(
-    top,
-    var(--cover-base) 58%,
-    var(--cover-dark) 0%
-  );
 }
 
 /* page */

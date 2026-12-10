@@ -1,8 +1,9 @@
 import mongoose from 'mongoose';
 import { compareValue, hashValue } from '../auth/bcrypt.js';
 import GenderType from './genderType.js';
+import { PrimaryId } from '../../constants/ids.js';
 
-export interface UserDocument extends mongoose.Document {
+export interface UserDocument extends mongoose.Document<PrimaryId> {
   firstname: string;
   lastname: string;
   dateOfBirth: Date;
@@ -33,11 +34,10 @@ const userSchema = new mongoose.Schema<UserDocument>(
   { timestamps: true }
 );
 
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
 
   this.password = await hashValue(this.password);
-  next();
 });
 
 userSchema.methods.comparePassword = async function (val: string) {

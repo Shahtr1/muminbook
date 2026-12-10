@@ -4,7 +4,7 @@ import { explorer } from '../actions/explorer-actions';
 test.describe('Move Explorer Lifecycle', () => {
   const openFolder = async (page: any, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/my-files/${encoded}`);
+    await page.goto(`/library/my-files/${encoded}`);
   };
 
   test('file lifecycle → create → move to another folder → trash → restore', async ({
@@ -15,7 +15,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-file-dst-${id}`;
     const fileBase = `mv-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -57,7 +57,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-folder-dst-${id}`;
     const movedFolder = `mv-folder-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -97,7 +97,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-file-del-dst-${id}`;
     const fileBase = `mv-file-del-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -137,7 +137,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-folder-del-dst-${id}`;
     const movedFolder = `mv-folder-del-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -177,7 +177,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-conf-folder-dst-${id}`;
     const same = `mv-same-folder-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -209,7 +209,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-conf-file-dst-${id}`;
     const sameBase = `mv-same-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
@@ -238,7 +238,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const source = `mv-same-parent-src-${id}`;
     const folder = `mv-same-parent-folder-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
 
     await openFolder(page, source);
@@ -265,7 +265,7 @@ test.describe('Move Explorer Lifecycle', () => {
     const target = `mv-restore-dst-${id}`;
     const fileBase = `mv-restore-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 

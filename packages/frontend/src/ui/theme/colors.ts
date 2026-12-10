@@ -41,6 +41,10 @@ const colors = {
     light: secondaryText,
     dark: whiteAlpha700,
   },
+  iconTone: {
+    strong: { light: '#1f1f1f', dark: '#d7d7d7' },
+  },
+  gutter: { light: '#d6d6d6', dark: '#3f3f3f' },
   wn: {
     bg: {
       dark: '#181818',

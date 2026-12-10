@@ -6,7 +6,7 @@ import { useXToast } from '../useXToast';
 const mockToast = vi.fn();
 const mockClose = vi.fn();
 
-vi.mock('@chakra-ui/react', () => ({
+vi.mock('../toast', () => ({
   useToast: () => {
     mockToast.close = mockClose;
     return mockToast;

@@ -1,4 +1,5 @@
-import { Flex, useColorMode } from '@chakra-ui/react';
+import { Flex } from '@chakra-ui/react';
+import { useColorMode } from '@/app/platform/ColorMode';
 import Split from 'react-split';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
 import { WorkspaceSidebar } from '@/features/suhuf/components/workspace/WorkspaceSidebar';
@@ -14,51 +15,47 @@ export const WorkspaceLayout = ({ readings }) => {
 
   const isBottomOpen = layout?.isBottomTabOpen;
 
-  const sizes = isBottomOpen ? [75, 25] : [100];
+  const mainPanel = (
+    <Flex
+      className={suhufScrollbarClassName}
+      flex={isBottomOpen ? undefined : '1'}
+      minH={0}
+      overflowY="auto"
+      position="relative"
+    >
+      <WorkspaceSplitView />
+    </Flex>
+  );
 
   return (
-    <Flex h="100%" w="100%" pos="relative" zIndex={1}>
+    <Flex flex="1" minH={0} w="100%" pos="relative" zIndex={1}>
       <WorkspaceSidebar />
 
       {/* Main Content Area */}
-      <Flex
-        className={suhufScrollbarClassName}
-        flex="1"
-        display="flex"
-        flexDirection="column"
-        overflow="auto"
-      >
-        <Split
-          key={`with-bottom-open-${isBottomOpen}`}
-          direction="vertical"
-          sizes={sizes}
-          minSize={isBottomOpen ? [200, 100] : [200]}
-          gutterSize={3}
-          className={`${suhufScrollbarClassName} ${colorMode === 'dark' ? 'gutter-dark' : 'gutter-light'}`}
-          style={{
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            overflowY: 'auto',
-          }}
-        >
-          {/* Main Panel */}
-          <Flex
-            className={suhufScrollbarClassName}
-            overflowY="auto"
-            position="relative"
+      <Flex flex="1" minW={0} minH={0} flexDirection="column">
+        {isBottomOpen ? (
+          <Split
+            direction="vertical"
+            sizes={[75, 25]}
+            minSize={[200, 100]}
+            gutterSize={3}
+            className={colorMode === 'dark' ? 'gutter-dark' : 'gutter-light'}
+            style={{
+              flex: 1,
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+            }}
           >
-            <WorkspaceSplitView />
-          </Flex>
-
-          {isBottomOpen ? (
+            {mainPanel}
             <BottomPanelWithHeader readings={readings} />
-          ) : (
-            <div />
-          )}
-        </Split>
-        {/* TODO: A workaround for now, to toggle SuhufBottomPanel Body, fix it, when pro people will work on this */}
-        {!isBottomOpen && <BottomPanelHeader readings={readings} />}
+          </Split>
+        ) : (
+          <>
+            {mainPanel}
+            <BottomPanelHeader hasBorder readings={readings} />
+          </>
+        )}
       </Flex>
     </Flex>
   );

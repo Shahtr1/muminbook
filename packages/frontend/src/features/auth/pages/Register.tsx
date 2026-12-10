@@ -1,28 +1,25 @@
 import { useState } from 'react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
   Box,
   Button,
   Flex,
-  FormControl,
-  FormErrorMessage,
-  FormLabel,
   HStack,
   Image,
   Input,
-  InputGroup,
-  InputRightElement,
   Link as ChakraLink,
   RadioGroup,
   Stack,
   Text,
-  useColorModeValue,
+  Field,
 } from '@chakra-ui/react';
+import { PasswordInput } from '@/ui/forms/PasswordInput';
+
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
 import { XDate } from '@/ui/forms/XDate';
 import { XRadio } from '@/ui/forms/XRadio';
-import { XEyeIcon } from '@/ui/forms/XEyeIcon';
 import { XAlert } from '@/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
@@ -37,8 +34,6 @@ const Register = () => {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState('');
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -61,9 +56,6 @@ const Register = () => {
       }
     },
   });
-
-  const togglePassword = () => setShowPassword(!showPassword);
-  const toggleCPassword = () => setShowConfirmPassword(!showConfirmPassword);
 
   const processAndRegister = () => {
     setErrors({});
@@ -111,8 +103,9 @@ const Register = () => {
     <>
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
       <Flex minH="100dvh" align="center" justify="center">
-        <Stack spacing={8} align="center">
+        <Stack gap={8} align="center">
           <Image
+            fit="fill"
             cursor="pointer"
             w={{ base: 150, md: 200 }}
             src="/images/logos/logo-text.png"
@@ -127,13 +120,13 @@ const Register = () => {
             p={3}
             minW={{ base: 300, sm: 400 }}
             maxW={{ base: 300, sm: 400 }}
-            spacing={2}
+            gap={2}
           >
             {errorMessage && (
               <XAlert status="error" message={errorMessage}></XAlert>
             )}
             <Flex gap={1}>
-              <FormControl id="firstname" isInvalid={!!errors?.firstname}>
+              <Field.Root id="firstname" invalid={!!errors?.firstname}>
                 <Input
                   autoFocus
                   value={firstname}
@@ -144,9 +137,9 @@ const Register = () => {
                   placeholder="Firstname"
                   size={{ base: 'sm', md: 'md' }}
                 />
-                <FormErrorMessage>{errors?.firstname}</FormErrorMessage>
-              </FormControl>
-              <FormControl id="lastname" isInvalid={!!errors?.lastname}>
+                <Field.ErrorText>{errors?.firstname}</Field.ErrorText>
+              </Field.Root>
+              <Field.Root id="lastname" invalid={!!errors?.lastname}>
                 <Input
                   value={lastname}
                   onChange={(e) => {
@@ -156,8 +149,8 @@ const Register = () => {
                   placeholder="Lastname"
                   size={{ base: 'sm', md: 'md' }}
                 />
-                <FormErrorMessage>{errors?.lastname}</FormErrorMessage>
-              </FormControl>
+                <Field.ErrorText>{errors?.lastname}</Field.ErrorText>
+              </Field.Root>
             </Flex>
 
             <XDate
@@ -166,16 +159,18 @@ const Register = () => {
               label="Date of birth"
             />
 
-            <FormControl id="gender" isInvalid={!!errors?.gender}>
-              <FormLabel fontSize={{ base: 'xs', md: 'sm' }}>Gender</FormLabel>
-              <RadioGroup
-                onChange={(value) => {
-                  setGender(value);
+            <Field.Root id="gender" invalid={!!errors?.gender}>
+              <Field.Label fontSize={{ base: 'xs', md: 'sm' }}>
+                Gender
+              </Field.Label>
+              <RadioGroup.Root
+                onValueChange={({ value }) => {
+                  setGender(value ?? '');
                   if (value !== 'custom') removeError('gender');
                 }}
                 w="100%"
               >
-                <HStack spacing="1" justifyContent="space-between">
+                <HStack gap="1" justifyContent="space-between">
                   <XRadio hasError={errors?.gender} value="male" label="Male" />
                   <XRadio
                     hasError={errors?.gender}
@@ -188,11 +183,16 @@ const Register = () => {
                     label="Custom"
                   />
                 </HStack>
-              </RadioGroup>
-              <FormErrorMessage>{errors?.gender}</FormErrorMessage>
-            </FormControl>
+              </RadioGroup.Root>
+              <Field.ErrorText>{errors?.gender}</Field.ErrorText>
+            </Field.Root>
             {gender === 'custom' && (
-              <Box fontSize={{ base: '0.6rem', md: '0.8rem' }}>
+              <Box
+                fontSize={{
+                  base: '0.6rem',
+                  md: '0.8rem',
+                }}
+              >
                 <Text>Allah clearly mentions two genders in the Qur’an:</Text>
                 <Text fontStyle="italic" fontWeight="medium">
                   “And that He creates the two mates – the male and female.”
@@ -204,7 +204,7 @@ const Register = () => {
               </Box>
             )}
 
-            <FormControl id="email" isInvalid={!!errors?.email}>
+            <Field.Root id="email" invalid={!!errors?.email}>
               <Input
                 type="email"
                 value={email}
@@ -215,82 +215,58 @@ const Register = () => {
                 placeholder="Email address"
                 size={{ base: 'sm', md: 'md' }}
               />
-              <FormErrorMessage>{errors?.email}</FormErrorMessage>
-            </FormControl>
+              <Field.ErrorText>{errors?.email}</Field.ErrorText>
+            </Field.Root>
 
-            <FormControl id="password" isInvalid={!!errors?.password}>
-              <InputGroup>
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    removeError('password');
-                  }}
-                  placeholder="New password"
-                  size={{ base: 'sm', md: 'md' }}
-                />
-                {password && (
-                  <InputRightElement
-                    cursor="pointer"
-                    onClick={togglePassword}
-                    height="100%"
-                  >
-                    <XEyeIcon show={showPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
-              <FormErrorMessage>{errors?.password}</FormErrorMessage>
-            </FormControl>
+            <Field.Root id="password" invalid={!!errors?.password}>
+              <PasswordInput
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  removeError('password');
+                }}
+                placeholder="New password"
+                size={{ base: 'sm', md: 'md' }}
+              />
+              <Field.ErrorText>{errors?.password}</Field.ErrorText>
+            </Field.Root>
 
-            <FormControl
+            <Field.Root
               id="confirmPassword"
-              isInvalid={!!errors?.confirmPassword}
+              invalid={!!errors?.confirmPassword}
             >
-              <InputGroup>
-                <Input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    removeError('confirmPassword');
-                  }}
-                  placeholder="Confirm password"
-                  size={{ base: 'sm', md: 'md' }}
-                  onKeyDown={(e) => e.key === 'Enter' && processAndRegister()}
-                />
-                {confirmPassword && (
-                  <InputRightElement
-                    height="100%"
-                    cursor="pointer"
-                    onClick={toggleCPassword}
-                  >
-                    <XEyeIcon show={showConfirmPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
-              <FormErrorMessage>{errors?.confirmPassword}</FormErrorMessage>
-            </FormControl>
+              <PasswordInput
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  removeError('confirmPassword');
+                }}
+                placeholder="Confirm password"
+                size={{ base: 'sm', md: 'md' }}
+                onKeyDown={(e) => e.key === 'Enter' && processAndRegister()}
+              />
+              <Field.ErrorText>{errors?.confirmPassword}</Field.ErrorText>
+            </Field.Root>
             <Text fontSize="0.6rem" mx="auto">
               By clicking Sign Up, you agree to our{' '}
-              <ChakraLink as={Link} to="/terms" fontWeight="semibold">
-                Terms
+              <ChakraLink fontWeight="semibold" asChild>
+                <Link to="/terms">Terms</Link>
               </ChakraLink>
               ,{' '}
-              <ChakraLink as={Link} to="/privacy-policy" fontWeight="semibold">
-                Privacy Policy
+              <ChakraLink fontWeight="semibold" asChild>
+                <Link to="/privacy-policy">Privacy Policy</Link>
               </ChakraLink>
               , and{' '}
-              <ChakraLink as={Link} to="/cookies" fontWeight="semibold">
-                Cookies Policy
+              <ChakraLink fontWeight="semibold" asChild>
+                <Link to="/cookies">Cookies Policy</Link>
               </ChakraLink>
               .
             </Text>
 
             <Button
               my={2}
-              isDisabled={isDisabled}
-              isLoading={isPending}
+              disabled={isDisabled}
+              loading={isPending}
               onClick={processAndRegister}
               size={{ base: 'sm', md: 'md' }}
               width={150}
@@ -299,10 +275,10 @@ const Register = () => {
               Sign Up
             </Button>
 
-            <Text align="center" fontSize="sm">
+            <Text textAlign="center" fontSize="sm">
               Already have an account?{' '}
-              <ChakraLink as={Link} to="/login">
-                Sign in
+              <ChakraLink asChild>
+                <Link to="/login">Sign in</Link>
               </ChakraLink>
             </Text>
           </Stack>

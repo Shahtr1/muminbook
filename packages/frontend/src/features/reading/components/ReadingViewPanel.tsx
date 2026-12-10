@@ -1,71 +1,58 @@
-import type { ComponentType } from 'react';
-import type { AyahContent } from '@/features/reading/types';
-import type { Direction } from '@/features/suhuf/types';
+import type { ReactNode } from 'react';
+import type { QuranDivisionSelection, Surah } from '@/features/reading/types';
 import { Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import { QuranDivisionType } from '@muminbook/shared';
+import { getReadingPanelParams } from '@/features/reading/api/readingPagesOptions';
 import { QuranContent } from '@/features/reading/components/content/QuranContent';
 import { ReadingContentLoader } from '@/features/reading/components/ReadingContentLoader';
-import { ReadingSidebarPanel } from '@/features/reading/components/ReadingSidebarPanel';
 import { ReadingToolSidebar } from '@/features/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@/features/reading/components/content/EnglishContent';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 
 export const ReadingViewPanel = ({
   source,
-  direction,
+  division,
+  sidebar,
+  surahs,
+  scrollbarClassName,
 }: {
   source?: string;
-  direction: Direction;
+  division?: QuranDivisionSelection;
+  sidebar?: ReactNode;
+  surahs: readonly Pick<Surah, '_id' | 'name'>[];
+  scrollbarClassName?: string;
 }) => {
   const { surface } = useSemanticColors();
-  const readingRegistry: Record<
-    string,
-    | {
-        divisionType: string;
-        component: ComponentType<{ data: AyahContent[] } & ReadingFlowViewport>;
-        category: string;
-      }
-    | undefined
-  > = {
-    uthmani: {
-      divisionType: QuranDivisionType.Surah,
-      component: QuranContent,
-      category: 'quran',
-    },
-    sahih: {
-      divisionType: QuranDivisionType.Surah,
-      component: EnglishContent,
-      category: 'translation',
-    },
-  };
-
   const bgContentColor = surface.content;
 
   const renderContent = () => {
-    const config = source ? readingRegistry[source.toLowerCase()] : undefined;
-    if (!source || !config) {
+    const params = getReadingPanelParams(source, division);
+    if (!params) {
       console.error('config not present');
       return <SomethingWentWrong />;
     }
 
-    const { divisionType, component: Component, category } = config;
+    const { divisionType, divisionNumber, category } = params;
 
     return (
       <ReadingContentLoader
-        key={source}
-        source={source}
-        divisionType={divisionType}
-        category={category}
-        render={(data, viewport) => <Component data={data} {...viewport} />}
+        key={`${source}:${divisionType}:${divisionNumber}`}
+        {...params}
+        className={scrollbarClassName}
+        render={(data, viewport) =>
+          category === 'quran' ? (
+            <QuranContent data={data} surahs={surahs} {...viewport} />
+          ) : (
+            <EnglishContent data={data} {...viewport} />
+          )
+        }
       />
     );
   };
 
   return (
     <Flex height="100%" overflowY="auto" bgColor={bgContentColor} w="100%">
-      <ReadingSidebarPanel direction={direction} />
+      {sidebar}
       {renderContent()}
 
       <ReadingToolSidebar />

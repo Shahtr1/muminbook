@@ -1,19 +1,28 @@
 import type { SuhufPanel } from '@/features/suhuf/types';
 import { Box } from '@chakra-ui/react';
-import { useCallback, useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 import Split from 'react-split';
 
 import { useHandleSplitPanelSizes } from '@/features/suhuf/hooks/useHandleSplitPanelSizes';
 import { ReadingViewPanel } from '@/features/reading/components/ReadingViewPanel';
-import { EditorViewPanel } from '@/features/suhuf/components/panels/EditorViewPanel';
 import { WelcomePanel } from '@/features/suhuf/components/panels/WelcomePanel';
 import { Loader } from '@/ui/Loader';
 import { useSafeBreakpointValue } from '@/ui/hooks/useSafeBreakpointValue';
 import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
 import { PanelHeader } from '@/features/suhuf/components/panels/PanelHeader';
+import { ReadingSidebarPanel } from '@/features/suhuf/components/sidebar/ReadingSidebarPanel';
+import { suhufScrollbarClassName } from '@/features/suhuf/components/scrollbar/SuhufScrollbar';
+
+const EditorViewPanel = lazy(() =>
+  import('@/features/suhuf/components/panels/EditorViewPanel').then(
+    ({ EditorViewPanel }) => ({
+      default: EditorViewPanel,
+    })
+  )
+);
 
 export const WorkspaceSplitView = () => {
-  const { layout, panels, updatePanels } = useSuhufWorkspaceContext();
+  const { layout, panels, surahs, updatePanels } = useSuhufWorkspaceContext();
 
   const isSmallScreen =
     useSafeBreakpointValue({ base: true, sm: false }) || false;
@@ -68,12 +77,22 @@ export const WorkspaceSplitView = () => {
       switch (panel?.fileType) {
         case 'reading':
           content = (
-            <ReadingViewPanel source={panel.source} direction={direction} />
+            <ReadingViewPanel
+              source={panel.source}
+              division={panel.division}
+              surahs={surahs}
+              sidebar={<ReadingSidebarPanel panel={panel} />}
+              scrollbarClassName={suhufScrollbarClassName}
+            />
           );
           break;
 
         case 'user':
-          content = <EditorViewPanel />;
+          content = (
+            <Suspense fallback={<Loader />}>
+              <EditorViewPanel />
+            </Suspense>
+          );
           break;
 
         default:
@@ -96,7 +115,7 @@ export const WorkspaceSplitView = () => {
         </Box>
       );
     },
-    [activePanelIndex, handlePanelClick]
+    [activePanelIndex, handlePanelClick, surahs]
   );
 
   /**

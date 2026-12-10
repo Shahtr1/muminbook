@@ -1,16 +1,7 @@
-import {
-  Alert,
-  AlertDescription,
-  AlertIcon,
-  AlertTitle,
-  Flex,
-  IconButton,
-  Text,
-} from '@chakra-ui/react';
-import { RepeatIcon } from '@chakra-ui/icons';
+import { Alert, Flex, IconButton, Text } from '@chakra-ui/react';
+import { RepeatIcon } from '@/ui/icons/chakraIcons';
 import React from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-
 export const SomethingWentWrong = ({
   height = '100%',
   width = '100%',
@@ -32,7 +23,7 @@ export const SomethingWentWrong = ({
       align="center"
       {...rest}
     >
-      <Alert
+      <Alert.Root
         status="error"
         w="fit-content"
         flexDirection="column"
@@ -41,18 +32,17 @@ export const SomethingWentWrong = ({
         p={6}
         bg={transparent ? 'transparent' : undefined}
       >
-        <AlertIcon boxSize="24px" />
-        <AlertTitle>
+        <Alert.Indicator boxSize="24px" />
+        <Alert.Title>
           <Text fontSize="lg" fontWeight="bold">
             Oops! Something went wrong.
           </Text>
-        </AlertTitle>
-        <AlertDescription mb={4}>
+        </Alert.Title>
+        <Alert.Description mb={4}>
           <Text>Please try refreshing the page or check back later.</Text>
-        </AlertDescription>
+        </Alert.Description>
 
         <IconButton
-          icon={<RepeatIcon />}
           aria-label="Refresh Page"
           size="sm"
           variant="outline"
@@ -74,8 +64,10 @@ export const SomethingWentWrong = ({
             color: iconColor,
             borderColor: iconColor,
           }}
-        />
-      </Alert>
+        >
+          <RepeatIcon />
+        </IconButton>
+      </Alert.Root>
     </Flex>
   );
 };

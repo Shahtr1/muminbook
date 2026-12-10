@@ -14,6 +14,7 @@ import initQuran from './features/reading/seed/initQuran.js';
 
 const initServer = async () => {
   await connectToDatabase();
+  await initReadings();
 
   app.listen(Number(PORT), '0.0.0.0', async () => {
     log.success(
@@ -22,7 +23,6 @@ const initServer = async () => {
 
     await initDefaultRBAC();
     await initFamilyTree();
-    await initReadings();
     await initQuran();
 
     await initContentLayer({

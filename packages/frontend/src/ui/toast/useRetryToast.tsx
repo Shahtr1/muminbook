@@ -1,15 +1,13 @@
 import React, { useEffect } from 'react';
 import {
   Alert,
-  AlertIcon,
   Box,
   Button,
   CloseButton,
   HStack,
   Text,
-  useToast,
-  type ToastId,
 } from '@chakra-ui/react';
+import { useToast, type ToastId } from './toast';
 import { useLocation } from 'react-router-dom';
 
 // Track toast ids created by this hook so we can clean them up on navigation
@@ -54,11 +52,12 @@ export const useRetryToast = () => {
       isClosable: true,
       status,
       render: () => (
-        <Alert
+        <Alert.Root
           position="relative"
           status={status}
           borderRadius="md"
           p={3}
+          pe={10}
           alignItems="start"
           backgroundColor={backgroundColor}
         >
@@ -75,14 +74,14 @@ export const useRetryToast = () => {
             zIndex={1}
           />
 
-          <AlertIcon color={color} />
+          <Alert.Indicator color={color} />
 
           <Box flex="1" color={color}>
             <Text fontWeight="bold" color={color}>
               {message}
             </Text>
 
-            <HStack spacing={2} mt={2}>
+            <HStack gap={2} mt={2}>
               <Button
                 size="sm"
                 variant="outline"
@@ -110,7 +109,7 @@ export const useRetryToast = () => {
               </Button>
             </HStack>
           </Box>
-        </Alert>
+        </Alert.Root>
       ),
     });
 

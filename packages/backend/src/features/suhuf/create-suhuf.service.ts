@@ -1,6 +1,6 @@
 import { PrimaryId } from '../../constants/ids.js';
 import SuhufModel from './suhuf.model.js';
-import WindowModel from './window.model.js';
+import WindowModel from '../windows/window.model.js';
 import WindowType from './windowType.js';
 import appAssert from '../../utils/appAssert.js';
 import { INTERNAL_SERVER_ERROR } from '../../constants/http.js';
@@ -17,8 +17,6 @@ export const createSuhuf = async ({
   const suhuf = await SuhufModel.create({
     userId,
     title,
-    fileIds: [],
-    activeFileId: null,
   });
 
   const window = await WindowModel.create({

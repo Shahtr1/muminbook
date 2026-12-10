@@ -1,6 +1,7 @@
-import { Handle, Position } from 'reactflow';
+import { Handle, Position } from '@xyflow/react';
+import { useColorModeValue } from '@/app/platform/ColorMode';
 import { Fragment } from 'react';
-import { Flex, Text, useColorModeValue } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 
 export const CommonTextNode = ({
   data,
@@ -16,14 +17,14 @@ export const CommonTextNode = ({
       align="center"
     >
       {data.biblicalName !== data.islamicName && (
-        <Text align="center" color={color}>
+        <Text textAlign="center" color={color}>
           {data.biblicalName}
         </Text>
       )}
-      <Text align="center" color={color} fontSize="1.4em" fontWeight="bold">
+      <Text textAlign="center" color={color} fontSize="1.4em" fontWeight="bold">
         {data.islamicName}
       </Text>
-      <Text align="center" color={color} fontSize="9px">
+      <Text textAlign="center" color={color} fontSize="9px">
         {data.arabicName}
       </Text>
     </Flex>

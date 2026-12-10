@@ -1,7 +1,7 @@
-import type { AyahContent } from '@/features/reading/types';
+import spacings from '@/ui/theme/spacings';
+import type { AyahContent, Surah } from '@/features/reading/types';
 import { useMemo } from 'react';
-import { useBreakpointValue, useTheme } from '@chakra-ui/react';
-import { useSuhufWorkspaceContext } from '@/features/suhuf/SuhufWorkspaceContext';
+import { useBreakpointValue } from '@chakra-ui/react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { AyahMarker } from './AyahMarker';
 import { SurahHeader } from './SurahHeader';
@@ -15,20 +15,22 @@ const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلر�
 
 export function QuranContent({
   data,
+  surahs,
   ...viewport
-}: { data: AyahContent[] } & ReadingFlowViewport) {
+}: {
+  data: AyahContent[];
+  surahs: readonly Pick<Surah, '_id' | 'name'>[];
+} & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
-  const { surahs } = useSuhufWorkspaceContext();
-  const theme = useTheme();
   const lineHeight = parseInt(
     useBreakpointValue<string>({
-      base: theme.space['ayat-base-height'],
-      md: theme.space['ayat-md-height'],
-    }) ?? theme.space['ayat-base-height']
+      base: spacings.space['ayat-base-height'],
+      md: spacings.space['ayat-md-height'],
+    }) ?? spacings.space['ayat-base-height']
   );
   const markerSize = useBreakpointValue({ base: 28, md: 36 }) ?? 28;
   const items = useMemo(() => {
-    const names = new Map(surahs?.map((surah) => [surah._id, surah.name]));
+    const names = new Map(surahs.map((surah) => [surah._id, surah.name]));
     const items: ReadingFlowItem[] = [];
 
     for (const ayah of data) {
@@ -75,13 +77,15 @@ export function QuranContent({
       textAlign="right"
       lineHeight={lineHeight}
       fontSize={{ base: '32px', md: '35px' }}
-      sx={{
+      css={{
         wordSpacing: '3px',
         backgroundImage: `repeating-linear-gradient(
           to bottom, transparent 0px, transparent ${lineHeight - 1}px,
           ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
         )`,
-        '& [data-reading-text]:hover': { backgroundColor: icon.hover },
+        '& [data-reading-text]:hover': {
+          backgroundColor: icon.hover,
+        },
       }}
     />
   );

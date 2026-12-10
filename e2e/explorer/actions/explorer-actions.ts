@@ -30,13 +30,16 @@ async function gotoWithRetry(page: Page, url: string) {
 }
 
 const navigation = {
-  async openReadingRoot(page: Page) {
-    await gotoWithRetry(page, '/reading');
-    await page.getByTestId('explorer-reading-folder').click();
+  async openMyFiles(page: Page) {
+    await gotoWithRetry(page, '/library/books');
+    await page
+      .getByRole('navigation', { name: 'Library views' })
+      .getByRole('link', { name: 'My Files' })
+      .click();
   },
 
   async goToTrash(page: Page) {
-    await gotoWithRetry(page, '/reading/trash');
+    await gotoWithRetry(page, '/library/trash');
   },
 };
 
@@ -58,7 +61,9 @@ const locators = {
   },
 
   toast(page: Page, message: string): Locator {
-    return page.locator('.chakra-alert').filter({ hasText: message });
+    return page
+      .getByRole('region', { name: /^Notifications,/ })
+      .getByText(message, { exact: true });
   },
 
   searchInput(page: Page): Locator {
@@ -130,109 +135,71 @@ const search = {
 /* Menu Helpers */
 /* -------------------------------------------------- */
 
-async function openItemMenu(item: Locator) {
-  const page = item.page();
-  await expect(item.first()).toBeVisible({ timeout: 10000 });
-  const blockingModal = page.locator(
-    '.chakra-modal__content-container:visible'
-  );
+async function clickItemAction(item: Locator, testId: string) {
+  const trigger = item.getByTestId('item-toolbar-menu');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-  if ((await blockingModal.count()) > 0) {
-    await page.keyboard.press('Escape').catch(() => {});
-    await blockingModal
-      .first()
-      .waitFor({ state: 'hidden', timeout: 1500 })
-      .catch(() => {});
-  }
-
-  const menuButton = item.getByTestId('item-toolbar-menu').first();
-  await expect(menuButton).toBeVisible({ timeout: 10000 });
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await menuButton.click({ force: true });
-
-    const menuId = await menuButton.getAttribute('aria-controls');
-    if (menuId) {
-      const scopedMenu = item.page().locator(`[id="${menuId}"]`);
-      try {
-        await expect(scopedMenu).toBeVisible({ timeout: 1200 });
-        return scopedMenu;
-      } catch {
-        // Fallback below if this specific menu is not visible yet.
-      }
-    }
-
-    const fallbackMenu = item.page().locator('[role="menu"]:visible').last();
-    if ((await fallbackMenu.count()) > 0) {
-      await expect(fallbackMenu).toBeVisible({ timeout: 1200 });
-      return fallbackMenu;
-    }
-
-    await page.keyboard.press('Escape').catch(() => {});
-    await page.waitForTimeout(100);
-  }
-
-  throw new Error('Failed to open item menu after retries');
-}
-
-async function clickMenuItem(menu: Locator, name: string, testId?: string) {
-  const menuItem = testId
-    ? menu.getByTestId(testId).first()
-    : menu.getByRole('menuitem', { name }).first();
-  await expect(menuItem).toBeVisible();
-  await menuItem.click({ force: true });
-}
-
-/* -------------------------------------------------- */
-/* Optional Confirm (Only If Modal Appears) */
-
-/* -------------------------------------------------- */
-
-async function maybeConfirm(page: Page) {
-  const confirmBtn = page.getByTestId('confirm-submit');
-
-  // Wait briefly to see if confirmation appears
-  try {
-    await confirmBtn.waitFor({ state: 'visible', timeout: 1000 });
-    await expect(confirmBtn).toBeEnabled();
-    await confirmBtn.click();
-
-    // Wait for it to disappear if it exists
-    await confirmBtn.waitFor({ state: 'hidden', timeout: 5000 });
-  } catch {
-    // No confirmation modal appeared — continue silently
-  }
+  const menuId = await trigger.getAttribute('aria-controls');
+  const menu = item
+    .page()
+    .getByRole('menu')
+    .and(item.page().locator(`[id="${menuId}"]`));
+  await menu.getByTestId(testId).click();
 }
 
 /* -------------------------------------------------- */
 /* Trash / Restore / Delete */
+
 /* -------------------------------------------------- */
+
+async function submitResourceAction(
+  item: Locator,
+  submitButton: Locator,
+  method: string,
+  pathSuffix = ''
+) {
+  const resourceId = await item.getAttribute('data-resource-id');
+  const path = `/resources/${resourceId}${pathSuffix}`;
+  const [response] = await Promise.all([
+    item
+      .page()
+      .waitForResponse(
+        (response) =>
+          response.request().method() === method &&
+          new URL(response.url()).pathname === path
+      ),
+    submitButton.click(),
+  ]);
+  expect(response.ok(), `${method} ${path} returned ${response.status()}`).toBe(
+    true
+  );
+  await expect(submitButton).toBeHidden();
+}
+
+async function confirmResourceAction(
+  page: Page,
+  item: Locator,
+  action: string,
+  method: string,
+  pathSuffix?: string
+) {
+  await clickItemAction(item, action);
+  const confirmButton = page.getByRole('dialog').getByTestId('confirm-submit');
+  await submitResourceAction(item, confirmButton, method, pathSuffix);
+}
 
 const trash = {
   async move(page: Page, item: Locator) {
-    const menu = await openItemMenu(item);
-    await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.request().method() === 'PATCH' &&
-          /^\/resources\/[^/]+\/trash$/.test(new URL(response.url()).pathname)
-      ),
-      clickMenuItem(menu, 'Move to Trash', 'move-to-trash').then(() =>
-        maybeConfirm(page)
-      ),
-    ]);
+    await confirmResourceAction(page, item, 'move-to-trash', 'PATCH', '/trash');
   },
 
   async restore(page: Page, item: Locator) {
-    const menu = await openItemMenu(item);
-    await clickMenuItem(menu, 'Restore', 'restore');
-    await maybeConfirm(page);
+    await confirmResourceAction(page, item, 'restore', 'PATCH', '/restore');
   },
 
   async delete(page: Page, item: Locator) {
-    const menu = await openItemMenu(item);
-    await clickMenuItem(menu, 'Delete', 'delete');
-    await maybeConfirm(page);
+    await confirmResourceAction(page, item, 'delete', 'DELETE');
   },
 };
 
@@ -242,8 +209,7 @@ const trash = {
 
 const edit = {
   async rename(page: Page, item: Locator, newName: string) {
-    const menu = await openItemMenu(item);
-    await clickMenuItem(menu, 'Rename', 'rename');
+    await clickItemAction(item, 'rename');
 
     const input = page.getByPlaceholder('New name');
     await expect(input).toBeVisible();
@@ -260,8 +226,7 @@ const edit = {
   },
 
   async move(page: Page, item: Locator, destinationPath: string) {
-    const menu = await openItemMenu(item);
-    await clickMenuItem(menu, 'Move to Folder', 'move-to-folder');
+    await clickItemAction(item, 'move-to-folder');
 
     const input = page.getByPlaceholder('Enter destination path');
     await expect(input).toBeVisible();
@@ -274,34 +239,14 @@ const edit = {
   },
 
   async copy(page: Page, item: Locator, destinationPath: string) {
-    const input = page.getByTestId('transfer-destination-input');
-    let opened = false;
-
-    for (let attempt = 0; attempt < 3 && !opened; attempt++) {
-      const menu = await openItemMenu(item);
-      await clickMenuItem(menu, 'Copy', 'copy');
-
-      try {
-        await input.waitFor({ state: 'visible', timeout: 1500 });
-        opened = true;
-      } catch {
-        // Retry opening copy modal if menu click did not trigger it.
-      }
-    }
-
-    await expect(input).toBeVisible();
-    await input.fill(destinationPath);
-
-    const copyBtn = page.getByTestId('transfer-copy-submit');
-    await expect(copyBtn).toBeVisible();
-    await copyBtn.click();
-    try {
-      await input.waitFor({ state: 'hidden', timeout: 7000 });
-    } catch {
-      // If modal stays mounted longer in CI, dismiss once and re-check.
-      await page.keyboard.press('Escape').catch(() => {});
-      await expect(input).toHaveCount(0, { timeout: 3000 });
-    }
+    await clickItemAction(item, 'copy');
+    await page.getByTestId('transfer-destination-input').fill(destinationPath);
+    await submitResourceAction(
+      item,
+      page.getByTestId('transfer-copy-submit'),
+      'POST',
+      '/copy'
+    );
   },
 };
 
@@ -340,9 +285,7 @@ const expectors = {
   },
 
   async toastVisible(page: Page, message: string) {
-    await expect(
-      page.locator('.chakra-alert').filter({ hasText: message })
-    ).toBeVisible();
+    await expect(locators.toast(page, message)).toBeVisible();
   },
 };
 

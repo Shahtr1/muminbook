@@ -1,10 +1,13 @@
 import React from 'react';
-import { Box, Flex, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { MdNumbers } from 'react-icons/md';
 
 const SurahRow = ({
   surah,
   style,
+  ariaAttributes,
   isSelected,
   onClick,
   borderColor,
@@ -12,7 +15,7 @@ const SurahRow = ({
   infoColor,
 }) => {
   return (
-    <div style={style}>
+    <div style={style} {...ariaAttributes}>
       <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
         <Flex
           cursor="pointer"
@@ -35,7 +38,13 @@ const SurahRow = ({
           </Flex>
 
           <Flex justify="space-between" align="center">
-            <Tooltip variant="inverted" placement="right" label={surah.meaning}>
+            <Tooltip
+              variant="inverted"
+              content={surah.meaning}
+              positioning={{
+                placement: 'right',
+              }}
+            >
               <Text
                 color={infoColor}
                 fontSize="10px"
@@ -49,8 +58,10 @@ const SurahRow = ({
 
             <Tooltip
               variant="inverted"
-              placement="right"
-              label={`Total ayat: ${surah.totalAyat}`}
+              content={`Total ayat: ${surah.totalAyat}`}
+              positioning={{
+                placement: 'right',
+              }}
             >
               <Flex align="center" color={infoColor} fontSize="10px" gap="2px">
                 <Box display="flex" alignItems="center">

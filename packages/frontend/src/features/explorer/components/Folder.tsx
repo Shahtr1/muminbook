@@ -5,7 +5,8 @@ import type {
 } from '@/features/explorer/types';
 import { useEffect, useState } from 'react';
 import { FolderSVG } from '@/ui/icons/FolderSVG';
-import { Flex, Text, Tooltip, useBreakpointValue } from '@chakra-ui/react';
+import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Tooltip } from '@/components/ui/tooltip';
 import { ItemToolbar } from '@/features/explorer/components/toolbar/ItemToolbar';
 import { ResourcesActionItems } from '@/features/explorer/components/ResourcesActionItems';
 import { useAccessTracker } from '@/features/explorer/hooks/useAccessTracker';
@@ -23,7 +24,6 @@ interface FolderProps
   isMainEntry?: boolean;
   showLabel?: boolean;
 }
-
 export const Folder = ({
   onClick,
   width,
@@ -51,12 +51,15 @@ export const Folder = ({
   const myFiles = isMainEntry || resource.name === 'my-files' || !resource.name;
   const showItemToolbar = !lostAndFound && !myFiles;
 
-  const isTrashView = location.pathname.includes('/reading/trash');
+  const isTrashView = location.pathname.startsWith('/library/trash');
   const isFolderView =
-    location.pathname.includes('/reading/my-files') || isTrashView;
+    location.pathname.startsWith('/library/my-files') || isTrashView;
 
   bgColor = bgColor || surface.elevated;
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
   const responsiveDimensions = useBreakpointValue({
     base: '40px',
     sm: isFolderView ? '60px' : '150px',
@@ -71,7 +74,7 @@ export const Folder = ({
   const handleClick = () => {
     if (!lostAndFound && !myFiles && !isTrashView) updateAccessedAt(id);
     if (isMainEntry) {
-      navigate('/reading/my-files');
+      navigate('/library/my-files');
       return;
     }
     if (onClick) onClick();
@@ -128,7 +131,13 @@ export const Folder = ({
       >
         <FolderSVG dimensions={dimensions} empty={empty} />
         {showLabel && name && (
-          <Tooltip label={name} hasArrow placement="bottom">
+          <Tooltip
+            content={name}
+            showArrow
+            positioning={{
+              placement: 'bottom',
+            }}
+          >
             <Text
               fontSize={
                 isFolderView

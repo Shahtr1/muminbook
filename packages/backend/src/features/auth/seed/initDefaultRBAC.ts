@@ -14,6 +14,8 @@ import UserRoleModel from '../user-role.model.js';
 import ResourceModel from '../../explorer/resource.model.js';
 import ResourceType from '../../explorer/resourceType.js';
 import { log } from '../../../utils/log.js';
+import { PrimaryId } from '../../../constants/ids.js';
+import { genderSchema } from '../auth.schema.js';
 
 const ensureRole = async (type: RoleType, description: string) => {
   let role = await RoleModel.findOne({ type });
@@ -38,7 +40,7 @@ const ensureAdminUser = async () => {
       firstname: ADMIN_FIRSTNAME,
       lastname: ADMIN_LASTNAME,
       dateOfBirth: ADMIN_DATE_OF_BIRTH,
-      gender: ADMIN_GENDER,
+      gender: genderSchema.parse(ADMIN_GENDER),
       email,
       password,
       verified: true,
@@ -52,8 +54,8 @@ const ensureAdminUser = async () => {
 };
 
 const assignRoleToUserIfMissing = async (
-  userId: unknown,
-  roleId: unknown,
+  userId: PrimaryId,
+  roleId: PrimaryId,
   messageOnAssign: string
 ) => {
   const exists = await UserRoleModel.findOne({ userId, roleId });
@@ -63,7 +65,7 @@ const assignRoleToUserIfMissing = async (
   }
 };
 
-const ensureAdminFolder = async (adminId: unknown) => {
+const ensureAdminFolder = async (adminId: PrimaryId) => {
   const folder = await ResourceModel.findOne({
     userId: adminId,
     name: 'my-files',
@@ -87,7 +89,7 @@ const ensureAdminFolder = async (adminId: unknown) => {
 
 const initDefaultRBAC = async (): Promise<void> => {
   try {
-    log.debug('🔐 Initializing default RBAC...');
+    log.debug('Initializing default RBAC...');
 
     const userRole = await ensureRole(
       RoleType.User,

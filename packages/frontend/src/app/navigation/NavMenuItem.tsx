@@ -1,17 +1,15 @@
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, ReactElement } from 'react';
 import type { NavbarItem } from './NavItem';
-import { Flex, Text } from '@chakra-ui/react';
-import { ChevronDownIcon } from '@chakra-ui/icons';
+import { chakra, Flex, Text } from '@chakra-ui/react';
+import { ChevronDownIcon } from '@/ui/icons/chakraIcons';
 import { useState } from 'react';
 import { NavItem } from '@/app/navigation/NavItem';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-interface NavMenuProps {
-  children: ReactNode;
+export interface NavMenuProps {
+  children: ReactElement;
   onOpen: () => void;
   onClose: () => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
 }
 export const NavMenuItem = ({
   item,
@@ -36,10 +34,15 @@ export const NavMenuItem = ({
       key={item.id}
       onOpen={() => setOpenMenu(item.id)}
       onClose={() => setOpenMenu(null)}
-      onMouseEnter={() => setHoverMenu(item.id)}
-      onMouseLeave={() => setHoverMenu(null)}
     >
-      <Flex position="relative" height="100%" align="center" justify="center">
+      <chakra.button
+        type="button"
+        aria-label={item.label}
+        display="flex"
+        height="100%"
+        onMouseEnter={() => setHoverMenu(item.id)}
+        onMouseLeave={() => setHoverMenu(null)}
+      >
         <NavItem
           item={{
             ...item,
@@ -48,11 +51,12 @@ export const NavMenuItem = ({
           activeBorderColor={
             openMenu || (hoverMenu === item.id && !active)
               ? 'transparent'
-              : (active ?? 'unset')
+              : undefined
           }
         >
-          <Flex align="end">
+          <Flex as="span" align="end">
             <Text
+              as="span"
               display={{ base: 'none', md: 'block' }}
               fontSize="xs"
               fontWeight="medium"
@@ -74,7 +78,7 @@ export const NavMenuItem = ({
             )}
           </Flex>
         </NavItem>
-      </Flex>
+      </chakra.button>
     </MenuComponent>
   );
 };

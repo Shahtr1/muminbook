@@ -5,6 +5,7 @@ on:
     branches: ['**']
   pull_request:
     branches: [main, develop]
+  workflow_dispatch:
 
 jobs:
   branch-name-policy:
@@ -138,11 +139,32 @@ jobs:
           path: packages/frontend/dist/
           retention-days: 7
 
-  e2e-fast:
-    # Playwright 1.58 supports Ubuntu 24.04.
-    runs-on: ubuntu-24.04
+  e2e-selection:
+    name: Select E2E Suites
+    runs-on: ubuntu-latest
     needs: [branch-name-policy]
-    if: github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'develop'
+    outputs:
+      full: ${{ steps.select.outputs.full }}
+      fast: ${{ steps.select.outputs.fast }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select by changed paths
+        id: select
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node .github/scripts/select-e2e.mjs
+
+  e2e-fast:
+    name: E2E (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    needs: [e2e-selection]
+    if: needs.e2e-selection.outputs.fast != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.e2e-selection.outputs.fast) }}
 
     services:
       mongo:
@@ -157,17 +179,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
+          node-version-file: '.nvmrc'
+          cache: 'npm'
 
       - run: npm ci
 
-      # 🔥 Cache Playwright browsers (big speed win)
       - name: Cache Playwright Browsers
         uses: actions/cache@v4
         with:
@@ -176,37 +195,18 @@ jobs:
           restore-keys: |
             playwright-ubuntu-24.04-
 
-      # 🔥 Install browsers (fast if cached)
       - run: npx playwright install
 
-      - name: Run changed E2E specs only
-        run: |
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-            BEFORE=$(git rev-parse HEAD~1 2>/dev/null || echo "")
-          fi
-
-          if [ -z "$BEFORE" ]; then
-            CHANGED_SPECS=$(git ls-files 'e2e/**/*.spec.ts' || true)
-          else
-            CHANGED_SPECS=$(git diff --name-only "$BEFORE" "${{ github.sha }}" | grep '^e2e/.*\.spec\.ts$' || true)
-          fi
-
-          if [ -z "$CHANGED_SPECS" ]; then
-            echo "No changed E2E spec files in this push. Skipping E2E run."
-            exit 0
-          fi
-          echo "Changed specs:"
-          echo "$CHANGED_SPECS"
-          npx playwright test $(echo "$CHANGED_SPECS" | tr '\n' ' ')
+      - run: npm run "test:e2e:$SUITE"
         env:
+          SUITE: ${{ matrix.suite }}
           NODE_ENV: test
           MONGO_URI: mongodb://localhost:27017/muminbook_test
 
   e2e-full:
     runs-on: ubuntu-24.04
-    needs: [branch-name-policy, lint-and-format, test-backend, test-frontend]
-    if: (github.event_name == 'push' && (github.ref_name == 'develop' || github.ref_name == 'main')) || (github.event_name == 'pull_request' && (github.base_ref == 'develop' || github.base_ref == 'main'))
+    needs: [e2e-selection, lint-and-format, test-backend, test-frontend]
+    if: needs.e2e-selection.outputs.full == 'true'
 
     services:
       mongo:
@@ -224,8 +224,8 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version-file: ".nvmrc"
-          cache: "npm"
+          node-version-file: '.nvmrc'
+          cache: 'npm'
 
       - run: npm ci
 
@@ -244,6 +244,26 @@ jobs:
           NODE_ENV: test
           MONGO_URI: mongodb://localhost:27017/muminbook_test
 
+  visual:
+    name: Frontend Visual Regression
+    runs-on: ubuntu-24.04
+    needs: [branch-name-policy]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: frontend-visual-diffs
+          path: test-results/visual/
+          retention-days: 7
+
   all-checks-passed:
     name: All Checks Passed
     runs-on: ubuntu-latest
@@ -255,23 +275,27 @@ jobs:
         build-backend,
         build-frontend,
         branch-name-policy,
+        e2e-selection,
         e2e-fast,
         e2e-full,
+        visual,
       ]
     if: always()
     steps:
-      - run: |
+      - env:
+          FAST_SUITES: ${{ needs.e2e-selection.outputs.fast }}
+          FULL_SUITE: ${{ needs.e2e-selection.outputs.full }}
+        run: |
           if [[ "${{ needs.lint-and-format.result }}" != "success" ]] || \
              [[ "${{ needs.test-backend.result }}" != "success" ]] || \
              [[ "${{ needs.test-frontend.result }}" != "success" ]] || \
              [[ "${{ needs.branch-name-policy.result }}" != "success" ]] || \
              [[ "${{ needs.build-backend.result }}" != "success" ]] || \
-             [[ "${{ needs.e2e-fast.result }}" == "failure" ]] || \
-             [[ "${{ needs.e2e-fast.result }}" == "cancelled" ]] || \
-             [[ "${{ needs.e2e-full.result }}" == "failure" ]] || \
-             [[ "${{ needs.e2e-full.result }}" == "cancelled" ]] || \
-             [[ "${{ needs.e2e-fast.result }}" != "success" && "${{ needs.e2e-full.result }}" != "success" ]] || \
-             [[ "${{ needs.build-frontend.result }}" != "success" ]]; then
+             [[ "${{ needs.e2e-selection.result }}" != "success" ]] || \
+             [[ "$FAST_SUITES" != "[]" && "${{ needs.e2e-fast.result }}" != "success" ]] || \
+             [[ "$FULL_SUITE" == "true" && "${{ needs.e2e-full.result }}" != "success" ]] || \
+             [[ "${{ needs.build-frontend.result }}" != "success" ]] || \
+             [[ "${{ needs.visual.result }}" != "success" ]]; then
             echo "One or more checks failed!"
             exit 1
           fi

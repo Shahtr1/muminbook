@@ -1,22 +1,23 @@
+import colors from '@/ui/theme/colors';
 import React, {
   useCallback,
   useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import ReactFlow, {
+import {
+  ReactFlow,
   type Edge,
   type Node,
-  applyEdgeChanges,
-  applyNodeChanges,
   Background,
   Controls,
   ReactFlowProvider,
+  useNodesInitialized,
   useReactFlow,
-} from 'reactflow';
-import 'reactflow/dist/style.css';
-import { Box, useTheme } from '@chakra-ui/react';
+} from '@xyflow/react';
+import '@xyflow/react/style.css';
+import { Box } from '@chakra-ui/react';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
 import { CaliphNode } from '@/features/family-tree/nodes/CaliphNode';
@@ -26,6 +27,10 @@ import { Loader } from '@/ui/Loader';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
+import { useColorMode } from '@/app/platform/ColorMode';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+
+type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 
 const nodeTypes = {
   prophet: ProphetNode,
@@ -56,6 +61,15 @@ const handlePositions = (parent, node) => {
   }
   return { sourceHandle, targetHandle };
 };
+
+const fitViewOptions = { padding: '4.55%' } as const;
+const minimumZoom = 0.1;
+const maximumZoom = 2;
+const prophetZoom = 1.2;
+const gridGap = 20;
+const gridDotSize = 1;
+// Keep the dots anchored to the graph coordinates after the grid API change.
+const gridOffset = (gridDotSize - gridGap) / 2;
 
 const createEdges = (nodes, color) => {
   return nodes
@@ -94,57 +108,94 @@ export const FamilyTree = () => {
 };
 
 const FamilyTreeContent = () => {
-  const theme = useTheme();
   const { familyTree, isPending, isError } = useFamilyTree();
-  const [nodes, setNodes] = useState<
-    Node<ReturnType<typeof createFamilyTree>[number]['data']>[]
-  >([]);
+  const { colorMode } = useColorMode();
+  const { border, icon, state, surface, brand } = useSemanticColors();
+  const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const { fitView, setCenter } = useReactFlow();
-  const memoizedNodeTypes = useMemo(() => nodeTypes, []);
+  const { getNodes, getNodesBounds, setViewport, viewportInitialized } =
+    useReactFlow<FamilyTreeNode>();
+  const nodesInitialized = useNodesInitialized();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const initialViewportSet = useRef(false);
 
   useEffect(() => {
     if (familyTree && familyTree.length > 0) {
       const formattedNodes = createFamilyTree(familyTree);
-      const newEdges = createEdges(formattedNodes, `${theme.colors.node}`);
+      const newEdges = createEdges(formattedNodes, `${colors.node}`);
       setNodes(formattedNodes);
       setEdges(newEdges);
     }
   }, [familyTree]);
 
-  const goto = (member) =>
-    setCenter(member?.position.x + 100, member?.position.y + 100, {
-      zoom: 1.2,
-      duration: 1000,
+  useLayoutEffect(() => {
+    if (
+      !viewportInitialized ||
+      !nodesInitialized ||
+      initialViewportSet.current ||
+      !canvasRef.current
+    ) {
+      return;
+    }
+
+    const { clientWidth: width, clientHeight: height } = canvasRef.current;
+    const measuredNodes = getNodes();
+    const bounds = getNodesBounds(measuredNodes);
+    if (!width || !height || !bounds.width || !bounds.height) return;
+
+    // Preserve the original fit-to-view padding, which was relative to the node bounds.
+    const zoom = Math.max(
+      minimumZoom,
+      Math.min(
+        maximumZoom,
+        width / (bounds.width * 1.1),
+        height / (bounds.height * 1.1)
+      )
+    );
+    const centeredViewport = (
+      rect: ReturnType<typeof getNodesBounds>,
+      zoom: number
+    ) => ({
+      x: width / 2 - (rect.x + rect.width / 2) * zoom,
+      y: height / 2 - (rect.y + rect.height / 2) * zoom,
+      zoom,
     });
 
-  const zoomedRef = useRef(false);
-
-  const zoomToLastProphet = () => {
-    if (zoomedRef.current) return;
-
-    const lastProphet = nodes.find((node) => node.data.uuid === 'muhammad');
-    if (lastProphet) {
-      setTimeout(() => {
-        goto(lastProphet);
-        zoomedRef.current = true;
-      }, 500);
+    initialViewportSet.current = true;
+    const overview = centeredViewport(bounds, zoom);
+    const prophet = measuredNodes.find((node) => node.data.uuid === 'muhammad');
+    if (!prophet) {
+      void setViewport(overview);
+      return;
     }
-  };
 
-  useEffect(() => {
-    if (nodes.length > 0) {
-      zoomToLastProphet();
+    const focus = centeredViewport(getNodesBounds([prophet]), prophetZoom);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void setViewport(focus);
+      return;
     }
-  }, [nodes, fitView, setCenter]);
+
+    void setViewport(overview);
+    void setViewport(focus, {
+      duration: 800,
+      interpolate: 'linear',
+      ease: (progress) => 1 - (1 - progress) ** 2,
+    });
+  }, [
+    viewportInitialized,
+    nodesInitialized,
+    getNodes,
+    getNodesBounds,
+    setViewport,
+  ]);
 
   const onNodesChange = useCallback(
-    (changes) => setNodes((nds) => applyNodeChanges(changes, nds)),
+    (changes) => setNodes((nds) => changes.applyTo(nds)),
     []
   );
 
   const onEdgesChange = useCallback(
-    (changes) => setEdges((eds) => applyEdgeChanges(changes, eds)),
+    (changes) => setEdges((eds) => changes.applyTo(eds)),
     []
   );
 
@@ -153,19 +204,51 @@ const FamilyTreeContent = () => {
   if (isError) return <SomethingWentWrong />;
 
   return (
-    <Box width="100%" height="100%">
+    <Box
+      ref={canvasRef}
+      width="100%"
+      height="100%"
+      css={{
+        '& .react-flow': {
+          '--xy-background-color': 'transparent',
+        },
+        '& .react-flow__controls': {
+          margin: '15px',
+          borderWidth: '1px',
+          borderColor: border.subtle,
+          borderRadius: 'md',
+          boxShadow: 'sm',
+          overflow: 'hidden',
+        },
+        '& .react-flow__controls-button': {
+          boxSize: { base: 10, md: 8 },
+          bg: surface.elevated,
+          color: icon.default,
+          borderBottom: '1px solid',
+          borderBottomColor: border.subtle,
+          _last: { borderBottom: '0' },
+          _hover: { bg: state.hoverSurface },
+          _focusVisible: {
+            outline: '2px solid',
+            outlineColor: brand.primary,
+            outlineOffset: '-2px',
+          },
+        },
+      }}
+    >
       <ReactFlow
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        nodeTypes={memoizedNodeTypes}
-        fitView
+        nodeTypes={nodeTypes}
         proOptions={{ hideAttribution: true }}
-        minZoom={0.1}
+        minZoom={minimumZoom}
+        maxZoom={maximumZoom}
+        forceColorMode={colorMode}
       >
-        <Controls />
-        <Background />
+        <Controls fitViewOptions={fitViewOptions} />
+        <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
     </Box>
   );

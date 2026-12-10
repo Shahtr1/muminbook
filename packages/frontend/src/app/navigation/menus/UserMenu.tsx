@@ -1,27 +1,17 @@
 import type { User } from '@/features/account/types';
-import {
-  Flex,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuList,
-  Text,
-} from '@chakra-ui/react';
+import { Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { XDivider } from '@/ui/XDivider';
 import { userData } from '@/app/navigation/userData';
 import { logout } from '@/features/auth/auth.service';
+import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
-export const UserMenu = ({
-  children,
-  onOpen,
-  onClose,
-  onMouseEnter,
-  onMouseLeave,
-}) => {
+export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
   const queryClient = useQueryClient();
+  const { border } = useSemanticColors();
   const user = queryClient.getQueryData<User>([AUTH]);
   const navigate = useNavigate();
   const roles = user?.roles || [];
@@ -39,73 +29,90 @@ export const UserMenu = ({
   });
 
   return (
-    <Menu
-      isLazy
-      placement="bottom-end"
+    <Menu.Root
+      lazyMount
+      unmountOnExit
       variant="underline"
-      onOpen={onOpen}
-      onClose={onClose}
+      onOpenChange={({ open }) => {
+        if (open) {
+          onOpen?.();
+        } else {
+          onClose?.();
+        }
+      }}
+      positioning={{
+        placement: 'bottom-end',
+      }}
     >
-      <MenuButton
-        as={Flex}
-        align="center"
-        cursor="pointer"
-        height="100%"
-        sx={{
-          '> span': {
-            height: '100%',
-          },
-        }}
-        onMouseEnter={onMouseEnter}
-        onMouseLeave={onMouseLeave}
-      >
-        {children}
-      </MenuButton>
+      <Menu.Trigger asChild>{children}</Menu.Trigger>
 
-      <MenuList minW="150px" maxW="250px">
-        <Text
-          fontSize="17px"
-          fontWeight="medium"
-          px={2.5}
-          whiteSpace="nowrap"
-          overflow="hidden"
-          textOverflow="ellipsis"
-          maxW="230px"
-          display="block"
-          pb={2}
-        >
-          {username}
-        </Text>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content
+            minWidth="150px"
+            maxWidth="250px"
+            px={0}
+            py={2}
+            borderWidth="1px"
+            borderColor={border.subtle}
+          >
+            <Text
+              fontSize="17px"
+              fontWeight="medium"
+              px={2.5}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              maxW="230px"
+              display="block"
+              pb={2}
+            >
+              {username}
+            </Text>
 
-        <XDivider />
+            <XDivider />
 
-        <Text
-          fontSize="14px"
-          fontWeight="medium"
-          pl={2.5}
-          pt={1}
-          color="text.secondary"
-        >
-          Account
-        </Text>
+            <Text
+              fontSize="14px"
+              fontWeight="medium"
+              pl={2.5}
+              pt={1}
+              color="text.secondary"
+            >
+              Account
+            </Text>
 
-        {userData
-          .filter(
-            (item) =>
-              !item.roles || item.roles.some((role) => roles.includes(role))
-          )
-          .map((item) => (
-            <MenuItem py={1} key={item.id} onClick={() => navigate(item.link)}>
-              <Text fontSize="text13">{item.label}</Text>
-            </MenuItem>
-          ))}
+            {userData
+              .filter(
+                (item) =>
+                  !item.roles || item.roles.some((role) => roles.includes(role))
+              )
+              .map((item) => (
+                <Menu.Item
+                  px={3}
+                  py={1}
+                  key={item.id}
+                  onSelect={() => navigate(item.link)}
+                  value={item.id}
+                >
+                  <Text fontSize="text13">{item.label}</Text>
+                </Menu.Item>
+              ))}
 
-        <XDivider />
+            <XDivider />
 
-        <MenuItem color="red.500" fontWeight="medium" onClick={() => signOut()}>
-          Logout
-        </MenuItem>
-      </MenuList>
-    </Menu>
+            <Menu.Item
+              px={3}
+              py={1.5}
+              fontWeight="medium"
+              onSelect={() => signOut()}
+              value="logout"
+            >
+              <Text color="red.500">Logout</Text>
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
   );
 };

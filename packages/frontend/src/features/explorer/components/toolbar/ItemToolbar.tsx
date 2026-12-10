@@ -1,14 +1,7 @@
 import type { ReactNode } from 'react';
-import { StarIcon } from '@chakra-ui/icons';
+import { StarIcon } from '@/ui/icons/chakraIcons';
 import { HiDotsVertical } from 'react-icons/hi';
-import {
-  Box,
-  Flex,
-  Menu,
-  MenuButton,
-  MenuList,
-  useBreakpointValue,
-} from '@chakra-ui/react';
+import { Box, Flex, Menu, useBreakpointValue, Portal } from '@chakra-ui/react';
 import { useLocation } from 'react-router-dom';
 
 export const ItemToolbar = ({
@@ -23,10 +16,13 @@ export const ItemToolbar = ({
   right?: string;
 }) => {
   const location = useLocation();
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
   const isFolderView =
-    location.pathname.includes('/reading/my-files') ||
-    location.pathname.includes('/reading/trash');
+    location.pathname.startsWith('/library/my-files') ||
+    location.pathname.startsWith('/library/trash');
 
   return (
     <Flex
@@ -47,32 +43,40 @@ export const ItemToolbar = ({
         />
       )}
 
-      <Menu placement="bottom-start">
-        <MenuButton
-          as={Flex}
+      <Menu.Root
+        positioning={{
+          placement: 'bottom-start',
+        }}
+      >
+        <Menu.Trigger
           data-testid="item-toolbar-menu"
-          align="center"
+          alignItems="center"
           cursor="pointer"
           height="100%"
-          sx={{
-            '> span': {
+          css={{
+            '& > span': {
               height: '100%',
             },
           }}
+          asChild
         >
-          <Box p={isSmallScreen ? '0px 2px' : 1}>
-            <HiDotsVertical
-              fontSize={isSmallScreen || isFolderView ? '11px' : '15px'}
-            />
-          </Box>
-        </MenuButton>
+          <Flex>
+            <Box p={isSmallScreen ? '0px 2px' : 1}>
+              <HiDotsVertical
+                fontSize={isSmallScreen || isFolderView ? '11px' : '15px'}
+              />
+            </Box>
+          </Flex>
+        </Menu.Trigger>
 
         {children && (
-          <MenuList minW="fit-content" maxW="fit-content">
-            {children}
-          </MenuList>
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content>{children}</Menu.Content>
+            </Menu.Positioner>
+          </Portal>
         )}
-      </Menu>
+      </Menu.Root>
     </Flex>
   );
 };

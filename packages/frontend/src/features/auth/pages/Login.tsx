@@ -1,20 +1,19 @@
 import {
   Button,
   Flex,
-  FormControl,
   Image,
   Input,
-  InputGroup,
-  InputRightElement,
   Link as ChakraLink,
   Stack,
   Text,
+  Field,
 } from '@chakra-ui/react';
+import { PasswordInput } from '@/ui/forms/PasswordInput';
+
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { XEyeIcon } from '@/ui/forms/XEyeIcon';
 import { XAlert } from '@/ui/XAlert';
 import { XDivider } from '@/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
@@ -27,7 +26,6 @@ const Login = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const { surface } = useSemanticColors();
 
   const redirectUrl = location.state?.redirectUrl || '/';
@@ -46,8 +44,6 @@ const Login = () => {
     },
   });
 
-  const togglePassword = () => setShowPassword(!showPassword);
-
   return (
     <>
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
@@ -59,10 +55,16 @@ const Login = () => {
         flexDir={{ base: 'column', md: 'row' }}
         mx="auto"
         px={20}
-        gap={{ base: 2, sm: 5, md: 20, lg: 40 }}
+        gap={{
+          base: 2,
+          sm: 5,
+          md: 20,
+          lg: 40,
+        }}
       >
-        <Stack spacing={2} alignItems={{ base: 'center', md: 'unset' }}>
+        <Stack gap={2} alignItems={{ base: 'center', md: 'unset' }}>
           <Image
+            fit="fill"
             w={{ base: 150, md: 200 }}
             src="/images/logos/logo-with-image.png"
             alt="Muminbook Logo"
@@ -70,7 +72,11 @@ const Login = () => {
             cursor="pointer"
           />
           <Text
-            fontSize={{ base: 'xs', sm: 'sm', md: 'lg' }}
+            fontSize={{
+              base: 'xs',
+              sm: 'sm',
+              md: 'lg',
+            }}
             maxW={400}
             textAlign={{ base: 'center', md: 'unset' }}
           >
@@ -84,9 +90,9 @@ const Login = () => {
           p={3}
           minW={280}
           maxW={280}
-          spacing={3}
+          gap={3}
         >
-          <Stack spacing={2}>
+          <Stack gap={2}>
             {isError && (
               <XAlert
                 status="error"
@@ -97,7 +103,7 @@ const Login = () => {
                 }
               ></XAlert>
             )}
-            <FormControl id="email">
+            <Field.Root id="email">
               <Input
                 type="email"
                 autoFocus={!isNativeApp}
@@ -106,34 +112,22 @@ const Login = () => {
                 placeholder="Email address"
                 size={{ base: 'sm', md: 'md' }}
               />
-            </FormControl>
-            <FormControl id="password">
-              <InputGroup>
-                <Input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) =>
-                    e.key === 'Enter' && signIn({ email, password })
-                  }
-                  placeholder="Password"
-                  size={{ base: 'sm', md: 'md' }}
-                />
-                {password && (
-                  <InputRightElement
-                    height="100%"
-                    cursor="pointer"
-                    onClick={togglePassword}
-                  >
-                    <XEyeIcon show={showPassword} />
-                  </InputRightElement>
-                )}
-              </InputGroup>
-            </FormControl>
+            </Field.Root>
+            <Field.Root id="password">
+              <PasswordInput
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) =>
+                  e.key === 'Enter' && signIn({ email, password })
+                }
+                placeholder="Password"
+                size={{ base: 'sm', md: 'md' }}
+              />
+            </Field.Root>
 
             <Button
-              isDisabled={!email || password.length < 6}
-              isLoading={isPending}
+              disabled={!email || password.length < 6}
+              loading={isPending}
               size={{ base: 'sm', md: 'md' }}
               onClick={() =>
                 signIn({
@@ -146,13 +140,8 @@ const Login = () => {
             </Button>
           </Stack>
 
-          <ChakraLink
-            as={Link}
-            to="/password/forgot"
-            fontSize="xs"
-            textAlign="center"
-          >
-            Forgot password?
+          <ChakraLink fontSize="xs" textAlign="center" asChild>
+            <Link to="/password/forgot">Forgot password?</Link>
           </ChakraLink>
           <XDivider />
           <Button

@@ -1,4 +1,5 @@
 import UserModel from '../account/user.model.js';
+import GenderType from '../account/genderType.js';
 import SessionModel from '../account/session.model.js';
 import appAssert from '../../utils/appAssert.js';
 
@@ -46,7 +47,7 @@ export type CreateAccountParams = {
   firstname: string;
   lastname: string;
   dateOfBirth: Date;
-  gender: string;
+  gender: GenderType;
   email: string;
   password: string;
   userAgent?: string;

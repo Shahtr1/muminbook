@@ -7,7 +7,7 @@ export const BottomPanelWithHeader = ({ readings }) => {
   const { surface } = useSemanticColors();
   const bgColor = surface.base;
   return (
-    <Flex h="100%" w="100%" bg={bgColor} flexDir="column">
+    <Flex h="100%" minH={0} w="100%" bg={bgColor} flexDir="column">
       <BottomPanelHeader readings={readings} />
 
       <Flex

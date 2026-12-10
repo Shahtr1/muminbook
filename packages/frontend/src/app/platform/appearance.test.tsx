@@ -1,12 +1,7 @@
-import { ChakraProvider } from '@chakra-ui/react';
+import { AppearanceProvider, appearanceKey } from './ColorMode';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import {
-  appearanceKey,
-  MobileAppearanceListener,
-  mobileColorModeManager,
-  useAppearance,
-} from './appearance';
+import { useAppearance } from './appearance';
 
 vi.mock('./platform', () => ({ isNativeApp: true }));
 
@@ -41,10 +36,9 @@ it('follows the device until the user chooses a theme and resumes following it o
   };
 
   render(
-    <ChakraProvider colorModeManager={mobileColorModeManager}>
-      <MobileAppearanceListener />
+    <AppearanceProvider>
       <AppearanceControls />
-    </ChakraProvider>
+    </AppearanceProvider>
   );
   expect(await screen.findByText('Theme: dark')).toBeInTheDocument();
   expect(window.localStorage.getItem(appearanceKey)).toBeNull();

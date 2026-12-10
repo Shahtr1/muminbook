@@ -4,7 +4,10 @@ import { Outlet } from 'react-router-dom';
 import { featureData } from '@/app/navigation/featureData';
 
 export const Features = () => {
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
   return (
     <Flex
       width="full"

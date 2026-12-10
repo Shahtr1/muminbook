@@ -1,6 +1,5 @@
 import {
   Alert,
-  AlertIcon,
   Flex,
   Image,
   Link as ChakraLink,
@@ -28,18 +27,19 @@ export const ResetPassword = () => {
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
 
       <Flex minH="100dvh" align="center" justify="center">
-        <Stack spacing={8} align="center">
+        <Stack gap={8} align="center">
           <Image
+            fit="fill"
             cursor="pointer"
             w={{ base: 150, md: 200 }}
             src="/images/logos/logo-text.png"
             alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
-          <Alert status="error" w="fit-content">
-            <AlertIcon />
+          <Alert.Root status="error" w="fit-content">
+            <Alert.Indicator />
             Invalid Link
-          </Alert>
+          </Alert.Root>
           <Stack
             rounded="sm"
             bg={surface.elevated}
@@ -47,15 +47,17 @@ export const ResetPassword = () => {
             p={3}
             minW={{ base: 300, sm: 400 }}
             maxW={{ base: 300, sm: 400 }}
-            spacing={2}
+            gap={2}
           >
             {linkIsValid ? (
               <ResetPasswordForm code={code} />
             ) : (
-              <VStack align="center" spacing={4}>
+              <VStack align="center" gap={4}>
                 <Text>The link is either invalid or expired.</Text>
-                <ChakraLink as={Link} to="/password/forgot" replace>
-                  Request a new password reset link
+                <ChakraLink asChild>
+                  <Link to="/password/forgot" replace>
+                    Request a new password reset link
+                  </Link>
                 </ChakraLink>
               </VStack>
             )}

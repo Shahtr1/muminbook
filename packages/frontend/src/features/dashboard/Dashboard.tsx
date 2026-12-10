@@ -1,9 +1,6 @@
 import {
   Badge,
   Box,
-  CircularProgress,
-  CircularProgressLabel,
-  Divider,
   Flex,
   Grid,
   GridItem,
@@ -11,8 +8,9 @@ import {
   Spinner,
   Text,
   useBreakpointValue,
-  useColorModeValue,
+  Separator,
 } from '@chakra-ui/react';
+import { ProgressRing } from './ProgressRing';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
@@ -20,7 +18,8 @@ import duration from 'dayjs/plugin/duration';
 import { Folder } from '@/features/explorer/components/Folder';
 import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
 import { useNavigate } from 'react-router-dom';
-import { useOpenSuhuf } from '@/features/suhuf/hooks/useOpenSuhuf';
+import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
+import { suhufWindowAppearance } from '@/features/suhuf/suhufIdentity';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -253,7 +252,6 @@ const Tile = ({ children, colSpan = 1, rowSpan = 1 }) => {
 export const Dashboard = () => {
   const { surface, text, border, brand } = useSemanticColors();
   const openSuhuf = useOpenSuhuf();
-  const bgColor = useColorModeValue('bg.light', 'bg.dark');
 
   const { emptyMyFiles, isPending: isMyFilesEmptyPending } =
     useIsMyFilesEmpty();
@@ -277,7 +275,7 @@ export const Dashboard = () => {
     <Box
       h="100%"
       w="100%"
-      bg={bgColor}
+      bg={surface.page}
       overflow={{ base: 'auto', lg: 'hidden' }}
       p={{ base: 4, md: 6 }}
     >
@@ -335,7 +333,7 @@ export const Dashboard = () => {
             )}
           </Text>
 
-          <Divider my={2} borderColor={border.subtle} />
+          <Separator my={2} borderColor={border.subtle} />
         </Tile>
 
         {/* Family Tree */}
@@ -359,6 +357,7 @@ export const Dashboard = () => {
             </Text>
 
             <Image
+              fit="fill"
               src={`/images/logos/family-tree.svg`}
               alt="Logo"
               boxSize="30px"
@@ -391,7 +390,8 @@ export const Dashboard = () => {
               <Spinner size="sm" />
             ) : (
               <Image
-                src={`/images/logos/suhuf-logo.png`}
+                fit="fill"
+                src={suhufWindowAppearance.loadingLogoSrc}
                 alt="Logo"
                 boxSize="30px"
                 w={{ base: '100px', sm: '140px' }}
@@ -422,7 +422,10 @@ export const Dashboard = () => {
             ) : (
               <Folder
                 dimensions={dimensions}
-                resource={{ name: 'My Files', empty: emptyMyFiles }}
+                resource={{
+                  name: 'My Files',
+                  empty: emptyMyFiles,
+                }}
                 isMainEntry
                 bgColor="unset"
                 shadow="none"
@@ -452,7 +455,7 @@ export const Dashboard = () => {
 
           {!isAndroidApp && (
             <>
-              <Divider borderColor={border.subtle} />
+              <Separator borderColor={border.subtle} />
               <Flex
                 justify="space-between"
                 fontSize="xs"
@@ -478,17 +481,15 @@ export const Dashboard = () => {
               Prayers Today
             </Text>
 
-            <CircularProgress
+            <ProgressRing
               value={(prayersCompleted / 5) * 100}
               size="120px"
               thickness="6px"
-              trackColor={border.subtle}
               color={brand.primary}
+              trackColor={border.subtle}
             >
-              <CircularProgressLabel fontWeight="bold">
-                {prayersCompleted} / 5
-              </CircularProgressLabel>
-            </CircularProgress>
+              <Text fontWeight="bold">{prayersCompleted} / 5</Text>
+            </ProgressRing>
           </Flex>
         </Tile>
 
@@ -564,21 +565,17 @@ export const Dashboard = () => {
           </Text>
 
           <Flex direction="column" align="center" justify="center" flex={1}>
-            <CircularProgress
+            <ProgressRing
               value={42}
               size="110px"
               thickness="8px"
-              trackColor={border.subtle}
               color={brand.primary}
+              trackColor={border.subtle}
             >
-              <CircularProgressLabel>
-                <Flex direction="column" align="center">
-                  <Text fontSize="xl" fontWeight="bold" color={text.primary}>
-                    42 %
-                  </Text>
-                </Flex>
-              </CircularProgressLabel>
-            </CircularProgress>
+              <Text fontSize="xl" fontWeight="bold" color={text.primary}>
+                42 %
+              </Text>
+            </ProgressRing>
 
             <Text mt={3} fontSize="xs" color={text.secondary}>
               12 / 30 Juz completed

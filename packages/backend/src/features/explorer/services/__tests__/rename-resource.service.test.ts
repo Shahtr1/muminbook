@@ -81,7 +81,7 @@ describe('renameResource service', () => {
       .mockResolvedValueOnce({
         _id: new Types.ObjectId(),
         type: ResourceType.File,
-      }); // conflict lookup
+      } as InstanceType<typeof ResourceModel>); // conflict lookup
 
     await expect(
       renameResource(resourceId as any, 'b', userId as any)

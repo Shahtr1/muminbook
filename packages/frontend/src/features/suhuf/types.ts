@@ -1,3 +1,13 @@
+import type { QuranDivisionSelection } from '@/features/reading/types';
+import type { ReactNode } from 'react';
+
+export interface SuhufPresentation {
+  renderHeader?: (controls: ReactNode) => ReactNode;
+  workspaceHeight?: string;
+  onOpenNewSuhuf?: () => void;
+  onSuhufRenamed?: () => void;
+}
+
 export type Direction = 'left' | 'right';
 
 export interface SuhufPanel {
@@ -6,7 +16,7 @@ export interface SuhufPanel {
   scrollPosition?: number;
   active: boolean;
   direction: Direction;
-  division?: { divisionType: string; divisionNumber: number };
+  division?: QuranDivisionSelection;
 }
 
 export interface SuhufLayout {
@@ -28,10 +38,4 @@ export interface Suhuf {
   _id: string;
   title: string;
   config?: SuhufConfig;
-}
-
-export interface WorkspaceWindow {
-  _id: string;
-  type: string;
-  typeId: { _id: string; title?: string };
 }

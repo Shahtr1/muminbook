@@ -1,10 +1,13 @@
 import React from 'react';
-import { Box, Flex, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { MdNumbers } from 'react-icons/md';
 
 export const OtherDivisionRow = ({
   item,
   style,
+  ariaAttributes,
   isSelected,
   onClick,
   borderColor,
@@ -12,7 +15,7 @@ export const OtherDivisionRow = ({
   infoColor,
 }) => {
   return (
-    <div style={style}>
+    <div style={style} {...ariaAttributes}>
       <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
         <Flex
           cursor="pointer"
@@ -29,8 +32,10 @@ export const OtherDivisionRow = ({
           </Text>
           <Tooltip
             variant="inverted"
-            placement="right"
-            label={`Total ayat: ${item.totalAyat}`}
+            content={`Total ayat: ${item.totalAyat}`}
+            positioning={{
+              placement: 'right',
+            }}
           >
             <Flex align="center" fontSize="10px" gap="2px" color={infoColor}>
               <Box display="flex" alignItems="center">

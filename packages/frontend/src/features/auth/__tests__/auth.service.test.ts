@@ -73,19 +73,19 @@ describe('Auth Service', () => {
   });
 
   describe('logout', () => {
-    it('should call GET /auth/logout', async () => {
+    it('should call POST /auth/logout', async () => {
       const mockResponse = { data: { message: 'Logout successful' } };
-      vi.mocked(API.get).mockResolvedValue(mockResponse);
+      vi.mocked(API.post).mockResolvedValue(mockResponse);
 
       const result = await logout();
 
-      expect(API.get).toHaveBeenCalledWith('/auth/logout');
+      expect(API.post).toHaveBeenCalledWith('/auth/logout');
       expect(result).toEqual(mockResponse);
     });
 
     it('should handle logout errors', async () => {
       const error = new Error('Logout failed');
-      vi.mocked(API.get).mockRejectedValue(error);
+      vi.mocked(API.post).mockRejectedValue(error);
 
       await expect(logout()).rejects.toThrow('Logout failed');
     });

@@ -1,17 +1,11 @@
-import type { ResourceItemData } from '@/features/explorer/types';
-import {
-  Alert,
-  AlertIcon,
-  Flex,
-  Text,
-  Tooltip,
-  useBreakpointValue,
-} from '@chakra-ui/react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import type { Resource, ResourceItemData } from '@/features/explorer/types';
+import { InfoIcon } from '@/ui/icons/chakraIcons';
+import { Alert, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
 import { Loader } from '@/ui/Loader';
-import { useResources } from '@/features/explorer/hooks/useResources';
-import { useTrashResource } from '@/features/explorer/hooks/trash/useTrashResource';
 import { useMoveToTrashResource } from '@/features/explorer/hooks/trash/useMoveToTrashResource';
 import { useRestoreFromTrashResource } from '@/features/explorer/hooks/trash/useRestoreFromTrashResource';
 import { useDeleteResource } from '@/features/explorer/hooks/trash/useDeleteResource';
@@ -19,34 +13,36 @@ import { useMemo, useState } from 'react';
 import RenameResourceModal from '@/features/explorer/components/RenameResourceModal';
 import TransferResourceModal from '@/features/explorer/components/TransferResourceModal';
 import { ResourceItem } from '@/features/explorer/components/ResourceItem';
-import { useXModal } from '@/ui/modals/ModalContext';
+import { useModal } from '@/ui/modals/useModal';
 import { NoMatchingResults } from '@/ui/NoMatchingResults';
 
-export const FolderView = () => {
-  const location = useLocation();
+export const FolderView = ({
+  folderPath,
+  resources,
+  isPending,
+  isError,
+  isTrashView = false,
+}: {
+  folderPath: string;
+  resources: Resource[];
+  isPending: boolean;
+  isError: boolean;
+  isTrashView?: boolean;
+}) => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const { confirm } = useXModal();
+  const { confirm } = useModal();
 
   const { mutate: trashResource } = useMoveToTrashResource();
   const { mutate: restoreResource } = useRestoreFromTrashResource();
   const { mutate: deleteResource } = useDeleteResource();
 
-  const itemWidth = useBreakpointValue({ base: '70px', sm: '100px' });
+  const itemWidth = useBreakpointValue({
+    base: '70px',
+    sm: '100px',
+  });
 
-  const originalPath = location.state?.originalPath;
-
-  const pathSegments = location.pathname.split('/').filter(Boolean);
-
-  const isTrashView = location.pathname.includes('/reading/trash');
-  const baseSegment = isTrashView ? 'trash' : 'my-files';
-  const folderPathIndex = pathSegments.indexOf(baseSegment);
-  const folderPath = pathSegments.slice(folderPathIndex).join('/');
-
-  const { resources, isPending, isError } = isTrashView
-    ? useTrashResource(folderPath, originalPath)
-    : useResources(folderPath);
   const searchQuery = (searchParams.get('q') || '').trim().toLowerCase();
 
   const filteredResources = useMemo(() => {
@@ -142,17 +138,31 @@ export const FolderView = () => {
       >
         {isTrashView && (
           <Flex px={3} w="95%" align="center" mt={1} mb={2} mx="auto">
-            <Alert
+            <Alert.Root
               status="info"
-              variant="left-accent"
+              variant="subtle"
               fontSize={{ base: '10px', sm: 'sm' }}
-              h={{ base: '40px', sm: '50px' }}
+              minH={{ base: '40px', sm: '50px' }}
+              alignItems="center"
+              gap={3}
+              lineHeight={1.5}
+              px={4}
+              py={3}
+              paddingStart={3}
+              borderStartWidth="4px"
+              borderStartColor={{ base: 'blue.600', _dark: 'blue.200' }}
+              bg={{ base: 'blue.100', _dark: 'rgba(144, 205, 244, 0.16)' }}
             >
-              <AlertIcon />
+              <InfoIcon
+                w={5}
+                h={6}
+                flexShrink={0}
+                color={{ base: 'blue.600', _dark: 'blue.200' }}
+              />
               <Text>
                 Items in trash will be automatically deleted after 30 days
               </Text>
-            </Alert>
+            </Alert.Root>
           </Flex>
         )}
 
@@ -193,10 +203,7 @@ export const FolderView = () => {
                     width={itemWidth}
                     onClickFolder={() => {
                       navigate(
-                        `/reading/${baseSegment}/${[
-                          ...pathSegments.slice(folderPathIndex + 1),
-                          encodeURIComponent(res.name),
-                        ].join('/')}`,
+                        `/library/${folderPath}/${encodeURIComponent(res.name)}`,
                         isTrashView
                           ? { state: { originalPath: res.path } }
                           : undefined
@@ -206,12 +213,17 @@ export const FolderView = () => {
                   />
                   {isTrashView && (
                     <Tooltip
-                      label={pathWithoutMyFiles}
-                      hasArrow
-                      placement="bottom"
+                      content={pathWithoutMyFiles}
+                      showArrow
+                      positioning={{
+                        placement: 'bottom',
+                      }}
                     >
                       <Text
-                        fontSize={{ base: '9px', sm: 'text12' }}
+                        fontSize={{
+                          base: '9px',
+                          sm: 'text12',
+                        }}
                         maxW={itemWidth}
                         overflowX="auto"
                         whiteSpace="nowrap"

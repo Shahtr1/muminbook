@@ -1,14 +1,41 @@
 import type { IconProps } from '@/ui/icons/SVG';
 import { SVG } from '@/ui/icons/SVG';
 
+const folderOutline =
+  'M44.5,41h-41C2.119,41,1,39.881,1,38.5v-31C1,6.119,2.119,5,3.5,5h11.597 c1.519,0,2.955,0.69,3.904,1.877L21.5,10h23c1.381,0,2.5,1.119,2.5,2.5v26C47,39.881,45.881,41,44.5,41z';
+
 export const FolderSVG = ({
   active,
   activeColor,
   dimensions = '25px',
   empty = true,
-}: IconProps & { empty?: boolean }) => {
+  monochrome = false,
+  outline = false,
+}: IconProps & {
+  empty?: boolean;
+  monochrome?: boolean;
+  outline?: boolean;
+}) => {
   const folderFillId = `folder-fill-${empty ? 'empty' : 'full'}`;
   const folderSideFillId = `folder-side-fill-${empty ? 'empty' : 'full'}`;
+
+  if (monochrome || outline) {
+    return (
+      <SVG
+        dimensions={dimensions}
+        activeColor="currentColor"
+        viewBox="0 0 48 48"
+      >
+        <path
+          d={folderOutline}
+          fill={outline ? 'none' : undefined}
+          stroke={outline ? 'currentColor' : undefined}
+          strokeWidth={outline ? 3 : undefined}
+          strokeLinejoin="round"
+        />
+      </SVG>
+    );
+  }
 
   return (
     <>
@@ -29,10 +56,7 @@ export const FolderSVG = ({
           <stop offset="0" stopColor="#27A69F" /> {/* Brand 500 */}
           <stop offset=".909" stopColor="#1e857f" /> {/* Brand 600 */}
         </linearGradient>
-        <path
-          fill="url(#Om5yvFr6YrdlC0q2Vet0Ha)"
-          d="M44.5,41h-41C2.119,41,1,39.881,1,38.5v-31C1,6.119,2.119,5,3.5,5h11.597	c1.519,0,2.955,0.69,3.904,1.877L21.5,10h23c1.381,0,2.5,1.119,2.5,2.5v26C47,39.881,45.881,41,44.5,41z"
-        />
+        <path fill="url(#Om5yvFr6YrdlC0q2Vet0Ha)" d={folderOutline} />
         <linearGradient
           id={folderFillId}
           x1="5.851"

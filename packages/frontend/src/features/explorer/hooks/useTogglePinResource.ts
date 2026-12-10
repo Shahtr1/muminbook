@@ -1,3 +1,4 @@
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@/ui/toast/useXToast';
 import { togglePin } from '@/features/explorer/resources.service';
@@ -7,7 +8,7 @@ export const useTogglePinResource = () => {
   const toast = useXToast();
   const queryClient = useQueryClient();
   const location = useLocation();
-  const path = location.pathname.replace('/reading/', '');
+  const path = getLibraryResourcePath(location.pathname);
 
   return useMutation({
     mutationFn: async ({ id, pinned }: { id: string; pinned: boolean }) => {

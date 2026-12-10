@@ -1,10 +1,10 @@
-import { Flex, Text, useBreakpointValue, useTheme } from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import { useLocation } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeftIcon, ChevronRightIcon } from '@chakra-ui/icons';
+import { ChevronLeftIcon, ChevronRightIcon } from '@/ui/icons/chakraIcons';
 import { motion } from 'framer-motion';
 import { SidebarItem, type SidebarEntry } from '@/ui/sidebar/SidebarItem';
-import { useWindows } from '@/features/suhuf/hooks/useWindows';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export const Sidebar = ({
@@ -18,15 +18,18 @@ export const Sidebar = ({
 }) => {
   const { surface } = useSemanticColors();
   const location = useLocation();
-  const theme = useTheme();
 
-  const isSmallScreen = useBreakpointValue({ base: true, sm: false });
-  const isMediumScreen = useBreakpointValue({ base: true, md: false });
+  const isSmallScreen = useBreakpointValue({
+    base: true,
+    sm: false,
+  });
+  const isMediumScreen = useBreakpointValue({
+    base: true,
+    md: false,
+  });
 
   const [isOpen, setIsOpen] = useState(!isMediumScreen);
   const [isReady, setIsReady] = useState(false);
-
-  const { windows = [] } = useWindows();
 
   useEffect(() => {
     setIsOpen(!isMediumScreen);
@@ -41,7 +44,7 @@ export const Sidebar = ({
   const flexDirection = isSmallScreen ? 'row' : 'column';
   const height = isSmallScreen
     ? 'auto'
-    : `calc(100dvh - ${theme.sizes['navbar-height']} - ${windows.length > 0 ? theme.sizes['win-manager-height'] : '0px'})`;
+    : `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`;
   const width = isSmallScreen ? '100%' : isOpen ? '250px' : 'auto';
 
   const activeItemRef = useRef<HTMLDivElement>(null);

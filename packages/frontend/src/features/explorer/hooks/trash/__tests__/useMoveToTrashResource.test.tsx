@@ -37,7 +37,7 @@ describe('useMoveToTrashResource', () => {
     });
   });
 
-  const createWrapper = (initialPath = '/reading/my-files') => {
+  const createWrapper = (initialPath = '/library/my-files') => {
     return ({ children }) => (
       <QueryClientProvider client={testQueryClient}>
         <MemoryRouter initialEntries={[initialPath]}>{children}</MemoryRouter>
@@ -301,14 +301,17 @@ describe('useMoveToTrashResource', () => {
   });
 
   describe('path extraction', () => {
-    it('should extract path from /reading/ route', async () => {
+    it('should extract path from /library/ route', async () => {
       services.moveToTrash.mockResolvedValue({ id: '1' });
 
       const oldData = [{ _id: '1', name: 'File' }];
-      testQueryClient.setQueryData(['resources', 'documents/work'], oldData);
+      testQueryClient.setQueryData(
+        ['resources', 'my-files/documents/work'],
+        oldData
+      );
 
       const { result } = renderHook(() => useMoveToTrashResource(), {
-        wrapper: createWrapper('/reading/documents/work'),
+        wrapper: createWrapper('/library/my-files/documents/work'),
       });
 
       result.current.mutate('1');
@@ -319,12 +322,12 @@ describe('useMoveToTrashResource', () => {
 
       const newData = testQueryClient.getQueryData([
         'resources',
-        'documents/work',
+        'my-files/documents/work',
       ]);
       expect(newData).toHaveLength(0);
     });
 
-    it('should handle root reading path', async () => {
+    it('should handle My Files root', async () => {
       services.moveToTrash.mockResolvedValue({ id: '1' });
 
       const { result } = renderHook(() => useMoveToTrashResource(), {

@@ -1,6 +1,6 @@
 import { FamilyTreeSVG } from '@/ui/icons/FamilyTreeSVG';
-import { SuhufSVG } from '@/ui/icons/SuhufSVG';
-import { useOpenSuhuf } from '@/features/suhuf/hooks/useOpenSuhuf';
+import { suhufIdentity } from '@/features/suhuf/suhufIdentity';
+import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 
 export const featureData = () => {
   const openSuhuf = useOpenSuhuf();
@@ -13,8 +13,8 @@ export const featureData = () => {
     },
     {
       id: 'suhuf',
-      label: 'Suhuf',
-      icon: SuhufSVG,
+      label: suhufIdentity.name,
+      icon: suhufIdentity.icon,
       action: openSuhuf,
     },
   ];

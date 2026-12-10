@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test, type Page } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -9,11 +10,11 @@ test.describe('Hierarchy Restore Semantics', () => {
 
   const openFolder = async (page: Page, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/my-files/${encoded}`);
+    await page.goto(`/library/my-files/${encoded}`);
   };
   const openTrashFolder = async (page: Page, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/trash/${encoded}`);
+    await page.goto(`/library/trash/${encoded}`);
   };
 
   const createResource = async (
@@ -22,9 +23,14 @@ test.describe('Hierarchy Restore Semantics', () => {
     name: string,
     path: string
   ) => {
-    const res = await page.request.post(`${API_BASE}/resources`, {
-      data: { type, name, path },
-    });
+    const res = await apiMutation(
+      page.request,
+      'POST',
+      `${API_BASE}/resources`,
+      {
+        data: { type, name, path },
+      }
+    );
     expect(res.ok()).toBeTruthy();
     return res.json();
   };
@@ -44,17 +50,29 @@ test.describe('Hierarchy Restore Semantics', () => {
   };
 
   const moveToTrashById = async (page: Page, id: string) => {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/trash`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/trash`
+    );
     expect(res.ok()).toBeTruthy();
   };
 
   const restoreById = async (page: Page, id: string) => {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/restore`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/restore`
+    );
     expect(res.ok()).toBeTruthy();
   };
 
   const deleteById = async (page: Page, id: string) => {
-    const res = await page.request.delete(`${API_BASE}/resources/${id}`);
+    const res = await apiMutation(
+      page.request,
+      'DELETE',
+      `${API_BASE}/resources/${id}`
+    );
     expect(res.ok() || res.status() === 404).toBeTruthy();
   };
 
@@ -106,7 +124,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, parentRes._id);
     await restoreById(page, parentRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent, childFolder);
     await explorer.expect.fileVisible(page, nestedFileBase);
@@ -140,7 +158,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, parentRes._id);
     await restoreById(page, fileARes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, fileA)).toBeVisible();
@@ -186,7 +204,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, parentRes._id);
     await restoreById(page, deepFileRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent, level1, level2);
     await expect(explorer.locators.file(page, deepFile)).toBeVisible();
@@ -220,7 +238,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, childRes._id);
     await restoreById(page, childRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, childFile)).toBeVisible();
@@ -248,7 +266,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, parentRes._id);
     await restoreById(page, fileARes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, fileA)).toBeVisible();
@@ -256,7 +274,7 @@ test.describe('Hierarchy Restore Semantics', () => {
 
     await moveToTrashById(page, parentRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, parent);
 
     const trashItems = await getTrashItems(page);
@@ -295,7 +313,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await moveToTrashById(page, parentRes._id);
     await restoreById(page, fileARes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, fileA)).toBeVisible();
@@ -317,7 +335,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await restoreById(page, parentRes._id);
     await moveToTrashById(page, folderBRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, fileA)).toBeVisible();
@@ -367,7 +385,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     // 2) Restore elder: parent is restored with only elder in folder view.
     await restoreById(page, elderRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await explorer.expect.folderVisible(page, elder);
@@ -390,7 +408,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     // 4) Restore young: parent has only young in folder view.
     await restoreById(page, youngRes._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await explorer.expect.folderVisible(page, young);
@@ -433,7 +451,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await restoreById(page, file1Res._id);
 
     // Folder view: parent restored with only 1.txt
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, file1)).toBeVisible();
@@ -464,7 +482,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     const file2 = `${file2Base}.txt`;
 
     // Create via UI so actions are visible in headed/slow mode.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -474,7 +492,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await expect(explorer.locators.file(page, file2)).toBeVisible();
 
     // Trash parent from root.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
 
     // Restore only 1.txt from inside trashed parent.
@@ -484,7 +502,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await explorer.trash.restore(page, explorer.locators.file(page, file1));
 
     // Folder view now has parent with only 1.txt.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, file1)).toBeVisible();
@@ -496,7 +514,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await expect(explorer.locators.folder(page, parent)).toHaveCount(0);
 
     // Re-trash parent and verify both files are regrouped under parent.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
     await explorer.navigation.goToTrash(page);
     await explorer.expect.folderVisible(page, parent);
@@ -536,7 +554,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     }
 
     // Create parent with 1.txt and 2.txt.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
     await openFolder(page, parent);
     await explorer.create.file(page, file1Base);
@@ -545,7 +563,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     await expect(explorer.locators.file(page, file2)).toBeVisible();
 
     // Trash parent.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
 
     // Restore 1.txt only.
@@ -560,14 +578,14 @@ test.describe('Hierarchy Restore Semantics', () => {
     await expect(explorer.locators.folder(page, parent)).toHaveCount(0);
 
     // Then verify Folder view: parent with only 1.txt.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
     await openFolder(page, parent);
     await expect(explorer.locators.file(page, file1)).toBeVisible();
     await expect(explorer.locators.file(page, file2)).toHaveCount(0);
 
     // Move parent to trash again.
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
 
     // Trash parent should now contain both 1.txt and 2.txt.

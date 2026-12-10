@@ -14,9 +14,9 @@ import ResourceType from '../../../resourceType.js';
 import { PrimaryId } from '../../../../../constants/ids.js';
 
 vi.mock('../../../resource.model', () => {
-  const MockResourceModel: any = vi.fn(() => ({
-    _id: new Types.ObjectId(),
-  }));
+  const MockResourceModel: any = vi.fn(function () {
+    return { _id: new Types.ObjectId() };
+  });
 
   MockResourceModel.findOne = vi.fn();
   MockResourceModel.create = vi.fn();

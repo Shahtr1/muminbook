@@ -23,19 +23,25 @@ vi.mock('axios', () => ({
       .fn()
       .mockReturnValueOnce(
         Object.assign(mocks.retry, {
-          get: mocks.refresh,
-          interceptors: { response: { use: vi.fn() } },
+          post: mocks.refresh,
+          interceptors: {
+            request: { use: vi.fn() },
+            response: { use: vi.fn() },
+          },
         })
       )
       .mockReturnValueOnce({
-        interceptors: { response: { use: mocks.install } },
+        interceptors: {
+          request: { use: vi.fn() },
+          response: { use: mocks.install },
+        },
       }),
   },
 }));
 
 import { endNativeSession } from '../apiClient';
 
-const handle = mocks.install.mock.calls[0][1];
+const handle = mocks.install.mock.calls[1][1];
 const expired = (url) => ({
   config: { url },
   response: { status: 401, data: { errorCode: 'InvalidAccessToken' } },
@@ -69,7 +75,7 @@ describe('native session recovery', () => {
     await expect(
       Promise.all([handle(expired('/user')), handle(expired('/suhuf/abc'))])
     ).resolves.toEqual(['/user', '/suhuf/abc']);
-    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.refresh).toHaveBeenCalledExactlyOnceWith('/auth/refresh');
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 

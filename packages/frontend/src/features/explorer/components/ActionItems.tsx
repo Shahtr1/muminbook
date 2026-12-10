@@ -1,4 +1,5 @@
-import { Flex, MenuItem, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Menu } from '@chakra-ui/react';
+import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import {
   HiArrowCircleUp,
   HiDuplicate,
@@ -40,15 +41,21 @@ export const ActionItems = ({
   const { surface } = useSemanticColors();
   const bg = surface.subtle;
   const location = useLocation();
-  const isTrashView = location.pathname.includes('/reading/trash');
-  const isLostAndFound = location.pathname.includes(
-    '/reading/my-files/lost%2Bfound'
+  const isTrashView = location.pathname.startsWith('/library/trash');
+  const isLostAndFound = location.pathname.startsWith(
+    '/library/my-files/lost%2Bfound'
   );
   const currentIsTrash = isTrashView && variant === 'resources';
 
   // Responsive sizing
-  const iconSize = useBreakpointValue({ base: '13px', sm: '15px' });
-  const fontSize = useBreakpointValue({ base: '11px', sm: 'text13' });
+  const iconSize = useBreakpointValue({
+    base: '13px',
+    sm: '15px',
+  });
+  const fontSize = useBreakpointValue({
+    base: '11px',
+    sm: 'text13',
+  });
   const gapSize = useBreakpointValue({ base: 1, sm: 2 });
   const paddingY = useBreakpointValue({ base: 1, sm: 2 });
 
@@ -60,9 +67,10 @@ export const ActionItems = ({
     onClick,
     isDisabled = false
   ) => (
-    <MenuItem
+    <Menu.Item
+      value={testId}
       onClick={onClick}
-      isDisabled={isDisabled}
+      disabled={isDisabled}
       py={paddingY}
       _hover={{ bg, color }}
       color={color}
@@ -74,7 +82,7 @@ export const ActionItems = ({
           {label}
         </Text>
       </Flex>
-    </MenuItem>
+    </Menu.Item>
   );
 
   // Trash view (bulk actions)

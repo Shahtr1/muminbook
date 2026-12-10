@@ -171,6 +171,8 @@ The shared [error handler](../packages/backend/src/middleware/errorHandler.ts) f
 | [ui](../packages/frontend/src/ui)             | Reusable components, UI hooks, and the Chakra theme      |
 | [lib/api](../packages/frontend/src/lib/api)   | Axios, React Query, and API errors                       |
 
+See [Using `useSemanticColors`](SEMANTIC-COLORS.md) for how frontend components pick colors for light mode, dark mode, and windows.
+
 ### State Management Strategy
 
 **Local State (useState):**

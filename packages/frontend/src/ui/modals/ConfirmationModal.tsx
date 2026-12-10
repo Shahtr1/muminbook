@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import { Button } from '@chakra-ui/react';
+import {
+  Button,
+  type ButtonProps,
+  type SystemStyleObject,
+} from '@chakra-ui/react';
 import { XModal } from '@/ui/modals/XModal';
 
 const ConfirmationModal = ({
@@ -11,6 +15,7 @@ const ConfirmationModal = ({
   title = 'Action',
   onSave,
   yesVariant = 'solid',
+  contentStyles,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -19,7 +24,8 @@ const ConfirmationModal = ({
   children?: ReactNode;
   title?: ReactNode;
   onSave: () => void;
-  yesVariant?: string;
+  yesVariant?: ButtonProps['variant'];
+  contentStyles?: SystemStyleObject;
 }) => {
   const handleSave = () => {
     onSave();
@@ -49,7 +55,13 @@ const ConfirmationModal = ({
   );
 
   return (
-    <XModal isOpen={isOpen} onClose={onClose} title={title} footer={footer}>
+    <XModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={title}
+      footer={footer}
+      contentStyles={contentStyles}
+    >
       {children}
     </XModal>
   );

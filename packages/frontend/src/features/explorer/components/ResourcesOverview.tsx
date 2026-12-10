@@ -1,4 +1,7 @@
-import { Box, Flex, Text, Tooltip } from '@chakra-ui/react';
+import { getLibraryResourcePath } from '@/features/explorer/getLibraryResourcePath';
+import { Box, Flex, Text } from '@chakra-ui/react';
+
+import { Tooltip } from '@/components/ui/tooltip';
 import { BsPinAngle, BsPinAngleFill } from 'react-icons/bs';
 import { useTogglePinResource } from '@/features/explorer/hooks/useTogglePinResource';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -9,7 +12,7 @@ const OverviewItem = ({ item, isPinned }) => {
   const { mutate: togglePinResource } = useTogglePinResource();
   const location = useLocation();
   const activePath = decodeURIComponent(
-    location.pathname.replace(/^\/reading\//, '')
+    getLibraryResourcePath(location.pathname)
   );
   const navigate = useNavigate();
   const activeBg = surface.subtle;
@@ -18,7 +21,10 @@ const OverviewItem = ({ item, isPinned }) => {
   const togglePin = (e) => {
     e.stopPropagation();
     if (item.name !== 'my-files') {
-      togglePinResource({ id: item._id, pinned: isPinned });
+      togglePinResource({
+        id: item._id,
+        pinned: isPinned,
+      });
     }
   };
 
@@ -42,7 +48,13 @@ const OverviewItem = ({ item, isPinned }) => {
         py="1px"
         onClick={() => goTo(item.path)}
       >
-        <Tooltip label={item.name} hasArrow placement="bottom">
+        <Tooltip
+          content={item.name}
+          showArrow
+          positioning={{
+            placement: 'bottom',
+          }}
+        >
           <Text
             fontSize="text13"
             whiteSpace="nowrap"
@@ -56,10 +68,10 @@ const OverviewItem = ({ item, isPinned }) => {
         </Tooltip>
 
         {isPinned ? (
-          <BsPinAngleFill fontSize="14px" onClick={togglePin} />
+          <BsPinAngleFill size={14} onClick={togglePin} />
         ) : (
           <Box display="none" _groupHover={{ display: 'inline-block' }}>
-            <BsPinAngle fontSize="14px" onClick={togglePin} />
+            <BsPinAngle size={14} onClick={togglePin} />
           </Box>
         )}
       </Flex>

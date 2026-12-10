@@ -1,12 +1,4 @@
-import type { BoxProps } from '@chakra-ui/react';
-import {
-  Alert,
-  AlertDescription,
-  AlertIcon,
-  AlertTitle,
-  Flex,
-  Text,
-} from '@chakra-ui/react';
+import { Alert, Flex, Text, type FlexProps } from '@chakra-ui/react';
 
 export const NoMatchingResults = ({
   title = 'No matching results',
@@ -16,7 +8,7 @@ export const NoMatchingResults = ({
   transparent = true,
   fontSize = 'lg',
   ...rest
-}: BoxProps & {
+}: FlexProps & {
   title?: string;
   description?: string;
   transparent?: boolean;
@@ -30,7 +22,7 @@ export const NoMatchingResults = ({
       align="center"
       {...rest}
     >
-      <Alert
+      <Alert.Root
         status="info"
         w="fit-content"
         flexDirection="column"
@@ -39,15 +31,15 @@ export const NoMatchingResults = ({
         p={6}
         bg={transparent ? 'transparent' : undefined}
       >
-        <AlertTitle>
+        <Alert.Title>
           <Text fontSize={fontSize}>{title}</Text>
-        </AlertTitle>
+        </Alert.Title>
         {description && (
-          <AlertDescription>
+          <Alert.Description>
             <Text>{description}</Text>
-          </AlertDescription>
+          </Alert.Description>
         )}
-      </Alert>
+      </Alert.Root>
     </Flex>
   );
 };

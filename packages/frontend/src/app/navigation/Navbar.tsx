@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { Search2Icon } from '@chakra-ui/icons';
+import { Search2Icon } from '@/ui/icons/chakraIcons';
 import { XDivider } from '@/ui/XDivider';
 import { NavMenuItem } from '@/app/navigation/NavMenuItem';
 import { NotificationMenu } from '@/app/navigation/menus/NotificationMenu';
@@ -38,6 +38,7 @@ export const Navbar = () => {
 
   return (
     <Flex
+      as="header"
       position="fixed"
       h="navbar-height"
       inset={0}
@@ -56,6 +57,7 @@ export const Navbar = () => {
       >
         <Flex align="center" height="100%" gap={2} flex={1}>
           <Image
+            fit="fill"
             w={45}
             src="/images/logos/logo-image.png"
             alt="Muminbook Logo"
@@ -65,6 +67,7 @@ export const Navbar = () => {
           />
 
           <Image
+            fit="fill"
             w={150}
             src="/images/logos/logo-with-image.png"
             alt="Muminbook Logo"
@@ -76,7 +79,10 @@ export const Navbar = () => {
             focused={isFocused}
             onFocusChange={setIsFocused}
             expand
-            display={{ base: isFocused ? 'flex' : 'none', md: 'flex' }}
+            display={{
+              base: isFocused ? 'flex' : 'none',
+              md: 'flex',
+            }}
             variant="dropdown"
             isNavSearch
           />
@@ -84,7 +90,10 @@ export const Navbar = () => {
 
         <Flex
           h="100%"
-          display={{ base: isFocused ? 'none' : 'flex', md: 'flex' }}
+          display={{
+            base: isFocused ? 'none' : 'flex',
+            md: 'flex',
+          }}
           align="center"
         >
           <Search2Icon
@@ -132,12 +141,16 @@ export const Navbar = () => {
 
               default:
                 return (
-                  <NavItem key={item.id} item={{ ...item, active: isActive }} />
+                  <NavItem
+                    key={item.id}
+                    item={{ ...item, active: isActive }}
+                    onClick={() => navigate(item.link)}
+                  />
                 );
             }
           })}
           <XDivider orientation="vertical" height="100%" />
-          <DarkModeToggle disableInteraction={true} variant="navbar" />
+          <DarkModeToggle variant="navbar" height="100%" />
         </Flex>
       </Flex>
     </Flex>

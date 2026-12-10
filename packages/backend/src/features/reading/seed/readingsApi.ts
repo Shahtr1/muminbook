@@ -1,10 +1,10 @@
-import { ReadingDocument } from '../models/reading.model.js';
+import type { ReadingDocument } from '../models/reading.model.js';
 
-export const readingsApi: Partial<ReadingDocument>[] = [
+export const readingsApi = [
   {
     uuid: 'uthmani',
     label: "The Holy Qur'an",
-    coverColor: '#79511e',
+    coverColor: '#0d2019',
     image: 'quran-cover.jpg',
     pageText:
       'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ',
@@ -19,7 +19,7 @@ export const readingsApi: Partial<ReadingDocument>[] = [
     uuid: 'sahih',
     label: 'Sahih International',
     image: 'sahih-int-cover.jpg',
-    coverColor: '#06151c',
+    coverColor: '#112642',
     pageText:
       ' Allah - there is no deity except Him, the Ever-Living, the Sustainer of [all] existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is [presently] before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursi extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.',
     description:
@@ -30,29 +30,10 @@ export const readingsApi: Partial<ReadingDocument>[] = [
     author: 'Saheeh International',
   },
   {
-    uuid: 'sealed-nectar',
-    label: 'The Sealed Nectar',
-    image: 'sealed-nectar-cover.jpg',
-    coverColor: '#8a1a0a',
-    pageText:
-      'In the name of Allah, the Most Merciful, the Especially Merciful.\n\n' +
-      'The life of Prophet Muhammad ﷺ stands as the most complete example of faith, character, patience, and leadership known to humanity. Born in the noble city of Makkah, he grew up known among his people as Al-Amin — the trustworthy. Even before revelation, his honesty and compassion distinguished him from all others.\n\n' +
-      'At the age of forty, the first revelation descended in the cave of Hira, marking the beginning of a mission that would transform the world. He called his people to pure monotheism, justice, mercy, and moral excellence. Despite persecution, rejection, and hardship, he remained steadfast, showing patience and reliance upon Allah.\n\n' +
-      'The migration to Madinah marked a turning point — a society built upon faith, brotherhood, and justice. Through wisdom and mercy, the Prophet ﷺ united hearts that had long been divided, establishing a community grounded in compassion and responsibility.\n\n' +
-      'His life was not merely a historical account but a living model of leadership, family life, worship, and service to humanity. Every challenge he faced became a lesson, and every victory reflected humility and gratitude.\n\n' +
-      'The Sealed Nectar presents this blessed biography with authenticity and care, allowing readers to journey through the most remarkable life ever lived — a life that continues to inspire hearts and guide generations toward truth, mercy, and righteousness.',
-    description:
-      'An award-winning biography of the Prophet Muhammad ﷺ,\n' +
-      'offering a detailed and authentic account of his noble life.\n' +
-      'Widely recognized as one of the best resources for\n' +
-      'understanding the life, mission, and character of the Messenger.',
-    author: 'Safiyyur Rahman Mubarakpuri',
-  },
-  {
     uuid: 'sahih-bukhari',
     label: 'Sahih al-Bukhari',
     image: 'sahih-bukhari-cover.jpg',
-    coverColor: '#45310d',
+    coverColor: '#18271b',
     pageText:
       'In the name of Allah, the Most Merciful, the Especially Merciful.\n\n' +
       'Sahih al-Bukhari is among the most authentic and respected collections of Hadith in Islamic tradition. Compiled by Imam Muhammad ibn Ismail al-Bukhari after years of travel, study, and rigorous verification, this work preserves the sayings, actions, and approvals of the Prophet Muhammad ﷺ with unmatched precision and care.\n\n' +
@@ -71,7 +52,7 @@ export const readingsApi: Partial<ReadingDocument>[] = [
     uuid: 'sahih-muslim',
     label: 'Sahih Muslim',
     image: 'sahih-muslim-cover.jpg',
-    coverColor: '#123b2f',
+    coverColor: '#093826',
     pageText:
       'In the name of Allah, the Most Merciful, the Especially Merciful.\n\n' +
       'Sahih Muslim is one of the most authentic and revered collections of Hadith in Islam, compiled by Imam Muslim ibn al-Hajjaj after years of dedicated scholarship and careful verification. Alongside Sahih al-Bukhari, it forms a cornerstone of prophetic tradition, preserving the words, actions, and guidance of the Messenger of Allah ﷺ with precision and integrity.\n\n' +
@@ -87,4 +68,4 @@ export const readingsApi: Partial<ReadingDocument>[] = [
       'of the Prophet Muhammad ﷺ.',
     author: 'Imam Muslim ibn al-Hajjaj',
   },
-];
+] satisfies Partial<ReadingDocument>[];

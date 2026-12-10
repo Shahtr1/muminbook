@@ -1,128 +1,111 @@
-import useAuth from '../features/auth/useAuth';
-import { Button, Flex, useTheme } from '@chakra-ui/react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import spacings from '@/ui/theme/spacings';
+import { Flex } from '@chakra-ui/react';
+import { Outlet } from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
-import { Loader } from '@/ui/Loader';
-import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import { useQueryClient } from '@tanstack/react-query';
-import { WindowNavbar } from '@/features/suhuf/components/windows/WindowNavbar';
-import { useWindowNavbar } from '@/features/suhuf/components/windows/WindowNavbarContext';
-import { WinManager } from '@/features/suhuf/components/windows/WinManager';
-import { useEffect, useState } from 'react';
-import { updateNavigationPath } from '@/app/navigation/updateNavigationPath';
+import { WindowNavbar } from '@/app/navigation/WindowNavbar';
+import { WindowTabBar } from './windows/WindowTabBar';
+import { useWindowNavigation } from './windows/hooks/useWindowNavigation';
+import {
+  useWindowTransition,
+  windowEntrance,
+} from './windows/hooks/useWindowTransition';
+import type { WindowApp } from './windows/types';
+import { useState } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { isNativeApp } from '@/app/platform/platform';
-import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 
-export const AppContainer = () => {
+export const AppContainer = ({
+  windowApps,
+  animateWindow,
+}: {
+  windowApps: Partial<Record<string, WindowApp>>;
+  animateWindow: boolean;
+}) => {
   const { surface } = useSemanticColors();
-  const { user, isLoading, isError, error, refetch, isFetching } = useAuth();
-  const queryClient = useQueryClient();
-  const { navbarChildren } = useWindowNavbar();
-  const theme = useTheme();
-  const location = useLocation();
-  const windowBgColor = surface.base;
-  const isWindowRoute = location.pathname.startsWith('/suhuf/');
+  const {
+    tabs,
+    activeWindowId,
+    windowApp,
+    windowTitle,
+    isWindowRoute,
+    openWindow,
+    minimizeWindow,
+    closeWindow,
+    closeActiveWindow,
+  } = useWindowNavigation(windowApps);
+  const { frameRef, tabBarRef, leaveWindow } = useWindowTransition(
+    isWindowRoute && animateWindow
+  );
+  const closeWindowWithTransition = (id: string) => {
+    if (id === activeWindowId) leaveWindow('close', closeActiveWindow);
+    else closeWindow(id);
+  };
+  const WindowHeader =
+    windowApp?.header === null ? null : (windowApp?.header ?? WindowNavbar);
+  const TabBar = windowApp?.tabBar ?? WindowTabBar;
 
-  const [winManagerVisible, setWinManagerVisible] = useState(false);
-  const [handleWindowClose, setHandleWindowClose] = useState(null);
-  const [handleWindowMinimize, setHandleWindowMinimize] = useState(null);
+  const [windowHeaderSlot, setWindowHeaderSlot] =
+    useState<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    updateNavigationPath(location.pathname);
-  }, [location.pathname]);
+  const bottomBarHeight = tabs.length
+    ? (windowApp?.tabBarHeight ?? spacings.sizes['window-tab-bar-height'])
+    : '0px';
 
-  useEffect(() => {
-    // Keep window mode in sync with route so we do not flicker while Suhuf data is loading.
-    queryClient.setQueryData(['windowMode'], isWindowRoute);
-  }, [isWindowRoute, queryClient]);
-
-  const winManagerHeight = winManagerVisible
-    ? parseInt(theme.space['win-manager-height'])
-    : 0;
-
-  if (isNativeApp && isError && error?.status === 401) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ redirectUrl: location.pathname }}
-      />
-    );
-  }
-
-  if (isNativeApp && (isError || isLoading)) {
-    return (
-      <Flex
-        direction="column"
-        align="center"
-        justify="center"
-        minH="75dvh"
-        gap={4}
-        p={4}
-      >
-        {isLoading ? (
-          <Loader height="96px" />
-        ) : (
-          <SomethingWentWrong height="160px" />
-        )}
-        <PrayerShortcut />
-        {isError && (
-          <Button isLoading={isFetching} onClick={() => refetch()}>
-            Try again
-          </Button>
-        )}
-      </Flex>
-    );
-  }
-
-  if (isError) return <SomethingWentWrong height="100dvh" />;
-  if (isLoading) return <Loader height="100dvh" />;
-
-  return user ? (
+  return (
     <Flex
       direction="column"
       minH="100dvh"
       h="100dvh"
       overflow="hidden"
-      backgroundColor={isWindowRoute ? windowBgColor : 'unset'}
+      css={{ '--app-bottom-bar-height': bottomBarHeight }}
+      backgroundColor={isWindowRoute ? surface.base : 'unset'}
+      data-window-backdrop=""
+      _motionSafe={{
+        transition: `background-color ${windowEntrance.duration}ms ${windowEntrance.easing}`,
+      }}
     >
       <Flex
+        ref={frameRef}
+        data-window-frame={isWindowRoute ? '' : undefined}
         direction="column"
-        minH={`calc(100dvh - ${winManagerHeight}px)`}
-        h={`calc(100dvh - ${winManagerHeight}px)`}
+        minH="calc(100dvh - var(--app-bottom-bar-height))"
+        h="calc(100dvh - var(--app-bottom-bar-height))"
+        bg={isWindowRoute ? surface.base : undefined}
         overflow="auto"
         pt={isWindowRoute ? undefined : 'navbar-height'}
       >
         {isWindowRoute ? (
-          <WindowNavbar
-            onClose={(id) => {
-              setHandleWindowClose(id);
-              setTimeout(() => setHandleWindowClose(null), 100);
-            }}
-            onMinimize={(id) => {
-              setHandleWindowMinimize(id);
-              // Reset after short delay to allow re-minimize of same tab
-              setTimeout(() => setHandleWindowMinimize(null), 100);
-            }}
-          >
-            {navbarChildren}
-          </WindowNavbar>
+          WindowHeader && (
+            <WindowHeader
+              title={windowTitle}
+              contentRef={setWindowHeaderSlot}
+              onClose={() => {
+                if (activeWindowId !== undefined)
+                  closeWindowWithTransition(activeWindowId);
+              }}
+              onMinimize={() => leaveWindow('minimize', minimizeWindow)}
+            />
+          )
         ) : (
           <Navbar />
         )}
-        <Flex flex="1">
-          <Outlet />
+        <Flex flex="1" minH={isWindowRoute ? 0 : undefined}>
+          <Outlet context={windowHeaderSlot} />
         </Flex>
       </Flex>
 
-      <WinManager
-        onEmpty={(isEmpty) => setWinManagerVisible(!isEmpty)}
-        closeWindowId={handleWindowClose}
-        minimizeWindowId={handleWindowMinimize}
-      />
+      {tabs.length > 0 && (
+        <Flex ref={tabBarRef} h="var(--app-bottom-bar-height)" flexShrink={0}>
+          <TabBar
+            tabs={tabs}
+            styles={windowApp?.tabBarStyles}
+            tabAppearance={windowApp?.tabAppearance}
+            accent={windowApp?.identity.accent}
+            activeWindowId={activeWindowId}
+            onOpen={openWindow}
+            onClose={closeWindowWithTransition}
+          />
+        </Flex>
+      )}
     </Flex>
-  ) : (
-    <Navigate to="/login" replace state={{ redirectUrl: location.pathname }} />
   );
 };
