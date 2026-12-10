@@ -6,6 +6,7 @@ This guide covers containerization and deployment of the Muminbook application u
 
 - [Prerequisites](#prerequisites)
 - [Quick Start](#quick-start)
+- [Upgrade an existing MongoDB volume](#upgrade-an-existing-mongodb-volume)
 - [Architecture](#architecture)
 - [Configuration](#configuration)
 - [Development Workflow](#development-workflow)
@@ -41,11 +42,16 @@ Edit `.env` and update the values (especially passwords and secrets):
 
 ```bash
 # Required: Update these values
-MONGO_ROOT_PASSWORD=your-secure-mongodb-password
+MONGO_USERNAME=admin
+MONGO_PASSWORD=your-secure-mongodb-password
+MONGO_URI=mongodb://admin:your-secure-mongodb-password@mongodb:27017/muminbook?authSource=admin
 JWT_SECRET=your-super-secret-jwt-key-minimum-32-characters
 JWT_REFRESH_SECRET=your-super-secret-refresh-key-minimum-32-characters
 RESEND_API_KEY=your-resend-api-key
+ADMIN_PASSWORD=your-unique-administrator-password
 ```
+
+URL-encode the username and password in `MONGO_URI` when they contain reserved characters. For existing installations, changing `.env` does not change passwords inside the existing MongoDB volume or administrator account. Rotate those credentials in place before restarting with the new environment. Rotate any JWT secrets previously using defaults to invalidate old tokens.
 
 ### 2. Build and Start All Services
 
@@ -64,7 +70,7 @@ docker compose logs -f backend
 
 - **Frontend:** http://localhost:8080
 - **Backend API:** http://localhost:4004
-- **MongoDB:** localhost:27017
+- **MongoDB:** `mongodb:27017` on the private Compose network
 
 ### 4. Stop Services
 
@@ -75,6 +81,24 @@ docker compose down
 # Stop and remove volumes (⚠️ deletes all data)
 docker compose down -v
 ```
+
+## Upgrade an existing MongoDB volume
+
+Fresh Compose installs start on MongoDB 9.0. If you have an existing 6.0 volume,
+start it with `MONGO_IMAGE=mongo:6.0` before running the new Compose defaults.
+Stop the backend during the migration. Back up the database and test restoring
+the backup to a separate instance before upgrading the existing volume.
+
+Upgrade one major version at a time, from 6.0 to 7.0 to 8.0 to 9.0. Use
+`MONGO_IMAGE` to select the latest patch for each intermediate series and
+recreate only the MongoDB service with `docker compose up -d --no-deps mongodb`.
+Follow the MongoDB standalone upgrade guide for each step, including its
+feature compatibility version checks and updates. Once you reach 9.0, use the
+Compose default and verify the data and application before resuming writes.
+
+- [MongoDB 7.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/7.0-upgrade-standalone/)
+- [MongoDB 8.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/8.0-upgrade-standalone/)
+- [MongoDB 9.0 standalone upgrade](https://www.mongodb.com/docs/manual/release-notes/9.0-upgrade-standalone/)
 
 ## Architecture
 
@@ -120,19 +144,20 @@ Both frontend and backend use multi-stage builds for optimization:
 
 All environment variables are defined in `.env` file:
 
-| Variable              | Description                  | Default                 |
-| --------------------- | ---------------------------- | ----------------------- |
-| `MONGO_ROOT_USERNAME` | MongoDB admin username       | `admin`                 |
-| `MONGO_ROOT_PASSWORD` | MongoDB admin password       | (required)              |
-| `MONGO_DB_NAME`       | Database name                | `muminbook`             |
-| `MONGO_PORT`          | MongoDB exposed port         | `27017`                 |
-| `BACKEND_PORT`        | Backend API port             | `4004`                  |
-| `FRONTEND_PORT`       | Frontend web port            | `8080`                  |
-| `JWT_SECRET`          | JWT signing secret           | (required)              |
-| `JWT_REFRESH_SECRET`  | Refresh token secret         | (required)              |
-| `RESEND_API_KEY`      | Resend email API key         | (required)              |
-| `VITE_API_URL`        | Backend API URL for frontend | `http://localhost:4004` |
-| `APP_ORIGIN`          | Frontend URL for CORS        | `http://localhost:8080` |
+| Variable             | Description                        | Default                 |
+| -------------------- | ---------------------------------- | ----------------------- |
+| `MONGO_USERNAME`     | MongoDB admin username             | (required)              |
+| `MONGO_PASSWORD`     | MongoDB admin password             | (required)              |
+| `MONGO_URI`          | Backend MongoDB connection URI     | (required)              |
+| `MONGO_DB_NAME`      | Database name                      | `muminbook`             |
+| `BACKEND_PORT`       | Backend API port                   | `4004`                  |
+| `FRONTEND_PORT`      | Frontend web port                  | `8080`                  |
+| `JWT_SECRET`         | JWT signing secret                 | (required)              |
+| `JWT_REFRESH_SECRET` | Refresh token secret               | (required)              |
+| `RESEND_API_KEY`     | Resend email API key               | (required)              |
+| `ADMIN_PASSWORD`     | Initial application admin password | (required)              |
+| `VITE_API_URL`       | Backend API URL for frontend       | `http://localhost:4004` |
+| `APP_ORIGIN`         | Frontend URL for CORS              | `http://localhost:8080` |
 
 ### Health Checks
 
@@ -327,7 +352,7 @@ docker compose ps mongodb
 docker compose logs mongodb
 
 # Test connection
-docker compose exec mongodb mongosh -u admin -p adminpassword
+docker compose exec mongodb mongosh -u admin -p
 ```
 
 **Build Failures:**

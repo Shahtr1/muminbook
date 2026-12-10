@@ -5,6 +5,7 @@ import { PrimaryId } from '../../constants/ids.js';
 export interface SessionDocument extends mongoose.Document {
   userId: PrimaryId;
   userAgent?: string;
+  sessionVersion?: string;
   createdAt: Date;
   expiresAt: Date;
 }
@@ -16,8 +17,9 @@ const sessionSchema = new mongoose.Schema<SessionDocument>({
     index: true,
   },
   userAgent: { type: String },
+  sessionVersion: { type: String },
   createdAt: { type: Date, required: true, default: Date.now() },
-  expiresAt: { type: Date, default: thirtyDaysFromNow },
+  expiresAt: { type: Date, default: thirtyDaysFromNow, expires: 0 },
 });
 
 const SessionModel = mongoose.model<SessionDocument>('Session', sessionSchema);

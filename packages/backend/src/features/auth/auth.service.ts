@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { isCurrentSessionVersion } from '../account/session.service.js';
 import UserModel from '../account/user.model.js';
 import GenderType from '../account/genderType.js';
 import SessionModel from '../account/session.model.js';
@@ -32,6 +34,10 @@ import RoleModel, { RoleDocument } from './role.model.js';
 import RoleType from './roleType.js';
 import UserRoleModel from './user-role.model.js';
 import VerificationCodeModel from './verification-code.model.js';
+import {
+  consumeVerificationToken,
+  issueVerificationToken,
+} from './verification-token.js';
 import VerificationCodeType from './verificationCodeType.js';
 import ResourceModel from '../explorer/resource.model.js';
 import ResourceType from '../explorer/resourceType.js';
@@ -54,7 +60,7 @@ export type CreateAccountParams = {
 };
 
 export const createAccount = async (data: CreateAccountParams) => {
-  const existingUser = await UserModel.exists({ email: data.email });
+  const existingUser = await UserModel.exists({ email: { $eq: data.email } });
 
   appAssert(!existingUser, CONFLICT, 'Email already in use');
 
@@ -91,13 +97,13 @@ export const createAccount = async (data: CreateAccountParams) => {
     userId,
   });
 
-  const verificationCode = await VerificationCodeModel.create({
+  const verificationToken = await issueVerificationToken(
     userId,
-    type: VerificationCodeType.EmailVerification,
-    expiresAt: oneYearFromNow(),
-  });
+    VerificationCodeType.EmailVerification,
+    oneYearFromNow()
+  );
 
-  const url = `${APP_ORIGIN}/email/verify/${verificationCode._id}`;
+  const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
 
   const { error } = await sendMail({
     to: user.email,
@@ -137,14 +143,18 @@ export const loginUser = async ({
   password,
   userAgent,
 }: LoginParams) => {
-  const user = await UserModel.findOne({ email });
+  const user = await UserModel.findOne({ email: { $eq: email } });
   appAssert(user, UNAUTHORIZED, 'Invalid email or password');
 
   const isValid = await user.comparePassword(password);
   appAssert(isValid, UNAUTHORIZED, 'Invalid email or password');
 
   const userId = user._id;
-  const session = await SessionModel.create({ userId, userAgent });
+  const session = await SessionModel.create({
+    userId,
+    userAgent,
+    sessionVersion: user.sessionVersion,
+  });
 
   const sessionInfo: RefreshTokenPayload = {
     sessionId: session._id,
@@ -182,7 +192,9 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
   const session = await SessionModel.findById(payload.sessionId);
   const now = Date.now();
   appAssert(
-    session && session.expiresAt.getTime() > now,
+    session &&
+      session.expiresAt.getTime() > now &&
+      (await isCurrentSessionVersion(session.userId, session.sessionVersion)),
     UNAUTHORIZED,
     'Session expired'
   );
@@ -222,7 +234,7 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
 
 export const sendVerifyEmailLink = async (email: string) => {
   try {
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email: { $eq: email } });
     appAssert(user, NOT_FOUND, 'User not found');
 
     const userId = user._id;
@@ -240,13 +252,13 @@ export const sendVerifyEmailLink = async (email: string) => {
       'Too many requests, please try again later'
     );
 
-    const verificationCode = await VerificationCodeModel.create({
+    const verificationToken = await issueVerificationToken(
       userId,
-      type: VerificationCodeType.EmailVerification,
-      expiresAt: oneYearFromNow(),
-    });
+      VerificationCodeType.EmailVerification,
+      oneYearFromNow()
+    );
 
-    const url = `${APP_ORIGIN}/email/verify/${verificationCode._id}`;
+    const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
 
     const { error } = await sendMail({
       to: user.email,
@@ -262,23 +274,20 @@ export const sendVerifyEmailLink = async (email: string) => {
 };
 
 export const verifyEmail = async (code: string) => {
-  const validCode = await VerificationCodeModel.findOne({
-    _id: code,
-    type: VerificationCodeType.EmailVerification,
-    expiresAt: { $gt: new Date() },
-  });
+  const validCode = await consumeVerificationToken(
+    code,
+    VerificationCodeType.EmailVerification
+  );
 
   appAssert(validCode, NOT_FOUND, 'Invalid or expired verification code');
 
   const updatedUser = await UserModel.findByIdAndUpdate(
     validCode.userId,
     { verified: true },
-    { new: true }
+    { returnDocument: 'after' }
   );
 
   appAssert(updatedUser, INTERNAL_SERVER_ERROR, 'Failed to verify email');
-
-  await validCode.deleteOne();
 
   return {
     user: updatedUser.omitPassword(),
@@ -287,7 +296,7 @@ export const verifyEmail = async (code: string) => {
 
 export const sendPasswordResetEmail = async (email: string) => {
   try {
-    const user = await UserModel.findOne({ email });
+    const user = await UserModel.findOne({ email: { $eq: email } });
     appAssert(user, NOT_FOUND, 'User not found');
 
     const fiveMinAgo = fiveMinutesAgo();
@@ -304,13 +313,13 @@ export const sendPasswordResetEmail = async (email: string) => {
     );
 
     const expiresAt = oneHourFromNow();
-    const verificationCode = await VerificationCodeModel.create({
-      userId: user._id,
-      type: VerificationCodeType.PasswordReset,
-      expiresAt,
-    });
+    const verificationToken = await issueVerificationToken(
+      user._id,
+      VerificationCodeType.PasswordReset,
+      expiresAt
+    );
 
-    const url = `${APP_ORIGIN}/password/reset?code=${verificationCode._id}&exp=${expiresAt.getTime()}`;
+    const url = `${APP_ORIGIN}/password/reset?code=${verificationToken}&exp=${expiresAt.getTime()}`;
 
     const { data, error } = await sendMail({
       to: user.email,
@@ -324,7 +333,6 @@ export const sendPasswordResetEmail = async (email: string) => {
     );
 
     return {
-      url,
       emailId: data.id,
     };
   } catch (error: any) {
@@ -342,25 +350,27 @@ export const resetPassword = async ({
   password,
   verificationCode,
 }: ResetPasswordParams) => {
-  const validCode = await VerificationCodeModel.findOne({
-    _id: verificationCode,
-    type: VerificationCodeType.PasswordReset,
-    expiresAt: { $gt: new Date() },
-  });
+  const validCode = await consumeVerificationToken(
+    verificationCode,
+    VerificationCodeType.PasswordReset
+  );
 
   appAssert(validCode, NOT_FOUND, 'Invalid or expired verification code');
 
-  const updatedUser = await UserModel.findByIdAndUpdate(validCode.userId, {
-    password: await hashValue(password),
+  const previousUser = await UserModel.findByIdAndUpdate(
+    validCode.userId,
+    { password: await hashValue(password), sessionVersion: randomUUID() },
+    { returnDocument: 'before' }
+  );
+
+  appAssert(previousUser, INTERNAL_SERVER_ERROR, 'Failed to reset password');
+
+  await SessionModel.deleteMany({
+    userId: previousUser._id,
+    sessionVersion: previousUser.sessionVersion ?? null,
   });
 
-  appAssert(updatedUser, INTERNAL_SERVER_ERROR, 'Failed to reset password');
-
-  await validCode.deleteOne();
-
-  await SessionModel.deleteMany({ userId: updatedUser._id });
-
   return {
-    user: updatedUser.omitPassword(),
+    user: previousUser.omitPassword(),
   };
 };

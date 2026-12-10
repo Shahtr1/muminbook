@@ -293,6 +293,27 @@ describe('Auth Controller', () => {
   });
 
   describe('logoutHandler', () => {
+    it('revokes the session using the refresh cookie when the access cookie is gone', async () => {
+      const sessionId = new Types.ObjectId();
+      mockRequest.cookies = { refreshToken: 'valid-refresh-token' };
+      vi.mocked(verifyToken).mockReturnValue({
+        payload: { sessionId },
+        error: null,
+      });
+      vi.mocked(cookieUtils.clearAuthCookies).mockReturnValue(
+        mockResponse as Response
+      );
+
+      await logoutHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(SessionModel.findByIdAndDelete).toHaveBeenCalledWith(sessionId);
+      expect(mockResponse.status).toHaveBeenCalledWith(OK);
+    });
+
     it('should logout user and delete session', async () => {
       const mockSessionId = new Types.ObjectId();
       mockRequest.cookies = { accessToken: 'valid-token' };
@@ -444,8 +465,8 @@ describe('Auth Controller', () => {
 
   describe('verifyEmailHandler', () => {
     it('should verify email successfully', async () => {
-      const mockCode = new Types.ObjectId().toString();
-      mockRequest.params = { code: mockCode };
+      const mockCode = 'a'.repeat(64);
+      mockRequest.body = { verificationCode: mockCode };
 
       vi.mocked(authService.verifyEmail).mockResolvedValue({ user: {} as any });
 
@@ -536,7 +557,6 @@ describe('Auth Controller', () => {
       mockRequest.body = { email: 'user@example.com' };
 
       vi.mocked(authService.sendPasswordResetEmail).mockResolvedValue({
-        url: 'reset-url',
         emailId: 'email-123',
       });
 
@@ -601,7 +621,7 @@ describe('Auth Controller', () => {
     it('should reset password and clear cookies', async () => {
       mockRequest.body = {
         password: 'NewPassword123!',
-        verificationCode: new Types.ObjectId().toString(),
+        verificationCode: 'a'.repeat(64),
       };
 
       vi.mocked(authService.resetPassword).mockResolvedValue({
@@ -624,7 +644,7 @@ describe('Auth Controller', () => {
     it('should pass validation error to next() for short password', async () => {
       mockRequest.body = {
         password: '12345', // Too short
-        verificationCode: new Types.ObjectId().toString(),
+        verificationCode: 'a'.repeat(64),
       };
 
       await resetPasswordHandler(
@@ -676,7 +696,7 @@ describe('Auth Controller', () => {
     it('should pass service error to next() for invalid verification code', async () => {
       mockRequest.body = {
         password: 'NewPassword123!',
-        verificationCode: new Types.ObjectId().toString(),
+        verificationCode: 'a'.repeat(64),
       };
 
       const serviceError = new Error('Invalid or expired verification code');
@@ -695,7 +715,7 @@ describe('Auth Controller', () => {
     it('should pass service error to next() for expired reset token', async () => {
       mockRequest.body = {
         password: 'NewPassword123!',
-        verificationCode: new Types.ObjectId().toString(),
+        verificationCode: 'a'.repeat(64),
       };
 
       const serviceError = new Error('Password reset token has expired');
@@ -714,7 +734,7 @@ describe('Auth Controller', () => {
     it('should pass validation error to next() for too long password', async () => {
       mockRequest.body = {
         password: 'a'.repeat(300), // Exceeds max length of 255
-        verificationCode: new Types.ObjectId().toString(),
+        verificationCode: 'a'.repeat(64),
       };
 
       await resetPasswordHandler(

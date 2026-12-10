@@ -36,10 +36,12 @@ export const ResetPassword = () => {
             alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
-          <Alert.Root status="error" w="fit-content">
-            <Alert.Indicator />
-            Invalid Link
-          </Alert.Root>
+          {!linkIsValid && (
+            <Alert.Root status="error" w="fit-content">
+              <Alert.Indicator />
+              Invalid Link
+            </Alert.Root>
+          )}
           <Stack
             rounded="sm"
             bg={surface.elevated}

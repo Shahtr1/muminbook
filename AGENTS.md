@@ -1,3 +1,7 @@
+# Branch naming
+
+Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
+
 # File placement
 
 Put new files in the workspace package that owns the responsibility, alongside the feature or module they serve. For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).

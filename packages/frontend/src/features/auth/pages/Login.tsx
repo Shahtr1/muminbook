@@ -97,9 +97,9 @@ const Login = () => {
               <XAlert
                 status="error"
                 message={
-                  isNativeApp && (!error?.status || error.status >= 500)
-                    ? 'Could not reach Muminbook. Check your connection and try again.'
-                    : 'Invalid email or password'
+                  error?.status === 401
+                    ? 'Invalid email or password'
+                    : 'Could not sign in. Please try again.'
                 }
               ></XAlert>
             )}

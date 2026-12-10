@@ -22,7 +22,11 @@ import {
   resetPasswordSchema,
   verificationCodeSchema,
 } from './auth.schema.js';
-import { verifyToken } from './jwt.js';
+import {
+  type RefreshTokenPayload,
+  refreshTokenSignOptions,
+  verifyToken,
+} from './jwt.js';
 import SessionModel from '../account/session.model.js';
 import appAssert from '../../utils/appAssert.js';
 
@@ -54,10 +58,16 @@ export const loginHandler = catchErrors(async (req, res) => {
 
 export const logoutHandler = catchErrors(async (req, res) => {
   const accessToken = req.cookies.accessToken as string | undefined;
-  const { payload } = verifyToken(accessToken || '');
-
-  if (payload) {
-    await SessionModel.findByIdAndDelete(payload.sessionId);
+  const refreshToken = req.cookies.refreshToken as string | undefined;
+  const refreshSessionId =
+    refreshToken &&
+    verifyToken<RefreshTokenPayload>(refreshToken, {
+      secret: refreshTokenSignOptions.secret,
+    }).payload?.sessionId;
+  const sessionId =
+    refreshSessionId || verifyToken(accessToken || '').payload?.sessionId;
+  if (sessionId) {
+    await SessionModel.findByIdAndDelete(sessionId);
   }
 
   return clearAuthCookies(res)
@@ -83,7 +93,9 @@ export const refreshHandler = catchErrors(async (req, res) => {
 });
 
 export const verifyEmailHandler = catchErrors(async (req, res) => {
-  const verificationCode = verificationCodeSchema.parse(req.params.code);
+  const verificationCode = verificationCodeSchema.parse(
+    req.body?.verificationCode
+  );
 
   await verifyEmail(verificationCode);
 
@@ -91,13 +103,13 @@ export const verifyEmailHandler = catchErrors(async (req, res) => {
 });
 
 export const reverifyEmailHandler = catchErrors(async (req, res) => {
-  const email = emailSchema.parse(req.body.email);
+  const email = emailSchema.parse(req.body?.email);
   await sendVerifyEmailLink(email);
   return res.status(OK).json({ message: 'Verification link sent' });
 });
 
 export const sendPasswordResetHandler = catchErrors(async (req, res) => {
-  const email = emailSchema.parse(req.body.email);
+  const email = emailSchema.parse(req.body?.email);
 
   await sendPasswordResetEmail(email);
 

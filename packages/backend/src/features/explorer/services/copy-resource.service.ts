@@ -14,7 +14,13 @@ import {
 } from './common-resource.service.js';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
 
-const removeTrailingSlash = (path: string) => path.replace(/\/+$/, '');
+const MAX_COPY_ITEMS = 500;
+
+function removeTrailingSlash(path: string) {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  return path.slice(0, end);
+}
 
 export const copyResource = async (
   resourceId: PrimaryId,
@@ -48,6 +54,22 @@ export const copyResource = async (
     'Cannot copy a folder into itself or its subfolders.'
   );
 
+  // Reserve one slot for the root and fetch at most one item beyond the limit.
+  const descendants =
+    resource.type === ResourceType.Folder
+      ? await findDescendantsByPath(
+          resource.path,
+          userId,
+          false,
+          MAX_COPY_ITEMS
+        )
+      : [];
+  appAssert(
+    descendants.length < MAX_COPY_ITEMS,
+    BAD_REQUEST,
+    `A copy can include at most ${MAX_COPY_ITEMS} items. Copy smaller folders separately.`
+  );
+
   const copyName = await generateCopyName(
     resource.name,
     destinationPath,
@@ -66,23 +88,16 @@ export const copyResource = async (
   );
   ops.push(rootInsertOp);
 
-  if (resource.type === ResourceType.Folder) {
-    const descendants = await findDescendantsByPath(
+  if (descendants.length > 0) {
+    const descendantOps = buildClonedDescendants(
+      descendants,
       resource.path,
+      baseNewPath,
       userId,
-      false
+      destinationFolder._id as PrimaryId,
+      rootNewId as PrimaryId
     );
-    if (descendants.length > 0) {
-      const descendantOps = buildClonedDescendants(
-        descendants,
-        resource.path,
-        baseNewPath,
-        userId,
-        destinationFolder._id as PrimaryId,
-        rootNewId as PrimaryId
-      );
-      ops.push(...descendantOps);
-    }
+    ops.push(...descendantOps);
   }
 
   await ResourceModel.bulkWrite(ops);

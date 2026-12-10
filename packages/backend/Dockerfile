@@ -1,26 +1,25 @@
 # -------------------------
 # Stage 1: Builder
 # -------------------------
-FROM node:24-alpine AS builder
+FROM node:26.15.0-alpine AS builder
 
 WORKDIR /app
 
 # Copy root package files (workspace-aware)
 COPY package*.json ./
 
-# Copy workspace packages
-COPY packages ./packages
+# Copy the backend and shared workspaces
+COPY packages/backend ./packages/backend
+COPY packages/shared ./packages/shared
 
-# Install dependencies with workspace support
-RUN npm ci
-
-# Build backend only
+# Install only the backend workspaces. The root postinstall builds shared.
+RUN npm ci --workspace=@muminbook/backend --workspace=@muminbook/shared
 RUN npm run build --workspace=@muminbook/backend
 
 # -------------------------
 # Stage 2: Production Runner
 # -------------------------
-FROM node:24-alpine
+FROM node:26.15.0-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production

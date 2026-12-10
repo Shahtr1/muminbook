@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const date = '2026-12-08T12:00:00Z';
 
@@ -27,6 +27,46 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
 async function screenshot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(name);
+}
+
+async function expectRoomForCloseButton(message: Locator, close: Locator) {
+  await expect(message).toBeVisible();
+  await expect(close).toBeInViewport({ ratio: 1 });
+  const messageBox = (await message.boundingBox())!;
+  const closeBox = (await close.boundingBox())!;
+  expect(closeBox.x - (messageBox.x + messageBox.width)).toBeGreaterThan(0);
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`email verification asks for confirmation in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    const token = 'a'.repeat(64);
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    const methods: string[] = [];
+    await page.route('http://localhost:4005/auth/email/verify', (route) => {
+      methods.push(route.request().method());
+      expect(route.request().postDataJSON()).toEqual({
+        verificationCode: token,
+      });
+      return route.fulfill({ json: { message: 'Email verified' } });
+    });
+
+    await page.goto(`/email/verify/${token}`);
+    const verify = page.getByRole('button', { name: 'Verify email' });
+    await expect(verify).toBeInViewport();
+    expect(methods).toEqual([]);
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+      path: testInfo.outputPath('verification-confirmation.png'),
+    });
+    await verify.click();
+    await expect(page.getByRole('status')).toHaveText('Email verified');
+    expect(methods).toEqual(['POST']);
+  });
 }
 
 test('window transitions animate open, minimize, and close and respect reduced motion', async ({
@@ -285,8 +325,48 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByPlaceholder('Email address').fill('reader@example.test');
       await page.getByPlaceholder('Password').fill('TestPassword123');
       await signIn.click();
-      await expect(page.getByText('Invalid email or password')).toBeVisible();
+      const message = page.getByText('Invalid email or password');
+      const close = page.getByRole('button', { name: 'Dismiss alert' });
+      await expectRoomForCloseButton(message, close);
       await screenshot(page, `login-error-${mode}.png`);
+      await close.click();
+      await expect(message).toBeHidden();
+    });
+
+    test('sign-in service errors show a retry message', async ({ page }) => {
+      await page.route('http://localhost:4005/auth/login', (route) =>
+        route.fulfill({ status: 503, json: { message: 'Service unavailable' } })
+      );
+      await page.goto('/login');
+      await page.getByPlaceholder('Email address').fill('reader@example.test');
+      await page.getByPlaceholder('Password').fill('TestPassword123');
+      await page.getByRole('button', { name: 'Sign in' }).click();
+      await expect(
+        page.getByText('Could not sign in. Please try again.')
+      ).toBeVisible();
+      await expect(page.getByText('Invalid email or password')).toBeHidden();
+    });
+
+    test('password reset alerts wrap long error messages', async ({
+      page,
+    }, testInfo) => {
+      const message = `Please try another password. ${'password'.repeat(18)}`;
+      await page.route('http://localhost:4005/auth/password/reset', (route) =>
+        route.fulfill({ status: 400, json: { message } })
+      );
+      await page.goto(
+        `/password/reset?code=${'a'.repeat(64)}&exp=${Date.parse(date) + 60000}`
+      );
+      await expect(page.getByText('Invalid Link')).toBeHidden();
+      await page.getByPlaceholder('New Password').fill('TestPassword123');
+      await page.getByRole('button', { name: 'Reset Password' }).click();
+
+      const error = page.getByText(message, { exact: true });
+      const close = page.getByRole('button', { name: 'Dismiss alert' });
+      await expectRoomForCloseButton(error, close);
+      await page.screenshot({ path: testInfo.outputPath('reset-alert.png') });
+      await close.click();
+      await expect(error).toBeHidden();
     });
 
     test('register', async ({ page }) => {
@@ -331,7 +411,12 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(error).toBeInViewport({ ratio: 1 });
       const errorBox = (await error.boundingBox())!;
       expect(errorBox.width).toBeLessThanOrEqual(448);
-      await error.getByRole('button', { name: 'Close', exact: true }).click();
+      const errorClose = error.getByRole('button', {
+        name: 'Close',
+        exact: true,
+      });
+      await expectRoomForCloseButton(error.getByText(longMessage), errorClose);
+      await errorClose.click();
 
       deleted = true;
       await deleteButton.click();
@@ -345,8 +430,49 @@ for (const mode of ['light', 'dark'] as const) {
       expect(successBox.width).toBeLessThan(240);
       expect(successBox.height).toBeLessThan(errorBox.height);
       await expect(success).toHaveCSS('pointer-events', 'none');
-      await success.getByRole('button', { name: 'Close', exact: true }).click();
+      const successClose = success.getByRole('button', {
+        name: 'Close',
+        exact: true,
+      });
+      await expectRoomForCloseButton(
+        success.getByText('Window deleted'),
+        successClose
+      );
+      await successClose.click();
       await expect(success).toBeHidden();
+    });
+
+    test('retry toast keeps its close button beside the message', async ({
+      page,
+    }, testInfo) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [],
+      });
+      let attempts = 0;
+      await page.route('http://localhost:4005/suhuf', (route) => {
+        attempts++;
+        return route.fulfill({ status: 500, json: { message: 'Unavailable' } });
+      });
+      await page.goto('/library/books');
+      await page.getByRole('button', { name: 'Features', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Suhuf' }).click();
+
+      const retryToast = page
+        .locator('[data-scope="toast"][data-part="root"][data-state="open"]')
+        .filter({ hasText: 'Failed to create suhuf' });
+      const message = retryToast.getByText('Failed to create suhuf');
+      const close = retryToast.getByRole('button', {
+        name: 'Close retry notification',
+      });
+      await expectRoomForCloseButton(message, close);
+      await page.screenshot({ path: testInfo.outputPath('retry-toast.png') });
+      await retryToast
+        .getByRole('button', { name: 'Retry', exact: true })
+        .click();
+      await expect.poll(() => attempts).toBe(2);
+      await close.click();
+      await expect(message).toBeHidden();
     });
 
     test('window tabs keep their actions visible while renaming', async ({

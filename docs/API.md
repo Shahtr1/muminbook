@@ -216,9 +216,9 @@ Refresh access token using refresh token.
 
 ### Logout
 
-#### POST /auth/logout
+#### POST /auth/refresh/logout
 
-Logout user and clear tokens.
+Revoke the current session and clear its cookies. The `/auth/refresh` prefix lets the browser send the refresh cookie even when the access cookie has expired. `POST /auth/logout` also accepts a valid access cookie for older clients.
 
 **Response (200):**
 
@@ -237,23 +237,15 @@ Logout user and clear tokens.
 
 ### Verify Email
 
-#### GET /auth/email/verify/:code
+#### POST /auth/email/verify
 
-Verify user email with verification code.
-
-**Parameters:**
-
-- `code` (URL param): Verification code from email
+Verify an email address after the user confirms on the verification page. Send the 64-character hexadecimal token from the email link in `verificationCode`.
 
 **Response (200):**
 
 ```json
 {
-  "message": "Email verified successfully",
-  "user": {
-    "id": "507f1f77bcf86cd799439011",
-    "verified": true
-  }
+  "message": "Email verified"
 }
 ```
 
@@ -311,13 +303,13 @@ Request password reset email.
 
 #### POST /auth/password/reset
 
-Reset password with reset code.
+Reset the password using the single-use token in the email link. Resetting the password revokes all previous sessions. Request a new link if the token was issued before the switch to random tokens or has already expired or been used.
 
 **Request Body:**
 
 ```json
 {
-  "code": "verification_code_from_email",
+  "verificationCode": "64_character_hexadecimal_token_from_email",
   "password": "NewSecurePass123!"
 }
 ```

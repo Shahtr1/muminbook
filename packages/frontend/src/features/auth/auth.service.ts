@@ -5,11 +5,12 @@ export const login = (data) => API.post('/auth/login', data);
 export const logout = () =>
   isNativeApp
     ? endNativeSession(() =>
-        API.post('/auth/logout', undefined, { timeout: 5000 })
+        API.post('/auth/refresh/logout', undefined, { timeout: 5000 })
       )
-    : API.post('/auth/logout');
+    : API.post('/auth/refresh/logout');
 export const register = (data) => API.post('/auth/register', data);
-export const verifyEmail = (code) => API.get(`/auth/email/verify/${code}`);
+export const verifyEmail = (verificationCode: string) =>
+  API.post('/auth/email/verify', { verificationCode });
 export const reverifyEmail = (email) =>
   API.post('/auth/email/reverify', { email });
 export const sendPasswordResetEmail = (email) =>

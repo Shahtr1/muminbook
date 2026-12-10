@@ -57,8 +57,16 @@ export function ToastRegion() {
             {toast.meta?.render?.() ?? (
               <>
                 <Toast.Indicator />
-                <Toast.Title>{toast.title}</Toast.Title>
-                {toast.closable && <Toast.CloseTrigger aria-label="Close" />}
+                <Toast.Title minW={0} me={0}>
+                  {toast.title}
+                </Toast.Title>
+                {toast.closable && (
+                  <Toast.CloseTrigger
+                    aria-label="Close"
+                    position="static"
+                    flexShrink={0}
+                  />
+                )}
               </>
             )}
           </Toast.Root>

@@ -1,510 +1,141 @@
-/**
- * @fileoverview Authenticate Middleware Test Suite
- *
- * Tests authentication and authorization middleware including:
- * - Token validation
- * - Role-based access control (User vs Admin)
- * - Token expiration handling
- * - Request context enrichment
- */
-
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { Request, Response, NextFunction } from 'express';
-import authenticate from '../authenticate.js';
-import { verifyToken } from '../../features/auth/jwt.js';
-import AppError from '../../utils/AppError.js';
-import { UNAUTHORIZED, FORBIDDEN } from '../../constants/http.js';
-import AppErrorCode from '../../constants/appErrorCode.js';
-import RoleType from '../../features/auth/roleType.js';
+import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import AppErrorCode from '../../constants/appErrorCode.js';
+import { FORBIDDEN, UNAUTHORIZED } from '../../constants/http.js';
+import SessionModel from '../../features/account/session.model.js';
+import UserModel from '../../features/account/user.model.js';
+import { verifyToken } from '../../features/auth/jwt.js';
+import RoleType from '../../features/auth/roleType.js';
+import authenticate from '../authenticate.js';
 
-vi.mock('../../features/auth/jwt');
+vi.mock('../../features/auth/jwt.js');
+vi.mock('../../features/account/session.model.js');
+vi.mock('../../features/account/user.model.js');
 
-describe('Authenticate Middleware', () => {
-  let mockRequest: Partial<Request>;
-  let mockResponse: Partial<Response>;
-  let mockNext: NextFunction;
+describe('authenticate', () => {
+  const userId = new Types.ObjectId();
+  const sessionId = new Types.ObjectId();
+  const next = vi.fn();
+  let req: Partial<Request>;
+  type Session = NonNullable<Awaited<ReturnType<typeof SessionModel.findOne>>>;
 
   beforeEach(() => {
-    vi.clearAllMocks();
-
-    mockRequest = {
-      cookies: {},
-    };
-
-    mockResponse = {};
-    mockNext = vi.fn();
+    vi.resetAllMocks();
+    req = { cookies: { accessToken: 'access-token' } };
+    vi.mocked(verifyToken).mockReturnValue({
+      payload: { userId, sessionId, role: RoleType.User },
+      error: null,
+    });
+    vi.mocked(SessionModel.findOne).mockResolvedValue({ userId } as Session);
+    vi.mocked(UserModel.exists).mockResolvedValue({ _id: userId });
   });
 
-  describe('User Authentication', () => {
-    it('should authenticate user with valid access token', () => {
-      const mockUserId = new Types.ObjectId();
-      const mockSessionId = new Types.ObjectId();
+  const run = (isAdmin = false) =>
+    authenticate(isAdmin)(req as Request, {} as Response, next);
 
-      mockRequest.cookies = {
-        accessToken: 'valid-token',
-      };
-
-      const mockPayload = {
-        userId: mockUserId,
-        role: RoleType.User,
-        sessionId: mockSessionId,
-      };
-
+  it.each([RoleType.User, RoleType.Admin])(
+    'authenticates an active %s session',
+    async (role) => {
       vi.mocked(verifyToken).mockReturnValue({
-        payload: mockPayload,
+        payload: { userId, sessionId, role },
         error: null,
-      } as any);
+      });
+      await run(role === RoleType.Admin);
 
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
+      expect(SessionModel.findOne).toHaveBeenCalledWith({
+        _id: sessionId,
+        userId,
+        expiresAt: { $gt: expect.any(Date) },
+      });
+      expect(UserModel.exists).toHaveBeenCalledWith({
+        _id: userId,
+        sessionVersion: null,
+      });
+      expect(req).toMatchObject({ userId, sessionId, role });
+      expect(next).toHaveBeenCalledWith();
+    }
+  );
 
-      expect(verifyToken).toHaveBeenCalledWith('valid-token');
-      expect(mockRequest.userId).toBe(mockUserId);
-      expect(mockRequest.role).toBe(RoleType.User);
-      expect(mockRequest.sessionId).toBe(mockSessionId);
-      expect(mockNext).toHaveBeenCalledWith();
-    });
-
-    it('should allow admin to access user routes', () => {
-      mockRequest.cookies = { accessToken: 'admin-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.Admin,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockNext).toHaveBeenCalledWith();
-    });
-
-    it('should throw error if access token is missing', () => {
-      mockRequest.cookies = {};
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow('Not authorized');
-    });
-
-    it('should throw error with InvalidAccessToken code when token missing', () => {
-      mockRequest.cookies = {};
-
-      const middleware = authenticate(false);
-
-      try {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-        expect.fail('Should have thrown an error');
-      } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        expect((error as AppError).errorCode).toBe(
-          AppErrorCode.InvalidAccessToken
-        );
-        expect((error as AppError).statusCode).toBe(UNAUTHORIZED);
-      }
-    });
-
-    it('should throw error for invalid token', () => {
-      mockRequest.cookies = { accessToken: 'invalid-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: null,
-        error: 'invalid signature',
-      } as any);
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow('Invalid token');
-    });
-
-    it('should throw specific error for expired token', () => {
-      mockRequest.cookies = { accessToken: 'expired-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: null,
-        error: 'jwt expired',
-      } as any);
-
-      const middleware = authenticate(false);
-
-      try {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-        expect.fail('Should have thrown an error');
-      } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        expect((error as AppError).message).toBe('Token expired');
-        expect((error as AppError).errorCode).toBe(
-          AppErrorCode.InvalidAccessToken
-        );
-      }
-    });
-  });
-
-  describe('Admin Authentication', () => {
-    it('should authenticate admin user successfully', () => {
-      mockRequest.cookies = { accessToken: 'admin-token' };
-
-      const mockPayload = {
-        userId: new Types.ObjectId(),
-        role: RoleType.Admin,
-        sessionId: new Types.ObjectId(),
-      };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: mockPayload,
-        error: null,
-      } as any);
-
-      const middleware = authenticate(true);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockRequest.role).toBe(RoleType.Admin);
-      expect(mockNext).toHaveBeenCalledWith();
-    });
-
-    it('should reject regular user from admin routes', () => {
-      mockRequest.cookies = { accessToken: 'user-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.User,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(true);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow('Forbidden');
-    });
-
-    it('should throw FORBIDDEN error with correct error code for non-admin', () => {
-      mockRequest.cookies = { accessToken: 'user-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.User,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(true);
-
-      try {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-        expect.fail('Should have thrown an error');
-      } catch (error) {
-        expect(error).toBeInstanceOf(AppError);
-        expect((error as AppError).statusCode).toBe(FORBIDDEN);
-        expect((error as AppError).errorCode).toBe(
-          AppErrorCode.ForbiddenAccessToken
-        );
-      }
-    });
-  });
-
-  describe('Role Validation', () => {
-    it('should reject token with invalid role', () => {
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: 'InvalidRole' as any,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow('Forbidden');
-    });
-
-    it('should accept only User or Admin roles', () => {
-      // Test User role
-      mockRequest.cookies = { accessToken: 'user-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.User,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const userMiddleware = authenticate(false);
-      userMiddleware(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext
+  it.each([undefined, ''])(
+    'rejects a missing or empty access token (%s)',
+    async (accessToken) => {
+      req.cookies = { accessToken };
+      await run();
+      expect(verifyToken).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statusCode: UNAUTHORIZED,
+          errorCode: AppErrorCode.InvalidAccessToken,
+          message: 'Not authorized',
+        })
       );
+    }
+  );
 
-      expect(mockNext).toHaveBeenCalledTimes(1);
-
-      // Test Admin role
-      vi.clearAllMocks();
-      mockRequest.cookies = { accessToken: 'admin-token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.Admin,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const adminMiddleware = authenticate(false);
-      adminMiddleware(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext
-      );
-
-      expect(mockNext).toHaveBeenCalledTimes(1);
-    });
+  it.each([
+    ['invalid signature', 'Invalid token'],
+    ['jwt expired', 'Token expired'],
+  ])('rejects signed-token failure %s', async (error, message) => {
+    vi.mocked(verifyToken).mockReturnValue({ payload: null, error });
+    await run();
+    expect(SessionModel.findOne).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: UNAUTHORIZED,
+        errorCode: AppErrorCode.InvalidAccessToken,
+        message,
+      })
+    );
   });
 
-  describe('Request Context Enrichment', () => {
-    it('should add userId to request object', () => {
-      const mockUserId = new Types.ObjectId();
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: mockUserId,
-          role: RoleType.User,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockRequest.userId).toBe(mockUserId);
-    });
-
-    it('should add role to request object', () => {
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.Admin,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockRequest.role).toBe(RoleType.Admin);
-    });
-
-    it('should add sessionId to request object', () => {
-      const mockSessionId = new Types.ObjectId();
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.User,
-          sessionId: mockSessionId,
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockRequest.sessionId).toBe(mockSessionId);
-    });
-
-    it('should preserve all payload properties in request', () => {
-      const mockUserId = new Types.ObjectId();
-      const mockSessionId = new Types.ObjectId();
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: mockUserId,
-          role: RoleType.User,
-          sessionId: mockSessionId,
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(mockRequest.userId).toBe(mockUserId);
-      expect(mockRequest.role).toBe(RoleType.User);
-      expect(mockRequest.sessionId).toBe(mockSessionId);
-    });
+  it('forbids a regular user from an admin route', async () => {
+    await run(true);
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: FORBIDDEN,
+        errorCode: AppErrorCode.ForbiddenAccessToken,
+      })
+    );
   });
 
-  describe('Edge Cases', () => {
-    it('should handle null payload from verifyToken', () => {
-      mockRequest.cookies = { accessToken: 'token' };
+  it('rejects an already-issued token after logout', async () => {
+    await run();
+    expect(next).toHaveBeenLastCalledWith();
 
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: null,
-        error: 'some error',
-      } as any);
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-    });
-
-    it('should handle undefined accessToken', () => {
-      mockRequest.cookies = { accessToken: undefined };
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-    });
-
-    it('should handle empty string accessToken', () => {
-      mockRequest.cookies = { accessToken: '' };
-
-      const middleware = authenticate(false);
-
-      expect(() => {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      }).toThrow(AppError);
-    });
-
-    it('should not call next() when authentication fails', () => {
-      mockRequest.cookies = {};
-
-      const middleware = authenticate(false);
-
-      try {
-        middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      } catch (error) {
-        // Expected error
-      }
-
-      expect(mockNext).not.toHaveBeenCalled();
-    });
+    vi.mocked(SessionModel.findOne).mockResolvedValue(null);
+    await run();
+    expect(next).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        statusCode: UNAUTHORIZED,
+        errorCode: AppErrorCode.InvalidAccessToken,
+      })
+    );
   });
 
-  describe('Security', () => {
-    it('should validate token on every request', () => {
-      mockRequest.cookies = { accessToken: 'token' };
-
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: {
-          userId: new Types.ObjectId(),
-          role: RoleType.User,
-          sessionId: new Types.ObjectId(),
-        },
-        error: null,
-      } as any);
-
-      const middleware = authenticate(false);
-
-      // Call middleware multiple times
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-      middleware(mockRequest as Request, mockResponse as Response, mockNext);
-
-      expect(verifyToken).toHaveBeenCalledTimes(2);
+  it('rejects an already-issued token after password reset while the old session still exists', async () => {
+    vi.mocked(SessionModel.findOne).mockResolvedValue({
+      userId,
+      sessionVersion: 'before-reset',
+    } as Session);
+    vi.mocked(UserModel.exists).mockResolvedValue(null);
+    await run();
+    expect(UserModel.exists).toHaveBeenCalledWith({
+      _id: userId,
+      sessionVersion: 'before-reset',
     });
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        statusCode: UNAUTHORIZED,
+        errorCode: AppErrorCode.InvalidAccessToken,
+      })
+    );
+  });
 
-    it('should use proper error codes for security events', () => {
-      const testCases = [
-        {
-          scenario: 'missing token',
-          cookies: {},
-          expectedCode: AppErrorCode.InvalidAccessToken,
-        },
-        {
-          scenario: 'invalid token',
-          cookies: { accessToken: 'invalid' },
-          verifyResult: { payload: null, error: 'invalid' },
-          expectedCode: AppErrorCode.InvalidAccessToken,
-        },
-        {
-          scenario: 'wrong role',
-          cookies: { accessToken: 'user-token' },
-          verifyResult: {
-            payload: {
-              userId: new Types.ObjectId(),
-              role: RoleType.User,
-              sessionId: new Types.ObjectId(),
-            },
-            error: null,
-          },
-          isAdmin: true,
-          expectedCode: AppErrorCode.ForbiddenAccessToken,
-        },
-      ];
-
-      testCases.forEach(
-        ({ scenario, cookies, verifyResult, isAdmin, expectedCode }) => {
-          vi.clearAllMocks();
-          mockRequest.cookies = cookies;
-
-          if (verifyResult) {
-            vi.mocked(verifyToken).mockReturnValue(verifyResult as any);
-          }
-
-          const middleware = authenticate(isAdmin || false);
-
-          try {
-            middleware(
-              mockRequest as Request,
-              mockResponse as Response,
-              mockNext
-            );
-            expect.fail(`Should have thrown for: ${scenario}`);
-          } catch (error) {
-            expect(error).toBeInstanceOf(AppError);
-            expect((error as AppError).errorCode).toBe(expectedCode);
-          }
-        }
-      );
-    });
+  it('forwards database failures without authorizing the request', async () => {
+    const error = new Error('Database unavailable');
+    vi.mocked(SessionModel.findOne).mockRejectedValue(error);
+    await run();
+    expect(next).toHaveBeenCalledExactlyOnceWith(error);
   });
 });
