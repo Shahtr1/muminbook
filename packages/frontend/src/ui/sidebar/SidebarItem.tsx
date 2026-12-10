@@ -1,13 +1,14 @@
 import type { ComponentType } from 'react';
 import type { IconProps } from '@/ui/icons/SVG';
 import { Flex, Menu, Text, useBreakpointValue } from '@chakra-ui/react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { forwardRef } from 'react';
 import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
 
 export interface SidebarEntry {
   label: string;
   link?: string;
+  asLink?: boolean;
   action?: () => void;
   icon?: ComponentType<IconProps>;
   items?: SidebarEntry[];
@@ -93,10 +94,22 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       };
 
       const padding = getPadding();
+      const link = item.asLink && subItems.length === 0 ? item.link : undefined;
+      const isActionButton =
+        !link && subItems.length === 0 && Boolean(item.action);
 
       return (
         <Flex
           ref={ref}
+          as={link ? Link : isActionButton ? 'button' : undefined}
+          {...(link
+            ? {
+                to: link,
+                'aria-current': active ? ('page' as const) : undefined,
+              }
+            : isActionButton
+              ? { type: 'button' }
+              : {})}
           align="center"
           justify={isOpen ? 'flex-start' : 'center'}
           gap={2}
@@ -117,7 +130,11 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
               : undefined
           }
           borderColor={active ? 'brand.500' : 'transparent'}
-          onClick={() => subItems.length === 0 && handleActionClick()}
+          onClick={
+            link
+              ? undefined
+              : () => subItems.length === 0 && handleActionClick()
+          }
           direction={isOpen ? 'row' : 'column'}
           border={(!isOpen && !isSmallScreen) || isSubItem ? 'none' : undefined}
           {...(isMenu ? menuButtonStyles : {})}

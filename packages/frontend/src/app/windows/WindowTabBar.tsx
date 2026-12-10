@@ -49,7 +49,6 @@ export const WindowTabBar = ({
       <Flex
         as="nav"
         aria-label={label}
-        data-window-tab-bar=""
         h="100%"
         flexShrink={0}
         w="100%"

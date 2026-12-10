@@ -1,0 +1,11 @@
+export const suhufColors = {
+  frame: { light: '#e5e5e5', dark: '#181818' },
+  content: { light: '#ffffff', dark: '#1f1f1f' },
+  gutter: { light: '#d6d6d6', dark: '#3f3f3f' },
+  icon: { light: '#616161', dark: '#868686' },
+  iconHover: { light: '#d7d6d6', dark: '#3b3b3b' },
+  iconActive: { light: '#1f1f1f', dark: '#d7d7d7' },
+  scrollbarThumb: { light: '#7e838a', dark: '#747980' },
+  scrollbarHover: { light: '#646a71', dark: '#91969e' },
+  scrollbarActive: { light: '#4f565e', dark: '#b3b7bd' },
+};

@@ -1,10 +1,19 @@
 import type { IconProps } from '@/ui/icons/SVG';
 import { SVG } from '@/ui/icons/SVG';
 
-export const BellSVG = ({ active, dimensions = '25px' }: IconProps) => {
+export const BellSVG = ({
+  active,
+  activeColor,
+  dimensions = '25px',
+}: IconProps) => {
   return (
     <>
-      <SVG dimensions={dimensions} active={active} viewBox="0 0 512 512">
+      <SVG
+        dimensions={dimensions}
+        active={active}
+        activeColor={activeColor}
+        viewBox="0 0 512 512"
+      >
         <g>
           <path
             d="M193.499,459.298c5.237,30.54,31.518,52.702,62.49,52.702c30.98,0,57.269-22.162,62.506-52.702l0.32-1.86

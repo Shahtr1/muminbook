@@ -1,22 +1,38 @@
-import { Box, Flex, useBreakpointValue } from '@chakra-ui/react';
+import spacings from '@/ui/theme/spacings';
+import { Box, Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '@/ui/sidebar/Sidebar';
 import { adminData } from '@/features/admin/adminData';
 
 export const Admin = () => {
-  const isSmallScreen = useBreakpointValue({
-    base: true,
-    sm: false,
-  });
   return (
     <Flex
       width="full"
-      mx="auto"
-      overflowX="hidden"
-      flexDirection={isSmallScreen ? 'column' : 'row'}
+      h={`calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`}
+      overflow="hidden"
+      direction={{ base: 'column', sm: 'row' }}
     >
-      <Sidebar label={'Admin'} items={adminData()} />
-      <Box width="full" p={5} overflowY="auto" height="full">
+      <Box
+        as="aside"
+        aria-label="Admin navigation"
+        flexShrink={0}
+        pe={{ sm: 4 }}
+      >
+        <Sidebar
+          label="Admin"
+          items={adminData()}
+          expandedWidth="min(250px, 33vw)"
+        />
+      </Box>
+      <Box
+        role="region"
+        aria-label="Admin content"
+        flex="1"
+        minW={0}
+        minH={0}
+        p={5}
+        overflow="auto"
+      >
         <Outlet />
       </Box>
     </Flex>

@@ -12,12 +12,12 @@ const createAppColorPair = (
 ) => ({ appColors, defaultColors });
 
 /** Returns UI colors for the current light or dark theme and window or page mode. */
-export const useSemanticColors = () => {
+export const useSemanticColors = (mode?: 'light' | 'dark') => {
   const { colorMode } = useColorMode();
   const appearance = useContext(WindowAppearanceContext);
   const windowColors = appearance?.colors;
   const isWindowMode = appearance !== undefined;
-  const isLightMode = colorMode === 'light';
+  const isLightMode = (mode ?? colorMode) === 'light';
 
   /** Picks the light or dark color from a pair using the active theme. */
   const resolveLightOrDarkColor = (
@@ -190,6 +190,5 @@ export const useSemanticColors = () => {
     invertWin,
 
     isWin: isWindowMode,
-    usesEditorControls: appearance?.controlStyle === 'editor',
   };
 };

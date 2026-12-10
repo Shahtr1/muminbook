@@ -22,7 +22,7 @@ const libraryViews = [
   {
     label: 'Trash',
     to: '/library/trash',
-    icon: <TrashSVG dimensions="18px" />,
+    icon: <TrashSVG dimensions="18px" monochrome />,
   },
 ];
 

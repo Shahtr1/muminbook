@@ -45,41 +45,6 @@ const colors = {
     strong: { light: '#1f1f1f', dark: '#d7d7d7' },
   },
   gutter: { light: '#d6d6d6', dark: '#3f3f3f' },
-  wn: {
-    bg: {
-      dark: '#181818',
-      light: '#e5e5e5',
-    },
-    bg_content: {
-      dark: '#1f1f1f',
-      light: '#ffffff',
-    },
-    gutter: {
-      dark: '#3f3f3f',
-      light: '#d6d6d6',
-    },
-    scrollbar: {
-      thumb: { light: '#7e838a', dark: '#747980' },
-      hover: { light: '#646a71', dark: '#91969e' },
-      active: { light: '#4f565e', dark: '#b3b7bd' },
-    },
-    icon: {
-      dark: '#868686',
-      light: '#616161',
-      hover: {
-        dark: '#3b3b3b',
-        light: '#d7d6d6',
-      },
-    },
-    content: {
-      dark: '#d7d7d7',
-      light: '#616161',
-    },
-    bold: {
-      dark: '#d7d7d7',
-      light: '#1f1f1f',
-    },
-  },
   bg: {
     dark: '#11151c',
     light: '#f4f2ee',
@@ -88,3 +53,9 @@ const colors = {
 };
 
 export default colors;
+
+export const gradients = {
+  caliph: 'linear-gradient(to bottom right, #004020, #006030, #008040)',
+  caliphHighlight:
+    'linear-gradient(to bottom right, rgba(255,255,255,0.1), transparent)',
+};

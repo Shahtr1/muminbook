@@ -1,5 +1,5 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
-import colors from './colors';
+import colors, { gradients } from './colors';
 import { palettes } from './palettes';
 import spacings from './spacings';
 import { recipes, slotRecipes } from './recipes';
@@ -69,6 +69,7 @@ const system = createSystem(
       },
       tokens: {
         colors: tokens({ ...palettes, ...colors }),
+        gradients: tokens(gradients),
         sizes: tokens(spacings.sizes),
         spacing: tokens(spacings.space),
         fontSizes: tokens({

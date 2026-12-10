@@ -24,7 +24,7 @@ export function LibraryPanel() {
 }
 ```
 
-Most returned values are Chakra color token names, such as `gray.50` or `wn.bg.light`. Chakra resolves them when you use them in props like `bg` and `color`. The `overlay` group returns translucent CSS colors directly. [Theme system](../packages/frontend/src/ui/theme/system.ts)
+Returned values can be Chakra token names such as `gray.50` or CSS colors from an app's own palette. Pass either form to props such as `bg` and `color`. [Theme system](../packages/frontend/src/ui/theme/system.ts)
 
 ## How the hook picks a color
 
@@ -32,9 +32,11 @@ Most returned values are Chakra color token names, such as `gray.50` or `wn.bg.l
 2. It reads the active window app's appearance from React context. The app router selects that appearance using the current URL and the window app registrations. Having a window open in the bottom bar while you browse Library is still normal page mode. [Routes](../packages/frontend/src/app/routes.tsx) · [Window app registrations](../packages/frontend/src/app/hooks/useWindowApps.ts)
 3. It returns groups for `surface`, `text`, `icon`, `border`, `state`, `overlay`, and `brand`, plus the current window flag as `isWin`. A window app can supply colors for the frame, content area, icons, divider, and gutter. Any omitted role uses the regular theme. [Hook source](../packages/frontend/src/ui/theme/hooks/useSemanticColors.ts)
 
-| `surface.base` | Light         | Dark         |
-| -------------- | ------------- | ------------ |
-| Normal page    | `gray.50`     | `gray.900`   |
-| Suhuf          | `wn.bg.light` | `wn.bg.dark` |
+| `surface.base` | Light     | Dark       |
+| -------------- | --------- | ---------- |
+| Normal page    | `gray.50` | `gray.900` |
+| Suhuf          | `#e5e5e5` | `#181818`  |
 
-Use the role directly for ordinary UI. For a component that deliberately needs a paired color, `invert(token)` swaps a registered light and dark pair. For example, `invert('text.primary')` returns `'whiteAlpha.900'`. `invertWin(token)` swaps between the active app's color and the regular-page color within the same light or dark mode. For example, in Suhuf `invertWin('gray.50')` returns `'wn.bg.light'`. Both helpers return the input when it has no registered pair. [Hook source](../packages/frontend/src/ui/theme/hooks/useSemanticColors.ts)
+Use the role directly for ordinary UI. For a component that deliberately needs a paired color, `invert(color)` swaps a registered light and dark pair. For example, `invert('text.primary')` returns `'whiteAlpha.900'`. `invertWin(color)` swaps between the active app's color and the regular-page color within the same light or dark mode. For example, in Suhuf `invertWin('gray.50')` returns `'#e5e5e5'`. Both helpers return the input when it has no registered pair. [Hook source](../packages/frontend/src/ui/theme/hooks/useSemanticColors.ts)
+
+Suhuf keeps its palette in its feature and supplies the shell colors, input styles, and menu styles through its appearance registration. Its editor and scrollbars read the same palette. [Suhuf palette](../packages/frontend/src/features/suhuf/suhufColors.ts) · [Suhuf appearance](../packages/frontend/src/features/suhuf/suhufIdentity.ts)

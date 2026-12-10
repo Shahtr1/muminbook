@@ -26,6 +26,12 @@ Reuse existing color roles for shared backgrounds, text, borders, icons, and int
 
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).
 
+# UI Studio maintenance
+
+Update [UI Studio](packages/frontend/src/features/admin/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
+
+Reuse production components, icons, recipes, and tokens in Studio previews. Keep examples interactive where applicable and use sample data for actions.
+
 # Window app presentation
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
@@ -36,7 +42,7 @@ Collapse the shared window navigation according to the space left beside the act
 
 Render each app logo with its original colors and transparent background across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
 
-When the foreground window closes or minimizes, restore the most recently focused window that is still visible. Fall back to the last regular Muminbook page. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
+When the foreground window closes or minimizes, return to the last regular Muminbook page, including its query string and hash. Use the dashboard if no regular page was visited. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
 
 # Android release versioning
 

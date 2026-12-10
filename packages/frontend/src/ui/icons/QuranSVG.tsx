@@ -15,7 +15,7 @@ export const QuranSVG = ({
     >
       <g
         fill="none"
-        stroke={activeColor || '#000'}
+        stroke={activeColor ?? 'currentColor'}
         strokeLinecap="round"
         strokeLinejoin="round"
         strokeWidth="1.5"
