@@ -173,7 +173,7 @@ Old way (manual):
 2. Run tests manually (maybe forget?)
 3. Push to GitHub
 4. Hope nothing breaks
-5. Manually check Render/Vercel
+5. Manually check Render and Cloudflare Pages
 
 New way (automated):
 1. Write code
@@ -181,7 +181,7 @@ New way (automated):
 3. ✅ CI runs backend and frontend tests
 4. ✅ CI validates build
 5. ✅ CI checks code quality
-6. If on main: Render/Vercel auto-deploy
+6. A merge into main triggers Render and Cloudflare Pages deployments
 7. Done! 🎉
 ```
 
@@ -294,19 +294,14 @@ npm run build:frontend
 ✅ Good: "feat: Add user dashboard"
 ```
 
-### Render/Vercel Not Deploying
+### Production Deployments Missing
 
-**CI passing but not deploying?**
-
-This is normal! CI just validates code. Deployment happens:
-
-- **Render:** Automatically when you push to main (checks Dockerfile)
-- **Vercel:** Automatically when you push to main (checks vercel.json)
+GitHub Actions validates the changes. After a merge into `main`, Render and Cloudflare Pages each start their own deployment. Check the connected repository and production branch in each service if a deployment is missing.
 
 **Check deployment status:**
 
 - Render: Dashboard → Service → Events
-- Vercel: Dashboard → Project → Deployments
+- Cloudflare: Workers & Pages → muminbook → Deployments
 
 ---
 
@@ -333,6 +328,10 @@ GitHub → Actions → CI Pipeline run
 
 ### Security Alerts
 
+The Security workflow runs CodeQL on JavaScript and TypeScript and audits the npm lockfile for known vulnerabilities. It runs on pull requests and pushes targeting `develop` or `main`, and weekly on the default branch. Dependency Review checks new or changed dependencies in pull requests.
+
+In the repository's **Settings → Advanced Security**, enable **Dependabot alerts**, **Dependabot security updates**, and **Push protection**. The checked-in Dependabot configuration groups npm security fixes into a single pull request. The checked-in Security workflow configures CodeQL.
+
 ```
 GitHub → Security tab
 ├─ Dependabot alerts (if enabled)
@@ -352,7 +351,7 @@ After setup, you should see:
 - [ ] ✅ Code quality enforced
 - [ ] ✅ Security scanning active
 - [ ] ✅ Render auto-deploys from main
-- [ ] ✅ Vercel auto-deploys from main
+- [ ] ✅ Cloudflare Pages auto-deploys from `main`
 
 ---
 
@@ -369,7 +368,7 @@ Your CI/CD pipeline is:
 
 1. **You write code** → Push to GitHub
 2. **CI validates** → Runs 188 tests, checks quality
-3. **You merge to main** → Render and Vercel auto-deploy
+3. **You merge to main** → Render and Cloudflare Pages auto-deploy
 4. **Done!** → No manual deployment needed
 
 **Happy coding! 🚀**

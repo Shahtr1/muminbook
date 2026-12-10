@@ -4,6 +4,7 @@ This document describes the technical architecture, design decisions, and patter
 
 ## 📋 Table of Contents
 
+- [Repository map](#repository-map)
 - [System Architecture](#system-architecture)
 - [Technology Stack](#technology-stack)
 - [Backend Architecture](#backend-architecture)
@@ -13,6 +14,27 @@ This document describes the technical architecture, design decisions, and patter
 - [Design Decisions](#design-decisions)
 - [Security](#security)
 - [Performance](#performance)
+
+---
+
+## Repository map
+
+Start with the feature you want to change. Each feature keeps its related pages, API calls, and tests together.
+
+| Area                        | Start here                                                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App startup and routes      | [Frontend entry](../packages/frontend/src/main.tsx), [app routes](../packages/frontend/src/app/App.tsx), [backend entry](../packages/backend/src/index.ts), [Express routes](../packages/backend/src/app.ts) |
+| Files, folders, and Trash   | [Explorer UI](../packages/frontend/src/features/explorer), [Explorer API](../packages/backend/src/features/explorer)                                                                                         |
+| Quran reading and divisions | [Reading UI](../packages/frontend/src/features/reading), [Reading API](../packages/backend/src/features/reading)                                                                                             |
+| Suhuf workspace and windows | [Suhuf UI](../packages/frontend/src/features/suhuf), [Suhuf API](../packages/backend/src/features/suhuf)                                                                                                     |
+| Sign-in and verification    | [Auth UI](../packages/frontend/src/features/auth), [Auth API](../packages/backend/src/features/auth)                                                                                                         |
+| Account and sessions        | [Account UI](../packages/frontend/src/features/account), [Account API](../packages/backend/src/features/account)                                                                                             |
+| Family tree                 | [Family tree UI](../packages/frontend/src/features/family-tree), [Family tree API](../packages/backend/src/features/family-tree)                                                                             |
+| Android prayer reminders    | [Prayer screens and Capacitor bridge](../packages/frontend/src/features/prayers), [native Android code](../packages/frontend/android/app/src/main/java/com/muminbook/app/prayers)                            |
+
+A file creation starts in [ExplorerToolbar](../packages/frontend/src/features/explorer/components/toolbar/ExplorerToolbar.tsx), calls [useCreateResource](../packages/frontend/src/features/explorer/hooks/useCreateResource.ts), and sends the request through [resources.service](../packages/frontend/src/features/explorer/resources.service.ts). On the server, follow [resource.route](../packages/backend/src/features/explorer/resource.route.ts) to [resource.controller](../packages/backend/src/features/explorer/resource.controller.ts) and [create-resource.service](../packages/backend/src/features/explorer/services/create-resource.service.ts).
+
+Keep feature code in its feature. Use [shared](../packages/shared/src) for definitions both packages use, such as [Quran division values and structure counts](../packages/shared/src/quran.ts). Tests that run the whole app live in [e2e](../e2e).
 
 ---
 
@@ -104,48 +126,9 @@ Muminbook follows a **client-server architecture** with clear separation between
 
 ## 🔧 Backend Architecture
 
-### MVC Pattern
+### Feature folders
 
-```
-packages/backend/src/
-├── controllers/          # HTTP request handlers
-│   ├── auth.controller.ts
-│   ├── user.controller.ts
-│   └── schemas/         # Zod validation schemas
-│
-├── services/            # Business logic layer
-│   ├── auth.service.ts
-│   └── ...
-│
-├── models/              # Mongoose schemas
-│   ├── user.model.ts
-│   ├── session.model.ts
-│   └── ...
-│
-├── routes/              # API route definitions
-│   ├── auth.route.ts
-│   └── ...
-│
-├── middleware/          # Express middleware
-│   ├── authenticate.ts
-│   └── errorHandler.ts
-│
-├── utils/               # Helper functions
-│   ├── jwt.ts
-│   ├── cookies.ts
-│   └── ...
-│
-├── config/              # Configuration
-│   ├── db.ts
-│   └── resend.ts
-│
-├── constants/           # Constants & types
-│   ├── env.ts
-│   └── http.ts
-│
-└── jobs/                # Scheduled tasks
-    └── trashCleanupJob.ts
-```
+Each folder under [features](../packages/backend/src/features) groups the routes, handlers, data models, validation schemas, and services for one area. [app.ts](../packages/backend/src/app.ts) mounts the routes and middleware. [index.ts](../packages/backend/src/index.ts) starts the server and runs the seed functions. Database and environment setup live in [config](../packages/backend/src/config).
 
 ### Request Flow
 
@@ -173,62 +156,22 @@ packages/backend/src/
 
 ### Error Handling
 
-All errors are caught and processed through a centralized error handler:
-
-```typescript
-// middleware/errorHandler.ts
-export default (err, req, res, next) => {
-  res.status(err.statusCode || 500).json({
-    message: err.message,
-    statusCode: err.statusCode,
-    path: req.path,
-    timestamp: new Date().toISOString(),
-  });
-};
-```
+The shared [error handler](../packages/backend/src/middleware/errorHandler.ts) formats errors from route handlers and validation.
 
 ---
 
 ## 🎨 Frontend Architecture
 
-### Component Structure
+### Feature folders
 
-```
-packages/frontend/src/
-├── components/          # Reusable components
-│   ├── form/           # Form components
-│   ├── layout/         # Layout components
-│   └── svgs/           # SVG icons
-│
-├── pages/              # Route pages
-│   ├── auth/          # Authentication pages
-│   ├── reading/       # Reading features
-│   └── ...
-│
-├── hooks/              # Custom React hooks
-│   ├── useAuth.js
-│   └── ...
-│
-├── services/           # API service layer
-│   ├── api/
-│   └── index.js
-│
-├── config/             # Configuration
-│   ├── apiClient.js   # Axios instance
-│   └── queryClient.js # React Query config
-│
-├── context/            # React Context
-│   └── WindowNavbarContext.jsx
-│
-├── utils/              # Utility functions
-│   └── ...
-│
-├── theme/              # Chakra UI theme
-│   └── ...
-│
-└── styles/             # Global styles
-    └── ...
-```
+| Folder                                        | Purpose                                                  |
+| --------------------------------------------- | -------------------------------------------------------- |
+| [app](../packages/frontend/src/app)           | Routes, app shell, navigation, and platform checks       |
+| [features](../packages/frontend/src/features) | Pages, components, hooks, and API calls for each feature |
+| [ui](../packages/frontend/src/ui)             | Reusable components, UI hooks, and the Chakra theme      |
+| [lib/api](../packages/frontend/src/lib/api)   | Axios, React Query, and API errors                       |
+
+See [Using `useSemanticColors`](SEMANTIC-COLORS.md) for how frontend components pick colors for light mode, dark mode, and windows.
 
 ### State Management Strategy
 
@@ -256,7 +199,7 @@ packages/frontend/src/
 ```jsx
 // Using React Query
 import { useQuery } from '@tanstack/react-query';
-import { getUser } from '@/services/api';
+import { getUser } from '@/features/account/user.service';
 
 export const UserProfile = () => {
   const { data, isLoading, error } = useQuery({
@@ -268,7 +211,7 @@ export const UserProfile = () => {
   if (isLoading) return <Spinner />;
   if (error) return <ErrorMessage />;
 
-  return <div>{data.name}</div>;
+  return <div>{data.firstname}</div>;
 };
 ```
 

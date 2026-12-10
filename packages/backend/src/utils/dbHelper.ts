@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import type { Db } from 'mongodb';
 import appAssert from './appAssert.js';
 import { INTERNAL_SERVER_ERROR, NOT_FOUND } from '../constants/http.js';
 
@@ -10,8 +9,8 @@ import { INTERNAL_SERVER_ERROR, NOT_FOUND } from '../constants/http.js';
  */
 export async function getDbOrAssertCollection(
   collectionName?: string
-): Promise<{ db: Db; collectionName?: string }> {
-  const db = mongoose.connection.db as Db | undefined;
+): Promise<{ db: mongoose.mongo.Db; collectionName?: string }> {
+  const db = mongoose.connection.db;
 
   appAssert(db, INTERNAL_SERVER_ERROR, 'Database not connected');
 

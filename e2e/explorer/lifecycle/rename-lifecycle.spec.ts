@@ -7,7 +7,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldName = `rn-folder-old-${id}`;
     const newName = `rn-folder-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -26,7 +26,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const rawName = '   Renamed    Folder   Name   ';
     const normalized = 'Renamed Folder Name';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -42,7 +42,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldName = `rn-folder-invalid-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -64,7 +64,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldName = `rn-folder-symbol-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -84,7 +84,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldName = `rn-folder-len-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -101,7 +101,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldName = `rn-folder-empty-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -121,7 +121,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const source = `rn-folder-source-${id}`;
     const sibling = `rn-folder-sibling-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, sibling);
 
@@ -144,7 +144,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldBase = `rn-file-old-${id}`;
     const newBase = `rn-file-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -163,7 +163,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const rawName = '   Renamed    File   Name   ';
     const normalized = 'Renamed File Name';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -179,7 +179,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldBase = `rn-file-invalid-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -201,7 +201,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldBase = `rn-file-symbol-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -221,7 +221,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldBase = `rn-file-len-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -238,7 +238,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const id = `${Date.now()}`;
     const oldBase = `rn-file-empty-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -258,7 +258,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const sourceBase = `rn-file-source-${id}`;
     const siblingBase = `rn-file-sibling-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, sourceBase);
     await explorer.create.file(page, siblingBase);
 
@@ -283,7 +283,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldName = `rn-life-folder-old-${id}`;
     const renamed = `rn-life-folder-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -299,7 +299,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(page, explorer.locators.folder(page, renamed));
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, renamed);
   });
 
@@ -310,7 +310,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldBase = `rn-life-file-old-${id}`;
     const renamedBase = `rn-life-file-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -332,7 +332,7 @@ test.describe('Rename Explorer Lifecycle', () => {
       explorer.locators.file(page, `${renamedBase}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.fileVisible(page, renamedBase);
   });
 
@@ -343,7 +343,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldName = `rn-del-folder-old-${id}`;
     const renamed = `rn-del-folder-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, oldName);
 
     await explorer.edit.rename(
@@ -356,7 +356,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     await explorer.navigation.goToTrash(page);
     await explorer.trash.delete(page, explorer.locators.folder(page, renamed));
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, renamed);
   });
 
@@ -367,7 +367,7 @@ test.describe('Rename Explorer Lifecycle', () => {
     const oldBase = `rn-del-file-old-${id}`;
     const renamedBase = `rn-del-file-new-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.file(page, oldBase);
 
     await explorer.edit.rename(
@@ -386,7 +386,7 @@ test.describe('Rename Explorer Lifecycle', () => {
       explorer.locators.file(page, `${renamedBase}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.fileNotVisible(page, renamedBase);
   });
 });

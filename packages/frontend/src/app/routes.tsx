@@ -1,0 +1,121 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Login from '../features/auth/pages/Login';
+import Register from '../features/auth/pages/Register';
+import VerifyEmail from '../features/auth/pages/VerifyEmail';
+import ForgotPassword from '../features/auth/pages/ForgotPassword';
+import { ResetPassword } from '@/features/auth/pages/ResetPassword';
+import { AppContainer } from './AppContainer';
+import { RequireSession } from './RequireSession';
+import { useWindowApps } from './hooks/useWindowApps';
+import { Dashboard } from '@/features/dashboard/Dashboard';
+import { Terms } from '@/features/legal/Terms';
+import { Cookies } from '@/features/legal/Cookies';
+import { PrivacyPolicy } from '@/features/legal/PrivacyPolicy';
+import ReverifyEmail from '@/features/auth/pages/ReverifyEmail';
+import { Forbidden } from '@/features/admin/Forbidden';
+import { Features } from '@/app/Features';
+import { FamilyTree } from '@/features/family-tree/FamilyTree';
+import AdminGuard from '@/features/admin/AdminGuard';
+import { Admin } from '@/features/admin/Admin';
+import { SuperBoard } from '@/features/admin/SuperBoard';
+import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
+import { BookCatalog } from '@/features/explorer/pages/BookCatalog';
+import { LibraryLayout } from '@/features/explorer/pages/LibraryLayout';
+import { MyFilesPage } from '@/features/explorer/pages/MyFilesPage';
+import { TrashPage } from '@/features/explorer/pages/TrashPage';
+import { isAndroidApp } from '@/app/platform/platform';
+import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
+import { PrayersPage } from '@/features/prayers/PrayersPage';
+import { SuhufRoute } from './suhuf/SuhufRoute';
+import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
+import { getWindowAppForPath } from './windows/getWindowAppForPath';
+import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
+import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
+
+export function AppRoutes() {
+  const { windowApps, refreshWindows } = useWindowApps();
+  const { location, animateWindow } = usePresentedWindowLocation(windowApps);
+  const windowApp = getWindowAppForPath(windowApps, location.pathname);
+
+  return (
+    <Routes location={location}>
+      {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
+      {isAndroidApp && (
+        <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
+      )}
+      <Route
+        path="/"
+        element={
+          <WindowAppearanceContext.Provider
+            value={
+              windowApp
+                ? {
+                    ...windowApp.appearance,
+                    loadingIcon: windowApp.identity.icon,
+                  }
+                : undefined
+            }
+          >
+            <RequireSession>
+              <AppContainer
+                windowApps={windowApps}
+                animateWindow={animateWindow}
+              />
+            </RequireSession>
+          </WindowAppearanceContext.Provider>
+        }
+      >
+        {/* USER ROUTES */}
+
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<Dashboard />}></Route>
+
+        <Route path="library">
+          <Route index element={<Navigate to="books" replace />} />
+          <Route element={<LibraryLayout />}>
+            <Route path="books" element={<BookCatalog />} />
+            <Route path="my-files/*" element={<MyFilesPage />} />
+            <Route path="trash/*" element={<TrashPage />} />
+          </Route>
+        </Route>
+
+        <Route
+          path={suhufRoute}
+          element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
+        />
+        <Route path="features" element={<Features />}>
+          <Route index element={<Navigate to="family-tree" />} />
+          <Route path="family-tree" element={<FamilyTree />}></Route>
+        </Route>
+
+        <Route element={<AdminGuard />}>
+          <Route path="admin" element={<Admin />}>
+            {/* ADMIN ROUTES */}
+            <Route index element={<Navigate to="superboard" />} />
+            <Route path="superboard" element={<SuperBoard />}></Route>
+            <Route path="features">
+              <Route index element={<Navigate to="family-tree" />} />
+              <Route path="family-tree" element={<AdminFamilyTree />} />
+            </Route>
+          </Route>
+        </Route>
+      </Route>
+
+      {/* AUTH ROUTES */}
+
+      <Route path="login" element={<Login />}></Route>
+      <Route path="register" element={<Register />}></Route>
+      <Route path="forbidden" element={<Forbidden />}></Route>
+      <Route path="email/verify/:code" element={<VerifyEmail />}></Route>
+      <Route path="email/reverify" element={<ReverifyEmail />}></Route>
+      <Route path="password/forgot" element={<ForgotPassword />}></Route>
+      <Route path="password/reset" element={<ResetPassword />}></Route>
+
+      {/* COMPANY ROUTES */}
+
+      <Route path="terms" element={<Terms />} />
+      <Route path="cookies" element={<Cookies />} />
+      <Route path="privacy-policy" element={<PrivacyPolicy />} />
+    </Routes>
+  );
+}

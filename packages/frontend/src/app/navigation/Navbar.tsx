@@ -1,0 +1,158 @@
+import { Flex, Image } from '@chakra-ui/react';
+import { DarkModeToggle } from '@/ui/DarkModeToggle';
+import { NavItem } from '@/app/navigation/NavItem';
+import { useQueryClient } from '@tanstack/react-query';
+import { AUTH } from '@/features/auth/useAuth';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Search2Icon } from '@/ui/icons/chakraIcons';
+import { XDivider } from '@/ui/XDivider';
+import { NavMenuItem } from '@/app/navigation/NavMenuItem';
+import { NotificationMenu } from '@/app/navigation/menus/NotificationMenu';
+import { UserMenu } from '@/app/navigation/menus/UserMenu';
+import { FeaturesMenu } from '@/app/navigation/menus/FeaturesMenu';
+import { navItems } from '@/app/navigation/navbarData';
+import { XSearch } from '@/ui/XSearch';
+import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+
+export const Navbar = () => {
+  const queryClient = useQueryClient();
+  const user = queryClient.getQueryData([AUTH]);
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const { border, state, surface } = useSemanticColors();
+
+  const [isFocused, setIsFocused] = useState(false);
+
+  const activeColor = state.active;
+  const defaultColor = state.default;
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isFocused) {
+      searchInputRef.current?.focus();
+    }
+  }, [isFocused]);
+
+  return (
+    <Flex
+      as="header"
+      position="fixed"
+      h="navbar-height"
+      inset={0}
+      borderBottom="1px solid"
+      borderColor={border.subtle}
+      boxShadow="sm"
+      bg={surface.elevated}
+      justify="center"
+      zIndex={9999999999999}
+    >
+      <Flex
+        justify="space-between"
+        width="full"
+        maxW="x-max-width"
+        px={{ base: 2, sm: 5 }}
+      >
+        <Flex align="center" height="100%" gap={2} flex={1}>
+          <Image
+            fit="fill"
+            w={45}
+            src="/images/logos/logo-image.png"
+            alt="Muminbook Logo"
+            cursor="pointer"
+            display={{ base: 'block', md: 'none' }}
+            onClick={() => navigate('/')}
+          />
+
+          <Image
+            fit="fill"
+            w={150}
+            src="/images/logos/logo-with-image.png"
+            alt="Muminbook Logo"
+            cursor="pointer"
+            display={{ base: 'none', md: 'block' }}
+            onClick={() => navigate('/')}
+          />
+          <XSearch
+            focused={isFocused}
+            onFocusChange={setIsFocused}
+            expand
+            display={{
+              base: isFocused ? 'flex' : 'none',
+              md: 'flex',
+            }}
+            variant="dropdown"
+            isNavSearch
+          />
+        </Flex>
+
+        <Flex
+          h="100%"
+          display={{
+            base: isFocused ? 'none' : 'flex',
+            md: 'flex',
+          }}
+          align="center"
+        >
+          <Search2Icon
+            w={{ base: '45px', sm: '65px' }}
+            fontSize={25}
+            color={defaultColor}
+            cursor="pointer"
+            display={{ base: 'block', md: 'none' }}
+            _hover={{ color: activeColor }}
+            onClick={() => setIsFocused(true)}
+          />
+
+          {navItems(user).map((item) => {
+            const isActive = location.pathname.startsWith(item.link);
+
+            switch (item?.id) {
+              case 'user':
+                return (
+                  <NavMenuItem
+                    key={item.id}
+                    item={{ ...item }}
+                    active={isActive}
+                    MenuComponent={UserMenu}
+                    showIcon={true}
+                  />
+                );
+              case 'notifications':
+                return (
+                  <NavMenuItem
+                    key={item.id}
+                    item={{ ...item }}
+                    active={isActive}
+                    MenuComponent={NotificationMenu}
+                  />
+                );
+              case 'features':
+                return (
+                  <NavMenuItem
+                    key={item.id}
+                    item={{ ...item }}
+                    active={isActive}
+                    MenuComponent={FeaturesMenu}
+                  />
+                );
+
+              default:
+                return (
+                  <NavItem
+                    key={item.id}
+                    item={{ ...item, active: isActive }}
+                    onClick={() => navigate(item.link)}
+                  />
+                );
+            }
+          })}
+          <XDivider orientation="vertical" height="100%" />
+          <DarkModeToggle variant="navbar" height="100%" />
+        </Flex>
+      </Flex>
+    </Flex>
+  );
+};

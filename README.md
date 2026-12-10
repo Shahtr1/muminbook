@@ -42,9 +42,9 @@ Check [GitHub Releases](https://github.com/Shahtr1/muminbook/releases) for publi
 
 ## Requirements
 
-- Node.js >= 18.0.0
-- npm >= 9.0.0
-- MongoDB (local or Atlas)
+- Node.js 26 LTS (see `.nvmrc`)
+- npm 11 or later
+- MongoDB (local installation, Docker, or Atlas)
 - Git
 
 (These are enforced via `package.json` engines and the backend expects a MongoDB connection for normal operation.)
@@ -64,23 +64,16 @@ cd muminbook
 npm install
 ```
 
-3. Create environment files
-
-- Backend: copy the sample file
+3. Create the workspace environment files on a fresh checkout
 
 ```bash
 cp packages/backend/sample.env packages/backend/.env
-```
-
-- Frontend: copy the sample file
-
-```bash
 cp packages/frontend/sample.env packages/frontend/.env
 ```
 
-Edit the `.env` files with appropriate values (see notes below).
+In `packages/backend/.env`, set `PORT=4004`, `APP_ORIGIN=http://localhost:5173`, and `MONGO_URI` for your database. In `packages/frontend/.env`, set `VITE_API_URL=http://localhost:4004`. See [Environment variables](#-environment-variables-important) for the remaining settings.
 
-4. Run both backend and frontend concurrently (development)
+4. With MongoDB running, start both apps from the repository root
 
 ```bash
 npm run dev
@@ -99,6 +92,24 @@ Access the apps in your browser:
 - Backend API: http://localhost:4004
 - Health check: http://localhost:4004/
 
+TanStack Query Devtools starts hidden in local development. With the app focused, press **Ctrl+Shift+.** (Windows/Linux) or **Cmd+Shift+.** (macOS) to toggle the panel. **Ctrl+Alt+Q** and **Cmd+Option+Q** also work when the browser receives them.
+
+### Run only MongoDB in Docker
+
+With Docker running, start the database from the repository root before running `npm run dev`.
+
+```bash
+docker compose up -d mongodb
+```
+
+Use this connection string in `packages/backend/.env` for the default Compose settings.
+
+```dotenv
+MONGO_URI=mongodb://admin:adminpassword@127.0.0.1:27017/muminbook?authSource=admin
+```
+
+If you initialized MongoDB with custom credentials or changed the published port, use those values in the URI. Compose's `.env.docker` template uses the service hostname `mongodb` for the containerized backend. See the [Docker guide](docs/DOCKER.md#quick-start) to run the entire stack in Compose.
+
 ## 📁 Workspace scripts (summary)
 
 The root `package.json` exposes helpful workspace scripts. Key scripts (run from repo root):
@@ -113,7 +124,7 @@ The root `package.json` exposes helpful workspace scripts. Key scripts (run from
 - `npm run preview:frontend` — preview production frontend build
 - `npm run lint` — run lint across workspaces (if configured)
 - `npm run format` / `npm run format:check` — run Prettier formatting
-- `npm run clean` — remove node_modules folders (note: uses `rm -rf`, run in bash-compatible shells)
+- `npm run clean` — remove root and workspace `node_modules` folders
 - `npm run test` — run tests across workspaces (if present)
 - `npm run test:e2e` — run end-to-end tests (requires additional setup, see `docs/TESTING.md`)
 
@@ -156,7 +167,9 @@ For native setup, build commands, and Android prayer reminders, see [Mobile deve
 This repository includes additional documentation in the `docs/` folder. Please refer to these for deep dives, architecture, deployment and CI/CD details:
 
 - docs/API.md — API endpoints and schemas
-- docs/ARCHITECTURE.md — architecture overview
+- [Repository map](docs/ARCHITECTURE.md#repository-map)
+- [Suhuf implementation plan](docs/implementation/suhuf/README.md)
+- [Explorer implementation plan](docs/implementation/explorer/README.md)
 - docs/CI-CD.md — CI/CD pipeline notes
 - docs/DEPLOYMENT.md — deployment instructions
 - docs/DEV-TOOLS.md — local development utilities and tips
@@ -211,17 +224,19 @@ npm run preview:frontend
 
 ## Cleaning up
 
-To remove installed node modules (works in bash-compatible shells):
+To remove installed dependencies on Windows or Linux:
 
 ```bash
 npm run clean
 ```
 
-To clean and reinstall:
+To clean and reinstall in one step:
 
 ```bash
 npm run clean:install
 ```
+
+Cleanup runs when you explicitly invoke either of these scripts. `npm install` runs the shared workspace build through `postinstall`.
 
 ## Contributing
 

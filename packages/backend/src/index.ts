@@ -6,14 +6,15 @@ import { NODE_ENV, PORT } from './constants/env.js';
 import app from './app.js';
 import { log } from './utils/log.js';
 
-import initDefaultRBAC from './config/init/initDefaultRBAC.js';
-import initFamilyTree from './config/init/initFamilyTree.js';
-import initReadings from './config/init/readings/initReadings.js';
-import initContentLayer from './config/init/readings/initContentLayer.js';
-import initQuran from './config/init/readings/initQuran.js';
+import initDefaultRBAC from './features/auth/seed/initDefaultRBAC.js';
+import initFamilyTree from './features/family-tree/seed/initFamilyTree.js';
+import initReadings from './features/reading/seed/initReadings.js';
+import initContentLayer from './features/reading/seed/initContentLayer.js';
+import initQuran from './features/reading/seed/initQuran.js';
 
 const initServer = async () => {
   await connectToDatabase();
+  await initReadings();
 
   app.listen(Number(PORT), '0.0.0.0', async () => {
     log.success(
@@ -22,7 +23,6 @@ const initServer = async () => {
 
     await initDefaultRBAC();
     await initFamilyTree();
-    await initReadings();
     await initQuran();
 
     await initContentLayer({

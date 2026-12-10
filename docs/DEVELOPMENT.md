@@ -65,11 +65,14 @@ git checkout -b fix/bug-description
 
 ### 2. Make Changes
 
-Follow the [Code Standards](#code-standards) section.
+Find the area you want to change in the [repository map](ARCHITECTURE.md#repository-map), then follow the [code standards](#code-standards).
 
 ### 3. Test Locally
 
 ```bash
+# Check TypeScript
+npm run typecheck
+
 # Run linting
 npm run lint
 
@@ -105,11 +108,11 @@ git push origin feature/your-feature-name
 #### File Structure
 
 ```typescript
-// packages/backend/src/controllers/example.controller.ts
+// packages/backend/src/features/example/example.controller.ts
 import { Request, Response } from 'express';
-import { exampleService } from '../services/example.service';
-import { OK } from '../constants/http';
-import catchErrors from '../utils/catchErrors';
+import { exampleService } from './example.service.js';
+import { OK } from '../../constants/http.js';
+import catchErrors from '../../utils/catchErrors.js';
 
 export const exampleHandler = catchErrors(
   async (req: Request, res: Response) => {
@@ -122,10 +125,10 @@ export const exampleHandler = catchErrors(
 #### Service Layer
 
 ```typescript
-// packages/backend/src/services/example.service.ts
-import { UserModel } from '../models/user.model';
-import appAssert from '../utils/appAssert';
-import { NOT_FOUND } from '../constants/http';
+// packages/backend/src/features/example/example.service.ts
+import UserModel from '../account/user.model.js';
+import appAssert from '../../utils/appAssert.js';
+import { NOT_FOUND } from '../../constants/http.js';
 
 export const exampleService = async (userId: string) => {
   const user = await UserModel.findById(userId);
@@ -142,7 +145,7 @@ export const exampleService = async (userId: string) => {
 #### Model Definition
 
 ```typescript
-// packages/backend/src/models/example.model.ts
+// packages/backend/src/features/example/example.model.ts
 import mongoose from 'mongoose';
 
 const exampleSchema = new mongoose.Schema(
@@ -173,9 +176,9 @@ export const ExampleModel = mongoose.model('Example', exampleSchema);
 #### Route Definition
 
 ```typescript
-// packages/backend/src/routes/example.route.ts
+// packages/backend/src/features/example/example.route.ts
 import { Router } from 'express';
-import { exampleHandler } from '../controllers/example.controller';
+import { exampleHandler } from './example.controller.js';
 
 const exampleRoutes = Router();
 
@@ -190,7 +193,7 @@ export default exampleRoutes;
 #### Component Structure
 
 ```jsx
-// packages/frontend/src/components/ExampleComponent.jsx
+// packages/frontend/src/features/example/ExampleComponent.tsx
 import { Box, Text, Button } from '@chakra-ui/react';
 import { useState } from 'react';
 
@@ -219,11 +222,11 @@ export const ExampleComponent = ({ title, onAction }) => {
 #### Custom Hooks
 
 ```jsx
-// packages/frontend/src/hooks/useExample.js
+// packages/frontend/src/features/example/useExample.ts
 import { useQuery } from '@tanstack/react-query';
-import { getExample } from '@/services/api';
+import { getExample } from './example.service';
 
-export const useExample = (id) => {
+export const useExample = (id: string) => {
   return useQuery({
     queryKey: ['example', id],
     queryFn: () => getExample(id),
@@ -236,25 +239,19 @@ export const useExample = (id) => {
 #### API Service
 
 ```jsx
-// packages/frontend/src/services/api/exampleApi.js
-import apiClient from '@/config/apiClient';
+// packages/frontend/src/features/example/example.service.ts
+import apiClient from '@/lib/api/apiClient';
 
-export const getExample = async (id) => {
-  const { data } = await apiClient.get(`/example/${id}`);
-  return data;
-};
-
-export const createExample = async (payload) => {
-  const { data } = await apiClient.post('/example', payload);
-  return data;
-};
+export const getExample = (id: string) => apiClient.get(`/example/${id}`);
+export const createExample = (payload: { name: string }) =>
+  apiClient.post('/example', payload);
 ```
 
 ### Naming Conventions
 
 | Type                 | Convention       | Example            |
 | -------------------- | ---------------- | ------------------ |
-| **Files**            | kebab-case       | `user-profile.jsx` |
+| **Files**            | kebab-case       | `user-profile.tsx` |
 | **Components**       | PascalCase       | `UserProfile`      |
 | **Functions**        | camelCase        | `getUserById`      |
 | **Constants**        | UPPER_SNAKE_CASE | `API_BASE_URL`     |
@@ -282,7 +279,7 @@ npm run test -- --coverage
 **Example Test:**
 
 ```typescript
-// packages/backend/src/__tests__/auth.test.ts
+// packages/backend/src/features/auth/__tests__/auth.service.test.ts
 import { describe, it, expect } from 'vitest';
 import { hashPassword, verifyPassword } from '../utils/bcrypt';
 
@@ -322,7 +319,7 @@ npm run test -- --coverage
 **Example Test:**
 
 ```jsx
-// packages/frontend/src/__tests__/UserCard.test.jsx
+// packages/frontend/src/features/account/__tests__/UserCard.test.tsx
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { UserCard } from '../components/UserCard';
@@ -393,7 +390,7 @@ Install [React Developer Tools](https://react.dev/learn/react-developer-tools) b
 
 ```javascript
 // Log all API requests
-// packages/frontend/src/config/apiClient.js
+// packages/frontend/src/lib/api/apiClient.ts
 apiClient.interceptors.request.use((config) => {
   console.log('[API Request]', config.method.toUpperCase(), config.url);
   return config;
@@ -420,7 +417,7 @@ apiClient.interceptors.response.use(
 **1. Create Controller:**
 
 ```typescript
-// packages/backend/src/controllers/feature.controller.ts
+// packages/backend/src/features/feature/feature.controller.ts
 export const featureHandler = catchErrors(async (req, res) => {
   // Implementation
 });
@@ -429,9 +426,9 @@ export const featureHandler = catchErrors(async (req, res) => {
 **2. Create Route:**
 
 ```typescript
-// packages/backend/src/routes/feature.route.ts
+// packages/backend/src/features/feature/feature.route.ts
 import { Router } from 'express';
-import { featureHandler } from '../controllers/feature.controller';
+import { featureHandler } from './feature.controller.js';
 
 const featureRoutes = Router();
 featureRoutes.get('/', featureHandler);
@@ -442,7 +439,7 @@ export default featureRoutes;
 
 ```typescript
 // packages/backend/src/app.ts
-import featureRoutes from './routes/feature.route';
+import featureRoutes from './features/feature/feature.route.js';
 app.use('/feature', authenticate(), featureRoutes);
 ```
 
@@ -451,7 +448,7 @@ app.use('/feature', authenticate(), featureRoutes);
 **1. Create Page Component:**
 
 ```jsx
-// packages/frontend/src/pages/NewPage.jsx
+// packages/frontend/src/features/example/NewPage.tsx
 export const NewPage = () => {
   return <div>New Page Content</div>;
 };
@@ -460,8 +457,8 @@ export const NewPage = () => {
 **2. Add Route:**
 
 ```jsx
-// packages/frontend/src/App.jsx
-import { NewPage } from './pages/NewPage';
+// packages/frontend/src/app/App.tsx
+import { NewPage } from '@/features/example/NewPage';
 
 <Route path="/new-page" element={<NewPage />} />;
 ```
@@ -469,7 +466,7 @@ import { NewPage } from './pages/NewPage';
 ### Add a Database Model
 
 ```typescript
-// packages/backend/src/models/new-feature.model.ts
+// packages/backend/src/features/example/new-feature.model.ts
 import mongoose from 'mongoose';
 
 const newFeatureSchema = new mongoose.Schema(

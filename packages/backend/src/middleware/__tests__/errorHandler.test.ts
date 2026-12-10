@@ -15,7 +15,7 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { errorHandler } from '../errorHandler.js';
 import AppError from '../../utils/AppError.js';
-import AppErrorCode from '../../constants/types/appErrorCode.js';
+import AppErrorCode from '../../constants/appErrorCode.js';
 import {
   BAD_REQUEST,
   INTERNAL_SERVER_ERROR,
@@ -23,7 +23,7 @@ import {
   NOT_FOUND,
   CONFLICT,
 } from '../../constants/http.js';
-import { REFRESH_PATH } from '../../utils/cookies.js';
+import { REFRESH_PATH } from '../../features/auth/cookies.js';
 import { log } from '../../utils/log.js';
 
 describe('Error Handler Middleware', () => {

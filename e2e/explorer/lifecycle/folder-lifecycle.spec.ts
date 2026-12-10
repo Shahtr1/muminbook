@@ -5,7 +5,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('Folder item -> create → trash → restore', async ({ page }) => {
     const folderName = `mb-folder-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, folderName);
     await explorer.expect.folderVisible(page, folderName);
@@ -21,14 +21,14 @@ test.describe('Create Folder Explorer Lifecycle', () => {
       explorer.locators.folder(page, folderName)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, folderName);
   });
 
   test('Resource item -> create → trash → delete', async ({ page }) => {
     const folderName = `mb-folder-${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, folderName);
     await explorer.expect.folderVisible(page, folderName);
@@ -42,14 +42,14 @@ test.describe('Create Folder Explorer Lifecycle', () => {
       explorer.locators.folder(page, folderName)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, folderName);
   });
 
   test('create folder with valid alphanumeric name', async ({ page }) => {
     const folderName = `Valid123_${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.folderVisible(page, folderName);
@@ -58,7 +58,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder rejects name with only dash and underscore combination', async ({
     page,
   }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, '---___');
 
     await explorer.expect.toastVisible(
@@ -68,7 +68,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   });
 
   test('create folder rejects name with only dashes', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, '------');
 
     await explorer.expect.toastVisible(
@@ -78,7 +78,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   });
 
   test('create folder rejects special characters', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, 'folder@name');
 
     await explorer.expect.toastVisible(
@@ -88,7 +88,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   });
 
   test('create folder rejects empty name', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, '');
 
     await explorer.expect.toastVisible(page, 'Name is required');
@@ -97,7 +97,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder allows name at max length boundary', async ({ page }) => {
     const folderName = 'A'.repeat(100);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.folderVisible(page, folderName);
@@ -106,14 +106,14 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder rejects name exceeding max length', async ({ page }) => {
     const folderName = 'A'.repeat(101);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
   });
 
   test('create folder rejects name with only underscores', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, '_____');
 
     await explorer.expect.toastVisible(
@@ -123,7 +123,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   });
 
   test('create folder rejects name with only spaces', async ({ page }) => {
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, '     ');
 
     await explorer.expect.toastVisible(page, 'Name is required');
@@ -135,7 +135,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     const raw = 'My   Folder   Name';
     const expected = 'My Folder Name';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, raw);
 
     await explorer.expect.folderVisible(page, expected);
@@ -144,7 +144,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder with spaces between words', async ({ page }) => {
     const folderName = `My Folder ${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.folderVisible(page, folderName);
@@ -153,7 +153,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder with mixed case name', async ({ page }) => {
     const folderName = `TestCase${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.folderVisible(page, folderName);
@@ -163,7 +163,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     const raw = '   Trim Me   ';
     const expected = 'Trim Me';
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, raw);
 
     await explorer.expect.folderVisible(page, expected);
@@ -172,7 +172,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   test('create folder with dash and underscore anywhere', async ({ page }) => {
     const folderName = `folder-name_${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, folderName);
 
     await explorer.expect.folderVisible(page, folderName);
@@ -183,7 +183,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   }) => {
     const base = `Shared${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.file(page, base);
     await explorer.create.folder(page, base);
@@ -199,7 +199,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     const folderA = `Folder-A-${base}`;
     const folderB = `Folder-B-${base}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, folderA);
     await explorer.create.folder(page, folderB);
@@ -226,20 +226,20 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     const target = `Target-${base}`;
     const shared = `SharedMove-${base}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, source);
     await explorer.create.folder(page, target);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(source)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(source)}`);
     await explorer.create.folder(page, shared);
     await explorer.expect.folderVisible(page, shared);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(target)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(target)}`);
     await explorer.create.file(page, shared);
     await explorer.expect.fileVisible(page, shared);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(source)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(source)}`);
     await explorer.edit.move(
       page,
       explorer.locators.folder(page, shared),
@@ -247,7 +247,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     );
     await explorer.expect.folderNotVisible(page, shared);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(target)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(target)}`);
     await explorer.expect.fileVisible(page, shared);
     await explorer.expect.folderVisible(page, shared);
   });
@@ -257,7 +257,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   }) => {
     const base = `RestoreShared${Date.now()}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, base);
 
@@ -269,7 +269,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
 
     await explorer.trash.restore(page, explorer.locators.folder(page, base));
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.expect.folderVisible(page, base);
   });

@@ -1,3 +1,4 @@
+import { apiMutation } from '../../auth/api-mutation';
 import { expect, test, type Page } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
@@ -20,12 +21,20 @@ test.describe('Lost+Found Semantics', () => {
   }
 
   async function moveToTrashById(page: Page, id: string) {
-    const res = await page.request.patch(`${API_BASE}/resources/${id}/trash`);
+    const res = await apiMutation(
+      page.request,
+      'PATCH',
+      `${API_BASE}/resources/${id}/trash`
+    );
     expect(res.ok()).toBeTruthy();
   }
 
   async function deleteById(page: Page, id: string) {
-    const res = await page.request.delete(`${API_BASE}/resources/${id}`);
+    const res = await apiMutation(
+      page.request,
+      'DELETE',
+      `${API_BASE}/resources/${id}`
+    );
     expect(res.ok()).toBeTruthy();
   }
 
@@ -48,17 +57,17 @@ test.describe('Lost+Found Semantics', () => {
     const parentRenamed = `lf-parent-renamed-${base}`;
     const child = childName ?? `lf-child-${base}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(parent)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.create.file(page, child);
     await explorer.trash.move(
       page,
       explorer.locators.file(page, `${child}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.edit.rename(
       page,
       explorer.locators.folder(page, parent),
@@ -82,27 +91,27 @@ test.describe('Lost+Found Semantics', () => {
     const nestedFile = `lf-nested-file-${base}`;
 
     await removeLostAndFoundIfExists(page);
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, parent);
-    await page.goto(`/reading/my-files/${encodeURIComponent(parent)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
 
     await explorer.create.folder(page, orphanFolder);
     await explorer.expect.folderVisible(page, orphanFolder);
     await page.goto(
-      `/reading/my-files/${encodeURIComponent(parent)}/${encodeURIComponent(orphanFolder)}`
+      `/library/my-files/${encodeURIComponent(parent)}/${encodeURIComponent(orphanFolder)}`
     );
     await explorer.create.file(page, nestedFile);
     await explorer.expect.fileVisible(page, nestedFile);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(parent)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.expect.folderVisible(page, orphanFolder);
     await explorer.trash.move(
       page,
       explorer.locators.folder(page, orphanFolder)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.edit.rename(
       page,
       explorer.locators.folder(page, parent),
@@ -115,10 +124,10 @@ test.describe('Lost+Found Semantics', () => {
       explorer.locators.folder(page, orphanFolder)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, 'lost+found');
 
-    await page.goto('/reading/my-files/lost%2Bfound');
+    await page.goto('/library/my-files/lost%2Bfound');
     const lostItems = await getResources(page, lostPath);
     const restoredFolder = lostItems.find(
       (r: any) =>
@@ -130,7 +139,7 @@ test.describe('Lost+Found Semantics', () => {
     await explorer.expect.folderVisible(page, restoredFolder.name);
 
     await page.goto(
-      `/reading/my-files/lost%2Bfound/${encodeURIComponent(restoredFolder.name)}`
+      `/library/my-files/lost%2Bfound/${encodeURIComponent(restoredFolder.name)}`
     );
     await explorer.expect.fileVisible(page, nestedFile);
   });
@@ -144,24 +153,24 @@ test.describe('Lost+Found Semantics', () => {
     await removeLostAndFoundIfExists(page);
 
     await createOrphanedFileByParentRename(page, `${base}-1`, fixedName);
-    await explorer.navigation.openReadingRoot(page);
-    await page.goto('/reading/my-files/lost%2Bfound');
+    await explorer.navigation.openMyFiles(page);
+    await page.goto('/library/my-files/lost%2Bfound');
     await explorer.expect.fileVisible(page, fixedName);
 
     // second orphan with the same child name to force rename in lost+found
     const parent = `lf-parent-${base}-2`;
     const parentRenamed = `lf-parent-renamed-${base}-2`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
-    await page.goto(`/reading/my-files/${encodeURIComponent(parent)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.create.file(page, fixedName);
     await explorer.trash.move(
       page,
       explorer.locators.file(page, `${fixedName}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.edit.rename(
       page,
       explorer.locators.folder(page, parent),
@@ -174,7 +183,7 @@ test.describe('Lost+Found Semantics', () => {
       explorer.locators.file(page, `${fixedName}.txt`)
     );
 
-    await page.goto('/reading/my-files/lost%2Bfound');
+    await page.goto('/library/my-files/lost%2Bfound');
     await explorer.expect.fileVisible(page, fixedName);
     await expect(
       explorer.locators.file(page, `(1) ${fixedName}.txt`)
@@ -185,12 +194,12 @@ test.describe('Lost+Found Semantics', () => {
     const base = `${Date.now()}`;
 
     await removeLostAndFoundIfExists(page);
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, 'lost+found');
 
     await createOrphanedFileByParentRename(page, base);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, 'lost+found');
   });
 
@@ -207,7 +216,7 @@ test.describe('Lost+Found Semantics', () => {
     await moveToTrashById(page, orphan._id);
     await deleteById(page, orphan._id);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, 'lost+found');
   });
 
@@ -217,12 +226,12 @@ test.describe('Lost+Found Semantics', () => {
     const base = `${Date.now()}`;
 
     await removeLostAndFoundIfExists(page);
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, 'lost+found');
 
     await createOrphanedFileByParentRename(page, base);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, 'lost+found');
   });
 
@@ -232,10 +241,10 @@ test.describe('Lost+Found Semantics', () => {
     const base = `${Date.now()}`;
     const { child } = await createOrphanedFileByParentRename(page, base);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, 'lost+found');
 
-    await page.goto('/reading/my-files/lost%2Bfound');
+    await page.goto('/library/my-files/lost%2Bfound');
     await explorer.expect.fileVisible(page, child);
   });
 
@@ -248,19 +257,19 @@ test.describe('Lost+Found Semantics', () => {
     const child = `lf-move-child-${base}`;
 
     await removeLostAndFoundIfExists(page);
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
 
     await explorer.create.folder(page, parent);
     await explorer.create.folder(page, destination);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(parent)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.create.file(page, child);
     await explorer.trash.move(
       page,
       explorer.locators.file(page, `${child}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.edit.move(
       page,
       explorer.locators.folder(page, parent),
@@ -273,10 +282,10 @@ test.describe('Lost+Found Semantics', () => {
       explorer.locators.file(page, `${child}.txt`)
     );
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, 'lost+found');
 
-    await page.goto('/reading/my-files/lost%2Bfound');
+    await page.goto('/library/my-files/lost%2Bfound');
     await explorer.expect.fileVisible(page, child);
   });
 });

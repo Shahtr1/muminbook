@@ -11,14 +11,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import authenticate from '../authenticate.js';
-import { verifyToken } from '../../utils/jwt.js';
+import { verifyToken } from '../../features/auth/jwt.js';
 import AppError from '../../utils/AppError.js';
 import { UNAUTHORIZED, FORBIDDEN } from '../../constants/http.js';
-import AppErrorCode from '../../constants/types/appErrorCode.js';
-import RoleType from '../../constants/types/roleType.js';
+import AppErrorCode from '../../constants/appErrorCode.js';
+import RoleType from '../../features/auth/roleType.js';
 import { Types } from 'mongoose';
 
-vi.mock('../../utils/jwt');
+vi.mock('../../features/auth/jwt');
 
 describe('Authenticate Middleware', () => {
   let mockRequest: Partial<Request>;

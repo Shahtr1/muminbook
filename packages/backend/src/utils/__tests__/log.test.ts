@@ -20,18 +20,18 @@ describe('log util', () => {
   /* INFO */
   /* ---------------------------------- */
 
-  it('info should prefix message with info emoji', () => {
+  it('info should log the message as-is', () => {
     log.info('test message');
-    expect(consoleLogSpy).toHaveBeenCalledWith('ℹ️ test message');
+    expect(consoleLogSpy).toHaveBeenCalledWith('test message');
   });
 
   /* ---------------------------------- */
   /* SUCCESS */
   /* ---------------------------------- */
 
-  it('success should prefix message with check emoji', () => {
+  it('success should log the message as-is', () => {
     log.success('yay');
-    expect(consoleLogSpy).toHaveBeenCalledWith('✅ yay');
+    expect(consoleLogSpy).toHaveBeenCalledWith('yay');
   });
 
   /* ---------------------------------- */
@@ -47,12 +47,12 @@ describe('log util', () => {
   /* ERROR WITH ERROR OBJECT */
   /* ---------------------------------- */
 
-  it('error should log prefix, message and stack when Error provided', () => {
+  it('error should log the message and error details when given an Error', () => {
     const err = new Error('boom');
 
     log.error('something bad', err);
 
-    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, '❌ something bad');
+    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, 'something bad');
 
     expect(consoleErrorSpy).toHaveBeenNthCalledWith(2, err.message);
 
@@ -63,10 +63,10 @@ describe('log util', () => {
   /* ERROR WITHOUT ERROR OBJECT */
   /* ---------------------------------- */
 
-  it('error should log prefix and stringify when non-error provided', () => {
+  it('error should log the message and stringify a non-Error value', () => {
     log.error('no object', { test: true });
 
-    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, '❌ no object');
+    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, 'no object');
 
     expect(consoleErrorSpy).toHaveBeenNthCalledWith(
       2,
@@ -78,10 +78,10 @@ describe('log util', () => {
   /* ERROR WITH NO SECOND ARG */
   /* ---------------------------------- */
 
-  it('error should log prefix and stringify undefined when no error provided', () => {
+  it('error should log the message and stringify undefined when no error is given', () => {
     log.error('no object');
 
-    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, '❌ no object');
+    expect(consoleErrorSpy).toHaveBeenNthCalledWith(1, 'no object');
 
     expect(consoleErrorSpy).toHaveBeenNthCalledWith(
       2,

@@ -59,7 +59,7 @@ test.describe('Trash Bulk Operations', () => {
     const a = `bulk-empty-a-${id}`;
     const b = `bulk-empty-b-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, a);
     await explorer.create.folder(page, b);
 
@@ -91,7 +91,7 @@ test.describe('Trash Bulk Operations', () => {
     const restorable = `bulk-restore-ok-${id}`;
     const conflict = `bulk-restore-conflict-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, restorable);
     await explorer.create.folder(page, conflict);
 
@@ -102,7 +102,7 @@ test.describe('Trash Bulk Operations', () => {
 
     await restoreAllViaUI(page);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, restorable);
     await explorer.expect.folderVisible(page, conflict);
 
@@ -120,16 +120,16 @@ test.describe('Trash Bulk Operations', () => {
     const childFileBase = `bulk-subtree-file-${id}`;
     const childFile = `${childFileBase}.txt`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parentName);
 
-    await page.goto(`/reading/my-files/${encodeURIComponent(parentName)}`);
+    await page.goto(`/library/my-files/${encodeURIComponent(parentName)}`);
     await explorer.create.folder(page, childFolder);
     await explorer.create.file(page, childFileBase);
     await explorer.expect.folderVisible(page, childFolder);
     await explorer.expect.fileVisible(page, childFileBase);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parentName));
     await explorer.navigation.goToTrash(page);
     await explorer.expect.folderVisible(page, parentName);
@@ -140,7 +140,7 @@ test.describe('Trash Bulk Operations', () => {
     const empty = await isTrashEmpty(page);
     expect(empty).toBe(true);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, parentName);
 
     await explorer.navigation.goToTrash(page);
@@ -156,7 +156,7 @@ test.describe('Trash Bulk Operations', () => {
     const ok = `bulk-toast-ok-${id}`;
     const blocked = `bulk-toast-blocked-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, ok);
     await explorer.create.folder(page, blocked);
 

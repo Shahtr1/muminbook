@@ -47,8 +47,8 @@ Unsure where to start? Look for issues labeled:
 
 ### Prerequisites
 
-- Node.js >= 18.0.0 (use `.nvmrc` file)
-- npm >= 9.0.0
+- Node.js 26 LTS (see `.nvmrc`)
+- npm 11 or later
 - MongoDB (local or Atlas)
 
 ### Setup Steps
@@ -196,6 +196,7 @@ function UserCard(props) {
 - Destructure props
 - Use React hooks properly
 - Follow Chakra UI patterns
+- Follow the [frontend component naming rules](AGENTS.md#frontend-component-naming) for local Chakra UI wrappers
 - Keep components small
 
 ### File Naming

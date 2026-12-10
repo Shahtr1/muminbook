@@ -1,0 +1,256 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+function verse(uuid: number, text: string, surahStart = false) {
+  return {
+    _id: String(uuid),
+    uuid,
+    surahId: 'surah',
+    surahStart,
+    ayahNumber: surahStart ? 1 : uuid,
+    content: { text },
+  };
+}
+
+async function openReading(
+  page: Page,
+  source: 'uthmani' | 'sahih',
+  respond: (route: Route) => Promise<void>,
+  split = false
+) {
+  const responses: Record<string, unknown> = {
+    '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },
+    '/suhuf/reading-test': {
+      _id: 'reading-test',
+      title: 'Reading test',
+      config: {
+        layout: { isSplit: split, splitRatio: [50, 50] },
+        panels: [
+          { active: true, direction: 'left', fileType: 'reading', source },
+          ...(split
+            ? [
+                {
+                  active: false,
+                  direction: 'right',
+                  fileType: 'reading',
+                  source,
+                },
+              ]
+            : []),
+        ],
+      },
+    },
+    '/readings': [{ uuid: source, label: 'Reading fixture' }],
+    '/readings/quran-structure': {},
+    '/surahs': [{ _id: 'surah', name: 'Surah fixture' }],
+    '/juz': [],
+    '/windows': [],
+  };
+  await page.route(
+    (url) =>
+      Object.prototype.hasOwnProperty.call(responses, url.pathname) ||
+      url.pathname === `/readings/${source}`,
+    async (route) => {
+      if (route.request().isNavigationRequest()) return route.fallback();
+      const { pathname } = new URL(route.request().url());
+      if (pathname === `/readings/${source}`) return respond(route);
+      await route.fulfill({ json: responses[pathname] });
+    }
+  );
+  await page.goto('/suhuf/reading-test');
+  return page.getByRole('region', { name: 'Reading text' });
+}
+
+test('prefetches Quran text without moving the viewport and wraps across the fetch boundary', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1060, height: 650 });
+  const firstPage = [
+    verse(1, 'ٱلْحَمْدُ', true),
+    ...Array.from({ length: 37 }, (_, i) =>
+      verse(i + 2, 'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(10))
+    ),
+    verse(39, 'وَٱلْعَصْرِ', true),
+    verse(40, 'نِهَايَةُ'),
+  ];
+  const cursorRequests: string[] = [];
+  let releasePage!: () => void;
+  const pendingResponse = new Promise<void>((resolve) => {
+    releasePage = resolve;
+  });
+  const reader = await openReading(page, 'uthmani', async (route) => {
+    const after = new URL(route.request().url()).searchParams.get('afterUuid');
+    if (after) {
+      cursorRequests.push(after);
+      await pendingResponse;
+    }
+    await route.fulfill({
+      json: {
+        data: after
+          ? [verse(41, 'بِدَايَةُ'), verse(42, 'قُلْ هُوَ ٱللَّهُ أَحَدٌ '.repeat(25))]
+          : firstPage,
+        nextCursor: after ? 42 : 40,
+        hasNext: !after,
+      },
+    });
+  });
+  const initialVerse = reader.getByText('ٱلْحَمْدُ', { exact: true });
+  await expect(initialVerse).toBeVisible();
+  const before = await reader.evaluate((element) => ({
+    height: element.scrollHeight,
+    viewport: element.clientHeight,
+  }));
+  expect(before.height).toBeGreaterThan(before.viewport * 5);
+  expect(cursorRequests).toEqual([]);
+
+  const nearEnd = before.height - before.viewport - 200;
+  await reader.evaluate((element, top) => (element.scrollTop = top), nearEnd);
+  await expect.poll(() => cursorRequests.slice()).toEqual(['40']);
+  try {
+    await expect(initialVerse).toHaveCount(0);
+    expect(await reader.locator('[data-reading-line]').count()).toBeLessThan(
+      40
+    );
+    expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+  } finally {
+    releasePage();
+  }
+
+  const boundaryLine = reader
+    .locator('[data-reading-line]')
+    .filter({ hasText: 'نِهَايَةُ' });
+  await expect(boundaryLine).toContainText('بِدَايَةُ');
+  expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+  expect(
+    await reader.evaluate((element) => element.scrollHeight)
+  ).toBeGreaterThan(before.height);
+  expect(cursorRequests).toEqual(['40']);
+
+  await reader.evaluate((element) => (element.scrollTop = 0));
+  await expect(initialVerse).toBeVisible();
+});
+
+test('keeps the visible text anchored when the Quran reader narrows', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1060, height: 650 });
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: {
+        data: Array.from({ length: 40 }, (_, i) =>
+          verse(
+            i + 1,
+            Array.from({ length: 30 }, (_, j) => `آيَة${i}كَلِمَة${j}`).join(' ')
+          )
+        ),
+        hasNext: false,
+        nextCursor: null,
+      },
+    })
+  );
+
+  await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
+  await reader.evaluate((element) => (element.scrollTop = 1807));
+  // The virtualized rows update after the reader handles the scroll event.
+  let anchor = '';
+  await expect
+    .poll(async () => {
+      anchor = await reader.evaluate((element) => {
+        const top = element.getBoundingClientRect().top;
+        const line = Array.from(
+          element.querySelectorAll('[data-reading-line]')
+        ).find((row) => row.getBoundingClientRect().bottom > top);
+        return line?.textContent?.split(' ')[0] ?? '';
+      });
+      return anchor;
+    })
+    .toMatch(/آيَة\d+كَلِمَة\d+/);
+  const originalWidth = await reader.evaluate((element) => element.clientWidth);
+  // The first word may move sideways within its line at the new width.
+  await page.setViewportSize({ width: 440, height: 650 });
+  await expect
+    .poll(() =>
+      reader.evaluate(
+        (element, { word, originalWidth }) => {
+          const top = element.getBoundingClientRect().top;
+          const line = Array.from(
+            element.querySelectorAll('[data-reading-line]')
+          ).find((row) => row.getBoundingClientRect().bottom > top);
+          return {
+            narrowed: element.clientWidth < originalWidth,
+            anchored: line?.textContent?.includes(word),
+            offset: line
+              ? Math.round(top - line.getBoundingClientRect().top)
+              : null,
+          };
+        },
+        { word: anchor, originalWidth }
+      )
+    )
+    .toEqual({ anchored: true, narrowed: true, offset: 7 });
+});
+
+test('the English reading uses separate lines for separate verses', async ({
+  page,
+}) => {
+  const reader = await openReading(page, 'sahih', (route) =>
+    route.fulfill({
+      json: {
+        data: [verse(1, 'First verse.'), verse(2, 'Second verse.')],
+        hasNext: false,
+        nextCursor: null,
+      },
+    })
+  );
+  await expect(reader.locator('[data-reading-line]')).toHaveText([
+    'First verse.',
+    'Second verse.',
+  ]);
+});
+
+test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1160, height: 880 });
+  const readers = await openReading(
+    page,
+    'uthmani',
+    (route) =>
+      route.fulfill({
+        json: {
+          data: Array.from({ length: 40 }, (_, i) =>
+            verse(i + 1, 'ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ مَـٰلِكِ يَوْمِ ٱلدِّينِ '.repeat(6))
+          ),
+          hasNext: false,
+          nextCursor: null,
+        },
+      }),
+    true
+  );
+  await expect(readers).toHaveCount(2);
+  for (const reader of await readers.all()) {
+    await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
+  }
+  await readers.first().evaluate((element) => (element.scrollTop = 250));
+  expect(
+    await readers.evaluateAll((panes) => panes.map((pane) => pane.scrollTop))
+  ).toEqual([250, 0]);
+
+  const scrollbarStyles = () =>
+    readers.evaluateAll((panes) =>
+      panes.map((pane) => ({
+        display: getComputedStyle(pane, '::-webkit-scrollbar').display,
+        color: getComputedStyle(pane, '::-webkit-scrollbar-thumb')
+          .backgroundColor,
+      }))
+    );
+  const light = { display: 'block', color: 'rgb(126, 131, 138)' };
+  await expect.poll(scrollbarStyles).toEqual([light, light]);
+  await page.evaluate(() =>
+    localStorage.setItem('chakra-ui-color-mode', 'dark')
+  );
+  await page.reload();
+  const dark = { display: 'block', color: 'rgb(116, 121, 128)' };
+  await expect.poll(scrollbarStyles).toEqual([dark, dark]);
+});

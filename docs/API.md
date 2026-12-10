@@ -40,11 +40,15 @@ Muminbook uses **JWT (JSON Web Tokens)** for authentication with access and refr
 
 ### Authentication Header
 
-For authenticated requests, tokens are automatically included via HTTP-only cookies. No manual header needed.
+For authenticated requests, the client sends the JWT in an HTTP-only cookie.
 
 ```http
 Cookie: accessToken=<jwt_token>
 ```
+
+### CSRF Protection
+
+Send `GET /auth/csrf` with `X-CSRF-Token: fetch` and credentials enabled. Keep the cookie set by the response and send the returned `csrfToken` as the `X-CSRF-Token` header on every write request, including login, refresh, and logout. If the API returns `403` with `InvalidCsrfToken`, fetch a fresh token and retry.
 
 ### Protected Routes
 
@@ -79,12 +83,7 @@ All error responses follow this format:
 
 ## ⏱️ Rate Limiting
 
-- **Window:** 15 minutes
-- **Max Requests:** 100 per window
-- **Headers:**
-  - `X-RateLimit-Limit`: Max requests allowed
-  - `X-RateLimit-Remaining`: Remaining requests
-  - `X-RateLimit-Reset`: Time until reset
+The API allows 600 requests per client IP per minute on each server instance. The `RateLimit` and `RateLimit-Policy` headers report the remaining allowance and policy. Requests above the limit receive `429 Too Many Requests` and a `Retry-After` header.
 
 ---
 
@@ -193,7 +192,7 @@ Authenticate user and receive tokens.
 
 ### Refresh Token
 
-#### GET /auth/refresh
+#### POST /auth/refresh
 
 Refresh access token using refresh token.
 
@@ -217,7 +216,7 @@ Refresh access token using refresh token.
 
 ### Logout
 
-#### GET /auth/logout
+#### POST /auth/logout
 
 Logout user and clear tokens.
 

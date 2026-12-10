@@ -20,7 +20,7 @@ export const oneHourFromNow = () => new Date(Date.now() + 60 * 60 * 1000);
 
 export const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-export const isWithinLastDays = (date: Date, days: number) => {
+export const isWithinLastDays = (date: Date | string, days: number) => {
   const timestamp = new Date(date).getTime();
 
   if (Number.isNaN(timestamp)) return false;

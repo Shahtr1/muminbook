@@ -9,6 +9,7 @@
     }
   },
   "scripts": {
+    "typecheck": "tsc --noEmit",
     "build": "tsc",
     "dev": "tsc -w",
     "test": "vitest --run",
@@ -20,6 +21,6 @@
     "typescript": "^5.7.3"
   },
   "devDependencies": {
-    "vitest": "^1.6.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -4,7 +4,7 @@ import { explorer } from '../actions/explorer-actions';
 test.describe('Nested Explorer Lifecycle', () => {
   const openFolder = async (page: any, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
-    await page.goto(`/reading/my-files/${encoded}`);
+    await page.goto(`/library/my-files/${encoded}`);
   };
 
   test('trash parent folder → delete', async ({ page }) => {
@@ -13,7 +13,7 @@ test.describe('Nested Explorer Lifecycle', () => {
     const childFolder = `nested-child-${id}`;
     const fileBase = `nested-file-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -22,7 +22,7 @@ test.describe('Nested Explorer Lifecycle', () => {
     await explorer.create.file(page, fileBase);
     await explorer.expect.fileVisible(page, fileBase);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.trash.move(page, explorer.locators.folder(page, parent));
     await explorer.expect.folderNotVisible(page, parent);
 
@@ -32,7 +32,7 @@ test.describe('Nested Explorer Lifecycle', () => {
     await explorer.trash.delete(page, explorer.locators.folder(page, parent));
     await explorer.expect.folderNotVisible(page, parent);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderNotVisible(page, parent);
   });
 
@@ -43,7 +43,7 @@ test.describe('Nested Explorer Lifecycle', () => {
     const parent = `nested-file-parent-${id}`;
     const fileBase = `nested-file-child-${id}`;
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
 
     await openFolder(page, parent);
@@ -56,7 +56,7 @@ test.describe('Nested Explorer Lifecycle', () => {
     );
     await explorer.expect.fileNotVisible(page, fileBase);
 
-    await explorer.navigation.openReadingRoot(page);
+    await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, parent);
 
     await explorer.navigation.goToTrash(page);
