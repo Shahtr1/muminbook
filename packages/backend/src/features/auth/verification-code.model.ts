@@ -4,6 +4,7 @@ import { PrimaryId } from '../../constants/ids.js';
 
 export interface VerificationCodeDocument extends mongoose.Document {
   userId: PrimaryId;
+  tokenHash: string;
   type: VerificationCodeType;
   expiresAt: Date;
   createdAt: Date;
@@ -22,7 +23,8 @@ const verificationCodeSchema = new mongoose.Schema<VerificationCodeDocument>({
     required: true,
   },
   createdAt: { type: Date, required: true, default: Date.now() },
-  expiresAt: { type: Date, required: true },
+  tokenHash: { type: String, required: true, unique: true, sparse: true },
+  expiresAt: { type: Date, required: true, expires: 0 },
 });
 
 const VerificationCodeModel = mongoose.model<VerificationCodeDocument>(

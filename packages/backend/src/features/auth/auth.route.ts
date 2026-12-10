@@ -16,8 +16,10 @@ const authRoutes = Router();
 authRoutes.post('/register', registerHandler);
 authRoutes.post('/login', loginHandler);
 authRoutes.post('/refresh', refreshHandler);
+// The browser sends the path-scoped refresh cookie on this route.
+authRoutes.post('/refresh/logout', logoutHandler);
 authRoutes.post('/logout', logoutHandler);
-authRoutes.get('/email/verify/:code', verifyEmailHandler);
+authRoutes.post('/email/verify', verifyEmailHandler);
 authRoutes.post('/email/reverify', reverifyEmailHandler);
 authRoutes.post('/password/forgot', sendPasswordResetHandler);
 authRoutes.post('/password/reset', resetPasswordHandler);
