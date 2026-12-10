@@ -3,3 +3,61 @@ include ':capacitor-cordova-android-plugins'
 project(':capacitor-cordova-android-plugins').projectDir = new File('./capacitor-cordova-android-plugins/')
 
 apply from: 'capacitor.settings.gradle'
+
+def nettyBom = 'io.netty:netty-bom:4.1.142.Final'
+def bouncyCastleVersion = '1.86'
+def guava = 'com.google.guava:guava:33.7.2-jre'
+
+// Apply security updates to the build and test tooling configurations that use these dependencies.
+gradle.beforeProject { project ->
+    def buildscriptDependencies = project.buildscript.dependencies
+    project.buildscript.configurations.named('classpath') {
+        withDependencies { dependencies ->
+            if (!dependencies.empty) {
+                dependencies.add(buildscriptDependencies.platform(nettyBom))
+            }
+        }
+    }
+
+    [
+        guava,
+        'org.apache.commons:commons-compress:1.28.0',
+        "org.bouncycastle:bcpkix-jdk18on:$bouncyCastleVersion".toString(),
+        "org.bouncycastle:bcprov-jdk18on:$bouncyCastleVersion".toString(),
+        "org.bouncycastle:bcutil-jdk18on:$bouncyCastleVersion".toString(),
+    ].each { dependency ->
+        buildscriptDependencies.constraints.add('classpath', dependency)
+    }
+
+    if (project.path == ':capacitor-android') {
+        project.pluginManager.withPlugin('com.android.library') {
+            project.dependencies.constraints.add('testImplementation', 'org.json:json:20260814')
+        }
+    }
+
+    project.configurations.configureEach { configuration ->
+        if (configuration.name.startsWith('_internal-unified-test-platform-')) {
+            configuration.dependencyConstraints.add(project.dependencies.constraints.create(guava))
+            configuration.dependencyConstraints.add(project.dependencies.constraints.create('com.google.protobuf:protobuf-java:3.25.5'))
+        }
+
+        switch (configuration.name) {
+            case '_internal-unified-test-platform-core':
+            case '_internal-unified-test-platform-android-test-plugin-host-emulator-control':
+            case '_internal-unified-test-platform-android-test-plugin-result-listener-gradle':
+                configuration.dependencies.add(project.dependencies.platform(nettyBom))
+                break
+            case 'kotlinBouncyCastleConfiguration':
+                ['bcpg', 'bcpkix', 'bcprov', 'bcutil'].each { artifact ->
+                    configuration.resolutionStrategy.force("org.bouncycastle:${artifact}-jdk18on:$bouncyCastleVersion")
+                }
+                break
+            case 'swiftExportClasspathResolvable':
+                configuration.resolutionStrategy.force(
+                    'io.opentelemetry:opentelemetry-api:1.67.0',
+                    'io.opentelemetry:opentelemetry-context:1.67.0',
+                )
+                break
+        }
+    }
+}
