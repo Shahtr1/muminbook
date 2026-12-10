@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, CloseButton } from '@chakra-ui/react';
+import { Alert, CloseButton } from '@chakra-ui/react';
 import { WarningIcon } from '@/ui/icons/chakraIcons';
 
 export const XAlert = ({
@@ -17,42 +17,42 @@ export const XAlert = ({
   if (!show) return null;
 
   return (
-    <Box position="relative" zIndex="1000">
-      <Alert.Root
-        status={status}
-        px={4}
-        pr="32px"
-        py={3}
-        alignItems="center"
-        color="inherit"
-        gap={3}
-        lineHeight={1}
-        bg={
-          status === 'error'
-            ? { base: 'red.100', _dark: 'rgba(254, 178, 178, 0.16)' }
-            : undefined
-        }
-      >
-        {status === 'error' ? (
-          <WarningIcon
-            w={5}
-            h={6}
-            color={{ base: 'red.600', _dark: 'red.200' }}
-            flexShrink={0}
-          />
-        ) : (
-          <Alert.Indicator />
-        )}
-        {message}
-        <CloseButton
-          position="absolute"
-          right="10px"
-          top="8px"
-          boxSize={6}
-          css={{ '& svg': { boxSize: '10px' } }}
-          onClick={() => setShow(false)}
+    <Alert.Root
+      status={status}
+      w="full"
+      ps={4}
+      pe={2.5}
+      py={3}
+      alignItems="center"
+      color="inherit"
+      gap={2}
+      lineHeight="shorter"
+      bg={
+        status === 'error'
+          ? { base: 'red.100', _dark: 'rgba(254, 178, 178, 0.16)' }
+          : undefined
+      }
+    >
+      {status === 'error' ? (
+        <WarningIcon
+          w={5}
+          h={6}
+          color={{ base: 'red.600', _dark: 'red.200' }}
+          flexShrink={0}
         />
-      </Alert.Root>
-    </Box>
+      ) : (
+        <Alert.Indicator />
+      )}
+      <Alert.Content minW={0}>
+        <Alert.Description overflowWrap="anywhere">{message}</Alert.Description>
+      </Alert.Content>
+      <CloseButton
+        aria-label="Dismiss alert"
+        size="xs"
+        color="inherit"
+        flexShrink={0}
+        onClick={() => setShow(false)}
+      />
+    </Alert.Root>
   );
 };
