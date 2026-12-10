@@ -41,12 +41,18 @@ export function useToast() {
 export function ToastRegion() {
   return (
     <Portal>
-      <Toaster toaster={toaster}>
+      <Toaster toaster={toaster} pointerEvents="none">
         {(toast) => (
           <Toast.Root
             w="fit-content"
             maxW="min(100%, 28rem)"
             overflowWrap="anywhere"
+            style={toast.meta?.render ? undefined : { pointerEvents: 'none' }}
+            css={{
+              '&[data-state=open] [data-part=close-trigger]': {
+                pointerEvents: 'auto',
+              },
+            }}
           >
             {toast.meta?.render?.() ?? (
               <>

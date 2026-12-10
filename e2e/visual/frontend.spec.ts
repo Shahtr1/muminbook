@@ -344,6 +344,9 @@ for (const mode of ['light', 'dark'] as const) {
       const successBox = (await success.boundingBox())!;
       expect(successBox.width).toBeLessThan(240);
       expect(successBox.height).toBeLessThan(errorBox.height);
+      await expect(success).toHaveCSS('pointer-events', 'none');
+      await success.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(success).toBeHidden();
     });
 
     test('window tabs keep their actions visible while renaming', async ({
