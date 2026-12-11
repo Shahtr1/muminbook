@@ -12,6 +12,7 @@ import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
 import ForgotPassword from '../features/auth/pages/ForgotPassword';
 import { ResetPassword } from '@/features/auth/pages/ResetPassword';
+import { RecoverEmailPage } from '@/features/auth/pages/RecoverEmailPage';
 import { AppContainer } from './AppContainer';
 import { RequireSession } from './RequireSession';
 import { useWindowApps } from './hooks/useWindowApps';
@@ -156,6 +157,7 @@ export function AppRoutes() {
       <Route path="email/reverify" element={<ReverifyEmail />}></Route>
       <Route path="password/forgot" element={<ForgotPassword />}></Route>
       <Route path="password/reset" element={<ResetPassword />}></Route>
+      <Route path="email/recovery" element={<RecoverEmailPage />} />
 
       {/* COMPANY ROUTES */}
 

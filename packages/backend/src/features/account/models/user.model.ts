@@ -15,6 +15,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   accountStatus?: AccountStatus;
   statusBeforeSuspension?: 'active' | 'deactivated';
   deletionRequestedAt?: Date;
+  backupEmail?: string;
   lastSignInAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -47,6 +48,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
     accountStatus: { type: String, enum: accountStatuses },
     statusBeforeSuspension: { type: String, enum: ['active', 'deactivated'] },
     deletionRequestedAt: { type: Date },
+    backupEmail: { type: String },
     lastSignInAt: { type: Date },
   },
   { timestamps: true }

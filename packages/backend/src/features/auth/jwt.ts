@@ -19,6 +19,23 @@ type DeactivatedToken = {
   sessionVersion?: string;
 };
 const deactivatedAudience = 'deactivated-account';
+type EmailRecoveryToken = DeactivatedToken & {
+  backupEmail: string;
+  nonce: string;
+};
+const emailRecoveryAudience = 'email-recovery';
+
+export const signEmailRecoveryToken = (payload: EmailRecoveryToken) =>
+  jwt.sign(payload, JWT_SECRET, {
+    audience: emailRecoveryAudience,
+    expiresIn: '15m',
+  });
+
+export const verifyEmailRecoveryToken = (token: string) =>
+  verifyToken<EmailRecoveryToken>(token, {
+    secret: JWT_SECRET,
+    audience: emailRecoveryAudience,
+  }).payload;
 
 export const signDeactivatedToken = (payload: DeactivatedToken) =>
   jwt.sign(payload, JWT_SECRET, {

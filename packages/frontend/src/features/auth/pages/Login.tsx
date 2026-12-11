@@ -115,6 +115,11 @@ const Login = () => {
                 Your account is closed and its data is being deleted.
               </Text>
             )}
+            {location.state?.emailRecovered && (
+              <Text role="status">
+                Your email is updated. Sign in with your new address.
+              </Text>
+            )}
             {location.state?.accountReactivated && (
               <Text role="status">
                 Your account is active again. Sign in to continue.

@@ -19,6 +19,7 @@ import useAuth, { AUTH } from '@/features/auth/useAuth';
 import type { User } from './types';
 import { updateProfile } from './user.service';
 import { ProfileDownloads } from './ProfileDownloads';
+import { BackupEmailSettings } from './BackupEmailSettings';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -207,6 +208,7 @@ export function ProfilePage() {
             Verified email
           </Text>
         )}
+        <BackupEmailSettings user={user} />
       </Stack>
       {!editing && (
         <Stack
