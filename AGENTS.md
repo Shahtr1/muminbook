@@ -40,6 +40,14 @@ Place standalone React hooks in the owning feature or module's `hooks/` folder. 
 
 Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).
 
+# Frontend image loading
+
+Use [`ProgressiveImage`](packages/platform/web/src/ui/ProgressiveImage.tsx) for book covers and other large images that need a stable loading state. Reserve the final dimensions and supply a background color or small preview that suits the artwork. Reveal the image after decoding.
+
+Keep each app's image URLs and preloading decisions in the owning workspace. Start fetching priority images when the route or window opens, in parallel with its data. Use the same URLs when rendering so the browser can reuse the requests. In large collections, prioritize visible and nearby images.
+
+Bundle small logos and loading marks with the shell or app identity that owns them so they appear on the first render. Reuse each window app's registered icon in its tabs, menus, and loader.
+
 # Frontend visual testing
 
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).

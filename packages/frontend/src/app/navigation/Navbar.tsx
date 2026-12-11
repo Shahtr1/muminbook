@@ -1,4 +1,6 @@
 import { Flex, Image } from '@chakra-ui/react';
+import { MuminbookMark } from '@/app/icons/MuminbookMark';
+import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { NavItem } from '@/app/navigation/NavItem';
 import { useQueryClient } from '@tanstack/react-query';
@@ -56,11 +58,9 @@ export const Navbar = () => {
         px={{ base: 2, sm: 5 }}
       >
         <Flex align="center" height="100%" gap={2} flex={1}>
-          <Image
+          <MuminbookMark
             fit="fill"
             w={45}
-            src="/images/logos/logo-image.png"
-            alt="Muminbook Logo"
             cursor="pointer"
             display={{ base: 'block', md: 'none' }}
             onClick={() => navigate('/')}
@@ -69,7 +69,7 @@ export const Navbar = () => {
           <Image
             fit="fill"
             w={150}
-            src="/images/logos/logo-with-image.png"
+            src={muminbookWordmark}
             alt="Muminbook Logo"
             cursor="pointer"
             display={{ base: 'none', md: 'block' }}

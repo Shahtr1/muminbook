@@ -5,14 +5,10 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Book, useReadings } from '@muminbook/web/reading/catalog';
 import { Box, Flex } from '@chakra-ui/react';
 import { isWithinLastDays } from '@muminbook/core';
+import { useEffect } from 'react';
+import { getBookCover, preloadBookCovers } from './bookCovers';
 
 const desktopColumnGap = 64;
-
-const bookCovers = import.meta.glob<string>('./book-covers/*.jpg', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
 
 export const BookCatalog = ({
   resolveCover,
@@ -22,6 +18,9 @@ export const BookCatalog = ({
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
   const { readings, isPending, isError } = useReadings();
+  useEffect(() => {
+    if (!resolveCover) preloadBookCovers();
+  }, [resolveCover]);
   if (isPending) return <Loader data-testid="explorer-loading" />;
   if (isError) return <SomethingWentWrong data-testid="explorer-error" />;
 
@@ -70,10 +69,7 @@ export const BookCatalog = ({
             captionTitle={item.label}
             uuid={item.uuid}
             description={item.description}
-            imageSrc={
-              resolveCover?.(item.image) ??
-              bookCovers[`./book-covers/${item.image}`]
-            }
+            imageSrc={resolveCover?.(item.image) ?? getBookCover(item.image)}
             ribbon={isWithinLastDays(item.createdAt, 5) && 'New'}
             pageText={item.pageText}
             author={item.author}

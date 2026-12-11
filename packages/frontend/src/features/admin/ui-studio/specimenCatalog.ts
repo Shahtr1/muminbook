@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { categories, matchesSearch, type Category } from './catalog';
 import { Buttons, DisplayComponents } from './Controls';
 import { AlertsAndToasts, EmptyAndError, LoadingStates } from './Feedback';
+import { ImageLoadingPreview } from './ImageLoadingPreview';
 import { TypeSamples } from './Foundations';
 import { FormPattern, Inputs, SelectionControls } from './Forms';
 import {
@@ -146,6 +147,15 @@ const specimens: Specimen[] = [
     description: 'Switch between pending and loaded content.',
     usage: '<Skeleton loading={isLoading}>{content}</Skeleton>',
     Preview: LoadingStates,
+  },
+  {
+    category: 'feedback',
+    name: 'ProgressiveImage',
+    variants: 'Pending cover · decoded cover · app loading marks',
+    description:
+      'Compare book covers during a simulated slow download and preview both loading marks.',
+    usage: '<ProgressiveImage src={cover} alt={title} bg={coverColor} />',
+    Preview: ImageLoadingPreview,
   },
   {
     category: 'feedback',

@@ -1,5 +1,11 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import {
+  matchPath,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
 import { Loader } from '@muminbook/web/ui/Loader';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
@@ -21,7 +27,7 @@ import AdminGuard from '@/features/admin/AdminGuard';
 import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
-import { BookCatalog } from '@muminbook/explorer';
+import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
 import { LibraryLayout } from '@muminbook/explorer';
 import { MyFilesPage } from '@muminbook/explorer';
 import { TrashPage } from '@muminbook/explorer';
@@ -39,9 +45,19 @@ const UiStudio = lazy(() => import('@/features/admin/ui-studio/UiStudio'));
 const explorerRoute = 'library';
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
   const { location, animateWindow } = usePresentedWindowLocation(windowApps);
   const windowApp = getWindowAppForPath(windowApps, location.pathname);
+
+  useEffect(() => {
+    if (
+      matchPath(`/${explorerRoute}`, pathname) ||
+      matchPath(`/${explorerRoute}/books`, pathname)
+    ) {
+      preloadBookCovers();
+    }
+  }, [pathname]);
 
   return (
     <Routes location={location}>

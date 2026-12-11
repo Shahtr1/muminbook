@@ -1,12 +1,12 @@
 import { Image } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 
-import suhufLogoSrc from './suhuf-logo.png?no-inline';
+import suhufMark from './suhuf-mark.png?inline';
 
 export function SuhufLogo({
   dimensions = '25px',
 }: Pick<IconProps, 'dimensions'>) {
   return (
-    <Image src={suhufLogoSrc} alt="" boxSize={dimensions} objectFit="contain" />
+    <Image src={suhufMark} alt="" boxSize={dimensions} objectFit="contain" />
   );
 }

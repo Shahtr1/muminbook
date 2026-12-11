@@ -19,7 +19,7 @@ import { Folder } from '@muminbook/explorer';
 import { useIsMyFilesEmpty } from '@muminbook/explorer';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
-import { suhufWindowAppearance } from '@muminbook/suhuf';
+import { suhufLogoSrc } from '@muminbook/suhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -391,7 +391,7 @@ export const Dashboard = () => {
             ) : (
               <Image
                 fit="fill"
-                src={suhufWindowAppearance.loadingLogoSrc}
+                src={suhufLogoSrc}
                 alt="Logo"
                 boxSize="30px"
                 w={{ base: '100px', sm: '140px' }}

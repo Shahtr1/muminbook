@@ -21,6 +21,7 @@
     "./transport": "./src/transport.ts",
     "./ui/Loader": "./src/ui/Loader.tsx",
     "./ui/NoMatchingResults": "./src/ui/NoMatchingResults.tsx",
+    "./ui/ProgressiveImage": "./src/ui/ProgressiveImage.tsx",
     "./ui/SomethingWentWrong": "./src/ui/SomethingWentWrong.tsx",
     "./ui/XAlert": "./src/ui/XAlert.tsx",
     "./ui/XDivider": "./src/ui/XDivider.tsx",

@@ -10,6 +10,8 @@ import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { configureWebTransport } from '@muminbook/web/transport';
 import API from './lib/api/apiClient';
 import { isNativeApp } from './app/platform/platform';
+import { DefaultLoadingIconContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { MuminbookMark } from './app/icons/MuminbookMark';
 
 configureWebTransport(API);
 
@@ -22,9 +24,11 @@ createRoot(document.getElementById('root')!).render(
     <DesignProvider native={isNativeApp}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <ModalProvider>
-            <App />
-          </ModalProvider>
+          <DefaultLoadingIconContext.Provider value={MuminbookMark}>
+            <ModalProvider>
+              <App />
+            </ModalProvider>
+          </DefaultLoadingIconContext.Provider>
           {LocalQueryDevtools && (
             <Suspense fallback={null}>
               <LocalQueryDevtools />
