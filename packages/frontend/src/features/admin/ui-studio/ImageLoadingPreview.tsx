@@ -1,8 +1,12 @@
 import { getBookCover } from '@muminbook/explorer';
+import { AndroidLoadingMark } from '@/app/icons/MuminbookMark';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { ProgressiveImage } from '@muminbook/web/ui/ProgressiveImage';
-import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import {
+  DefaultLoadingIconContext,
+  WindowAppearanceContext,
+} from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import {
   AspectRatio,
   Box,
@@ -70,10 +74,16 @@ export function ImageLoadingPreview() {
       >
         Replay slow load
       </Button>
-      <Flex gap={5}>
+      <Flex gap={5} wrap="wrap">
         <Stack align="center" gap={1}>
           <Loader width="4rem" height="4rem" />
           <Text fontSize="sm">Muminbook</Text>
+        </Stack>
+        <Stack align="center" gap={1}>
+          <DefaultLoadingIconContext.Provider value={AndroidLoadingMark}>
+            <Loader width="4rem" height="4rem" />
+          </DefaultLoadingIconContext.Provider>
+          <Text fontSize="sm">Android</Text>
         </Stack>
         <Stack align="center" gap={1}>
           <WindowAppearanceContext.Provider value={suhufAppearance}>

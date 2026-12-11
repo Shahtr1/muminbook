@@ -19,8 +19,8 @@ import { XAlert } from '@muminbook/web/ui/XAlert';
 import { XDivider } from '@muminbook/web/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { isNativeApp } from '@/app/platform/platform';
-import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
+import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
+import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 import { warmBackend } from '@/lib/api/backendConnection';
 
@@ -181,7 +181,11 @@ const Login = () => {
           >
             Create new account
           </Button>
-          <PrayerShortcut />
+          {isAndroidApp && (
+            <Flex justify="center" gap={3}>
+              <PrayerShortcutLink layout="compact" />
+            </Flex>
+          )}
         </Stack>
       </Flex>
     </>

@@ -136,7 +136,11 @@ export function AppRoutes() {
             <Route
               path="ui-studio"
               element={
-                <Suspense fallback={<Loader height="10rem" />}>
+                <Suspense
+                  fallback={
+                    <Loader role="status" aria-label="Loading UI Studio" />
+                  }
+                >
                   <UiStudio />
                 </Suspense>
               }
