@@ -1092,6 +1092,12 @@ for (const mode of ['light', 'dark'] as const) {
           (card) => getComputedStyle(card).backgroundColor
         )
       );
+      await expect(tile).toHaveCSS(
+        'border-top-color',
+        await familyCard.evaluate(
+          (card) => getComputedStyle(card).borderTopColor
+        )
+      );
       await expect(tile).toHaveCSS('padding-top', '24px');
       expect(labelBox.y + labelBox.height).toBeLessThan(nextPrayerBox.y);
       expect(nextPrayerBox.y + nextPrayerBox.height).toBeLessThan(iconBox.y);

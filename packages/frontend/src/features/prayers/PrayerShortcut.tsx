@@ -30,7 +30,7 @@ export function PrayerShortcutLink({
 
   return (
     <Button
-      variant="outline"
+      variant={tile ? 'plain' : 'outline'}
       size={compact ? 'sm' : 'md'}
       h="auto"
       minH={compact ? '64px' : '80px'}
@@ -48,8 +48,14 @@ export function PrayerShortcutLink({
       textWrap="balance"
       color={text.primary}
       bg={tile ? surface.content : { base: 'brand.50', _dark: 'brand.900' }}
+      borderWidth={tile ? '1px' : undefined}
+      borderStyle={tile ? 'solid' : undefined}
       borderColor={border.subtle}
-      _hover={{ borderColor: brand.primary }}
+      _hover={
+        tile
+          ? { bg: surface.elevated, borderColor: border.default }
+          : { borderColor: brand.primary }
+      }
       _active={{
         bg: tile ? surface.subtle : { base: 'brand.100', _dark: 'brand.800' },
       }}
@@ -68,7 +74,12 @@ export function PrayerShortcutLink({
           {compact ? 'Adhan time' : 'ADHAN TIME'}
         </Box>
         {nextPrayer && (
-          <Box as="span" textStyle="xs" fontWeight="medium">
+          <Box
+            as="span"
+            textStyle="xs"
+            fontWeight="medium"
+            color={text.primary}
+          >
             Next prayer at {nextPrayer}
           </Box>
         )}
