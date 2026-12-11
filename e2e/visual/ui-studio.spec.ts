@@ -67,6 +67,58 @@ function appearanceToggle(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`UI Studio loading fills the admin content in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    const studioModule = Promise.withResolvers<void>();
+    await page.route(/\/ui-studio\/UiStudio\.tsx(?:\?.*)?$/, async (route) => {
+      await studioModule.promise;
+      await route.continue();
+    });
+
+    await page.goto('/admin/superboard');
+    try {
+      await page.getByRole('link', { name: 'UI Studio' }).click();
+      const content = page.getByRole('region', { name: 'Admin content' });
+      const loader = content.getByRole('status', { name: 'Loading UI Studio' });
+      await expect(loader).toBeVisible();
+      const available = await content.evaluate((element) => {
+        const { paddingTop, paddingBottom, paddingLeft, paddingRight } =
+          getComputedStyle(element);
+        return {
+          height:
+            element.clientHeight -
+            parseFloat(paddingTop) -
+            parseFloat(paddingBottom),
+          width:
+            element.clientWidth -
+            parseFloat(paddingLeft) -
+            parseFloat(paddingRight),
+        };
+      });
+      const area = (await loader.boundingBox())!;
+      expect(area.height).toBeCloseTo(available.height, 0);
+      expect(area.width).toBeCloseTo(available.width, 0);
+      const mark = (await loader
+        .getByRole('img', { name: 'Muminbook Logo' })
+        .boundingBox())!;
+      expect(mark.x + mark.width / 2).toBeCloseTo(area.x + area.width / 2, 0);
+      expect(mark.y + mark.height / 2).toBeCloseTo(area.y + area.height / 2, 0);
+      await content.screenshot({
+        path: testInfo.outputPath('ui-studio-loading.png'),
+        animations: 'disabled',
+      });
+    } finally {
+      studioModule.resolve();
+    }
+    await expectStudioFits(page);
+  });
+
   test(`image loading comparison in ${mode} mode`, async ({
     page,
   }, testInfo) => {

@@ -68,6 +68,12 @@ Keep each app's image URLs and preloading decisions in the owning workspace. Sta
 
 Bundle small logos and loading marks with the shell or app identity that owns them so they appear on the first render. Reuse each window app's registered icon in its tabs, menus, and loader.
 
+# Frontend loading and error states
+
+Center page, route, window, and panel loading and error states horizontally and vertically in the full width and height available to their content. Reuse the shared [`Loader`](packages/platform/web/src/ui/Loader.tsx) and [`SomethingWentWrong`](packages/platform/web/src/ui/SomethingWentWrong.tsx) at their default size, including for `Suspense` fallbacks. Give the surrounding layout a measurable content area that accounts for headers, sidebars, and tab bars. Use fixed dimensions only for embedded states such as an image placeholder or a UI Studio preview.
+
+When changing a fallback or its layout, exercise the pending or error state directly in Playwright and check that it fills its content area on desktop and mobile.
+
 # Frontend visual testing
 
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).
