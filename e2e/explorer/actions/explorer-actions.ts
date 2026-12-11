@@ -9,6 +9,27 @@ function fileName(base: string) {
   return `${base}.txt`;
 }
 
+function waitForResourceResponse(page: Page, method: string, path: string) {
+  let refreshingSession = false;
+  return page.waitForResponse(async (response) => {
+    if (
+      response.request().method() !== method ||
+      new URL(response.url()).pathname !== path
+    ) {
+      return false;
+    }
+
+    if (response.status() === 401 && !refreshingSession) {
+      const body = await response.json().catch(() => null);
+      // The browser refreshes an expired session and retries the request once.
+      refreshingSession = body?.errorCode === 'InvalidAccessToken';
+      return !refreshingSession;
+    }
+
+    return true;
+  });
+}
+
 /* -------------------------------------------------- */
 /* Navigation */
 /* -------------------------------------------------- */
@@ -84,11 +105,7 @@ async function submitCreate(page: Page) {
   await expect(confirmBtn).toBeVisible();
   // Some callers navigate immediately, which would abort an unfinished create request.
   await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.request().method() === 'POST' &&
-        new URL(response.url()).pathname === '/resources'
-    ),
+    waitForResourceResponse(page, 'POST', '/resources'),
     confirmBtn.click(),
   ]);
 }
@@ -162,13 +179,7 @@ async function submitResourceAction(
   const resourceId = await item.getAttribute('data-resource-id');
   const path = `/resources/${resourceId}${pathSuffix}`;
   const [response] = await Promise.all([
-    item
-      .page()
-      .waitForResponse(
-        (response) =>
-          response.request().method() === method &&
-          new URL(response.url()).pathname === path
-      ),
+    waitForResourceResponse(item.page(), method, path),
     submitButton.click(),
   ]);
   expect(response.ok(), `${method} ${path} returned ${response.status()}`).toBe(
