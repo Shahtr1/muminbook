@@ -38,10 +38,12 @@ export const getUserHandler = catchErrors(async (req, res) => {
 });
 
 export const updateProfileHandler = catchErrors(async (req, res) => {
-  const changes = profileSchema.parse(req.body);
+  const { firstname, lastname, dateOfBirth, gender } = profileSchema.parse(
+    req.body
+  );
   const user = await UserModel.findOneAndUpdate(
-    { _id: req.userId, accountStatus: { $in: ['active', null] } },
-    { $set: changes },
+    { _id: { $eq: req.userId }, accountStatus: { $in: ['active', null] } },
+    { $set: { firstname, lastname, dateOfBirth, gender } },
     { returnDocument: 'after' }
   );
   appAssert(user, NOT_FOUND, 'User not found');

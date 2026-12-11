@@ -290,6 +290,44 @@ describe('Auth Controller', () => {
       expect(cookieUtils.setAuthCookies).toHaveBeenCalled();
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
     });
+
+    it('signs in a deactivated user with only a protected account cookie', async () => {
+      mockRequest.body = {
+        email: 'user@example.com',
+        password: 'Password123!',
+      };
+      const expires = new Date();
+      vi.mocked(authService.loginUser).mockResolvedValue({
+        deactivatedToken: 'deactivated-token',
+      });
+      vi.mocked(cookieUtils.clearAuthCookies).mockReturnValue(
+        mockResponse as Response
+      );
+      vi.mocked(cookieUtils.getAccessTokenCookieOptions).mockReturnValue({
+        expires,
+        sameSite: 'strict',
+        secure: false,
+        httpOnly: true,
+      });
+
+      await loginHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+
+      expect(cookieUtils.clearAuthCookies).toHaveBeenCalledWith(mockResponse);
+      expect(cookieUtils.setAuthCookies).not.toHaveBeenCalled();
+      expect(mockResponse.cookie).toHaveBeenCalledExactlyOnceWith(
+        'deactivatedAccount',
+        'deactivated-token',
+        { expires, sameSite: 'strict', secure: true, httpOnly: true }
+      );
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        accountStatus: 'deactivated',
+      });
+      expect(mockNext).not.toHaveBeenCalled();
+    });
   });
 
   describe('logoutHandler', () => {

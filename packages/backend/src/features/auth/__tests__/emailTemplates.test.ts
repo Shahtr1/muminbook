@@ -43,10 +43,13 @@ describe('Muminbook account emails', () => {
   });
 
   it('escapes password reset link parameters only in HTML', () => {
-    const url = 'https://muminbook.com/password/reset?code=example&exp=123';
+    const url =
+      'https://muminbook.com/password/reset?code=example&exp=123&source=email';
     const template = getPasswordResetTemplate(url);
 
-    expect(template.html).toContain(`href="${url.replace('&', '&amp;')}"`);
+    expect(template.html).toContain(
+      'href="https://muminbook.com/password/reset?code=example&amp;exp=123&amp;source=email"'
+    );
     expect(template.text).toContain(url);
   });
 });

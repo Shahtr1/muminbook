@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
@@ -17,6 +18,7 @@ import {
   getSignupInvitation,
 } from '../../auth/services/account-invitation.service.js';
 import { createAccount, loginUser } from '../../auth/services/auth.service.js';
+import { updateProfileHandler } from '../controllers/user.controller.js';
 import GenderType from '../genderType.js';
 import UserModel from '../models/user.model.js';
 import SessionModel from '../models/session.model.js';
@@ -100,6 +102,38 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
       lastSignInAt: account.lastSignInAt,
     });
   }, 15_000);
+
+  it('updates the signed-in account profile and preserves account-managed fields', async () => {
+    const email = 'profile-update@example.test';
+    const account = await UserModel.create({ ...accountDetails, email });
+    const request = {
+      userId: account._id,
+      body: {
+        firstname: 'Amina',
+        lastname: 'Khan',
+        dateOfBirth: '1991-05-02',
+        gender: GenderType.Female,
+      },
+    };
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const next = vi.fn();
+
+    await updateProfileHandler(
+      request as Request,
+      response as unknown as Response,
+      next
+    );
+
+    expect(next).not.toHaveBeenCalled();
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(await UserModel.findById(account._id).lean()).toMatchObject({
+      email,
+      firstname: 'Amina',
+      lastname: 'Khan',
+      dateOfBirth: new Date('1991-05-02'),
+      gender: GenderType.Female,
+    });
+  });
 
   it('invites, deactivates, restores, and permanently deletes only the target account', async () => {
     const actor = await UserModel.create({

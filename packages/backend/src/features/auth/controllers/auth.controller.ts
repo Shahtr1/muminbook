@@ -52,11 +52,11 @@ export const loginHandler = catchErrors(async (req, res) => {
   const result = await loginUser(request);
   if ('deactivatedToken' in result && result.deactivatedToken) {
     return clearAuthCookies(res)
-      .cookie(
-        'deactivatedAccount',
-        result.deactivatedToken,
-        getAccessTokenCookieOptions()
-      )
+      .cookie('deactivatedAccount', result.deactivatedToken, {
+        ...getAccessTokenCookieOptions(),
+        secure: true,
+        httpOnly: true,
+      })
       .status(OK)
       .json({ accountStatus: 'deactivated' });
   }
