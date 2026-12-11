@@ -23,7 +23,7 @@ const labels = {
 };
 
 export function AdminAccountState({ user }: { user: AdminUser }) {
-  const { surface, border } = useSemanticColors();
+  const { surface, border, text, brand } = useSemanticColors();
   const [action, setAction] = useState<StateAction>();
   const queryClient = useQueryClient();
   const update = useMutation({
@@ -115,7 +115,19 @@ export function AdminAccountState({ user }: { user: AdminUser }) {
             </Text>
             <Field.Root required={action !== 'restore'}>
               <Field.Label>Reason</Field.Label>
-              <Textarea name="reason" minLength={3} maxLength={500} />
+              <Textarea
+                name="reason"
+                minLength={3}
+                maxLength={500}
+                bg={surface.base}
+                color={text.primary}
+                borderWidth="1px"
+                borderColor={border.default}
+                _focusVisible={{
+                  borderColor: brand.solid,
+                  outlineColor: brand.solid,
+                }}
+              />
             </Field.Root>
             {action === 'delete' && (
               <Field.Root required>

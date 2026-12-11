@@ -44,7 +44,7 @@ for (const colorMode of ['light', 'dark']) {
         return route.fulfill({ json: { ...account, sessions: [] } });
       return route.fulfill({ json: [] });
     });
-    await page.goto('/admin/users');
+    await page.goto('/admin/users', { waitUntil: 'domcontentloaded' });
     const main = page.getByRole('main', { name: 'Users', exact: true });
     const search = main.getByRole('textbox', {
       name: 'Search by name, email, or account ID',
@@ -99,6 +99,26 @@ for (const colorMode of ['light', 'dark']) {
       path: testInfo.outputPath('account-details.png'),
       animations: 'disabled',
     });
+    await details.getByRole('button', { name: 'Suspend account' }).click();
+    const reason = details.getByRole('textbox', { name: 'Reason' });
+    const controls = details
+      .getByRole('heading', { name: 'Account status controls' })
+      .locator('..');
+    const panelBackground = await controls.evaluate(
+      (element) => getComputedStyle(element).backgroundColor
+    );
+    await expect(reason).not.toHaveCSS('background-color', panelBackground);
+    await expect(reason).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(reason).toHaveCSS('border-top-width', '1px');
+    await expect(reason).not.toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0)');
+    await controls.screenshot({
+      path: testInfo.outputPath('suspend-account.png'),
+      animations: 'disabled',
+    });
+    await reason.fill('Test suspension reason');
+    await expect(reason).toHaveValue('Test suspension reason');
+    await details.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(reason).toHaveCount(0);
     await details.getByRole('link', { name: 'Back to users' }).click();
     await expect(search).toHaveValue('Amina');
   });
