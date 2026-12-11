@@ -20,7 +20,12 @@ test.beforeEach(async ({ page }) => {
 
 async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   const responses: Record<string, unknown> = {
-    '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },
+    '/user': {
+      _id: 'reader',
+      name: 'Reader',
+      email: 'reader@example.test',
+      roles: ['user'],
+    },
     '/windows': [],
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
