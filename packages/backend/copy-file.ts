@@ -1,11 +1,15 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { copyFileSync, mkdirSync } from 'node:fs';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+copyFileSync(
+  new URL('./package.json', import.meta.url),
+  new URL('./dist/package.json', import.meta.url)
+);
 
-const source = path.join(__dirname, 'package.json');
-const destination = path.join(__dirname, 'dist', 'package.json');
-
-fs.copyFileSync(source, destination);
+const icons = 'features/auth/icons/';
+const source = new URL(`./src/${icons}`, import.meta.url);
+const destination = new URL(`./dist/${icons}`, import.meta.url);
+mkdirSync(destination, { recursive: true });
+copyFileSync(
+  new URL('muminbook-wordmark.png', source),
+  new URL('muminbook-wordmark.png', destination)
+);

@@ -9,13 +9,15 @@ const hashToken = (token: string) =>
 export async function issueVerificationToken(
   userId: PrimaryId,
   type: VerificationCodeType,
-  expiresAt: Date
+  expiresAt: Date,
+  sessionVersion?: string
 ) {
   const token = randomBytes(32).toString('hex');
   await VerificationCodeModel.create({
     userId,
     type,
     expiresAt,
+    ...(sessionVersion === undefined ? {} : { sessionVersion }),
     tokenHash: hashToken(token),
   });
   return token;

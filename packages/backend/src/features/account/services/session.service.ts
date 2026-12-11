@@ -9,6 +9,7 @@ export async function isCurrentSessionVersion(
     await UserModel.exists({
       _id: userId,
       sessionVersion: sessionVersion ?? null,
+      accountStatus: { $in: ['active', null] },
     })
   );
 }

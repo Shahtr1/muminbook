@@ -18,10 +18,12 @@ it('accepts a session only when its version matches the user’s current version
   expect(UserModel.exists).toHaveBeenNthCalledWith(1, {
     _id: userId,
     sessionVersion: 'current',
+    accountStatus: { $in: ['active', null] },
   });
   expect(UserModel.exists).toHaveBeenNthCalledWith(2, {
     _id: userId,
     sessionVersion: 'revoked',
+    accountStatus: { $in: ['active', null] },
   });
 });
 
@@ -31,5 +33,6 @@ it('checks legacy sessions against users who have no session version', async () 
   expect(UserModel.exists).toHaveBeenLastCalledWith({
     _id: userId,
     sessionVersion: null,
+    accountStatus: { $in: ['active', null] },
   });
 });

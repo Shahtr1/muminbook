@@ -4,7 +4,15 @@ export interface User {
   firstname: string;
   lastname: string;
   roles: string[];
+  dateOfBirth?: string;
+  gender?: 'male' | 'female';
+  verified?: boolean;
+  backupEmail?: string;
+  backupPending?: boolean;
 }
+
+export const needsSecurityAttention = (user?: User) =>
+  user?.verified === false || (user?.verified === true && !user.backupEmail);
 
 export interface Session {
   _id: string;

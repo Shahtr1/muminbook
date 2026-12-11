@@ -1,7 +1,11 @@
 import API, { endNativeSession } from '../../lib/api/apiClient';
 import { isNativeApp } from '@/app/platform/platform';
 
-export const login = (data) => API.post('/auth/login', data);
+export const login = (data) =>
+  API.post<{ accountStatus?: 'deactivated'; message?: string }>(
+    '/auth/login',
+    data
+  );
 export const logout = () =>
   isNativeApp
     ? endNativeSession(() =>

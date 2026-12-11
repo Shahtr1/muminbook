@@ -261,6 +261,7 @@ test('Icon previews use the selected theme color', async ({
       'AddIcon',
       'BellSVG',
       'FolderSVG',
+      'GroupSVG',
       'MaleSVG',
       'FemaleSVG',
     ]) {

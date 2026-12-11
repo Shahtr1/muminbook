@@ -1,6 +1,7 @@
 import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
 import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
+import { GroupSVG } from '@muminbook/web/ui/icons/GroupSVG';
 
 export const adminData = () => [
   {
@@ -8,6 +9,13 @@ export const adminData = () => [
     label: 'Superboard',
     icon: DashboardSVG,
     link: '/admin/superboard',
+  },
+  {
+    id: 'users',
+    label: 'Users',
+    icon: GroupSVG,
+    link: '/admin/users',
+    asLink: true,
   },
   {
     id: 'ui-studio',

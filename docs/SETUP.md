@@ -189,11 +189,6 @@ This will install dependencies for both packages using NPM workspaces. You shoul
    JWT_ACCESS_EXPIRES_IN=15m
    JWT_REFRESH_EXPIRES_IN=7d
 
-   # Email Service (Resend)
-   RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxx
-   EMAIL_SENDER=noreply@yourdomain.com
-   EMAIL_FROM_NAME=Muminbook
-
    # Frontend URL (for CORS and email links)
    APP_ORIGIN=http://localhost:5173
 
@@ -235,40 +230,33 @@ openssl rand -hex 64
 
 ## 📧 Email Service Setup
 
-Muminbook uses [Resend](https://resend.com) for transactional emails (registration, password reset, etc.).
+### Local email with Mailpit
 
-### Getting Resend API Key
+From the repository root, start the local inbox with Docker running.
+
+```bash
+docker compose -f compose.mailpit.yml up -d
+```
+
+With `NODE_ENV=development`, Muminbook captures emails in Mailpit. Open `http://localhost:8025` to see the rendered HTML and plain text. This works for test addresses such as `invitee@example.test` and uses no Resend quota or credentials. Keep `APP_ORIGIN=http://localhost:5173` in `packages/backend/.env` so email links open your local site.
+
+Start with **Admin → Users** and invite a fresh test address. Open the email in Mailpit, follow **Create your account** in a private browser window, and register with the invited address. Return to Admin to check that the invitation is accepted. The same inbox captures password resets, email verification, recovery and confirmation codes, and account notices. A production delivery test is still needed to check Gmail or Outlook rendering and inbox placement.
+
+### Production email with Resend
 
 1. **Create Account**
    - Go to [Resend.com](https://resend.com)
    - Sign up for free account
    - Free tier: 100 emails/day, 3,000/month
 
-2. **Add Domain** (Optional for production)
-   - For development, use test domain
-   - For production: verify your domain
+2. **Add and verify your sending domain**
 
 3. **Generate API Key**
    - Go to "API Keys"
    - Click "Create API Key"
-   - Name it (e.g., "Muminbook Development")
+   - Name it (e.g., "Muminbook Production")
    - Copy the key (starts with `re_`)
-   - Add to `packages/backend/.env`
-
-4. **Test Email** (Development)
-   ```env
-   RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxx
-   EMAIL_SENDER=onboarding@resend.dev
-   ```
-
-### Alternative: Email Disabled (Development Only)
-
-If you don't need email verification during development:
-
-```typescript
-// packages/backend/src/config/resend.ts
-// Comment out or modify to skip email sending
-```
+   - Set it as `RESEND_API_KEY` in your production backend environment and set `EMAIL_SENDER` to an address on the verified domain.
 
 ## 🚀 Running the Application
 
@@ -406,9 +394,8 @@ APP_ORIGIN=http://localhost:5173
 
 ### Email Sending Fails
 
-- Verify RESEND_API_KEY is correct
-- Check Resend dashboard for rate limits
-- For development, email verification can be skipped
+- In development, check that Mailpit is running at `http://localhost:8025` and that the backend uses `NODE_ENV=development`.
+- In production, check the verified sending address, `RESEND_API_KEY`, and the Resend request logs.
 
 ### Frontend Can't Connect to Backend
 
