@@ -12,6 +12,7 @@ import { sendMail } from '../../../utils/sendMail.js';
 import UserModel from '../../account/models/user.model.js';
 import AdminAuditModel from '../../admin/models/admin-audit.model.js';
 import { auditAdminAction } from '../../admin/services/admin-audit.service.js';
+import { getInvitationTemplate } from '../emailTemplates.js';
 import AccountInvitationModel from '../models/account-invitation.model.js';
 
 const digest = (token: string) =>
@@ -72,9 +73,7 @@ export async function inviteAccount(actorId: PrimaryId, email: string) {
     try {
       const { data } = await sendMail({
         to: email,
-        subject: 'You’re invited to Muminbook',
-        text: `Create your Muminbook account: ${url}\n\nThis invitation expires in two days.`,
-        html: `<p>You’re invited to Muminbook.</p><p><a href="${url}">Create your account</a></p><p>This invitation expires in two days.</p>`,
+        ...getInvitationTemplate(url),
       });
       appAssert(
         data?.id,

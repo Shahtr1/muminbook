@@ -33,6 +33,7 @@
 
 ## User notices and policies
 
+- [x] Use a shared Muminbook email layout with the site wordmark, brand colors, and plain-text versions for invitations, password resets, verification, one-time codes, and account notices.
 - [x] Review user impact for every admin change. Update the applicable policy, in-product notice, or account email in the same change when it affects users.
 - [x] Replace the public Terms, Privacy Policy, and Cookies placeholders. Explain prohibited content and enforcement in the Terms and Acceptable Use Policy. Explain administrator access to stored content, including unshared content, actual review practices, admin audit records, retention, and deletion timing in the Privacy Policy. Describe cookies and browser storage after checking the live deployment.
 - [x] Link the policies from signup and Settings & Privacy. At signup, show a short plain-language notice about administrator access. Keep policy wording aligned with the features in use.

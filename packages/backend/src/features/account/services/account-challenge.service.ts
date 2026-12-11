@@ -75,11 +75,11 @@ export async function sendAccountChallenge({
   const message = `Use this code to ${action}. It expires in 10 minutes.`;
   const { data } = await sendMail({
     to: address,
-    ...accountNoticeTemplate(`Confirm: ${action}`, [
-      message,
+    ...accountNoticeTemplate(`Your Muminbook code to ${action}`, [message], {
+      heading: 'Your confirmation code',
       code,
-      'If you did not request this, you can ignore this email.',
-    ]),
+      note: 'If you didn’t request this code, you can ignore this email.',
+    }),
   });
   appAssert(
     data?.id,

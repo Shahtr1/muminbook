@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs';
 import resend from '../config/resend.js';
 import { EMAIL_SENDER, NODE_ENV } from '../constants/env.js';
+import { emailWordmarkContentId } from '../features/auth/emailTemplates.js';
+
+const wordmark = readFileSync(
+  new URL('../features/auth/icons/muminbook-wordmark.png', import.meta.url)
+);
 
 type Params = {
   to: string;
@@ -21,4 +27,11 @@ export const sendMail = async ({ to, subject, text, html }: Params) =>
     subject,
     text,
     html,
+    attachments: [
+      {
+        filename: 'muminbook-wordmark.png',
+        contentId: emailWordmarkContentId,
+        content: wordmark,
+      },
+    ],
   });

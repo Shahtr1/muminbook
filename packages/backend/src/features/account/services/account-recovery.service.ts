@@ -7,6 +7,7 @@ import {
 import appAssert from '@muminbook/server/utils/appAssert';
 import { mongo } from 'mongoose';
 import { sendMail } from '../../../utils/sendMail.js';
+import { accountNoticeTemplate } from '../../auth/emailTemplates.js';
 import {
   signEmailRecoveryToken,
   verifyEmailRecoveryToken,
@@ -200,9 +201,9 @@ async function notifyEmail(to: string, subject: string) {
   try {
     const { data } = await sendMail({
       to,
-      subject,
-      text: subject,
-      html: `<p>${subject}</p>`,
+      ...accountNoticeTemplate(subject, [
+        'The primary email address for your Muminbook account has been updated.',
+      ]),
     });
     if (data?.id) return;
   } catch {
