@@ -9,17 +9,20 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { verifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
+import { AUTH } from '@/features/auth/useAuth';
 
 const VerifyEmail = () => {
   const { code } = useParams();
+  const queryClient = useQueryClient();
   const { isPending, isSuccess, isError, error, mutate } = useMutation({
     mutationFn: verifyEmail,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [AUTH] }),
   });
   const startupFailed = error instanceof BackendStartupError;
   const hasValidCode = Boolean(code && /^[a-f0-9]{64}$/.test(code));
@@ -69,6 +72,16 @@ const VerifyEmail = () => {
                 </Button>
               )}
               {isPending && <BackendWaitMessage />}
+              {isSuccess && (
+                <Text>
+                  Add and verify a backup email in{' '}
+                  <ChakraLink asChild>
+                    <Link to="/profile">Profile</Link>
+                  </ChakraLink>{' '}
+                  so you can recover your account if you lose access to this
+                  inbox.
+                </Text>
+              )}
               {((isError && !startupFailed) || !hasValidCode) && (
                 <Text>
                   The link is either invalid or expired.{' '}

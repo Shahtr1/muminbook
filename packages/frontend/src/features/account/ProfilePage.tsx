@@ -12,8 +12,8 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import useAuth, { AUTH } from '@/features/auth/useAuth';
 import type { User } from './types';
@@ -25,6 +25,14 @@ export function ProfilePage() {
   const { user } = useAuth();
   const { surface, border, text } = useSemanticColors();
   const [editing, setEditing] = useState(false);
+  const { hash } = useLocation();
+  const downloads = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hash === '#downloads' && !editing && user) {
+      downloads.current?.focus({ preventScroll: true });
+      downloads.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [hash, editing, user]);
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: updateProfile,
@@ -219,6 +227,8 @@ export function ProfilePage() {
           borderColor={border.subtle}
           borderRadius="xl"
           id="downloads"
+          ref={downloads}
+          tabIndex={-1}
         >
           <Heading as="h2" size="md">
             Your data
