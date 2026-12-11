@@ -30,6 +30,8 @@ Validate request data at runtime before use. Build database filters with field n
 
 Use string operations or a single-pass scan for simple normalization of paths and other externally supplied text. When a regex is necessary, check its worst-case runtime on long inputs and near-matches. Avoid unanchored patterns that can retry a repeated match at each position. See [CodeQL regular expression guidance](https://codeql.github.com/codeql-query-help/javascript/js-polynomial-redos/).
 
+When fixing a CodeQL alert, check for the same pattern across workspaces and rerun the affected queries against the entire repository.
+
 # Formatting and linting
 
 Follow the repository's Prettier and ESLint configuration. Always run `npm run format` from the repository root before handing off changes. This runs Prettier with `--write` on all files covered by the repository's formatting scripts, including Playwright specs and Markdown. Then run `npm run format:check` and `npm run lint` to match CI.

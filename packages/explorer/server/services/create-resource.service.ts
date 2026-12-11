@@ -22,7 +22,7 @@ export const createResource = async (
   const parentPath = decodeURIComponent(path);
 
   const parentFolder = await ResourceModel.findOne({
-    path: parentPath,
+    path: { $eq: parentPath },
     type: ResourceType.Folder,
     userId,
     deleted: false,
@@ -42,8 +42,8 @@ export const createResource = async (
   // Cross-type allowed
   const existing = await ResourceModel.findOne({
     parent: parentFolder._id,
-    name,
-    type,
+    name: { $eq: name },
+    type: { $eq: type },
     userId,
     deleted: false,
   });

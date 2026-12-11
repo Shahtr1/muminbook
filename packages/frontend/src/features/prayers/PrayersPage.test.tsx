@@ -108,7 +108,7 @@ describe('Android Prayers screen', { timeout: 15_000 }, () => {
     for (const label of ['Azan', 'Phone sound', 'Vibrate only', 'Off']) {
       fireEvent.click(
         await screen.findByRole('button', {
-          name: new RegExp(`Fajr reminder, ${label}\.`),
+          name: (name) => name.startsWith(`Fajr reminder, ${label}.`),
         })
       );
     }
