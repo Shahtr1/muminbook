@@ -1,4 +1,5 @@
 export { Suhuf } from './Suhuf';
+export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
 export { useCreateSuhuf } from './hooks/useCreateSuhuf';
 export { useRenameSuhuf } from './hooks/useRenameSuhuf';

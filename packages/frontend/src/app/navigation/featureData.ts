@@ -1,8 +1,8 @@
 import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
-import { suhufIdentity } from '@muminbook/suhuf';
+import { suhufIdentity, SuhufNavigationIcon } from '@muminbook/suhuf';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 
-export const featureData = () => {
+export const featureData = ({ sidebar = false } = {}) => {
   const openSuhuf = useOpenSuhuf();
   return [
     {
@@ -14,7 +14,7 @@ export const featureData = () => {
     {
       id: 'suhuf',
       label: suhufIdentity.name,
-      icon: suhufIdentity.icon,
+      icon: sidebar ? SuhufNavigationIcon : suhufIdentity.icon,
       action: openSuhuf,
     },
   ];

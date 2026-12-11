@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { webSearch } from './scripts/webSearch.ts';
 
 export default defineConfig(({ command, isPreview, mode }) => {
   if (mode === 'mobile') {
@@ -15,7 +16,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [react(), mode !== 'mobile' && webSearch()],
     // Preserve the existing bundle targets across the Vite major upgrade.
     build: {
       target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],

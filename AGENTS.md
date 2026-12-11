@@ -1,3 +1,11 @@
+# Muminbook identity
+
+Use the official motto verbatim in Muminbook copy when the motto is called for.
+
+> Muminbook helps you connect, learn and grow in faith.
+
+Reuse the [app motto constant](packages/frontend/src/app/brand.ts) in frontend code.
+
 # Branch naming
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).

@@ -16,6 +16,8 @@ _Empowering Muslims worldwide to share knowledge, study Quran & Hadith collabora
 
 ## About Muminbook
 
+> Muminbook helps you connect, learn and grow in faith.
+
 Muminbook is a full-stack MERN monorepo for Islamic learning and collaboration. It uses npm workspaces.
 
 ## Repository structure

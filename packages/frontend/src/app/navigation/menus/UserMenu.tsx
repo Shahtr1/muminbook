@@ -52,7 +52,8 @@ export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
             minWidth="150px"
             maxWidth="250px"
             px={0}
-            py={2}
+            pt={2}
+            pb={0}
             borderWidth="1px"
             borderColor={border.subtle}
           >
@@ -94,11 +95,17 @@ export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
                   key={item.id}
                   onSelect={() => navigate(item.link)}
                   value={item.id}
+                  _hover={{
+                    textDecoration: 'none',
+                    '& > [data-part=item-text]': {
+                      textDecoration: 'underline',
+                    },
+                  }}
                 >
-                  <Text fontSize="text13">{item.label}</Text>
+                  <Menu.ItemText fontSize="text13">{item.label}</Menu.ItemText>
                   {item.id === 'profile' && needsSecurityAttention(user) && (
                     <Badge colorPalette="orange" ms="auto" whiteSpace="normal">
-                      ! Security attention needed
+                      Attention
                     </Badge>
                   )}
                 </Menu.Item>
@@ -108,7 +115,7 @@ export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
 
             <Menu.Item
               px={3}
-              py={1.5}
+              py={2.5}
               fontWeight="medium"
               onSelect={() => signOut()}
               value="logout"

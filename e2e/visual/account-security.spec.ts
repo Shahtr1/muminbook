@@ -2,6 +2,63 @@ import { expect, test } from '@playwright/test';
 
 const apiOrigin = 'http://localhost:4005';
 
+test('keeps the Profile badge plain on hover and centers Logout', async ({
+  page,
+}, testInfo) => {
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    testInfo.project.name === 'mobile' ? 'dark' : 'light'
+  );
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })
+  );
+  await page.route(`${apiOrigin}/**`, (route) =>
+    route.fulfill({
+      json:
+        new URL(route.request().url()).pathname === '/user'
+          ? {
+              _id: 'user',
+              firstname: 'Amina',
+              lastname: 'Khan',
+              email: 'amina@example.test',
+              roles: ['user'],
+              verified: false,
+            }
+          : [],
+    })
+  );
+
+  await page.goto('/profile', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Me', exact: true }).click();
+  const menu = page.getByRole('menu');
+  const profile = menu.getByRole('menuitem', { name: 'Profile Attention' });
+  const label = profile.getByText('Profile', { exact: true });
+  const badge = profile.getByText('Attention', { exact: true });
+  await expect(badge).toBeVisible();
+  await expect(label).toHaveCSS('text-decoration-line', 'none');
+  if (testInfo.project.name === 'desktop') {
+    await badge.hover();
+    await expect(label).toHaveCSS('text-decoration-line', 'underline');
+    await expect(profile).toHaveCSS('text-decoration-line', 'none');
+    await expect(badge).toHaveCSS('text-decoration-line', 'none');
+  }
+
+  const logout = menu.getByRole('menuitem', { name: 'Logout' });
+  const spaces = await logout.getByText('Logout').evaluate((label) => {
+    const row = label.closest('[role="menuitem"]')!.getBoundingClientRect();
+    const menu = label.closest('[role="menu"]')!;
+    const bottomBorder = parseFloat(getComputedStyle(menu).borderBottomWidth);
+    const text = label.getBoundingClientRect();
+    return {
+      above: text.top - row.top,
+      below: menu.getBoundingClientRect().bottom - bottomBorder - text.bottom,
+    };
+  });
+  expect(spaces.above).toBeCloseTo(spaces.below);
+  await menu.screenshot({ path: testInfo.outputPath('account-menu.png') });
+});
+
 test('lets users add and verify a backup email from Profile', async ({
   page,
 }, testInfo) => {

@@ -1725,7 +1725,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(optionsTrigger).toHaveCSS('outline-style', 'none');
     });
 
-    test('Family Tree', async ({ page }) => {
+    test('Family Tree', async ({ page }, testInfo) => {
       await mockAccount(page, {
         '/family-tree': [
           {
@@ -1748,6 +1748,28 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/features/family-tree');
       await expect(page.getByText('Idris', { exact: true })).toBeVisible();
+      const suhuf = page.getByRole('button', { name: 'Suhuf', exact: true });
+      const suhufIcon = suhuf.locator('span[aria-hidden="true"]');
+
+      if (testInfo.project.name === 'desktop') {
+        const familyTreeLabel = page.getByText('Family Tree', { exact: true });
+        const familyTreeIcon = familyTreeLabel.locator('..').locator('svg');
+        const suhufLabel = suhuf.getByText('Suhuf', { exact: true });
+        await expect(suhufIcon).toBeVisible();
+        await expect(suhufIcon).toHaveCSS(
+          'background-color',
+          await suhufLabel.evaluate((label) => getComputedStyle(label).color)
+        );
+        await expect(familyTreeIcon).toHaveCSS(
+          'fill',
+          await familyTreeLabel.evaluate(
+            (label) => getComputedStyle(label).color
+          )
+        );
+      } else {
+        await expect(suhuf).toBeVisible();
+        await expect(suhufIcon).toHaveCount(0);
+      }
       await screenshot(page, `family-tree-${mode}.png`);
     });
 

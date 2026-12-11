@@ -1,7 +1,7 @@
 import { BellSVG } from '@muminbook/web/ui/icons/BellSVG';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
-import { suhufIdentity } from '@muminbook/suhuf';
+import { suhufIdentity, SuhufNavigationIcon } from '@muminbook/suhuf';
 import * as chakraIcons from '@muminbook/web/ui/icons/chakraIcons';
 import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
 import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
@@ -80,6 +80,11 @@ const icons = [
     app: suhufIdentity.icon,
     useOriginalColors: true,
     searchTerms: 'logo app loader',
+  },
+  {
+    name: 'Suhuf navigation icon',
+    app: SuhufNavigationIcon,
+    searchTerms: 'sidebar features',
   },
   ...Object.entries(appIcons).map(([name, Icon]) => ({ name, app: Icon })),
   ...Object.entries(chakraIcons).map(([name, Icon]) => ({

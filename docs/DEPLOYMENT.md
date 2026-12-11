@@ -230,6 +230,14 @@ The [backend hosting switch](../packages/frontend/public/backend-hosting.json) e
 2. When the zone is active, go to **Workers & Pages → muminbook → Custom domains** and add `muminbook.com`. Wait for the custom domain to show **Active**. [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
 3. In **Render → muminbook-backend → Environment**, set `APP_ORIGIN` to `https://muminbook.com` and choose **Save and deploy**. Render uses this origin for credentialed API requests and for account verification and password reset links. [Render environment variables](https://render.com/docs/configure-environment-variables)
 
+### 3.3 Verify search and sharing
+
+The web build writes `robots.txt`, `sitemap.xml`, and HTML for the public entry points. Cloudflare Pages serves the sign-in metadata at the root through an internal rewrite. The browser still uses the existing session check to take signed-in visitors to their dashboard and signed-out visitors to sign-in.
+
+Run `npx playwright test --config=playwright.seo.config.ts` to check the built HTML, sitemap, sharing assets, and both session flows. After a production deploy, verify that [robots.txt](https://muminbook.com/robots.txt) and [sitemap.xml](https://muminbook.com/sitemap.xml) serve their respective formats and inspect [the sign-in URL](https://muminbook.com/login) in Google Search Console. Submit `sitemap.xml` under **Sitemaps** in the verified Muminbook property. [Google's sitemap submission guide](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap#submit)
+
+The sitemap and public metadata use the same [public page definitions](../packages/frontend/src/app/seo/publicPages.ts). Keep canonical URLs on the production domain. The fallback app document carries `noindex`, including for direct visits to account, workspace, and admin routes. Authentication still controls access to private data.
+
 ---
 
 ## 🔐 Environment Variables Reference
