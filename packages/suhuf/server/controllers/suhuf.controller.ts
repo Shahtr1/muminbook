@@ -1,0 +1,88 @@
+import catchErrors from '@muminbook/server/utils/catchErrors';
+import { CREATED, NOT_FOUND, OK } from '@muminbook/server/constants/http';
+import { getUserId } from '@muminbook/server/requestOwner';
+import {
+  createSuhuf,
+  type CreateSuhufWindow,
+} from '../services/create-suhuf.service.js';
+import mongoose from 'mongoose';
+import SuhufModel from '../models/suhuf.model.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import { renameSuhuf } from '../services/rename-suhuf.service.js';
+import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
+import { createSuhufSchema, titleSchema } from '../schemas/suhuf.schema.js';
+
+export const createSuhufHandler = (createWindow: CreateSuhufWindow) =>
+  catchErrors(async (req, res) => {
+    const userId = await getUserId(req);
+
+    const parsed = createSuhufSchema.parse(req.body);
+
+    const { suhuf, windowId } = await createSuhuf(
+      {
+        userId,
+        title: parsed.title,
+      },
+      createWindow
+    );
+
+    return res.status(CREATED).json({
+      suhufId: suhuf._id,
+      windowId,
+    });
+  });
+
+export const getSuhufHandler = catchErrors(async (req, res) => {
+  const userId = await getUserId(req);
+
+  const id = req.params.id as string;
+
+  const suhufId = new mongoose.Types.ObjectId(id);
+
+  const suhuf = await SuhufModel.findOne({ _id: suhufId, userId });
+
+  appAssert(suhuf, NOT_FOUND, 'Suhuf not found');
+
+  return res.status(OK).json(suhuf);
+});
+
+export const renameSuhufHandler = catchErrors(async (req, res) => {
+  const userId = await getUserId(req);
+  const { title } = titleSchema.parse(req.body);
+
+  const id = req.params.id as string;
+
+  const { message } = await renameSuhuf(id, userId, title);
+
+  return res.status(OK).json({ message });
+});
+
+export const configSuhufHandler = catchErrors(async (req, res) => {
+  const userId = await getUserId(req);
+  const id = req.params.id as string;
+
+  const { layout, panels } = suhufConfigSchema.parse(req.body);
+
+  const update: any = {};
+
+  // Merge layout fields instead of replacing entire object
+  if (layout) {
+    Object.entries(layout).forEach(([key, value]) => {
+      update[`config.layout.${key}`] = value;
+    });
+  }
+
+  if (panels) {
+    update['config.panels'] = panels;
+  }
+
+  const updated = await SuhufModel.findOneAndUpdate(
+    { _id: id, userId },
+    { $set: update },
+    { new: true }
+  );
+
+  appAssert(updated, NOT_FOUND, 'Suhuf not found');
+
+  return res.status(OK).json(updated);
+});

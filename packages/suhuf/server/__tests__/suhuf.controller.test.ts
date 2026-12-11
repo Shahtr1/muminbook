@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { configSuhufHandler } from '../suhuf.controller.js';
-import SuhufModel from '../suhuf.model.js';
+import { configSuhufHandler } from '../controllers/suhuf.controller.js';
+import SuhufModel from '../models/suhuf.model.js';
 import * as getUserIdUtil from '@muminbook/server/requestOwner';
 import { OK } from '@muminbook/server/constants/http';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 
-vi.mock('../suhuf.model');
+vi.mock('../models/suhuf.model');
 vi.mock('@muminbook/server/requestOwner');
 
 describe('configSuhufHandler', () => {

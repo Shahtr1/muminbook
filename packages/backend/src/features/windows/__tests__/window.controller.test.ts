@@ -11,17 +11,17 @@ import mongoose from 'mongoose';
 import {
   createDeleteWindowHandler,
   getWindowsHandler,
-} from '../window.controller.js';
-import WindowModel from '../window.model.js';
+} from '../controllers/window.controller.js';
+import WindowModel from '../models/window.model.js';
 import * as getUserIdUtil from '../../../utils/getUserId.js';
-import * as deleteWindowService from '../delete-window.service.js';
+import * as deleteWindowService from '../services/delete-window.service.js';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import { WindowType } from '@muminbook/suhuf-server';
 import AppError from '@muminbook/server/utils/AppError';
 
-vi.mock('../window.model');
+vi.mock('../models/window.model');
 vi.mock('../../../utils/getUserId');
-vi.mock('../delete-window.service');
+vi.mock('../services/delete-window.service');
 
 const contentHandlers = new Map([[WindowType.Suhuf, vi.fn()]]);
 const deleteWindowHandler = createDeleteWindowHandler(contentHandlers);

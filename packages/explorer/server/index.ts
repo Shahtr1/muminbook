@@ -1,4 +1,4 @@
-export { default as resourceRoutes } from './resource.route.js';
+export { default as resourceRoutes } from './routes/resource.route.js';
 export {
   createRootFolder,
   ensureRootFolder,

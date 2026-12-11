@@ -1,5 +1,5 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
-import ResourceModel from '../resource.model.js';
+import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 
 export async function createRootFolder(userId: PrimaryId): Promise<void> {

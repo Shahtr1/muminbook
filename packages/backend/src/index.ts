@@ -8,13 +8,19 @@ import { log } from './utils/log.js';
 
 import initDefaultRBAC from './features/auth/seed/initDefaultRBAC.js';
 import initFamilyTree from './features/family-tree/seed/initFamilyTree.js';
-import initReadings from './features/reading/seed/initReadings.js';
-import initContentLayer from './features/reading/seed/initContentLayer.js';
-import initQuran from './features/reading/seed/initQuran.js';
+import initBooks from './features/books/seed/initBooks.js';
+import initContentLayer from './features/books/seed/initContentLayer.js';
+import initQuran from './features/books/seed/initQuran.js';
+import { bundledReadingEditions } from './features/books/services/quran-source.js';
 
 const initServer = async () => {
   await connectToDatabase();
-  await initReadings();
+  await initBooks();
+
+  await initQuran();
+  await Promise.all(
+    bundledReadingEditions.map((edition) => initContentLayer(edition))
+  );
 
   app.listen(Number(PORT), '0.0.0.0', async (error) => {
     if (error) throw error;
@@ -25,22 +31,6 @@ const initServer = async () => {
 
     await initDefaultRBAC();
     await initFamilyTree();
-    await initQuran();
-
-    await initContentLayer({
-      folder: 'json/quran',
-      category: 'quran',
-      source: 'uthmani',
-      locale: 'ar',
-    });
-
-    await initContentLayer({
-      folder: 'json/sahih-international',
-      category: 'translation',
-      source: 'sahih',
-      locale: 'en',
-      parseFootnotes: true,
-    });
   });
 };
 

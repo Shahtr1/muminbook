@@ -1,0 +1,27 @@
+import { Router } from 'express';
+import {
+  registerHandler,
+  loginHandler,
+  logoutHandler,
+  refreshHandler,
+  verifyEmailHandler,
+  sendPasswordResetHandler,
+  resetPasswordHandler,
+  reverifyEmailHandler,
+} from '../controllers/auth.controller.js';
+
+const authRoutes = Router();
+
+// prefix: /auth
+authRoutes.post('/register', registerHandler);
+authRoutes.post('/login', loginHandler);
+authRoutes.post('/refresh', refreshHandler);
+// The browser sends the path-scoped refresh cookie on this route.
+authRoutes.post('/refresh/logout', logoutHandler);
+authRoutes.post('/logout', logoutHandler);
+authRoutes.post('/email/verify', verifyEmailHandler);
+authRoutes.post('/email/reverify', reverifyEmailHandler);
+authRoutes.post('/password/forgot', sendPasswordResetHandler);
+authRoutes.post('/password/reset', resetPasswordHandler);
+
+export default authRoutes;

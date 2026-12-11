@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { afterEach, expect, it, vi } from 'vitest';
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import { ensureRootFolder } from '../root-folder.service.js';
 

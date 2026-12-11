@@ -7,16 +7,17 @@ import {
   deleteSuhuf,
   WindowType,
 } from '@muminbook/suhuf-server';
-import authRoutes from './features/auth/auth.route.js';
-import userRoutes from './features/account/user.route.js';
-import adminRoutes from './features/admin/admin.route.js';
-import familyTreeRoutes from './features/family-tree/family-tree.route.js';
-import readingRoutes from './features/reading/reading.route.js';
-import surahRoutes from './features/reading/surah.route.js';
-import juzRoutes from './features/reading/juz.route.js';
-import type { WindowContentHandlers } from './features/windows/delete-window.service.js';
-import WindowModel from './features/windows/window.model.js';
-import { createWindowRouter } from './features/windows/window.route.js';
+import authRoutes from './features/auth/routes/auth.route.js';
+import userRoutes from './features/account/routes/user.route.js';
+import adminRoutes from './features/admin/routes/admin.route.js';
+import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
+import booksRoutes, {
+  legacyJuzRoutes,
+  legacySurahRoutes,
+} from './features/books/routes/books.route.js';
+import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
+import WindowModel from './features/windows/models/window.model.js';
+import { createWindowRouter } from './features/windows/routes/window.route.js';
 import authenticate from './middleware/authenticate.js';
 import { getUserId } from './utils/getUserId.js';
 
@@ -58,7 +59,8 @@ export function registerRoutes(app: Express) {
     })
   );
 
-  app.use('/readings', authenticate(), readingRoutes);
-  app.use('/surahs', authenticate(), surahRoutes);
-  app.use('/juz', authenticate(), juzRoutes);
+  // Released clients continue to use the former catalog and division paths.
+  app.use(['/books', '/readings'], authenticate(), booksRoutes);
+  app.use('/surahs', authenticate(), legacySurahRoutes);
+  app.use('/juz', authenticate(), legacyJuzRoutes);
 }

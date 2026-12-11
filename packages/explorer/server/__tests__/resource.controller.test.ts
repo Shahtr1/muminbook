@@ -25,7 +25,7 @@ import {
   restoreResourceHandler,
   togglePinResourceHandler,
   updateAccessedAtHandler,
-} from '../resource.controller.js';
+} from '../controllers/resource.controller.js';
 import { CREATED, OK } from '@muminbook/server/constants/http';
 import ResourceType from '../resourceType.js';
 import * as resourceService from '../services/index.js';

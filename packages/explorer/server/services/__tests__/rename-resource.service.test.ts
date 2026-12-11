@@ -1,12 +1,12 @@
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import { renameResource } from '../rename-resource.service.js';
 import * as commonService from '../common-resource.service.js';
 
-vi.mock('../../resource.model', () => {
+vi.mock('../../models/resource.model', () => {
   const MockResourceModel: any = {
     findOne: vi.fn(),
     bulkWrite: vi.fn(),

@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { expect, it, vi } from 'vitest';
-import { renameSuhuf } from '../rename-suhuf.service.js';
-import SuhufModel from '../suhuf.model.js';
+import { renameSuhuf } from '../services/rename-suhuf.service.js';
+import SuhufModel from '../models/suhuf.model.js';
 
 it('uses literal equality for the Suhuf ID and title in owner-scoped queries', async () => {
   const userId = new Types.ObjectId();

@@ -1,3 +1,4 @@
+import { QURAN_TAWBAH_FIRST_AYAH } from '@muminbook/core';
 import spacings from '../../../ui/theme/spacings';
 import type { AyahContent, Surah } from '../../types';
 import { useMemo } from 'react';
@@ -41,27 +42,29 @@ export function QuranContent({
           kind: 'block',
           content: <SurahHeader name={name} />,
         });
-        if (ayah.uuid !== 1 && ayah.uuid !== 9) {
-          items.push({
-            id: `${ayah._id}-bismalah`,
-            kind: 'text',
-            text: bismalah,
-            centered: true,
-          });
-        }
       }
-      if (ayah.content?.text) {
+      if (
+        ayah.surahStart &&
+        ayah.uuid !== 1 &&
+        ayah.uuid !== QURAN_TAWBAH_FIRST_AYAH
+      ) {
         items.push({
-          id: ayah._id,
+          id: `${ayah._id}-bismalah`,
           kind: 'text',
-          text: ayah.content.text,
-          centered: ayah.surahStart && ayah.uuid === 1,
-          marker: {
-            width: markerSize,
-            content: <AyahMarker number={ayah.ayahNumber} size={markerSize} />,
-          },
+          text: bismalah,
+          centered: true,
         });
       }
+      items.push({
+        id: ayah._id,
+        kind: 'text',
+        text: ayah.content.text,
+        centered: ayah.surahStart && ayah.uuid === 1,
+        marker: {
+          width: markerSize,
+          content: <AyahMarker number={ayah.ayahNumber} size={markerSize} />,
+        },
+      });
     }
     return items;
   }, [data, surahs, markerSize]);

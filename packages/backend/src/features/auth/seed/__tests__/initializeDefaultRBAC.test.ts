@@ -18,21 +18,21 @@ vi.mock('../../../../utils/log', () => ({
 
 /* ------------------ MOCK MODELS ------------------ */
 
-vi.mock('../../role.model', () => ({
+vi.mock('../../models/role.model', () => ({
   default: {
     findOne: vi.fn(),
     create: vi.fn(),
   },
 }));
 
-vi.mock('../../../account/user.model', () => ({
+vi.mock('../../../account/models/user.model', () => ({
   default: {
     findOne: vi.fn(),
     create: vi.fn(),
   },
 }));
 
-vi.mock('../../user-role.model', () => ({
+vi.mock('../../models/user-role.model', () => ({
   default: {
     findOne: vi.fn(),
     create: vi.fn(),
@@ -56,9 +56,9 @@ vi.mock('../../../../constants/env', () => ({
 /* ------------------ IMPORTS AFTER MOCKS ------------------ */
 
 import initDefaultRBAC from '../initDefaultRBAC.js';
-import RoleModel from '../../role.model.js';
-import UserModel from '../../../account/user.model.js';
-import UserRoleModel from '../../user-role.model.js';
+import RoleModel from '../../models/role.model.js';
+import UserModel from '../../../account/models/user.model.js';
+import UserRoleModel from '../../models/user-role.model.js';
 import { ensureRootFolder } from '@muminbook/explorer-server';
 import RoleType from '../../roleType.js';
 import { log } from '../../../../utils/log.js';

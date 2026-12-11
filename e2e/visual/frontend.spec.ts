@@ -1,6 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const date = '2026-12-08T12:00:00Z';
+const suhufMark =
+  'data:image/png;base64,' +
+  readFileSync(
+    new URL(
+      '../../packages/suhuf/src/components/icons/suhuf-mark.png',
+      import.meta.url
+    ),
+    'base64'
+  );
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:4005/auth/csrf', (route) =>
@@ -46,7 +56,7 @@ for (const mode of ['light', 'dark'] as const) {
       mode
     );
     await mockAccount(page, {
-      '/readings': [
+      '/books': [
         {
           _id: 'quran',
           uuid: 'uthmani',
@@ -152,10 +162,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
       },
     },
     '/resources/overview': { pinned: [], quickAccess: [] },
-    '/readings': [],
-    '/readings/quran-structure': {},
-    '/surahs': [],
-    '/juz': [],
+    '/books': [],
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
   });
   await page.route('http://localhost:4005/windows/motion-window', (route) => {
     expect(route.request().method()).toBe('DELETE');
@@ -307,10 +317,10 @@ test('window entrance waits for the first reading and blends from the previous b
         ],
       },
     },
-    '/readings': [{ uuid: 'sahih', label: 'Translation' }],
-    '/readings/quran-structure': {},
-    '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-    '/juz': [],
+    '/books': [{ uuid: 'sahih', label: 'Translation' }],
+    '/books/quran-structure': {},
+    '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+    '/books/juz': [],
   });
   const readingText = 'All praise is for Allah, Lord of all worlds.';
   let releaseReading!: () => void;
@@ -318,7 +328,7 @@ test('window entrance waits for the first reading and blends from the previous b
     releaseReading = resolve;
   });
   let readingRequests = 0;
-  await page.route('http://localhost:4005/readings/sahih?*', async (route) => {
+  await page.route('http://localhost:4005/books/sahih?*', async (route) => {
     readingRequests += 1;
     await pendingReading;
     return route.fulfill({
@@ -461,7 +471,7 @@ for (const mode of ['light', 'dark'] as const) {
         ],
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       let deleted = false;
       await page.route('http://localhost:4005/windows/window', (route) =>
@@ -554,7 +564,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       let title = 'Test window';
       await page.route('http://localhost:4005/windows', (route) =>
@@ -643,10 +653,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/resources/overview': { pinned: [], quickAccess: [] },
-        '/readings': [],
-        '/readings/quran-structure': {},
-        '/surahs': [],
-        '/juz': [],
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
       });
       await page.route(
         'http://localhost:4005/windows/another-suhuf-window',
@@ -685,10 +695,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const activeTab = bar.locator('[data-window-tab][data-active]');
       const suhufLogo = suhuf.locator('img');
-      await expect(suhufLogo).toHaveAttribute(
-        'src',
-        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
-      );
+      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -943,7 +950,7 @@ for (const mode of ['light', 'dark'] as const) {
         },
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       await page.goto('/library/books');
 
@@ -965,10 +972,7 @@ for (const mode of ['light', 'dark'] as const) {
           'rgba(0, 0, 0, 0)'
         );
       }
-      await expect(suhufIcon).toHaveAttribute(
-        'src',
-        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
-      );
+      await expect(suhufIcon).toHaveAttribute('src', suhufMark);
       await expect(features).toBeInViewport({ ratio: 1 });
       const familyTreeLabel = familyTree.getByText('Family Tree', {
         exact: true,
@@ -1010,7 +1014,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [
+        '/books': [
           {
             _id: 'quran',
             uuid: 'uthmani',
@@ -1111,9 +1115,9 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/suhuf/sidebar-test/config': {},
-        '/readings/quran-structure': {},
-        '/readings': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
-        '/readings/sahih': {
+        '/books/quran-structure': {},
+        '/books': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
+        '/books/sahih': {
           data: [
             {
               _id: 'ayah',
@@ -1126,8 +1130,8 @@ for (const mode of ['light', 'dark'] as const) {
           ],
           hasNext: false,
         },
-        '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-        '/juz': [],
+        '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/books/juz': [],
         '/resources': [{ name: 'Study notes', type: 'folder', empty: true }],
       });
       await page.goto('/suhuf/sidebar-test');
@@ -1264,10 +1268,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/suhuf/panel-test/config': {},
-        '/readings': [],
-        '/readings/quran-structure': {},
-        '/surahs': [],
-        '/juz': [],
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
       });
       await page.goto('/suhuf/panel-test');
 
@@ -1317,10 +1321,10 @@ for (const mode of ['light', 'dark'] as const) {
             panels: [{ active: true, direction: 'left', fileType: 'user' }],
           },
         },
-        '/readings': [],
-        '/readings/quran-structure': {},
-        '/surahs': [],
-        '/juz': [],
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
       });
       await page.goto('/suhuf/editor-test');
       const editor = page
@@ -1370,17 +1374,15 @@ for (const mode of ['light', 'dark'] as const) {
           createdAt: '2026-11-28T12:00:00Z',
           config: { layout: { isSplit: true, splitRatio: [50, 50] }, panels },
         },
-        '/readings': [
+        '/books': [
           { uuid: 'uthmani', label: 'The Quran' },
           { uuid: 'sahih', label: 'Translation' },
         ],
-        '/readings/quran-structure': {},
-        '/readings/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
-        '/readings/sahih': reading(
-          'All praise is for Allah, Lord of all worlds.'
-        ),
-        '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-        '/juz': [],
+        '/books/quran-structure': {},
+        '/books/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
+        '/books/sahih': reading('All praise is for Allah, Lord of all worlds.'),
+        '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
       const layoutIcons = await Promise.all(

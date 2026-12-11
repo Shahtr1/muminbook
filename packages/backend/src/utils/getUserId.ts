@@ -1,5 +1,5 @@
 import { PrimaryId } from '@muminbook/server/constants/ids';
-import UserModel from '../features/account/user.model.js';
+import UserModel from '../features/account/models/user.model.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { NOT_FOUND } from '@muminbook/server/constants/http';
 

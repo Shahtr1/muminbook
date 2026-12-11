@@ -1,3 +1,6 @@
+export const QURAN_AYAH_COUNT = 6236;
+export const QURAN_TAWBAH_FIRST_AYAH = 1236;
+
 export enum QuranDivisionType {
   Surah = 'surah',
   Juz = 'juz',

@@ -393,27 +393,21 @@ _Study windows management. Documentation to be added._
 
 ---
 
-## 📖 Readings Endpoints
+## Books endpoints
 
-Base path: `/readings` 🔒
+These routes require authentication. The Library screen uses the catalog and Suhuf uses the book text and Quran division endpoints.
 
-_Reading progress tracking. Documentation to be added._
+| Method and path              | Response                                                           |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `GET /books`                 | Book catalog sorted by display order                               |
+| `GET /books/:source`         | A page from the requested edition, with cursors for adjacent pages |
+| `GET /books/quran-structure` | Ayah counts for the supported Quran divisions                      |
+| `GET /books/surahs`          | Surahs in canonical order                                          |
+| `GET /books/juz`             | Juz divisions in canonical order                                   |
 
----
+For a book page, use `divisionType` and `divisionNumber` to start at a division, or `afterUuid` or `beforeUuid` to request an adjacent page. Supply at most one cursor and use a limit between 1 and 100.
 
-## 📗 Surah Endpoints
-
-Base path: `/surahs` 🔒
-
-_Quran Surah access. Documentation to be added._
-
----
-
-## 📕 Juz Endpoints
-
-Base path: `/juz` 🔒
-
-_Quran Juz access. Documentation to be added._
+Existing clients can still use `/readings`, `/surahs`, and `/juz`.
 
 ---
 

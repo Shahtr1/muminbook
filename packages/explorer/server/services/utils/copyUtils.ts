@@ -1,4 +1,6 @@
-import ResourceModel, { ResourceDocument } from '../../resource.model.js';
+import ResourceModel, {
+  ResourceDocument,
+} from '../../models/resource.model.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 
 const cloneResource = (

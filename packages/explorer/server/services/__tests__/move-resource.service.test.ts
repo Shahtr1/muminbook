@@ -12,7 +12,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 import { moveResource } from '../move-resource.service.js';
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import AppError from '@muminbook/server/utils/AppError';
@@ -22,7 +22,7 @@ import {
   CONFLICT,
 } from '@muminbook/server/constants/http';
 
-vi.mock('../../resource.model', () => {
+vi.mock('../../models/resource.model', () => {
   const MockResourceModel: any = {
     findOne: vi.fn(),
     bulkWrite: vi.fn(),

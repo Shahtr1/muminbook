@@ -18,7 +18,7 @@ describe('reading.service', () => {
   describe('getReadings', () => {
     it('should call API.get with correct endpoint', () => {
       readingService.getReadings();
-      expect(API.get).toHaveBeenCalledWith('/readings');
+      expect(API.get).toHaveBeenCalledWith('/books');
     });
 
     it('should call API.get exactly once', () => {
@@ -114,14 +114,14 @@ describe('reading.service', () => {
   describe('getReading', () => {
     it('should call API.get with correct endpoint and id', () => {
       readingService.getReading('123');
-      expect(API.get).toHaveBeenCalledWith('/readings/123', {
+      expect(API.get).toHaveBeenCalledWith('/books/123', {
         params: undefined,
       });
     });
 
     it('should handle numeric id', () => {
       readingService.getReading(456);
-      expect(API.get).toHaveBeenCalledWith('/readings/456', {
+      expect(API.get).toHaveBeenCalledWith('/books/456', {
         params: undefined,
       });
     });
@@ -129,13 +129,13 @@ describe('reading.service', () => {
     it('should call API.get with id and params', () => {
       const params = { includeNotes: true, expand: 'author' };
       readingService.getReading('789', params);
-      expect(API.get).toHaveBeenCalledWith('/readings/789', { params });
+      expect(API.get).toHaveBeenCalledWith('/books/789', { params });
     });
 
     it('should pass empty params object', () => {
       const params = {};
       readingService.getReading('abc', params);
-      expect(API.get).toHaveBeenCalledWith('/readings/abc', { params: {} });
+      expect(API.get).toHaveBeenCalledWith('/books/abc', { params: {} });
     });
 
     it('should handle complex params', () => {
@@ -146,7 +146,7 @@ describe('reading.service', () => {
         includeMetadata: true,
       };
       readingService.getReading('xyz', params);
-      expect(API.get).toHaveBeenCalledWith('/readings/xyz', { params });
+      expect(API.get).toHaveBeenCalledWith('/books/xyz', { params });
     });
 
     it('should return the result from API.get', async () => {
@@ -271,10 +271,10 @@ describe('reading.service', () => {
       expect(result1).toEqual(mockReading1);
       expect(result2).toEqual(mockReading2);
       expect(API.get).toHaveBeenCalledTimes(2);
-      expect(API.get).toHaveBeenNthCalledWith(1, '/readings/1', {
+      expect(API.get).toHaveBeenNthCalledWith(1, '/books/1', {
         params: undefined,
       });
-      expect(API.get).toHaveBeenNthCalledWith(2, '/readings/2', {
+      expect(API.get).toHaveBeenNthCalledWith(2, '/books/2', {
         params: undefined,
       });
     });
@@ -295,8 +295,8 @@ describe('reading.service', () => {
       expect(allResult).toEqual(mockReadings);
       expect(singleResult).toEqual(mockReading);
       expect(API.get).toHaveBeenCalledTimes(2);
-      expect(API.get).toHaveBeenNthCalledWith(1, '/readings');
-      expect(API.get).toHaveBeenNthCalledWith(2, '/readings/1', {
+      expect(API.get).toHaveBeenNthCalledWith(1, '/books');
+      expect(API.get).toHaveBeenNthCalledWith(2, '/books/1', {
         params: undefined,
       });
     });
@@ -317,10 +317,10 @@ describe('reading.service', () => {
       expect(result1).toEqual(mockReading1);
       expect(result2).toEqual(mockReading2);
       expect(API.get).toHaveBeenCalledTimes(2);
-      expect(API.get).toHaveBeenNthCalledWith(1, '/readings/1', {
+      expect(API.get).toHaveBeenNthCalledWith(1, '/books/1', {
         params: undefined,
       });
-      expect(API.get).toHaveBeenNthCalledWith(2, '/readings/1', {
+      expect(API.get).toHaveBeenNthCalledWith(2, '/books/1', {
         params: { expand: 'all' },
       });
     });
@@ -329,28 +329,27 @@ describe('reading.service', () => {
   describe('edge cases', () => {
     it('should handle getReading with null params', () => {
       readingService.getReading('123', null);
-      expect(API.get).toHaveBeenCalledWith('/readings/123', { params: null });
+      expect(API.get).toHaveBeenCalledWith('/books/123', { params: null });
     });
 
     it('should handle getReading with undefined params explicitly', () => {
       readingService.getReading('123', undefined);
-      expect(API.get).toHaveBeenCalledWith('/readings/123', {
+      expect(API.get).toHaveBeenCalledWith('/books/123', {
         params: undefined,
       });
     });
 
     it('should handle special characters in id', () => {
       readingService.getReading('reading-123-special_chars');
-      expect(API.get).toHaveBeenCalledWith(
-        '/readings/reading-123-special_chars',
-        { params: undefined }
-      );
+      expect(API.get).toHaveBeenCalledWith('/books/reading-123-special_chars', {
+        params: undefined,
+      });
     });
 
     it('should handle UUID format id', () => {
       const uuid = '550e8400-e29b-41d4-a716-446655440000';
       readingService.getReading(uuid);
-      expect(API.get).toHaveBeenCalledWith(`/readings/${uuid}`, {
+      expect(API.get).toHaveBeenCalledWith(`/books/${uuid}`, {
         params: undefined,
       });
     });

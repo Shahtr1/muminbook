@@ -18,7 +18,7 @@ describe('surah.service', () => {
   describe('getSurahs', () => {
     it('should call API.get with correct endpoint', () => {
       surahService.getSurahs();
-      expect(API.get).toHaveBeenCalledWith('/surahs');
+      expect(API.get).toHaveBeenCalledWith('/books/surahs');
     });
 
     it('should call API.get exactly once', () => {
