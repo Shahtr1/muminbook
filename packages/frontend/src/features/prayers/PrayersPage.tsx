@@ -12,7 +12,7 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {

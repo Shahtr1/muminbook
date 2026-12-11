@@ -1,13 +1,13 @@
 import { RequestHandler } from 'express';
-import appAssert from '../utils/appAssert.js';
-import { FORBIDDEN, UNAUTHORIZED } from '../constants/http.js';
-import AppErrorCode from '../constants/appErrorCode.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import { FORBIDDEN, UNAUTHORIZED } from '@muminbook/server/constants/http';
+import AppErrorCode from '@muminbook/server/constants/appErrorCode';
 import { AccessTokenPayload, verifyToken } from '../features/auth/jwt.js';
 import RoleType from '../features/auth/roleType.js';
-import { PrimaryId } from '../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 import SessionModel from '../features/account/session.model.js';
 import { isCurrentSessionVersion } from '../features/account/session.service.js';
-import catchErrors from '../utils/catchErrors.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
 
 const authenticate = (isAdmin: boolean = false): RequestHandler => {
   return catchErrors(async (req, _res, next) => {

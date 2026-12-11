@@ -1,5 +1,5 @@
-import { suhufColors } from '@/features/suhuf/suhufColors';
-import system from '@/ui/theme/system';
+import { suhufColors } from '@muminbook/suhuf';
+import system from '@muminbook/web/ui/theme/system';
 
 export const categories = [
   {

@@ -1,13 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { matchPath } from 'react-router-dom';
-import { useRenameSuhuf } from '@/features/suhuf/hooks/useRenameSuhuf';
-import { prepareSuhuf } from '@/features/suhuf/prepareSuhuf';
+import { useRenameSuhuf } from '@muminbook/suhuf';
+import { prepareSuhuf } from '@muminbook/suhuf';
 import {
   suhufIdentity,
   suhufTabAppearance,
   suhufWindowAppearance,
-} from '@/features/suhuf/suhufIdentity';
+} from '@muminbook/suhuf';
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';

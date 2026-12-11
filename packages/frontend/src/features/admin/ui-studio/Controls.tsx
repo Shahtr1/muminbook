@@ -1,7 +1,7 @@
-import { Tooltip } from '@/components/ui/tooltip';
-import { XNativeSelectIndicator } from '@/ui/forms/XNativeSelectIndicator';
-import { StarIcon } from '@/ui/icons/chakraIcons';
-import system from '@/ui/theme/system';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
+import { StarIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import system from '@muminbook/web/ui/theme/system';
 import {
   Avatar,
   Badge,

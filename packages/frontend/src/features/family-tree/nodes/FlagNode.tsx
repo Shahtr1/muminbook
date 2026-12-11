@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { TreeNode } from '@/features/family-tree/nodes/TreeNode';
 
 export const FlagNode = ({ data }) => {

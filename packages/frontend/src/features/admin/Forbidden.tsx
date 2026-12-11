@@ -1,8 +1,8 @@
 import { Alert, Button, Flex, Text } from '@chakra-ui/react';
-import { ArrowBackIcon } from '@/ui/icons/chakraIcons';
+import { ArrowBackIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useNavigate } from 'react-router-dom';
 import React from 'react';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const Forbidden = () => {
   const navigate = useNavigate();

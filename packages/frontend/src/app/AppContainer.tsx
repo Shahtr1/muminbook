@@ -1,4 +1,4 @@
-import spacings from '@/ui/theme/spacings';
+import spacings from '@muminbook/web/ui/theme/spacings';
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
@@ -11,7 +11,7 @@ import {
 } from './windows/hooks/useWindowTransition';
 import type { WindowApp } from './windows/types';
 import { useState, useSyncExternalStore } from 'react';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from './BackendWaitMessage';
 import {
   isWaitingForBackend,

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useOutletContext, useParams } from 'react-router-dom';
-import { Suhuf } from '@/features/suhuf/Suhuf';
+import { Suhuf } from '@muminbook/suhuf';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
 
 export function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {

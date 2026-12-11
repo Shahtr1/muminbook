@@ -4,11 +4,14 @@ import App from './app/App';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './lib/api/queryClient';
-import './features/suhuf/split.css';
-import './ui/theme/fonts.css';
-import { ToastRegion } from '@/ui/toast/toast';
-import { ModalProvider } from '@/ui/modals/ModalProvider';
-import { DesignProvider } from '@/ui/theme/Provider';
+import { ToastRegion } from '@muminbook/web/ui/toast/toast';
+import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
+import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { configureWebTransport } from '@muminbook/web/transport';
+import API from './lib/api/apiClient';
+import { isNativeApp } from './app/platform/platform';
+
+configureWebTransport(API);
 
 const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
   ? lazy(() => import('./app/LocalQueryDevtools'))
@@ -16,7 +19,7 @@ const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <DesignProvider>
+    <DesignProvider native={isNativeApp}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <ModalProvider>

@@ -1,11 +1,11 @@
 import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
-import { suhufIdentity } from '@/features/suhuf/suhufIdentity';
-import { FolderSVG } from '@/ui/icons/FolderSVG';
-import { ReadingSVG } from '@/ui/icons/ReadingSVG';
-import { Sidebar } from '@/ui/sidebar/Sidebar';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { XDivider } from '@/ui/XDivider';
+import { suhufIdentity } from '@muminbook/suhuf';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
+import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { XDivider } from '@muminbook/web/ui/XDivider';
 import {
   Box,
   Card,

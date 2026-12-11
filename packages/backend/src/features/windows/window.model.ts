@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface WindowDocument extends mongoose.Document {
   userId: PrimaryId;

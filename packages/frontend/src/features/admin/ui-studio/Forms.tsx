@@ -1,8 +1,8 @@
-import { PasswordInput } from '@/ui/forms/PasswordInput';
-import { XDate } from '@/ui/forms/XDate';
-import { XNativeSelectIndicator } from '@/ui/forms/XNativeSelectIndicator';
-import { XRadio } from '@/ui/forms/XRadio';
-import { XSearch } from '@/ui/XSearch';
+import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
+import { XDate } from '@muminbook/web/ui/forms/XDate';
+import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
+import { XRadio } from '@muminbook/web/ui/forms/XRadio';
+import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   Button,
   Checkbox,

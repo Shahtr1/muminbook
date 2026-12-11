@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import AppErrorCode from '../../constants/appErrorCode.js';
-import { FORBIDDEN, UNAUTHORIZED } from '../../constants/http.js';
+import AppErrorCode from '@muminbook/server/constants/appErrorCode';
+import { FORBIDDEN, UNAUTHORIZED } from '@muminbook/server/constants/http';
 import SessionModel from '../../features/account/session.model.js';
 import UserModel from '../../features/account/user.model.js';
 import { verifyToken } from '../../features/auth/jwt.js';

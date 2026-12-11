@@ -1,5 +1,5 @@
 import { Box, Flex } from '@chakra-ui/react';
-import { gradients } from '@/ui/theme/colors';
+import { gradients } from '@muminbook/web/ui/theme/colors';
 import {
   CommonTextNode,
   TreeNode,

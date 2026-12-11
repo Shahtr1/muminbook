@@ -27,7 +27,7 @@ import { signToken, verifyToken } from '../jwt.js';
 import { hashValue } from '../bcrypt.js';
 import { Types } from 'mongoose';
 import RoleType from '../roleType.js';
-import AppError from '../../../utils/AppError.js';
+import AppError from '@muminbook/server/utils/AppError';
 import { issueVerificationToken } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
 

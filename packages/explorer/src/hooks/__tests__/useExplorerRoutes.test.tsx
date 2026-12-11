@@ -1,0 +1,23 @@
+import { renderHook } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { ExplorerRoutesProvider } from '../../ExplorerRoutesProvider';
+import { useExplorerRoutes } from '../useExplorerRoutes';
+
+it('resolves resource routes under a base path supplied by the host', () => {
+  const { result } = renderHook(useExplorerRoutes, {
+    wrapper: ({ children }) => (
+      <ExplorerRoutesProvider basePath="/workspace/files/">
+        {children}
+      </ExplorerRoutesProvider>
+    ),
+  });
+
+  const { explorerPath, getResourcePath } = result.current;
+  expect(explorerPath()).toBe('/workspace/files');
+  expect(explorerPath('my-files/Study%20notes')).toBe(
+    '/workspace/files/my-files/Study%20notes'
+  );
+  expect(getResourcePath('/workspace/files/my-files/Study%20notes')).toBe(
+    'my-files/Study%20notes'
+  );
+});

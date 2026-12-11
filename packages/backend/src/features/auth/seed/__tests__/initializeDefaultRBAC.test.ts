@@ -39,12 +39,7 @@ vi.mock('../../user-role.model', () => ({
   },
 }));
 
-vi.mock('../../../explorer/resource.model', () => ({
-  default: {
-    findOne: vi.fn(),
-    create: vi.fn(),
-  },
-}));
+vi.mock('@muminbook/explorer-server', () => ({ ensureRootFolder: vi.fn() }));
 
 /* ------------------ MOCK ENV ------------------ */
 
@@ -64,9 +59,8 @@ import initDefaultRBAC from '../initDefaultRBAC.js';
 import RoleModel from '../../role.model.js';
 import UserModel from '../../../account/user.model.js';
 import UserRoleModel from '../../user-role.model.js';
-import ResourceModel from '../../../explorer/resource.model.js';
+import { ensureRootFolder } from '@muminbook/explorer-server';
 import RoleType from '../../roleType.js';
-import ResourceType from '../../../explorer/resourceType.js';
 import { log } from '../../../../utils/log.js';
 
 /* ========================================================= */
@@ -124,15 +118,14 @@ describe('initDefaultRBAC', () => {
       .mockResolvedValueOnce({} as any)
       .mockResolvedValueOnce({} as any);
 
-    vi.mocked(ResourceModel.findOne).mockResolvedValueOnce(null);
-    vi.mocked(ResourceModel.create).mockResolvedValueOnce({} as any);
+    vi.mocked(ensureRootFolder).mockResolvedValueOnce(true);
 
     await initDefaultRBAC();
 
     expect(RoleModel.create).toHaveBeenCalledTimes(2);
     expect(UserModel.create).toHaveBeenCalledTimes(1);
     expect(UserRoleModel.create).toHaveBeenCalledTimes(2);
-    expect(ResourceModel.create).toHaveBeenCalledTimes(1);
+    expect(ensureRootFolder).toHaveBeenCalledTimes(1);
 
     expectSuccess(`${RoleType.User} role created`);
     expectSuccess(`${RoleType.Admin} role created`);
@@ -164,14 +157,14 @@ describe('initDefaultRBAC', () => {
       .mockResolvedValueOnce({} as any)
       .mockResolvedValueOnce({} as any);
 
-    vi.mocked(ResourceModel.findOne).mockResolvedValueOnce({} as any);
+    vi.mocked(ensureRootFolder).mockResolvedValueOnce(false);
 
     await initDefaultRBAC();
 
     expect(RoleModel.create).not.toHaveBeenCalled();
     expect(UserModel.create).not.toHaveBeenCalled();
     expect(UserRoleModel.create).not.toHaveBeenCalled();
-    expect(ResourceModel.create).not.toHaveBeenCalled();
+    expect(ensureRootFolder).toHaveBeenCalledTimes(1);
 
     expectInfo(`${RoleType.User} role already exists`);
     expectInfo(`${RoleType.Admin} role already exists`);
@@ -200,7 +193,7 @@ describe('initDefaultRBAC', () => {
   /* ROOT FOLDER CREATION */
   /* ========================================================= */
 
-  it('should create pinned root folder', async () => {
+  it('provisions the root folder for the admin', async () => {
     const userRoleId = new Types.ObjectId();
     const adminRoleId = new Types.ObjectId();
     const adminUserId = new Types.ObjectId();
@@ -217,18 +210,10 @@ describe('initDefaultRBAC', () => {
       .mockResolvedValueOnce({} as any)
       .mockResolvedValueOnce({} as any);
 
-    vi.mocked(ResourceModel.findOne).mockResolvedValueOnce(null);
-    vi.mocked(ResourceModel.create).mockResolvedValueOnce({} as any);
+    vi.mocked(ensureRootFolder).mockResolvedValueOnce(true);
 
     await initDefaultRBAC();
 
-    expect(ResourceModel.create).toHaveBeenCalledWith({
-      name: 'my-files',
-      type: ResourceType.Folder,
-      path: 'my-files',
-      parent: null,
-      userId: adminUserId,
-      pinned: true,
-    });
+    expect(ensureRootFolder).toHaveBeenCalledWith(adminUserId);
   });
 });

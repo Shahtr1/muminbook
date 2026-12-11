@@ -1,4 +1,4 @@
-import { DesignProvider } from '@/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

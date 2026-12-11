@@ -8,10 +8,15 @@ export default defineConfig({
     setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      allowExternal: true,
+      include: [
+        'src/**/*.ts',
+        '../{platform/server/src,explorer/server,suhuf/server}/**/*.ts',
+      ],
       reporter: ['text', 'json', 'html', 'lcov'],
       exclude: [
         'node_modules/',
+        '**/__tests__/**',
         'src/__tests__/',
         '*.config.ts',
         'src/index.ts',
@@ -19,7 +24,8 @@ export default defineConfig({
         'src/**/seed/**',
         'src/**/*.model.ts',
         'src/**/*.route.ts',
-        'src/features/explorer/trashCleanupJob.ts',
+        '../explorer/server/trashCleanupJob.ts',
+        '../{explorer,suhuf}/server/**/*.{model,route}.ts',
         'src/constants/**',
         'src/config/**',
         'dist/**',
@@ -32,12 +38,19 @@ export default defineConfig({
         statements: 50,
       },
     },
-    include: ['src/**/*.{test,spec}.ts'],
+    include: [
+      'src/**/*.{test,spec}.ts',
+      '../{explorer,suhuf}/server/**/*.{test,spec}.ts',
+    ],
     exclude: ['node_modules/', 'dist/'],
   },
   resolve: {
+    conditions: ['muminbook-server-source', 'node'],
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
+  },
+  ssr: {
+    resolve: { conditions: ['muminbook-server-source', 'node'] },
   },
 });

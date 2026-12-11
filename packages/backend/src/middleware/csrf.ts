@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { JWT_SECRET, NODE_ENV } from '../constants/env.js';
-import { FORBIDDEN } from '../constants/http.js';
+import { FORBIDDEN } from '@muminbook/server/constants/http';
 
 const secure = NODE_ENV === 'production';
 const csrfCookie = secure ? '__Host-csrf' : 'csrf';

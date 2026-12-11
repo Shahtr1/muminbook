@@ -1,8 +1,9 @@
 import type { QueryKey } from '@tanstack/react-query';
 import type { ComponentType, Ref } from 'react';
 import type { SystemStyleObject } from '@chakra-ui/react';
-import type { IconProps } from '@/ui/icons/SVG';
-import type { WindowAppearance } from '@/ui/theme/WindowAppearanceContext';
+import type { IconProps } from '@muminbook/web/ui/icons/SVG';
+import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 
 export interface WorkspaceWindow {
   _id: string;
@@ -23,24 +24,11 @@ export interface WindowHeaderProps {
   onClose: () => void;
 }
 
-export type WindowTabActionName = 'rename' | 'save' | 'cancel' | 'delete';
-
-export interface WindowTabActionAppearance {
-  icon?: ComponentType<{ size?: number }>;
-  iconSize?: number;
-  label?: string;
-  tooltip?: string;
-  styles?: SystemStyleObject;
-}
-
-export interface WindowTabAppearance {
-  styles?: SystemStyleObject;
-  activeStyles?: SystemStyleObject;
-  tooltipStyles?: SystemStyleObject;
-  closeDialogStyles?: SystemStyleObject;
-  showDeleteOnActiveTab?: boolean;
-  actions?: Partial<Record<WindowTabActionName, WindowTabActionAppearance>>;
-}
+export type {
+  WindowTabActionName,
+  WindowTabActionAppearance,
+  WindowTabAppearance,
+} from '@muminbook/web/ui/theme/WindowTabAppearance';
 
 export interface WindowApp {
   identity: WindowAppIdentity;

@@ -1,9 +1,9 @@
 import { Menu, Text, Portal } from '@chakra-ui/react';
-import { XDivider } from '@/ui/XDivider';
+import { XDivider } from '@muminbook/web/ui/XDivider';
 import { useNavigate } from 'react-router-dom';
 import { notificationsData } from '@/app/navigation/notificationsData';
 import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const NotificationMenu = ({
   children,

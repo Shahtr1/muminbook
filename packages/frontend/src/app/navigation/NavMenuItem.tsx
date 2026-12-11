@@ -1,10 +1,10 @@
 import type { ComponentType, ReactElement } from 'react';
 import type { NavbarItem } from './NavItem';
 import { chakra, Flex, Text } from '@chakra-ui/react';
-import { ChevronDownIcon } from '@/ui/icons/chakraIcons';
+import { ChevronDownIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useState } from 'react';
 import { NavItem } from '@/app/navigation/NavItem';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export interface NavMenuProps {
   children: ReactElement;

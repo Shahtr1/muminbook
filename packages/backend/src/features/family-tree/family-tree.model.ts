@@ -1,6 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import LineageType from './lineageType.js';
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface FamilyTreeDocument extends Document {
   uuid: string;

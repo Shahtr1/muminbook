@@ -5,8 +5,8 @@ import {
   subscribeToBackend,
 } from '@/lib/api/backendConnection';
 import { isAndroidApp } from './platform/platform';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { XModal } from '@/ui/modals/XModal';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { backendWaitingTips } from './backendWaitingTips';
 

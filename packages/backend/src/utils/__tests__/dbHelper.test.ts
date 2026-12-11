@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import mongoose from 'mongoose';
-import { INTERNAL_SERVER_ERROR, NOT_FOUND } from '../../constants/http.js';
-import AppError from '../AppError.js';
+import {
+  INTERNAL_SERVER_ERROR,
+  NOT_FOUND,
+} from '@muminbook/server/constants/http';
+import AppError from '@muminbook/server/utils/AppError';
 import { getDbOrAssertCollection } from '../dbHelper.js';
 
 // Helper to create a fake db with listCollections

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { Loader } from '@/ui/Loader';
+import { Loader } from '@muminbook/web/ui/Loader';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
@@ -21,10 +21,11 @@ import AdminGuard from '@/features/admin/AdminGuard';
 import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
-import { BookCatalog } from '@/features/explorer/pages/BookCatalog';
-import { LibraryLayout } from '@/features/explorer/pages/LibraryLayout';
-import { MyFilesPage } from '@/features/explorer/pages/MyFilesPage';
-import { TrashPage } from '@/features/explorer/pages/TrashPage';
+import { BookCatalog } from '@muminbook/explorer';
+import { LibraryLayout } from '@muminbook/explorer';
+import { MyFilesPage } from '@muminbook/explorer';
+import { TrashPage } from '@muminbook/explorer';
+import { ExplorerRoutesProvider } from '@muminbook/explorer';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
@@ -32,9 +33,10 @@ import { SuhufRoute } from './suhuf/SuhufRoute';
 import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
-import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 
 const UiStudio = lazy(() => import('@/features/admin/ui-studio/UiStudio'));
+const explorerRoute = 'library';
 
 export function AppRoutes() {
   const { windowApps, refreshWindows } = useWindowApps();
@@ -61,10 +63,12 @@ export function AppRoutes() {
             }
           >
             <RequireSession>
-              <AppContainer
-                windowApps={windowApps}
-                animateWindow={animateWindow}
-              />
+              <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                <AppContainer
+                  windowApps={windowApps}
+                  animateWindow={animateWindow}
+                />
+              </ExplorerRoutesProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }
@@ -74,7 +78,7 @@ export function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />}></Route>
 
-        <Route path="library">
+        <Route path={explorerRoute}>
           <Route index element={<Navigate to="books" replace />} />
           <Route element={<LibraryLayout />}>
             <Route path="books" element={<BookCatalog />} />

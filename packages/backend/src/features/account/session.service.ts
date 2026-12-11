@@ -1,4 +1,4 @@
-import type { PrimaryId } from '../../constants/ids.js';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import UserModel from './user.model.js';
 
 export async function isCurrentSessionVersion(

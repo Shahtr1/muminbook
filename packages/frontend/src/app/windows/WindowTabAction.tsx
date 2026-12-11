@@ -1,6 +1,6 @@
 import { chakra, type SystemStyleObject } from '@chakra-ui/react';
 import { LuCheck, LuSquarePen, LuUndo2, LuX } from 'react-icons/lu';
-import { Tooltip } from '@/components/ui/tooltip';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import type { WindowTabActionAppearance, WindowTabActionName } from './types';
 
 const defaults = {

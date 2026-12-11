@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { compareValue, hashValue } from '../auth/bcrypt.js';
 import GenderType from './genderType.js';
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface UserDocument extends mongoose.Document<PrimaryId> {
   firstname: string;

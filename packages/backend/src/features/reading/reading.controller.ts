@@ -1,5 +1,5 @@
-import catchErrors from '../../utils/catchErrors.js';
-import { OK } from '../../constants/http.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
+import { OK } from '@muminbook/server/constants/http';
 import ReadingModel from './models/reading.model.js';
 import { getReading } from './get-reading.service.js';
 import { readingSchema } from './reading.schema.js';

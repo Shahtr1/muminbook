@@ -1,4 +1,4 @@
-import type { QuranStructure } from '@muminbook/shared';
+import type { QuranStructure } from '@muminbook/core';
 import QuranModel from './models/quran.model.js';
 
 export const getQuranStructureCounts = async (): Promise<QuranStructure> => {

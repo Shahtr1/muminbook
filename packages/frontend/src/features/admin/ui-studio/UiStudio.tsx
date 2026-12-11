@@ -1,6 +1,6 @@
-import { NoMatchingResults } from '@/ui/NoMatchingResults';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { XSearch } from '@/ui/XSearch';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   Box,
   chakra,
@@ -18,7 +18,7 @@ import { findIcons } from './iconCatalog';
 import { IconGallery } from './IconGallery';
 import { findSpecimens } from './specimenCatalog';
 import { Specimens } from './Specimens';
-import { UiStudioSVG } from '../../../ui/icons/UiStudioSVG';
+import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
 
 const searchPlaceholder = 'Search the studio';
 

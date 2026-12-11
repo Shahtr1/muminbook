@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
 }));
 
 // Mock useCreateSuhuf hook to return mutate function
-vi.mock('@/features/suhuf/hooks/useCreateSuhuf', () => ({
+vi.mock('@muminbook/suhuf', () => ({
   useCreateSuhuf: () => ({ mutate: mutateMock }),
 }));
 

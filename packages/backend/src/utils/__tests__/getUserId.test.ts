@@ -7,8 +7,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getUserId } from '../getUserId.js';
 import UserModel from '../../features/account/user.model.js';
-import AppError from '../AppError.js';
-import { NOT_FOUND } from '../../constants/http.js';
+import AppError from '@muminbook/server/utils/AppError';
+import { NOT_FOUND } from '@muminbook/server/constants/http';
 import { Types } from 'mongoose';
 
 // Mock the UserModel

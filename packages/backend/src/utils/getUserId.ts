@@ -1,7 +1,7 @@
-import { PrimaryId } from '../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 import UserModel from '../features/account/user.model.js';
-import appAssert from './appAssert.js';
-import { NOT_FOUND } from '../constants/http.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import { NOT_FOUND } from '@muminbook/server/constants/http';
 
 export const getUserId = async (req: any): Promise<PrimaryId> => {
   const user = await UserModel.findById(req.userId);

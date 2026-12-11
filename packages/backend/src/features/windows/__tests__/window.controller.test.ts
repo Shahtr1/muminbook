@@ -15,9 +15,9 @@ import {
 import WindowModel from '../window.model.js';
 import * as getUserIdUtil from '../../../utils/getUserId.js';
 import * as deleteWindowService from '../delete-window.service.js';
-import { NOT_FOUND, OK } from '../../../constants/http.js';
-import WindowType from '../../suhuf/windowType.js';
-import AppError from '../../../utils/AppError.js';
+import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
+import { WindowType } from '@muminbook/suhuf-server';
+import AppError from '@muminbook/server/utils/AppError';
 
 vi.mock('../window.model');
 vi.mock('../../../utils/getUserId');

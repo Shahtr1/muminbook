@@ -114,7 +114,12 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: backend-build
-          path: packages/backend/dist/
+          path: |
+            packages/backend/dist/
+            packages/platform/core/dist/
+            packages/platform/server/dist/
+            packages/explorer/server/dist/
+            packages/suhuf/server/dist/
           retention-days: 7
 
   build-frontend:

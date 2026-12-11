@@ -1,4 +1,4 @@
-import { useModal } from '@/ui/modals/useModal';
+import { useModal } from '@muminbook/web/ui/modals/useModal';
 import {
   Button,
   Dialog,
@@ -9,6 +9,70 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useState } from 'react';
+import { suhufFileTreeAppearance } from '@muminbook/suhuf';
+import type { Resource } from '@muminbook/web/files/types';
+import {
+  FileTree,
+  type FileTreeFolderContentsProps,
+} from '@muminbook/web/ui/file-tree/FileTree';
+
+const sampleResource = {
+  pinned: false,
+  deleted: false,
+  createdAt: '',
+  updatedAt: '',
+};
+const sampleFolders: Record<string, Resource[]> = {
+  'my-files': [
+    {
+      ...sampleResource,
+      _id: 'folder',
+      path: 'my-files',
+      name: 'Study',
+      type: 'folder',
+    },
+  ],
+  'my-files/Study': [
+    {
+      ...sampleResource,
+      _id: 'notes',
+      path: 'my-files/Study',
+      name: 'Notes.txt',
+      type: 'file',
+    },
+  ],
+};
+
+function SampleFolderContents({ path, children }: FileTreeFolderContentsProps) {
+  return children({ resources: path ? (sampleFolders[path] ?? []) : [] });
+}
+
+export function FileTreePreview() {
+  const [activePath, setActivePath] = useState('my-files');
+  const [file, setFile] = useState<Resource>();
+  return (
+    <Flex gap={6} wrap="wrap">
+      <Stack gap={2} minW="9rem">
+        <Text fontWeight="semibold">Explorer</Text>
+        <FileTree
+          FolderContents={SampleFolderContents}
+          activePath={activePath}
+          onSelectFolder={setActivePath}
+        />
+      </Stack>
+      <Stack gap={2} minW="9rem">
+        <Text fontWeight="semibold">Suhuf</Text>
+        <FileTree
+          FolderContents={SampleFolderContents}
+          appearance={suhufFileTreeAppearance}
+          activeFileId={file?._id}
+          onSelectFile={setFile}
+        />
+        {file && <Text role="status">Opened {file.name}</Text>}
+      </Stack>
+    </Flex>
+  );
+}
 
 export function Dialogs() {
   const { confirm } = useModal();

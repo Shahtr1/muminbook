@@ -9,8 +9,8 @@ import {
 } from '@chakra-ui/react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ResetPasswordForm } from '../ResetPasswordForm';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const ResetPassword = () => {
   const { surface } = useSemanticColors();

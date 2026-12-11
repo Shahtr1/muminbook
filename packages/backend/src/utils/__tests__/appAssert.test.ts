@@ -5,15 +5,15 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import appAssert from '../appAssert.js';
-import AppError from '../AppError.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import AppError from '@muminbook/server/utils/AppError';
 import {
   BAD_REQUEST,
   FORBIDDEN,
   NOT_FOUND,
   UNAUTHORIZED,
-} from '../../constants/http.js';
-import AppErrorCode from '../../constants/appErrorCode.js';
+} from '@muminbook/server/constants/http';
+import AppErrorCode from '@muminbook/server/constants/appErrorCode';
 
 describe('appAssert', () => {
   describe('when condition is true', () => {

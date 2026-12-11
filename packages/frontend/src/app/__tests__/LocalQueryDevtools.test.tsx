@@ -1,4 +1,4 @@
-import { DesignProvider } from '@/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import LocalQueryDevtools from '../LocalQueryDevtools';

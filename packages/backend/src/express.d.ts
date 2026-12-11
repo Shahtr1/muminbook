@@ -1,6 +1,6 @@
 // noinspection JSUnusedGlobalSymbols
 
-import { PrimaryId } from './constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 declare global {
   namespace Express {

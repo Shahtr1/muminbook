@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import {
   Box,
   Button,

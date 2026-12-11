@@ -9,8 +9,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IoChevronForwardOutline, IoMenuOutline } from 'react-icons/io5';
 import { navItems } from '@/app/navigation/navbarData';
 import { logout } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 
 const menuRow = {
   display: 'flex',

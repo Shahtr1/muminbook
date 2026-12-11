@@ -1,4 +1,4 @@
-import { Sidebar } from '@/ui/sidebar/Sidebar';
+import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
 import { Box, Flex, useBreakpointValue } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import { featureData } from '@/app/navigation/featureData';

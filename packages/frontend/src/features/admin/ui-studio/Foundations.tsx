@@ -9,10 +9,10 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { useColorMode } from '@/app/platform/ColorMode';
-import system from '@/ui/theme/system';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { useXToast } from '@/ui/toast/useXToast';
+import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
+import system from '@muminbook/web/ui/theme/system';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import type { useStudioColors } from './hooks/useStudioColors';
 import { groupLabels, resolveThemeValue, type StudioToken } from './catalog';
 

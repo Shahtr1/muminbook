@@ -6,7 +6,10 @@ on:
     paths:
       [
         'packages/frontend/**',
-        'packages/shared/**',
+        'packages/explorer/src/**',
+        'packages/suhuf/src/**',
+        'packages/platform/web/**',
+        'packages/platform/core/**',
         'package-lock.json',
         'package.json',
         '.nvmrc',
@@ -17,7 +20,10 @@ on:
     paths:
       [
         'packages/frontend/**',
-        'packages/shared/**',
+        'packages/explorer/src/**',
+        'packages/suhuf/src/**',
+        'packages/platform/web/**',
+        'packages/platform/core/**',
         'package-lock.json',
         'package.json',
         '.nvmrc',

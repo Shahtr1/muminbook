@@ -1,5 +1,5 @@
-import { FamilyTreeSVG } from '@/ui/icons/FamilyTreeSVG';
-import { suhufIdentity } from '@/features/suhuf/suhufIdentity';
+import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
+import { suhufIdentity } from '@muminbook/suhuf';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 
 export const featureData = () => {

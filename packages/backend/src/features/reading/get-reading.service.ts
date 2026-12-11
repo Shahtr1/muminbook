@@ -1,10 +1,10 @@
 import QuranModel from './models/quran.model.js';
 import { ReadingQuery } from './reading.schema.js';
-import { QuranDivisionType } from '@muminbook/shared';
+import { QuranDivisionType } from '@muminbook/core';
 import SurahModel from './models/surah.model.js';
 import JuzModel from './models/juz.model.js';
-import appAssert from '../../utils/appAssert.js';
-import { NOT_FOUND } from '../../constants/http.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import { NOT_FOUND } from '@muminbook/server/constants/http';
 
 export const getReading = async (source: string, query: ReadingQuery) => {
   const {

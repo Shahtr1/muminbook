@@ -1,5 +1,5 @@
 import { Handle, Position } from '@xyflow/react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { Fragment } from 'react';
 import { Flex, Text } from '@chakra-ui/react';
 

@@ -1,0 +1,59 @@
+{
+  "name": "@muminbook/server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./constants/appErrorCode": {
+      "muminbook-server-source": "./src/constants/appErrorCode.ts",
+      "default": "./dist/constants/appErrorCode.js"
+    },
+    "./constants/http": {
+      "muminbook-server-source": "./src/constants/http.ts",
+      "default": "./dist/constants/http.js"
+    },
+    "./constants/ids": {
+      "muminbook-server-source": "./src/constants/ids.ts",
+      "default": "./dist/constants/ids.js"
+    },
+    "./requestOwner": {
+      "muminbook-server-source": "./src/requestOwner.ts",
+      "default": "./dist/requestOwner.js"
+    },
+    "./schemas/name.schema": {
+      "muminbook-server-source": "./src/schemas/name.schema.ts",
+      "default": "./dist/schemas/name.schema.js"
+    },
+    "./utils/AppError": {
+      "muminbook-server-source": "./src/utils/AppError.ts",
+      "default": "./dist/utils/AppError.js"
+    },
+    "./utils/appAssert": {
+      "muminbook-server-source": "./src/utils/appAssert.ts",
+      "default": "./dist/utils/appAssert.js"
+    },
+    "./utils/catchErrors": {
+      "muminbook-server-source": "./src/utils/catchErrors.ts",
+      "default": "./dist/utils/catchErrors.js"
+    },
+    "./utils/sanitizeName": {
+      "muminbook-server-source": "./src/utils/sanitizeName.ts",
+      "default": "./dist/utils/sanitizeName.js"
+    }
+  },
+  "scripts": {
+    "build:server": "tsc"
+  },
+  "dependencies": {
+    "mongoose": "^9.13.4",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

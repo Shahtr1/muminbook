@@ -1,8 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { IconProps } from '@/ui/icons/SVG';
+import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import { useState } from 'react';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export interface NavbarItem {
   id: string;

@@ -1,6 +1,6 @@
-import { FeaturesSVG } from '@/ui/icons/FeaturesSVG';
-import { DashboardSVG } from '@/ui/icons/DashboardSVG';
-import { UiStudioSVG } from '../../ui/icons/UiStudioSVG';
+import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
+import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
+import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
 
 export const adminData = () => [
   {

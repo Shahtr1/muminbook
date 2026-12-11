@@ -1,7 +1,7 @@
-import catchErrors from '../../utils/catchErrors.js';
-import { OK } from '../../constants/http.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
+import { OK } from '@muminbook/server/constants/http';
 import { getUserId } from '../../utils/getUserId.js';
-import type { PrimaryId } from '../../constants/ids.js';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import WindowModel from './window.model.js';
 import {
   deleteWindow,
