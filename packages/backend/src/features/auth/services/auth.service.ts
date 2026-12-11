@@ -178,6 +178,11 @@ export const loginUser = async ({
     ...sessionInfo,
   });
 
+  await UserModel.updateOne(
+    { _id: userId },
+    { $max: { lastSignInAt: new Date() } }
+  );
+
   return { user: user.omitPassword(), accessToken, refreshToken };
 };
 

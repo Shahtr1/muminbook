@@ -1,0 +1,47 @@
+import API from '@/lib/api/apiClient';
+
+export type AdminUser = {
+  _id: string;
+  firstname: string;
+  lastname: string;
+  email: string;
+  verified: boolean;
+  roles: string[];
+  accountStatus: string;
+  createdAt: string;
+  lastSignInAt?: string;
+};
+
+export type AdminUserDetails = AdminUser & {
+  dateOfBirth?: string;
+  gender?: string;
+  sessions: Array<{
+    _id: string;
+    userAgent?: string;
+    createdAt: string;
+    expiresAt: string;
+  }>;
+};
+
+export const getAdminUsers = async (
+  params: URLSearchParams,
+  signal: AbortSignal
+) => {
+  return API.get<{ users: AdminUser[]; page: number; hasNextPage: boolean }>(
+    '/admin/users',
+    { params, signal }
+  );
+};
+
+export const getAdminUser = async (id: string, signal: AbortSignal) => {
+  return API.get<AdminUserDetails>(`/admin/users/${encodeURIComponent(id)}`, {
+    signal,
+  });
+};
+
+export const formatAccountDate = (value?: string) =>
+  value
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(
+        new Date(value)
+      )
+    : 'Unknown';

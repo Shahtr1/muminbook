@@ -27,6 +27,8 @@ import AdminGuard from '@/features/admin/AdminGuard';
 import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
+import { AdminUsers } from '@/features/admin/users/AdminUsers';
+import { AdminUserDetailsPage } from '@/features/admin/users/AdminUserDetailsPage';
 import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
 import { LibraryLayout } from '@muminbook/explorer';
 import { MyFilesPage } from '@muminbook/explorer';
@@ -117,6 +119,8 @@ export function AppRoutes() {
             {/* ADMIN ROUTES */}
             <Route index element={<Navigate to="superboard" />} />
             <Route path="superboard" element={<SuperBoard />}></Route>
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="users/:id" element={<AdminUserDetailsPage />} />
             <Route
               path="ui-studio"
               element={

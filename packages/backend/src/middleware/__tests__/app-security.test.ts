@@ -2,6 +2,11 @@ import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../../app.js';
 import { APP_ORIGIN } from '../../constants/env.js';
+import { Types } from 'mongoose';
+import UserModel from '../../features/account/models/user.model.js';
+import SessionModel from '../../features/account/models/session.model.js';
+import { signToken } from '../../features/auth/jwt.js';
+import RoleType from '../../features/auth/roleType.js';
 
 vi.mock('@muminbook/explorer-server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@muminbook/explorer-server')>()),
@@ -98,5 +103,55 @@ describe('API security middleware', () => {
     expect(response.status).toBe(401);
     expect(response.headers.get('RateLimit-Policy')).toContain('q=600; w=60');
     expect(response.headers.get('RateLimit')).toMatch(/; r=\d+; t=\d+/);
+  });
+
+  it('restricts the user directory to admins and validates its filters', async () => {
+    const userId = new Types.ObjectId();
+    const sessionId = new Types.ObjectId();
+    const session = vi
+      .spyOn(SessionModel, 'findOne')
+      .mockResolvedValue({ userId, _id: sessionId });
+    const account = vi
+      .spyOn(UserModel, 'exists')
+      .mockResolvedValue({ _id: userId });
+    const aggregate = vi.spyOn(UserModel, 'aggregate').mockResolvedValue([]);
+    const cookie = (role: RoleType) => ({
+      Cookie: `accessToken=${signToken({ userId, sessionId, role })}`,
+    });
+
+    try {
+      expect((await fetch(`${baseUrl}/admin/users`)).status).toBe(401);
+      expect(
+        (
+          await fetch(`${baseUrl}/admin/users`, {
+            headers: cookie(RoleType.User),
+          })
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await fetch(`${baseUrl}/admin/users?role[$ne]=user`, {
+            headers: cookie(RoleType.Admin),
+          })
+        ).status
+      ).toBe(400);
+      expect(aggregate).not.toHaveBeenCalled();
+      const response = await fetch(`${baseUrl}/admin/users?role=user`, {
+        headers: cookie(RoleType.Admin),
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({
+        users: [],
+        page: 1,
+        hasNextPage: false,
+      });
+      expect(aggregate).toHaveBeenCalledWith(
+        expect.arrayContaining([{ $match: { 'roles.type': { $eq: 'user' } } }])
+      );
+    } finally {
+      session.mockRestore();
+      account.mockRestore();
+      aggregate.mockRestore();
+    }
   });
 });
