@@ -13,6 +13,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { formatAccountDate, getAdminUser } from './adminUsers.service';
 import { AdminSupportActions } from './AdminSupportActions';
+import { AdminAccountState } from './AdminAccountState';
 import { AdminAuditHistory } from './AdminAuditHistory';
 
 export function AdminUserDetailsPage() {
@@ -114,7 +115,10 @@ export function AdminUserDetailsPage() {
               </Box>
             ))}
           </Stack>
-          <AdminSupportActions user={data} />
+          {data.accountStatus !== 'deleting' && (
+            <AdminSupportActions user={data} />
+          )}
+          <AdminAccountState user={data} />
           <AdminAuditHistory userId={data._id} />
         </>
       )}

@@ -7,6 +7,9 @@ const actionLabels: Record<string, string> = {
   'send-verification': 'Verification email requested',
   'send-password-reset': 'Password reset link requested',
   'revoke-sessions': 'Sign out all devices requested',
+  suspend: 'Account suspended',
+  restore: 'Account suspension lifted',
+  delete: 'Permanent account deletion requested',
 };
 
 export function AdminAuditHistory({ userId }: { userId: string }) {
