@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
-import { RESEND_API_KEY } from '../constants/env.js';
+import { getEnv, NODE_ENV } from '../constants/env.js';
 
-const resend = new Resend(RESEND_API_KEY);
+const resend =
+  NODE_ENV === 'development' ? undefined : new Resend(getEnv('RESEND_API_KEY'));
 
 export default resend;

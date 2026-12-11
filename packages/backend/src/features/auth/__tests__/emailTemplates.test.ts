@@ -20,7 +20,7 @@ describe('Muminbook account emails', () => {
 
     await sendMail({ to: 'recipient@example.test', ...template });
 
-    expect(resend.emails.send).toHaveBeenCalledWith(
+    expect(resend?.emails.send).toHaveBeenCalledWith(
       expect.objectContaining({
         html: expect.stringContaining(`cid:${emailWordmarkContentId}`),
         attachments: [
