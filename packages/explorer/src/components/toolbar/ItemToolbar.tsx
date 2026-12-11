@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from '../scrollbar/ExplorerScrollbar';
 import { Flex, IconButton, Menu, Portal } from '@chakra-ui/react';
 import { HiDotsVertical } from 'react-icons/hi';
 import type { ReactNode } from 'react';
@@ -37,7 +38,9 @@ export function ItemToolbar({
         </Menu.Trigger>
         <Portal>
           <Menu.Positioner>
-            <Menu.Content>{children}</Menu.Content>
+            <Menu.Content className={explorerScrollbarClassName}>
+              {children}
+            </Menu.Content>
           </Menu.Positioner>
         </Portal>
       </Menu.Root>

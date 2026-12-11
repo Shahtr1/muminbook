@@ -18,6 +18,7 @@ import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { useEffect, useState } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { explorerScrollbarClassName } from '../scrollbar/ExplorerScrollbar';
 export const AddMenu = ({ onCreate, ...rest }) => {
   const { surface } = useSemanticColors();
   const [menuBackground] = useToken('colors', [surface.base]);
@@ -72,7 +73,10 @@ export const AddMenu = ({ onCreate, ...rest }) => {
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner>
-          <Menu.Content style={{ backgroundColor: menuBackground }}>
+          <Menu.Content
+            className={explorerScrollbarClassName}
+            style={{ backgroundColor: menuBackground }}
+          >
             {showFileInput || showFolderInput ? (
               <Box px={2} py={1} display="flex" gap={1} alignItems="center">
                 <InputGroup size={{ base: 'xs', sm: 'sm' }} flex="1">

@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { Breadcrumb, Flex, IconButton, Text } from '@chakra-ui/react';
 import {
   ArrowBackIcon,
@@ -74,6 +75,7 @@ export function XBreadCrumb() {
       </Flex>
       <Breadcrumb.Root
         aria-label="Location"
+        className={explorerScrollbarClassName}
         flex="1"
         minW={0}
         display="flex"
@@ -85,7 +87,6 @@ export function XBreadCrumb() {
         rounded="md"
         px={2}
         overflowX="auto"
-        css={{ scrollbarWidth: 'none' }}
       >
         <Breadcrumb.List
           gap={1}

@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from '../components/scrollbar/ExplorerScrollbar';
 import { Alert, Box, Button, chakra, Flex, Grid, Text } from '@chakra-ui/react';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -306,6 +307,7 @@ export const FolderView = ({
                 <Box
                   as="section"
                   aria-labelledby="explorer-quick-access-title"
+                  className={explorerScrollbarClassName}
                   minH={0}
                   overflowY="auto"
                   overscrollBehaviorY="contain"
@@ -398,6 +400,7 @@ export const FolderView = ({
                 <Box
                   as="section"
                   aria-label="File list"
+                  className={explorerScrollbarClassName}
                   key={`${folderPath}/${category}/${view}`}
                   flex="1"
                   minH={0}

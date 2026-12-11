@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { useExplorerSidebarSections } from '../hooks/useExplorerSidebarSections';
 import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
 import { Box, Flex, Separator } from '@chakra-ui/react';
@@ -85,6 +86,7 @@ export function ExplorerSidebar({
             <Box
               as="section"
               aria-label="Pinned folders"
+              className={explorerScrollbarClassName}
               flexShrink={0}
               maxH={sections.limits && `${sections.limits.pinned}px`}
               minH={0}
@@ -107,6 +109,7 @@ export function ExplorerSidebar({
         <Box
           as="section"
           aria-label="Folder tree"
+          className={explorerScrollbarClassName}
           flexShrink={0}
           maxH={sections.limits && `${sections.limits.folders}px`}
           minH={0}

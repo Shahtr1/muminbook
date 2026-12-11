@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
 import {
   chakra,
@@ -118,7 +119,7 @@ export const ResourcesTrash = ({ onNavigate }: { onNavigate: () => void }) => {
 
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content className={explorerScrollbarClassName}>
                 <ActionItems
                   variant="trash"
                   onEmptyTrash={() => openModal('empty')}

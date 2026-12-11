@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { Box, Flex, Text } from '@chakra-ui/react';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
@@ -25,6 +26,7 @@ export function ExplorerDetails({
       as="aside"
       id="explorer-details"
       aria-label="Details"
+      className={explorerScrollbarClassName}
       display={{ base: 'none', lg: open ? 'block' : 'none' }}
       w="clamp(248px, 24%, 360px)"
       flexShrink={0}

@@ -44,6 +44,33 @@ async function screenshot(page: Page, name: string) {
   await expect(page).toHaveScreenshot(name);
 }
 
+async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
+  const gray = mode === 'dark' ? 'gray-600' : 'gray-500';
+  const brand = mode === 'dark' ? 'brand-500' : 'brand-600';
+  await expect(area).toHaveClass(/\bexplorer-scrollbar\b/);
+  const styles = await area.evaluate(
+    (element, tokens) => {
+      const style = getComputedStyle(element);
+      const expectedColor = [tokens.gray, tokens.brand].map((token) =>
+        style.getPropertyValue(`--chakra-colors-${token}`).trim()
+      );
+      return {
+        thumb: style.getPropertyValue('--explorer-scrollbar-thumb').trim(),
+        expectedThumb: `color-mix(in srgb, ${expectedColor[0]} 75%, ${expectedColor[1]})`,
+        display: getComputedStyle(element, '::-webkit-scrollbar').display,
+        track: getComputedStyle(element, '::-webkit-scrollbar-track')
+          .backgroundColor,
+      };
+    },
+    { gray, brand }
+  );
+  expect(styles.thumb.replaceAll(/\s/g, '')).toBe(
+    styles.expectedThumb.replaceAll(/\s/g, '')
+  );
+  expect(styles.display).toBe('block');
+  expect(styles.track).toBe('rgba(0, 0, 0, 0)');
+}
+
 async function expectRoomForCloseButton(message: Locator, close: Locator) {
   await expect(message).toBeVisible();
   await expect(close).toBeInViewport({ ratio: 1 });
@@ -1699,6 +1726,8 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(lastPin).toBeAttached();
       await books.click({ trial: true });
+      await expectExplorerScrollbar(pinned, mode);
+      await expectExplorerScrollbar(tree, mode);
       expect(
         Math.abs(
           (await pinned.boundingBox())!.height -
@@ -1756,6 +1785,18 @@ for (const mode of ['light', 'dark'] as const) {
       const quick = content.getByRole('region', { name: 'Quick access' });
       const list = content.getByRole('region', { name: 'File list' });
       const tabs = content.getByLabel('File categories');
+      await expectExplorerScrollbar(quick, mode);
+      await expectExplorerScrollbar(list, mode);
+      await expectExplorerScrollbar(
+        page.getByRole('navigation', { name: 'Location' }),
+        mode
+      );
+      if (viewport.width >= 992) {
+        await expectExplorerScrollbar(
+          page.getByRole('complementary', { name: 'Details' }),
+          mode
+        );
+      }
       const recent = tabs.getByRole('button', { name: 'Recent', exact: true });
       const favorites = tabs.getByRole('button', {
         name: 'Favorites',
@@ -1801,8 +1842,11 @@ for (const mode of ['light', 'dark'] as const) {
       const contentHeight = (await first.boundingBox())!.height;
       await expect(first.getByText('My Files', { exact: true })).toBeVisible();
       await view.click();
+      await expectExplorerScrollbar(menu, mode);
       await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
       await expect(option('Content')).toHaveAttribute('aria-checked', 'true');
+      await page.evaluate(() => document.fonts.ready);
+      await expect(menu).toHaveScreenshot(`explorer-view-menu-${mode}.png`);
       await option('List').click();
       await expect(first.getByText('My Files', { exact: true })).toHaveCount(0);
       expect((await first.boundingBox())!.height).toBeLessThan(contentHeight);
@@ -1862,6 +1906,7 @@ for (const mode of ['light', 'dark'] as const) {
       }
       const newButton = page.getByTestId('explorer-add');
       await newButton.click();
+      await expectExplorerScrollbar(menu, mode);
       await expect(menu).toHaveCSS('background-color', toolbarBackground);
       const fileOption = menu.getByRole('menuitem', {
         name: 'File',

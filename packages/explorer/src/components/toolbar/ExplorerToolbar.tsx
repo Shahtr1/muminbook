@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from '../scrollbar/ExplorerScrollbar';
 import {
   Box,
   Button,
@@ -141,7 +142,10 @@ export function ExplorerToolbar({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content style={{ backgroundColor: menuBackground }}>
+              <Menu.Content
+                style={{ backgroundColor: menuBackground }}
+                className={explorerScrollbarClassName}
+              >
                 <Menu.RadioItemGroup
                   value={sort}
                   onValueChange={({ value }) => onSort(value as ExplorerSort)}
@@ -171,7 +175,10 @@ export function ExplorerToolbar({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content style={{ backgroundColor: menuBackground }}>
+              <Menu.Content
+                style={{ backgroundColor: menuBackground }}
+                className={explorerScrollbarClassName}
+              >
                 <Menu.RadioItemGroup
                   value={view}
                   onValueChange={({ value }) =>

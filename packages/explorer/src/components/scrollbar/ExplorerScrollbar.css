@@ -1,0 +1,70 @@
+.explorer-scrollbar {
+  --explorer-scrollbar-thumb: color-mix(
+    in srgb,
+    var(--chakra-colors-gray-500) 75%,
+    var(--chakra-colors-brand-600)
+  );
+  --explorer-scrollbar-hover: color-mix(
+    in srgb,
+    var(--chakra-colors-gray-600) 70%,
+    var(--chakra-colors-brand-600)
+  );
+  --explorer-scrollbar-active: var(--chakra-colors-gray-700);
+  scrollbar-width: thin;
+  scrollbar-color: var(--explorer-scrollbar-thumb) transparent;
+}
+
+:where(:root.dark) .explorer-scrollbar {
+  --explorer-scrollbar-thumb: color-mix(
+    in srgb,
+    var(--chakra-colors-gray-600) 75%,
+    var(--chakra-colors-brand-500)
+  );
+  --explorer-scrollbar-hover: color-mix(
+    in srgb,
+    var(--chakra-colors-gray-500) 75%,
+    var(--chakra-colors-brand-500)
+  );
+  --explorer-scrollbar-active: var(--chakra-colors-gray-400);
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .explorer-scrollbar {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .explorer-scrollbar::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+
+  .explorer-scrollbar::-webkit-scrollbar-track,
+  .explorer-scrollbar::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .explorer-scrollbar::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--explorer-scrollbar-thumb) padding-box;
+  }
+
+  .explorer-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: var(--explorer-scrollbar-hover);
+  }
+
+  .explorer-scrollbar::-webkit-scrollbar-thumb:active {
+    background-color: var(--explorer-scrollbar-active);
+  }
+}
+
+@media (forced-colors: active) {
+  :root .explorer-scrollbar {
+    --explorer-scrollbar-thumb: CanvasText;
+    --explorer-scrollbar-hover: Highlight;
+    --explorer-scrollbar-active: Highlight;
+    scrollbar-color: auto;
+  }
+}
