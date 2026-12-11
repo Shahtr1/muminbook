@@ -215,6 +215,13 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveCSS('outline-style', 'none');
 
+    await (hasTouch ? trigger.tap() : trigger.click());
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
     await trigger.press('Enter');
     await expect(tip).toBeVisible();
     await page.keyboard.press('Escape');

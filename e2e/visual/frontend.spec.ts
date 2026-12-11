@@ -1666,12 +1666,16 @@ for (const mode of ['light', 'dark'] as const) {
       );
       const menu = page.getByRole('menu');
       for (const name of ['Sort', 'View']) {
-        await toolbar.getByRole('button', { name, exact: true }).click();
+        const trigger = toolbar.getByRole('button', { name, exact: true });
+        await trigger.click();
         await expect(menu).toHaveCSS('background-color', toolbarBackground);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveCSS('outline-style', 'none');
       }
-      await page.getByTestId('explorer-add').click();
+      const newButton = page.getByTestId('explorer-add');
+      await newButton.click();
       await expect(menu).toHaveCSS('background-color', toolbarBackground);
       await page.getByTestId('add-file-option').click();
       const extension = menu.getByText('.txt', { exact: true });
@@ -1683,7 +1687,12 @@ for (const mode of ['light', 'dark'] as const) {
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
       await expect(menu).toHaveScreenshot(`explorer-new-file-${mode}.png`);
-      await page.getByTestId('add-input').press('Escape');
+      const nameInput = page.getByTestId('add-input');
+      await nameInput.pressSequentially('Sample notes');
+      await nameInput.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(newButton).toBeFocused();
+      await expect(newButton).toHaveCSS('outline-style', 'none');
 
       await page.getByRole('button', { name: 'Actions for Notes.txt' }).click();
       await page.getByTestId('rename').click();

@@ -84,6 +84,8 @@ When changing a fallback or its layout, exercise the pending or error state dire
 
 # Frontend visual testing
 
+When a menu or popover closes after pointer or touch interaction, return focus without showing an outline on its trigger. Preserve a visible focus indicator for keyboard navigation. Reuse the shared design provider's input handling and test both interaction paths when changing dismissal behavior.
+
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).
 
 # Test coverage
