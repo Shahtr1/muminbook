@@ -42,6 +42,19 @@ export function AccountSettingsPage() {
         </Heading>
         <AccountConfirmation action="deactivation" />
       </Stack>
+      <Stack
+        p={{ base: 4, md: 6 }}
+        gap={3}
+        bg={surface.elevated}
+        borderWidth="1px"
+        borderColor={border.subtle}
+        borderRadius="xl"
+      >
+        <Heading as="h2" size="md">
+          Permanent deletion
+        </Heading>
+        <AccountConfirmation action="deletion" />
+      </Stack>
       <Flex gap={4} color={text.secondary} wrap="wrap">
         <Link to="/terms">Terms</Link>
         <Link to="/privacy-policy">Privacy Policy</Link>
@@ -51,39 +64,72 @@ export function AccountSettingsPage() {
   );
 }
 
-type AccountAction = 'deactivation';
+type AccountAction = 'deactivation' | 'deletion';
 
-export function AccountConfirmation({ action }: { action: AccountAction }) {
+export function AccountConfirmation({
+  action,
+  deactivated = false,
+}: {
+  action: AccountAction;
+  deactivated?: boolean;
+}) {
   const [step, setStep] = useState<'closed' | 'password' | 'code'>('closed');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const deleting = action === 'deletion';
+  const endpoint = deactivated
+    ? `/auth/deactivated/${action}`
+    : `/user/account/${action}`;
   const send = useMutation({
     mutationFn: (password: string) =>
-      API.post(`/user/account/${action}/code`, { password }),
+      API.post(`${endpoint}/code`, { password }),
     onSuccess: () => setStep('code'),
   });
   const complete = useMutation({
-    mutationFn: (code: string) => API.post(`/user/account/${action}`, { code }),
+    mutationFn: (code: string) => API.post(endpoint, { code }),
     onSuccess: () => {
       queryClient.clear();
-      navigate('/login', { replace: true });
+      navigate('/login', {
+        replace: true,
+        state: { deletionRequested: deleting },
+      });
     },
   });
   const error = send.error ?? complete.error;
 
   return (
     <Stack gap={3}>
-      <Text>
-        Deactivation signs you out on all devices. Your data stays stored until
-        you decide to reactivate or permanently delete your account.
-      </Text>
+      {deleting ? (
+        <Stack gap={2}>
+          <Text>
+            Deleting your account permanently removes your profile and settings,
+            Explorer files and folders (including Trash), and Suhuf workspaces.
+            Links shared through Muminbook will stop working. Copies stored on
+            other services are managed there.
+          </Text>
+          <Text fontWeight="semibold">
+            You cannot recover the account or its data after deletion.
+          </Text>
+          {!deactivated && (
+            <Button variant="ghost" alignSelf="start" asChild>
+              <Link to="/profile#downloads">Download your data first</Link>
+            </Button>
+          )}
+        </Stack>
+      ) : (
+        <Text>
+          Deactivation signs you out on all devices. Your data stays stored
+          until you decide to reactivate or permanently delete your account.
+        </Text>
+      )}
       {step === 'closed' ? (
         <Button
           alignSelf="start"
           variant="outline"
+          colorPalette={deleting ? 'red' : undefined}
           onClick={() => setStep('password')}
         >
-          Deactivate account
+          {deleting ? 'Start account deletion' : 'Deactivate account'}
         </Button>
       ) : (
         <Stack asChild gap={3}>
@@ -109,6 +155,7 @@ export function AccountConfirmation({ action }: { action: AccountAction }) {
                 />
                 <Field.HelperText>
                   Enter the six-digit code sent to your account email.
+                  {deleting && ' Permanent deletion cannot be undone.'}
                 </Field.HelperText>
               </Field.Root>
             ) : (
@@ -132,10 +179,13 @@ export function AccountConfirmation({ action }: { action: AccountAction }) {
             <Flex gap={2} wrap="wrap">
               <Button
                 type="submit"
+                colorPalette={deleting && step === 'code' ? 'red' : undefined}
                 loading={send.isPending || complete.isPending}
               >
                 {step === 'code'
-                  ? 'Confirm deactivation'
+                  ? deleting
+                    ? 'Permanently delete account'
+                    : 'Confirm deactivation'
                   : 'Email confirmation code'}
               </Button>
               <Button

@@ -8,3 +8,9 @@ export function listOwnedExplorerData(
     .lean()
     .cursor();
 }
+
+export async function deleteOwnedExplorerData(
+  userId: PrimaryId
+): Promise<void> {
+  await ResourceModel.deleteMany({ userId: { $eq: userId } });
+}

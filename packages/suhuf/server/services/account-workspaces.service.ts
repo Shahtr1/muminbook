@@ -8,3 +8,7 @@ export function listOwnedSuhufData(
     .lean()
     .cursor();
 }
+
+export async function deleteOwnedSuhufData(userId: PrimaryId): Promise<void> {
+  await SuhufModel.deleteMany({ userId: { $eq: userId } });
+}

@@ -110,6 +110,11 @@ const Login = () => {
           gap={3}
         >
           <Stack gap={2}>
+            {location.state?.deletionRequested && (
+              <Text role="status">
+                Your account is closed and its data is being deleted.
+              </Text>
+            )}
             {location.state?.accountReactivated && (
               <Text role="status">
                 Your account is active again. Sign in to continue.

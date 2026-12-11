@@ -4,6 +4,7 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { clearAuthCookies } from '../../auth/cookies.js';
 import { verifyDeactivatedToken } from '../../auth/jwt.js';
+import { requestAccountDeletion } from '../services/account-deletion.service.js';
 import {
   deactivateAccount,
   getLifecycleAccount,
@@ -52,3 +53,28 @@ export const reactivateHandler = catchErrors(async (req, res) => {
     .status(OK)
     .json({ message: 'Account reactivated' });
 });
+
+export function requestDeletionCodeHandler(deactivated = false) {
+  return catchErrors(async (req, res) => {
+    const { password } = confirmationPasswordSchema.parse(req.body);
+    const account = deactivated
+      ? await getDeactivatedAccount(req.cookies.deactivatedAccount)
+      : await getLifecycleAccount(req.userId!, 'active');
+    await requestLifecycleCode(account, 'delete-account', password);
+    res.status(OK).json({ message: 'Confirmation email sent' });
+  });
+}
+
+export function confirmDeletionHandler(deactivated = false) {
+  return catchErrors(async (req, res) => {
+    const { code } = accountCodeSchema.parse(req.body);
+    const account = deactivated
+      ? await getDeactivatedAccount(req.cookies.deactivatedAccount)
+      : await getLifecycleAccount(req.userId!, 'active');
+    await requestAccountDeletion(account, code);
+    clearAuthCookies(res)
+      .clearCookie('deactivatedAccount')
+      .status(OK)
+      .json({ message: 'Permanent deletion requested' });
+  });
+}

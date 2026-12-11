@@ -12,9 +12,11 @@ import initBooks from './features/books/seed/initBooks.js';
 import initContentLayer from './features/books/seed/initContentLayer.js';
 import initQuran from './features/books/seed/initQuran.js';
 import { bundledReadingEditions } from './features/books/services/quran-source.js';
+import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
 
 const initServer = async () => {
   await connectToDatabase();
+  startAccountDeletionCleanup();
   await initBooks();
 
   await initQuran();

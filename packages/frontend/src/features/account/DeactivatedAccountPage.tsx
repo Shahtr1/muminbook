@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import API from '@/lib/api/apiClient';
 import { ProfileDownloads } from './ProfileDownloads';
+import { AccountConfirmation } from './AccountSettingsPage';
 
 export function DeactivatedAccountPage() {
   const navigate = useNavigate();
@@ -31,8 +32,8 @@ export function DeactivatedAccountPage() {
           Your account is deactivated
         </Heading>
         <Text>
-          Your data is still stored. Reactivate your account to use Muminbook
-          again.
+          Your data is still stored. You can reactivate your account or
+          permanently delete it.
         </Text>
         <ProfileDownloads deactivated />
         {reactivate.isError && (
@@ -50,6 +51,7 @@ export function DeactivatedAccountPage() {
         >
           Reactivate account
         </Button>
+        <AccountConfirmation action="deletion" deactivated />
         <Button alignSelf="start" variant="ghost" asChild>
           <Link to="/login">Back to sign-in</Link>
         </Button>

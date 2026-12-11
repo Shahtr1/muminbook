@@ -4,4 +4,7 @@ export {
   ensureRootFolder,
 } from './services/root-folder.service.js';
 export { startTrashCleanup } from './trashCleanupJob.js';
-export { listOwnedExplorerData } from './services/account-resources.service.js';
+export {
+  deleteOwnedExplorerData,
+  listOwnedExplorerData,
+} from './services/account-resources.service.js';
