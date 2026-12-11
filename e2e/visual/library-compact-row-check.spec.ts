@@ -1,5 +1,5 @@
 ﻿import { expect, test } from '@playwright/test';
-import { readingsApi } from '../../packages/backend/src/features/reading/seed/readingsApi';
+import { booksCatalog } from '../../packages/backend/src/features/books/seed/booksCatalog';
 
 test('library controls share a row, stay compact and search both views', async ({
   page,
@@ -23,7 +23,7 @@ test('library controls share a row, stay compact and search both views', async (
     ],
     '/resources/is-trash-empty': true,
     '/resources/trash': [],
-    '/readings': readingsApi.map((book) => ({ ...book, _id: book.uuid })),
+    '/books': booksCatalog.map((book) => ({ ...book, _id: book.uuid })),
   };
   await page.route('http://localhost:4005/**', (route) => {
     const path = new URL(route.request().url()).pathname;

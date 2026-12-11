@@ -1,4 +1,4 @@
-import FamilyTreeModel from '../family-tree.model.js';
+import FamilyTreeModel from '../models/family-tree.model.js';
 import { familyTreeApi, FamilyTreeEntry } from './familyTreeApi.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import { log } from '../../../utils/log.js';

@@ -15,7 +15,7 @@ async function mockSession(page: Page, roles: string[] | null) {
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     '/resources/overview': { pinned: [], quickAccess: [] },
-    '/readings': [],
+    '/books': [],
   };
   await page.route('**/backend-hosting.json', (route) =>
     route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })

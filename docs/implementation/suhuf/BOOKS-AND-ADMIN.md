@@ -4,7 +4,7 @@
 
 ## One passage identity across books and notes
 
-The reader, note editor, and admin tools should agree on which passage a reference identifies. The first version can reuse the canonical ayah ID in the existing Quran model and display the surah and ayah number to users. Quran editions and translations map their text to that ID. Tafsir can map an entry to one or more ayahs when the edition provides that structure. [Quran model](../../../packages/backend/src/features/reading/models/quran.model.ts) · [Quran content importer](../../../packages/backend/src/features/reading/seed/initContentLayer.ts)
+The reader, note editor, and admin tools should agree on which passage a reference identifies. The first version can reuse the canonical ayah ID in the existing Quran model and display the surah and ayah number to users. Quran editions and translations map their text to that ID. Tafsir can map an entry to one or more ayahs when the edition provides that structure. [Quran model](../../../packages/backend/src/features/books/models/quran.model.ts) · [Quran content importer](../../../packages/backend/src/features/books/seed/initContentLayer.ts)
 
 Each hadith collection should provide a stable identity for each entry and a display citation from its source. Keep the source or numbering scheme with the citation so a displayed number remains meaningful across editions. A book supplies its table of contents, text, and available actions as data. Bukhari's table of contents can show Revelation, Belief, and Knowledge, then expand each book to show its chapters. The reader can jump to a chapter or a specific narration. [Sahih al-Bukhari index](https://sunnah.com/bukhari)
 
@@ -20,7 +20,7 @@ When a bottom tab resolves a selection, it can show the matching text or the ava
 
 ## Admin Books workflow
 
-Today the backend seeds catalog metadata on an empty database and imports Quran content through a separate seed. Add **Admin → Books** to manage sources through an authenticated admin workflow. Reuse the existing source identifiers where they are already used by open workspaces. [Catalog initialization](../../../packages/backend/src/features/reading/seed/initReadings.ts) · [Book model](../../../packages/backend/src/features/reading/models/reading.model.ts)
+Today the backend seeds catalog metadata on an empty database and imports Quran content through a separate seed. Add **Admin → Books** to manage sources through an authenticated admin workflow. Reuse the existing source identifiers where they are already used by open workspaces. [Catalog initialization](../../../packages/backend/src/features/books/seed/initBooks.ts) · [Book model](../../../packages/backend/src/features/books/models/book.model.ts)
 
 1. **Create or select a catalog entry.** Set the title, author, cover, source type, edition, language, and source attribution. Use the existing Bukhari catalog entry for the first hadith import.
 2. **Import the text and structure.** Accept a source file with stable passage IDs, ordered table-of-contents entries, text, and any supplied references. Quran editions map to the shared ayah records. Hadith collections supply books, chapters, and narrations.

@@ -8,6 +8,7 @@ import { QuranContent } from './QuranContent';
 const surahs = [
   { _id: 'fatiha', name: 'Al-Fatiha' },
   { _id: 'baqarah', name: 'Al-Baqarah' },
+  { _id: 'tawbah', name: 'At-Tawbah' },
 ];
 
 function verse(surahId: string, uuid: number, ayahNumber = 1): AyahContent {
@@ -61,5 +62,13 @@ describe('QuranContent', () => {
     expect(screen.getByText('Al-Fatiha')).toBeVisible();
     expect(screen.getByText('Verse 1')).toBeVisible();
     expect(screen.queryByText(/^بِّسْمِ/u)).toBeNull();
+  });
+
+  it('renders At-Tawbah without inserting a Bismillah before its first ayah', () => {
+    renderVerses([verse('tawbah', 1236), verse('tawbah', 1237, 2)]);
+    expect(screen.getByText('At-Tawbah')).toBeVisible();
+    expect(screen.getByText('Verse 1236')).toBeVisible();
+    expect(screen.getByText('Verse 1237')).toBeVisible();
+    expect(screen.queryByText(/^بِّسْمِ/u)).not.toBeInTheDocument();
   });
 });

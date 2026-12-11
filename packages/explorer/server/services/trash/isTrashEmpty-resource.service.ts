@@ -1,5 +1,5 @@
 import { PrimaryId } from '@muminbook/server/constants/ids';
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 
 export const isTrashEmpty = async (userId: PrimaryId) => {
   const trash = await ResourceModel.findOne({

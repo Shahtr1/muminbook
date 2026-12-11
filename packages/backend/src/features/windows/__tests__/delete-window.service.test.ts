@@ -1,9 +1,9 @@
 import { Types } from 'mongoose';
 import { beforeEach, expect, it, vi } from 'vitest';
-import WindowModel from '../window.model.js';
-import { deleteWindow } from '../delete-window.service.js';
+import WindowModel from '../models/window.model.js';
+import { deleteWindow } from '../services/delete-window.service.js';
 
-vi.mock('../window.model.js', () => ({
+vi.mock('../models/window.model.js', () => ({
   default: { findOne: vi.fn(), deleteOne: vi.fn() },
 }));
 

@@ -1,5 +1,5 @@
-import { SessionDocument } from '../account/session.model.js';
-import { UserDocument } from '../account/user.model.js';
+import { SessionDocument } from '../account/models/session.model.js';
+import { UserDocument } from '../account/models/user.model.js';
 import jwt, { SignOptions, VerifyOptions } from 'jsonwebtoken';
 import { JWT_REFRESH_SECRET, JWT_SECRET } from '../../constants/env.js';
 import RoleType from './roleType.js';

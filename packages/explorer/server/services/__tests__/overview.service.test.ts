@@ -1,7 +1,7 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { Types } from 'mongoose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import {
   getOverview,
@@ -9,7 +9,7 @@ import {
   updateAccessedAt,
 } from '../overview.service.js';
 
-vi.mock('../../resource.model', () => ({
+vi.mock('../../models/resource.model', () => ({
   default: { find: vi.fn(), findOne: vi.fn() },
 }));
 

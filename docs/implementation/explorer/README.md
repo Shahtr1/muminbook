@@ -15,7 +15,7 @@ Explorer presents the book catalog, file and folder navigation, and resource act
 | **Reading and Suhuf** | Render books and notes. Own reading position, pane state, linked bottom tabs, and passage connections.                                                                         |
 | **Backend**           | Keep the resource API, database operations, ownership checks, name and conflict rules, and Trash semantics.                                                                    |
 
-Explorer uses the shared reading UI, the host's React Query provider, and a host-supplied route prefix. Its UI and server routes have separate package entry points. [Book catalog](../../../packages/explorer/src/pages/BookCatalog.tsx) · [Explorer sidebar](../../../packages/explorer/src/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/explorer/src/hooks/useMoveResource.ts) · [Resource routes](../../../packages/explorer/server/resource.route.ts)
+Explorer uses the shared reading UI, the host's React Query provider, and a host-supplied route prefix. Its UI and server routes have separate package entry points. [Book catalog](../../../packages/explorer/src/pages/BookCatalog.tsx) · [Explorer sidebar](../../../packages/explorer/src/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/explorer/src/hooks/useMoveResource.ts) · [Resource routes](../../../packages/explorer/server/routes/resource.route.ts)
 
 ## Delivery order
 

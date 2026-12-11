@@ -12,12 +12,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 import { createResource } from '../create-resource.service.js';
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 
-vi.mock('../../resource.model', () => {
+vi.mock('../../models/resource.model', () => {
   const MockResourceModel: any = {
     findOne: vi.fn(),
     create: vi.fn(),

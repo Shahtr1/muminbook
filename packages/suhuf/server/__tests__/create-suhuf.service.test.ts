@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
 import { afterEach, expect, it, vi } from 'vitest';
 import { INTERNAL_SERVER_ERROR } from '@muminbook/server/constants/http';
-import { createSuhuf } from '../create-suhuf.service.js';
-import SuhufModel from '../suhuf.model.js';
+import { createSuhuf } from '../services/create-suhuf.service.js';
+import SuhufModel from '../models/suhuf.model.js';
 
 afterEach(() => vi.restoreAllMocks());
 

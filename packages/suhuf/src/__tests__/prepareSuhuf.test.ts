@@ -41,9 +41,9 @@ const queryClient = new QueryClient({
 function serveWorkspace(workspace: Suhuf) {
   get.mockImplementation(async (path) => {
     if (path === '/suhuf/notes') return workspace as never;
-    if (path === '/readings/uthmani')
+    if (path === '/books/uthmani')
       return {
-        data: [{ uuid: 123 }],
+        data: [{ uuid: 123, content: { text: 'Reading fixture' } }],
         nextCursor: null,
         prevCursor: null,
         hasNext: false,
@@ -63,7 +63,7 @@ it('prepares the visible reading and reuses the cached workspace and first page'
   await prepareSuhuf(queryClient, 'notes');
 
   expect(get).toHaveBeenCalledWith(
-    '/readings/uthmani',
+    '/books/uthmani',
     expect.objectContaining({
       params: expect.objectContaining({
         divisionType: 'juz',
@@ -102,5 +102,5 @@ it('reports a failed workspace request so the shell can fall back', async () => 
   });
 
   await expect(prepareSuhuf(queryClient, 'notes')).rejects.toBe(offline);
-  expect(get).not.toHaveBeenCalledWith('/readings/uthmani', expect.anything());
+  expect(get).not.toHaveBeenCalledWith('/books/uthmani', expect.anything());
 });

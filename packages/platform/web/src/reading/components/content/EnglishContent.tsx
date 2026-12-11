@@ -12,17 +12,11 @@ export const EnglishContent = ({
 }: { data: AyahContent[] } & ReadingFlowViewport) => {
   const items = useMemo(
     () =>
-      data.flatMap<ReadingFlowItem>((ayah) =>
-        ayah.content?.text
-          ? [
-              {
-                id: ayah._id,
-                kind: 'text',
-                text: ayah.content.text,
-              },
-            ]
-          : []
-      ),
+      data.map<ReadingFlowItem>((ayah) => ({
+        id: ayah._id,
+        kind: 'text',
+        text: ayah.content.text,
+      })),
     [data]
   );
   return (

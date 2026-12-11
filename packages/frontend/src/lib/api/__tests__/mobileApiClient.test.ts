@@ -91,7 +91,7 @@ describe('native session recovery', () => {
   it('lets local pages remain open after a refresh is rejected', async () => {
     history.replaceState({}, '', '/prayers');
     mocks.refresh.mockRejectedValue({ response: { status: 401 } });
-    await expect(handle(expired('/readings/uthmani'))).rejects.toEqual({
+    await expect(handle(expired('/books/uthmani'))).rejects.toEqual({
       status: 401,
     });
     expect(mocks.clear).toHaveBeenCalledOnce();

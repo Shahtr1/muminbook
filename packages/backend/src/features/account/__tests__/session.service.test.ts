@@ -1,10 +1,10 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { Types } from 'mongoose';
 import { expect, it, vi } from 'vitest';
-import { isCurrentSessionVersion } from '../session.service.js';
-import UserModel from '../user.model.js';
+import { isCurrentSessionVersion } from '../services/session.service.js';
+import UserModel from '../models/user.model.js';
 
-vi.mock('../user.model', () => ({ default: { exists: vi.fn() } }));
+vi.mock('../models/user.model', () => ({ default: { exists: vi.fn() } }));
 
 const userId: PrimaryId = new Types.ObjectId();
 

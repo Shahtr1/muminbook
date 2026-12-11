@@ -9,11 +9,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 import { generateCopyName, buildClonedDescendants } from '../copyUtils.js';
-import ResourceModel, { ResourceDocument } from '../../../resource.model.js';
+import ResourceModel, {
+  ResourceDocument,
+} from '../../../models/resource.model.js';
 import ResourceType from '../../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 
-vi.mock('../../../resource.model', () => {
+vi.mock('../../../models/resource.model', () => {
   const MockResourceModel: any = vi.fn(function () {
     return { _id: new Types.ObjectId() };
   });

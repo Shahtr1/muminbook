@@ -16,7 +16,7 @@ async function mockAccount(page: Page) {
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     '/resources/overview': { pinned: [], quickAccess: [] },
-    '/readings': [],
+    '/books': [],
     '/auth/csrf': { csrfToken: 'test-token' },
   };
 

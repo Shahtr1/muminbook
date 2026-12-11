@@ -9,7 +9,7 @@
  * - Updates descendants paths and deleted status
  */
 
-import ResourceModel from '../../resource.model.js';
+import ResourceModel from '../../models/resource.model.js';
 import ResourceType from '../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import appAssert from '@muminbook/server/utils/appAssert';

@@ -12,13 +12,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 import { moveToTrashResource } from '../moveToTrash-resource.service.js';
-import ResourceModel from '../../../resource.model.js';
+import ResourceModel from '../../../models/resource.model.js';
 import ResourceType from '../../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import AppError from '@muminbook/server/utils/AppError';
 import { NOT_FOUND, BAD_REQUEST } from '@muminbook/server/constants/http';
 
-vi.mock('../../../resource.model', () => {
+vi.mock('../../../models/resource.model', () => {
   const MockResourceModel: any = {
     findOne: vi.fn(),
     deleteMany: vi.fn(),

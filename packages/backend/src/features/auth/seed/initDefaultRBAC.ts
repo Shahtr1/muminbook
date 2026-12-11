@@ -1,6 +1,6 @@
-import RoleModel from '../role.model.js';
+import RoleModel from '../models/role.model.js';
 import RoleType from '../roleType.js';
-import UserModel from '../../account/user.model.js';
+import UserModel from '../../account/models/user.model.js';
 import {
   ADMIN_DATE_OF_BIRTH,
   ADMIN_EMAIL,
@@ -10,11 +10,11 @@ import {
   ADMIN_PASSWORD,
   NODE_ENV,
 } from '../../../constants/env.js';
-import UserRoleModel from '../user-role.model.js';
+import UserRoleModel from '../models/user-role.model.js';
 import { ensureRootFolder } from '@muminbook/explorer-server';
 import { log } from '../../../utils/log.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
-import { genderSchema } from '../auth.schema.js';
+import { genderSchema } from '../schemas/auth.schema.js';
 
 const ensureRole = async (type: RoleType, description: string) => {
   let role = await RoleModel.findOne({ type });

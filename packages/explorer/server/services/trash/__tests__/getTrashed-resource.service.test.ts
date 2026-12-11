@@ -11,11 +11,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Types } from 'mongoose';
 import { getTrashedResources } from '../getTrashed-resource.service.js';
-import ResourceModel from '../../../resource.model.js';
+import ResourceModel from '../../../models/resource.model.js';
 import ResourceType from '../../../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 
-vi.mock('../../../resource.model', () => {
+vi.mock('../../../models/resource.model', () => {
   const MockResourceModel: any = {
     find: vi.fn(),
     aggregate: vi.fn(),

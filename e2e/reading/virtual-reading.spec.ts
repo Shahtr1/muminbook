@@ -41,20 +41,20 @@ async function openReading(
         ],
       },
     },
-    '/readings': [{ uuid: source, label: 'Reading fixture' }],
-    '/readings/quran-structure': {},
-    '/surahs': [{ _id: 'surah', name: 'Surah fixture' }],
-    '/juz': [],
+    '/books': [{ uuid: source, label: 'Reading fixture' }],
+    '/books/quran-structure': {},
+    '/books/surahs': [{ _id: 'surah', name: 'Surah fixture' }],
+    '/books/juz': [],
     '/windows': [],
   };
   await page.route(
     (url) =>
       Object.prototype.hasOwnProperty.call(responses, url.pathname) ||
-      url.pathname === `/readings/${source}`,
+      url.pathname === `/books/${source}`,
     async (route) => {
       if (route.request().isNavigationRequest()) return route.fallback();
       const { pathname } = new URL(route.request().url());
-      if (pathname === `/readings/${source}`) return respond(route);
+      if (pathname === `/books/${source}`) return respond(route);
       await route.fulfill({ json: responses[pathname] });
     }
   );

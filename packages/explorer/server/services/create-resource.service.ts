@@ -1,6 +1,6 @@
 import ResourceType from '../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
-import ResourceModel from '../resource.model.js';
+import ResourceModel from '../models/resource.model.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';

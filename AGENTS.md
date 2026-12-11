@@ -24,6 +24,12 @@ For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/front
 
 For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
 
+# Backend feature layout
+
+Use the same feature layout in the host backend and each app's server workspace. Group Express routers in `routes/`, request handlers in `controllers/`, business logic in `services/`, database models in `models/`, and request validation in `schemas/`. Use `.route.ts`, `.controller.ts`, `.service.ts`, `.model.ts`, and `.schema.ts` for those files. Create folders as the feature needs them. Keep seed code in `seed/` and tests under `__tests__/` alongside their feature or module.
+
+Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`. Keep existing API paths as compatibility aliases when released clients still use them.
+
 # Security checks
 
 Validate request data at runtime before use. Build database filters with field names and operators defined in code, and bind validated input as literal values. Use explicit `$eq` for MongoDB equality checks on request-derived values and parameterized queries for SQL. Keep authenticated ownership constraints on queries for user-owned records. See [CodeQL query injection guidance](https://codeql.github.com/codeql-query-help/javascript/js-sql-injection/).
@@ -65,6 +71,10 @@ Use Playwright end-to-end tests to verify changes that affect appearance or layo
 Review coverage for important behavior whenever you add or change it. Prioritize authentication and authorization, data changes and recovery, navigation, and business rules. Cover the normal path and the failure, retry, or boundary cases that can change the outcome for users.
 
 Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
+
+# Reading text integrity
+
+Preserve the wording, characters, and sequence of the supplied editions. Verify complete, ordered pages and surface missing text as a loading error that can be retried from the same cursor. Keep chapter decorations separate from the source text. In the Arabic Quran reader, never insert a Bismillah before At-Tawbah or duplicate the opening ayah of Al-Fatiha.
 
 # UI Studio maintenance
 

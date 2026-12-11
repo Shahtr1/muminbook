@@ -5,8 +5,8 @@ import AppErrorCode from '@muminbook/server/constants/appErrorCode';
 import { AccessTokenPayload, verifyToken } from '../features/auth/jwt.js';
 import RoleType from '../features/auth/roleType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
-import SessionModel from '../features/account/session.model.js';
-import { isCurrentSessionVersion } from '../features/account/session.service.js';
+import SessionModel from '../features/account/models/session.model.js';
+import { isCurrentSessionVersion } from '../features/account/services/session.service.js';
 import catchErrors from '@muminbook/server/utils/catchErrors';
 
 const authenticate = (isAdmin: boolean = false): RequestHandler => {
