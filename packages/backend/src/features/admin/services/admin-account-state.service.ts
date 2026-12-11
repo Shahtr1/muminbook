@@ -56,6 +56,7 @@ export function changeAdminAccountState(
         {
           $set: {
             accountStatus: nextStatus,
+            accountStatusChangedAt: new Date(),
             sessionVersion: randomUUID(),
             ...(action === 'suspend' ? { statusBeforeSuspension: status } : {}),
           },

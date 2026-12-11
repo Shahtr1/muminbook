@@ -60,6 +60,13 @@ export type CreateAccountParams = {
   invitationCode?: string;
 };
 
+async function recordSuccessfulSignIn(userId: PrimaryId) {
+  await UserModel.updateOne(
+    { _id: userId },
+    { $max: { lastSignInAt: new Date() } }
+  );
+}
+
 export const createAccount = async (data: CreateAccountParams) => {
   const email = data.invitationCode ? data.email.toLowerCase() : data.email;
   const existingUser = await UserModel.exists({ email: { $eq: email } });
@@ -128,6 +135,8 @@ export const createAccount = async (data: CreateAccountParams) => {
     role: RoleType.User,
     sessionId: session._id,
   });
+
+  await recordSuccessfulSignIn(userId);
 
   return { user: user.omitPassword(), accessToken, refreshToken };
 };
@@ -202,10 +211,7 @@ export const loginUser = async ({
     ...sessionInfo,
   });
 
-  await UserModel.updateOne(
-    { _id: userId },
-    { $max: { lastSignInAt: new Date() } }
-  );
+  await recordSuccessfulSignIn(userId);
 
   return { user: user.omitPassword(), accessToken, refreshToken };
 };

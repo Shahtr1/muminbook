@@ -76,7 +76,13 @@ export async function deactivateAccount(user: UserDocument, code: string) {
       accountStatus: { $in: ['active', null] },
       sessionVersion: user.sessionVersion ?? null,
     },
-    { $set: { accountStatus: 'deactivated', sessionVersion: randomUUID() } }
+    {
+      $set: {
+        accountStatus: 'deactivated',
+        accountStatusChangedAt: new Date(),
+        sessionVersion: randomUUID(),
+      },
+    }
   );
   appAssert(
     result.modifiedCount === 1,
@@ -92,7 +98,13 @@ export async function reactivateAccount(user: UserDocument) {
       accountStatus: 'deactivated',
       sessionVersion: user.sessionVersion ?? null,
     },
-    { $set: { accountStatus: 'active', sessionVersion: randomUUID() } }
+    {
+      $set: {
+        accountStatus: 'active',
+        accountStatusChangedAt: new Date(),
+        sessionVersion: randomUUID(),
+      },
+    }
   );
   appAssert(
     result.modifiedCount === 1,

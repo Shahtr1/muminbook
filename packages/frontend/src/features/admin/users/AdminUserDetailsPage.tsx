@@ -11,7 +11,11 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { formatAccountDate, getAdminUser } from './adminUsers.service';
+import {
+  formatAccountDate,
+  formatAccountDateTime,
+  getAdminUser,
+} from './adminUsers.service';
 import { AdminSupportActions } from './AdminSupportActions';
 import { AdminAccountState } from './AdminAccountState';
 import { AdminAuditHistory } from './AdminAuditHistory';
@@ -28,6 +32,10 @@ export function AdminUserDetailsPage() {
   const details = data && [
     ['Email verification', data.verified ? 'Verified' : 'Unverified'],
     ['Account status', data.accountStatus],
+    [
+      'Current status since',
+      formatAccountDateTime(data.accountStatusChangedAt),
+    ],
     ['Roles', data.roles.join(', ') || 'Unknown'],
     ['Date of birth', data.dateOfBirth?.slice(0, 10) ?? 'Unknown'],
     [
@@ -38,8 +46,8 @@ export function AdminUserDetailsPage() {
           ? 'Male'
           : 'Unknown',
     ],
-    ['Signup date', formatAccountDate(data.createdAt)],
-    ['Last successful sign-in', formatAccountDate(data.lastSignInAt)],
+    ['Signed up', formatAccountDateTime(data.createdAt)],
+    ['Last successful sign-in', formatAccountDateTime(data.lastSignInAt)],
     ['Account ID', data._id],
   ];
 

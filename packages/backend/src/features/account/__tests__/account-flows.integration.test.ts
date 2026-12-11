@@ -9,6 +9,10 @@ import { sendMail } from '../../../utils/sendMail.js';
 import AdminAuditModel from '../../admin/models/admin-audit.model.js';
 import { changeAdminAccountState } from '../../admin/services/admin-account-state.service.js';
 import {
+  getAdminUser,
+  listAdminUsers,
+} from '../../admin/services/admin-users.service.js';
+import {
   inviteAccount,
   getSignupInvitation,
 } from '../../auth/services/account-invitation.service.js';
@@ -80,6 +84,23 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     await mongoose.disconnect();
   });
 
+  it('records the first sign-in when a user registers', async () => {
+    const email = 'new-registration@example.test';
+    const { user } = await createAccount({ ...accountDetails, email });
+
+    const account = await UserModel.findById(user._id).orFail();
+    const session = await SessionModel.findOne({ userId: user._id }).orFail();
+    expect(account.lastSignInAt).toBeInstanceOf(Date);
+    expect(account.lastSignInAt!.getTime()).toBeGreaterThanOrEqual(
+      session.createdAt.getTime()
+    );
+    await expect(getAdminUser(user._id.toString())).resolves.toMatchObject({
+      accountStatus: 'active',
+      accountStatusChangedAt: account.createdAt,
+      lastSignInAt: account.lastSignInAt,
+    });
+  }, 15_000);
+
   it('invites, deactivates, restores, and permanently deletes only the target account', async () => {
     const actor = await UserModel.create({
       ...accountDetails,
@@ -102,6 +123,7 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
 
     const user = await UserModel.findOne({ email }).orFail();
     expect(user.verified).toBe(true);
+    expect(user.lastSignInAt).toBeInstanceOf(Date);
     await requestLifecycleCode(user, 'deactivate-account', choosePassword);
     const deactivationCode = sentCode();
     await expect(
@@ -113,14 +135,31 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     ).resolves.toMatchObject({ deactivatedToken: expect.any(String) });
     const deactivated = await UserModel.findById(user._id).orFail();
     expect(deactivated.accountStatus).toBe('deactivated');
+    expect(deactivated.accountStatusChangedAt).toBeInstanceOf(Date);
+    expect(
+      (await listAdminUsers({ status: 'deactivated', search: email })).users
+    ).toEqual([
+      expect.objectContaining({
+        accountStatus: 'deactivated',
+        accountStatusChangedAt: deactivated.accountStatusChangedAt,
+      }),
+    ]);
     await reactivateAccount(deactivated);
 
     const active = await UserModel.findById(user._id).orFail();
+    expect(active.accountStatus).toBe('active');
+    expect(active.accountStatusChangedAt!.getTime()).toBeGreaterThanOrEqual(
+      deactivated.accountStatusChangedAt!.getTime()
+    );
     await mongoose.connection
       .collection('Suhuf')
       .insertOne({ userId: active._id, title: 'My workbook' });
     await requestLifecycleCode(active, 'delete-account', choosePassword);
     await requestAccountDeletion(active, sentCode());
+    await expect(getAdminUser(active._id.toString())).resolves.toMatchObject({
+      accountStatus: 'deleting',
+      accountStatusChangedAt: expect.any(Date),
+    });
     await expect(
       loginUser({ email, password: choosePassword })
     ).rejects.toThrow('being deleted');

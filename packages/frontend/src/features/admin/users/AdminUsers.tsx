@@ -16,7 +16,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { formatAccountDate, getAdminUsers } from './adminUsers.service';
+import { formatAccountDateTime, getAdminUsers } from './adminUsers.service';
 
 const filters = [
   {
@@ -162,11 +162,17 @@ export function AdminUsers() {
         {data?.users.map((user) => {
           const name = `${user.firstname} ${user.lastname}`;
           return (
-            <Flex
+            <Box
               key={user._id}
               asChild
+              display="grid"
+              gridTemplateColumns={{
+                base: 'auto minmax(0, 1fr)',
+                md: 'auto minmax(0, 1fr) auto',
+              }}
               gap={3}
-              align="center"
+              rowGap={{ base: 1, md: 3 }}
+              alignItems="center"
               py={3}
               px={4}
               borderBottomWidth="1px"
@@ -177,7 +183,7 @@ export function AdminUsers() {
                 <Avatar.Root size="sm" flexShrink={0}>
                   <Avatar.Fallback name={name} />
                 </Avatar.Root>
-                <Box minW={0} flex="1">
+                <Box minW={0}>
                   <Text fontWeight="semibold" overflowWrap="anywhere">
                     {name}
                   </Text>
@@ -203,18 +209,22 @@ export function AdminUsers() {
                   </Flex>
                 </Box>
                 <Box
-                  display={{ base: 'none', md: 'block' }}
-                  minW="10rem"
+                  gridColumn={{ base: 2, md: 3 }}
+                  minW={0}
                   fontSize="sm"
                   color={text.secondary}
                 >
-                  <Text>Joined {formatAccountDate(user.createdAt)}</Text>
+                  <Text>Joined {formatAccountDateTime(user.createdAt)}</Text>
                   <Text>
-                    Last sign-in {formatAccountDate(user.lastSignInAt)}
+                    Last sign-in {formatAccountDateTime(user.lastSignInAt)}
+                  </Text>
+                  <Text>
+                    Current status since{' '}
+                    {formatAccountDateTime(user.accountStatusChangedAt)}
                   </Text>
                 </Box>
               </Link>
-            </Flex>
+            </Box>
           );
         })}
         {data && (data.page > 1 || data.hasNextPage) && (

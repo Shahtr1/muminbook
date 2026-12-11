@@ -39,11 +39,8 @@ export async function requestAccountDeletion(
       sessionVersion: user.sessionVersion ?? null,
     },
     {
-      $set: {
-        accountStatus: 'deleting',
-        deletionRequestedAt: new Date(),
-        sessionVersion: randomUUID(),
-      },
+      $set: { accountStatus: 'deleting', sessionVersion: randomUUID() },
+      $currentDate: { deletionRequestedAt: true, accountStatusChangedAt: true },
     }
   );
   appAssert(

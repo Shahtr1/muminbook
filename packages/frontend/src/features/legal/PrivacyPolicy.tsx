@@ -8,10 +8,11 @@ export function PrivacyPolicy() {
       <PolicySection title="Information we use">
         <Text>
           We store your profile, primary email and any verified backup email,
-          account status, session information, and the last successful sign-in.
-          We use these to provide accounts, verify email addresses, recover
-          access, and support users. We also store the content and links you
-          save and the settings needed to reopen your workspaces.
+          account status and when it changed, session information, and the last
+          successful sign-in. We use these to provide accounts, verify email
+          addresses, recover access, and support users. We also store the
+          content and links you save and the settings needed to reopen your
+          workspaces.
         </Text>
       </PolicySection>
       <PolicySection title="Administrator access">

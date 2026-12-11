@@ -7,8 +7,10 @@ const account = {
   email: 'amina@example.com',
   verified: true,
   accountStatus: 'active',
+  accountStatusChangedAt: '2026-01-03T13:00:00Z',
   roles: ['user'],
   createdAt: '2026-01-03T12:00:00Z',
+  lastSignInAt: '2026-01-03T13:30:00Z',
 };
 
 for (const colorMode of ['light', 'dark']) {
@@ -55,6 +57,13 @@ for (const colorMode of ['light', 'dark']) {
     await search.fill('Amina');
     await main.getByRole('button', { name: 'Search' }).click();
     await expect(main.getByText('amina@example.com')).toBeVisible();
+    await expect(main.getByText('Joined Jan 3, 2026, 12:00 PM')).toBeVisible();
+    await expect(
+      main.getByText('Last sign-in Jan 3, 2026, 1:30 PM')
+    ).toBeVisible();
+    await expect(
+      main.getByText('Current status since Jan 3, 2026, 1:00 PM')
+    ).toBeVisible();
     expect(
       await main.evaluate(
         (element) => element.scrollWidth <= element.clientWidth + 1
@@ -70,6 +79,19 @@ for (const colorMode of ['light', 'dark']) {
       details.getByRole('heading', { name: 'Amina Khan' })
     ).toBeVisible();
     await expect(details.getByText('No active sessions.')).toBeVisible();
+    await expect(
+      details.getByText('Jan 3, 2026, 12:00 PM', { exact: true })
+    ).toBeVisible();
+    await expect(
+      details.getByText('Jan 3, 2026, 1:30 PM', { exact: true })
+    ).toBeVisible();
+    await expect(
+      details.getByText('Jan 3, 2026, 1:00 PM', { exact: true })
+    ).toBeVisible();
+    await details.screenshot({
+      path: testInfo.outputPath('account-details.png'),
+      animations: 'disabled',
+    });
     await details.getByRole('link', { name: 'Back to users' }).click();
     await expect(search).toHaveValue('Amina');
   });

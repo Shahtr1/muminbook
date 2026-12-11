@@ -22,7 +22,37 @@ const accountFields = {
   createdAt: 1,
   lastSignInAt: 1,
   accountStatus: 1,
+  accountStatusChangedAt: 1,
+  deletionRequestedAt: 1,
 } as const;
+
+function withAccountStatus<
+  T extends Pick<
+    UserDocument,
+    | 'accountStatus'
+    | 'accountStatusChangedAt'
+    | 'deletionRequestedAt'
+    | 'createdAt'
+  >,
+>(user: T) {
+  const {
+    accountStatus,
+    accountStatusChangedAt,
+    deletionRequestedAt,
+    ...account
+  } = user;
+  return {
+    ...account,
+    accountStatus: accountStatus ?? 'active',
+    accountStatusChangedAt:
+      accountStatusChangedAt ??
+      (accountStatus === 'deleting'
+        ? deletionRequestedAt
+        : accountStatus == null
+          ? account.createdAt
+          : undefined),
+  };
+}
 
 const includeRoles: PipelineStage[] = [
   {
@@ -74,7 +104,9 @@ export async function listAdminUsers(
   }
 
   const page = query.page ?? 1;
-  const users = await UserModel.aggregate([
+  const users = await UserModel.aggregate<
+    Pick<UserDocument, keyof typeof accountFields | '_id'> & { roles: string[] }
+  >([
     { $match: filter },
     { $sort: { createdAt: -1, _id: -1 } },
     ...(query.role
@@ -87,12 +119,11 @@ export async function listAdminUsers(
       $project: {
         ...accountFields,
         roles: '$roles.type',
-        accountStatus: { $ifNull: ['$accountStatus', 'active'] },
       },
     },
   ]);
   return {
-    users: users.slice(0, pageSize),
+    users: users.slice(0, pageSize).map(withAccountStatus),
     page,
     hasNextPage: users.length > pageSize,
   };
@@ -123,8 +154,7 @@ export async function getAdminUser(id: string) {
       .lean(),
   ]);
   return {
-    ...account,
-    accountStatus: account.accountStatus ?? 'active',
+    ...withAccountStatus(account),
     roles: assignments.flatMap(({ roleId }) => (roleId ? [roleId.type] : [])),
     sessions,
   };

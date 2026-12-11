@@ -5,8 +5,8 @@
 
 ## Users management
 
-- [x] Add an Admin → Users list with search by name, email, or account ID and filters for role, verification, and account status. Show signup date and last successful sign-in. Update a single timestamp on successful sign-in and show **Unknown** for accounts without a recorded value.
-- [x] Add a read-only account details view with role, account status, email verification, active sessions, and settings relevant to support. Keep name, email, any future username, personal details, and preferences user-managed. Enforce those editing limits in the API.
+- [x] Add an Admin → Users list with search by name, email, or account ID and filters for role, verification, and account status. Show the date and time of signup and last successful sign-in. Update a single timestamp on successful sign-in, including automatic sign-in at registration, and show **Unknown** for accounts without a recorded value.
+- [x] Add a read-only account details view with role, account status and when the current status began, email verification, active sessions, and settings relevant to support. Keep name, email, any future username, personal details, and preferences user-managed. Enforce those editing limits in the API.
 - [x] Let admins invite users by email. Give the invitation a single-use expiring link and show pending, accepted, and expired states. The invitee confirms their email, chooses a password, and completes their profile.
 - [x] Let admins send a password reset link, resend a verification email, and sign the user out of all devices. Reuse the existing email templates and auth flows where applicable. Send a single-use expiring link for password recovery, and revoke existing sessions after a successful reset. Email verification remains a step the user completes.
 - [x] Let admins suspend, restore, and initiate permanent deletion. Require a reason for suspension and deletion, and a separate confirmation for permanent deletion. Suspension blocks sign-in and revokes active sessions. Email the user when suspended, with the reason and a support contact, and when access is restored. Reuse the existing email template design for new notices.

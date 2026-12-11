@@ -61,6 +61,7 @@ it('deactivates only the verified account and rotates its session version', asyn
     {
       $set: {
         accountStatus: 'deactivated',
+        accountStatusChangedAt: expect.any(Date),
         sessionVersion: expect.any(String),
       },
     }

@@ -8,6 +8,7 @@ export type AdminUser = {
   verified: boolean;
   roles: string[];
   accountStatus: string;
+  accountStatusChangedAt?: string;
   createdAt: string;
   lastSignInAt?: string;
 };
@@ -45,6 +46,15 @@ export const formatAccountDate = (value?: string) =>
         new Date(value)
       )
     : 'Unknown';
+
+const accountDateTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+export function formatAccountDateTime(value?: string) {
+  return value ? accountDateTime.format(new Date(value)) : 'Unknown';
+}
 
 type AuditEntry = {
   _id: string;
