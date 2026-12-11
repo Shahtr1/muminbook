@@ -214,11 +214,38 @@ test('Icon previews use the selected theme color', async ({
     ]) {
       await expect(foreground(name, 'svg')).toHaveCSS('fill', color);
     }
-    for (const name of ['BookSVG', 'QuranSVG', 'SidebarLeftSVG']) {
+    for (const name of ['QuranSVG', 'SidebarLeftSVG']) {
       await expect(foreground(name, '[stroke]')).toHaveCSS('stroke', color);
     }
     await expect(foreground('SurahSVG', 'path')).toHaveCSS('fill', color);
     await expect(foreground('CardSVG', 'path')).toHaveCSS('fill', color);
+    for (const name of [
+      'SidebarLeftSVG',
+      'SidebarRightSVG',
+      'SplitHorizontalSVG',
+      'SplitVerticalSVG',
+    ]) {
+      const svg = foreground(name, 'svg');
+      const paintedSize = await svg.evaluate((icon, split) => {
+        const frame = icon.getBoundingClientRect();
+        const shapes = [...icon.querySelectorAll('rect')];
+        const bounds = (split ? shapes.slice(1) : shapes.slice(0, 1)).map(
+          (shape) => shape.getBoundingClientRect()
+        );
+        const stroke = split ? 0 : frame.width / 24;
+        return {
+          width:
+            Math.max(...bounds.map((box) => box.right)) -
+            Math.min(...bounds.map((box) => box.left)) +
+            stroke,
+          height:
+            Math.max(...bounds.map((box) => box.bottom)) -
+            Math.min(...bounds.map((box) => box.top)) +
+            stroke,
+        };
+      }, name.startsWith('Split'));
+      expect(paintedSize).toEqual({ width: 19, height: 19 });
+    }
     for (const state of ['empty', 'full']) {
       await expect(
         tile(`Recycle bin \\(${state}\\)`).locator('svg > path').last()
@@ -234,7 +261,7 @@ test('Icon previews use the selected theme color', async ({
   await gallery
     .getByRole('combobox', { name: 'Icon color' })
     .selectOption('brand');
-  await expect(foreground('BookSVG', '[stroke]')).toHaveCSS(
+  await expect(foreground('QuranSVG', '[stroke]')).toHaveCSS(
     'stroke',
     'rgb(39, 166, 159)'
   );
@@ -460,7 +487,7 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect(
-      layout.getByRole('group', { name: 'Sidebar preview' })
+      layout.getByRole('group', { name: 'Sidebar preview', exact: true })
     ).toHaveScreenshot(`ui-studio-sidebar-${mode}.png`);
     await page.screenshot({ path: testInfo.outputPath('layout.png') });
     if (testInfo.project.name === 'mobile') {
@@ -470,7 +497,11 @@ for (const mode of ['light', 'dark'] as const) {
     }
 
     await sidebar.getByRole('button', { name: 'Files' }).click();
-    await expect(layout.getByRole('status')).toHaveText('Files view');
+    await expect(
+      layout
+        .getByRole('group', { name: 'Sidebar preview', exact: true })
+        .getByRole('status')
+    ).toHaveText('Files view');
     const collapse = sidebar.getByRole('button', { name: 'Collapse sidebar' });
     if (testInfo.project.name === 'desktop') {
       await collapse.click();
@@ -482,6 +513,37 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(collapse).toHaveCount(0);
       await expect(sidebar).toHaveCSS('border-block-end-width', '1px');
     }
+
+    const nested = layout.getByRole('group', {
+      name: 'Multi-level sidebar preview',
+    });
+    const featureMenu = nested.getByRole('button', { name: 'Features' });
+    if (testInfo.project.name === 'mobile') {
+      await featureMenu.click();
+      await page
+        .getByRole('menu')
+        .getByRole('button', { name: 'Family Tree' })
+        .click();
+      await page.keyboard.press('Escape');
+    } else {
+      await nested.getByRole('button', { name: 'Family Tree' }).click();
+    }
+    await expect(nested.getByRole('status')).toHaveText('Family Tree view');
+    await expect(page).toHaveURL(studioPath);
+    await expect(nested).toHaveScreenshot(
+      `ui-studio-nested-sidebar-${mode}.png`
+    );
+    if (testInfo.project.name === 'desktop') {
+      await nested.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await featureMenu.click();
+      await page
+        .getByRole('menu')
+        .getByRole('button', { name: 'Readings' })
+        .click();
+      await expect(nested.getByRole('status')).toHaveText('Readings view');
+    }
+    await page.keyboard.press('Escape');
+
     await tabs.getByRole('tab', { name: 'Notes' }).click();
     await expect(layout.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
     await expect(tabs.getByRole('tab', { name: 'History' })).toBeDisabled();

@@ -1307,6 +1307,22 @@ for (const mode of ['light', 'dark'] as const) {
         '/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const layoutIcons = await Promise.all(
+        ['Toggle left tab', 'Toggle bottom tab', 'Toggle split'].map(
+          async (name) => {
+            const icon = page
+              .getByRole('button', { name, exact: true })
+              .locator('svg');
+            await expect(icon).toBeVisible();
+            return (await icon.boundingBox())!;
+          }
+        )
+      );
+      for (const icon of layoutIcons) {
+        expect(icon.width).toBe(20);
+        expect(icon.height).toBe(20);
+        expect(icon.y).toBeCloseTo(layoutIcons[0].y);
+      }
       const search = page.getByPlaceholder('Search', { exact: true });
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(

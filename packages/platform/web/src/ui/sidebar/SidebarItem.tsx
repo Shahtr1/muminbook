@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { IconProps } from '../icons/SVG';
-import { Flex, Menu, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Flex, Menu, Portal, Text, useBreakpointValue } from '@chakra-ui/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { forwardRef } from 'react';
 import { useSemanticColors } from '../theme/hooks/useSemanticColors';
@@ -18,6 +18,7 @@ interface SidebarItemProps {
   item: SidebarEntry;
   isOpen: boolean;
   active: boolean;
+  activePath?: string;
   fontSize?: string;
   fontWeight?: string;
   isSubItem?: boolean;
@@ -30,6 +31,7 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       item,
       isOpen,
       active,
+      activePath,
       fontSize,
       fontWeight,
       isSubItem = false,
@@ -97,17 +99,18 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       const link = item.asLink && subItems.length === 0 ? item.link : undefined;
       const isActionButton =
         !link && subItems.length === 0 && Boolean(item.action);
+      const isButton = isMenu || isActionButton;
 
       return (
         <Flex
           ref={ref}
-          as={link ? Link : isActionButton ? 'button' : undefined}
+          as={link ? Link : isButton ? 'button' : undefined}
           {...(link
             ? {
                 to: link,
                 'aria-current': active ? ('page' as const) : undefined,
               }
-            : isActionButton
+            : isButton
               ? { type: 'button' }
               : {})}
           align="center"
@@ -167,13 +170,14 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
         <>
           {subItems &&
             subItems.map((subItem, index) => {
-              const active = location.pathname === subItem.link;
+              const active = (activePath ?? location.pathname) === subItem.link;
               return (
                 <SidebarItem
                   key={index}
                   item={subItem}
                   isOpen={isOpen}
                   active={active}
+                  activePath={activePath}
                   fontSize="text13"
                   isSubItem={true}
                 ></SidebarItem>
@@ -195,11 +199,13 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
           positioning={{ placement: isSmallScreen ? 'bottom' : 'right' }}
         >
           <Menu.Trigger asChild>{trigger}</Menu.Trigger>
-          <Menu.Positioner>
-            <Menu.Content display="flex" flexDir="column" {...menuListStyles}>
-              {entries}
-            </Menu.Content>
-          </Menu.Positioner>
+          <Portal>
+            <Menu.Positioner>
+              <Menu.Content display="flex" flexDir="column" {...menuListStyles}>
+                {entries}
+              </Menu.Content>
+            </Menu.Positioner>
+          </Portal>
         </Menu.Root>
       );
     };
