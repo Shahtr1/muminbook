@@ -86,9 +86,10 @@ it('keeps the Android prayer shortcut available while the account loads', () => 
   renderSession();
 
   expect(screen.getByText('Loading account')).toBeVisible();
-  expect(
-    screen.getByRole('link', { name: 'Prayer times & Azan' })
-  ).toHaveAttribute('href', '/prayers');
+  expect(screen.getByRole('link', { name: 'ADHAN TIME' })).toHaveAttribute(
+    'href',
+    '/prayers'
+  );
 });
 
 it('shows the existing error screen and prayer shortcut when Android is offline', () => {
@@ -98,9 +99,7 @@ it('shows the existing error screen and prayer shortcut when Android is offline'
   renderSession();
 
   expect(screen.getByText('Account unavailable')).toBeVisible();
-  expect(
-    screen.getByRole('link', { name: 'Prayer times & Azan' })
-  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'ADHAN TIME' })).toBeVisible();
 });
 
 it('keeps an already-open account page if the Render wait expires', () => {
@@ -146,7 +145,5 @@ it('uses the web error screen when the account request fails in a browser', () =
 
   expect(screen.getByText('Account unavailable')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-  expect(
-    screen.queryByRole('link', { name: 'Prayer times & Azan' })
-  ).toBeNull();
+  expect(screen.queryByRole('link', { name: 'ADHAN TIME' })).toBeNull();
 });

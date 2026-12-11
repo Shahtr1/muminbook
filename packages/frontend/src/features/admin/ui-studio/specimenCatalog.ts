@@ -12,7 +12,7 @@ import {
   TabsPreview,
   WindowTabBarPreview,
 } from './Layouts';
-import { Dialogs, FileTreePreview } from './Patterns';
+import { Dialogs, FileTreePreview, PrayerShortcutPreview } from './Patterns';
 
 export interface Specimen {
   category: Category;
@@ -60,6 +60,15 @@ const specimens: Specimen[] = [
     description: 'Group related information and actions in a card.',
     usage: '<Avatar.Root><Avatar.Fallback name="Amina Khan" /></Avatar.Root>',
     Preview: DisplayComponents,
+  },
+  {
+    category: 'patterns',
+    name: 'Adhan Time',
+    variants: 'Compact sign-in shortcut · dashboard tile',
+    description:
+      'Preview the labeled dashboard tile and the sign-in shortcut with its label below the lantern.',
+    usage: '<PrayerShortcutLink layout="tile" nextPrayer={nextPrayer} />',
+    Preview: PrayerShortcutPreview,
   },
   {
     category: 'patterns',
@@ -151,9 +160,9 @@ const specimens: Specimen[] = [
   {
     category: 'feedback',
     name: 'ProgressiveImage',
-    variants: 'Pending cover · decoded cover · app loading marks',
+    variants: 'Pending cover · decoded cover · web and Android loading marks',
     description:
-      'Compare book covers during a simulated slow download and preview both loading marks.',
+      'Compare book covers during a simulated slow download and preview the loading marks.',
     usage: '<ProgressiveImage src={cover} alt={title} bg={coverColor} />',
     Preview: ImageLoadingPreview,
   },

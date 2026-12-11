@@ -66,6 +66,25 @@ function appearanceToggle(page: Page) {
     .getByRole('button', { name: 'Toggle Dark Mode' });
 }
 
+test('UI Studio previews the Android prayer tile', async ({ page }) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Adhan Time');
+  const preview = page.getByRole('link', {
+    name: /ADHAN TIME Next prayer/,
+  });
+  await expect(preview).toContainText('Next prayer at 4:15 PM');
+  await expect(
+    page
+      .getByRole('group', { name: 'Android sign-in' })
+      .getByRole('link', { name: 'Adhan time', exact: true })
+  ).toBeVisible();
+  await preview.click();
+  await expect(
+    page.getByText('Opened the sample prayer schedule.')
+  ).toBeVisible();
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`UI Studio loading fills the admin content in ${mode} mode`, async ({
     page,

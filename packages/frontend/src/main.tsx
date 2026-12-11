@@ -9,9 +9,9 @@ import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { configureWebTransport } from '@muminbook/web/transport';
 import API from './lib/api/apiClient';
-import { isNativeApp } from './app/platform/platform';
+import { isAndroidApp, isNativeApp } from './app/platform/platform';
 import { DefaultLoadingIconContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { MuminbookMark } from './app/icons/MuminbookMark';
+import { AndroidLoadingMark, MuminbookMark } from './app/icons/MuminbookMark';
 
 configureWebTransport(API);
 
@@ -24,7 +24,9 @@ createRoot(document.getElementById('root')!).render(
     <DesignProvider native={isNativeApp}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <DefaultLoadingIconContext.Provider value={MuminbookMark}>
+          <DefaultLoadingIconContext.Provider
+            value={isAndroidApp ? AndroidLoadingMark : MuminbookMark}
+          >
             <ModalProvider>
               <App />
             </ModalProvider>

@@ -4,6 +4,7 @@ import {
   Flex,
   Grid,
   GridItem,
+  type GridItemProps,
   Image,
   Spinner,
   Text,
@@ -21,9 +22,9 @@ import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 import { suhufLogoSrc } from '@muminbook/suhuf';
 import { isAndroidApp } from '@/app/platform/platform';
-import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
+import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
-import { prayerNames, prayerTimeLabel } from '@/features/prayers/prayers';
+import { prayerTimeLabel } from '@/features/prayers/prayers';
 
 dayjs.extend(duration);
 
@@ -196,19 +197,18 @@ const NextPrayerTile = ({ prayerData, text }) => {
   );
 };
 
-const AndroidNextPrayer = () => {
+const AndroidPrayerTile = () => {
   const { state } = usePrayers();
   const next = state?.nextPrayer;
   return (
-    <Flex direction="column" align="flex-start" gap={2}>
-      {next && (
-        <Text fontSize="xl" fontWeight="bold">
-          {prayerNames[next.name]} ·{' '}
-          {prayerTimeLabel(next.time, state?.settings.location?.zone)}
-        </Text>
-      )}
-      <PrayerShortcut />
-    </Flex>
+    <PrayerShortcutLink
+      layout="tile"
+      nextPrayer={
+        next
+          ? prayerTimeLabel(next.time, state?.settings.location?.zone)
+          : undefined
+      }
+    />
   );
 };
 
@@ -216,7 +216,11 @@ const AndroidNextPrayer = () => {
    Tile
 ================================ */
 
-const Tile = ({ children, colSpan = 1, rowSpan = 1 }) => {
+const Tile = ({
+  children,
+  colSpan = 1,
+  rowSpan = 1,
+}: Pick<GridItemProps, 'children' | 'colSpan' | 'rowSpan'>) => {
   const { surface, border } = useSemanticColors();
 
   return (
@@ -270,31 +274,56 @@ export const Dashboard = () => {
   const ayah = useDailyAyah();
 
   const prayersCompleted = 3;
+  const hijriTile = (
+    <Tile>
+      <Text
+        fontSize="10px"
+        letterSpacing="2px"
+        textTransform="uppercase"
+        color={text.secondary}
+      >
+        Hijri Date
+      </Text>
+
+      <Text fontSize="lg" fontWeight="600" color={text.primary} as="span">
+        {hijri ? (
+          `${hijri.day} ${hijri.month.en} ${hijri.year} AH`
+        ) : (
+          <Spinner size="sm" />
+        )}
+      </Text>
+
+      <Separator my={2} borderColor={border.subtle} />
+    </Tile>
+  );
 
   return (
     <Box
       h="100%"
       w="100%"
       bg={surface.page}
-      overflow={{ base: 'auto', lg: 'hidden' }}
+      overflow={isAndroidApp ? 'auto' : { base: 'auto', lg: 'hidden' }}
       p={{ base: 4, md: 6 }}
     >
       <Grid
-        h={{ base: 'auto', lg: '100%' }}
+        h={isAndroidApp ? 'auto' : { base: 'auto', lg: '100%' }}
         templateColumns={{
-          base: '1fr',
-          md: 'repeat(2, 1fr)',
-          lg: 'repeat(4, 1fr)',
+          base: isAndroidApp ? 'repeat(2, minmax(0, 1fr))' : '1fr',
+          md: isAndroidApp ? 'repeat(2, minmax(0, 1fr))' : 'repeat(2, 1fr)',
+          lg: isAndroidApp ? 'repeat(4, minmax(0, 1fr))' : 'repeat(4, 1fr)',
         }}
-        templateRows={{
-          base: 'auto',
-          md: 'repeat(6, 1fr)',
-          lg: 'repeat(4, 1fr)',
-        }}
+        templateRows={
+          isAndroidApp
+            ? undefined
+            : { base: 'auto', md: 'repeat(6, 1fr)', lg: 'repeat(4, 1fr)' }
+        }
         gap={{ base: 4, md: 5 }}
       >
         {/* Clock */}
-        <Tile colSpan={2} rowSpan={2}>
+        <Tile
+          colSpan={isAndroidApp ? { base: 2, lg: 4 } : 2}
+          rowSpan={isAndroidApp ? 1 : 2}
+        >
           <Box>
             <Text
               fontSize="10px"
@@ -314,27 +343,7 @@ export const Dashboard = () => {
           </Flex>
         </Tile>
 
-        {/* Hijri */}
-        <Tile>
-          <Text
-            fontSize="10px"
-            letterSpacing="2px"
-            textTransform="uppercase"
-            color={text.secondary}
-          >
-            Hijri Date
-          </Text>
-
-          <Text fontSize="lg" fontWeight="600" color={text.primary} as="span">
-            {hijri ? (
-              `${hijri.day} ${hijri.month.en} ${hijri.year} AH`
-            ) : (
-              <Spinner size="sm" />
-            )}
-          </Text>
-
-          <Separator my={2} borderColor={border.subtle} />
-        </Tile>
+        {isAndroidApp ? <AndroidPrayerTile /> : hijriTile}
 
         {/* Family Tree */}
         <Tile>
@@ -366,6 +375,8 @@ export const Dashboard = () => {
             />
           </Flex>
         </Tile>
+
+        {isAndroidApp && hijriTile}
 
         <Tile rowSpan={1}>
           <Flex
@@ -435,38 +446,27 @@ export const Dashboard = () => {
           </Flex>
         </Tile>
 
-        <Tile colSpan={2}>
-          <Box>
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-            >
-              Next Prayer
-            </Text>
-
-            {isAndroidApp ? (
-              <AndroidNextPrayer />
-            ) : (
-              <NextPrayerTile prayerData={prayerData} text={text} />
-            )}
-          </Box>
-
-          {!isAndroidApp && (
-            <>
-              <Separator borderColor={border.subtle} />
-              <Flex
-                justify="space-between"
-                fontSize="xs"
+        {!isAndroidApp && (
+          <Tile colSpan={2}>
+            <Box>
+              <Text
+                fontSize="10px"
+                letterSpacing="2px"
+                textTransform="uppercase"
                 color={text.secondary}
               >
-                <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
-                <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
-              </Flex>
-            </>
-          )}
-        </Tile>
+                Next Prayer
+              </Text>
+              <NextPrayerTile prayerData={prayerData} text={text} />
+            </Box>
+
+            <Separator borderColor={border.subtle} />
+            <Flex justify="space-between" fontSize="xs" color={text.secondary}>
+              <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
+              <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
+            </Flex>
+          </Tile>
+        )}
 
         {/* Prayer Progress (Mock) */}
         <Tile rowSpan={1}>
