@@ -1,5 +1,9 @@
 # React + Vite
 
+> Muminbook helps you connect, learn and grow in faith.
+
+The [app motto](src/app/brand.ts) is shared by the sign-in screen and web search metadata.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

@@ -23,6 +23,7 @@ import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 import { warmBackend } from '@/lib/api/backendConnection';
+import { muminbookMotto } from '@/app/brand';
 
 const Login = () => {
   const location = useLocation();
@@ -97,7 +98,7 @@ const Login = () => {
             maxW={400}
             textAlign={{ base: 'center', md: 'unset' }}
           >
-            Muminbook helps you connect, learn and grow in faith.
+            {muminbookMotto}
           </Text>
         </Stack>
         <Stack
@@ -173,13 +174,13 @@ const Login = () => {
           </ChakraLink>
           <XDivider />
           <Button
-            onClick={() => navigate('/register')}
+            asChild
             variant="secondary"
             w="fit-content"
             mx="auto"
             size={{ base: 'sm', md: 'md' }}
           >
-            Create new account
+            <Link to="/register">Create new account</Link>
           </Button>
           {isAndroidApp && (
             <Flex justify="center" gap={3}>
