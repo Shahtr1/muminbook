@@ -110,7 +110,7 @@ describe('API security middleware', () => {
     const sessionId = new Types.ObjectId();
     const session = vi
       .spyOn(SessionModel, 'findOne')
-      .mockResolvedValue({ userId, _id: sessionId });
+      .mockResolvedValue(new SessionModel({ userId, _id: sessionId }));
     const account = vi
       .spyOn(UserModel, 'exists')
       .mockResolvedValue({ _id: userId });

@@ -10,7 +10,6 @@ import {
   CONFLICT,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
-  TOO_MANY_REQUESTS,
   UNAUTHORIZED,
 } from '@muminbook/server/constants/http';
 
@@ -24,7 +23,6 @@ import {
 import { sendMail } from '../../../utils/sendMail.js';
 
 import {
-  getPasswordResetTemplate,
   getVerifyEmailTemplate,
   passwordChangedTemplate,
 } from '../emailTemplates.js';
@@ -41,14 +39,9 @@ import {
   issueVerificationToken,
 } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
+import { sendAccountEmail } from './account-email.service.js';
 import { createRootFolder } from '@muminbook/explorer-server';
-import {
-  fiveMinutesAgo,
-  ONE_DAY_MS,
-  oneHourFromNow,
-  oneYearFromNow,
-  thirtyDaysFromNow,
-} from '@muminbook/core';
+import { ONE_DAY_MS, oneYearFromNow, thirtyDaysFromNow } from '@muminbook/core';
 
 export type CreateAccountParams = {
   firstname: string;
@@ -224,45 +217,28 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
   return { accessToken, newRefreshToken };
 };
 
-export const sendVerifyEmailLink = async (email: string) => {
+async function requestAccountEmail(
+  email: string,
+  type:
+    VerificationCodeType.EmailVerification | VerificationCodeType.PasswordReset
+) {
   try {
     const user = await UserModel.findOne({ email: { $eq: email } });
-    appAssert(user, NOT_FOUND, 'User not found');
-
-    const userId = user._id;
-
-    const fiveMinAgo = fiveMinutesAgo();
-    const count = await VerificationCodeModel.countDocuments({
-      userId,
-      type: VerificationCodeType.EmailVerification,
-      createdAt: { $gt: fiveMinAgo },
-    });
-
-    appAssert(
-      count < 1,
-      TOO_MANY_REQUESTS,
-      'Too many requests, please try again later'
-    );
-
-    const verificationToken = await issueVerificationToken(
-      userId,
-      VerificationCodeType.EmailVerification,
-      oneYearFromNow()
-    );
-
-    const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
-
-    const { error } = await sendMail({
-      to: user.email,
-      ...getVerifyEmailTemplate(url),
-    });
-
-    // Email error
-    if (error) console.log(error);
-  } catch (error: any) {
-    console.log('sendVerifyEmailLink: ', error.message);
-    return {};
+    if (
+      user &&
+      (type === VerificationCodeType.PasswordReset || !user.verified)
+    ) {
+      return await sendAccountEmail(user, type);
+    }
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    console.log('Account email could not be sent');
   }
+  return {};
+}
+
+export const sendVerifyEmailLink = async (email: string) => {
+  await requestAccountEmail(email, VerificationCodeType.EmailVerification);
 };
 
 export const verifyEmail = async (code: string) => {
@@ -286,53 +262,8 @@ export const verifyEmail = async (code: string) => {
   };
 };
 
-export const sendPasswordResetEmail = async (email: string) => {
-  try {
-    const user = await UserModel.findOne({ email: { $eq: email } });
-    appAssert(user, NOT_FOUND, 'User not found');
-
-    const fiveMinAgo = fiveMinutesAgo();
-    const count = await VerificationCodeModel.countDocuments({
-      userId: user._id,
-      type: VerificationCodeType.PasswordReset,
-      createdAt: { $gt: fiveMinAgo },
-    });
-
-    appAssert(
-      count < 1,
-      TOO_MANY_REQUESTS,
-      'Too many requests, please try again later'
-    );
-
-    const expiresAt = oneHourFromNow();
-    const verificationToken = await issueVerificationToken(
-      user._id,
-      VerificationCodeType.PasswordReset,
-      expiresAt,
-      user.sessionVersion
-    );
-
-    const url = `${APP_ORIGIN}/password/reset?code=${verificationToken}&exp=${expiresAt.getTime()}`;
-
-    const { data, error } = await sendMail({
-      to: user.email,
-      ...getPasswordResetTemplate(url),
-    });
-
-    appAssert(
-      data?.id,
-      INTERNAL_SERVER_ERROR,
-      `${error?.name} - ${error?.message}`
-    );
-
-    return {
-      emailId: data.id,
-    };
-  } catch (error: any) {
-    console.log('SendPasswordResetError: ', error.message);
-    return {};
-  }
-};
+export const sendPasswordResetEmail = (email: string) =>
+  requestAccountEmail(email, VerificationCodeType.PasswordReset);
 
 type ResetPasswordParams = {
   password: string;

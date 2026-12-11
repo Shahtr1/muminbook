@@ -45,3 +45,22 @@ export const formatAccountDate = (value?: string) =>
         new Date(value)
       )
     : 'Unknown';
+
+type AuditEntry = {
+  _id: string;
+  actorId: string;
+  action: string;
+  outcome: string;
+  reason?: string;
+  createdAt: string;
+};
+
+export const getAdminAudit = (id: string, signal: AbortSignal) =>
+  API.get<AuditEntry[]>(`/admin/users/${encodeURIComponent(id)}/audit`, {
+    signal,
+  });
+
+export const runAdminAction = (id: string, action: string) =>
+  API.post(
+    `/admin/users/${encodeURIComponent(id)}/actions/${encodeURIComponent(action)}`
+  );

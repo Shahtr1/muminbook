@@ -1,14 +1,14 @@
 # Admin panel checklist
 
 - [x] Make admin role selection consistent at sign-in and token refresh. When an account has both `admin` and `user`, issue its session token with `admin` so the Admin panel and backend agree. Verify that accounts with only `user` still get `user` sessions and cannot call admin endpoints.
-- [ ] Add a backend audit service for privileged admin actions. Record the authenticated admin ID, action, timestamp, outcome, and target ID when applicable. Persist entries in the existing database and call the service from admin endpoints as those actions become available.
+- [x] Add a backend audit service for privileged admin actions. Record the authenticated admin ID, action, timestamp, outcome, and target ID when applicable. Persist entries in the existing database and call the service from admin endpoints as those actions become available.
 
 ## Users management
 
 - [x] Add an Admin → Users list with search by name, email, or account ID and filters for role, verification, and account status. Show signup date and last successful sign-in. Update a single timestamp on successful sign-in and show **Unknown** for accounts without a recorded value.
 - [x] Add a read-only account details view with role, account status, email verification, active sessions, and settings relevant to support. Keep name, email, any future username, personal details, and preferences user-managed. Enforce those editing limits in the API.
 - [ ] Let admins invite users by email. Give the invitation a single-use expiring link and show pending, accepted, and expired states. The invitee confirms their email, chooses a password, and completes their profile.
-- [ ] Let admins send a password reset link, resend a verification email, and sign the user out of all devices. Reuse the existing email templates and auth flows where applicable. Send a single-use expiring link for password recovery, and revoke existing sessions after a successful reset. Email verification remains a step the user completes.
+- [x] Let admins send a password reset link, resend a verification email, and sign the user out of all devices. Reuse the existing email templates and auth flows where applicable. Send a single-use expiring link for password recovery, and revoke existing sessions after a successful reset. Email verification remains a step the user completes.
 - [ ] Let admins suspend, restore, and initiate permanent deletion. Require a reason for suspension and deletion, and a separate confirmation for permanent deletion. Suspension blocks sign-in and revokes active sessions. Email the user when suspended, with the reason and a support contact, and when access is restored. Reuse the existing email template design for new notices.
 - [ ] Show admin action history with the actor, action, timestamp, outcome, and reason where applicable. Include invites, recovery and verification emails, session revocation, suspension, restoration, and deletion. Remove identifying references and free text tied to a permanently deleted user.
 

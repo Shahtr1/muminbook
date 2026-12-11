@@ -12,6 +12,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { formatAccountDate, getAdminUser } from './adminUsers.service';
+import { AdminSupportActions } from './AdminSupportActions';
+import { AdminAuditHistory } from './AdminAuditHistory';
 
 export function AdminUserDetailsPage() {
   const { id = '' } = useParams();
@@ -112,6 +114,8 @@ export function AdminUserDetailsPage() {
               </Box>
             ))}
           </Stack>
+          <AdminSupportActions user={data} />
+          <AdminAuditHistory userId={data._id} />
         </>
       )}
     </Stack>
