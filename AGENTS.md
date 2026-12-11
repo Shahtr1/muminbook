@@ -38,6 +38,10 @@ Use string operations or a single-pass scan for simple normalization of paths an
 
 When fixing a CodeQL alert, check for the same pattern across workspaces and rerun the affected queries against the entire repository.
 
+# Admin changes and user notices
+
+For every admin change, check how it affects users. When it changes account access, administration of stored content, or how user data is handled, update the relevant notice, policy, or account email in the same change. Describe the behavior that ships. Use `/profile` for personal details, security setup, and downloads, and `/settings-and-privacy` for account lifecycle controls. Keep the public [Terms, Privacy Policy, and Cookies pages](packages/frontend/src/features/legal) aligned with those workflows.
+
 # Formatting and linting
 
 Follow the repository's Prettier and ESLint configuration. Always run `npm run format` from the repository root before handing off changes. This runs Prettier with `--write` on all files covered by the repository's formatting scripts, including Playwright specs and Markdown. Then run `npm run format:check` and `npm run lint` to match CI.

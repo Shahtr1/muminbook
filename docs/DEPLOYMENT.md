@@ -409,6 +409,14 @@ In Render, set `APP_ORIGIN` to the exact production frontend origin `https://mum
 
 ---
 
+## Account deletion and backup restores
+
+Permanent deletion blocks access as soon as it is confirmed. The backend retries removal from the live database while it is running. It removes the account only after the application data cleanup succeeds. Explorer keeps references to externally hosted files, so deleting an Explorer record removes the reference from Muminbook. Family Tree is a shared catalog and currently has no account-owned records.
+
+Before enabling production backups or restoring an existing snapshot, record the backup expiry schedule and confirm the email provider’s retention and deletion options. Delete exported backups after their approved retention window and restrict access while they are retained. Requests to remove copies held by the email provider follow that provider’s process.
+
+Restore snapshots into an isolated database with public access disabled. Reconcile account records against the current production database or an authoritative record of completed and pending deletions before switching traffic. Purge affected IDs across the same collections as the application deletion job, then verify that their accounts, sessions, and owned records are absent. Keep the restored instance isolated when the deletion history cannot be verified.
+
 ## 📚 Additional Resources
 
 - [MongoDB Atlas Docs](https://docs.atlas.mongodb.com/)
