@@ -1,17 +1,17 @@
 import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import AppErrorCode from '../../constants/appErrorCode.js';
-import { FORBIDDEN, UNAUTHORIZED } from '../../constants/http.js';
-import SessionModel from '../../features/account/session.model.js';
-import UserModel from '../../features/account/user.model.js';
+import AppErrorCode from '@muminbook/server/constants/appErrorCode';
+import { FORBIDDEN, UNAUTHORIZED } from '@muminbook/server/constants/http';
+import SessionModel from '../../features/account/models/session.model.js';
+import UserModel from '../../features/account/models/user.model.js';
 import { verifyToken } from '../../features/auth/jwt.js';
 import RoleType from '../../features/auth/roleType.js';
 import authenticate from '../authenticate.js';
 
 vi.mock('../../features/auth/jwt.js');
-vi.mock('../../features/account/session.model.js');
-vi.mock('../../features/account/user.model.js');
+vi.mock('../../features/account/models/session.model.js');
+vi.mock('../../features/account/models/user.model.js');
 
 describe('authenticate', () => {
   const userId = new Types.ObjectId();

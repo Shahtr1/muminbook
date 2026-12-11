@@ -1,4 +1,4 @@
-![Muminbook logo](./packages/frontend/public/images/logos/logo-with-image.png 'Muminbook')
+![Muminbook logo](./packages/frontend/src/app/icons/logo-with-image.png 'Muminbook')
 
 ## Muminbook
 
@@ -10,19 +10,33 @@
 
 _Empowering Muslims worldwide to share knowledge, study Quran & Hadith collaboratively, and connect through live study rooms_
 
-[Features](#features) • [Android app](#android-app) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Contributing](#contributing) • [Support](#support)
+[Repository structure](#repository-structure) • [Features](#features) • [Android app](#android-app) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Contributing](#contributing) • [Support](#support)
 
 ---
 
 ## About Muminbook
 
-Muminbook is a full-stack MERN monorepo (npm workspaces) that provides a community platform for Islamic learning and collaboration. The project contains two primary packages:
+Muminbook is a full-stack MERN monorepo for Islamic learning and collaboration. It uses npm workspaces.
 
-- `packages/backend` — Node.js + Express + TypeScript API server
-- `packages/frontend` — React + Vite single-page application
-- `packages/shared` — Shared JavaScript utilities and types used by backend and frontend
+## Repository structure
 
-This README has been updated to reflect the current repository state (scripts, environment variables, and documentation links). For deeper technical documentation see the `docs/` folder (linked below).
+```text
+packages/
+├── frontend/       React host, navigation, and window shell
+├── backend/        Express host, authentication, and database setup
+├── suhuf/
+│   ├── src/        Reading workspace, editor, and app assets
+│   └── server/     Suhuf routes and models
+├── explorer/
+│   ├── src/        Book catalog, file management, and app assets
+│   └── server/     File and folder routes and models
+└── platform/
+    ├── web/        Shared UI, file tree, and browser transport
+    ├── server/     Shared HTTP and request helpers
+    └── core/       Quran definitions and date helpers for both runtimes
+```
+
+Each feature keeps its tests alongside the code they cover. Suhuf and Explorer use the same file tree, and each configures its own styling and actions. The Muminbook hosts use the apps’ public workspace exports. CI runs `npm run lint:boundaries` to catch imports between the two apps or into host internals. [Detailed repository map](docs/ARCHITECTURE.md#repository-map)
 
 ## Features
 
@@ -58,7 +72,7 @@ git clone https://github.com/Shahtr1/muminbook.git
 cd muminbook
 ```
 
-2. Install dependencies (root workspace installs both packages)
+2. Install dependencies for all npm workspaces from the repository root
 
 ```bash
 npm install
@@ -73,7 +87,7 @@ cp packages/frontend/sample.env packages/frontend/.env
 
 In `packages/backend/.env`, set `PORT=4004`, `APP_ORIGIN=http://localhost:5173`, and `MONGO_URI` for your database. In `packages/frontend/.env`, set `VITE_API_URL=http://localhost:4004`. See [Environment variables](#-environment-variables-important) for the remaining settings.
 
-4. With MongoDB running, start both apps from the repository root
+4. With MongoDB running, start the frontend and backend hosts from the repository root
 
 ```bash
 npm run dev
@@ -117,7 +131,7 @@ The root `package.json` exposes helpful workspace scripts. Key scripts (run from
 - `npm run dev` — runs backend and frontend concurrently
 - `npm run backend` — run backend scripts in its workspace
 - `npm run frontend` — run frontend dev server in its workspace
-- `npm run build` — build all workspaces (if present)
+- `npm run build` — build the frontend and backend with their workspace dependencies
 - `npm run build:backend` — build backend (TypeScript)
 - `npm run build:frontend` — build frontend (Vite)
 - `npm run start:backend` — start production backend (runs backend `start` script)
@@ -155,10 +169,10 @@ Frontend environment variables live in `packages/frontend/.env` (copy from `pack
 
 - Frontend tests: `cd packages/frontend && npm run test` (or `npm run test:frontend` from repo root)
 - Backend tests: `cd packages/backend && npm run test` (or `npm run test:backend` from repo root)
-- Shared tests: `cd packages/shared && npm run test` (or `npm run test:shared` from repo root)
+- Core tests: `cd packages/platform/core && npm run test` (or `npm run test:core` from repo root)
 - E2E tests: `npm run test:e2e` (requires additional setup, see `docs/TESTING.md`)
 
-Note: The project uses Vitest for testing in both packages.
+The unit suites use Vitest. End-to-end tests use Playwright.
 
 ## Documentation
 
@@ -197,7 +211,7 @@ See individual `package.json` files for current dependency versions.
 
 ## Building for production
 
-Build both packages:
+Build the frontend and backend with their workspace dependencies.
 
 ```bash
 npm run build
@@ -236,7 +250,7 @@ To clean and reinstall in one step:
 npm run clean:install
 ```
 
-Cleanup runs when you explicitly invoke either of these scripts. `npm install` runs the shared workspace build through `postinstall`.
+Cleanup runs when you explicitly invoke either of these scripts. `npm install` builds `@muminbook/core` through `postinstall`.
 
 ## Contributing
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import {
   Box,
   Button,
@@ -15,7 +16,6 @@ import {
   FiPause,
   FiPlay,
   FiRepeat,
-  FiTrash2,
 } from 'react-icons/fi';
 import { Prayers } from './prayers';
 
@@ -218,7 +218,7 @@ function SoundPicker({
             disabled={busy}
             onClick={onRemove}
           >
-            <FiTrash2 />
+            <TrashSVG dimensions="1em" monochrome />
           </IconButton>
         )}
       </HStack>

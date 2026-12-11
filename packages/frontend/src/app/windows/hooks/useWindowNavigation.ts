@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect } from 'react';
 import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 import {
   getPreviousNonWindowPath,
@@ -13,7 +13,6 @@ export function useWindowNavigation(
   windowApps: Partial<Record<string, WindowApp>>
 ) {
   const { pathname, search, hash } = useLocation();
-  const windowStack = useRef(new Map<string, string>());
   const navigate = useNavigate();
   const { windows } = useWindows();
   const { mutate: deleteWindow } = useDeleteWindow();
@@ -42,22 +41,12 @@ export function useWindowNavigation(
   const activeWindowId = activeWindow?.id;
 
   useLayoutEffect(() => {
-    const destination = pathname + search + hash;
-    if (isWindowRoute) {
-      windowStack.current.delete(pathname);
-      windowStack.current.set(pathname, destination);
-    }
-    updateNavigationPath(destination, isWindowRoute);
+    updateNavigationPath(pathname + search + hash, isWindowRoute);
   }, [hash, isWindowRoute, pathname, search]);
 
   const openWindow = (tab: WindowTab) => navigate(tab.path);
-  const leaveActiveWindow = () => {
-    windowStack.current.delete(pathname);
-    const nextWindow = [...windowStack.current]
-      .reverse()
-      .find(([path]) => tabs.some((tab) => tab.path === path));
-    navigate(nextWindow?.[1] ?? getPreviousNonWindowPath(), { replace: true });
-  };
+  const leaveActiveWindow = () =>
+    navigate(getPreviousNonWindowPath(), { replace: true });
 
   const minimizeWindow = () => {
     if (isWindowRoute) leaveActiveWindow();
@@ -68,7 +57,6 @@ export function useWindowNavigation(
     if (!tab) return;
 
     if (tab.id === activeWindowId) leaveActiveWindow();
-    else windowStack.current.delete(tab.path);
 
     tab.delete();
   };

@@ -1,0 +1,46 @@
+.suhuf-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--suhuf-scrollbar-thumb) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .suhuf-scrollbar {
+    /* Chromium applies the pseudo-elements when these properties are auto. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .suhuf-scrollbar::-webkit-scrollbar {
+    display: block;
+    width: 10px;
+    height: 10px;
+  }
+
+  .suhuf-scrollbar::-webkit-scrollbar-track,
+  .suhuf-scrollbar::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .suhuf-scrollbar::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--suhuf-scrollbar-thumb) padding-box;
+  }
+
+  .suhuf-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: var(--suhuf-scrollbar-hover);
+  }
+
+  .suhuf-scrollbar::-webkit-scrollbar-thumb:active {
+    background-color: var(--suhuf-scrollbar-active);
+  }
+}
+
+@media (forced-colors: active) {
+  .suhuf-scrollbar {
+    --suhuf-scrollbar-thumb: CanvasText;
+    --suhuf-scrollbar-hover: Highlight;
+    --suhuf-scrollbar-active: Highlight;
+    scrollbar-color: auto;
+  }
+}

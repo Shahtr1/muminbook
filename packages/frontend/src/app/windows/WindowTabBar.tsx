@@ -1,10 +1,10 @@
 import { Box, chakra, Flex, Input, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
-import { Tooltip } from '@/components/ui/tooltip';
-import { useColorModeValue } from '@/app/platform/ColorMode';
-import ConfirmationModal from '@/ui/modals/ConfirmationModal';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { useWindowInputAppearance } from '@/ui/theme/hooks/useWindowInputAppearance';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
+import ConfirmationModal from '@muminbook/web/ui/modals/ConfirmationModal';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { WindowTabAction } from './WindowTabAction';
 import type { WindowTab, WindowTabBarProps } from './types';
 
@@ -49,7 +49,6 @@ export const WindowTabBar = ({
       <Flex
         as="nav"
         aria-label={label}
-        data-window-tab-bar=""
         h="100%"
         flexShrink={0}
         w="100%"

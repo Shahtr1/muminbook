@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import AppError from '../AppError.js';
+import AppError from '@muminbook/server/utils/AppError';
 import {
   BAD_REQUEST,
   NOT_FOUND,
   UNAUTHORIZED,
   INTERNAL_SERVER_ERROR,
-} from '../../constants/http.js';
+} from '@muminbook/server/constants/http';
 
 // Test data constants
 const TEST_ERROR_MESSAGE = 'Test error';

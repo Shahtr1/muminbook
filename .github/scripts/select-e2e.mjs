@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
 const explorerPaths =
-  /^(e2e\/explorer\/|packages\/(frontend|backend)\/src\/features\/(explorer|reading|suhuf)\/|packages\/frontend\/public\/images\/book-covers\/)/;
+  /^(e2e\/explorer\/|packages\/explorer\/|packages\/platform\/web\/src\/reading\/|packages\/backend\/src\/features\/reading\/)/;
 const unrelatedPaths =
   /^(docs\/|[^/]+\.md$|e2e\/visual\/|playwright\.visual\.config\.ts$|packages\/frontend\/(android|ios)\/|\.github\/workflows\/(android-release|mobile-android)\.yml$)/;
 

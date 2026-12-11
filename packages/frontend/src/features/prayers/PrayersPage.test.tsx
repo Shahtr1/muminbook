@@ -1,4 +1,4 @@
-import { DesignProvider } from '@/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -108,7 +108,7 @@ describe('Android Prayers screen', { timeout: 15_000 }, () => {
     for (const label of ['Azan', 'Phone sound', 'Vibrate only', 'Off']) {
       fireEvent.click(
         await screen.findByRole('button', {
-          name: new RegExp(`Fajr reminder, ${label}\.`),
+          name: (name) => name.startsWith(`Fajr reminder, ${label}.`),
         })
       );
     }

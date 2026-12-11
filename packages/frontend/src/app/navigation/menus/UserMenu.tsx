@@ -3,11 +3,11 @@ import { Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
-import { XDivider } from '@/ui/XDivider';
+import { XDivider } from '@muminbook/web/ui/XDivider';
 import { userData } from '@/app/navigation/userData';
 import { logout } from '@/features/auth/auth.service';
 import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
   const queryClient = useQueryClient();

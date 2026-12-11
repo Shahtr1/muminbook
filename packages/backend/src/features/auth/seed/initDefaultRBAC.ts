@@ -1,6 +1,6 @@
-import RoleModel from '../role.model.js';
+import RoleModel from '../models/role.model.js';
 import RoleType from '../roleType.js';
-import UserModel from '../../account/user.model.js';
+import UserModel from '../../account/models/user.model.js';
 import {
   ADMIN_DATE_OF_BIRTH,
   ADMIN_EMAIL,
@@ -10,12 +10,11 @@ import {
   ADMIN_PASSWORD,
   NODE_ENV,
 } from '../../../constants/env.js';
-import UserRoleModel from '../user-role.model.js';
-import ResourceModel from '../../explorer/resource.model.js';
-import ResourceType from '../../explorer/resourceType.js';
+import UserRoleModel from '../models/user-role.model.js';
+import { ensureRootFolder } from '@muminbook/explorer-server';
 import { log } from '../../../utils/log.js';
-import { PrimaryId } from '../../../constants/ids.js';
-import { genderSchema } from '../auth.schema.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
+import { genderSchema } from '../schemas/auth.schema.js';
 
 const ensureRole = async (type: RoleType, description: string) => {
   let role = await RoleModel.findOne({ type });
@@ -66,21 +65,7 @@ const assignRoleToUserIfMissing = async (
 };
 
 const ensureAdminFolder = async (adminId: PrimaryId) => {
-  const folder = await ResourceModel.findOne({
-    userId: adminId,
-    name: 'my-files',
-    type: ResourceType.Folder,
-  });
-
-  if (!folder) {
-    await ResourceModel.create({
-      name: 'my-files',
-      type: ResourceType.Folder,
-      path: 'my-files',
-      parent: null,
-      userId: adminId,
-      pinned: true,
-    });
+  if (await ensureRootFolder(adminId)) {
     log.success('Root resource folder for admin created');
   } else {
     log.info('Resource folder already exists');

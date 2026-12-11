@@ -1,6 +1,6 @@
 # Explorer implementation plan
 
-Make Explorer reusable in Muminbook and the standalone Suhuf app. Extract the private npm workspace once both apps can use the same Explorer interface.
+Explorer is a private npm workspace. Muminbook hosts its catalog and file-management routes. Suhuf owns its My Files sidebar and shares the file tree and files API with Explorer.
 
 [Testing and CI plan](TESTING.md) · [Suhuf implementation plan](../suhuf/README.md)
 
@@ -15,7 +15,7 @@ Explorer presents the book catalog, file and folder navigation, and resource act
 | **Reading and Suhuf** | Render books and notes. Own reading position, pane state, linked bottom tabs, and passage connections.                                                                         |
 | **Backend**           | Keep the resource API, database operations, ownership checks, name and conflict rules, and Trash semantics.                                                                    |
 
-Today the book catalog imports Reading's hooks and book component, its sidebar uses Reading layout configuration, and some mutations use the app's query client directly. Those are the first boundaries to address before extracting the package. [Book catalog](../../../packages/frontend/src/features/explorer/pages/BookCatalog.tsx) · [Explorer sidebar](../../../packages/frontend/src/features/explorer/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/frontend/src/features/explorer/hooks/useMoveResource.ts) · [Resource routes](../../../packages/backend/src/features/explorer/resource.route.ts)
+Explorer uses the shared reading UI, the host's React Query provider, and a host-supplied route prefix. Its UI and server routes have separate package entry points. [Book catalog](../../../packages/explorer/src/pages/BookCatalog.tsx) · [Explorer sidebar](../../../packages/explorer/src/components/ExplorerSidebar.tsx) · [Move hook](../../../packages/explorer/src/hooks/useMoveResource.ts) · [Resource routes](../../../packages/explorer/server/routes/resource.route.ts)
 
 ## Delivery order
 
@@ -42,6 +42,6 @@ Today the book catalog imports Reading's hooks and book component, its sidebar u
 
 ### 5. Extract the private Explorer workspace
 
-- [ ] Create `packages/explorer` as private `@muminbook/explorer` once Muminbook and standalone Suhuf can use the same interface. Export the reusable UI and the types needed by the hosts. Keep app-specific route components and backend resource code in their current app workspaces.
+- [x] Create `packages/explorer` as private `@muminbook/explorer` with its UI, assets, server routes, and tests. Muminbook owns URL registration, authentication, and deployment.
 - [ ] Give the package separate type, component, and contract checks. Keep browser flows that require routing, sign-in, and MongoDB in the app-level E2E suite.
-- [ ] Use imports through the package's public entry point in both apps. Verify clean workspace install and build, the web and Capacitor builds, and the Explorer and Suhuf smoke flows.
+- [x] Import Explorer's public entry points from Muminbook and enforce the package boundary in CI. Suhuf uses the shared file tree through the web workspace.

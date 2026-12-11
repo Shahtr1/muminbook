@@ -10,9 +10,9 @@ import {
 } from '@chakra-ui/react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { verifyEmail } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 

@@ -16,7 +16,7 @@ async function mockAccount(page: Page) {
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     '/resources/overview': { pinned: [], quickAccess: [] },
-    '/readings': [],
+    '/books': [],
     '/auth/csrf': { csrfToken: 'test-token' },
   };
 
@@ -163,7 +163,9 @@ test('slow files on a healthy backend keep the existing loader', async ({
   await page.getByRole('link', { name: 'My Files', exact: true }).click();
   await filesRequest;
   await page.clock.fastForward(3200);
-  const loader = page.getByAltText('Logo', { exact: true });
+  const loader = page
+    .getByRole('img', { name: 'Muminbook Logo', exact: true })
+    .and(page.locator('img:not(header img)'));
   await expect(loader).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByText('Still waiting for a response…')).toHaveCount(0);

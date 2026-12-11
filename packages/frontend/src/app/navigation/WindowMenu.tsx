@@ -1,6 +1,6 @@
 import { Box, Flex, Icon, Menu, Text, chakra, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { userData } from './userData';
 import { notificationsData } from '@/app/navigation/notificationsData';
 import { featureData } from '@/app/navigation/featureData';
@@ -9,7 +9,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { IoChevronForwardOutline, IoMenuOutline } from 'react-icons/io5';
 import { navItems } from '@/app/navigation/navbarData';
 import { logout } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 
 const menuRow = {
   display: 'flex',
@@ -23,8 +24,8 @@ const menuRow = {
 } as const;
 
 export const WindowMenu = ({ compact }: { compact: boolean }) => {
-  const { icon, border, usesEditorControls } = useSemanticColors();
-  const controlVariant = usesEditorControls ? 'wn' : undefined;
+  const { icon, border } = useSemanticColors();
+  const menuAppearance = useContext(WindowAppearanceContext)?.menu;
   const iconActiveColor = icon.active;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -68,7 +69,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
   const menuList = (list, label?: string, submenuId?: string) => {
     return (
       <Menu.Root
-        variant={controlVariant}
+        variant={menuAppearance?.variant}
         lazyMount
         unmountOnExit
         open={submenuId ? openSubmenu === submenuId : undefined}
@@ -100,8 +101,16 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
         }}
       >
         {submenuId ? (
-          <Menu.TriggerItem {...menuRow} data-window-submenu-trigger="">
-            <Text as="span" variant={controlVariant} fontSize="text12">
+          <Menu.TriggerItem
+            {...menuRow}
+            css={menuAppearance?.item}
+            data-window-submenu-trigger=""
+          >
+            <Text
+              as="span"
+              color={menuAppearance?.labelColor}
+              fontSize="text12"
+            >
               {label}
             </Text>
             <Icon
@@ -129,7 +138,11 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
             >
               <Flex align="center" justify="center" w={label ? 'auto' : '28px'}>
                 {label ? (
-                  <Text variant={controlVariant} p="3px" fontSize="text12">
+                  <Text
+                    color={menuAppearance?.labelColor}
+                    p="3px"
+                    fontSize="text12"
+                  >
                     {label}
                   </Text>
                 ) : (
@@ -143,7 +156,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
         )}
         <Portal>
           <Menu.Positioner>
-            <Menu.Content>
+            <Menu.Content css={menuAppearance?.content}>
               {list.map((it) => {
                 if (itemMap[it.id])
                   return (
@@ -156,6 +169,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
                     <Menu.Item
                       key={it.id}
                       {...menuRow}
+                      css={menuAppearance?.item}
                       onSelect={() => handleActionClick(it)}
                       borderTop={it.id === 'logout' ? '1px solid' : undefined}
                       borderBottom={
@@ -167,9 +181,12 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
                       value={String(it.id)}
                     >
                       <Text
-                        variant={controlVariant}
                         fontSize="text12"
-                        color={it.id === 'logout' ? 'red.500' : undefined}
+                        color={
+                          it.id === 'logout'
+                            ? 'red.500'
+                            : menuAppearance?.labelColor
+                        }
                         fontWeight={it.id === 'logout' ? 'medium' : undefined}
                       >
                         {it.label}
@@ -193,7 +210,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
           return (
             <Text
               key={it.id}
-              variant={controlVariant}
+              color={menuAppearance?.labelColor}
               cursor="pointer"
               p="3px"
               fontSize="text12"

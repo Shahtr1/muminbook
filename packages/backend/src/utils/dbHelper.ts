@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
-import appAssert from './appAssert.js';
-import { INTERNAL_SERVER_ERROR, NOT_FOUND } from '../constants/http.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import {
+  INTERNAL_SERVER_ERROR,
+  NOT_FOUND,
+} from '@muminbook/server/constants/http';
 
 /**
  * Returns:

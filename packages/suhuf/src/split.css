@@ -1,0 +1,12 @@
+.gutter {
+  background-clip: content-box;
+}
+
+.gutter.gutter-horizontal {
+  cursor: col-resize;
+  width: 6px;
+}
+
+.gutter.gutter-vertical {
+  cursor: row-resize;
+}

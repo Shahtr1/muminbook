@@ -1,3 +1,4 @@
+import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import {
   Button,
   Flex,
@@ -8,16 +9,16 @@ import {
   Text,
   Field,
 } from '@chakra-ui/react';
-import { PasswordInput } from '@/ui/forms/PasswordInput';
+import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { XAlert } from '@/ui/XAlert';
-import { XDivider } from '@/ui/XDivider';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { XAlert } from '@muminbook/web/ui/XAlert';
+import { XDivider } from '@muminbook/web/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { isNativeApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
@@ -77,7 +78,7 @@ const Login = () => {
           <Image
             fit="fill"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-with-image.png"
+            src={muminbookWordmark}
             alt="Muminbook Logo"
             onClick={() => navigate('/')}
             cursor="pointer"

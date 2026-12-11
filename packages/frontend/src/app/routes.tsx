@@ -1,4 +1,12 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import {
+  matchPath,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router-dom';
+import { Loader } from '@muminbook/web/ui/Loader';
 import Login from '../features/auth/pages/Login';
 import Register from '../features/auth/pages/Register';
 import VerifyEmail from '../features/auth/pages/VerifyEmail';
@@ -19,10 +27,11 @@ import AdminGuard from '@/features/admin/AdminGuard';
 import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
-import { BookCatalog } from '@/features/explorer/pages/BookCatalog';
-import { LibraryLayout } from '@/features/explorer/pages/LibraryLayout';
-import { MyFilesPage } from '@/features/explorer/pages/MyFilesPage';
-import { TrashPage } from '@/features/explorer/pages/TrashPage';
+import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
+import { LibraryLayout } from '@muminbook/explorer';
+import { MyFilesPage } from '@muminbook/explorer';
+import { TrashPage } from '@muminbook/explorer';
+import { ExplorerRoutesProvider } from '@muminbook/explorer';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
@@ -30,12 +39,25 @@ import { SuhufRoute } from './suhuf/SuhufRoute';
 import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
-import { WindowAppearanceContext } from '@/ui/theme/WindowAppearanceContext';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+
+const UiStudio = lazy(() => import('@/features/admin/ui-studio/UiStudio'));
+const explorerRoute = 'library';
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
   const { location, animateWindow } = usePresentedWindowLocation(windowApps);
   const windowApp = getWindowAppForPath(windowApps, location.pathname);
+
+  useEffect(() => {
+    if (
+      matchPath(`/${explorerRoute}`, pathname) ||
+      matchPath(`/${explorerRoute}/books`, pathname)
+    ) {
+      preloadBookCovers();
+    }
+  }, [pathname]);
 
   return (
     <Routes location={location}>
@@ -57,10 +79,12 @@ export function AppRoutes() {
             }
           >
             <RequireSession>
-              <AppContainer
-                windowApps={windowApps}
-                animateWindow={animateWindow}
-              />
+              <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                <AppContainer
+                  windowApps={windowApps}
+                  animateWindow={animateWindow}
+                />
+              </ExplorerRoutesProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }
@@ -70,7 +94,7 @@ export function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />}></Route>
 
-        <Route path="library">
+        <Route path={explorerRoute}>
           <Route index element={<Navigate to="books" replace />} />
           <Route element={<LibraryLayout />}>
             <Route path="books" element={<BookCatalog />} />
@@ -93,6 +117,14 @@ export function AppRoutes() {
             {/* ADMIN ROUTES */}
             <Route index element={<Navigate to="superboard" />} />
             <Route path="superboard" element={<SuperBoard />}></Route>
+            <Route
+              path="ui-studio"
+              element={
+                <Suspense fallback={<Loader height="10rem" />}>
+                  <UiStudio />
+                </Suspense>
+              }
+            />
             <Route path="features">
               <Route index element={<Navigate to="family-tree" />} />
               <Route path="family-tree" element={<AdminFamilyTree />} />

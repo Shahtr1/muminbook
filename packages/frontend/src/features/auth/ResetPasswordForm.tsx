@@ -6,11 +6,11 @@ import {
   Link as ChakraLink,
   Field,
 } from '@chakra-ui/react';
-import { PasswordInput } from '@/ui/forms/PasswordInput';
+import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { XAlert } from '@/ui/XAlert';
+import { XAlert } from '@muminbook/web/ui/XAlert';
 import { resetPassword } from '@/features/auth/auth.service';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 

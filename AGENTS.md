@@ -2,9 +2,41 @@
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
 
+# Workspace ownership
+
+Keep Suhuf and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, and integration with those apps.
+
+Reuse the platform workspace that matches the code's purpose.
+
+- [`packages/platform/web`](packages/platform/web) holds shared browser code, including the design system, file tree, and browser transport.
+- [`packages/platform/server`](packages/platform/server) holds shared backend code, including HTTP errors and request helpers.
+- [`packages/platform/core`](packages/platform/core) holds definitions and utilities that work in both the browser and Node.js, including Quran definitions and date helpers.
+
+Keep app-specific behavior with its owner. For example, reuse the platform file tree and supply each app's styling and selection actions from that app.
+
+Import across workspaces through their public package exports. Suhuf and Explorer depend on public platform packages. The hosts connect the apps to navigation, authentication, and other host services through their integration APIs. Follow the dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
+
 # File placement
 
-Put new files in the workspace package that owns the responsibility, alongside the feature or module they serve. For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and all SVG assets in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
+
+For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+
+For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
+
+# Backend feature layout
+
+Use the same feature layout in the host backend and each app's server workspace. Group Express routers in `routes/`, request handlers in `controllers/`, business logic in `services/`, database models in `models/`, and request validation in `schemas/`. Use `.route.ts`, `.controller.ts`, `.service.ts`, `.model.ts`, and `.schema.ts` for those files. Create folders as the feature needs them. Keep seed code in `seed/` and tests under `__tests__/` alongside their feature or module.
+
+Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`. Keep existing API paths as compatibility aliases when released clients still use them.
+
+# Security checks
+
+Validate request data at runtime before use. Build database filters with field names and operators defined in code, and bind validated input as literal values. Use explicit `$eq` for MongoDB equality checks on request-derived values and parameterized queries for SQL. Keep authenticated ownership constraints on queries for user-owned records. See [CodeQL query injection guidance](https://codeql.github.com/codeql-query-help/javascript/js-sql-injection/).
+
+Use string operations or a single-pass scan for simple normalization of paths and other externally supplied text. When a regex is necessary, check its worst-case runtime on long inputs and near-matches. Avoid unanchored patterns that can retry a repeated match at each position. See [CodeQL regular expression guidance](https://codeql.github.com/codeql-query-help/javascript/js-polynomial-redos/).
+
+When fixing a CodeQL alert, check for the same pattern across workspaces and rerun the affected queries against the entire repository.
 
 # Formatting and linting
 
@@ -22,9 +54,33 @@ Place standalone React hooks in the owning feature or module's `hooks/` folder. 
 
 Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).
 
+# Frontend image loading
+
+Use [`ProgressiveImage`](packages/platform/web/src/ui/ProgressiveImage.tsx) for book covers and other large images that need a stable loading state. Reserve the final dimensions and supply a background color or small preview that suits the artwork. Reveal the image after decoding.
+
+Keep each app's image URLs and preloading decisions in the owning workspace. Start fetching priority images when the route or window opens, in parallel with its data. Use the same URLs when rendering so the browser can reuse the requests. In large collections, prioritize visible and nearby images.
+
+Bundle small logos and loading marks with the shell or app identity that owns them so they appear on the first render. Reuse each window app's registered icon in its tabs, menus, and loader.
+
 # Frontend visual testing
 
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).
+
+# Test coverage
+
+Review coverage for important behavior whenever you add or change it. Prioritize authentication and authorization, data changes and recovery, navigation, and business rules. Cover the normal path and the failure, retry, or boundary cases that can change the outcome for users.
+
+Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
+
+# Reading text integrity
+
+Preserve the wording, characters, and sequence of the supplied editions. Verify complete, ordered pages and surface missing text as a loading error that can be retried from the same cursor. Keep chapter decorations separate from the source text. In the Arabic Quran reader, never insert a Bismillah before At-Tawbah or duplicate the opening ayah of Al-Fatiha.
+
+# UI Studio maintenance
+
+Update [UI Studio](packages/frontend/src/features/admin/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
+
+Reuse production components, icons, recipes, and tokens in Studio previews. Keep examples interactive where applicable and use sample data for actions.
 
 # Window app presentation
 
@@ -36,7 +92,7 @@ Collapse the shared window navigation according to the space left beside the act
 
 Render each app logo with its original colors and transparent background across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
 
-When the foreground window closes or minimizes, restore the most recently focused window that is still visible. Fall back to the last regular Muminbook page. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
+When the foreground window closes or minimizes, return to the last regular Muminbook page, including its query string and hash. Use the dashboard if no regular page was visited. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
 
 # Android release versioning
 

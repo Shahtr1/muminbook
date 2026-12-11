@@ -18,23 +18,23 @@ import {
   resetPassword,
   sendVerifyEmailLink,
   sendPasswordResetEmail,
-} from '../auth.service.js';
-import UserModel from '../../account/user.model.js';
-import SessionModel from '../../account/session.model.js';
-import UserRoleModel from '../user-role.model.js';
-import VerificationCodeModel from '../verification-code.model.js';
+} from '../services/auth.service.js';
+import UserModel from '../../account/models/user.model.js';
+import SessionModel from '../../account/models/session.model.js';
+import UserRoleModel from '../models/user-role.model.js';
+import VerificationCodeModel from '../models/verification-code.model.js';
 import { signToken, verifyToken } from '../jwt.js';
 import { hashValue } from '../bcrypt.js';
 import { Types } from 'mongoose';
 import RoleType from '../roleType.js';
-import AppError from '../../../utils/AppError.js';
+import AppError from '@muminbook/server/utils/AppError';
 import { issueVerificationToken } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
 
-vi.mock('../../account/user.model');
-vi.mock('../../account/session.model');
-vi.mock('../user-role.model');
-vi.mock('../verification-code.model');
+vi.mock('../../account/models/user.model');
+vi.mock('../../account/models/session.model');
+vi.mock('../models/user-role.model');
+vi.mock('../models/verification-code.model');
 vi.mock('../jwt');
 vi.mock('../bcrypt');
 

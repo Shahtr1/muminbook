@@ -1,0 +1,650 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const studioPath = '/admin/ui-studio';
+const title = 'Muminbook UI Studio';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+});
+
+async function mockSession(page: Page, roles: string[] | null) {
+  const apiOrigin = 'http://localhost:4005';
+  const responses: Record<string, unknown> = {
+    '/auth/csrf': { csrfToken: 'studio-test-token' },
+    '/windows': [],
+    '/resources/is-my-files-empty': true,
+    '/resources/is-trash-empty': true,
+    '/resources/overview': { pinned: [], quickAccess: [] },
+    '/books': [],
+  };
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })
+  );
+  await page.route(`${apiOrigin}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/user') {
+      return roles
+        ? route.fulfill({
+            json: {
+              _id: 'reader',
+              firstname: 'Studio',
+              lastname: 'Reader',
+              roles,
+            },
+          })
+        : route.fulfill({
+            status: 401,
+            json: { errorCode: 'InvalidAccessToken' },
+          });
+    }
+    if (path === '/auth/refresh' && !roles)
+      return route.fulfill({ status: 401, json: {} });
+    return Object.hasOwn(responses, path)
+      ? route.fulfill({ json: responses[path] })
+      : route.fallback();
+  });
+}
+
+async function expectStudioFits(page: Page, category = 'Components') {
+  const studio = page.getByRole('main', { name: title });
+  await expect(studio).toBeVisible();
+  expect(
+    await studio.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1
+    )
+  ).toBe(true);
+  await expect(
+    studio
+      .getByRole('tablist', { name: 'UI Studio categories' })
+      .getByRole('tab', { name: category, selected: true })
+  ).toBeInViewport();
+}
+
+function appearanceToggle(page: Page) {
+  return page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Toggle Dark Mode' });
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`image loading comparison in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByPlaceholder('Search the studio').fill('ProgressiveImage');
+    const demo = page
+      .getByRole('article')
+      .filter({ hasText: 'ProgressiveImage' });
+    await expect(
+      demo.getByRole('button', { name: 'Replay slow load' })
+    ).toBeVisible();
+    const marks = demo.locator('img[src^="data:image/png"]');
+    await expect(marks).toHaveCount(2);
+    await expect
+      .poll(() =>
+        marks.evaluateAll((icons) =>
+          icons.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)
+        )
+      )
+      .toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-pending.png'),
+    });
+
+    await demo.getByRole('button', { name: 'Replay slow load' }).click();
+    const covers = demo.getByRole('img', { name: 'Quran cover' });
+    await expect(covers).toHaveCount(1);
+    await expect(covers.first()).toHaveCSS('opacity', '1');
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-preloaded.png'),
+    });
+    await expect(covers).toHaveCount(2);
+    await expect
+      .poll(() =>
+        covers
+          .first()
+          .evaluate((cover) => (cover as HTMLImageElement).naturalWidth)
+      )
+      .toBeGreaterThan(0);
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-ready.png'),
+    });
+  });
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`UI Studio layout in ${mode} mode`, async ({ page }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/admin/superboard');
+    await page.getByRole('link', { name: 'UI Studio' }).press('Enter');
+    await expect(page).toHaveURL(studioPath);
+    await expectStudioFits(page);
+    await page.getByRole('link', { name: 'UI Studio' }).blur();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`ui-studio-${mode}.png`);
+
+    await page.getByRole('tab', { name: 'Forms', exact: true }).click();
+    await expectStudioFits(page, 'Forms');
+    await expect(page).toHaveScreenshot(`ui-studio-forms-${mode}.png`);
+
+    await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+    await page.getByRole('button', { name: 'Open confirmation' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Save the sample note?' });
+    const body = dialog.getByText(
+      'This example records your choice in UI Studio.',
+      {
+        exact: true,
+      }
+    );
+    await expect(body).toBeVisible();
+    const gapDifference = await body.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
+      const bounds = element.getBoundingClientRect();
+      return Math.abs(text.top - bounds.top - (bounds.bottom - text.bottom));
+    });
+    expect(gapDifference).toBeLessThanOrEqual(1);
+    await expect(dialog).toHaveScreenshot(`ui-studio-confirmation-${mode}.png`);
+  });
+}
+
+test('Admin navigation stays visible while Studio content scrolls', async ({
+  page,
+}, testInfo) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  const sidebar = page.getByRole('complementary', { name: 'Admin navigation' });
+  const pane = page.getByRole('region', { name: 'Admin content' });
+  const heading = pane.getByRole('heading', { name: title });
+  await expect(heading).toBeVisible();
+  const initial = (await sidebar.boundingBox())!;
+  const desktop = testInfo.project.name === 'desktop';
+
+  const expectSeparatePanes = async () => {
+    const navigation = (await sidebar.boundingBox())!;
+    const content = (await pane.boundingBox())!;
+    if (desktop)
+      expect(content.x).toBeGreaterThanOrEqual(
+        navigation.x + navigation.width - 1
+      );
+    else
+      expect(content.y).toBeGreaterThanOrEqual(
+        navigation.y + navigation.height - 1
+      );
+    expect(
+      await pane.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth + 1
+      )
+    ).toBe(true);
+  };
+
+  await expectSeparatePanes();
+  await pane.getByRole('tab', { name: 'Colors', exact: true }).click();
+  await pane.evaluate((element) => {
+    element.scrollTop = 600;
+  });
+  await expect
+    .poll(() => pane.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(0);
+  await expect(heading).not.toBeInViewport();
+  expect((await sidebar.boundingBox())?.y).toBe(initial.y);
+  await expect(
+    sidebar.getByRole('link', { name: 'UI Studio' })
+  ).toBeInViewport();
+
+  if (desktop) {
+    await sidebar.getByRole('button', { name: 'Collapse sidebar' }).click();
+    expect((await sidebar.boundingBox())!.width).toBeLessThan(initial.width);
+    await expectSeparatePanes();
+    await sidebar.getByRole('button', { name: 'Expand sidebar' }).click();
+    expect((await sidebar.boundingBox())!.width).toBe(initial.width);
+    expect((await sidebar.boundingBox())?.y).toBe(initial.y);
+    await expectSeparatePanes();
+
+    await page.setViewportSize({ width: 480, height: 800 });
+    await sidebar.getByRole('button', { name: 'Expand sidebar' }).click();
+    await expectSeparatePanes();
+    await pane.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('UI Studio works at tablet width and switches themes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  await expectStudioFits(page);
+  const theme = appearanceToggle(page);
+  await expect(
+    page.getByRole('button', { name: 'Toggle Dark Mode' })
+  ).toHaveCount(1);
+  await theme.click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await theme.click();
+  await expect(page.locator('html')).toHaveClass(/light/);
+});
+
+test('Icon previews use the selected theme color', async ({
+  page,
+}, testInfo) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  await page.getByRole('tab', { name: 'Icons', exact: true }).click();
+  const theme = appearanceToggle(page);
+  const gallery = page.getByRole('tabpanel', { name: 'Icons' });
+  const tile = (name: string) =>
+    gallery.locator('figure').filter({ hasText: new RegExp(`^${name}$`) });
+  const foreground = (name: string, selector: string) =>
+    tile(name).locator(selector).first();
+
+  for (const [mode, color] of [
+    ['Dark', 'rgb(255, 255, 255)'],
+    ['Light', 'rgb(52, 54, 55)'],
+  ]) {
+    await theme.click();
+    for (const name of [
+      'AddIcon',
+      'BellSVG',
+      'FolderSVG',
+      'MaleSVG',
+      'FemaleSVG',
+    ]) {
+      await expect(foreground(name, 'svg')).toHaveCSS('fill', color);
+    }
+    for (const name of ['QuranSVG', 'SidebarLeftSVG']) {
+      await expect(foreground(name, '[stroke]')).toHaveCSS('stroke', color);
+    }
+    await expect(foreground('SurahSVG', 'path')).toHaveCSS('fill', color);
+    await expect(foreground('CardSVG', 'path')).toHaveCSS('fill', color);
+    for (const name of [
+      'SidebarLeftSVG',
+      'SidebarRightSVG',
+      'SplitHorizontalSVG',
+      'SplitVerticalSVG',
+    ]) {
+      const svg = foreground(name, 'svg');
+      const paintedSize = await svg.evaluate((icon, split) => {
+        const frame = icon.getBoundingClientRect();
+        const shapes = [...icon.querySelectorAll('rect')];
+        const bounds = (split ? shapes.slice(1) : shapes.slice(0, 1)).map(
+          (shape) => shape.getBoundingClientRect()
+        );
+        const stroke = split ? 0 : frame.width / 24;
+        return {
+          width:
+            Math.max(...bounds.map((box) => box.right)) -
+            Math.min(...bounds.map((box) => box.left)) +
+            stroke,
+          height:
+            Math.max(...bounds.map((box) => box.bottom)) -
+            Math.min(...bounds.map((box) => box.top)) +
+            stroke,
+        };
+      }, name.startsWith('Split'));
+      expect(paintedSize).toEqual({ width: 19, height: 19 });
+    }
+    for (const state of ['empty', 'full']) {
+      await expect(
+        tile(`Recycle bin \\(${state}\\)`).locator('svg > path').last()
+      ).toHaveCSS('fill', 'rgb(39, 166, 159)');
+    }
+    const screenshot =
+      testInfo.project.name === 'mobile' ? tile('QuranSVG') : gallery;
+    await screenshot.screenshot({
+      path: testInfo.outputPath(`icon-theme-${mode.toLowerCase()}.png`),
+    });
+  }
+
+  await gallery
+    .getByRole('combobox', { name: 'Icon color' })
+    .selectOption('brand');
+  await expect(foreground('QuranSVG', '[stroke]')).toHaveCSS(
+    'stroke',
+    'rgb(39, 166, 159)'
+  );
+  await expect(foreground('FolderSVG', 'svg')).toHaveCSS(
+    'fill',
+    'rgb(39, 166, 159)'
+  );
+  await gallery
+    .getByRole('combobox', { name: 'Icon color' })
+    .selectOption('muted');
+  await expect(foreground('QuranSVG', '[stroke]')).toHaveCSS(
+    'stroke',
+    'rgb(74, 85, 104)'
+  );
+  await gallery
+    .getByRole('combobox', { name: 'Icon color' })
+    .selectOption('theme');
+  await gallery.getByText('Active app icons', { exact: true }).click();
+  await expect(
+    gallery.getByRole('checkbox', { name: 'Active app icons' })
+  ).not.toBeChecked();
+  await expect(foreground('FolderSVG', 'svg')).toHaveCSS(
+    'fill',
+    'rgb(121, 124, 130)'
+  );
+  await expect(foreground('AddIcon', 'svg')).toHaveCSS(
+    'fill',
+    'rgb(52, 54, 55)'
+  );
+});
+
+test('SurahSVG fits its icon tile at the available preview sizes', async ({
+  page,
+}, testInfo) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  await page.getByRole('tab', { name: 'Icons', exact: true }).click();
+
+  const tile = page.locator('figure').filter({ hasText: /^SurahSVG$/ });
+  const frame = tile.locator('svg');
+  const sizePicker = page.getByRole('combobox', { name: 'Icon size' });
+  for (const size of ['24', '16', '32', '40']) {
+    await sizePicker.selectOption(size);
+    await expect(frame).toHaveCSS('width', `${size}px`);
+    expect(
+      await frame.evaluate((element) => {
+        const tileBounds = element.closest('figure')!.getBoundingClientRect();
+        const frameBounds = element.getBoundingClientRect();
+        return (
+          frameBounds.left >= tileBounds.left &&
+          frameBounds.right <= tileBounds.right &&
+          frameBounds.top >= tileBounds.top &&
+          frameBounds.bottom <= tileBounds.bottom
+        );
+      })
+    ).toBe(true);
+  }
+
+  const previewTheme = appearanceToggle(page);
+  await tile.screenshot({ path: testInfo.outputPath('surah-svg-light.png') });
+  await previewTheme.click();
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  await tile.screenshot({ path: testInfo.outputPath('surah-svg-dark.png') });
+});
+
+test('search reaches components, icons and tokens and copies theme values', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  const search = page.getByPlaceholder('Search the studio');
+  await search.fill('folder svg');
+  await expect(page.getByText('FolderSVG', { exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Icon size' }).selectOption('40');
+  await expect(
+    page.locator('figure').filter({ hasText: 'FolderSVG' }).locator('svg')
+  ).toHaveCSS('width', '40px');
+  await search.fill('cardsvg');
+  await expect(
+    page.locator('figure').filter({ hasText: 'CardSVG' }).locator('svg')
+  ).toBeVisible();
+  await search.fill('trash');
+  await expect(
+    page.getByRole('region', { name: 'Icons' }).locator('figcaption')
+  ).toHaveText(['Recycle bin (empty)', 'Recycle bin (full)']);
+  await search.fill('breakpoints md');
+  await expect(
+    page.getByText('No matching results', { exact: true })
+  ).toBeVisible();
+  await search.fill('fontSizes.text12');
+  await expect(
+    page.getByRole('button', { name: 'Copy fontSizes.text12', exact: true })
+  ).toBeVisible();
+  await search.fill('colors.brand.500');
+  await page
+    .getByRole('button', { name: 'Copy colors.brand.500', exact: true })
+    .click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('#27A69F');
+  await search.fill('surface.page');
+  await expect(
+    page.getByRole('button', { name: 'Copy light surface.page' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Copy dark surface.page' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('#11151c');
+  await search.fill('suhuf.frame');
+  await page.getByRole('button', { name: 'Copy dark suhuf.frame' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('#181818');
+  await search.fill('wn.bg');
+  await expect(
+    page.getByText('No matching results', { exact: true })
+  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Colors', exact: true }).click();
+  await page
+    .getByText('Compare light and dark semantic roles', { exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Copy dark surface.page' })
+  ).toBeVisible();
+  await search.fill('passwordinput');
+  await page.getByRole('button', { name: 'Show password' }).click();
+  await expect(page.getByLabel('Example password')).toHaveAttribute(
+    'type',
+    'text'
+  );
+  await search.fill('no-such-specimen');
+  await expect(
+    page.getByText('No matching results', { exact: true })
+  ).toBeVisible();
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+});
+
+test('production controls, dialogs, forms and feedback respond', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  const categories = page.getByRole('tablist', {
+    name: 'UI Studio categories',
+  });
+  await expect(
+    page.getByRole('button', { name: 'Disabled', exact: true })
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Select', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Selected', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  const components = categories.getByRole('tab', { name: 'Components' });
+  const patterns = categories.getByRole('tab', { name: 'Patterns' });
+  const icons = categories.getByRole('tab', { name: 'Icons' });
+  await expect(page.getByLabel('Example password')).toHaveCount(0);
+  await components.press('End');
+  await expect(icons).toBeFocused();
+  await expect(icons).toBeInViewport();
+  await icons.press('Home');
+  await components.press('ArrowRight');
+  await expect(patterns).toBeFocused();
+  await expect(components).toHaveAttribute('aria-selected', 'true');
+  await patterns.press('Enter');
+  await expect(patterns).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel', { name: 'Patterns' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open confirmation' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save the sample note?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Save sample' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Sample saved.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Open popover' }).click();
+  await expect(page.getByText('Study tip', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await categories.getByRole('tab', { name: 'Forms' }).click();
+  const forms = page.getByRole('tabpanel', { name: 'Forms' });
+  await expect(forms.getByLabel('Example password')).toBeVisible();
+  const includeNotes = forms.getByRole('checkbox', { name: 'Include notes' });
+  await expect(includeNotes).toBeChecked();
+  await forms.getByText('Include notes', { exact: true }).click();
+  await expect(includeNotes).not.toBeChecked();
+  await forms.getByRole('button', { name: 'Save collection' }).click();
+  await expect(forms.getByText('Enter a collection name.')).toBeVisible();
+  await forms.getByLabel('Collection name').fill('Reading group');
+  await forms.getByRole('button', { name: 'Save collection' }).click();
+  await expect(forms.getByText('Saved “Reading group”.')).toBeVisible();
+  await categories.getByRole('tab', { name: 'Feedback' }).click();
+  await page.getByRole('button', { name: 'error alert' }).click();
+  await expect(page.getByText('This is a sample error alert.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss alert' }).click();
+  await expect(page.getByText('This is a sample error alert.')).toHaveCount(0);
+  await page.getByRole('button', { name: 'success toast' }).click();
+  await expect(
+    page.getByText('Sample success toast', { exact: true })
+  ).toBeVisible();
+});
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`Layout previews are interactive in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Layout', exact: true }).click();
+    const layout = page.getByRole('tabpanel', { name: 'Layout' });
+    const sidebar = layout.getByRole('navigation', { name: 'Sample sidebar' });
+    const tabs = layout.getByRole('tablist', { name: 'Sample content tabs' });
+    const windows = layout.getByRole('navigation', {
+      name: 'Sample window tab bar',
+    });
+    await expect(sidebar).toBeVisible();
+    await expect(windows).toBeVisible();
+    await expect(
+      layout.getByRole('heading', { name: 'Responsive grid & XDivider' })
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await expect(
+      layout.getByRole('group', { name: 'Sidebar preview', exact: true })
+    ).toHaveScreenshot(`ui-studio-sidebar-${mode}.png`);
+    await page.screenshot({ path: testInfo.outputPath('layout.png') });
+    if (testInfo.project.name === 'mobile') {
+      await windows.screenshot({
+        path: testInfo.outputPath('window-tab-bar.png'),
+      });
+    }
+
+    await sidebar.getByRole('button', { name: 'Files' }).click();
+    await expect(
+      layout
+        .getByRole('group', { name: 'Sidebar preview', exact: true })
+        .getByRole('status')
+    ).toHaveText('Files view');
+    const collapse = sidebar.getByRole('button', { name: 'Collapse sidebar' });
+    if (testInfo.project.name === 'desktop') {
+      await collapse.click();
+      await expect(
+        sidebar.getByRole('button', { name: 'Expand sidebar' })
+      ).toBeVisible();
+      await expect(sidebar).toHaveCSS('border-inline-end-width', '1px');
+    } else {
+      await expect(collapse).toHaveCount(0);
+      await expect(sidebar).toHaveCSS('border-block-end-width', '1px');
+    }
+
+    const nested = layout.getByRole('group', {
+      name: 'Multi-level sidebar preview',
+    });
+    const featureMenu = nested.getByRole('button', { name: 'Features' });
+    if (testInfo.project.name === 'mobile') {
+      await featureMenu.click();
+      await page
+        .getByRole('menu')
+        .getByRole('button', { name: 'Family Tree' })
+        .click();
+      await page.keyboard.press('Escape');
+    } else {
+      await nested.getByRole('button', { name: 'Family Tree' }).click();
+    }
+    await expect(nested.getByRole('status')).toHaveText('Family Tree view');
+    await expect(page).toHaveURL(studioPath);
+    await expect(nested).toHaveScreenshot(
+      `ui-studio-nested-sidebar-${mode}.png`
+    );
+    if (testInfo.project.name === 'desktop') {
+      await nested.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await featureMenu.click();
+      await page
+        .getByRole('menu')
+        .getByRole('button', { name: 'Readings' })
+        .click();
+      await expect(nested.getByRole('status')).toHaveText('Readings view');
+    }
+    await page.keyboard.press('Escape');
+
+    await tabs.getByRole('tab', { name: 'Notes' }).click();
+    await expect(layout.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
+    await expect(tabs.getByRole('tab', { name: 'History' })).toBeDisabled();
+
+    await windows
+      .getByRole('button', { name: 'Study references', exact: true })
+      .click();
+    await expect(
+      windows.getByRole('button', { name: 'Study references', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+    const activeWindow = windows.locator('[data-window-tab][data-active]');
+    await activeWindow.getByRole('button', { name: 'Rename window' }).click();
+    const title = activeWindow.getByRole('textbox', { name: 'Window title' });
+    await title.fill('Shared references');
+    await title.press('Enter');
+    await expect(
+      activeWindow.getByRole('button', { name: 'Shared references' })
+    ).toBeVisible();
+    await activeWindow.getByRole('button', { name: 'Delete window' }).click();
+    const confirmation = page
+      .getByRole('dialog')
+      .filter({ hasText: 'Delete Shared references?' });
+    await confirmation.getByRole('button', { name: 'Yes' }).click();
+    await expect(
+      windows.getByRole('button', { name: 'Shared references' })
+    ).toHaveCount(0);
+    await expect(
+      windows.getByRole('button', { name: 'Reading notes' })
+    ).toBeVisible();
+    await expect(activeWindow).toHaveCount(0);
+    await expect(page).toHaveURL(studioPath);
+  });
+}
+
+test('a non-admin cannot discover UI Studio or open its URL', async ({
+  page,
+}) => {
+  await mockSession(page, ['reader']);
+  await page.goto('/dashboard');
+  await expect(page.getByRole('banner')).toBeVisible();
+  await expect(page.getByText('UI Studio', { exact: true })).toHaveCount(0);
+  await page.goto(studioPath);
+  await expect(page).toHaveURL('/forbidden');
+  await expect(page.getByText('Access Denied')).toBeVisible();
+});
+
+test('UI Studio requires a signed-in session', async ({ page }) => {
+  await mockSession(page, null);
+  await page.goto(studioPath);
+  await expect(page).toHaveURL('/login');
+  await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+});

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { RequireSession } from '../RequireSession';
-import { DesignProvider } from '@/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 
 const session = vi.hoisted(() => ({ useAuth: vi.fn(), platform: 'web' }));
@@ -16,8 +16,10 @@ vi.mock('@/app/platform/platform', () => ({
     return session.platform === 'android';
   },
 }));
-vi.mock('@/ui/Loader', () => ({ Loader: () => <p>Loading account</p> }));
-vi.mock('@/ui/SomethingWentWrong', () => ({
+vi.mock('@muminbook/web/ui/Loader', () => ({
+  Loader: () => <p>Loading account</p>,
+}));
+vi.mock('@muminbook/web/ui/SomethingWentWrong', () => ({
   SomethingWentWrong: () => <p>Account unavailable</p>,
 }));
 

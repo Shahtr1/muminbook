@@ -21,20 +21,22 @@ This document describes the technical architecture, design decisions, and patter
 
 Start with the feature you want to change. Each feature keeps its related pages, API calls, and tests together.
 
-| Area                        | Start here                                                                                                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| App startup and routes      | [Frontend entry](../packages/frontend/src/main.tsx), [app routes](../packages/frontend/src/app/App.tsx), [backend entry](../packages/backend/src/index.ts), [Express routes](../packages/backend/src/app.ts) |
-| Files, folders, and Trash   | [Explorer UI](../packages/frontend/src/features/explorer), [Explorer API](../packages/backend/src/features/explorer)                                                                                         |
-| Quran reading and divisions | [Reading UI](../packages/frontend/src/features/reading), [Reading API](../packages/backend/src/features/reading)                                                                                             |
-| Suhuf workspace and windows | [Suhuf UI](../packages/frontend/src/features/suhuf), [Suhuf API](../packages/backend/src/features/suhuf)                                                                                                     |
-| Sign-in and verification    | [Auth UI](../packages/frontend/src/features/auth), [Auth API](../packages/backend/src/features/auth)                                                                                                         |
-| Account and sessions        | [Account UI](../packages/frontend/src/features/account), [Account API](../packages/backend/src/features/account)                                                                                             |
-| Family tree                 | [Family tree UI](../packages/frontend/src/features/family-tree), [Family tree API](../packages/backend/src/features/family-tree)                                                                             |
-| Android prayer reminders    | [Prayer screens and Capacitor bridge](../packages/frontend/src/features/prayers), [native Android code](../packages/frontend/android/app/src/main/java/com/muminbook/app/prayers)                            |
+| Area                        | Start here                                                                                                                                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App startup and routes      | [Frontend entry](../packages/frontend/src/main.tsx), [app routes](../packages/frontend/src/app/App.tsx), [backend entry](../packages/backend/src/index.ts), [Express routes](../packages/backend/src/app.routes.ts) |
+| Files, folders, and Trash   | [Explorer UI](../packages/explorer/src), [Explorer API](../packages/explorer/server)                                                                                                                                |
+| Quran reading and divisions | [Reading UI](../packages/platform/web/src/reading), [Books API](../packages/backend/src/features/books)                                                                                                             |
+| Suhuf workspace and windows | [Suhuf UI](../packages/suhuf/src), [Suhuf API](../packages/suhuf/server)                                                                                                                                            |
+| Sign-in and verification    | [Auth UI](../packages/frontend/src/features/auth), [Auth API](../packages/backend/src/features/auth)                                                                                                                |
+| Account and sessions        | [Account UI](../packages/frontend/src/features/account), [Account API](../packages/backend/src/features/account)                                                                                                    |
+| Family tree                 | [Family tree UI](../packages/frontend/src/features/family-tree), [Family tree API](../packages/backend/src/features/family-tree)                                                                                    |
+| Android prayer reminders    | [Prayer screens and Capacitor bridge](../packages/frontend/src/features/prayers), [native Android code](../packages/frontend/android/app/src/main/java/com/muminbook/app/prayers)                                   |
 
-A file creation starts in [ExplorerToolbar](../packages/frontend/src/features/explorer/components/toolbar/ExplorerToolbar.tsx), calls [useCreateResource](../packages/frontend/src/features/explorer/hooks/useCreateResource.ts), and sends the request through [resources.service](../packages/frontend/src/features/explorer/resources.service.ts). On the server, follow [resource.route](../packages/backend/src/features/explorer/resource.route.ts) to [resource.controller](../packages/backend/src/features/explorer/resource.controller.ts) and [create-resource.service](../packages/backend/src/features/explorer/services/create-resource.service.ts).
+A file creation starts in [ExplorerToolbar](../packages/explorer/src/components/toolbar/ExplorerToolbar.tsx), calls [useCreateResource](../packages/explorer/src/hooks/useCreateResource.ts), and sends the request through [resources.service](../packages/explorer/src/resources.service.ts). On the server, follow [resource.route](../packages/explorer/server/routes/resource.route.ts) to [resource.controller](../packages/explorer/server/controllers/resource.controller.ts) and [create-resource.service](../packages/explorer/server/services/create-resource.service.ts).
 
-Keep feature code in its feature. Use [shared](../packages/shared/src) for definitions both packages use, such as [Quran division values and structure counts](../packages/shared/src/quran.ts). Tests that run the whole app live in [e2e](../e2e).
+Suhuf and Explorer are private npm workspaces. Each owns its UI and assets in `src/`, its API and models in a nested `server/` workspace, and tests alongside the code they cover. The separate npm manifests let the browser and server declare their own dependencies. The Muminbook frontend and backend load them through public exports. The frontend configures browser transport and Explorer's route prefix. The backend resolves authenticated request owners and provides Suhuf's window creation callback. Tests that run the whole app live in [e2e](../e2e).
+
+The [platform workspaces](../packages/platform) provide code used across apps. [Web](../packages/platform/web) owns the design system, file tree, and reading UI. [Server](../packages/platform/server) owns HTTP and request helpers. [Core](../packages/platform/core) runs in the browser and on the server and includes [Quran division definitions](../packages/platform/core/src/quran.ts) and date helpers. The `npm run lint:boundaries` check enforces this dependency direction in CI.
 
 ---
 
@@ -128,7 +130,7 @@ Muminbook follows a **client-server architecture** with clear separation between
 
 ### Feature folders
 
-Each folder under [features](../packages/backend/src/features) groups the routes, handlers, data models, validation schemas, and services for one area. [app.ts](../packages/backend/src/app.ts) mounts the routes and middleware. [index.ts](../packages/backend/src/index.ts) starts the server and runs the seed functions. Database and environment setup live in [config](../packages/backend/src/config).
+Each folder under [features](../packages/backend/src/features) groups the routes, handlers, data models, validation schemas, and services for one area. [app.ts](../packages/backend/src/app.ts) configures Express and global middleware. [app.routes.ts](../packages/backend/src/app.routes.ts) mounts feature routers at their URL prefixes and assigns their authentication middleware. [index.ts](../packages/backend/src/index.ts) starts the server and runs the seed functions. Database and environment setup live in [config](../packages/backend/src/config).
 
 ### Request Flow
 
@@ -168,7 +170,7 @@ The shared [error handler](../packages/backend/src/middleware/errorHandler.ts) f
 | --------------------------------------------- | -------------------------------------------------------- |
 | [app](../packages/frontend/src/app)           | Routes, app shell, navigation, and platform checks       |
 | [features](../packages/frontend/src/features) | Pages, components, hooks, and API calls for each feature |
-| [ui](../packages/frontend/src/ui)             | Reusable components, UI hooks, and the Chakra theme      |
+| [ui](../packages/platform/web/src/ui)         | Reusable components, UI hooks, and the Chakra theme      |
 | [lib/api](../packages/frontend/src/lib/api)   | Axios, React Query, and API errors                       |
 
 See [Using `useSemanticColors`](SEMANTIC-COLORS.md) for how frontend components pick colors for light mode, dark mode, and windows.

@@ -1,4 +1,5 @@
 import { Box, Flex } from '@chakra-ui/react';
+import { gradients } from '@muminbook/web/ui/theme/colors';
 import {
   CommonTextNode,
   TreeNode,
@@ -17,7 +18,7 @@ export const CaliphNode = ({ data }) => {
           position="relative"
           overflow="hidden"
           justifyContent="center"
-          bgImage="linear-gradient(to bottom right, #004020, #006030, #008040)"
+          bgImage={gradients.caliph}
         >
           <Box
             position="absolute"
@@ -28,7 +29,7 @@ export const CaliphNode = ({ data }) => {
             opacity="0.2"
             borderRadius="full"
             pointerEvents="none"
-            bgImage="linear-gradient(to bottom right, rgba(255,255,255,0.1), transparent)"
+            bgImage={gradients.caliphHighlight}
           />
 
           <Box

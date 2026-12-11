@@ -16,19 +16,19 @@ import {
   reverifyEmailHandler,
   sendPasswordResetHandler,
   resetPasswordHandler,
-} from '../auth.controller.js';
-import * as authService from '../auth.service.js';
+} from '../controllers/auth.controller.js';
+import * as authService from '../services/auth.service.js';
 import * as cookieUtils from '../cookies.js';
 import { verifyToken } from '../jwt.js';
 import { Types } from 'mongoose';
-import { CREATED, OK } from '../../../constants/http.js';
-import { UserDocument } from '../../account/user.model.js';
-import SessionModel from '../../account/session.model.js';
+import { CREATED, OK } from '@muminbook/server/constants/http';
+import { UserDocument } from '../../account/models/user.model.js';
+import SessionModel from '../../account/models/session.model.js';
 
-vi.mock('../auth.service');
+vi.mock('../services/auth.service');
 vi.mock('../cookies');
 vi.mock('../jwt');
-vi.mock('../../account/session.model');
+vi.mock('../../account/models/session.model');
 
 describe('Auth Controller', () => {
   let mockRequest: Partial<Request>;

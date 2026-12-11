@@ -176,4 +176,19 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.expect.folderVisible(page, base);
     await explorer.expect.folderVisible(page, withIndexedPrefix(base, 1));
   });
+
+  test('moves a folder to trash after the access cookie expires', async ({
+    page,
+  }) => {
+    const folder = `trash-expired-session-${Date.now()}`;
+
+    await explorer.navigation.openMyFiles(page);
+    await explorer.create.folder(page, folder);
+    await explorer.expect.folderVisible(page, folder);
+    await page.context().clearCookies({ name: 'accessToken' });
+
+    await explorer.trash.move(page, explorer.locators.folder(page, folder));
+    await explorer.navigation.goToTrash(page);
+    await explorer.expect.folderVisible(page, folder);
+  });
 });

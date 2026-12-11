@@ -1,6 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const date = '2026-12-08T12:00:00Z';
+const suhufMark =
+  'data:image/png;base64,' +
+  readFileSync(
+    new URL(
+      '../../packages/suhuf/src/components/icons/suhuf-mark.png',
+      import.meta.url
+    ),
+    'base64'
+  );
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:4005/auth/csrf', (route) =>
@@ -35,6 +45,69 @@ async function expectRoomForCloseButton(message: Locator, close: Locator) {
   const messageBox = (await message.boundingBox())!;
   const closeBox = (await close.boundingBox())!;
   expect(closeBox.x - (messageBox.x + messageBox.width)).toBeGreaterThan(0);
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    await mockAccount(page, {
+      '/books': [
+        {
+          _id: 'quran',
+          uuid: 'uthmani',
+          label: 'The Quran',
+          image: 'quran-cover.jpg',
+          coverColor: '#164c41',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+    });
+    const overview = Promise.withResolvers<void>();
+    await page.route(
+      'http://localhost:4005/resources/overview',
+      async (route) => {
+        await overview.promise;
+        await route.fulfill({ json: { pinned: [], quickAccess: [] } });
+      }
+    );
+    const covers = Promise.withResolvers<void>();
+    const requested = new Set<string>();
+    await page.route(/\/book-covers\/[^/?]+\.jpg$/, async (route) => {
+      requested.add(route.request().url());
+      await covers.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
+      await expect.poll(() => requested.size).toBe(4);
+      const book = page.getByTestId('explorer-reading-book');
+      await expect(book).toHaveCount(0);
+
+      overview.resolve();
+      await expect(book).toBeVisible();
+      const cover = book.getByRole('img', { name: 'The Quran' });
+      await expect(cover).toHaveCSS('opacity', '0');
+      await expect(cover.locator('..')).toHaveCSS(
+        'background-color',
+        'rgb(22, 76, 65)'
+      );
+      const coverSize = await cover.boundingBox();
+      await book.screenshot({ path: testInfo.outputPath('cover-pending.png') });
+
+      covers.resolve();
+      await expect(cover).toHaveCSS('opacity', '1');
+      expect(await cover.boundingBox()).toEqual(coverSize);
+      await book.screenshot({ path: testInfo.outputPath('cover-ready.png') });
+    } finally {
+      overview.resolve();
+      covers.resolve();
+    }
+  });
 }
 
 for (const mode of ['light', 'dark'] as const) {
@@ -89,10 +162,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
       },
     },
     '/resources/overview': { pinned: [], quickAccess: [] },
-    '/readings': [],
-    '/readings/quran-structure': {},
-    '/surahs': [],
-    '/juz': [],
+    '/books': [],
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
   });
   await page.route('http://localhost:4005/windows/motion-window', (route) => {
     expect(route.request().method()).toBe('DELETE');
@@ -165,8 +238,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
   });
   await expect(suhuf).toBeVisible();
   const minimize = page.getByRole('button', { name: 'Minimize window' });
+  const windowFrame = page.locator('[data-window-frame]');
   await minimize.click();
   await expect(page).toHaveURL('/dashboard');
+  await expect(windowFrame).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await suhuf.click();
@@ -178,19 +253,22 @@ test('window transitions animate open, minimize, and close and respect reduced m
   await expect(page).toHaveScreenshot('window-minimizing.png', {
     animations: 'allow',
   });
-  await page.locator('[data-window-frame]').evaluate((frame) => {
+  await windowFrame.evaluate((frame) => {
     frame
       .getAnimations()
       .find((animation) => animation.playState === 'paused')
       ?.play();
   });
   await expect(page).toHaveURL('/dashboard');
+  await expect(windowFrame).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await suhuf.click();
   await expect(page).toHaveURL('/suhuf/motion');
   await minimize.click();
   await expect(page).toHaveURL('/dashboard');
+  // The tab persists across routes. Wait for the dashboard layout to render.
+  await expect(windowFrame).toHaveCount(0);
   await expect(root).toHaveAttribute(
     'data-window-transitions',
     'open minimize'
@@ -199,6 +277,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await suhuf.click();
   await expect(page).toHaveURL('/suhuf/motion');
+  await expect(root).toHaveAttribute(
+    'data-window-transitions',
+    'open minimize open'
+  );
   await page.getByRole('button', { name: 'Close window' }).click();
   await expect(page).toHaveURL('/dashboard');
   await expect(suhuf).toHaveCount(0);
@@ -235,10 +317,10 @@ test('window entrance waits for the first reading and blends from the previous b
         ],
       },
     },
-    '/readings': [{ uuid: 'sahih', label: 'Translation' }],
-    '/readings/quran-structure': {},
-    '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-    '/juz': [],
+    '/books': [{ uuid: 'sahih', label: 'Translation' }],
+    '/books/quran-structure': {},
+    '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+    '/books/juz': [],
   });
   const readingText = 'All praise is for Allah, Lord of all worlds.';
   let releaseReading!: () => void;
@@ -246,7 +328,7 @@ test('window entrance waits for the first reading and blends from the previous b
     releaseReading = resolve;
   });
   let readingRequests = 0;
-  await page.route('http://localhost:4005/readings/sahih?*', async (route) => {
+  await page.route('http://localhost:4005/books/sahih?*', async (route) => {
     readingRequests += 1;
     await pendingReading;
     return route.fulfill({
@@ -389,7 +471,7 @@ for (const mode of ['light', 'dark'] as const) {
         ],
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       let deleted = false;
       await page.route('http://localhost:4005/windows/window', (route) =>
@@ -482,7 +564,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       let title = 'Test window';
       await page.route('http://localhost:4005/windows', (route) =>
@@ -571,10 +653,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/resources/overview': { pinned: [], quickAccess: [] },
-        '/readings': [],
-        '/readings/quran-structure': {},
-        '/surahs': [],
-        '/juz': [],
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
       });
       await page.route(
         'http://localhost:4005/windows/another-suhuf-window',
@@ -613,10 +695,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const activeTab = bar.locator('[data-window-tab][data-active]');
       const suhufLogo = suhuf.locator('img');
-      await expect(suhufLogo).toHaveAttribute(
-        'src',
-        '/images/logos/suhuf-logo.png'
-      );
+      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -658,8 +737,12 @@ for (const mode of ['light', 'dark'] as const) {
       const suhufSearch = page
         .getByRole('banner')
         .getByRole('textbox', { name: 'Search' });
-      const searchBackground = await suhufSearch.evaluate(
-        (element) => getComputedStyle(element).backgroundColor
+      const searchBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(suhufSearch).toHaveCSS('background-color', searchBackground);
+      await expect(page.locator('.suhuf-scrollbar').first()).toHaveCSS(
+        '--suhuf-scrollbar-thumb',
+        mode === 'dark' ? '#747980' : '#7e838a'
       );
       await suhufSearch.focus();
       const searchFocusColor = 'rgb(39, 166, 159)';
@@ -698,6 +781,10 @@ for (const mode of ['light', 'dark'] as const) {
       const compactPopup = page.getByRole('menu', {
         name: 'Window navigation',
       });
+      await expect(compactPopup).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
       const dashboard = compactPopup.getByRole('menuitem', {
         name: 'Dashboard',
       });
@@ -755,6 +842,10 @@ for (const mode of ['light', 'dark'] as const) {
       }
 
       await page.getByRole('button', { name: 'Minimize window' }).click();
+      await expect(page).toHaveURL('/library/books');
+      await expect(study).toBeVisible();
+      await expect(study).not.toHaveAttribute('aria-current', 'page');
+      await study.click();
       await expect(page).toHaveURL('/suhuf/another-suhuf');
       await expect(study).toHaveAttribute('aria-current', 'page');
       await page.getByRole('button', { name: 'Minimize window' }).click();
@@ -859,7 +950,7 @@ for (const mode of ['light', 'dark'] as const) {
         },
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [],
+        '/books': [],
       });
       await page.goto('/library/books');
 
@@ -881,10 +972,7 @@ for (const mode of ['light', 'dark'] as const) {
           'rgba(0, 0, 0, 0)'
         );
       }
-      await expect(suhufIcon).toHaveAttribute(
-        'src',
-        '/images/logos/suhuf-logo.png'
-      );
+      await expect(suhufIcon).toHaveAttribute('src', suhufMark);
       await expect(features).toBeInViewport({ ratio: 1 });
       const familyTreeLabel = familyTree.getByText('Family Tree', {
         exact: true,
@@ -926,7 +1014,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
-        '/readings': [
+        '/books': [
           {
             _id: 'quran',
             uuid: 'uthmani',
@@ -939,12 +1027,79 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/library/books');
       await expect(page.getByTestId('explorer-reading-book')).toBeVisible();
+      await expect(page.getByRole('img', { name: 'The Quran' })).toHaveCSS(
+        'opacity',
+        '1'
+      );
       await screenshot(page, `explorer-${mode}.png`);
-      await page.goto('/library/trash');
+      await page.route(
+        'http://localhost:4005/resources?path=my-files',
+        (route) =>
+          route.fulfill({
+            json: [{ _id: 'folder', name: 'Reference folder', type: 'folder' }],
+          })
+      );
+      const views = page.getByRole('navigation', { name: 'Library views' });
+      await views.getByRole('link', { name: 'My Files' }).click();
+      await page
+        .locator('[data-resource-name="Reference folder"]')
+        .getByTestId('item-toolbar-menu')
+        .click();
       await expect(
-        page.getByText('Trash', { exact: true }).first()
+        page.getByTestId('move-to-trash').locator('svg')
+      ).toHaveAttribute('viewBox', '0 0 64 64');
+      await page.keyboard.press('Escape');
+      await page
+        .getByTestId('resource-tree-node')
+        .getByRole('button', { name: 'Reference folder', exact: true })
+        .click();
+      await expect(page).toHaveURL('/library/my-files/Reference%20folder');
+      await views.getByRole('link', { name: 'Trash' }).click();
+      await expect(page).toHaveURL('/library/trash');
+      await page.getByRole('button', { name: 'Collapse My Files' }).click();
+      await page.mouse.move(0, 0);
+      await expect(
+        page.getByText(
+          'Items in trash will be automatically deleted after 30 days'
+        )
       ).toBeVisible();
       await screenshot(page, `trash-${mode}.png`);
+
+      await mockAccount(page, {
+        '/resources/is-trash-empty': false,
+        '/resources/trash': [
+          {
+            _id: 'study-notes',
+            name: 'Study notes',
+            type: 'file',
+            path: 'my-files/study-notes',
+            updatedAt: date,
+          },
+        ],
+      });
+      await page.reload();
+      await expect(
+        page.getByText('Study notes', { exact: true })
+      ).toBeVisible();
+      await screenshot(page, `trash-full-${mode}.png`);
+
+      await page.getByTestId('trash-actions-menu').click();
+      await expect(
+        page.getByTestId('empty-trash').locator('svg')
+      ).toHaveAttribute('viewBox', '0 0 64 64');
+      await expect(page.getByRole('menu')).toHaveScreenshot(
+        `trash-actions-${mode}.png`
+      );
+      await page.keyboard.press('Escape');
+
+      await page
+        .getByTestId('file-item')
+        .getByTestId('item-toolbar-menu')
+        .click();
+      await expect(page.getByTestId('delete').locator('svg')).toHaveAttribute(
+        'viewBox',
+        '0 0 64 64'
+      );
     });
 
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
@@ -960,9 +1115,9 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/suhuf/sidebar-test/config': {},
-        '/readings/quran-structure': {},
-        '/readings': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
-        '/readings/sahih': {
+        '/books/quran-structure': {},
+        '/books': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
+        '/books/sahih': {
           data: [
             {
               _id: 'ayah',
@@ -975,8 +1130,8 @@ for (const mode of ['light', 'dark'] as const) {
           ],
           hasNext: false,
         },
-        '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-        '/juz': [],
+        '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/books/juz': [],
         '/resources': [{ name: 'Study notes', type: 'folder', empty: true }],
       });
       await page.goto('/suhuf/sidebar-test');
@@ -1021,6 +1176,76 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('region', { name: 'Reading text' })
       ).toContainText(/In the name\s*of Allah\./);
+
+      await page.route(
+        'http://localhost:4005/resources?path=my-files/Study%20notes',
+        (route) =>
+          route.fulfill({
+            json: [
+              {
+                _id: 'notes',
+                name: 'Notes.txt',
+                type: 'file',
+              },
+              {
+                _id: 'outline',
+                name: 'Outline.txt',
+                type: 'file',
+              },
+            ],
+          })
+      );
+      await page.route(
+        'http://localhost:4005/resources/{notes,outline}',
+        (route) =>
+          route.fulfill({
+            json: {
+              contentType: 'text/plain',
+              fileUrl: `https://files.example.test/${route.request().url().split('/').at(-1)}.txt`,
+            },
+          })
+      );
+      await page.route('https://files.example.test/*.txt', (route) =>
+        route.fulfill({
+          contentType: 'text/plain',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: route.request().url().endsWith('/notes.txt')
+            ? 'Notes from today.'
+            : 'Study outline.',
+        })
+      );
+      await folderButton.click();
+      await files.getByRole('button', { name: 'Expand My Files' }).click();
+      await files
+        .getByRole('button', { name: 'Study notes', exact: true })
+        .press('Enter');
+      await files
+        .getByRole('button', { name: 'Notes.txt', exact: true })
+        .click();
+      await expect(
+        page.getByRole('tab', { name: 'Notes.txt' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByText('Notes from today.')).toBeVisible();
+      await files
+        .getByRole('button', { name: 'Outline.txt', exact: true })
+        .click();
+      await expect(page.getByText('Study outline.')).toBeVisible();
+      await expect(
+        page.getByRole('tab', { name: 'Outline.txt' })
+      ).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
+      await screenshot(page, `suhuf-personal-files-${mode}.png`);
+      await page.getByRole('tab', { name: 'Notes.txt' }).click();
+      await expect(page.getByText('Notes from today.')).toBeVisible();
+      await page.getByRole('button', { name: 'Close file' }).click();
+      await expect(page.getByRole('tab', { name: 'Notes.txt' })).toHaveCount(0);
+      await expect(
+        page.getByRole('tab', { name: 'Outline.txt' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Reading text' })
+      ).toContainText(/In the name\s*of Allah\./);
+      await expect(page).toHaveURL('/suhuf/sidebar-test');
     });
 
     test('Suhuf keeps its bottom border above the window tabs', async ({
@@ -1043,10 +1268,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         },
         '/suhuf/panel-test/config': {},
-        '/readings': [],
-        '/readings/quran-structure': {},
-        '/surahs': [],
-        '/juz': [],
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
       });
       await page.goto('/suhuf/panel-test');
 
@@ -1087,6 +1312,31 @@ for (const mode of ['light', 'dark'] as const) {
       await expectNoFrameScroll();
     });
 
+    test('Suhuf editor uses the workspace palette', async ({ page }) => {
+      await mockAccount(page, {
+        '/suhuf/editor-test': {
+          _id: 'editor-test',
+          title: 'Editor test',
+          config: {
+            panels: [{ active: true, direction: 'left', fileType: 'user' }],
+          },
+        },
+        '/books': [],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+      });
+      await page.goto('/suhuf/editor-test');
+      const editor = page
+        .locator('.monaco-editor .monaco-editor-background')
+        .first();
+      await expect(editor).toBeVisible({ timeout: 20_000 });
+      await expect(editor).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
+    });
+
     test('Suhuf Quran and translation', async ({ page }) => {
       const panels = [
         {
@@ -1124,19 +1374,33 @@ for (const mode of ['light', 'dark'] as const) {
           createdAt: '2026-11-28T12:00:00Z',
           config: { layout: { isSplit: true, splitRatio: [50, 50] }, panels },
         },
-        '/readings': [
+        '/books': [
           { uuid: 'uthmani', label: 'The Quran' },
           { uuid: 'sahih', label: 'Translation' },
         ],
-        '/readings/quran-structure': {},
-        '/readings/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
-        '/readings/sahih': reading(
-          'All praise is for Allah, Lord of all worlds.'
-        ),
-        '/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
-        '/juz': [],
+        '/books/quran-structure': {},
+        '/books/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
+        '/books/sahih': reading('All praise is for Allah, Lord of all worlds.'),
+        '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const layoutIcons = await Promise.all(
+        ['Toggle left tab', 'Toggle bottom tab', 'Toggle split'].map(
+          async (name) => {
+            const icon = page
+              .getByRole('button', { name, exact: true })
+              .locator('svg');
+            await expect(icon).toBeVisible();
+            return (await icon.boundingBox())!;
+          }
+        )
+      );
+      for (const icon of layoutIcons) {
+        expect(icon.width).toBe(20);
+        expect(icon.height).toBe(20);
+        expect(icon.y).toBeCloseTo(layoutIcons[0].y);
+      }
       const search = page.getByPlaceholder('Search', { exact: true });
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
@@ -1350,16 +1614,36 @@ for (const mode of ['light', 'dark'] as const) {
             PluginHeaders: [
               {
                 name: 'MuminbookPrayers',
-                methods: ['getState', 'stopPreview', 'removeListener'].map(
-                  (name) => ({
-                    name,
-                    rtype: 'promise',
-                  })
-                ),
+                methods: [
+                  'getState',
+                  'importSound',
+                  'stopPreview',
+                  'removeListener',
+                ].map((name) => ({
+                  name,
+                  rtype: 'promise',
+                })),
               },
             ],
-            nativePromise: async (_plugin: string, method: string) =>
-              method === 'getState' ? state : undefined,
+            nativePromise: async (_plugin: string, method: string) => {
+              if (method === 'getState') return state;
+              if (method === 'importSound') {
+                return {
+                  state: {
+                    ...state,
+                    settings: { ...state.settings, azanSound: 'imported-azan' },
+                    sounds: [
+                      ...state.sounds,
+                      {
+                        id: 'imported-azan',
+                        label: 'Imported Azan',
+                        group: 'imported',
+                      },
+                    ],
+                  },
+                };
+              }
+            },
             nativeCallback: async () => 'fixture-listener',
           },
         });
@@ -1373,6 +1657,19 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('combobox', { name: 'Location' })
       ).toBeVisible();
       await screenshot(page, `prayer-settings-${mode}.png`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Import sound' }).click();
+      const removeSound = page
+        .getByRole('group', { name: 'Azan for other prayers' })
+        .getByRole('button', { name: 'Remove Imported Azan' });
+      await expect(removeSound.locator('svg')).toHaveAttribute(
+        'viewBox',
+        '0 0 64 64'
+      );
+      await page.mouse.move(0, 0);
+      await expect(removeSound).toHaveScreenshot(
+        `prayer-remove-sound-${mode}.png`
+      );
     });
   });
 }
