@@ -75,58 +75,67 @@ export function IconGallery({
         templateColumns="repeat(auto-fill, minmax(min(100%, 8rem), 1fr))"
         gap={3}
       >
-        {entries.map((entry) => (
-          <Stack
-            key={entry.name}
-            as="figure"
-            align="center"
-            justify="space-between"
-            textAlign="center"
-            gap={2}
-            px={2}
-            py={3}
-            bg={surface.content}
-            borderWidth="1px"
-            borderColor={border.light}
-            rounded="lg"
-          >
-            <Box
-              position="relative"
-              display="grid"
-              placeItems="center"
-              boxSize="3.25rem"
-              color={color}
-              css={{ '& svg': { fill: 'currentColor' } }}
-              aria-hidden="true"
+        {entries.map((entry) => {
+          const useOriginalColors = 'useOriginalColors' in entry;
+          return (
+            <Stack
+              key={entry.name}
+              as="figure"
+              align="center"
+              justify="space-between"
+              textAlign="center"
+              gap={2}
+              px={2}
+              py={3}
+              bg={surface.content}
+              borderWidth="1px"
+              borderColor={border.light}
+              rounded="lg"
             >
-              {'app' in entry ? (
-                <Suspense
-                  fallback={<Skeleton boxSize={dimensions} rounded="md" />}
-                >
-                  <entry.app
-                    dimensions={dimensions}
-                    active={active}
-                    activeColor="currentColor"
-                    monochrome
+              <Box
+                position="relative"
+                display="grid"
+                placeItems="center"
+                boxSize="3.25rem"
+                color={color}
+                css={
+                  useOriginalColors
+                    ? undefined
+                    : { '& svg': { fill: 'currentColor' } }
+                }
+                aria-hidden="true"
+              >
+                {'app' in entry ? (
+                  <Suspense
+                    fallback={<Skeleton boxSize={dimensions} rounded="md" />}
+                  >
+                    <entry.app
+                      dimensions={dimensions}
+                      active={active}
+                      activeColor={
+                        useOriginalColors ? undefined : 'currentColor'
+                      }
+                      monochrome={!useOriginalColors}
+                    />
+                  </Suspense>
+                ) : (
+                  <entry.chakra
+                    boxSize={dimensions}
+                    color={tone === 'theme' ? state.active : 'inherit'}
                   />
-                </Suspense>
-              ) : (
-                <entry.chakra
-                  boxSize={dimensions}
-                  color={tone === 'theme' ? state.active : 'inherit'}
-                />
-              )}
-            </Box>
-            <Text
-              as="figcaption"
-              fontFamily="mono"
-              fontSize="xs"
-              overflowWrap="anywhere"
-            >
-              {entry.name}
-            </Text>
-          </Stack>
-        ))}
+                )}
+              </Box>
+              <Text
+                as="figcaption"
+                fontFamily="mono"
+                fontSize="xs"
+                overflowWrap="anywhere"
+              >
+                {entry.name}
+              </Text>
+            </Stack>
+          );
+        })}
       </Grid>
     </Stack>
   );

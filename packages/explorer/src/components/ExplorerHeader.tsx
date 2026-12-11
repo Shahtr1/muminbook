@@ -23,7 +23,8 @@ const libraryViews = [
   {
     label: 'Trash',
     to: 'trash',
-    icon: <TrashSVG dimensions="18px" monochrome />,
+    icon: <TrashSVG dimensions="18px" />,
+    useOriginalColors: true,
   },
 ];
 
@@ -67,7 +68,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         gap={{ base: 1, md: 5 }}
         flexShrink={0}
       >
-        {libraryViews.map(({ label, to: view, icon }) => {
+        {libraryViews.map(({ label, to: view, icon, useOriginalColors }) => {
           const to = explorerPath(view);
           const selected = Boolean(
             matchPath({ path: to, end: false }, pathname)
@@ -87,7 +88,9 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
                 <Box
                   aria-hidden="true"
                   css={{
-                    '& svg, & svg path': { fill: 'currentColor' },
+                    '& svg, & svg path': useOriginalColors
+                      ? undefined
+                      : { fill: 'currentColor' },
                     '& svg': { boxSize: { base: '14px', md: '18px' } },
                     '@media (max-width: 359px)': { display: 'none' },
                   }}

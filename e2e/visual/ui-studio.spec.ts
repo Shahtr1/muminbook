@@ -211,22 +211,19 @@ test('Icon previews use the selected theme color', async ({
       'FolderSVG',
       'MaleSVG',
       'FemaleSVG',
-      'TrashSVG',
-      'TrashSVG \\(full\\)',
     ]) {
       await expect(foreground(name, 'svg')).toHaveCSS('fill', color);
     }
-    for (const name of [
-      'BookSVG',
-      'QuranSVG',
-      'SidebarLeftSVG',
-      'TrashSVG',
-      'TrashSVG \\(full\\)',
-    ]) {
+    for (const name of ['BookSVG', 'QuranSVG', 'SidebarLeftSVG']) {
       await expect(foreground(name, '[stroke]')).toHaveCSS('stroke', color);
     }
     await expect(foreground('SurahSVG', 'path')).toHaveCSS('fill', color);
     await expect(foreground('CardSVG', 'path')).toHaveCSS('fill', color);
+    for (const state of ['empty', 'full']) {
+      await expect(
+        tile(`Recycle bin \\(${state}\\)`).locator('svg > path').last()
+      ).toHaveCSS('fill', 'rgb(39, 166, 159)');
+    }
     const screenshot =
       testInfo.project.name === 'mobile' ? tile('QuranSVG') : gallery;
     await screenshot.screenshot({
@@ -321,6 +318,10 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   await expect(
     page.locator('figure').filter({ hasText: 'CardSVG' }).locator('svg')
   ).toBeVisible();
+  await search.fill('trash');
+  await expect(
+    page.getByRole('region', { name: 'Icons' }).locator('figcaption')
+  ).toHaveText(['Recycle bin (empty)', 'Recycle bin (full)']);
   await search.fill('breakpoints md');
   await expect(
     page.getByText('No matching results', { exact: true })

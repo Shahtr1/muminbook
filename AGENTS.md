@@ -2,11 +2,27 @@
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
 
+# Workspace ownership
+
+Keep Suhuf and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, and integration with those apps.
+
+Reuse the platform workspace that matches the code's purpose.
+
+- [`packages/platform/web`](packages/platform/web) holds shared browser code, including the design system, file tree, and browser transport.
+- [`packages/platform/server`](packages/platform/server) holds shared backend code, including HTTP errors and request helpers.
+- [`packages/platform/core`](packages/platform/core) holds definitions and utilities that work in both the browser and Node.js, including Quran definitions and date helpers.
+
+Keep app-specific behavior with its owner. For example, reuse the platform file tree and supply each app's styling and selection actions from that app.
+
+Import across workspaces through their public package exports. Suhuf and Explorer depend on public platform packages. The hosts connect the apps to navigation, authentication, and other host services through their integration APIs. Follow the dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
+
 # File placement
 
 Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and all SVG assets in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
 
 For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+
+For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
 
 # Formatting and linting
 

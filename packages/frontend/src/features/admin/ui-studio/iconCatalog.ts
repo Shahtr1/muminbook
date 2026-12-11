@@ -61,8 +61,6 @@ const appIcons = {
   SplitVerticalSVG,
   StorySVG,
   SurahSVG,
-  TrashSVG,
-  'TrashSVG (full)': FullTrashSVG,
   UiStudioSVG,
 };
 
@@ -72,15 +70,28 @@ const icons = [
     name,
     chakra: Icon,
   })),
+  {
+    name: 'Recycle bin (empty)',
+    app: TrashSVG,
+    useOriginalColors: true,
+    searchTerms: 'trash',
+  },
+  {
+    name: 'Recycle bin (full)',
+    app: FullTrashSVG,
+    useOriginalColors: true,
+    searchTerms: 'trash',
+  },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
 export function findIcons(query: string) {
-  return icons.filter(({ name }) =>
+  return icons.filter((entry) =>
     matchesSearch(
       query,
       'icons',
-      name,
-      name.replace(/([a-z])([A-Z])/g, '$1 $2')
+      entry.name,
+      entry.name.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      'searchTerms' in entry ? entry.searchTerms : ''
     )
   );
 }
