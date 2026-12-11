@@ -1,6 +1,6 @@
 # Admin panel checklist
 
-- [ ] Make admin role selection consistent at sign-in and token refresh. When an account has both `admin` and `user`, issue its session token with `admin` so the Admin panel and backend agree. Verify that accounts with only `user` still get `user` sessions and cannot call admin endpoints.
+- [x] Make admin role selection consistent at sign-in and token refresh. When an account has both `admin` and `user`, issue its session token with `admin` so the Admin panel and backend agree. Verify that accounts with only `user` still get `user` sessions and cannot call admin endpoints.
 - [ ] Add a backend audit service for privileged admin actions. Record the authenticated admin ID, action, timestamp, outcome, and target ID when applicable. Persist entries in the existing database and call the service from admin endpoints as those actions become available.
 
 ## Users management

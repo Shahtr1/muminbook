@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { isCurrentSessionVersion } from '../../account/services/session.service.js';
 import UserModel from '../../account/models/user.model.js';
 import GenderType from '../../account/genderType.js';
@@ -130,6 +131,21 @@ export type LoginParams = {
   userAgent?: string;
 };
 
+async function getSessionRole(userId: PrimaryId): Promise<RoleType> {
+  const assignments = await UserRoleModel.find({ userId }).populate<{
+    roleId: RoleDocument | null;
+  }>('roleId');
+  const roles = assignments.map(({ roleId }) => roleId?.type);
+  if (roles.includes(RoleType.Admin)) return RoleType.Admin;
+
+  appAssert(
+    roles.includes(RoleType.User),
+    NOT_FOUND,
+    'User is not mapped to a role or role not found'
+  );
+  return RoleType.User;
+}
+
 export const loginUser = async ({
   email,
   password,
@@ -142,6 +158,7 @@ export const loginUser = async ({
   appAssert(isValid, UNAUTHORIZED, 'Invalid email or password');
 
   const userId = user._id;
+  const role = await getSessionRole(userId);
   const session = await SessionModel.create({
     userId,
     userAgent,
@@ -154,21 +171,9 @@ export const loginUser = async ({
 
   const refreshToken = signToken(sessionInfo, refreshTokenSignOptions);
 
-  const userRole = await UserRoleModel.findOne({
-    userId,
-  }).populate<{ roleId: RoleDocument }>('roleId');
-
-  appAssert(
-    userRole?.roleId,
-    NOT_FOUND,
-    'User is not mapped to a role or role not found'
-  );
-
-  const role = userRole.roleId;
-
   const accessToken = signToken({
     userId: user._id,
-    role: role.type,
+    role,
     ...sessionInfo,
   });
 
@@ -190,6 +195,8 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
     UNAUTHORIZED,
     'Session expired'
   );
+  const { userId } = session;
+  const role = await getSessionRole(userId);
 
   // refresh session if it expires in the next 24 hours
   const sessionNeedsRefresh = session.expiresAt.getTime() - now <= ONE_DAY_MS;
@@ -202,22 +209,9 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
     ? signToken({ sessionId: session._id }, refreshTokenSignOptions)
     : undefined;
 
-  const userId = session.userId;
-
-  const userRole = await UserRoleModel.findOne({
-    userId,
-  }).populate<{ roleId: RoleDocument }>('roleId');
-
-  appAssert(
-    userRole?.roleId,
-    NOT_FOUND,
-    'User is not mapped to a role or role not found'
-  );
-
-  const role = userRole.roleId;
   const accessToken = signToken({
     userId,
-    role: role.type,
+    role,
     sessionId: session._id,
   });
 

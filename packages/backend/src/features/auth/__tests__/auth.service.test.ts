@@ -78,45 +78,58 @@ describe('Auth Service - Core Flows', () => {
   });
 
   describe('loginUser', () => {
-    it('should login user with valid credentials', async () => {
-      const mockUserId = new Types.ObjectId();
-      const mockSessionId = new Types.ObjectId();
-      const mockRoleId = new Types.ObjectId();
+    it.each([
+      { roles: [RoleType.User], expected: RoleType.User },
+      { roles: [RoleType.User, RoleType.Admin], expected: RoleType.Admin },
+      { roles: [RoleType.Admin, RoleType.User], expected: RoleType.Admin },
+    ])(
+      'issues $expected access at login for $roles',
+      async ({ roles, expected }) => {
+        const mockUserId = new Types.ObjectId();
+        const mockSessionId = new Types.ObjectId();
+        const mockRoleId = new Types.ObjectId();
 
-      const mockUser = {
-        _id: mockUserId,
-        email: 'user@example.com',
-        comparePassword: vi.fn().mockResolvedValue(true),
-        omitPassword: vi.fn().mockReturnValue({ _id: mockUserId }),
-      };
+        const mockUser = {
+          _id: mockUserId,
+          email: 'user@example.com',
+          comparePassword: vi.fn().mockResolvedValue(true),
+          omitPassword: vi.fn().mockReturnValue({ _id: mockUserId }),
+        };
 
-      vi.mocked(UserModel.findOne).mockResolvedValue(mockUser as any);
-      vi.mocked(SessionModel.create).mockResolvedValue({
-        _id: mockSessionId,
-      } as any);
+        vi.mocked(UserModel.findOne).mockResolvedValue(mockUser as any);
+        vi.mocked(SessionModel.create).mockResolvedValue({
+          _id: mockSessionId,
+        } as any);
 
-      const mockUserRole = {
-        roleId: { _id: mockRoleId, type: RoleType.User },
-      };
-      const populateMock = vi.fn().mockResolvedValue(mockUserRole);
-      vi.mocked(UserRoleModel.findOne).mockReturnValue({
-        populate: populateMock,
-      } as any);
+        const populateMock = vi
+          .fn()
+          .mockResolvedValue(
+            roles.map((type) => ({ roleId: { _id: mockRoleId, type } }))
+          );
+        vi.mocked(UserRoleModel.find).mockReturnValue({
+          populate: populateMock,
+        } as any);
 
-      vi.mocked(signToken)
-        .mockReturnValueOnce('refresh-token')
-        .mockReturnValueOnce('access-token');
+        vi.mocked(signToken)
+          .mockReturnValueOnce('refresh-token')
+          .mockReturnValueOnce('access-token');
 
-      const result = await loginUser({
-        email: 'user@example.com',
-        password: 'Password123!',
-      });
+        const result = await loginUser({
+          email: 'user@example.com',
+          password: 'Password123!',
+        });
 
-      expect(mockUser.comparePassword).toHaveBeenCalledWith('Password123!');
-      expect(SessionModel.create).toHaveBeenCalled();
-      expect(result).toHaveProperty('accessToken');
-      expect(result).toHaveProperty('refreshToken');
-    });
+        expect(mockUser.comparePassword).toHaveBeenCalledWith('Password123!');
+        expect(SessionModel.create).toHaveBeenCalled();
+        expect(signToken).toHaveBeenLastCalledWith({
+          userId: mockUserId,
+          sessionId: mockSessionId,
+          role: expected,
+        });
+        expect(result).toHaveProperty('accessToken');
+        expect(result).toHaveProperty('refreshToken');
+      }
+    );
 
     it('should reject invalid password', async () => {
       const mockUser = {
@@ -145,37 +158,47 @@ describe('Auth Service - Core Flows', () => {
         _id: new Types.ObjectId(),
       });
     });
-    it('should refresh token for valid session', async () => {
-      const mockSessionId = new Types.ObjectId();
-      const mockUserId = new Types.ObjectId();
+    it.each([
+      { roles: [RoleType.User], expected: RoleType.User },
+      { roles: [RoleType.User, RoleType.Admin], expected: RoleType.Admin },
+    ])(
+      'issues $expected access at refresh for $roles',
+      async ({ roles, expected }) => {
+        const mockSessionId = new Types.ObjectId();
+        const mockUserId = new Types.ObjectId();
 
-      vi.mocked(verifyToken).mockReturnValue({
-        payload: { sessionId: mockSessionId },
-        error: null,
-      } as any);
+        vi.mocked(verifyToken).mockReturnValue({
+          payload: { sessionId: mockSessionId },
+          error: null,
+        } as any);
 
-      const mockSession = {
-        _id: mockSessionId,
-        userId: mockUserId,
-        expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
-        save: vi.fn(),
-      };
-      vi.mocked(SessionModel.findById).mockResolvedValue(mockSession as any);
+        const mockSession = {
+          _id: mockSessionId,
+          userId: mockUserId,
+          expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
+          save: vi.fn(),
+        };
+        vi.mocked(SessionModel.findById).mockResolvedValue(mockSession as any);
 
-      const mockUserRole = {
-        roleId: { type: RoleType.User },
-      };
-      const populateMock = vi.fn().mockResolvedValue(mockUserRole);
-      vi.mocked(UserRoleModel.findOne).mockReturnValue({
-        populate: populateMock,
-      } as any);
+        const populateMock = vi
+          .fn()
+          .mockResolvedValue(roles.map((type) => ({ roleId: { type } })));
+        vi.mocked(UserRoleModel.find).mockReturnValue({
+          populate: populateMock,
+        } as any);
 
-      vi.mocked(signToken).mockReturnValue('new-access-token');
+        vi.mocked(signToken).mockReturnValue('new-access-token');
 
-      const result = await refreshUserAccessToken('valid-refresh-token');
+        const result = await refreshUserAccessToken('valid-refresh-token');
 
-      expect(result).toHaveProperty('accessToken');
-    });
+        expect(result).toHaveProperty('accessToken');
+        expect(signToken).toHaveBeenLastCalledWith({
+          userId: mockUserId,
+          sessionId: mockSessionId,
+          role: expected,
+        });
+      }
+    );
 
     it('should refresh session if expiring soon', async () => {
       const mockSessionId = new Types.ObjectId();
@@ -196,8 +219,8 @@ describe('Auth Service - Core Flows', () => {
       const mockUserRole = {
         roleId: { type: RoleType.User },
       };
-      const populateMock = vi.fn().mockResolvedValue(mockUserRole);
-      vi.mocked(UserRoleModel.findOne).mockReturnValue({
+      const populateMock = vi.fn().mockResolvedValue([mockUserRole]);
+      vi.mocked(UserRoleModel.find).mockReturnValue({
         populate: populateMock,
       } as any);
 
