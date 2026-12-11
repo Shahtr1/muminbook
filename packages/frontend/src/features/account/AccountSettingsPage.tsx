@@ -125,7 +125,6 @@ export function AccountConfirmation({
         <Button
           alignSelf="start"
           variant="outline"
-          colorPalette={deleting ? 'red' : undefined}
           onClick={() => setStep('password')}
         >
           {deleting ? 'Start account deletion' : 'Deactivate account'}
@@ -178,7 +177,7 @@ export function AccountConfirmation({
             <Flex gap={2} wrap="wrap">
               <Button
                 type="submit"
-                colorPalette={deleting && step === 'code' ? 'red' : undefined}
+                variant={deleting && step === 'code' ? 'danger' : 'solid'}
                 loading={send.isPending || complete.isPending}
               >
                 {step === 'code'

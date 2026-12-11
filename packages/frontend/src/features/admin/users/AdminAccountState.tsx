@@ -84,7 +84,6 @@ export function AdminAccountState({ user }: { user: AdminUser }) {
           <Button
             variant="outline"
             size="sm"
-            colorPalette="red"
             onClick={() => {
               update.reset();
               setAction('delete');
@@ -131,7 +130,7 @@ export function AdminAccountState({ user }: { user: AdminUser }) {
             <Flex gap={2} wrap="wrap">
               <Button
                 type="submit"
-                colorPalette={action === 'restore' ? undefined : 'red'}
+                variant={action === 'restore' ? 'solid' : 'danger'}
                 loading={update.isPending}
               >
                 Confirm {labels[action].toLowerCase()}
