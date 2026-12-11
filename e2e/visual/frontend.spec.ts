@@ -1829,8 +1829,14 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeInViewport({ ratio: 1 });
 
       await favorites.click();
-      await expect(list.getByTestId('folder-item')).toHaveCount(1);
+      await expect(
+        list.getByText('No favorites yet', { exact: true })
+      ).toBeVisible();
+      await expect(list.getByTestId('folder-item')).toHaveCount(0);
       await expect(list.getByTestId('file-item')).toHaveCount(0);
+      await expect(
+        quick.getByText('Pinned folder', { exact: true })
+      ).toHaveCount(1);
       await recent.click();
 
       const view = page.getByRole('button', { name: 'View', exact: true });

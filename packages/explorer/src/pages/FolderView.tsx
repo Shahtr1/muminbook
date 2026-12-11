@@ -193,8 +193,7 @@ export const FolderView = ({
         return [resource.name, resource.path, resource.type].some((value) =>
           value?.toLowerCase().includes(query)
         );
-      if (showCategories && category === 'favorites')
-        return resource.pinned || pinnedIds.has(resource._id);
+      if (showCategories && category === 'favorites') return false;
       return true;
     });
   if (sort !== 'default') {
