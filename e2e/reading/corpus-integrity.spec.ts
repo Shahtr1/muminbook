@@ -1,5 +1,18 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
+import { apiMutation } from '../auth/api-mutation';
+
+const apiOrigin = 'http://localhost:4005';
+
+test.beforeEach(async ({ request }) => {
+  // Renew the setup session's access cookie, which can expire during a full run.
+  const response = await apiMutation(
+    request,
+    'POST',
+    `${apiOrigin}/auth/refresh`
+  );
+  expect(response.status(), 'Corpus API session refresh').toBe(200);
+});
 
 type BundledAyah = { uuid: number; ayah: string };
 type ReadingPage = {
@@ -35,18 +48,20 @@ async function verifyPages(
   const limit = 100;
   let checked = 0;
   let cursor = backward ? canonical.length + 1 : 0;
+  const cursorParam = backward ? 'beforeUuid' : 'afterUuid';
+  const route = `/books/${edition.source}`;
   while (checked < canonical.length) {
-    const response = await request.get(
-      `http://localhost:4005/books/${edition.source}`,
-      {
-        params: {
-          category: edition.category,
-          limit,
-          [backward ? 'beforeUuid' : 'afterUuid']: cursor,
-        },
-      }
-    );
-    expect(response.ok()).toBe(true);
+    const response = await request.get(apiOrigin + route, {
+      params: {
+        category: edition.category,
+        limit,
+        [cursorParam]: cursor,
+      },
+    });
+    expect(
+      response.status(),
+      `GET ${route} with ${cursorParam}=${cursor}`
+    ).toBe(200);
     const page: ReadingPage = await response.json();
     const expected = backward
       ? canonical.slice(Math.max(0, cursor - limit - 1), cursor - 1)
@@ -90,7 +105,6 @@ for (const edition of [
 test('serves the same book data through released client routes', async ({
   request,
 }) => {
-  const origin = 'http://localhost:4005';
   for (const [current, legacy] of [
     ['/books', '/readings'],
     ['/books/surahs', '/surahs'],
@@ -99,11 +113,11 @@ test('serves the same book data through released client routes', async ({
     ['/books/uthmani?limit=2', '/readings/uthmani?limit=2'],
   ]) {
     const [newResponse, oldResponse] = await Promise.all([
-      request.get(origin + current),
-      request.get(origin + legacy),
+      request.get(apiOrigin + current),
+      request.get(apiOrigin + legacy),
     ]);
-    expect(newResponse.status()).toBe(200);
-    expect(oldResponse.status()).toBe(200);
+    expect(newResponse.status(), `GET ${current}`).toBe(200);
+    expect(oldResponse.status(), `GET ${legacy}`).toBe(200);
     expect(await oldResponse.json()).toEqual(await newResponse.json());
   }
 });
