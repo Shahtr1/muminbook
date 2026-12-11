@@ -14,7 +14,7 @@
     "dev": "tsc -w",
     "test": "vitest --run",
     "test:watch": "vitest --watch",
-    "test:coverage": "vitest --coverage --run",
+    "test:coverage": "vitest --coverage --run --coverage.include=\"src/**/*.ts\" --coverage.exclude=\"**/__tests__/**\"",
     "test:ui": "vitest --ui"
   },
   "dependencies": {

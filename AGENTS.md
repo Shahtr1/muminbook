@@ -60,6 +60,12 @@ Bundle small logos and loading marks with the shell or app identity that owns th
 
 Use Playwright end-to-end tests to verify changes that affect appearance or layout. Check the relevant desktop and mobile viewports and theme modes, and add or update visual coverage when existing tests do not cover the change. Review the rendered screenshots and any diffs before updating baselines. See the [visual regression test guide](e2e/visual/README.md).
 
+# Test coverage
+
+Review coverage for important behavior whenever you add or change it. Prioritize authentication and authorization, data changes and recovery, navigation, and business rules. Cover the normal path and the failure, retry, or boundary cases that can change the outcome for users.
+
+Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
+
 # UI Studio maintenance
 
 Update [UI Studio](packages/frontend/src/features/admin/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.

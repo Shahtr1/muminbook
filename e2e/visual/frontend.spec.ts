@@ -1,6 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const date = '2026-12-08T12:00:00Z';
+const suhufMark =
+  'data:image/png;base64,' +
+  readFileSync(
+    new URL(
+      '../../packages/suhuf/src/components/icons/suhuf-mark.png',
+      import.meta.url
+    ),
+    'base64'
+  );
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:4005/auth/csrf', (route) =>
@@ -685,10 +695,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const activeTab = bar.locator('[data-window-tab][data-active]');
       const suhufLogo = suhuf.locator('img');
-      await expect(suhufLogo).toHaveAttribute(
-        'src',
-        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
-      );
+      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -965,10 +972,7 @@ for (const mode of ['light', 'dark'] as const) {
           'rgba(0, 0, 0, 0)'
         );
       }
-      await expect(suhufIcon).toHaveAttribute(
-        'src',
-        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
-      );
+      await expect(suhufIcon).toHaveAttribute('src', suhufMark);
       await expect(features).toBeInViewport({ ratio: 1 });
       const familyTreeLabel = familyTree.getByText('Family Tree', {
         exact: true,

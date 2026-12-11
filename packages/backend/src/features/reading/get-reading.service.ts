@@ -140,16 +140,15 @@ export const getReading = async (source: string, query: ReadingQuery) => {
     },
   ];
 
-  let results = await QuranModel.aggregate(pipeline);
+  const results = await QuranModel.aggregate(pipeline);
 
-  if (sortDirection === -1) {
-    results = results.reverse();
+  // Drop the lookahead row while results are still in the query's sort order.
+  if (results.length > limit) {
+    results.pop();
   }
 
-  let hasExtra = results.length > limit;
-
-  if (hasExtra) {
-    results.pop();
+  if (sortDirection === -1) {
+    results.reverse();
   }
 
   if (results.length === 0) {
