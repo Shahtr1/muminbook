@@ -49,7 +49,7 @@ export const renameSuhufHandler = catchErrors(async (req, res) => {
 
   const id = req.params.id as string;
 
-  const { message } = await renameSuhuf(id, userId, title as string);
+  const { message } = await renameSuhuf(id, userId, title);
 
   return res.status(OK).json({ message });
 });

@@ -88,7 +88,7 @@ describe('createResource service', () => {
     });
 
     expect(ResourceModel.findOne).toHaveBeenCalledWith({
-      path: '/parent',
+      path: { $eq: '/parent' },
       type: ResourceType.Folder,
       userId,
       deleted: false,
@@ -115,6 +115,14 @@ describe('createResource service', () => {
       )
     ).rejects.toMatchObject({
       statusCode: CONFLICT,
+    });
+
+    expect(ResourceModel.findOne).toHaveBeenNthCalledWith(2, {
+      parent: parentId,
+      name: { $eq: 'file.txt' },
+      type: { $eq: ResourceType.File },
+      userId,
+      deleted: false,
     });
   });
 

@@ -24,6 +24,14 @@ For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/front
 
 For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
 
+# Security checks
+
+Validate request data at runtime before use. Build database filters with field names and operators defined in code, and bind validated input as literal values. Use explicit `$eq` for MongoDB equality checks on request-derived values and parameterized queries for SQL. Keep authenticated ownership constraints on queries for user-owned records. See [CodeQL query injection guidance](https://codeql.github.com/codeql-query-help/javascript/js-sql-injection/).
+
+Use string operations or a single-pass scan for simple normalization of paths and other externally supplied text. When a regex is necessary, check its worst-case runtime on long inputs and near-matches. Avoid unanchored patterns that can retry a repeated match at each position. See [CodeQL regular expression guidance](https://codeql.github.com/codeql-query-help/javascript/js-polynomial-redos/).
+
+When fixing a CodeQL alert, check for the same pattern across workspaces and rerun the affected queries against the entire repository.
+
 # Formatting and linting
 
 Follow the repository's Prettier and ESLint configuration. Always run `npm run format` from the repository root before handing off changes. This runs Prettier with `--write` on all files covered by the repository's formatting scripts, including Playwright specs and Markdown. Then run `npm run format:check` and `npm run lint` to match CI.

@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { ExplorerBasePath } from '../explorerBasePath';
+import { ExplorerBasePath, trimTrailingSlashes } from '../explorerBasePath';
 
 export function useExplorerRoutes() {
   const basePath = useContext(ExplorerBasePath);
@@ -9,7 +9,7 @@ export function useExplorerRoutes() {
   }
 
   function getResourcePath(pathname: string) {
-    const path = pathname.replace(/\/+$/, '');
+    const path = trimTrailingSlashes(pathname);
     const lowerPath = path.toLowerCase();
     if (lowerPath === basePath.toLowerCase()) return '';
     return lowerPath.startsWith(`${basePath.toLowerCase()}/`)
