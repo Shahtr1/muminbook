@@ -38,6 +38,69 @@ async function expectRoomForCloseButton(message: Locator, close: Locator) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    await mockAccount(page, {
+      '/readings': [
+        {
+          _id: 'quran',
+          uuid: 'uthmani',
+          label: 'The Quran',
+          image: 'quran-cover.jpg',
+          coverColor: '#164c41',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+    });
+    const overview = Promise.withResolvers<void>();
+    await page.route(
+      'http://localhost:4005/resources/overview',
+      async (route) => {
+        await overview.promise;
+        await route.fulfill({ json: { pinned: [], quickAccess: [] } });
+      }
+    );
+    const covers = Promise.withResolvers<void>();
+    const requested = new Set<string>();
+    await page.route(/\/book-covers\/[^/?]+\.jpg$/, async (route) => {
+      requested.add(route.request().url());
+      await covers.promise;
+      await route.continue();
+    });
+    try {
+      await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
+      await expect.poll(() => requested.size).toBe(4);
+      const book = page.getByTestId('explorer-reading-book');
+      await expect(book).toHaveCount(0);
+
+      overview.resolve();
+      await expect(book).toBeVisible();
+      const cover = book.getByRole('img', { name: 'The Quran' });
+      await expect(cover).toHaveCSS('opacity', '0');
+      await expect(cover.locator('..')).toHaveCSS(
+        'background-color',
+        'rgb(22, 76, 65)'
+      );
+      const coverSize = await cover.boundingBox();
+      await book.screenshot({ path: testInfo.outputPath('cover-pending.png') });
+
+      covers.resolve();
+      await expect(cover).toHaveCSS('opacity', '1');
+      expect(await cover.boundingBox()).toEqual(coverSize);
+      await book.screenshot({ path: testInfo.outputPath('cover-ready.png') });
+    } finally {
+      overview.resolve();
+      covers.resolve();
+    }
+  });
+}
+
+for (const mode of ['light', 'dark'] as const) {
   test(`email verification asks for confirmation in ${mode} mode`, async ({
     page,
   }, testInfo) => {
@@ -165,8 +228,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
   });
   await expect(suhuf).toBeVisible();
   const minimize = page.getByRole('button', { name: 'Minimize window' });
+  const windowFrame = page.locator('[data-window-frame]');
   await minimize.click();
   await expect(page).toHaveURL('/dashboard');
+  await expect(windowFrame).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await suhuf.click();
@@ -178,19 +243,22 @@ test('window transitions animate open, minimize, and close and respect reduced m
   await expect(page).toHaveScreenshot('window-minimizing.png', {
     animations: 'allow',
   });
-  await page.locator('[data-window-frame]').evaluate((frame) => {
+  await windowFrame.evaluate((frame) => {
     frame
       .getAnimations()
       .find((animation) => animation.playState === 'paused')
       ?.play();
   });
   await expect(page).toHaveURL('/dashboard');
+  await expect(windowFrame).toHaveCount(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await suhuf.click();
   await expect(page).toHaveURL('/suhuf/motion');
   await minimize.click();
   await expect(page).toHaveURL('/dashboard');
+  // The tab persists across routes. Wait for the dashboard layout to render.
+  await expect(windowFrame).toHaveCount(0);
   await expect(root).toHaveAttribute(
     'data-window-transitions',
     'open minimize'
@@ -199,6 +267,10 @@ test('window transitions animate open, minimize, and close and respect reduced m
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await suhuf.click();
   await expect(page).toHaveURL('/suhuf/motion');
+  await expect(root).toHaveAttribute(
+    'data-window-transitions',
+    'open minimize open'
+  );
   await page.getByRole('button', { name: 'Close window' }).click();
   await expect(page).toHaveURL('/dashboard');
   await expect(suhuf).toHaveCount(0);
@@ -951,6 +1023,10 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/library/books');
       await expect(page.getByTestId('explorer-reading-book')).toBeVisible();
+      await expect(page.getByRole('img', { name: 'The Quran' })).toHaveCSS(
+        'opacity',
+        '1'
+      );
       await screenshot(page, `explorer-${mode}.png`);
       await page.route(
         'http://localhost:4005/resources?path=my-files',

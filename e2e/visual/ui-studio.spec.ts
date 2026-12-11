@@ -67,6 +67,58 @@ function appearanceToggle(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`image loading comparison in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByPlaceholder('Search the studio').fill('ProgressiveImage');
+    const demo = page
+      .getByRole('article')
+      .filter({ hasText: 'ProgressiveImage' });
+    await expect(
+      demo.getByRole('button', { name: 'Replay slow load' })
+    ).toBeVisible();
+    const marks = demo.locator('img[src^="data:image/png"]');
+    await expect(marks).toHaveCount(2);
+    await expect
+      .poll(() =>
+        marks.evaluateAll((icons) =>
+          icons.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)
+        )
+      )
+      .toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-pending.png'),
+    });
+
+    await demo.getByRole('button', { name: 'Replay slow load' }).click();
+    const covers = demo.getByRole('img', { name: 'Quran cover' });
+    await expect(covers).toHaveCount(1);
+    await expect(covers.first()).toHaveCSS('opacity', '1');
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-preloaded.png'),
+    });
+    await expect(covers).toHaveCount(2);
+    await expect
+      .poll(() =>
+        covers
+          .first()
+          .evaluate((cover) => (cover as HTMLImageElement).naturalWidth)
+      )
+      .toBeGreaterThan(0);
+    await demo.screenshot({
+      path: testInfo.outputPath('comparison-ready.png'),
+    });
+  });
+}
+
+for (const mode of ['light', 'dark'] as const) {
   test(`UI Studio layout in ${mode} mode`, async ({ page }) => {
     await mockSession(page, ['admin']);
     await page.addInitScript(

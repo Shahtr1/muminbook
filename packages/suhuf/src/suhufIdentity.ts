@@ -1,5 +1,4 @@
 import { SuhufLogo } from './components/icons/SuhufLogo';
-import suhufLogoSrc from './components/icons/suhuf-logo.png?no-inline';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufColors } from './suhufColors';
@@ -22,7 +21,6 @@ export const suhufIdentity = {
 };
 
 export const suhufWindowAppearance = {
-  loadingLogoSrc: suhufLogoSrc,
   input: {
     variant: 'outline',
     css: {

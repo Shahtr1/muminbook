@@ -1,4 +1,5 @@
-import { chakra, Flex, Icon, Image } from '@chakra-ui/react';
+import { chakra, Flex, Icon } from '@chakra-ui/react';
+import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
@@ -43,12 +44,10 @@ export const WindowNavbar = ({
         align="center"
         pr={2}
       >
-        <Image
+        <MuminbookMark
           fit="fill"
           w={25}
           flexShrink={0}
-          src="/images/logos/logo-image.png"
-          alt="Muminbook Logo"
           cursor="pointer"
           onClick={() => navigate('/')}
         />

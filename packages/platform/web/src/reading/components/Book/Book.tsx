@@ -2,7 +2,8 @@ import type { ListRootProps } from '@chakra-ui/react';
 import { useColorMode } from '../../../ui/theme/ColorMode';
 import type { CSSProperties } from 'react';
 import React, { useMemo } from 'react';
-import { Box, Flex, Image, List, Text } from '@chakra-ui/react';
+import { Box, Flex, List, Text } from '@chakra-ui/react';
+import { ProgressiveImage } from '../../../ui/ProgressiveImage';
 import './Book.css';
 import { useColorShades } from '../../../ui/theme/useColorShades';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
@@ -72,10 +73,11 @@ const Book = ({
           <ul className="hardcover_front">
             <Box as="li">
               {imageSrc ? (
-                <Image
+                <ProgressiveImage
                   fit="fill"
                   src={imageSrc}
-                  alt={captionTitle}
+                  alt={captionTitle ?? ''}
+                  bg="var(--cover-base, var(--chakra-colors-brand-700))"
                   width="100%"
                   height="100%"
                 />

@@ -8,8 +8,7 @@ import type {
 import type { IconProps } from '../icons/SVG';
 
 export interface WindowAppearance {
-  loadingLogoSrc?: string;
-  loadingIcon?: ComponentType<Pick<IconProps, 'dimensions'>>;
+  loadingIcon?: LoadingIcon;
   input?: Pick<InputProps, 'variant' | 'css'>;
   menu?: {
     variant?: Menu.RootProps['variant'];
@@ -30,6 +29,12 @@ export interface WindowAppearance {
     >
   >;
 }
+
+type LoadingIcon = ComponentType<Pick<IconProps, 'dimensions'>>;
+
+export const DefaultLoadingIconContext = createContext<LoadingIcon | undefined>(
+  undefined
+);
 
 /** An undefined value represents a regular Muminbook page. */
 export const WindowAppearanceContext = createContext<

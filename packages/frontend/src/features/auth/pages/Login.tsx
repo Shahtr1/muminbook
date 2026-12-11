@@ -1,3 +1,4 @@
+import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import {
   Button,
   Flex,
@@ -77,7 +78,7 @@ const Login = () => {
           <Image
             fit="fill"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-with-image.png"
+            src={muminbookWordmark}
             alt="Muminbook Logo"
             onClick={() => navigate('/')}
             cursor="pointer"

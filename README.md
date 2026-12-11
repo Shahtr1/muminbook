@@ -1,4 +1,4 @@
-![Muminbook logo](./packages/frontend/public/images/logos/logo-with-image.png 'Muminbook')
+![Muminbook logo](./packages/frontend/src/app/icons/logo-with-image.png 'Muminbook')
 
 ## Muminbook
 
