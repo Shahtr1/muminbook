@@ -4,3 +4,4 @@ export {
   deleteSuhuf,
   detachReadingSource,
 } from './services/workspace.service.js';
+export { listOwnedSuhufData } from './services/account-workspaces.service.js';

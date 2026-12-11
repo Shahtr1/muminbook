@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import API from '@/lib/api/apiClient';
+import { ProfileDownloads } from './ProfileDownloads';
 
 export function DeactivatedAccountPage() {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ export function DeactivatedAccountPage() {
           Your data is still stored. Reactivate your account to use Muminbook
           again.
         </Text>
+        <ProfileDownloads deactivated />
         {reactivate.isError && (
           <Alert.Root status="error">
             <Alert.Indicator />

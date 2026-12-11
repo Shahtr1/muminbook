@@ -21,6 +21,14 @@ test('profile opens in read-only mode and saves changes from edit mode', async (
   await page.route(`${apiOrigin}/**`, (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/user') return route.fulfill({ json: user });
+    if (pathname === '/user/account/download')
+      return route.fulfill({
+        json: {
+          profile: { firstname: user.firstname },
+          explorer: [],
+          suhuf: [],
+        },
+      });
     if (pathname === '/auth/csrf')
       return route.fulfill({ json: { csrfToken: 'profile-test' } });
     if (pathname === '/user/profile') {
@@ -49,6 +57,12 @@ test('profile opens in read-only mode and saves changes from edit mode', async (
   await profile.getByRole('textbox', { name: 'First name' }).fill('Aminah');
   await profile.getByRole('button', { name: 'Save' }).click();
   await expect(profile.getByText('Aminah Khan')).toBeVisible();
+  await profile.getByRole('button', { name: 'Download your data' }).click();
+  const download = page.waitForEvent('download');
+  await profile
+    .getByRole('button', { name: 'Download account data (JSON)' })
+    .click();
+  expect((await download).suggestedFilename()).toBe('muminbook-data.json');
   await expect(
     profile.getByRole('textbox', { name: 'First name' })
   ).toHaveCount(0);

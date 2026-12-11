@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { downloadDeactivatedAccountHandler } from '../../account/controllers/account-download.controller.js';
 import { reactivateHandler } from '../../account/controllers/account-lifecycle.controller.js';
 import {
   registerHandler,
@@ -17,6 +18,7 @@ const authRoutes = Router();
 authRoutes.post('/register', registerHandler);
 authRoutes.post('/login', loginHandler);
 authRoutes.post('/deactivated/reactivate', reactivateHandler);
+authRoutes.get('/deactivated/download', downloadDeactivatedAccountHandler);
 authRoutes.post('/refresh', refreshHandler);
 // The browser sends the path-scoped refresh cookie on this route.
 authRoutes.post('/refresh/logout', logoutHandler);

@@ -18,6 +18,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import useAuth, { AUTH } from '@/features/auth/useAuth';
 import type { User } from './types';
 import { updateProfile } from './user.service';
+import { ProfileDownloads } from './ProfileDownloads';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -207,6 +208,22 @@ export function ProfilePage() {
           </Text>
         )}
       </Stack>
+      {!editing && (
+        <Stack
+          p={{ base: 4, md: 6 }}
+          gap={2}
+          bg={surface.elevated}
+          borderWidth="1px"
+          borderColor={border.subtle}
+          borderRadius="xl"
+          id="downloads"
+        >
+          <Heading as="h2" size="md">
+            Your data
+          </Heading>
+          <ProfileDownloads />
+        </Stack>
+      )}
     </Stack>
   );
 }
