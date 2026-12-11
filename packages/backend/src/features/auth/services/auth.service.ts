@@ -26,6 +26,7 @@ import { sendMail } from '../../../utils/sendMail.js';
 import {
   getPasswordResetTemplate,
   getVerifyEmailTemplate,
+  passwordChangedTemplate,
 } from '../emailTemplates.js';
 
 import { APP_ORIGIN } from '../../../constants/env.js';
@@ -302,7 +303,8 @@ export const sendPasswordResetEmail = async (email: string) => {
     const verificationToken = await issueVerificationToken(
       user._id,
       VerificationCodeType.PasswordReset,
-      expiresAt
+      expiresAt,
+      user.sessionVersion
     );
 
     const url = `${APP_ORIGIN}/password/reset?code=${verificationToken}&exp=${expiresAt.getTime()}`;
@@ -343,18 +345,37 @@ export const resetPassword = async ({
 
   appAssert(validCode, NOT_FOUND, 'Invalid or expired verification code');
 
-  const previousUser = await UserModel.findByIdAndUpdate(
-    validCode.userId,
+  // Changing the session version also invalidates other reset links issued
+  // against the same credentials, including concurrently submitted links.
+  const previousUser = await UserModel.findOneAndUpdate(
+    { _id: validCode.userId, sessionVersion: validCode.sessionVersion ?? null },
     { password: await hashValue(password), sessionVersion: randomUUID() },
     { returnDocument: 'before' }
   );
 
-  appAssert(previousUser, INTERNAL_SERVER_ERROR, 'Failed to reset password');
+  appAssert(previousUser, NOT_FOUND, 'Invalid or expired verification code');
 
-  await SessionModel.deleteMany({
+  const priorCredentials = {
     userId: previousUser._id,
     sessionVersion: previousUser.sessionVersion ?? null,
-  });
+  };
+  const results = await Promise.allSettled([
+    SessionModel.deleteMany(priorCredentials),
+    VerificationCodeModel.deleteMany({
+      ...priorCredentials,
+      type: VerificationCodeType.PasswordReset,
+    }),
+    sendMail({ to: previousUser.email, ...passwordChangedTemplate }).then(
+      ({ error }) => {
+        if (error) throw new Error('Password change email could not be sent');
+      }
+    ),
+  ]);
+  if (results.some((result) => result.status === 'rejected')) {
+    console.error(
+      'Password reset completed with a cleanup or notification failure'
+    );
+  }
 
   return {
     user: previousUser.omitPassword(),

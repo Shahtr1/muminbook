@@ -30,6 +30,7 @@ import RoleType from '../roleType.js';
 import AppError from '@muminbook/server/utils/AppError';
 import { issueVerificationToken } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
+import { sendMail } from '../../../utils/sendMail.js';
 
 vi.mock('../../account/models/user.model');
 vi.mock('../../account/models/session.model');
@@ -37,10 +38,16 @@ vi.mock('../models/user-role.model');
 vi.mock('../models/verification-code.model');
 vi.mock('../jwt');
 vi.mock('../bcrypt');
+vi.mock('../../../utils/sendMail');
 
 describe('Auth Service - Core Flows', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.mocked(sendMail).mockResolvedValue({
+      data: { id: 'email-id' },
+      error: null,
+      headers: null,
+    });
   });
 
   it('stores only the digest of a random verification token', async () => {
@@ -339,10 +346,11 @@ describe('Auth Service - Core Flows', () => {
 
       const mockUser = {
         _id: mockUserId,
+        email: 'user@example.com',
         omitPassword: vi.fn().mockReturnValue({ _id: mockUserId }),
       };
 
-      vi.mocked(UserModel.findByIdAndUpdate).mockResolvedValue(mockUser as any);
+      vi.mocked(UserModel.findOneAndUpdate).mockResolvedValue(mockUser as any);
       vi.mocked(SessionModel.deleteMany).mockResolvedValue({
         deletedCount: 2,
       } as any);
@@ -353,14 +361,19 @@ describe('Auth Service - Core Flows', () => {
       });
 
       expect(hashValue).toHaveBeenCalledWith('NewPass123!');
-      expect(UserModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        mockUserId,
+      expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: mockUserId, sessionVersion: null },
         { password: 'hashed-password', sessionVersion: expect.any(String) },
         { returnDocument: 'before' }
       );
       expect(SessionModel.deleteMany).toHaveBeenCalledWith({
         userId: mockUserId,
         sessionVersion: null,
+      });
+      expect(VerificationCodeModel.deleteMany).toHaveBeenCalledWith({
+        userId: mockUserId,
+        sessionVersion: null,
+        type: VerificationCodeType.PasswordReset,
       });
       expect(VerificationCodeModel.findOneAndDelete).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -369,10 +382,39 @@ describe('Auth Service - Core Flows', () => {
         })
       );
       expect(result.user).toBeDefined();
+      expect(sendMail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'user@example.com',
+          subject: 'Your Muminbook password was changed',
+        })
+      );
       await expect(
         resetPassword({ password: 'OtherPass123!', verificationCode: token })
       ).rejects.toThrow('Invalid or expired verification code');
-      expect(UserModel.findByIdAndUpdate).toHaveBeenCalledTimes(1);
+      expect(UserModel.findOneAndUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a reset link issued before the account credentials changed', async () => {
+      const userId = new Types.ObjectId();
+      vi.mocked(VerificationCodeModel.findOneAndDelete).mockResolvedValue({
+        userId,
+        sessionVersion: 'previous-version',
+      } as any);
+      vi.mocked(hashValue).mockResolvedValue('hashed-password');
+      vi.mocked(UserModel.findOneAndUpdate).mockResolvedValue(null);
+
+      await expect(
+        resetPassword({
+          password: 'NewPass123!',
+          verificationCode: 'b'.repeat(64),
+        })
+      ).rejects.toThrow('Invalid or expired verification code');
+      expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: userId, sessionVersion: 'previous-version' },
+        expect.anything(),
+        expect.anything()
+      );
+      expect(SessionModel.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should reject invalid verification code', async () => {

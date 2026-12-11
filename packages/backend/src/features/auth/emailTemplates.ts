@@ -1,3 +1,9 @@
+export const passwordChangedTemplate = {
+  subject: 'Your Muminbook password was changed',
+  text: 'Your Muminbook password was changed and your other sessions were signed out. If you did not make this change, request a new password reset immediately.',
+  html: '<p>Your Muminbook password was changed and your other sessions were signed out.</p><p>If you did not make this change, request a new password reset immediately.</p>',
+};
+
 export const getPasswordResetTemplate = (url: string) => ({
   subject: 'Password Reset Request',
   text: `You requested a password reset. Click on the link to reset your password: ${url}`,
