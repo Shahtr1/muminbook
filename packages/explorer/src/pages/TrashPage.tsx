@@ -7,7 +7,7 @@ export function TrashPage() {
   const { getResourcePath } = useExplorerRoutes();
   const { pathname, state } = useLocation();
   const folderPath = getResourcePath(pathname);
-  const { resources, isPending, isError } = useTrashResource(
+  const { resources, isPending, isError, refetch } = useTrashResource(
     folderPath,
     state?.originalPath
   );
@@ -18,6 +18,7 @@ export function TrashPage() {
       resources={resources}
       isPending={isPending}
       isError={isError}
+      onRefresh={refetch}
       isTrashView
     />
   );

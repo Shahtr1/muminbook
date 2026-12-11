@@ -409,8 +409,8 @@ test('Icon previews use the selected theme color', async ({
     }
     for (const state of ['empty', 'full']) {
       await expect(
-        tile(`Recycle bin \\(${state}\\)`).locator('svg > path').last()
-      ).toHaveCSS('fill', 'rgb(39, 166, 159)');
+        tile(`Recycle bin \\(${state}\\)`).locator('svg stop').first()
+      ).toHaveCSS('stop-color', 'rgb(39, 166, 159)');
     }
     const screenshot =
       testInfo.project.name === 'mobile' ? tile('QuranSVG') : gallery;

@@ -1,6 +1,7 @@
 import { Box, Flex, type BoxProps, type FlexProps } from '@chakra-ui/react';
 
 import { forwardRef } from 'react';
+import { useSemanticColors } from '../theme/hooks/useSemanticColors';
 
 export const InputGroup = forwardRef<
   HTMLDivElement,
@@ -44,13 +45,16 @@ export function InputRightElement(props: FlexProps) {
 }
 
 export function InputRightAddon(props: FlexProps) {
+  const { surface, text } = useSemanticColors();
+
   return (
     <Flex
       align="center"
       height={10}
       whiteSpace="nowrap"
       px={4}
-      bg="gray.100"
+      bg={surface.subtle}
+      color={text.primary}
       borderWidth="1px"
       borderStartWidth={0}
       borderEndRadius="md"

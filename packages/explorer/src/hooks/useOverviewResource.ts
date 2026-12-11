@@ -4,7 +4,7 @@ import { getOverview } from '../resources.service';
 const Overview = 'overview';
 
 export const useOverviewResource = () => {
-  const { data = [], ...rest } = useQuery({
+  const { data = { pinned: [], quickAccess: [] }, ...rest } = useQuery({
     queryKey: [Overview],
     queryFn: getOverview,
     refetchOnReconnect: false,

@@ -307,9 +307,11 @@ for (const mode of ['light', 'dark'] as const) {
 
     ready.resolve();
     await expect(dialog).toHaveCount(0);
-    await expect(library.getByRole('link', { name: 'Books' })).toBeVisible();
     await expect(
-      page.getByText('Study notes', { exact: true }).first()
+      page.getByRole('button', { name: 'Toggle sidebar' })
+    ).toBeVisible();
+    await expect(
+      page.getByTestId('folder-item').getByText('Study notes', { exact: true })
     ).toBeVisible();
   });
 }

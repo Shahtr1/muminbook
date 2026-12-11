@@ -1,7 +1,7 @@
+import { LuChevronDown, LuCirclePlus } from 'react-icons/lu';
 import {
   Box,
   Button,
-  Flex,
   Input,
   Menu,
   Text,
@@ -13,7 +13,6 @@ import {
   InputRightAddon,
 } from '@muminbook/web/ui/forms/InputGroup';
 
-import { AddIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { useEffect, useState } from 'react';
@@ -57,48 +56,18 @@ export const AddMenu = ({ onCreate, ...rest }) => {
       lazyMount
       unmountOnExit
       open={isOpen}
-      onOpenChange={({ open }) => {
-        if (open) {
-        } else {
-          onClose?.();
-        }
-      }}
+      onOpenChange={({ open }) => (open ? onOpen() : onClose())}
       positioning={{
         placement: 'bottom',
       }}
     >
-      <Menu.Trigger
-        alignItems="center"
-        cursor="pointer"
-        height="100%"
-        css={{ '& > span': { height: '100%' } }}
-        {...rest}
-        asChild
-      >
-        <Flex onClick={isOpen ? onClose : onOpen}>
-          <Flex
-            align="center"
-            gap={1}
-            bg="brand.500"
-            borderRadius="sm"
-            px={2}
-            cursor="pointer"
-            justify="center"
-            h="23px"
-            w={{ base: 'auto', sm: '50px' }}
-          >
-            <AddIcon color="#fff" fontSize={{ base: '8px', sm: '9px' }} />
-            <Text
-              color="#fff"
-              fontSize={{ base: '11px', sm: 'text12' }}
-              display={{ base: 'none', sm: 'initial' }}
-            >
-              Add
-            </Text>
-          </Flex>
-        </Flex>
+      <Menu.Trigger asChild {...rest}>
+        <Button size="sm" variant="ghost">
+          <LuCirclePlus />
+          New
+          <LuChevronDown />
+        </Button>
       </Menu.Trigger>
-
       <Portal>
         <Menu.Positioner>
           <Menu.Content>

@@ -41,7 +41,7 @@ const tabStyles = {
   borderBottomWidth: '2px',
 } as const;
 
-export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
+export const ExplorerHeader = () => {
   const { explorerPath } = useExplorerRoutes();
   const { pathname } = useLocation();
   const { state, surface } = useSemanticColors();
@@ -130,9 +130,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         </Flex>
         <ExplorerSearch
           height={libraryControlHeight}
-          placeholder={
-            isFolderView ? 'Search for files and folders' : 'Search books'
-          }
+          placeholder="Search books"
         />
       </Flex>
     </Flex>

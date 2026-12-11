@@ -52,6 +52,92 @@ async function expectRoomForCloseButton(message: Locator, close: Locator) {
   expect(closeBox.x - (messageBox.x + messageBox.width)).toBeGreaterThan(0);
 }
 
+test('Explorer arrows stay within file and folder history', async ({
+  page,
+}, info) => {
+  await mockAccount(page, {
+    '/books': [],
+    '/resources/overview': { pinned: [], quickAccess: [] },
+    '/resources/trash': [],
+  });
+  await page.route(/^http:\/\/localhost:4005\/resources\?path=/, (route) => {
+    const path = new URL(route.request().url()).searchParams.get('path');
+    return route.fulfill({
+      json:
+        path === 'my-files'
+          ? [{ _id: 'study', name: 'Study', type: 'folder' }]
+          : [
+              { _id: 'notes', name: 'Notes.txt', type: 'file' },
+              { _id: 'reference', name: 'Reference.txt', type: 'file' },
+            ],
+    });
+  });
+  await page.goto('/library/books');
+  const enterExplorer = page
+    .getByRole('navigation', { name: 'Library views' })
+    .getByRole('link', { name: 'My Files', exact: true });
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  const forward = page.getByRole('button', { name: 'Forward', exact: true });
+  const currentFolder = page
+    .getByRole('navigation', { name: 'Location' })
+    .locator('[aria-current="page"]');
+  const sidebar = page.getByRole('navigation', { name: 'Explorer navigation' });
+  const expectFolder = async (path: string, name: string) => {
+    await expect(page).toHaveURL(path);
+    await expect(currentFolder).toHaveText(name);
+  };
+  const openSidebar = async () => {
+    if (info.project.name === 'mobile') {
+      await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+    }
+  };
+
+  await enterExplorer.click();
+  await expect(back).toBeDisabled();
+  await expect(forward).toBeDisabled();
+  const study = page.getByTestId('folder-item').getByText('Study', {
+    exact: true,
+  });
+  await study.click();
+  await expectFolder('/library/my-files/Study', 'Study');
+  await expect(back).toBeEnabled();
+  await back.evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expectFolder('/library/my-files', 'My Files');
+  await expect(back).toBeDisabled();
+  await forward.click();
+  await expectFolder('/library/my-files/Study', 'Study');
+
+  await openSidebar();
+  await sidebar.getByRole('link', { name: 'Recycle Bin' }).click();
+  await expectFolder('/library/trash', 'Recycle Bin');
+  await expect(forward).toBeDisabled();
+  await back.click();
+  await expectFolder('/library/my-files/Study', 'Study');
+  await page.getByTestId('explorer-search-input').fill('Notes');
+  await expect(page).toHaveURL('/library/my-files/Study?q=Notes');
+  await expect(page.getByTestId('file-item')).toHaveCount(1);
+  await forward.click();
+  await expectFolder('/library/trash', 'Recycle Bin');
+  await back.click();
+  await expectFolder('/library/my-files/Study?q=Notes', 'Study');
+  await back.click();
+  await expectFolder('/library/my-files', 'My Files');
+  await expect(back).toBeDisabled();
+
+  await study.click();
+  await expectFolder('/library/my-files/Study', 'Study');
+  await expect(forward).toBeDisabled();
+  await openSidebar();
+  await sidebar.getByRole('link', { name: 'Books', exact: true }).click();
+  await expect(page).toHaveURL('/library/books');
+  await enterExplorer.click();
+  await expect(back).toBeDisabled();
+  await expect(forward).toBeDisabled();
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
     page,
@@ -1289,64 +1375,203 @@ for (const mode of ['light', 'dark'] as const) {
         await page.mouse.move(0, 0);
       }
       await screenshot(page, `explorer-${mode}.png`);
-      await page.route(
-        'http://localhost:4005/resources?path=my-files',
-        (route) =>
-          route.fulfill({
-            json: [{ _id: 'folder', name: 'Reference folder', type: 'folder' }],
-          })
+      const folders = [
+        'Quran study',
+        'Reading notes',
+        'Study circle',
+        'Family archive',
+        'Arabic practice',
+        'Ramadan plans',
+      ].map((name, index) => ({
+        _id: `folder-${index}`,
+        name,
+        type: 'folder',
+        path: `my-files/${name}`,
+        accessedAt: date,
+        empty: false,
+        pinned: index < 3,
+      }));
+      const sampleFiles = [
+        'Surah reflection.txt',
+        'Reading list.pdf',
+        'Study circle agenda.txt',
+        'Arabic vocabulary.txt',
+        'Family notes.txt',
+        'Ramadan checklist.txt',
+      ].map((name, index) => ({
+        _id: `file-${index}`,
+        name,
+        type: 'file',
+        accessedAt: new Date(
+          Date.parse(date) + (6 - index) * 3600000
+        ).toISOString(),
+      }));
+
+      await mockAccount(page, {
+        '/resources/overview': {
+          pinned: folders.slice(0, 3),
+          quickAccess: folders.slice(3),
+        },
+      });
+      await page.route('http://localhost:4005/resources?path=*', (route) =>
+        route.fulfill({
+          json:
+            new URL(route.request().url()).searchParams.get('path') ===
+            'my-files'
+              ? [...folders, ...sampleFiles]
+              : [],
+        })
       );
       await files.click();
-      await page
-        .locator('[data-resource-name="Reference folder"]')
-        .getByTestId('item-toolbar-menu')
+      const sidebar = page.getByRole('navigation', {
+        name: 'Explorer navigation',
+      });
+      const sidebarToggle = page.getByRole('button', {
+        name: 'Toggle sidebar',
+      });
+      const details = page.getByRole('complementary', { name: 'Details' });
+      const detailsToggle = page.getByRole('button', { name: 'Details' });
+      const leftBand = sidebarToggle.locator('svg rect[x="3"][width="6"]');
+      const rightBand = detailsToggle.locator('svg rect[x="15"][width="6"]');
+      const brandFill =
+        mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)';
+      const brandText = mode === 'dark' ? brandFill : 'rgb(22, 101, 97)';
+      const detailsLabel = detailsToggle.getByText('Details', { exact: true });
+      const desktop = info.project.name === 'desktop';
+      await expect(sidebarToggle).toHaveAttribute(
+        'aria-expanded',
+        String(desktop)
+      );
+      await expect(leftBand).toHaveAttribute(
+        'fill',
+        desktop ? 'currentColor' : 'none'
+      );
+      if (desktop) {
+        await expect(sidebar).toBeVisible();
+        await expect(details).toBeVisible();
+        await expect(rightBand).toHaveCSS('fill', brandFill);
+        await expect(detailsLabel).toHaveCSS('color', brandText);
+      } else {
+        await expect(sidebar).toBeHidden();
+        await expect(detailsToggle).toBeHidden();
+        await expect(details).toBeHidden();
+      }
+      await expect(
+        page.getByRole('heading', { name: 'Quick access' })
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Recent', exact: true }).click();
+      await expect(page.getByTestId('file-item').first()).toBeVisible();
+      await page.mouse.move(0, 0);
+      await screenshot(page, `explorer-files-${mode}.png`);
+
+      await expect(
+        page.getByRole('button', { name: 'Refresh', exact: true })
+      ).toHaveCount(0);
+      await page.getByRole('button', { name: 'More commands' }).click();
+      await Promise.all([
+        page.waitForResponse('http://localhost:4005/resources?path=my-files'),
+        page.waitForResponse('http://localhost:4005/resources/overview'),
+        page.getByRole('menuitem', { name: 'Refresh', exact: true }).click(),
+      ]);
+
+      if (desktop) {
+        await detailsToggle.click();
+        await expect(details).toBeHidden();
+        await expect(rightBand).toHaveAttribute('fill', 'none');
+        await detailsToggle.click();
+        await expect(details).toBeVisible();
+        await expect(rightBand).toHaveCSS('fill', brandFill);
+        await expect(detailsLabel).toHaveCSS('color', brandText);
+        await sidebarToggle.click();
+        await expect(sidebar).toBeHidden();
+        await expect(leftBand).toHaveAttribute('fill', 'none');
+      }
+      await sidebarToggle.click();
+      await expect(sidebar).toBeVisible();
+      await expect(leftBand).toHaveAttribute('fill', 'currentColor');
+      if (!desktop) {
+        await page.mouse.move(0, 0);
+        await screenshot(page, `explorer-sidebar-${mode}.png`);
+        await page.getByRole('button', { name: 'Close sidebar' }).click();
+        await expect(sidebar).toBeHidden();
+        await expect(leftBand).toHaveAttribute('fill', 'none');
+      }
+
+      const sample = page.locator(
+        '[data-resource-name="Surah reflection.txt"]'
+      );
+      await sample
+        .getByRole('button', { name: /Surah reflection/ })
+        .first()
+        .click();
+      if (desktop)
+        await expect(
+          details.getByText('Surah reflection.txt', { exact: true })
+        ).toBeVisible();
+      await sample
+        .getByRole('button', { name: 'Actions for Surah reflection.txt' })
         .click();
       await expect(
         page.getByTestId('move-to-trash').locator('svg')
       ).toHaveAttribute('viewBox', '0 0 64 64');
       await page.keyboard.press('Escape');
-      await page
-        .getByTestId('resource-tree-node')
-        .getByRole('button', { name: 'Reference folder', exact: true })
+
+      if (!desktop) await sidebarToggle.click();
+      const foldersTree = sidebar.getByTestId('resource-tree-node');
+      await foldersTree
+        .getByRole('button', { name: 'Quran study', exact: true })
         .click();
-      await expect(page).toHaveURL('/library/my-files/Reference%20folder');
-      await trash.click();
+      await expect(page).toHaveURL('/library/my-files/Quran%20study');
+      if (!desktop) {
+        await expect(sidebar).toBeHidden();
+        await sidebarToggle.click();
+      }
+      await sidebar.getByRole('link', { name: 'Recycle Bin' }).click();
       await expect(page).toHaveURL('/library/trash');
-      await expect(trashTint).toHaveCSS('stop-color', 'rgb(39, 166, 159)');
-      const explorerBin = page.getByRole('group').filter({
-        has: page.getByText('Trash', { exact: true }),
-      });
-      await expect(explorerBin.locator('svg stop').first()).toHaveCSS(
-        'stop-color',
-        'rgb(39, 166, 159)'
+      const notice = page.getByTestId('recycle-bin-notice');
+      await expect(notice).toBeVisible();
+      await expect(notice).toHaveText(
+        'Items in trash will be automatically deleted after 30 days'
       );
-      await page.getByRole('button', { name: 'Collapse My Files' }).click();
       await page.mouse.move(0, 0);
-      await expect(
-        page.getByText(
-          'Items in trash will be automatically deleted after 30 days'
-        )
-      ).toBeVisible();
       await screenshot(page, `trash-${mode}.png`);
 
       await mockAccount(page, {
         '/resources/is-trash-empty': false,
+        '/resources/overview': { pinned: folders.slice(0, 3), quickAccess: [] },
         '/resources/trash': [
           {
             _id: 'study-notes',
-            name: 'Study notes',
+            name: 'Study notes.txt',
             type: 'file',
-            path: 'my-files/study-notes',
-            updatedAt: date,
+            path: 'my-files/Quran study/Study notes.txt',
+            deleted: true,
+            deletedAt: date,
           },
         ],
       });
       await page.reload();
+      const fileRow = page.getByTestId('file-item');
       await expect(
-        page.getByText('Study notes', { exact: true })
+        fileRow.getByText('Study notes.txt', { exact: true })
       ).toBeVisible();
+      const noticeBox = (await notice.boundingBox())!;
+      const fileBox = (await fileRow.boundingBox())!;
+      expect(noticeBox.x).toBeCloseTo(fileBox.x);
+      expect(noticeBox.width).toBeCloseTo(fileBox.width);
+      if (!desktop) await sidebarToggle.click();
+      const bin = sidebar.getByRole('link', { name: 'Recycle Bin' });
+      await expect(bin.locator('svg stop').first()).toHaveCSS(
+        'stop-color',
+        'rgb(39, 166, 159)'
+      );
+      await expect(bin.locator('svg path')).toHaveCount(8);
+      if (!desktop)
+        await page.getByRole('button', { name: 'Close sidebar' }).click();
+      await page.mouse.move(0, 0);
       await screenshot(page, `trash-full-${mode}.png`);
 
+      if (!desktop) await sidebarToggle.click();
       await page.getByTestId('trash-actions-menu').click();
       await expect(
         page.getByTestId('empty-trash').locator('svg')
@@ -1355,6 +1580,8 @@ for (const mode of ['light', 'dark'] as const) {
         `trash-actions-${mode}.png`
       );
       await page.keyboard.press('Escape');
+      if (!desktop && (await sidebar.isVisible()))
+        await page.getByRole('button', { name: 'Close sidebar' }).click();
 
       await page
         .getByTestId('file-item')
@@ -1364,6 +1591,128 @@ for (const mode of ['light', 'dark'] as const) {
         'viewBox',
         '0 0 64 64'
       );
+    });
+
+    test('Explorer keeps Books in view while folders scroll', async ({
+      page,
+    }, info) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/books': [],
+      });
+      const branch = { _id: 'study', name: 'Study', type: 'folder' };
+      const folders = Array.from({ length: 30 }, (_, index) => ({
+        _id: `unit-${index + 1}`,
+        name: `Unit ${index + 1}`,
+        type: 'folder',
+        empty: true,
+      }));
+      await page.route(
+        /^http:\/\/localhost:4005\/resources\?path=/,
+        (route) => {
+          const { searchParams } = new URL(route.request().url());
+          return route.fulfill({
+            json: searchParams.get('path') === 'my-files' ? [branch] : folders,
+          });
+        }
+      );
+      await page.goto('/library/my-files');
+      if (info.project.name === 'mobile') {
+        await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+      }
+      const sidebar = page.getByRole('navigation', {
+        name: 'Explorer navigation',
+      });
+      await sidebar.getByRole('button', { name: 'Expand Study' }).click();
+      const lastFolder = sidebar.getByRole('button', {
+        name: 'Unit 30',
+        exact: true,
+      });
+      const books = sidebar.getByRole('link', { name: 'Books', exact: true });
+      await expect(lastFolder).toBeAttached();
+      await books.click({ trial: true });
+      await expect(lastFolder).not.toBeInViewport();
+      await expect(books).toBeInViewport({ ratio: 1 });
+      const booksPosition = await books.boundingBox();
+      await lastFolder.scrollIntoViewIfNeeded();
+      await expect(lastFolder).toBeInViewport({ ratio: 1 });
+      await expect(books).toBeInViewport({ ratio: 1 });
+      expect(await books.boundingBox()).toEqual(booksPosition);
+      await page.mouse.move(0, 0);
+      await expect(sidebar).toHaveScreenshot(
+        `explorer-scroll-folders-${mode}.png`
+      );
+      await books.click();
+      await expect(page).toHaveURL('/library/books');
+    });
+
+    test('Explorer file names show a readable extension', async ({ page }) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources': [{ _id: 'notes', name: 'Notes.txt', type: 'file' }],
+      });
+      await page.goto('/library/my-files');
+      await page.getByTestId('explorer-add').click();
+      await page.getByTestId('add-file-option').click();
+      const menu = page.getByRole('menu');
+      const extension = menu.getByText('.txt', { exact: true });
+      await expect(extension).toBeVisible();
+      const colors = await extension.evaluate((element) => {
+        const { backgroundColor, color } = getComputedStyle(element);
+        return { backgroundColor, color };
+      });
+      await page.mouse.move(0, 0);
+      await expect(menu).toHaveScreenshot(`explorer-new-file-${mode}.png`);
+      await page.getByTestId('add-input').press('Escape');
+
+      await page.getByRole('button', { name: 'Actions for Notes.txt' }).click();
+      await page.getByTestId('rename').click();
+      const renameExtension = page
+        .getByRole('dialog')
+        .getByText('.txt', { exact: true });
+      await expect(renameExtension).toBeVisible();
+      await expect(renameExtension).toHaveCSS(
+        'background-color',
+        colors.backgroundColor
+      );
+      await expect(renameExtension).toHaveCSS('color', colors.color);
+    });
+
+    test('Explorer centers pending and error states in the file pane', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+      });
+      let releaseRequest!: () => void;
+      const waitForRelease = new Promise<void>((resolve) => {
+        releaseRequest = resolve;
+      });
+      await page.route(
+        'http://localhost:4005/resources?path=my-files',
+        async (route) => {
+          await waitForRelease;
+          await route.fulfill({
+            status: 500,
+            json: { message: 'Files unavailable' },
+          });
+        }
+      );
+      try {
+        await page.goto('/library/my-files');
+        const content = page.getByTestId('explorer-content');
+        const pending = page.getByTestId('explorer-loading');
+        await expect(pending).toBeVisible();
+        expect(await pending.boundingBox()).toEqual(
+          await content.boundingBox()
+        );
+        releaseRequest();
+        const error = page.getByTestId('explorer-error');
+        await expect(error).toBeVisible();
+        expect(await error.boundingBox()).toEqual(await content.boundingBox());
+      } finally {
+        releaseRequest();
+      }
     });
 
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({

@@ -1,77 +1,119 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import { Flex, IconButton } from '@chakra-ui/react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
-import { ResourcesTrash } from './ResourcesTrash';
-import { ResourcesOverview } from './ResourcesOverview';
-import { LuMenu } from 'react-icons/lu';
-import { useState } from 'react';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import spacings from '@muminbook/web/ui/theme/spacings';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import type { Resource } from '../types';
+import { ResourcesOverview } from './ResourcesOverview';
+import { ResourcesTrash } from './ResourcesTrash';
 
-const breadcrumbHeight = 40;
-const headerHeight =
-  parseInt(spacings.space['navbar-height']) +
-  breadcrumbHeight +
-  parseInt(spacings.sizes['reading-view-switch-height']);
-const sidebarWidth = spacings.space['sidebar-width'];
-
-export const ExplorerSidebar = ({ overview }) => {
+export function ExplorerSidebar({
+  desktopOpen,
+  mobileOpen,
+  onNavigate,
+  pinned,
+}: {
+  desktopOpen: boolean;
+  mobileOpen: boolean;
+  onNavigate: () => void;
+  pinned: Resource[];
+}) {
   const { getResourcePath, explorerPath } = useExplorerRoutes();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { border } = useSemanticColors();
-  const borderColor = border.subtle;
-
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
-  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-
-  const sidebarHeight = `calc(100dvh - ${headerHeight}px - var(--app-bottom-bar-height, 0px))`;
-  const currentPath = getResourcePath(location.pathname) || 'my-files';
+  const { border, surface, state } = useSemanticColors();
+  const appearance = useExplorerFileTreeAppearance();
+  const currentPath = getResourcePath(pathname);
+  const atRoot = currentPath === 'my-files';
 
   return (
-    <>
-      <IconButton
-        aria-label="Toggle Sidebar"
-        onClick={toggleSidebar}
-        position="fixed"
-        left={isSidebarOpen ? sidebarWidth : '5px'}
-        zIndex={10}
-        size="xs"
-        variant="ghost"
-        borderRadius="sm"
-      >
-        <LuMenu size={20} />
-      </IconButton>
-
+    <Flex
+      as="nav"
+      id="explorer-sidebar"
+      aria-label="Explorer navigation"
+      display={{
+        base: mobileOpen ? 'flex' : 'none',
+        lg: desktopOpen ? 'flex' : 'none',
+      }}
+      position={{ base: 'absolute', lg: 'relative' }}
+      insetBlock={0}
+      left={0}
+      zIndex={{ base: 2, lg: 'auto' }}
+      w={{ base: 'var(--explorer-mobile-sidebar-width)', lg: '210px' }}
+      shrink={0}
+      direction="column"
+      bg={surface.base}
+      borderInlineEndWidth="1px"
+      borderColor={border.light}
+      boxShadow={{ base: 'md', lg: 'none' }}
+      p={2}
+      gap={1}
+    >
       <Flex
-        h={sidebarHeight}
-        minH={sidebarHeight}
-        top={`${breadcrumbHeight}px`}
-        position="sticky"
-        w={sidebarWidth}
-        minW={sidebarWidth}
-        maxW={sidebarWidth}
-        p={2}
-        borderRightWidth="1px"
-        borderColor={borderColor}
-        flexDir="column"
-        zIndex={100}
+        asChild
+        minH="36px"
+        px={3}
+        align="center"
         gap={2}
-        ml={isSidebarOpen ? 0 : `-${sidebarWidth}`}
-        transition="margin-left 0.3s ease-in-out"
+        rounded="sm"
+        bg={atRoot ? surface.subtle : undefined}
+        color={atRoot ? state.active : undefined}
+        fontWeight={atRoot ? 'semibold' : 'regular'}
+        _hover={{ bg: state.hoverSurface }}
       >
-        <ResourcesTrash />
-        <ResourcesOverview overview={overview} />
-        <Flex overflow="auto" py={1}>
+        <Link
+          to={explorerPath('my-files')}
+          aria-current={atRoot ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          <FolderSVG dimensions="18px" />
+          My Files
+        </Link>
+      </Flex>
+      <ResourcesTrash onNavigate={onNavigate} />
+      <Box borderTopWidth="1px" borderColor={border.light} my={2} />
+      <Box minH={0} overflowY="auto" overscrollBehaviorY="contain">
+        <Flex direction="column" gap={1}>
+          <ResourcesOverview
+            pinned={pinned}
+            activePath={decodeURIComponent(currentPath)}
+            onNavigate={onNavigate}
+          />
+          <Text px={3} mt={1} fontSize="xs" fontWeight="semibold">
+            Folders
+          </Text>
           <FileTree
             FolderContents={ResourceFolderContents}
             activePath={currentPath}
-            onSelectFolder={(path) => navigate(explorerPath(path))}
+            showFiles={false}
+            appearance={appearance}
+            onSelectFolder={(path) => {
+              navigate(explorerPath(path));
+              onNavigate();
+            }}
           />
         </Flex>
+      </Box>
+      <Box borderTopWidth="1px" borderColor={border.light} my={2} />
+      <Flex
+        asChild
+        shrink={0}
+        minH="36px"
+        px={3}
+        align="center"
+        gap={2}
+        rounded="sm"
+        _hover={{ bg: state.hoverSurface }}
+      >
+        <Link to={explorerPath('books')}>
+          <ReadingSVG dimensions="18px" activeColor="currentColor" />
+          Books
+        </Link>
       </Flex>
-    </>
+    </Flex>
   );
-};
+}
