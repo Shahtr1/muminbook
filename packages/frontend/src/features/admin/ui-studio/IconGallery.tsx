@@ -1,4 +1,4 @@
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import {
   Box,
   Checkbox,

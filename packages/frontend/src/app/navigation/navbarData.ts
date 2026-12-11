@@ -1,9 +1,9 @@
-import { DashboardSVG } from '@/ui/icons/DashboardSVG';
-import { ReadingSVG } from '@/ui/icons/ReadingSVG';
-import { FeaturesSVG } from '@/ui/icons/FeaturesSVG';
-import { BellSVG } from '@/ui/icons/BellSVG';
-import { FemaleSVG } from '@/ui/icons/FemaleSVG';
-import { MaleSVG } from '@/ui/icons/MaleSVG';
+import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
+import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
+import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
+import { BellSVG } from '@muminbook/web/ui/icons/BellSVG';
+import { FemaleSVG } from '@muminbook/web/ui/icons/FemaleSVG';
+import { MaleSVG } from '@muminbook/web/ui/icons/MaleSVG';
 
 export const navItems = (user) => [
   {

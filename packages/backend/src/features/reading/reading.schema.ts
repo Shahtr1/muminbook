@@ -1,5 +1,5 @@
 import z from 'zod';
-import { QuranDivisionType } from '@muminbook/shared';
+import { QuranDivisionType } from '@muminbook/core';
 import QuranCategoryType from './quranCategoryType.js';
 
 export const readingSchema = z

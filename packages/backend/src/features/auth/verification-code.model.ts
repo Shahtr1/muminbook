@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import VerificationCodeType from './verificationCodeType.js';
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface VerificationCodeDocument extends mongoose.Document {
   userId: PrimaryId;

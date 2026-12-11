@@ -1,8 +1,8 @@
 import type { WorkspaceWindow } from '@/app/windows/types';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCreateSuhuf } from '@/features/suhuf/hooks/useCreateSuhuf';
-import { useXToast } from '@/ui/toast/useXToast';
+import { useCreateSuhuf } from '@muminbook/suhuf';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { windowsQueryKey } from '@/app/windows/window.service';
 
 export const suhufRoute = '/suhuf/:id';

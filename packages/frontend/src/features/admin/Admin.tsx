@@ -1,7 +1,7 @@
-import spacings from '@/ui/theme/spacings';
+import spacings from '@muminbook/web/ui/theme/spacings';
 import { Box, Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
-import { Sidebar } from '@/ui/sidebar/Sidebar';
+import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
 import { adminData } from '@/features/admin/adminData';
 
 export const Admin = () => {

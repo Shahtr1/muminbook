@@ -14,15 +14,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { errorHandler } from '../errorHandler.js';
-import AppError from '../../utils/AppError.js';
-import AppErrorCode from '../../constants/appErrorCode.js';
+import AppError from '@muminbook/server/utils/AppError';
+import AppErrorCode from '@muminbook/server/constants/appErrorCode';
 import {
   BAD_REQUEST,
   INTERNAL_SERVER_ERROR,
   UNAUTHORIZED,
   NOT_FOUND,
   CONFLICT,
-} from '../../constants/http.js';
+} from '@muminbook/server/constants/http';
 import { REFRESH_PATH } from '../../features/auth/cookies.js';
 import { log } from '../../utils/log.js';
 

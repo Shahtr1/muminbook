@@ -1,7 +1,7 @@
-import catchErrors from '../../utils/catchErrors.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
 import UserModel from './user.model.js';
-import appAssert from '../../utils/appAssert.js';
-import { NOT_FOUND, OK } from '../../constants/http.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import UserRoleModel from '../auth/user-role.model.js';
 import { RoleDocument } from '../auth/role.model.js';
 

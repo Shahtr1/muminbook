@@ -3,7 +3,7 @@ import JuzModel from '../models/juz.model.js';
 import QuranModel from '../models/quran.model.js';
 import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
 import { log } from '../../../utils/log.js';
-import { UuidMap } from '../../../constants/ids.js';
+import { UuidMap } from '@muminbook/server/constants/ids';
 import { juzListApi } from './juzListApi.js';
 import { surahsApi } from './surahsApi.js';
 import { initCollection } from './initCollection.js';

@@ -9,8 +9,8 @@ import {
   Field,
 } from '@chakra-ui/react';
 import { FiMonitor, FiNavigation } from 'react-icons/fi';
-import { XNativeSelectIndicator } from '@/ui/forms/XNativeSelectIndicator';
-import { CloseIcon } from '@/ui/icons/chakraIcons';
+import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
+import { CloseIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useAppearance } from '../../app/platform/appearance';
 import { calculationMethods, cities } from './prayers';
 

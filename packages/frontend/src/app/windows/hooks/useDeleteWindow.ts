@@ -3,7 +3,7 @@ import {
   useQueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
-import { useXToast } from '@/ui/toast/useXToast';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { deleteWindow, windowsQueryKey } from '../window.service';
 
 export const useDeleteWindow = () => {

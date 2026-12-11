@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { PrimaryId } from '../../constants/ids.js';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import VerificationCodeModel from './verification-code.model.js';
 import VerificationCodeType from './verificationCodeType.js';
 

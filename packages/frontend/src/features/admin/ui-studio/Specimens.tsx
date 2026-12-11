@@ -1,5 +1,5 @@
 import { Box, Code, Flex, Grid, Heading, Stack, Text } from '@chakra-ui/react';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import type { Specimen } from './specimenCatalog';
 
 export function Specimens({

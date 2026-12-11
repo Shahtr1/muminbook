@@ -1,5 +1,5 @@
-import catchErrors from '../../utils/catchErrors.js';
-import { OK } from '../../constants/http.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
+import { OK } from '@muminbook/server/constants/http';
 import SurahModel from './models/surah.model.js';
 
 export const getSurahHandler = catchErrors(async (req, res) => {

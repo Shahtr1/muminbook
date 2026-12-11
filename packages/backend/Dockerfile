@@ -8,12 +8,15 @@ WORKDIR /app
 # Copy root package files (workspace-aware)
 COPY package*.json ./
 
-# Copy the backend and shared workspaces
+# Copy the workspaces used by the backend package graph
 COPY packages/backend ./packages/backend
-COPY packages/shared ./packages/shared
+COPY packages/platform/core ./packages/platform/core
+COPY packages/platform/server ./packages/platform/server
+COPY packages/explorer/server ./packages/explorer/server
+COPY packages/suhuf/server ./packages/suhuf/server
 
-# Install only the backend workspaces. The root postinstall builds shared.
-RUN npm ci --workspace=@muminbook/backend --workspace=@muminbook/shared
+# Install only the backend workspaces. The root postinstall builds core.
+RUN npm ci --workspace=@muminbook/backend --workspace=@muminbook/core
 RUN npm run build --workspace=@muminbook/backend
 
 # -------------------------
@@ -32,8 +35,14 @@ COPY --from=builder /app/node_modules ./node_modules
 # Ensure packages directory exists
 RUN mkdir -p packages
 
-# Copy shared workspace (required for symlink resolution)
-COPY --from=builder /app/packages/shared ./packages/shared
+# Copy the platform workspaces used by the backend.
+COPY --from=builder /app/packages/platform/core ./packages/platform/core
+COPY --from=builder /app/packages/platform/server/package.json ./packages/platform/server/package.json
+COPY --from=builder /app/packages/platform/server/dist ./packages/platform/server/dist
+COPY --from=builder /app/packages/explorer/server/package.json ./packages/explorer/server/package.json
+COPY --from=builder /app/packages/explorer/server/dist ./packages/explorer/server/dist
+COPY --from=builder /app/packages/suhuf/server/package.json ./packages/suhuf/server/package.json
+COPY --from=builder /app/packages/suhuf/server/dist ./packages/suhuf/server/dist
 
 # Copy backend build output
 COPY --from=builder /app/packages/backend/dist ./dist

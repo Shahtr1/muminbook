@@ -1,10 +1,10 @@
 import { ProgressRing } from '@/features/dashboard/ProgressRing';
-import { Loader } from '@/ui/Loader';
-import { NoMatchingResults } from '@/ui/NoMatchingResults';
-import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { useToast } from '@/ui/toast/toast';
-import { XAlert } from '@/ui/XAlert';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useToast } from '@muminbook/web/ui/toast/toast';
+import { XAlert } from '@muminbook/web/ui/XAlert';
 import {
   Button,
   Flex,

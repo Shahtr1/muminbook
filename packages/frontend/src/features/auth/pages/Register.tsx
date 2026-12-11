@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useColorModeValue } from '@/app/platform/ColorMode';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -15,14 +15,14 @@ import {
   Text,
   Field,
 } from '@chakra-ui/react';
-import { PasswordInput } from '@/ui/forms/PasswordInput';
+import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { XDate } from '@/ui/forms/XDate';
-import { XRadio } from '@/ui/forms/XRadio';
-import { XAlert } from '@/ui/XAlert';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { XDate } from '@muminbook/web/ui/forms/XDate';
+import { XRadio } from '@muminbook/web/ui/forms/XRadio';
+import { XAlert } from '@muminbook/web/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const Register = () => {

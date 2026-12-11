@@ -1,11 +1,11 @@
 import { chakra, Flex, Icon, Image } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { WindowMenu } from './WindowMenu';
-import { XSearch } from '@/ui/XSearch';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
-import { useParentWidth } from '@/ui/hooks/useParentWidth';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import type { WindowHeaderProps } from '@/app/windows/types';
 
 const fullNavigationMinWidth = 520;

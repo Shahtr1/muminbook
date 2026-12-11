@@ -12,10 +12,10 @@ import {
   Text,
   Field,
 } from '@chakra-ui/react';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
-import { XAlert } from '@/ui/XAlert';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { XAlert } from '@muminbook/web/ui/XAlert';
 import { sendPasswordResetEmail } from '@/features/auth/auth.service';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const ForgotPassword = () => {

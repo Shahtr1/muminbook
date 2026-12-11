@@ -13,6 +13,6 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "*.config.ts", "vitest.setup.ts"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+  "include": ["src", "../platform/web/src", "../suhuf/src", "../explorer/src", "*.config.ts", "vitest.setup.ts"],
+  "exclude": ["src/**/*.test.*", "../platform/web/src/**/*.test.*", "../suhuf/src/**/*.test.*", "../explorer/src/**/*.test.*"]
 }

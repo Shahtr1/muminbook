@@ -10,7 +10,7 @@ import {
   TabsPreview,
   WindowTabBarPreview,
 } from './Layouts';
-import { Dialogs } from './Patterns';
+import { Dialogs, FileTreePreview } from './Patterns';
 
 export interface Specimen {
   category: Category;
@@ -76,6 +76,16 @@ const specimens: Specimen[] = [
       'Switch views and collapse the sidebar to give content more room.',
     usage: '<Sidebar label="Library" items={libraryItems} />',
     Preview: SidebarPreview,
+  },
+  {
+    category: 'layout',
+    name: 'File tree',
+    variants: 'Explorer folders · Suhuf compact files',
+    description:
+      'Browse sample folders and select a file using each app’s tree styling.',
+    usage:
+      '<FileTree FolderContents={ResourceFolderContents} onSelectFile={openFile} />',
+    Preview: FileTreePreview,
   },
   {
     category: 'layout',

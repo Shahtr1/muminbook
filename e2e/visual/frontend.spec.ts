@@ -615,7 +615,7 @@ for (const mode of ['light', 'dark'] as const) {
       const suhufLogo = suhuf.locator('img');
       await expect(suhufLogo).toHaveAttribute(
         'src',
-        '/images/logos/suhuf-logo.png'
+        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
       );
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
@@ -763,6 +763,10 @@ for (const mode of ['light', 'dark'] as const) {
       }
 
       await page.getByRole('button', { name: 'Minimize window' }).click();
+      await expect(page).toHaveURL('/library/books');
+      await expect(study).toBeVisible();
+      await expect(study).not.toHaveAttribute('aria-current', 'page');
+      await study.click();
       await expect(page).toHaveURL('/suhuf/another-suhuf');
       await expect(study).toHaveAttribute('aria-current', 'page');
       await page.getByRole('button', { name: 'Minimize window' }).click();
@@ -891,7 +895,7 @@ for (const mode of ['light', 'dark'] as const) {
       }
       await expect(suhufIcon).toHaveAttribute(
         'src',
-        '/images/logos/suhuf-logo.png'
+        /\/suhuf-logo(?:-[\w-]+)?\.png(?:\?.*)?$/
       );
       await expect(features).toBeInViewport({ ratio: 1 });
       const familyTreeLabel = familyTree.getByText('Family Tree', {
@@ -948,7 +952,23 @@ for (const mode of ['light', 'dark'] as const) {
       await page.goto('/library/books');
       await expect(page.getByTestId('explorer-reading-book')).toBeVisible();
       await screenshot(page, `explorer-${mode}.png`);
-      await page.goto('/library/trash');
+      await page.route(
+        'http://localhost:4005/resources?path=my-files',
+        (route) =>
+          route.fulfill({
+            json: [{ _id: 'folder', name: 'Reference folder', type: 'folder' }],
+          })
+      );
+      const views = page.getByRole('navigation', { name: 'Library views' });
+      await views.getByRole('link', { name: 'My Files' }).click();
+      await page
+        .getByTestId('resource-tree-node')
+        .getByRole('button', { name: 'Reference folder', exact: true })
+        .click();
+      await expect(page).toHaveURL('/library/my-files/Reference%20folder');
+      await views.getByRole('link', { name: 'Trash' }).click();
+      await page.getByRole('button', { name: 'Collapse My Files' }).click();
+      await page.mouse.move(0, 0);
       await expect(
         page.getByText('Trash', { exact: true }).first()
       ).toBeVisible();
@@ -1047,6 +1067,76 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('region', { name: 'Reading text' })
       ).toContainText(/In the name\s*of Allah\./);
+
+      await page.route(
+        'http://localhost:4005/resources?path=my-files/Study%20notes',
+        (route) =>
+          route.fulfill({
+            json: [
+              {
+                _id: 'notes',
+                name: 'Notes.txt',
+                type: 'file',
+              },
+              {
+                _id: 'outline',
+                name: 'Outline.txt',
+                type: 'file',
+              },
+            ],
+          })
+      );
+      await page.route(
+        'http://localhost:4005/resources/{notes,outline}',
+        (route) =>
+          route.fulfill({
+            json: {
+              contentType: 'text/plain',
+              fileUrl: `https://files.example.test/${route.request().url().split('/').at(-1)}.txt`,
+            },
+          })
+      );
+      await page.route('https://files.example.test/*.txt', (route) =>
+        route.fulfill({
+          contentType: 'text/plain',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: route.request().url().endsWith('/notes.txt')
+            ? 'Notes from today.'
+            : 'Study outline.',
+        })
+      );
+      await folderButton.click();
+      await files.getByRole('button', { name: 'Expand My Files' }).click();
+      await files
+        .getByRole('button', { name: 'Study notes', exact: true })
+        .press('Enter');
+      await files
+        .getByRole('button', { name: 'Notes.txt', exact: true })
+        .click();
+      await expect(
+        page.getByRole('tab', { name: 'Notes.txt' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByText('Notes from today.')).toBeVisible();
+      await files
+        .getByRole('button', { name: 'Outline.txt', exact: true })
+        .click();
+      await expect(page.getByText('Study outline.')).toBeVisible();
+      await expect(
+        page.getByRole('tab', { name: 'Outline.txt' })
+      ).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
+      await screenshot(page, `suhuf-personal-files-${mode}.png`);
+      await page.getByRole('tab', { name: 'Notes.txt' }).click();
+      await expect(page.getByText('Notes from today.')).toBeVisible();
+      await page.getByRole('button', { name: 'Close file' }).click();
+      await expect(page.getByRole('tab', { name: 'Notes.txt' })).toHaveCount(0);
+      await expect(
+        page.getByRole('tab', { name: 'Outline.txt' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Reading text' })
+      ).toContainText(/In the name\s*of Allah\./);
+      await expect(page).toHaveURL('/suhuf/sidebar-test');
     });
 
     test('Suhuf keeps its bottom border above the window tabs', async ({

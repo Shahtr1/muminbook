@@ -3,7 +3,7 @@ import { isCurrentSessionVersion } from '../account/session.service.js';
 import UserModel from '../account/user.model.js';
 import GenderType from '../account/genderType.js';
 import SessionModel from '../account/session.model.js';
-import appAssert from '../../utils/appAssert.js';
+import appAssert from '@muminbook/server/utils/appAssert';
 
 import {
   CONFLICT,
@@ -11,7 +11,7 @@ import {
   NOT_FOUND,
   TOO_MANY_REQUESTS,
   UNAUTHORIZED,
-} from '../../constants/http.js';
+} from '@muminbook/server/constants/http';
 
 import {
   RefreshTokenPayload,
@@ -39,15 +39,14 @@ import {
   issueVerificationToken,
 } from './verification-token.js';
 import VerificationCodeType from './verificationCodeType.js';
-import ResourceModel from '../explorer/resource.model.js';
-import ResourceType from '../explorer/resourceType.js';
+import { createRootFolder } from '@muminbook/explorer-server';
 import {
   fiveMinutesAgo,
   ONE_DAY_MS,
   oneHourFromNow,
   oneYearFromNow,
   thirtyDaysFromNow,
-} from '@muminbook/shared';
+} from '@muminbook/core';
 
 export type CreateAccountParams = {
   firstname: string;
@@ -88,14 +87,7 @@ export const createAccount = async (data: CreateAccountParams) => {
     roleId: userRole._id,
   });
 
-  await ResourceModel.create({
-    name: 'my-files',
-    type: ResourceType.Folder,
-    path: 'my-files',
-    pinned: true,
-    parent: null,
-    userId,
-  });
+  await createRootFolder(userId);
 
   const verificationToken = await issueVerificationToken(
     userId,

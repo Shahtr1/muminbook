@@ -21,7 +21,7 @@ import * as authService from '../auth.service.js';
 import * as cookieUtils from '../cookies.js';
 import { verifyToken } from '../jwt.js';
 import { Types } from 'mongoose';
-import { CREATED, OK } from '../../../constants/http.js';
+import { CREATED, OK } from '@muminbook/server/constants/http';
 import { UserDocument } from '../../account/user.model.js';
 import SessionModel from '../../account/session.model.js';
 

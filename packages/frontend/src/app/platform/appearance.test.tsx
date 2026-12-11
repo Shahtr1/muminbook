@@ -1,9 +1,10 @@
-import { AppearanceProvider, appearanceKey } from './ColorMode';
+import {
+  AppearanceProvider,
+  appearanceKey,
+} from '@muminbook/web/ui/theme/ColorMode';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { useAppearance } from './appearance';
-
-vi.mock('./platform', () => ({ isNativeApp: true }));
 
 function AppearanceControls() {
   const { colorMode, toggleAppearance, followDevice } = useAppearance();
@@ -36,7 +37,7 @@ it('follows the device until the user chooses a theme and resumes following it o
   };
 
   render(
-    <AppearanceProvider>
+    <AppearanceProvider native>
       <AppearanceControls />
     </AppearanceProvider>
   );

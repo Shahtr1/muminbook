@@ -1,8 +1,8 @@
-import catchErrors from '../../utils/catchErrors.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
 import SessionModel from './session.model.js';
-import { NOT_FOUND, OK } from '../../constants/http.js';
+import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import { z } from 'zod';
-import appAssert from '../../utils/appAssert.js';
+import appAssert from '@muminbook/server/utils/appAssert';
 import { UserDocument } from './user.model.js';
 
 // Not checked carefully yet

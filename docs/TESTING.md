@@ -123,7 +123,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/backend/src/features/explorer/services/__tests__).
+Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/explorer/server/services/__tests__).
 
 ### Example Backend Test
 
@@ -193,7 +193,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Frontend tests live next to the code they cover or in the feature's `__tests__` folder. See the [Quran content test](../packages/frontend/src/features/reading/components/content/QuranContent.test.tsx) and the [Explorer hook tests](../packages/frontend/src/features/explorer/hooks/__tests__).
+Frontend tests live next to the code they cover or in the feature's `__tests__` folder. See the [Quran content test](../packages/platform/web/src/reading/components/content/QuranContent.test.tsx) and the [Explorer hook tests](../packages/explorer/src/hooks/__tests__).
 
 ### Example Frontend Component Test
 

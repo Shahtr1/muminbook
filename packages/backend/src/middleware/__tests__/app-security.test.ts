@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import app from '../../app.js';
 import { APP_ORIGIN } from '../../constants/env.js';
 
-vi.mock('../../features/explorer/trashCleanupJob.js', () => ({}));
+vi.mock('@muminbook/explorer-server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@muminbook/explorer-server')>()),
+  startTrashCleanup: vi.fn(),
+}));
 
 let server: Server;
 let baseUrl: string;

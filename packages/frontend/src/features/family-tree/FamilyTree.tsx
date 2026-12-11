@@ -1,4 +1,4 @@
-import colors from '@/ui/theme/colors';
+import colors from '@muminbook/web/ui/theme/colors';
 import React, {
   useCallback,
   useEffect,
@@ -23,12 +23,12 @@ import { TextNode } from '@/features/family-tree/nodes/TextNode';
 import { CaliphNode } from '@/features/family-tree/nodes/CaliphNode';
 import useFamilyTree from '@/features/family-tree/useFamilyTree';
 import { createFamilyTree } from '@/features/family-tree/createFamilyTree';
-import { Loader } from '@/ui/Loader';
-import { SomethingWentWrong } from '@/ui/SomethingWentWrong';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
-import { useColorMode } from '@/app/platform/ColorMode';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 

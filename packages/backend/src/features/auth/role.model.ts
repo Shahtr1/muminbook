@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import RoleType from './roleType.js';
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface RoleDocument extends mongoose.Document<PrimaryId> {
   type: RoleType;

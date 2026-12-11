@@ -1,7 +1,10 @@
-import { PrimaryId } from '../../constants/ids.js';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 import WindowModel from './window.model.js';
-import appAssert from '../../utils/appAssert.js';
-import { INTERNAL_SERVER_ERROR, NOT_FOUND } from '../../constants/http.js';
+import appAssert from '@muminbook/server/utils/appAssert';
+import {
+  INTERNAL_SERVER_ERROR,
+  NOT_FOUND,
+} from '@muminbook/server/constants/http';
 
 export type WindowContentHandlers = ReadonlyMap<
   string,

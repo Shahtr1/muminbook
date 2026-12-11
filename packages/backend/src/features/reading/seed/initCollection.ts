@@ -1,5 +1,5 @@
 import { log } from '../../../utils/log.js';
-import { UuidMap } from '../../../constants/ids.js';
+import { UuidMap } from '@muminbook/server/constants/ids';
 
 export const initCollection = async (
   Model: any,

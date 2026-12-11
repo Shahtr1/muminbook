@@ -11,15 +11,15 @@ import {
   Separator,
 } from '@chakra-ui/react';
 import { ProgressRing } from './ProgressRing';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-import { Folder } from '@/features/explorer/components/Folder';
-import { useIsMyFilesEmpty } from '@/features/explorer/hooks/useIsMyFilesEmpty';
+import { Folder } from '@muminbook/explorer';
+import { useIsMyFilesEmpty } from '@muminbook/explorer';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
-import { suhufWindowAppearance } from '@/features/suhuf/suhufIdentity';
+import { suhufWindowAppearance } from '@muminbook/suhuf';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';

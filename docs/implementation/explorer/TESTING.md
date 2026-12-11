@@ -15,7 +15,7 @@ Before the CI change, Playwright discovered 117 entries in the full suite and 11
 | **Browser smoke**              | Sign in, create and open a file, or trash and restore it through the UI. Open a book or file in Suhuf through the real route.                                                                                            |
 | **Browser regression**         | Representative copy and move flows, bulk Trash interactions, nested restore, and cross-screen state that needs the real browser and API.                                                                                 |
 
-Review existing coverage before moving an E2E case. Show that the lower-level test catches the same rule, then remove the redundant browser path or keep one UI case that exercises the integration. Some material already lives in the [Explorer backend tests](../../../packages/backend/src/features/explorer/services/__tests__) and [Explorer hook tests](../../../packages/frontend/src/features/explorer/hooks/__tests__).
+Review existing coverage before moving an E2E case. Show that the lower-level test catches the same rule, then remove the redundant browser path or keep one UI case that exercises the integration. Some material already lives in the [Explorer backend tests](../../../packages/explorer/server/services/__tests__) and [Explorer hook tests](../../../packages/explorer/src/hooks/__tests__).
 
 ## Isolation and performance checks
 

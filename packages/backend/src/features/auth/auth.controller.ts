@@ -1,4 +1,4 @@
-import catchErrors from '../../utils/catchErrors.js';
+import catchErrors from '@muminbook/server/utils/catchErrors';
 import {
   createAccount,
   loginUser,
@@ -8,7 +8,7 @@ import {
   sendVerifyEmailLink,
   verifyEmail,
 } from './auth.service.js';
-import { CREATED, OK, UNAUTHORIZED } from '../../constants/http.js';
+import { CREATED, OK, UNAUTHORIZED } from '@muminbook/server/constants/http';
 import {
   clearAuthCookies,
   getAccessTokenCookieOptions,
@@ -28,7 +28,7 @@ import {
   verifyToken,
 } from './jwt.js';
 import SessionModel from '../account/session.model.js';
-import appAssert from '../../utils/appAssert.js';
+import appAssert from '@muminbook/server/utils/appAssert';
 
 export const registerHandler = catchErrors(async (req, res) => {
   const request = registerSchema.parse({

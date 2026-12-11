@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import { thirtyDaysFromNow } from '@muminbook/shared';
-import { PrimaryId } from '../../constants/ids.js';
+import { thirtyDaysFromNow } from '@muminbook/core';
+import { PrimaryId } from '@muminbook/server/constants/ids';
 
 export interface SessionDocument extends mongoose.Document {
   userId: PrimaryId;

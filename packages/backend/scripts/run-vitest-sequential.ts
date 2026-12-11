@@ -1,10 +1,10 @@
 import { readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const rootDir = process.cwd();
-const srcDir = join(rootDir, 'src');
+const sourceDirectories = ['src', '../suhuf/server', '../explorer/server'];
 const require = createRequire(import.meta.url);
 const vitest = join(
   dirname(require.resolve('vitest/package.json')),
@@ -27,7 +27,9 @@ function walk(dir: string, acc: string[] = []) {
   return acc;
 }
 
-const files = walk(srcDir).sort();
+const files = sourceDirectories
+  .flatMap((dir) => walk(resolve(rootDir, dir)))
+  .sort();
 
 if (files.length === 0) {
   console.log('No test files found.');
@@ -41,14 +43,18 @@ for (const file of files) {
     ? nodeOptions
     : `${nodeOptions} --max-old-space-size=8192`.trim();
 
-  const result = spawnSync(process.execPath, [vitest, '--run', file], {
-    cwd: rootDir,
-    stdio: 'inherit',
-    env: {
-      ...process.env,
-      NODE_OPTIONS: withHeap,
-    },
-  });
+  const result = spawnSync(
+    process.execPath,
+    [vitest, '--run', resolve(rootDir, file)],
+    {
+      cwd: rootDir,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        NODE_OPTIONS: withHeap,
+      },
+    }
+  );
 
   if (result.status !== 0) {
     process.exit(result.status ?? 1);

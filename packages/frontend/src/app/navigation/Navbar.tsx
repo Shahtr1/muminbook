@@ -1,19 +1,19 @@
 import { Flex, Image } from '@chakra-ui/react';
-import { DarkModeToggle } from '@/ui/DarkModeToggle';
+import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { NavItem } from '@/app/navigation/NavItem';
 import { useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { Search2Icon } from '@/ui/icons/chakraIcons';
-import { XDivider } from '@/ui/XDivider';
+import { Search2Icon } from '@muminbook/web/ui/icons/chakraIcons';
+import { XDivider } from '@muminbook/web/ui/XDivider';
 import { NavMenuItem } from '@/app/navigation/NavMenuItem';
 import { NotificationMenu } from '@/app/navigation/menus/NotificationMenu';
 import { UserMenu } from '@/app/navigation/menus/UserMenu';
 import { FeaturesMenu } from '@/app/navigation/menus/FeaturesMenu';
 import { navItems } from '@/app/navigation/navbarData';
-import { XSearch } from '@/ui/XSearch';
-import { useSemanticColors } from '@/ui/theme/hooks/useSemanticColors';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const Navbar = () => {
   const queryClient = useQueryClient();

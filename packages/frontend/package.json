@@ -16,7 +16,7 @@
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage --run",
     "test:ui": "vitest --ui",
-    "typegen": "chakra typegen src/ui/theme/system.ts",
+    "typegen": "chakra typegen ../platform/web/src/ui/theme/system.ts",
     "pretypecheck": "npm run typegen"
   },
   "dependencies": {
@@ -26,21 +26,20 @@
     "@capacitor/ios": "8.6.3",
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
-    "@monaco-editor/react": "^4.7.0",
-    "@muminbook/shared": "*",
+    "@muminbook/explorer": "*",
+    "@muminbook/core": "*",
+    "@muminbook/suhuf": "*",
+    "@muminbook/web": "*",
     "@tanstack/react-query": "^5.108.6",
     "@tanstack/react-query-devtools": "^5.108.6",
     "@xyflow/react": "^13.0.3",
     "axios": "^1.22.0",
     "dayjs": "^1.11.23",
     "framer-motion": "^15.0.1",
-    "monaco-editor": "^0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "react-router-dom": "^7.18.7",
-    "react-split": "^2.0.14",
-    "react-window": "^2.5.4"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@capacitor/cli": "8.6.3",
