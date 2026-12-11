@@ -29,6 +29,7 @@ import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
 import { AdminUsers } from '@/features/admin/users/AdminUsers';
 import { AdminUserDetailsPage } from '@/features/admin/users/AdminUserDetailsPage';
+import { ProfilePage } from '@/features/account/ProfilePage';
 import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
 import { LibraryLayout } from '@muminbook/explorer';
 import { MyFilesPage } from '@muminbook/explorer';
@@ -95,6 +96,11 @@ export function AppRoutes() {
 
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />}></Route>
+        <Route path="profile" element={<ProfilePage />} />
+        <Route
+          path="edit-profile"
+          element={<Navigate to="/profile" replace />}
+        />
 
         <Route path={explorerRoute}>
           <Route index element={<Navigate to="books" replace />} />

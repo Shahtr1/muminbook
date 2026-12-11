@@ -6,9 +6,9 @@ export const userData = [
     roles: ['admin'],
   },
   {
-    id: 'edit-profile',
-    label: 'Edit Profile',
-    link: '/edit-profile',
+    id: 'profile',
+    label: 'Profile',
+    link: '/profile',
   },
   {
     id: 'settings-and-privacy',

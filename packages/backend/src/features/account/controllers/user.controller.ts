@@ -4,6 +4,7 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import UserRoleModel from '../../auth/models/user-role.model.js';
 import { RoleDocument } from '../../auth/models/role.model.js';
+import { profileSchema } from '../schemas/profile.schema.js';
 
 export const getUserHandler = catchErrors(async (req, res) => {
   const user = await UserModel.findById(req.userId);
@@ -22,4 +23,15 @@ export const getUserHandler = catchErrors(async (req, res) => {
     .filter(Boolean);
 
   return res.status(OK).json({ ...user.omitPassword(), roles });
+});
+
+export const updateProfileHandler = catchErrors(async (req, res) => {
+  const changes = profileSchema.parse(req.body);
+  const user = await UserModel.findOneAndUpdate(
+    { _id: req.userId, accountStatus: { $in: ['active', null] } },
+    { $set: changes },
+    { returnDocument: 'after' }
+  );
+  appAssert(user, NOT_FOUND, 'User not found');
+  res.status(OK).json(user.omitPassword());
 });

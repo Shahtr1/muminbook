@@ -4,6 +4,9 @@ export interface User {
   firstname: string;
   lastname: string;
   roles: string[];
+  dateOfBirth?: string;
+  gender?: 'male' | 'female';
+  verified?: boolean;
 }
 
 export interface Session {

@@ -22,7 +22,7 @@
 
 ## Profile
 
-- [ ] Name the navigation entry **Profile** and open it in read-only mode. Put an **Edit** button on the page that switches to edit mode, with **Save** and **Cancel** controls to return to the read-only view.
+- [x] Name the navigation entry **Profile** and open it in read-only mode. Put an **Edit** button on the page that switches to edit mode, with **Save** and **Cancel** controls to return to the read-only view.
 - [ ] Add a **Download your data** button in the read-only Profile view, with the description “Save a copy of your Explorer files, Suhuf pages, and other data you own.” Open a section listing the available downloads. From the deletion flow, link users to the same download options before final confirmation.
 
 ### Account security
