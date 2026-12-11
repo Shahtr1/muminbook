@@ -1670,9 +1670,20 @@ for (const mode of ['light', 'dark'] as const) {
         '/resources': [{ _id: 'notes', name: 'Notes.txt', type: 'file' }],
       });
       await page.goto('/library/my-files');
-      await page.getByTestId('explorer-add').click();
-      await page.getByTestId('add-file-option').click();
+      const toolbar = page.getByLabel('Explorer commands');
+      const toolbarBackground = await toolbar.evaluate(
+        (element) => getComputedStyle(element).backgroundColor
+      );
       const menu = page.getByRole('menu');
+      for (const name of ['Sort', 'View', 'More commands']) {
+        await toolbar.getByRole('button', { name, exact: true }).click();
+        await expect(menu).toHaveCSS('background-color', toolbarBackground);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+      }
+      await page.getByTestId('explorer-add').click();
+      await expect(menu).toHaveCSS('background-color', toolbarBackground);
+      await page.getByTestId('add-file-option').click();
       const extension = menu.getByText('.txt', { exact: true });
       await expect(extension).toBeVisible();
       const colors = await extension.evaluate((element) => {

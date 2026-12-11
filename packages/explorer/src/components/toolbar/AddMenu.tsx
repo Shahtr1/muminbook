@@ -6,6 +6,7 @@ import {
   Menu,
   Text,
   useDisclosure,
+  useToken,
   Portal,
 } from '@chakra-ui/react';
 import {
@@ -19,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 export const AddMenu = ({ onCreate, ...rest }) => {
   const { surface } = useSemanticColors();
+  const [menuBackground] = useToken('colors', [surface.base]);
   const hoverBg = surface.subtle;
 
   const [showFileInput, setShowFileInput] = useState(false);
@@ -70,7 +72,7 @@ export const AddMenu = ({ onCreate, ...rest }) => {
       </Menu.Trigger>
       <Portal>
         <Menu.Positioner>
-          <Menu.Content>
+          <Menu.Content style={{ backgroundColor: menuBackground }}>
             {showFileInput || showFolderInput ? (
               <Box px={2} py={1} display="flex" gap={1} alignItems="center">
                 <InputGroup size={{ base: 'xs', sm: 'sm' }} flex="1">

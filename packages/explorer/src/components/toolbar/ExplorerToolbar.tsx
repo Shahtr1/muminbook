@@ -69,7 +69,10 @@ export function ExplorerToolbar({
   onRefresh: () => void;
 }) {
   const { border, brand, surface } = useSemanticColors();
-  const [detailsIconColor] = useToken('colors', [brand.primary]);
+  const [detailsIconColor, menuBackground] = useToken('colors', [
+    brand.primary,
+    surface.base,
+  ]);
   const { mutate: createResource } = useCreateResource();
 
   return (
@@ -91,6 +94,7 @@ export function ExplorerToolbar({
       </Flex>
       <Flex
         aria-label="Explorer commands"
+        bg={surface.base}
         align="center"
         gap={1}
         px={{ base: 2, lg: 4 }}
@@ -166,7 +170,7 @@ export function ExplorerToolbar({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content style={{ backgroundColor: menuBackground }}>
                 <Menu.RadioItemGroup
                   value={sort}
                   onValueChange={({ value }) => onSort(value as ExplorerSort)}
@@ -196,7 +200,7 @@ export function ExplorerToolbar({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content style={{ backgroundColor: menuBackground }}>
                 <Menu.CheckboxItem
                   value="compact"
                   checked={compact}
@@ -230,7 +234,7 @@ export function ExplorerToolbar({
           </Menu.Trigger>
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content style={{ backgroundColor: menuBackground }}>
                 <Menu.Item value="refresh" onSelect={onRefresh}>
                   <LuRefreshCw /> Refresh
                 </Menu.Item>
