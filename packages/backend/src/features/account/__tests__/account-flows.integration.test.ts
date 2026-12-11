@@ -1,0 +1,225 @@
+import { randomUUID } from 'node:crypto';
+import mongoose from 'mongoose';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  createRootFolder,
+  listOwnedExplorerData,
+} from '@muminbook/explorer-server';
+import { sendMail } from '../../../utils/sendMail.js';
+import AdminAuditModel from '../../admin/models/admin-audit.model.js';
+import { changeAdminAccountState } from '../../admin/services/admin-account-state.service.js';
+import {
+  inviteAccount,
+  getSignupInvitation,
+} from '../../auth/services/account-invitation.service.js';
+import { createAccount, loginUser } from '../../auth/services/auth.service.js';
+import GenderType from '../genderType.js';
+import UserModel from '../models/user.model.js';
+import SessionModel from '../models/session.model.js';
+import AccountChallengeModel from '../models/account-challenge.model.js';
+import AccountInvitationModel from '../../auth/models/account-invitation.model.js';
+import { isCurrentSessionVersion } from '../services/session.service.js';
+import {
+  deactivateAccount,
+  reactivateAccount,
+  requestLifecycleCode,
+} from '../services/account-lifecycle.service.js';
+import {
+  purgeAccountData,
+  requestAccountDeletion,
+} from '../services/account-deletion.service.js';
+import {
+  confirmBackupForRecovery,
+  replacePrimaryEmail,
+  requestBackupEmail,
+  requestNewPrimaryEmail,
+  startEmailRecovery,
+  verifyBackupEmail,
+} from '../services/account-recovery.service.js';
+
+vi.mock('../../../utils/sendMail.js');
+
+const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
+const choosePassword = 'correct-example-password';
+const accountDetails = {
+  firstname: 'Test',
+  lastname: 'Reader',
+  dateOfBirth: new Date('1990-01-01'),
+  gender: GenderType.Female,
+  password: choosePassword,
+};
+
+function sentCode() {
+  const mail = vi.mocked(sendMail).mock.lastCall?.[0];
+  return mail?.text.match(/\b[0-9]{6}\b/)?.[0] ?? '';
+}
+
+describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
+  beforeAll(async () => {
+    await mongoose.connect(mongoUri!, {
+      dbName: `muminbook_account_test_${randomUUID().replace(/-/g, '')}`,
+    });
+    await Promise.all([
+      AccountChallengeModel.init(),
+      AccountInvitationModel.init(),
+      UserModel.init(),
+    ]);
+    vi.mocked(sendMail).mockResolvedValue({
+      data: { id: 'test-email' },
+      error: null,
+      headers: null,
+    });
+  });
+
+  afterAll(async () => {
+    if (
+      mongoose.connection.readyState === 1 &&
+      mongoose.connection.name.startsWith('muminbook_account_test_')
+    )
+      await mongoose.connection.dropDatabase();
+    await mongoose.disconnect();
+  });
+
+  it('invites, deactivates, restores, and permanently deletes only the target account', async () => {
+    const actor = await UserModel.create({
+      ...accountDetails,
+      email: 'actor@example.test',
+    });
+    await createRootFolder(actor._id);
+    const email = 'invitee@example.test';
+    await inviteAccount(actor._id, email);
+    const invite =
+      vi
+        .mocked(sendMail)
+        .mock.lastCall?.[0].text.match(/invite=([a-f0-9]{64})/)?.[1] ?? '';
+    await expect(
+      getSignupInvitation('other@example.test', invite)
+    ).rejects.toThrow('invalid or expired');
+    await createAccount({ ...accountDetails, email, invitationCode: invite });
+    await expect(getSignupInvitation(email, invite)).rejects.toThrow(
+      'invalid or expired'
+    );
+
+    const user = await UserModel.findOne({ email }).orFail();
+    expect(user.verified).toBe(true);
+    await requestLifecycleCode(user, 'deactivate-account', choosePassword);
+    const deactivationCode = sentCode();
+    await expect(
+      requestAccountDeletion(user, deactivationCode)
+    ).rejects.toThrow('invalid or expired');
+    await deactivateAccount(user, deactivationCode);
+    await expect(
+      loginUser({ email, password: choosePassword })
+    ).resolves.toMatchObject({ deactivatedToken: expect.any(String) });
+    const deactivated = await UserModel.findById(user._id).orFail();
+    expect(deactivated.accountStatus).toBe('deactivated');
+    await reactivateAccount(deactivated);
+
+    const active = await UserModel.findById(user._id).orFail();
+    await mongoose.connection
+      .collection('Suhuf')
+      .insertOne({ userId: active._id, title: 'My workbook' });
+    await requestLifecycleCode(active, 'delete-account', choosePassword);
+    await requestAccountDeletion(active, sentCode());
+    await expect(
+      loginUser({ email, password: choosePassword })
+    ).rejects.toThrow('being deleted');
+    expect(await UserModel.exists({ _id: active._id })).toBeTruthy();
+    await purgeAccountData(active._id);
+    await purgeAccountData(active._id);
+    expect(await UserModel.exists({ _id: active._id })).toBeNull();
+    expect(await SessionModel.countDocuments({ userId: active._id })).toBe(0);
+    expect(await AdminAuditModel.countDocuments({ targetId: active._id })).toBe(
+      0
+    );
+    expect(await AccountInvitationModel.countDocuments({ email })).toBe(0);
+    expect(
+      await mongoose.connection
+        .collection('Suhuf')
+        .countDocuments({ userId: active._id })
+    ).toBe(0);
+    const rows = [];
+    for await (const row of listOwnedExplorerData(active._id)) rows.push(row);
+    expect(rows).toEqual([]);
+    expect(await UserModel.exists({ _id: actor._id })).toBeTruthy();
+  }, 15_000);
+
+  it('verifies both backup and new primary email, then revokes older sessions', async () => {
+    const oldEmail = 'primary@example.test';
+    const backupEmail = 'backup@example.test';
+    const address = 'new-primary@example.test';
+    const user = await UserModel.create({
+      ...accountDetails,
+      email: oldEmail,
+      verified: true,
+    });
+    await SessionModel.create({ userId: user._id });
+    await requestBackupEmail(user, backupEmail, choosePassword);
+    expect(vi.mocked(sendMail).mock.lastCall?.[0].to).toBe(backupEmail);
+    await verifyBackupEmail(user, sentCode());
+    await startEmailRecovery(oldEmail);
+    const code = sentCode();
+    const attempts = await Promise.allSettled([
+      confirmBackupForRecovery(oldEmail, code),
+      confirmBackupForRecovery(oldEmail, code),
+    ]);
+    const verified = attempts.filter((result) => result.status === 'fulfilled');
+    expect(verified).toHaveLength(1);
+    const [result] = verified;
+    const ticket = result.value;
+    await expect(confirmBackupForRecovery(oldEmail, code)).rejects.toThrow(
+      'invalid or expired'
+    );
+    await requestNewPrimaryEmail(ticket, address);
+    expect(vi.mocked(sendMail).mock.lastCall?.[0].to).toBe(address);
+    const confirmation = sentCode();
+    await replacePrimaryEmail(ticket, confirmation);
+    expect(await UserModel.findById(user._id)).toMatchObject({
+      email: address,
+      backupEmail,
+      verified: true,
+    });
+    expect(await SessionModel.countDocuments({ userId: user._id })).toBe(0);
+    expect(vi.mocked(sendMail).mock.lastCall?.[0].to).toBe(oldEmail);
+    await expect(replacePrimaryEmail(ticket, confirmation)).rejects.toThrow(
+      'Start email recovery again'
+    );
+  }, 15_000);
+
+  it('suspends access, records the admin decision, and restores the prior state', async () => {
+    const actor = await UserModel.create({
+      ...accountDetails,
+      email: 'support@example.test',
+    });
+    const user = await UserModel.create({
+      ...accountDetails,
+      email: 'suspension@example.test',
+      verified: true,
+      accountStatus: 'deactivated',
+    });
+    const reason = 'Account review requested';
+    await expect(
+      changeAdminAccountState(actor._id, user._id, {
+        action: 'suspend',
+        reason,
+      })
+    ).resolves.toEqual({ emailSent: true });
+    await expect(
+      loginUser({ email: user.email, password: choosePassword })
+    ).rejects.toThrow('account is suspended');
+    await expect(
+      isCurrentSessionVersion(user._id, user.sessionVersion)
+    ).resolves.toBe(false);
+    expect(
+      await AdminAuditModel.findOne({ targetId: user._id, action: 'suspend' })
+    ).toMatchObject({ actorId: actor._id, reason, outcome: 'succeeded' });
+    expect(vi.mocked(sendMail).mock.lastCall?.[0]).toMatchObject({
+      to: user.email,
+      text: expect.stringContaining(reason),
+    });
+    await changeAdminAccountState(actor._id, user._id, { action: 'restore' });
+    expect(await UserModel.findById(user._id)).toMatchObject({
+      accountStatus: 'deactivated',
+    });
+  }, 15_000);
+});
