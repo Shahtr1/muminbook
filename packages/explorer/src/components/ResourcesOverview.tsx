@@ -23,7 +23,7 @@ export function ResourcesOverview({
   if (!pinned.length) return null;
 
   return (
-    <Flex direction="column" gap={1} mb={2}>
+    <Flex direction="column" gap={1}>
       <Text px={3} fontSize="xs" fontWeight="semibold">
         Pinned
       </Text>

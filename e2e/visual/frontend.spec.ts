@@ -1489,6 +1489,18 @@ for (const mode of ['light', 'dark'] as const) {
       await sidebarToggle.click();
       await expect(sidebar).toBeVisible();
       await expect(leftBand).toHaveAttribute('fill', 'currentColor');
+      const pinnedDivider = sidebar.getByRole('separator');
+      await expect(pinnedDivider).toBeVisible();
+      await expect(pinnedDivider).toHaveCSS('border-top-width', '1px');
+      const pinnedBox = (await sidebar
+        .getByRole('link', { name: 'Study circle', exact: true })
+        .boundingBox())!;
+      const dividerBox = (await pinnedDivider.boundingBox())!;
+      const foldersBox = (await sidebar
+        .getByText('Folders', { exact: true })
+        .boundingBox())!;
+      expect(dividerBox.y).toBeGreaterThan(pinnedBox.y + pinnedBox.height);
+      expect(dividerBox.y + dividerBox.height).toBeLessThan(foldersBox.y);
       if (!desktop) {
         await page.mouse.move(0, 0);
         await screenshot(page, `explorer-sidebar-${mode}.png`);
@@ -1623,6 +1635,7 @@ for (const mode of ['light', 'dark'] as const) {
       const sidebar = page.getByRole('navigation', {
         name: 'Explorer navigation',
       });
+      await expect(sidebar.getByRole('separator')).toHaveCount(0);
       await sidebar.getByRole('button', { name: 'Expand Study' }).click();
       const lastFolder = sidebar.getByRole('button', {
         name: 'Unit 30',

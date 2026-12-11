@@ -1,5 +1,5 @@
 import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Box, Flex, Separator, Text } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
@@ -83,6 +83,7 @@ export function ExplorerSidebar({
             activePath={decodeURIComponent(currentPath)}
             onNavigate={onNavigate}
           />
+          {pinned.length > 0 && <Separator borderColor={border.light} my={1} />}
           <Text px={3} mt={1} fontSize="xs" fontWeight="semibold">
             Folders
           </Text>
