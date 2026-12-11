@@ -156,8 +156,10 @@ Backend environment variables live in `packages/backend/.env` (copy from `packag
 - JWT_REFRESH_SECRET — refresh token secret
 - JWT_ACCESS_EXPIRES_IN (optional, default in code)
 - JWT_REFRESH_EXPIRES_IN (optional)
-- RESEND_API_KEY — API key for Resend email service
-- EMAIL_SENDER — verified sender address
+- RESEND_API_KEY — Resend API key for production email
+- EMAIL_SENDER — verified sender address for production email
+
+For local emails, start [Mailpit](docs/SETUP.md#local-email-with-mailpit) and open its inbox at `http://localhost:8025`.
 
 Note: If you have an older `.env` referencing `JWT_ACCESS_SECRET`, rename it to `JWT_SECRET` or update the code accordingly.
 

@@ -440,7 +440,12 @@ for (const mode of ['light', 'dark'] as const) {
         `/password/reset?code=${'a'.repeat(64)}&exp=${Date.parse(date) + 60000}`
       );
       await expect(page.getByText('Invalid Link')).toBeHidden();
-      await page.getByPlaceholder('New Password').fill('TestPassword123');
+      await page
+        .getByPlaceholder('New Password', { exact: true })
+        .fill('TestPassword123');
+      await page
+        .getByPlaceholder('Confirm new password')
+        .fill('TestPassword123');
       await page.getByRole('button', { name: 'Reset Password' }).click();
 
       const error = page.getByText(message, { exact: true });
@@ -454,7 +459,22 @@ for (const mode of ['light', 'dark'] as const) {
     test('register', async ({ page }) => {
       await page.goto('/register');
       await expect(page.getByPlaceholder('Email address')).toBeVisible();
+      await expect(
+        page.getByText(/including content you haven’t shared/)
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'Privacy Policy' })
+      ).toHaveAttribute('href', '/privacy-policy');
       await screenshot(page, `register-${mode}.png`);
+      const gender = page.getByRole('radio', { name: 'Male', exact: true });
+      await page.getByText('Male', { exact: true }).click();
+      await expect(gender).toBeChecked();
+      const indicator = page.locator(
+        '[data-scope="radio-group"][data-part="item-control"][data-state="checked"]'
+      );
+      const brand = mode === 'dark' ? 'rgb(68, 215, 204)' : 'rgb(39, 166, 159)';
+      await expect(indicator).toHaveCSS('background-color', brand);
+      await expect(indicator).toHaveCSS('border-top-color', brand);
     });
 
     test('toast notifications fit short messages and wrap long messages', async ({

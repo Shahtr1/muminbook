@@ -33,7 +33,14 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
-  log.error(`PATH ${req.path}`, error);
+  const section = req.path?.split('/')[1];
+  if (section === 'admin' || section === 'auth' || section === 'user') {
+    if (!(error instanceof z.ZodError) && !(error instanceof AppError)) {
+      log.error(`Account request failed in /${section}`);
+    }
+  } else {
+    log.error(`PATH ${req.path}`, error);
+  }
 
   if (req.path === REFRESH_PATH) {
     clearAuthCookies(res);

@@ -4,6 +4,8 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import UserRoleModel from '../../auth/models/user-role.model.js';
 import { RoleDocument } from '../../auth/models/role.model.js';
+import { profileSchema } from '../schemas/profile.schema.js';
+import AccountChallengeModel from '../models/account-challenge.model.js';
 
 export const getUserHandler = catchErrors(async (req, res) => {
   const user = await UserModel.findById(req.userId);
@@ -21,5 +23,29 @@ export const getUserHandler = catchErrors(async (req, res) => {
     .map((userRole) => userRole.roleId?.type)
     .filter(Boolean);
 
-  return res.status(OK).json({ ...user.omitPassword(), roles });
+  const backupPending =
+    !user.backupEmail &&
+    Boolean(
+      await AccountChallengeModel.exists({
+        userId,
+        purpose: 'verify-backup-email',
+        sessionVersion: user.sessionVersion ?? null,
+        expiresAt: { $gt: new Date() },
+        remainingAttempts: { $gt: 0 },
+      })
+    );
+  return res.status(OK).json({ ...user.omitPassword(), roles, backupPending });
+});
+
+export const updateProfileHandler = catchErrors(async (req, res) => {
+  const { firstname, lastname, dateOfBirth, gender } = profileSchema.parse(
+    req.body
+  );
+  const user = await UserModel.findOneAndUpdate(
+    { _id: { $eq: req.userId }, accountStatus: { $in: ['active', null] } },
+    { $set: { firstname, lastname, dateOfBirth, gender } },
+    { returnDocument: 'after' }
+  );
+  appAssert(user, NOT_FOUND, 'User not found');
+  res.status(OK).json(user.omitPassword());
 });

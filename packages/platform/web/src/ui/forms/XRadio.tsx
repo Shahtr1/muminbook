@@ -32,6 +32,13 @@ export const XRadio = ({ value, label, hasError }) => {
           boxSize={3}
           borderWidth="2px"
           flexShrink={0}
+          css={{
+            _checked: {
+              bg: { base: 'brand.500', _dark: 'brand.400' },
+              borderColor: { base: 'brand.500', _dark: 'brand.400' },
+              color: 'white',
+            },
+          }}
         />
         <RadioGroup.ItemText ml={2}>
           <Text fontSize="sm" fontWeight="normal" lineHeight={1.5}>

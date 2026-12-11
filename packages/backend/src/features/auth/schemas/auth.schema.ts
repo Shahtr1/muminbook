@@ -3,6 +3,10 @@ import GenderType from '../../account/genderType.js';
 
 export const emailSchema = z.string().email().min(1).max(255);
 const passwordSchema = z.string().min(6).max(255);
+const newPasswordSchema = passwordSchema.refine(
+  (value) => Buffer.byteLength(value, 'utf8') <= 72,
+  'Use a password no longer than 72 UTF-8 bytes'
+);
 export const genderSchema = z.enum(GenderType, {
   message: "Gender must be 'Male' or 'Female'",
 });
@@ -15,6 +19,11 @@ export const loginSchema = z.object({
 
 export const registerSchema = loginSchema
   .extend({
+    password: newPasswordSchema,
+    invitationCode: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
     confirmPassword: z
       .string()
       .min(6, { message: 'Password must be at least 6 characters long' })
@@ -32,9 +41,11 @@ export const registerSchema = loginSchema
 
     dateOfBirth: z
       .number()
-      .refine((val) => !isNaN(new Date(val).getTime()), {
-        message: 'Invalid date. Must be a valid timestamp.',
-      })
+      .refine(
+        (value) =>
+          Number.isFinite(new Date(value).getTime()) && value < Date.now(),
+        'Enter a valid date in the past'
+      )
       .transform((val) => new Date(val)),
 
     gender: genderSchema,
@@ -47,6 +58,6 @@ export const registerSchema = loginSchema
 export const verificationCodeSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
 export const resetPasswordSchema = z.object({
-  password: passwordSchema,
+  password: newPasswordSchema,
   verificationCode: verificationCodeSchema,
 });

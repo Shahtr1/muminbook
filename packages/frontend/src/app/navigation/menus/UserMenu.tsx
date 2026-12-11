@@ -1,5 +1,5 @@
-import type { User } from '@/features/account/types';
-import { Menu, Text, Portal } from '@chakra-ui/react';
+import { needsSecurityAttention, type User } from '@/features/account/types';
+import { Badge, Menu, Text, Portal } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
@@ -96,6 +96,11 @@ export const UserMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
                   value={item.id}
                 >
                   <Text fontSize="text13">{item.label}</Text>
+                  {item.id === 'profile' && needsSecurityAttention(user) && (
+                    <Badge colorPalette="orange" ms="auto" whiteSpace="normal">
+                      ! Security attention needed
+                    </Badge>
+                  )}
                 </Menu.Item>
               ))}
 

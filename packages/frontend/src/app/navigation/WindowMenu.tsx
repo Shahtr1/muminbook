@@ -1,4 +1,14 @@
-import { Box, Flex, Icon, Menu, Text, chakra, Portal } from '@chakra-ui/react';
+import {
+  Badge,
+  Box,
+  Flex,
+  Icon,
+  Menu,
+  Text,
+  chakra,
+  Portal,
+} from '@chakra-ui/react';
+import { needsSecurityAttention, type User } from '@/features/account/types';
 import { useNavigate } from 'react-router-dom';
 import { useContext, useState } from 'react';
 import { userData } from './userData';
@@ -29,7 +39,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
   const iconActiveColor = icon.active;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const user = queryClient.getQueryData([AUTH]);
+  const user = queryClient.getQueryData<User>([AUTH]);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
 
   const { mutate: signOut } = useMutation({
@@ -50,7 +60,10 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
   };
 
   const userMenuWithLogout = [
-    ...userData,
+    ...userData.filter(
+      (item) =>
+        !item.roles || item.roles.some((role) => user?.roles.includes(role))
+    ),
     {
       id: 'logout',
       label: 'Logout',
@@ -191,6 +204,11 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
                       >
                         {it.label}
                       </Text>
+                      {it.id === 'profile' && needsSecurityAttention(user) && (
+                        <Badge colorPalette="orange">
+                          ! Security attention needed
+                        </Badge>
+                      )}
                     </Menu.Item>
                   );
               })}

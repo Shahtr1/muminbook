@@ -78,7 +78,8 @@ const ForgotPassword = () => {
             {isSuccess ? (
               <Alert.Root status="success" borderRadius="sm">
                 <Alert.Indicator />
-                Email sent! Check your inbox for further instructions.
+                If an account uses that address, you’ll receive a password reset
+                link.
               </Alert.Root>
             ) : (
               <>
@@ -113,6 +114,9 @@ const ForgotPassword = () => {
               </>
             )}
 
+            <ChakraLink asChild alignSelf="center" fontSize="sm">
+              <Link to="/email/recovery">I can’t access my email</Link>
+            </ChakraLink>
             <Text textAlign="center" fontSize="sm">
               Go back to{' '}
               <ChakraLink asChild>

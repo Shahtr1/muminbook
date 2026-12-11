@@ -16,6 +16,9 @@ import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 export const ResetPasswordForm = ({ code }) => {
   const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const usablePassword =
+    password.length >= 6 && new TextEncoder().encode(password).length <= 72;
 
   const {
     mutate: resetUserPassword,
@@ -26,6 +29,12 @@ export const ResetPasswordForm = ({ code }) => {
   } = useMutation({
     mutationFn: resetPassword,
   });
+
+  function submit() {
+    if (usablePassword && password === confirmation && !isPending) {
+      resetUserPassword({ password, verificationCode: code });
+    }
+  }
 
   return (
     <>
@@ -53,22 +62,38 @@ export const ResetPasswordForm = ({ code }) => {
             <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) =>
-                e.key === 'Enter' &&
-                resetUserPassword({ password, verificationCode: code })
-              }
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') submit();
+              }}
               autoFocus
+              autoComplete="new-password"
+              aria-label="New password"
               placeholder="New Password"
               size={{ base: 'sm', md: 'md' }}
             />
           </Field.Root>
+          <Field.Root
+            id="confirm-new-password"
+            invalid={Boolean(confirmation && confirmation !== password)}
+          >
+            <PasswordInput
+              value={confirmation}
+              onChange={(event) => setConfirmation(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') submit();
+              }}
+              autoComplete="new-password"
+              aria-label="Confirm new password"
+              placeholder="Confirm new password"
+              size={{ base: 'sm', md: 'md' }}
+            />
+            <Field.ErrorText>Passwords must match.</Field.ErrorText>
+          </Field.Root>
           <Button
             my={2}
             loading={isPending}
-            disabled={password.length < 6}
-            onClick={() =>
-              resetUserPassword({ password, verificationCode: code })
-            }
+            disabled={!usablePassword || password !== confirmation}
+            onClick={submit}
             size={{ base: 'sm', md: 'md' }}
           >
             Reset Password

@@ -8,6 +8,7 @@ export interface VerificationCodeDocument extends mongoose.Document {
   type: VerificationCodeType;
   expiresAt: Date;
   createdAt: Date;
+  sessionVersion?: string;
 }
 
 const verificationCodeSchema = new mongoose.Schema<VerificationCodeDocument>({
@@ -23,6 +24,7 @@ const verificationCodeSchema = new mongoose.Schema<VerificationCodeDocument>({
     required: true,
   },
   createdAt: { type: Date, required: true, default: Date.now() },
+  sessionVersion: { type: String },
   tokenHash: { type: String, required: true, unique: true, sparse: true },
   expiresAt: { type: Date, required: true, expires: 0 },
 });

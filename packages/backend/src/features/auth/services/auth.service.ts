@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { isCurrentSessionVersion } from '../../account/services/session.service.js';
 import UserModel from '../../account/models/user.model.js';
 import GenderType from '../../account/genderType.js';
@@ -7,9 +8,9 @@ import appAssert from '@muminbook/server/utils/appAssert';
 
 import {
   CONFLICT,
+  FORBIDDEN,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
-  TOO_MANY_REQUESTS,
   UNAUTHORIZED,
 } from '@muminbook/server/constants/http';
 
@@ -17,14 +18,15 @@ import {
   RefreshTokenPayload,
   refreshTokenSignOptions,
   signToken,
+  signDeactivatedToken,
   verifyToken,
 } from '../jwt.js';
 
 import { sendMail } from '../../../utils/sendMail.js';
 
 import {
-  getPasswordResetTemplate,
   getVerifyEmailTemplate,
+  passwordChangedTemplate,
 } from '../emailTemplates.js';
 
 import { APP_ORIGIN } from '../../../constants/env.js';
@@ -39,14 +41,13 @@ import {
   issueVerificationToken,
 } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
-import { createRootFolder } from '@muminbook/explorer-server';
+import { sendAccountEmail } from './account-email.service.js';
 import {
-  fiveMinutesAgo,
-  ONE_DAY_MS,
-  oneHourFromNow,
-  oneYearFromNow,
-  thirtyDaysFromNow,
-} from '@muminbook/core';
+  acceptSignupInvitation,
+  getSignupInvitation,
+} from './account-invitation.service.js';
+import { createRootFolder } from '@muminbook/explorer-server';
+import { ONE_DAY_MS, oneYearFromNow, thirtyDaysFromNow } from '@muminbook/core';
 
 export type CreateAccountParams = {
   firstname: string;
@@ -56,20 +57,33 @@ export type CreateAccountParams = {
   email: string;
   password: string;
   userAgent?: string;
+  invitationCode?: string;
 };
 
+async function recordSuccessfulSignIn(userId: PrimaryId) {
+  await UserModel.updateOne(
+    { _id: userId },
+    { $max: { lastSignInAt: new Date() } }
+  );
+}
+
 export const createAccount = async (data: CreateAccountParams) => {
-  const existingUser = await UserModel.exists({ email: { $eq: data.email } });
+  const email = data.invitationCode ? data.email.toLowerCase() : data.email;
+  const existingUser = await UserModel.exists({ email: { $eq: email } });
 
   appAssert(!existingUser, CONFLICT, 'Email already in use');
+  const invitation = data.invitationCode
+    ? await getSignupInvitation(email, data.invitationCode)
+    : undefined;
 
   const user = await UserModel.create({
     firstname: data.firstname,
     lastname: data.lastname,
     dateOfBirth: data.dateOfBirth,
     gender: data.gender,
-    email: data.email,
+    email,
     password: data.password,
+    ...(invitation ? { verified: true } : {}),
   });
 
   let userRole = await RoleModel.findOne({ type: RoleType.User });
@@ -89,21 +103,22 @@ export const createAccount = async (data: CreateAccountParams) => {
 
   await createRootFolder(userId);
 
-  const verificationToken = await issueVerificationToken(
-    userId,
-    VerificationCodeType.EmailVerification,
-    oneYearFromNow()
-  );
-
-  const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
-
-  const { error } = await sendMail({
-    to: user.email,
-    ...getVerifyEmailTemplate(url),
-  });
-
-  // Email error
-  if (error) console.log(error);
+  if (invitation) {
+    await acceptSignupInvitation(invitation._id, userId);
+  } else {
+    const verificationToken = await issueVerificationToken(
+      userId,
+      VerificationCodeType.EmailVerification,
+      oneYearFromNow()
+    );
+    const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
+    const { error } = await sendMail({
+      to: user.email,
+      ...getVerifyEmailTemplate(url),
+    });
+    if (error)
+      console.error('Registration verification email could not be sent');
+  }
 
   const session = await SessionModel.create({
     userId: userId,
@@ -121,6 +136,8 @@ export const createAccount = async (data: CreateAccountParams) => {
     sessionId: session._id,
   });
 
+  await recordSuccessfulSignIn(userId);
+
   return { user: user.omitPassword(), accessToken, refreshToken };
 };
 
@@ -129,6 +146,21 @@ export type LoginParams = {
   password: string;
   userAgent?: string;
 };
+
+async function getSessionRole(userId: PrimaryId): Promise<RoleType> {
+  const assignments = await UserRoleModel.find({ userId }).populate<{
+    roleId: RoleDocument | null;
+  }>('roleId');
+  const roles = assignments.map(({ roleId }) => roleId?.type);
+  if (roles.includes(RoleType.Admin)) return RoleType.Admin;
+
+  appAssert(
+    roles.includes(RoleType.User),
+    NOT_FOUND,
+    'User is not mapped to a role or role not found'
+  );
+  return RoleType.User;
+}
 
 export const loginUser = async ({
   email,
@@ -142,6 +174,25 @@ export const loginUser = async ({
   appAssert(isValid, UNAUTHORIZED, 'Invalid email or password');
 
   const userId = user._id;
+  if (user.accountStatus === 'deactivated') {
+    return {
+      deactivatedToken: signDeactivatedToken({
+        userId,
+        sessionVersion: user.sessionVersion,
+      }),
+    };
+  }
+  appAssert(
+    user.accountStatus !== 'suspended',
+    FORBIDDEN,
+    'This account is suspended. Check your email for details'
+  );
+  appAssert(
+    user.accountStatus !== 'deleting',
+    FORBIDDEN,
+    'This account is being deleted'
+  );
+  const role = await getSessionRole(userId);
   const session = await SessionModel.create({
     userId,
     userAgent,
@@ -154,23 +205,13 @@ export const loginUser = async ({
 
   const refreshToken = signToken(sessionInfo, refreshTokenSignOptions);
 
-  const userRole = await UserRoleModel.findOne({
-    userId,
-  }).populate<{ roleId: RoleDocument }>('roleId');
-
-  appAssert(
-    userRole?.roleId,
-    NOT_FOUND,
-    'User is not mapped to a role or role not found'
-  );
-
-  const role = userRole.roleId;
-
   const accessToken = signToken({
     userId: user._id,
-    role: role.type,
+    role,
     ...sessionInfo,
   });
+
+  await recordSuccessfulSignIn(userId);
 
   return { user: user.omitPassword(), accessToken, refreshToken };
 };
@@ -190,6 +231,8 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
     UNAUTHORIZED,
     'Session expired'
   );
+  const { userId } = session;
+  const role = await getSessionRole(userId);
 
   // refresh session if it expires in the next 24 hours
   const sessionNeedsRefresh = session.expiresAt.getTime() - now <= ONE_DAY_MS;
@@ -202,67 +245,37 @@ export const refreshUserAccessToken = async (refreshToken: string) => {
     ? signToken({ sessionId: session._id }, refreshTokenSignOptions)
     : undefined;
 
-  const userId = session.userId;
-
-  const userRole = await UserRoleModel.findOne({
-    userId,
-  }).populate<{ roleId: RoleDocument }>('roleId');
-
-  appAssert(
-    userRole?.roleId,
-    NOT_FOUND,
-    'User is not mapped to a role or role not found'
-  );
-
-  const role = userRole.roleId;
   const accessToken = signToken({
     userId,
-    role: role.type,
+    role,
     sessionId: session._id,
   });
 
   return { accessToken, newRefreshToken };
 };
 
-export const sendVerifyEmailLink = async (email: string) => {
+async function requestAccountEmail(
+  email: string,
+  type:
+    VerificationCodeType.EmailVerification | VerificationCodeType.PasswordReset
+) {
   try {
     const user = await UserModel.findOne({ email: { $eq: email } });
-    appAssert(user, NOT_FOUND, 'User not found');
-
-    const userId = user._id;
-
-    const fiveMinAgo = fiveMinutesAgo();
-    const count = await VerificationCodeModel.countDocuments({
-      userId,
-      type: VerificationCodeType.EmailVerification,
-      createdAt: { $gt: fiveMinAgo },
-    });
-
-    appAssert(
-      count < 1,
-      TOO_MANY_REQUESTS,
-      'Too many requests, please try again later'
-    );
-
-    const verificationToken = await issueVerificationToken(
-      userId,
-      VerificationCodeType.EmailVerification,
-      oneYearFromNow()
-    );
-
-    const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
-
-    const { error } = await sendMail({
-      to: user.email,
-      ...getVerifyEmailTemplate(url),
-    });
-
-    // Email error
-    if (error) console.log(error);
-  } catch (error: any) {
-    console.log('sendVerifyEmailLink: ', error.message);
-    return {};
+    if (
+      user &&
+      (type === VerificationCodeType.PasswordReset || !user.verified)
+    ) {
+      return await sendAccountEmail(user, type);
+    }
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    console.log('Account email could not be sent');
   }
+  return {};
+}
+
+export const sendVerifyEmailLink = async (email: string) => {
+  await requestAccountEmail(email, VerificationCodeType.EmailVerification);
 };
 
 export const verifyEmail = async (code: string) => {
@@ -286,52 +299,8 @@ export const verifyEmail = async (code: string) => {
   };
 };
 
-export const sendPasswordResetEmail = async (email: string) => {
-  try {
-    const user = await UserModel.findOne({ email: { $eq: email } });
-    appAssert(user, NOT_FOUND, 'User not found');
-
-    const fiveMinAgo = fiveMinutesAgo();
-    const count = await VerificationCodeModel.countDocuments({
-      userId: user._id,
-      type: VerificationCodeType.PasswordReset,
-      createdAt: { $gt: fiveMinAgo },
-    });
-
-    appAssert(
-      count < 1,
-      TOO_MANY_REQUESTS,
-      'Too many requests, please try again later'
-    );
-
-    const expiresAt = oneHourFromNow();
-    const verificationToken = await issueVerificationToken(
-      user._id,
-      VerificationCodeType.PasswordReset,
-      expiresAt
-    );
-
-    const url = `${APP_ORIGIN}/password/reset?code=${verificationToken}&exp=${expiresAt.getTime()}`;
-
-    const { data, error } = await sendMail({
-      to: user.email,
-      ...getPasswordResetTemplate(url),
-    });
-
-    appAssert(
-      data?.id,
-      INTERNAL_SERVER_ERROR,
-      `${error?.name} - ${error?.message}`
-    );
-
-    return {
-      emailId: data.id,
-    };
-  } catch (error: any) {
-    console.log('SendPasswordResetError: ', error.message);
-    return {};
-  }
-};
+export const sendPasswordResetEmail = (email: string) =>
+  requestAccountEmail(email, VerificationCodeType.PasswordReset);
 
 type ResetPasswordParams = {
   password: string;
@@ -349,18 +318,37 @@ export const resetPassword = async ({
 
   appAssert(validCode, NOT_FOUND, 'Invalid or expired verification code');
 
-  const previousUser = await UserModel.findByIdAndUpdate(
-    validCode.userId,
+  // Changing the session version also invalidates other reset links issued
+  // against the same credentials, including concurrently submitted links.
+  const previousUser = await UserModel.findOneAndUpdate(
+    { _id: validCode.userId, sessionVersion: validCode.sessionVersion ?? null },
     { password: await hashValue(password), sessionVersion: randomUUID() },
     { returnDocument: 'before' }
   );
 
-  appAssert(previousUser, INTERNAL_SERVER_ERROR, 'Failed to reset password');
+  appAssert(previousUser, NOT_FOUND, 'Invalid or expired verification code');
 
-  await SessionModel.deleteMany({
+  const priorCredentials = {
     userId: previousUser._id,
     sessionVersion: previousUser.sessionVersion ?? null,
-  });
+  };
+  const results = await Promise.allSettled([
+    SessionModel.deleteMany(priorCredentials),
+    VerificationCodeModel.deleteMany({
+      ...priorCredentials,
+      type: VerificationCodeType.PasswordReset,
+    }),
+    sendMail({ to: previousUser.email, ...passwordChangedTemplate }).then(
+      ({ error }) => {
+        if (error) throw new Error('Password change email could not be sent');
+      }
+    ),
+  ]);
+  if (results.some((result) => result.status === 'rejected')) {
+    console.error(
+      'Password reset completed with a cleanup or notification failure'
+    );
+  }
 
   return {
     user: previousUser.omitPassword(),

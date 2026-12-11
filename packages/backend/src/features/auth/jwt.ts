@@ -14,6 +14,41 @@ export type AccessTokenPayload = {
   sessionId: SessionDocument['_id'];
 };
 
+type DeactivatedToken = {
+  userId: UserDocument['_id'];
+  sessionVersion?: string;
+};
+const deactivatedAudience = 'deactivated-account';
+type EmailRecoveryToken = DeactivatedToken & {
+  backupEmail: string;
+  nonce: string;
+};
+const emailRecoveryAudience = 'email-recovery';
+
+export const signEmailRecoveryToken = (payload: EmailRecoveryToken) =>
+  jwt.sign(payload, JWT_SECRET, {
+    audience: emailRecoveryAudience,
+    expiresIn: '15m',
+  });
+
+export const verifyEmailRecoveryToken = (token: string) =>
+  verifyToken<EmailRecoveryToken>(token, {
+    secret: JWT_SECRET,
+    audience: emailRecoveryAudience,
+  }).payload;
+
+export const signDeactivatedToken = (payload: DeactivatedToken) =>
+  jwt.sign(payload, JWT_SECRET, {
+    audience: deactivatedAudience,
+    expiresIn: '15m',
+  });
+
+export const verifyDeactivatedToken = (token: string) =>
+  verifyToken<DeactivatedToken>(token, {
+    secret: JWT_SECRET,
+    audience: deactivatedAudience,
+  }).payload;
+
 type SignOptionsAndSecret = SignOptions & { secret: string };
 
 const defaults: SignOptions = {

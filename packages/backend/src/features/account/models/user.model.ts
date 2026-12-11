@@ -12,11 +12,25 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   password: string;
   verified: boolean;
   sessionVersion?: string;
+  accountStatus?: AccountStatus;
+  accountStatusChangedAt?: Date;
+  statusBeforeSuspension?: 'active' | 'deactivated';
+  deletionRequestedAt?: Date;
+  backupEmail?: string;
+  lastSignInAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
   omitPassword(): Omit<UserDocument, 'password'>;
 }
+
+export const accountStatuses = [
+  'active',
+  'suspended',
+  'deactivated',
+  'deleting',
+] as const;
+export type AccountStatus = (typeof accountStatuses)[number];
 
 const userSchema = new mongoose.Schema<UserDocument>(
   {
@@ -32,9 +46,16 @@ const userSchema = new mongoose.Schema<UserDocument>(
     password: { type: String, required: true },
     verified: { type: Boolean, required: true, default: false },
     sessionVersion: { type: String },
+    accountStatus: { type: String, enum: accountStatuses },
+    accountStatusChangedAt: { type: Date },
+    statusBeforeSuspension: { type: String, enum: ['active', 'deactivated'] },
+    deletionRequestedAt: { type: Date },
+    backupEmail: { type: String },
+    lastSignInAt: { type: Date },
   },
   { timestamps: true }
 );
+userSchema.index({ accountStatus: 1, deletionRequestedAt: 1 });
 
 userSchema.pre('save', async function () {
   if (!this.isModified('password')) return;
@@ -50,6 +71,8 @@ userSchema.methods.omitPassword = function () {
   const user = this.toObject();
   delete user.password;
   delete user.sessionVersion;
+  delete user.statusBeforeSuspension;
+  delete user.deletionRequestedAt;
   return user;
 };
 

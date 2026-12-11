@@ -49,7 +49,23 @@ export const loginHandler = catchErrors(async (req, res) => {
     userAgent: req.headers['user-agent'],
   });
 
-  const { accessToken, refreshToken } = await loginUser(request);
+  const result = await loginUser(request);
+  if ('deactivatedToken' in result && result.deactivatedToken) {
+    return clearAuthCookies(res)
+      .cookie('deactivatedAccount', result.deactivatedToken, {
+        ...getAccessTokenCookieOptions(),
+        secure: true,
+        httpOnly: true,
+      })
+      .status(OK)
+      .json({ accountStatus: 'deactivated' });
+  }
+  const { accessToken, refreshToken } = result;
+  appAssert(
+    accessToken && refreshToken,
+    UNAUTHORIZED,
+    'Sign in again to continue'
+  );
 
   return setAuthCookies({ res, accessToken, refreshToken })
     .status(OK)

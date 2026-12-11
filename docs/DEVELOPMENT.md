@@ -51,6 +51,12 @@ npm run backend   # http://localhost:5000
 npm run frontend  # http://localhost:5173
 ```
 
+For invitation, password reset, and other account email testing, start the [local Mailpit inbox](SETUP.md#local-email-with-mailpit).
+
+```bash
+docker compose -f compose.mailpit.yml up -d
+```
+
 ---
 
 ## 🔄 Development Workflow
