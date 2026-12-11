@@ -32,7 +32,15 @@ export function registerRoutes(app: Express) {
     res.status(OK).json({ status: 'healthy' });
   });
   app.use('/auth', authRoutes);
-  app.use('/admin', authenticate(true), adminRoutes);
+  app.use(
+    '/admin',
+    (_req, res, next) => {
+      res.set('Cache-Control', 'private, no-store');
+      next();
+    },
+    authenticate(true),
+    adminRoutes
+  );
   app.use('/user', authenticate(), userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);
 

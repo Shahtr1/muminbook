@@ -15,6 +15,7 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import { JWT_SECRET } from '../../../constants/env.js';
 import { sendMail } from '../../../utils/sendMail.js';
 import AccountChallengeModel from '../models/account-challenge.model.js';
+import { accountNoticeTemplate } from '../../auth/emailTemplates.js';
 
 const actionLabels = {
   'deactivate-account': 'deactivate your Muminbook account',
@@ -55,6 +56,7 @@ export async function sendAccountChallenge({
           retryAt: new Date(now.getTime() + 60_000),
           expiresAt: new Date(now.getTime() + 10 * 60_000),
         },
+        $unset: { consumedAt: 1 },
       },
       { upsert: true }
     );
@@ -73,9 +75,11 @@ export async function sendAccountChallenge({
   const message = `Use this code to ${action}. It expires in 10 minutes.`;
   const { data } = await sendMail({
     to: address,
-    subject: `Confirm: ${action}`,
-    text: `${message}\n\n${code}`,
-    html: `<p>${message}</p><p><strong>${code}</strong></p><p>If you did not request this, you can ignore this email.</p>`,
+    ...accountNoticeTemplate(`Confirm: ${action}`, [
+      message,
+      code,
+      'If you did not request this, you can ignore this email.',
+    ]),
   });
   appAssert(
     data?.id,
@@ -114,9 +118,16 @@ export async function consumeAccountChallenge({
     {
       _id: challenge._id,
       salt: { $eq: challenge.salt },
+      consumedAt: null,
       expiresAt: { $gt: new Date() },
     },
-    { $set: { remainingAttempts: 0, expiresAt: challenge.retryAt } }
+    {
+      $set: {
+        remainingAttempts: 0,
+        expiresAt: challenge.retryAt,
+        consumedAt: new Date(),
+      },
+    }
   );
   // An operation can win consumption once. Keeping the row until retryAt
   // preserves the resend cooldown after a successful confirmation.

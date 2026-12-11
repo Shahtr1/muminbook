@@ -10,6 +10,7 @@ const accountChallengeSchema = new mongoose.Schema({
   remainingAttempts: { type: Number, required: true },
   retryAt: { type: Date, required: true },
   expiresAt: { type: Date, required: true, expires: 0 },
+  consumedAt: { type: Date },
 });
 accountChallengeSchema.index({ userId: 1, purpose: 1 }, { unique: true });
 

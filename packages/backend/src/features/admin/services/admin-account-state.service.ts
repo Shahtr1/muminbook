@@ -12,6 +12,7 @@ import UserModel from '../../account/models/user.model.js';
 import { ensureRegularAccount } from '../../account/services/account-lifecycle.service.js';
 import { requestAccountDeletion } from '../../account/services/account-deletion.service.js';
 import { auditAdminAction } from './admin-audit.service.js';
+import { accountNoticeTemplate } from '../../auth/emailTemplates.js';
 
 export const adminAccountStates = ['suspend', 'restore', 'delete'] as const;
 type StateAction = (typeof adminAccountStates)[number];
@@ -77,17 +78,13 @@ export function changeAdminAccountState(
     };
     const subject = subjects[action];
     const support = `If you have questions or want us to review this decision, contact ${ADMIN_EMAIL}.`;
-    const text = [subject, reason, support].filter(Boolean).join('\n\n');
-    const html = text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .split('\n\n')
-      .map((line) => `<p>${line}</p>`)
-      .join('');
+    const template = accountNoticeTemplate(
+      subject,
+      reason ? [reason, support] : [support]
+    );
 
     try {
-      const { data } = await sendMail({ to: user.email, subject, text, html });
+      const { data } = await sendMail({ to: user.email, ...template });
       if (data?.id) return { emailSent: true };
     } catch {
       // The account state is already saved. Report the delivery failure separately.

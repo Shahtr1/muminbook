@@ -1,3 +1,23 @@
+export function accountNoticeTemplate(subject: string, paragraphs: string[]) {
+  const escape = (value: string) =>
+    value.replace(
+      /[&<>]/g,
+      (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[character]!
+    );
+
+  return {
+    subject,
+    text: paragraphs.join('\n\n'),
+    html: `<div style="padding:24px;background:#f2f3f8;font:16px Arial,sans-serif;color:#455056">
+      <div style="max-width:600px;margin:auto;padding:24px;background:#fff;border-radius:8px">
+        <p style="color:#167777;font-weight:bold">Muminbook</p>
+        <h1 style="color:#1e1e2d;font-size:24px">${escape(subject)}</h1>
+        ${paragraphs.map((paragraph) => `<p>${escape(paragraph)}</p>`).join('')}
+      </div>
+    </div>`,
+  };
+}
+
 export const passwordChangedTemplate = {
   subject: 'Your Muminbook password was changed',
   text: 'Your Muminbook password was changed and your other sessions were signed out. If you did not make this change, request a new password reset immediately.',

@@ -29,6 +29,15 @@ export function AdminUserDetailsPage() {
     ['Email verification', data.verified ? 'Verified' : 'Unverified'],
     ['Account status', data.accountStatus],
     ['Roles', data.roles.join(', ') || 'Unknown'],
+    ['Date of birth', data.dateOfBirth?.slice(0, 10) ?? 'Unknown'],
+    [
+      'Gender',
+      data.gender === 'female'
+        ? 'Female'
+        : data.gender === 'male'
+          ? 'Male'
+          : 'Unknown',
+    ],
     ['Signup date', formatAccountDate(data.createdAt)],
     ['Last successful sign-in', formatAccountDate(data.lastSignInAt)],
     ['Account ID', data._id],
