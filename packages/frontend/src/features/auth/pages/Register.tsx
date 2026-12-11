@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
   Box,
@@ -27,6 +27,8 @@ import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 
 const Register = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const invitationCode = params.get('invite') ?? undefined;
   const [firstname, setFirstname] = useState('');
   const [lastname, setLastname] = useState('');
   const [email, setEmail] = useState('');
@@ -52,6 +54,10 @@ const Register = () => {
           errorMap[err.path] = err.message;
         });
         setErrors(errorMap);
+        if (errorMap['invitationCode'])
+          setErrorMessage(
+            'This invitation link is invalid. Ask for a new invitation.'
+          );
       } else if (message) {
         setErrorMessage(message);
       }
@@ -70,6 +76,7 @@ const Register = () => {
       confirmPassword,
       dateOfBirth,
       gender,
+      invitationCode,
     });
   };
 
@@ -125,6 +132,11 @@ const Register = () => {
           >
             {errorMessage && (
               <XAlert status="error" message={errorMessage}></XAlert>
+            )}
+            {invitationCode && (
+              <Text fontSize="sm">
+                Use the email address that received your Muminbook invitation.
+              </Text>
             )}
             <Flex gap={1}>
               <Field.Root id="firstname" invalid={!!errors?.firstname}>

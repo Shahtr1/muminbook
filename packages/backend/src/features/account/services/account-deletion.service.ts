@@ -11,6 +11,7 @@ import UserRoleModel from '../../auth/models/user-role.model.js';
 import VerificationCodeModel from '../../auth/models/verification-code.model.js';
 import WindowModel from '../../windows/models/window.model.js';
 import AdminAuditModel from '../../admin/models/admin-audit.model.js';
+import AccountInvitationModel from '../../auth/models/account-invitation.model.js';
 import { consumeAccountChallenge } from './account-challenge.service.js';
 import { ensureRegularAccount } from './account-lifecycle.service.js';
 
@@ -69,6 +70,12 @@ export async function purgeAccountData(userId: PrimaryId) {
     UserRoleModel.deleteMany({ userId: { $eq: userId } }),
     VerificationCodeModel.deleteMany({ userId: { $eq: userId } }),
     AccountChallengeModel.deleteMany({ userId: { $eq: userId } }),
+    AccountInvitationModel.deleteMany({
+      $or: [
+        { userId: { $eq: userId } },
+        { email: { $eq: account.email.toLowerCase() } },
+      ],
+    }),
     AdminAuditModel.deleteMany({
       $or: [{ targetId: { $eq: userId } }, { actorId: { $eq: userId } }],
     }),

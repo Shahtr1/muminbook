@@ -29,6 +29,7 @@ import { Admin } from '@/features/admin/Admin';
 import { SuperBoard } from '@/features/admin/SuperBoard';
 import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
 import { AdminUsers } from '@/features/admin/users/AdminUsers';
+import { AdminInvitationsPage } from '@/features/admin/users/AdminInvitationsPage';
 import { AdminUserDetailsPage } from '@/features/admin/users/AdminUserDetailsPage';
 import { ProfilePage } from '@/features/account/ProfilePage';
 import { AccountSettingsPage } from '@/features/account/AccountSettingsPage';
@@ -130,6 +131,7 @@ export function AppRoutes() {
             <Route index element={<Navigate to="superboard" />} />
             <Route path="superboard" element={<SuperBoard />}></Route>
             <Route path="users" element={<AdminUsers />} />
+            <Route path="invitations" element={<AdminInvitationsPage />} />
             <Route path="users/:id" element={<AdminUserDetailsPage />} />
             <Route
               path="ui-studio"

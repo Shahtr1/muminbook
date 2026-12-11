@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  inviteUserHandler,
+  listInvitationsHandler,
+} from '../controllers/admin-invitations.controller.js';
+import {
   adminAccountStateHandler,
   adminSupportActionHandler,
   getAdminAuditHandler,
@@ -8,6 +12,8 @@ import {
 } from '../controllers/admin.controller.js';
 
 const adminRoutes = Router();
+adminRoutes.get('/invitations', listInvitationsHandler);
+adminRoutes.post('/invitations', inviteUserHandler);
 
 adminRoutes.get('/users', listAdminUsersHandler);
 adminRoutes.get('/users/:id', getAdminUserHandler);

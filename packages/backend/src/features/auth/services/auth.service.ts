@@ -42,6 +42,10 @@ import {
 } from '../verification-token.js';
 import VerificationCodeType from '../verificationCodeType.js';
 import { sendAccountEmail } from './account-email.service.js';
+import {
+  acceptSignupInvitation,
+  getSignupInvitation,
+} from './account-invitation.service.js';
 import { createRootFolder } from '@muminbook/explorer-server';
 import { ONE_DAY_MS, oneYearFromNow, thirtyDaysFromNow } from '@muminbook/core';
 
@@ -53,20 +57,26 @@ export type CreateAccountParams = {
   email: string;
   password: string;
   userAgent?: string;
+  invitationCode?: string;
 };
 
 export const createAccount = async (data: CreateAccountParams) => {
-  const existingUser = await UserModel.exists({ email: { $eq: data.email } });
+  const email = data.invitationCode ? data.email.toLowerCase() : data.email;
+  const existingUser = await UserModel.exists({ email: { $eq: email } });
 
   appAssert(!existingUser, CONFLICT, 'Email already in use');
+  const invitation = data.invitationCode
+    ? await getSignupInvitation(email, data.invitationCode)
+    : undefined;
 
   const user = await UserModel.create({
     firstname: data.firstname,
     lastname: data.lastname,
     dateOfBirth: data.dateOfBirth,
     gender: data.gender,
-    email: data.email,
+    email,
     password: data.password,
+    ...(invitation ? { verified: true } : {}),
   });
 
   let userRole = await RoleModel.findOne({ type: RoleType.User });
@@ -86,21 +96,22 @@ export const createAccount = async (data: CreateAccountParams) => {
 
   await createRootFolder(userId);
 
-  const verificationToken = await issueVerificationToken(
-    userId,
-    VerificationCodeType.EmailVerification,
-    oneYearFromNow()
-  );
-
-  const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
-
-  const { error } = await sendMail({
-    to: user.email,
-    ...getVerifyEmailTemplate(url),
-  });
-
-  // Email error
-  if (error) console.log(error);
+  if (invitation) {
+    await acceptSignupInvitation(invitation._id, userId);
+  } else {
+    const verificationToken = await issueVerificationToken(
+      userId,
+      VerificationCodeType.EmailVerification,
+      oneYearFromNow()
+    );
+    const url = `${APP_ORIGIN}/email/verify/${verificationToken}`;
+    const { error } = await sendMail({
+      to: user.email,
+      ...getVerifyEmailTemplate(url),
+    });
+    if (error)
+      console.error('Registration verification email could not be sent');
+  }
 
   const session = await SessionModel.create({
     userId: userId,

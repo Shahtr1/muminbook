@@ -65,14 +65,19 @@ export function AdminUsers() {
 
   return (
     <Stack as="main" aria-label="Users" gap={5} maxW="76rem" mx="auto">
-      <Box>
-        <Heading as="h1" size="2xl">
-          Users
-        </Heading>
-        <Text mt={1} color={text.secondary}>
-          Find accounts and review account access.
-        </Text>
-      </Box>
+      <Flex justify="space-between" align="start" gap={3} wrap="wrap">
+        <Box>
+          <Heading as="h1" size="2xl">
+            Users
+          </Heading>
+          <Text mt={1} color={text.secondary}>
+            Find accounts and review account access.
+          </Text>
+        </Box>
+        <Button asChild size="sm" variant="outline">
+          <Link to="/admin/invitations">Invitations</Link>
+        </Button>
+      </Flex>
       <Stack
         gap={0}
         bg={surface.elevated}

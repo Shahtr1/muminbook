@@ -4,6 +4,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { getAdminAudit } from './adminUsers.service';
 
 const actionLabels: Record<string, string> = {
+  invite: 'Invitation sent',
   'send-verification': 'Verification email requested',
   'send-password-reset': 'Password reset link requested',
   'revoke-sessions': 'Sign out all devices requested',

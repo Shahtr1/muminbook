@@ -10,7 +10,7 @@ type AuditAction = {
 
 export async function auditAdminAction<T>(
   entry: AuditAction,
-  perform: () => Promise<T>
+  perform: (auditId: PrimaryId) => Promise<T>
 ) {
   const record = new AdminAuditModel({ ...entry, outcome: 'pending' });
   await record.save();
@@ -31,7 +31,7 @@ export async function auditAdminAction<T>(
 
   let result: T;
   try {
-    result = await perform();
+    result = await perform(record._id);
   } catch (error) {
     await recordOutcome('failed');
     throw error;

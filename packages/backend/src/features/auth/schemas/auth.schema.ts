@@ -15,6 +15,7 @@ export const loginSchema = z.object({
 
 export const registerSchema = loginSchema
   .extend({
+    invitationCode: z.string().regex(/^[a-f0-9]{64}$/).optional(),
     confirmPassword: z
       .string()
       .min(6, { message: 'Password must be at least 6 characters long' })
