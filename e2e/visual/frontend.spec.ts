@@ -965,6 +965,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('navbar dropdowns open without changing the current route', async ({
       page,
+      hasTouch,
     }) => {
       await mockAccount(page, {
         '/user': {
@@ -978,6 +979,28 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': [],
       });
       await page.goto('/library/books');
+
+      for (const name of ['Features', 'Notifications', 'Me']) {
+        const trigger = page.getByRole('button', { name, exact: true });
+        const menu = page.getByRole('menu', { name, exact: true });
+        const activate = () => (hasTouch ? trigger.tap() : trigger.click());
+        await activate();
+        await expect(menu).toBeVisible();
+        await activate();
+        await expect(menu).toBeHidden();
+        await expect(trigger).toHaveCSS('outline-style', 'none');
+
+        await trigger.press('Enter');
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveCSS('outline-style', 'solid');
+        await expect(trigger).toHaveCSS(
+          'outline-color',
+          mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(30, 133, 127)'
+        );
+      }
 
       await page.getByRole('button', { name: 'Features', exact: true }).click();
       const features = page.getByRole('menu', { name: 'Features' });
@@ -1469,7 +1492,10 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(menu).toBeHidden();
       }
 
-      await page.getByRole('button', { name: 'Suhuf options' }).click();
+      const optionsTrigger = page.getByRole('button', {
+        name: 'Suhuf options',
+      });
+      await optionsTrigger.click();
       const options = page.getByRole('dialog', { name: 'Suhuf options' });
       await expect(options).toHaveCSS('width', '200px');
       await expect(options).toHaveCSS(
@@ -1503,6 +1529,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         options.getByText('Reading test', { exact: true })
       ).toBeVisible();
+      await optionsTrigger.click();
+      await expect(options).toBeHidden();
+      await expect(optionsTrigger).toHaveCSS('outline-style', 'none');
     });
 
     test('Family Tree', async ({ page }) => {

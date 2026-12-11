@@ -119,6 +119,40 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`popover dismissal follows the input method in ${mode} mode`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+
+    const trigger = page.getByRole('button', { name: 'Open popover' });
+    const tip = page.getByRole('dialog', { name: 'Study tip' });
+    await (hasTouch ? trigger.tap() : trigger.click());
+    await expect(tip).toBeVisible();
+    const dismiss = tip.getByRole('button', { name: 'Close' });
+    await (hasTouch ? dismiss.tap() : dismiss.click());
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
+    await trigger.press('Enter');
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'solid');
+    await expect(trigger).toHaveCSS(
+      'outline-color',
+      mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(30, 133, 127)'
+    );
+  });
+
   test(`UI Studio layout in ${mode} mode`, async ({ page }) => {
     await mockSession(page, ['admin']);
     await page.addInitScript(

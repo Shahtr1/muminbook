@@ -66,7 +66,7 @@ const specimens: Specimen[] = [
     name: 'XModal, ConfirmationModal & Popover',
     variants: 'Confirmation · cancel · anchored popover',
     description:
-      'Try a confirmation dialog with the shared modal provider and open an anchored tip.',
+      'Try a confirmation dialog or open the anchored tip. Use Escape to close the tip and see keyboard focus return to its button.',
     usage: 'await confirm({ title: "Save note?", yesLabel: "Save" })',
     Preview: Dialogs,
   },
