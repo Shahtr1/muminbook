@@ -1,3 +1,12 @@
 /backend-hosting.json
   Access-Control-Allow-Origin: *
   Cache-Control: no-store
+/password/reset
+  Cache-Control: no-store, no-transform
+  Referrer-Policy: no-referrer
+/email/verify/*
+  Cache-Control: no-store, no-transform
+  Referrer-Policy: no-referrer
+/register
+  Cache-Control: no-store, no-transform
+  Referrer-Policy: no-referrer

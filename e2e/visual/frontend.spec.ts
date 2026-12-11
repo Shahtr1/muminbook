@@ -440,7 +440,10 @@ for (const mode of ['light', 'dark'] as const) {
         `/password/reset?code=${'a'.repeat(64)}&exp=${Date.parse(date) + 60000}`
       );
       await expect(page.getByText('Invalid Link')).toBeHidden();
-      await page.getByPlaceholder('New Password').fill('TestPassword123');
+      await page.getByPlaceholder('New Password', { exact: true }).fill('TestPassword123');
+      await page
+        .getByPlaceholder('Confirm new password')
+        .fill('TestPassword123');
       await page.getByRole('button', { name: 'Reset Password' }).click();
 
       const error = page.getByText(message, { exact: true });
