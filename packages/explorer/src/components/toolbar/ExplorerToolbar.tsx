@@ -11,33 +11,13 @@ import {
 import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarRightSVG } from '@muminbook/web/ui/icons/sidebar/SidebarRightSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import {
-  LuArrowDownUp,
-  LuClipboard,
-  LuCopy,
-  LuEllipsis,
-  LuFilter,
-  LuList,
-  LuRefreshCw,
-  LuPencil,
-  LuScissors,
-  LuShare,
-  LuTrash2,
-} from 'react-icons/lu';
+import { LuArrowDownUp, LuFilter, LuList } from 'react-icons/lu';
 import { useCreateResource } from '../../hooks/useCreateResource';
 import { XBreadCrumb } from '../XBreadCrumb';
 import { AddMenu } from './AddMenu';
 import { ExplorerSearch } from './ExplorerSearch';
 
 export type ExplorerSort = 'default' | 'name' | 'type';
-const editCommands = [
-  { label: 'Cut', icon: LuScissors },
-  { label: 'Copy', icon: LuCopy },
-  { label: 'Paste', icon: LuClipboard },
-  { label: 'Rename', icon: LuPencil },
-  { label: 'Share', icon: LuShare },
-  { label: 'Delete', icon: LuTrash2 },
-];
 
 export function ExplorerToolbar({
   folderPath,
@@ -52,7 +32,6 @@ export function ExplorerToolbar({
   onToggleDetails,
   onSort,
   onToggleCompact,
-  onRefresh,
 }: {
   folderPath: string;
   title: string;
@@ -66,7 +45,6 @@ export function ExplorerToolbar({
   onToggleDetails: () => void;
   onSort: (sort: ExplorerSort) => void;
   onToggleCompact: () => void;
-  onRefresh: () => void;
 }) {
   const { border, brand, surface } = useSemanticColors();
   const [detailsIconColor, menuBackground] = useToken('colors', [
@@ -96,7 +74,7 @@ export function ExplorerToolbar({
         aria-label="Explorer commands"
         bg={surface.base}
         align="center"
-        gap={1}
+        gap={{ base: 0.5, lg: 1 }}
         px={{ base: 2, lg: 4 }}
         minH="49px"
         borderBottomWidth="1px"
@@ -104,7 +82,7 @@ export function ExplorerToolbar({
       >
         <IconButton
           display={{ base: 'inline-flex', lg: 'none' }}
-          size="sm"
+          size="xs"
           variant="ghost"
           aria-label="Toggle sidebar"
           title="Toggle sidebar"
@@ -140,31 +118,9 @@ export function ExplorerToolbar({
             }
           />
         )}
-        <Flex
-          align="center"
-          gap={0.5}
-          borderInlineStartWidth="1px"
-          borderColor={border.light}
-          ps={1}
-          ms={1}
-          display={{ base: 'none', lg: 'flex' }}
-        >
-          {editCommands.map(({ label, icon: Icon }) => (
-            <IconButton
-              key={label}
-              size="sm"
-              variant="ghost"
-              disabled
-              aria-label={label}
-              title={label}
-            >
-              <Icon />
-            </IconButton>
-          ))}
-        </Flex>
         <Menu.Root>
           <Menu.Trigger asChild>
-            <Button size="sm" variant="ghost">
+            <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost">
               <LuArrowDownUp /> Sort
             </Button>
           </Menu.Trigger>
@@ -194,7 +150,7 @@ export function ExplorerToolbar({
         </Menu.Root>
         <Menu.Root>
           <Menu.Trigger asChild>
-            <Button size="sm" variant="ghost">
+            <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost">
               <LuList /> View
             </Button>
           </Menu.Trigger>
@@ -213,43 +169,9 @@ export function ExplorerToolbar({
             </Menu.Positioner>
           </Portal>
         </Menu.Root>
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled
-          display={{ base: 'none', lg: 'inline-flex' }}
-        >
+        <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost" disabled>
           <LuFilter /> Filter
         </Button>
-        <Menu.Root>
-          <Menu.Trigger asChild>
-            <IconButton
-              size="sm"
-              variant="ghost"
-              aria-label="More commands"
-              title="More commands"
-            >
-              <LuEllipsis />
-            </IconButton>
-          </Menu.Trigger>
-          <Portal>
-            <Menu.Positioner>
-              <Menu.Content style={{ backgroundColor: menuBackground }}>
-                <Menu.Item value="refresh" onSelect={onRefresh}>
-                  <LuRefreshCw /> Refresh
-                </Menu.Item>
-                {editCommands.map(({ label, icon: Icon }) => (
-                  <Menu.Item key={label} value={label} disabled>
-                    <Icon /> {label}
-                  </Menu.Item>
-                ))}
-                <Menu.Item value="filter" disabled>
-                  <LuFilter /> Filter
-                </Menu.Item>
-              </Menu.Content>
-            </Menu.Positioner>
-          </Portal>
-        </Menu.Root>
         <Button
           display={{ base: 'none', lg: 'inline-flex' }}
           ms="auto"

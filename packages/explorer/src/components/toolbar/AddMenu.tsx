@@ -64,7 +64,7 @@ export const AddMenu = ({ onCreate, ...rest }) => {
       }}
     >
       <Menu.Trigger asChild {...rest}>
-        <Button size="sm" variant="ghost">
+        <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost">
           <LuCirclePlus />
           New
           <LuChevronDown />

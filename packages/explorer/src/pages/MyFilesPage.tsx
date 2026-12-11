@@ -7,7 +7,7 @@ export function MyFilesPage() {
   const { getResourcePath } = useExplorerRoutes();
   const { pathname } = useLocation();
   const folderPath = getResourcePath(pathname);
-  const { resources, isPending, isError, refetch } = useResources(folderPath);
+  const { resources, isPending, isError } = useResources(folderPath);
 
   return (
     <FolderView
@@ -15,7 +15,6 @@ export function MyFilesPage() {
       resources={resources}
       isPending={isPending}
       isError={isError}
-      onRefresh={refetch}
     />
   );
 }

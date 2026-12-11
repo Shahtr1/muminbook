@@ -51,14 +51,12 @@ export const FolderView = ({
   isPending,
   isError,
   isTrashView = false,
-  onRefresh,
 }: {
   folderPath: string;
   resources: Resource[];
   isPending: boolean;
   isError: boolean;
   isTrashView?: boolean;
-  onRefresh: () => void;
 }) => {
   const { explorerPath } = useExplorerRoutes();
   const navigate = useNavigate();
@@ -144,7 +142,7 @@ export const FolderView = ({
     useState<(typeof categories)[number]['value']>('all');
   const [selection, setSelection] = useState<{ folder: string; id: string }>();
   const { border, surface, state, icon, text } = useSemanticColors();
-  const { overview, refetch: refreshOverview } = useOverviewResource();
+  const { overview } = useOverviewResource();
   const { updateAccessedAt } = useAccessTracker();
   const query = (searchParams.get('q') ?? '').trim().toLowerCase();
   const atRoot = folderPath === 'my-files';
@@ -213,10 +211,6 @@ export const FolderView = ({
   const count = listedResources.length;
 
   const closeSidebar = () => setMobileSidebarOpen(false);
-  const refresh = () => {
-    onRefresh();
-    void refreshOverview();
-  };
   const openFolder = (resource: Resource, path?: string) => {
     if (!isTrashView && resource.name !== 'lost+found')
       updateAccessedAt(resource._id);
@@ -256,7 +250,6 @@ export const FolderView = ({
               : setMobileSidebarOpen;
           toggle((value) => !value);
         }}
-        onRefresh={refresh}
       />
       <Flex
         flex="1"

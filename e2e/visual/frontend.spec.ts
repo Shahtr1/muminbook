@@ -1469,16 +1469,6 @@ for (const mode of ['light', 'dark'] as const) {
       await page.mouse.move(0, 0);
       await screenshot(page, `explorer-files-${mode}.png`);
 
-      await expect(
-        page.getByRole('button', { name: 'Refresh', exact: true })
-      ).toHaveCount(0);
-      await page.getByRole('button', { name: 'More commands' }).click();
-      await Promise.all([
-        page.waitForResponse('http://localhost:4005/resources?path=my-files'),
-        page.waitForResponse('http://localhost:4005/resources/overview'),
-        page.getByRole('menuitem', { name: 'Refresh', exact: true }).click(),
-      ]);
-
       if (desktop) {
         await detailsToggle.click();
         await expect(details).toBeHidden();
@@ -1675,7 +1665,7 @@ for (const mode of ['light', 'dark'] as const) {
         (element) => getComputedStyle(element).backgroundColor
       );
       const menu = page.getByRole('menu');
-      for (const name of ['Sort', 'View', 'More commands']) {
+      for (const name of ['Sort', 'View']) {
         await toolbar.getByRole('button', { name, exact: true }).click();
         await expect(menu).toHaveCSS('background-color', toolbarBackground);
         await page.keyboard.press('Escape');
@@ -1691,6 +1681,7 @@ for (const mode of ['light', 'dark'] as const) {
         return { backgroundColor, color };
       });
       await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
       await expect(menu).toHaveScreenshot(`explorer-new-file-${mode}.png`);
       await page.getByTestId('add-input').press('Escape');
 

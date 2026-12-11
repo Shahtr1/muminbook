@@ -109,7 +109,22 @@ test('Books and My Files controls fit and search their own views', async ({
   const sidebar = page.getByRole('navigation', { name: 'Explorer navigation' });
   const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
   const newButton = page.getByRole('button', { name: 'New' });
+  const commands = page.getByLabel('Explorer commands');
+  const sortButton = commands.getByRole('button', {
+    name: 'Sort',
+    exact: true,
+  });
+  const viewButton = commands.getByRole('button', {
+    name: 'View',
+    exact: true,
+  });
+  const filterButton = commands.getByRole('button', {
+    name: 'Filter',
+    exact: true,
+  });
   const location = page.getByRole('navigation', { name: 'Location' });
+  await expect(commands.getByRole('button')).toHaveCount(mobile ? 5 : 6);
+  await expect(filterButton).toBeDisabled();
   for (const width of mobile ? [320, 360, 390, 480, 767] : [1440]) {
     await page.setViewportSize({ width, height: 900 });
     const [locationBox, searchBox, toggleBox, newBox] = await Promise.all(
@@ -126,6 +141,17 @@ test('Books and My Files controls fit and search their own views', async ({
       newBox!.y + newBox!.height / 2,
       0
     );
+    let previousRight = newBox!.x + newBox!.width;
+    for (const control of [sortButton, viewButton, filterButton]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(previousRight);
+      expect(box.y + box.height / 2).toBeCloseTo(
+        newBox!.y + newBox!.height / 2,
+        0
+      );
+      previousRight = box.x + box.width;
+    }
   }
   await search.fill('Notes');
   await expect(page).toHaveURL(/\/library\/my-files\?q=Notes$/);
