@@ -30,6 +30,8 @@ import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
 import { AdminUsers } from '@/features/admin/users/AdminUsers';
 import { AdminUserDetailsPage } from '@/features/admin/users/AdminUserDetailsPage';
 import { ProfilePage } from '@/features/account/ProfilePage';
+import { AccountSettingsPage } from '@/features/account/AccountSettingsPage';
+import { DeactivatedAccountPage } from '@/features/account/DeactivatedAccountPage';
 import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
 import { LibraryLayout } from '@muminbook/explorer';
 import { MyFilesPage } from '@muminbook/explorer';
@@ -97,6 +99,7 @@ export function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<Dashboard />}></Route>
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="settings-and-privacy" element={<AccountSettingsPage />} />
         <Route
           path="edit-profile"
           element={<Navigate to="/profile" replace />}
@@ -146,6 +149,7 @@ export function AppRoutes() {
       {/* AUTH ROUTES */}
 
       <Route path="login" element={<Login />}></Route>
+      <Route path="account/deactivated" element={<DeactivatedAccountPage />} />
       <Route path="register" element={<Register />}></Route>
       <Route path="forbidden" element={<Forbidden />}></Route>
       <Route path="email/verify/:code" element={<VerifyEmail />}></Route>

@@ -51,6 +51,7 @@ describe('authenticate', () => {
       expect(UserModel.exists).toHaveBeenCalledWith({
         _id: userId,
         sessionVersion: null,
+        accountStatus: { $in: ['active', null] },
       });
       expect(req).toMatchObject({ userId, sessionId, role });
       expect(next).toHaveBeenCalledWith();
@@ -123,6 +124,7 @@ describe('authenticate', () => {
     expect(UserModel.exists).toHaveBeenCalledWith({
       _id: userId,
       sessionVersion: 'before-reset',
+      accountStatus: { $in: ['active', null] },
     });
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({

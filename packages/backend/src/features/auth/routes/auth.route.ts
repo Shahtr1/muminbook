@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { reactivateHandler } from '../../account/controllers/account-lifecycle.controller.js';
 import {
   registerHandler,
   loginHandler,
@@ -15,6 +16,7 @@ const authRoutes = Router();
 // prefix: /auth
 authRoutes.post('/register', registerHandler);
 authRoutes.post('/login', loginHandler);
+authRoutes.post('/deactivated/reactivate', reactivateHandler);
 authRoutes.post('/refresh', refreshHandler);
 // The browser sends the path-scoped refresh cookie on this route.
 authRoutes.post('/refresh/logout', logoutHandler);

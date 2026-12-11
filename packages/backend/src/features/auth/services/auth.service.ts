@@ -8,6 +8,7 @@ import appAssert from '@muminbook/server/utils/appAssert';
 
 import {
   CONFLICT,
+  FORBIDDEN,
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
   UNAUTHORIZED,
@@ -17,6 +18,7 @@ import {
   RefreshTokenPayload,
   refreshTokenSignOptions,
   signToken,
+  signDeactivatedToken,
   verifyToken,
 } from '../jwt.js';
 
@@ -152,6 +154,24 @@ export const loginUser = async ({
   appAssert(isValid, UNAUTHORIZED, 'Invalid email or password');
 
   const userId = user._id;
+  if (user.accountStatus === 'deactivated') {
+    return {
+      deactivatedToken: signDeactivatedToken({
+        userId,
+        sessionVersion: user.sessionVersion,
+      }),
+    };
+  }
+  appAssert(
+    user.accountStatus !== 'suspended',
+    FORBIDDEN,
+    'This account is suspended. Check your email for details'
+  );
+  appAssert(
+    user.accountStatus !== 'deleting',
+    FORBIDDEN,
+    'This account is being deleted'
+  );
   const role = await getSessionRole(userId);
   const session = await SessionModel.create({
     userId,

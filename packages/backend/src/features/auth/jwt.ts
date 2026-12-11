@@ -14,6 +14,24 @@ export type AccessTokenPayload = {
   sessionId: SessionDocument['_id'];
 };
 
+type DeactivatedToken = {
+  userId: UserDocument['_id'];
+  sessionVersion?: string;
+};
+const deactivatedAudience = 'deactivated-account';
+
+export const signDeactivatedToken = (payload: DeactivatedToken) =>
+  jwt.sign(payload, JWT_SECRET, {
+    audience: deactivatedAudience,
+    expiresIn: '15m',
+  });
+
+export const verifyDeactivatedToken = (token: string) =>
+  verifyToken<DeactivatedToken>(token, {
+    secret: JWT_SECRET,
+    audience: deactivatedAudience,
+  }).payload;
+
 type SignOptionsAndSecret = SignOptions & { secret: string };
 
 const defaults: SignOptions = {

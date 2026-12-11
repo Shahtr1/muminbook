@@ -44,10 +44,15 @@ const Login = () => {
     error,
   } = useMutation({
     mutationFn: login,
-    onSuccess: () => {
-      navigate(redirectUrl, {
-        replace: true,
-      });
+    onSuccess: (result) => {
+      navigate(
+        result?.accountStatus === 'deactivated'
+          ? '/account/deactivated'
+          : redirectUrl,
+        {
+          replace: true,
+        }
+      );
     },
   });
 
@@ -105,13 +110,20 @@ const Login = () => {
           gap={3}
         >
           <Stack gap={2}>
+            {location.state?.accountReactivated && (
+              <Text role="status">
+                Your account is active again. Sign in to continue.
+              </Text>
+            )}
             {isError && (
               <XAlert
                 status="error"
                 message={
                   error?.status === 401
                     ? 'Invalid email or password'
-                    : 'Could not sign in. Please try again.'
+                    : error?.status === 403 && error.message
+                      ? error.message
+                      : 'Could not sign in. Please try again.'
                 }
               ></XAlert>
             )}
