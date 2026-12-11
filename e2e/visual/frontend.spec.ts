@@ -1863,7 +1863,17 @@ for (const mode of ['light', 'dark'] as const) {
       const newButton = page.getByTestId('explorer-add');
       await newButton.click();
       await expect(menu).toHaveCSS('background-color', toolbarBackground);
-      await page.getByTestId('add-file-option').click();
+      const fileOption = menu.getByRole('menuitem', {
+        name: 'File',
+        exact: true,
+      });
+      const folderOption = menu.getByRole('menuitem', {
+        name: 'Folder',
+        exact: true,
+      });
+      await expect(fileOption).toHaveCSS('outline-style', 'none');
+      await expect(folderOption).toHaveCSS('outline-style', 'none');
+      await fileOption.click();
       const extension = menu.getByText('.txt', { exact: true });
       await expect(extension).toBeVisible();
       const colors = await extension.evaluate((element) => {
@@ -1879,6 +1889,17 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(menu).toBeHidden();
       await expect(newButton).toBeFocused();
       await expect(newButton).toHaveCSS('outline-style', 'none');
+
+      await newButton.press('ArrowDown');
+      await expect(fileOption).toHaveAttribute('data-highlighted', '');
+      await page.keyboard.press('ArrowDown');
+      await expect(folderOption).toHaveAttribute('data-highlighted', '');
+      await page.keyboard.press('Enter');
+      const folderInput = page.getByPlaceholder('Folder name');
+      await expect(folderInput).toBeFocused();
+      await expect(menu.getByText('.txt', { exact: true })).toHaveCount(0);
+      await folderInput.press('Escape');
+      await expect(menu).toBeHidden();
 
       await page.getByRole('button', { name: 'Actions for Notes.txt' }).click();
       await page.getByTestId('rename').click();

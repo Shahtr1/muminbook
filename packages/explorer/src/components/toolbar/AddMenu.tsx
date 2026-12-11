@@ -104,62 +104,34 @@ export const AddMenu = ({ onCreate, ...rest }) => {
               </Box>
             ) : (
               <>
-                <Box
+                <Menu.Item
+                  value="file"
                   data-testid="add-file-option"
+                  closeOnSelect={false}
                   px={3}
                   py={2}
-                  display="flex"
-                  alignItems="center"
                   gap={2}
-                  _hover={{ bg: hoverBg }}
-                  w="100%"
-                  asChild
+                  _highlighted={{ bg: hoverBg }}
+                  onSelect={() => setShowFileInput(true)}
                 >
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowFileInput(true);
-                    }}
-                  >
-                    <FileSVG dimensions="15px" activeColor="brand.500" />
-                    <Text
-                      fontSize={{
-                        base: 'text12',
-                        sm: 'text13',
-                      }}
-                    >
-                      File
-                    </Text>
-                  </button>
-                </Box>
-                <Box
+                  <FileSVG dimensions="15px" activeColor="brand.500" />
+                  <Text fontSize={{ base: 'text12', sm: 'text13' }}>File</Text>
+                </Menu.Item>
+                <Menu.Item
+                  value="folder"
                   data-testid="add-folder-option"
+                  closeOnSelect={false}
                   px={3}
                   py={2}
-                  display="flex"
-                  alignItems="center"
                   gap={2}
-                  _hover={{ bg: hoverBg }}
-                  w="100%"
-                  asChild
+                  _highlighted={{ bg: hoverBg }}
+                  onSelect={() => setShowFolderInput(true)}
                 >
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setShowFolderInput(true);
-                    }}
-                  >
-                    <FolderSVG dimensions="15px" />
-                    <Text
-                      fontSize={{
-                        base: 'text12',
-                        sm: 'text13',
-                      }}
-                    >
-                      Folder
-                    </Text>
-                  </button>
-                </Box>
+                  <FolderSVG dimensions="15px" />
+                  <Text fontSize={{ base: 'text12', sm: 'text13' }}>
+                    Folder
+                  </Text>
+                </Menu.Item>
               </>
             )}
           </Menu.Content>
