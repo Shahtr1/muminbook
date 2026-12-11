@@ -1249,7 +1249,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL('/admin/superboard');
     });
 
-    test('Library Books and Trash', async ({ page }) => {
+    test('Library Books and Trash', async ({ page }, info) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
@@ -1262,6 +1262,7 @@ for (const mode of ['light', 'dark'] as const) {
             createdAt: '2026-01-01T00:00:00Z',
           },
         ],
+        '/resources/is-trash-empty': true,
         '/resources/trash': [],
       });
       await page.goto('/library/books');
@@ -1270,6 +1271,23 @@ for (const mode of ['light', 'dark'] as const) {
         'opacity',
         '1'
       );
+      const views = page.getByRole('navigation', { name: 'Library views' });
+      const files = views.getByRole('link', { name: 'My Files' });
+      const trash = views.getByRole('link', { name: 'Trash' });
+      const trashTint = trash.locator('svg stop').first();
+      const inactiveColor = await files.evaluate(
+        (link) => getComputedStyle(link).color
+      );
+      await expect(trashTint).toHaveCSS('stop-color', inactiveColor);
+      if (info.project.name === 'desktop') {
+        await trash.hover();
+        const hoverColor = await trash.evaluate(
+          (link) => getComputedStyle(link).color
+        );
+        expect(hoverColor).not.toBe(inactiveColor);
+        await expect(trashTint).toHaveCSS('stop-color', hoverColor);
+        await page.mouse.move(0, 0);
+      }
       await screenshot(page, `explorer-${mode}.png`);
       await page.route(
         'http://localhost:4005/resources?path=my-files',
@@ -1278,8 +1296,7 @@ for (const mode of ['light', 'dark'] as const) {
             json: [{ _id: 'folder', name: 'Reference folder', type: 'folder' }],
           })
       );
-      const views = page.getByRole('navigation', { name: 'Library views' });
-      await views.getByRole('link', { name: 'My Files' }).click();
+      await files.click();
       await page
         .locator('[data-resource-name="Reference folder"]')
         .getByTestId('item-toolbar-menu')
@@ -1293,8 +1310,16 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Reference folder', exact: true })
         .click();
       await expect(page).toHaveURL('/library/my-files/Reference%20folder');
-      await views.getByRole('link', { name: 'Trash' }).click();
+      await trash.click();
       await expect(page).toHaveURL('/library/trash');
+      await expect(trashTint).toHaveCSS('stop-color', 'rgb(39, 166, 159)');
+      const explorerBin = page.getByRole('group').filter({
+        has: page.getByText('Trash', { exact: true }),
+      });
+      await expect(explorerBin.locator('svg stop').first()).toHaveCSS(
+        'stop-color',
+        'rgb(39, 166, 159)'
+      );
       await page.getByRole('button', { name: 'Collapse My Files' }).click();
       await page.mouse.move(0, 0);
       await expect(
