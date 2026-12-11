@@ -20,7 +20,12 @@ async function openReading(
   split = false
 ) {
   const responses: Record<string, unknown> = {
-    '/user': { _id: 'reader', name: 'Reader', email: 'reader@example.test' },
+    '/user': {
+      _id: 'reader',
+      name: 'Reader',
+      email: 'reader@example.test',
+      roles: ['user'],
+    },
     '/suhuf/reading-test': {
       _id: 'reading-test',
       title: 'Reading test',
