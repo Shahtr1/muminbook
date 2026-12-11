@@ -110,6 +110,8 @@ jobs:
 
       - run: npm ci
       - run: npm run build:backend
+      - name: Build Render backend image
+        run: docker build --file packages/backend/Dockerfile .
 
       - uses: actions/upload-artifact@v7
         with:
