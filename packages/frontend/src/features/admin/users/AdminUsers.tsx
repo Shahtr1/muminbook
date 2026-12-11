@@ -12,11 +12,14 @@ import {
   Skeleton,
   Stack,
   Text,
+  chakra,
 } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { formatAccountDateTime, getAdminUsers } from './adminUsers.service';
+import { formatAccountDate, getAdminUsers } from './adminUsers.service';
+
+const accountTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 
 const filters = [
   {
@@ -48,7 +51,7 @@ const filters = [
 ];
 
 export function AdminUsers() {
-  const { surface, border, text, state } = useSemanticColors();
+  const { surface, border, text, state, brand } = useSemanticColors();
   const [params, setParams] = useSearchParams();
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['admin', 'users', params.toString()],
@@ -161,68 +164,112 @@ export function AdminUsers() {
         )}
         {data?.users.map((user) => {
           const name = `${user.firstname} ${user.lastname}`;
+          const timestamps = [
+            { label: 'Signed up', value: user.createdAt },
+            { label: 'Last sign-in', value: user.lastSignInAt },
+            { label: 'Status since', value: user.accountStatusChangedAt },
+          ];
           return (
             <Box
               key={user._id}
               asChild
               display="grid"
               gridTemplateColumns={{
-                base: 'auto minmax(0, 1fr)',
-                md: 'auto minmax(0, 1fr) auto',
+                base: 'minmax(0, 1fr)',
+                lg: 'minmax(0, 2fr) minmax(0, 3fr)',
               }}
-              gap={3}
-              rowGap={{ base: 1, md: 3 }}
+              gap={{ base: 3, lg: 6 }}
               alignItems="center"
-              py={3}
+              py={4}
               px={4}
               borderBottomWidth="1px"
               borderColor={border.subtle}
               _hover={{ bg: state.hoverSurface }}
             >
               <Link to={`${user._id}${params.size ? `?${params}` : ''}`}>
-                <Avatar.Root size="sm" flexShrink={0}>
-                  <Avatar.Fallback name={name} />
-                </Avatar.Root>
-                <Box minW={0}>
-                  <Text fontWeight="semibold" overflowWrap="anywhere">
-                    {name}
-                  </Text>
-                  <Text
-                    fontSize="sm"
-                    color={text.secondary}
-                    overflowWrap="anywhere"
+                <Flex gap={3} align="center" minW={0}>
+                  <Avatar.Root
+                    size="md"
+                    flexShrink={0}
+                    bg={surface.subtle}
+                    color={brand.primary}
                   >
-                    {user.email}
-                  </Text>
-                  <Flex gap={1} mt={1} wrap="wrap">
-                    {user.roles.map((role) => (
-                      <Badge key={role} textTransform="capitalize">
-                        {role}
+                    <Avatar.Fallback name={name} />
+                  </Avatar.Root>
+                  <Box minW={0}>
+                    <Text fontWeight="semibold" overflowWrap="anywhere">
+                      {name}
+                    </Text>
+                    <Text
+                      fontSize="sm"
+                      color={text.secondary}
+                      overflowWrap="anywhere"
+                    >
+                      {user.email}
+                    </Text>
+                    <Flex gap={1} mt={1} wrap="wrap">
+                      {user.roles.map((role) => (
+                        <Badge key={role} textTransform="capitalize">
+                          {role}
+                        </Badge>
+                      ))}
+                      <Badge colorPalette={user.verified ? 'green' : 'orange'}>
+                        {user.verified ? 'Verified' : 'Unverified'}
                       </Badge>
-                    ))}
-                    <Badge colorPalette={user.verified ? 'green' : 'orange'}>
-                      {user.verified ? 'Verified' : 'Unverified'}
-                    </Badge>
-                    <Badge textTransform="capitalize">
-                      {user.accountStatus}
-                    </Badge>
-                  </Flex>
-                </Box>
-                <Box
-                  gridColumn={{ base: 2, md: 3 }}
+                      <Badge textTransform="capitalize">
+                        {user.accountStatus}
+                      </Badge>
+                    </Flex>
+                  </Box>
+                </Flex>
+                <SimpleGrid
+                  as="dl"
+                  aria-label="Account timestamps"
+                  columns={3}
+                  gap={{ base: 2, lg: 4 }}
                   minW={0}
-                  fontSize="sm"
-                  color={text.secondary}
+                  borderTopWidth={{ base: '1px', lg: '0' }}
+                  borderInlineStartWidth={{ base: '0', lg: '1px' }}
+                  borderColor={border.light}
+                  pt={{ base: 3, lg: 0 }}
+                  ps={{ lg: 5 }}
                 >
-                  <Text>Joined {formatAccountDateTime(user.createdAt)}</Text>
-                  <Text>
-                    Last sign-in {formatAccountDateTime(user.lastSignInAt)}
-                  </Text>
-                  <Text>
-                    Current status since{' '}
-                    {formatAccountDateTime(user.accountStatusChangedAt)}
-                  </Text>
-                </Box>
+                  {timestamps.map(({ label, value }) => (
+                    <Box as="div" key={label} minW={0}>
+                      <Text as="dt" fontSize="xs" color={text.secondary} mb={1}>
+                        {label}
+                      </Text>
+                      <Box as="dd" m={0}>
+                        {value ? (
+                          <chakra.time dateTime={value} display="block">
+                            <Text
+                              as="span"
+                              display="block"
+                              fontSize="sm"
+                              fontWeight="semibold"
+                              lineHeight="shorter"
+                            >
+                              {formatAccountDate(value)}
+                            </Text>
+                            <Text
+                              as="span"
+                              display="block"
+                              fontSize="xs"
+                              color={text.secondary}
+                              mt={1}
+                            >
+                              {accountTime.format(new Date(value))}
+                            </Text>
+                          </chakra.time>
+                        ) : (
+                          <Text fontSize="sm" color={text.secondary}>
+                            Unknown
+                          </Text>
+                        )}
+                      </Box>
+                    </Box>
+                  ))}
+                </SimpleGrid>
               </Link>
             </Box>
           );

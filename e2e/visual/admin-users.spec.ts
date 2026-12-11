@@ -57,13 +57,20 @@ for (const colorMode of ['light', 'dark']) {
     await search.fill('Amina');
     await main.getByRole('button', { name: 'Search' }).click();
     await expect(main.getByText('amina@example.com')).toBeVisible();
-    await expect(main.getByText('Joined Jan 3, 2026, 12:00 PM')).toBeVisible();
-    await expect(
-      main.getByText('Last sign-in Jan 3, 2026, 1:30 PM')
-    ).toBeVisible();
-    await expect(
-      main.getByText('Current status since Jan 3, 2026, 1:00 PM')
-    ).toBeVisible();
+    const row = main.getByRole('link', { name: /Amina Khan/ });
+    for (const [label, time] of [
+      ['Signed up', '12:00 PM'],
+      ['Last sign-in', '1:30 PM'],
+      ['Status since', '1:00 PM'],
+    ]) {
+      const field = row.locator('dl > div').filter({
+        has: page.getByText(label, { exact: true }),
+      });
+      await expect(
+        field.getByText('Jan 3, 2026', { exact: true })
+      ).toBeVisible();
+      await expect(field.getByText(time, { exact: true })).toBeVisible();
+    }
     expect(
       await main.evaluate(
         (element) => element.scrollWidth <= element.clientWidth + 1
@@ -73,7 +80,7 @@ for (const colorMode of ['light', 'dark']) {
       path: testInfo.outputPath('users.png'),
       animations: 'disabled',
     });
-    await main.getByRole('link', { name: /Amina Khan/ }).click();
+    await row.click();
     const details = page.getByRole('main', { name: 'Account details' });
     await expect(
       details.getByRole('heading', { name: 'Amina Khan' })
