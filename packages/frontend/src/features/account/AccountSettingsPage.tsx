@@ -56,9 +56,9 @@ export function AccountSettingsPage() {
         <AccountConfirmation action="deletion" />
       </Stack>
       <Flex gap={4} color={text.secondary} wrap="wrap">
-        <Link to="/terms">Terms</Link>
+        <Link to="/terms">Terms & Acceptable Use</Link>
         <Link to="/privacy-policy">Privacy Policy</Link>
-        <Link to="/cookies">Cookies</Link>
+        <Link to="/cookies">Cookies & Browser Storage</Link>
       </Flex>
     </Stack>
   );
@@ -103,9 +103,8 @@ export function AccountConfirmation({
         <Stack gap={2}>
           <Text>
             Deleting your account permanently removes your profile and settings,
-            Explorer files and folders (including Trash), and Suhuf workspaces.
-            Links shared through Muminbook will stop working. Copies stored on
-            other services are managed there.
+            Explorer file records and folders (including Trash), and Suhuf
+            workspaces. Files stored on other services are managed there.
           </Text>
           <Text fontWeight="semibold">
             You cannot recover the account or its data after deletion.

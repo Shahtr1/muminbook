@@ -440,7 +440,9 @@ for (const mode of ['light', 'dark'] as const) {
         `/password/reset?code=${'a'.repeat(64)}&exp=${Date.parse(date) + 60000}`
       );
       await expect(page.getByText('Invalid Link')).toBeHidden();
-      await page.getByPlaceholder('New Password', { exact: true }).fill('TestPassword123');
+      await page
+        .getByPlaceholder('New Password', { exact: true })
+        .fill('TestPassword123');
       await page
         .getByPlaceholder('Confirm new password')
         .fill('TestPassword123');
@@ -457,6 +459,12 @@ for (const mode of ['light', 'dark'] as const) {
     test('register', async ({ page }) => {
       await page.goto('/register');
       await expect(page.getByPlaceholder('Email address')).toBeVisible();
+      await expect(
+        page.getByText(/including content you haven’t shared/)
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'Privacy Policy' })
+      ).toHaveAttribute('href', '/privacy-policy');
       await screenshot(page, `register-${mode}.png`);
     });
 

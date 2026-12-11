@@ -260,10 +260,14 @@ const Register = () => {
               />
               <Field.ErrorText>{errors?.confirmPassword}</Field.ErrorText>
             </Field.Root>
-            <Text fontSize="0.6rem" mx="auto">
+            <Text fontSize="xs" color="text.secondary">
+              Authorized administrators can access your account information and
+              may review stored content, including content you haven’t shared.
+            </Text>
+            <Text fontSize="xs" mx="auto">
               By clicking Sign Up, you agree to our{' '}
               <ChakraLink fontWeight="semibold" asChild>
-                <Link to="/terms">Terms</Link>
+                <Link to="/terms">Terms & Acceptable Use</Link>
               </ChakraLink>
               ,{' '}
               <ChakraLink fontWeight="semibold" asChild>
@@ -271,7 +275,7 @@ const Register = () => {
               </ChakraLink>
               , and{' '}
               <ChakraLink fontWeight="semibold" asChild>
-                <Link to="/cookies">Cookies Policy</Link>
+                <Link to="/cookies">Cookies & Browser Storage</Link>
               </ChakraLink>
               .
             </Text>
