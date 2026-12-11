@@ -1,4 +1,5 @@
 import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
 import { Menu } from '@chakra-ui/react';
 import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import {
@@ -6,7 +7,6 @@ import {
   HiDuplicate,
   HiFolder,
   HiPencilAlt,
-  HiTrash,
 } from 'react-icons/hi';
 import { useLocation } from 'react-router-dom';
 import { BsPinAngle, BsPinAngleFill } from 'react-icons/bs';
@@ -60,6 +60,7 @@ export const ActionItems = ({
   });
   const gapSize = useBreakpointValue({ base: 1, sm: 2 });
   const paddingY = useBreakpointValue({ base: 1, sm: 2 });
+  const trashIcon = <TrashSVG dimensions={iconSize} monochrome />;
 
   const renderItem = (
     testId,
@@ -78,7 +79,7 @@ export const ActionItems = ({
       color={color}
       data-testid={testId}
     >
-      <Flex align="center" gap={gapSize}>
+      <Flex align="center" gap={gapSize} color={color}>
         {icon}
         <Text fontSize={fontSize} color={color}>
           {label}
@@ -103,7 +104,7 @@ export const ActionItems = ({
         )}
         {renderItem(
           'empty-trash',
-          <HiTrash size={iconSize} color="var(--chakra-colors-red-500)" />,
+          trashIcon,
           'Empty Trash',
           'red.500',
           onEmptyTrash
@@ -143,13 +144,7 @@ export const ActionItems = ({
             'green.500',
             onRestore
           )}
-          {renderItem(
-            'delete',
-            <HiTrash size={iconSize} color="var(--chakra-colors-red-500)" />,
-            'Delete',
-            'red.500',
-            onDelete
-          )}
+          {renderItem('delete', trashIcon, 'Delete', 'red.500', onDelete)}
         </>
       ) : (
         <>
@@ -190,7 +185,7 @@ export const ActionItems = ({
           )}
           {renderItem(
             'move-to-trash',
-            <HiTrash size={iconSize} color="var(--chakra-colors-red-500)" />,
+            trashIcon,
             'Move to Trash',
             'red.500',
             onMoveToTrash

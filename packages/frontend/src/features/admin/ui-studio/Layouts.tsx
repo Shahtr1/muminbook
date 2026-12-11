@@ -1,6 +1,8 @@
 import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
 import { suhufIdentity } from '@muminbook/suhuf';
+import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
+import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
@@ -15,7 +17,7 @@ import {
   Tabs,
   Text,
 } from '@chakra-ui/react';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 
 const destinations = [
   { label: 'Books', link: '/books', icon: ReadingSVG },
@@ -24,18 +26,81 @@ const destinations = [
 
 export function SidebarPreview() {
   const [selected, setSelected] = useState(destinations[0]);
+  return (
+    <SidebarExample
+      name="Sidebar preview"
+      navigationLabel="Sample sidebar"
+      label="Library"
+      selection={selected.label}
+      activePath={selected.link}
+      items={destinations.map((item) => ({
+        ...item,
+        action: () => setSelected(item),
+      }))}
+    />
+  );
+}
+
+export function NestedSidebarPreview() {
+  const [selected, setSelected] = useState({
+    label: 'Overview',
+    link: '/overview',
+  });
+  const destination = (label: string, link: string) => ({
+    label,
+    link,
+    action: () => setSelected({ label, link }),
+  });
+
+  return (
+    <SidebarExample
+      name="Multi-level sidebar preview"
+      navigationLabel="Sample admin sidebar"
+      label="Admin"
+      desktopHeight="18rem"
+      selection={selected.label}
+      activePath={selected.link}
+      items={[
+        { ...destination('Overview', '/overview'), icon: DashboardSVG },
+        {
+          label: 'Features',
+          link: '/features',
+          icon: FeaturesSVG,
+          items: [
+            destination('Family Tree', '/features/family-tree'),
+            destination('Readings', '/features/readings'),
+          ],
+        },
+      ]}
+    />
+  );
+}
+
+function SidebarExample({
+  name,
+  navigationLabel,
+  selection,
+  ...sidebarProps
+}: Pick<
+  ComponentProps<typeof Sidebar>,
+  'label' | 'activePath' | 'items' | 'desktopHeight'
+> & {
+  name: string;
+  navigationLabel: string;
+  selection: string;
+}) {
   const { border, surface } = useSemanticColors();
   return (
     <Flex
       role="group"
-      aria-label="Sidebar preview"
+      aria-label={name}
       direction={{ base: 'column', sm: 'row' }}
       bg={surface.content}
       rounded="md"
     >
       <Box
         as="nav"
-        aria-label="Sample sidebar"
+        aria-label={navigationLabel}
         flexShrink={0}
         pe={{ sm: 4 }}
         borderInlineEndWidth={{ base: '0', sm: '1px' }}
@@ -43,18 +108,13 @@ export function SidebarPreview() {
         borderColor={border.default}
       >
         <Sidebar
-          label="Library"
           desktopHeight="13rem"
           expandedWidth="10rem"
-          activePath={selected.link}
-          items={destinations.map((item) => ({
-            ...item,
-            action: () => setSelected(item),
-          }))}
+          {...sidebarProps}
         />
       </Box>
       <Text role="status" p={3} fontSize="sm" flex={1}>
-        {selected.label} view
+        {selection} view
       </Text>
     </Flex>
   );

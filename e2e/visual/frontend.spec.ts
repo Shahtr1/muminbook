@@ -962,15 +962,26 @@ for (const mode of ['light', 'dark'] as const) {
       const views = page.getByRole('navigation', { name: 'Library views' });
       await views.getByRole('link', { name: 'My Files' }).click();
       await page
+        .locator('[data-resource-name="Reference folder"]')
+        .getByTestId('item-toolbar-menu')
+        .click();
+      await expect(
+        page.getByTestId('move-to-trash').locator('svg')
+      ).toHaveAttribute('viewBox', '0 0 64 64');
+      await page.keyboard.press('Escape');
+      await page
         .getByTestId('resource-tree-node')
         .getByRole('button', { name: 'Reference folder', exact: true })
         .click();
       await expect(page).toHaveURL('/library/my-files/Reference%20folder');
       await views.getByRole('link', { name: 'Trash' }).click();
+      await expect(page).toHaveURL('/library/trash');
       await page.getByRole('button', { name: 'Collapse My Files' }).click();
       await page.mouse.move(0, 0);
       await expect(
-        page.getByText('Trash', { exact: true }).first()
+        page.getByText(
+          'Items in trash will be automatically deleted after 30 days'
+        )
       ).toBeVisible();
       await screenshot(page, `trash-${mode}.png`);
 
@@ -991,6 +1002,24 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByText('Study notes', { exact: true })
       ).toBeVisible();
       await screenshot(page, `trash-full-${mode}.png`);
+
+      await page.getByTestId('trash-actions-menu').click();
+      await expect(
+        page.getByTestId('empty-trash').locator('svg')
+      ).toHaveAttribute('viewBox', '0 0 64 64');
+      await expect(page.getByRole('menu')).toHaveScreenshot(
+        `trash-actions-${mode}.png`
+      );
+      await page.keyboard.press('Escape');
+
+      await page
+        .getByTestId('file-item')
+        .getByTestId('item-toolbar-menu')
+        .click();
+      await expect(page.getByTestId('delete').locator('svg')).toHaveAttribute(
+        'viewBox',
+        '0 0 64 64'
+      );
     });
 
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
@@ -1278,6 +1307,22 @@ for (const mode of ['light', 'dark'] as const) {
         '/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const layoutIcons = await Promise.all(
+        ['Toggle left tab', 'Toggle bottom tab', 'Toggle split'].map(
+          async (name) => {
+            const icon = page
+              .getByRole('button', { name, exact: true })
+              .locator('svg');
+            await expect(icon).toBeVisible();
+            return (await icon.boundingBox())!;
+          }
+        )
+      );
+      for (const icon of layoutIcons) {
+        expect(icon.width).toBe(20);
+        expect(icon.height).toBe(20);
+        expect(icon.y).toBeCloseTo(layoutIcons[0].y);
+      }
       const search = page.getByPlaceholder('Search', { exact: true });
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
@@ -1491,16 +1536,36 @@ for (const mode of ['light', 'dark'] as const) {
             PluginHeaders: [
               {
                 name: 'MuminbookPrayers',
-                methods: ['getState', 'stopPreview', 'removeListener'].map(
-                  (name) => ({
-                    name,
-                    rtype: 'promise',
-                  })
-                ),
+                methods: [
+                  'getState',
+                  'importSound',
+                  'stopPreview',
+                  'removeListener',
+                ].map((name) => ({
+                  name,
+                  rtype: 'promise',
+                })),
               },
             ],
-            nativePromise: async (_plugin: string, method: string) =>
-              method === 'getState' ? state : undefined,
+            nativePromise: async (_plugin: string, method: string) => {
+              if (method === 'getState') return state;
+              if (method === 'importSound') {
+                return {
+                  state: {
+                    ...state,
+                    settings: { ...state.settings, azanSound: 'imported-azan' },
+                    sounds: [
+                      ...state.sounds,
+                      {
+                        id: 'imported-azan',
+                        label: 'Imported Azan',
+                        group: 'imported',
+                      },
+                    ],
+                  },
+                };
+              }
+            },
             nativeCallback: async () => 'fixture-listener',
           },
         });
@@ -1514,6 +1579,19 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('combobox', { name: 'Location' })
       ).toBeVisible();
       await screenshot(page, `prayer-settings-${mode}.png`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Import sound' }).click();
+      const removeSound = page
+        .getByRole('group', { name: 'Azan for other prayers' })
+        .getByRole('button', { name: 'Remove Imported Azan' });
+      await expect(removeSound.locator('svg')).toHaveAttribute(
+        'viewBox',
+        '0 0 64 64'
+      );
+      await page.mouse.move(0, 0);
+      await expect(removeSound).toHaveScreenshot(
+        `prayer-remove-sound-${mode}.png`
+      );
     });
   });
 }

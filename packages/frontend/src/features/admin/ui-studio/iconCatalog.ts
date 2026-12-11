@@ -1,6 +1,4 @@
-import { ArabicEnglishSVG } from '@muminbook/web/ui/icons/ArabicEnglishSVG';
 import { BellSVG } from '@muminbook/web/ui/icons/BellSVG';
-import { BookSVG } from '@muminbook/web/ui/icons/BookSVG';
 import * as chakraIcons from '@muminbook/web/ui/icons/chakraIcons';
 import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
 import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
@@ -16,7 +14,6 @@ import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarRightSVG } from '@muminbook/web/ui/icons/sidebar/SidebarRightSVG';
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
 import { SplitVerticalSVG } from '@muminbook/web/ui/icons/sidebar/SplitVerticalSVG';
-import { StorySVG } from '@muminbook/web/ui/icons/StorySVG';
 import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
 import { createElement, lazy } from 'react';
 import { matchesSearch } from './catalog';
@@ -40,10 +37,8 @@ const FullTrashSVG = (props: Parameters<typeof TrashSVG>[0]) =>
   createElement(TrashSVG, { ...props, empty: false });
 
 const appIcons = {
-  ArabicEnglishSVG,
   AyatSVG,
   BellSVG,
-  BookSVG,
   CardSVG,
   DashboardSVG,
   FamilyTreeSVG,
@@ -59,10 +54,7 @@ const appIcons = {
   SidebarRightSVG,
   SplitHorizontalSVG,
   SplitVerticalSVG,
-  StorySVG,
   SurahSVG,
-  TrashSVG,
-  'TrashSVG (full)': FullTrashSVG,
   UiStudioSVG,
 };
 
@@ -72,15 +64,28 @@ const icons = [
     name,
     chakra: Icon,
   })),
+  {
+    name: 'Recycle bin (empty)',
+    app: TrashSVG,
+    useOriginalColors: true,
+    searchTerms: 'trash',
+  },
+  {
+    name: 'Recycle bin (full)',
+    app: FullTrashSVG,
+    useOriginalColors: true,
+    searchTerms: 'trash',
+  },
 ].sort((a, b) => a.name.localeCompare(b.name));
 
 export function findIcons(query: string) {
-  return icons.filter(({ name }) =>
+  return icons.filter((entry) =>
     matchesSearch(
       query,
       'icons',
-      name,
-      name.replace(/([a-z])([A-Z])/g, '$1 $2')
+      entry.name,
+      entry.name.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      'searchTerms' in entry ? entry.searchTerms : ''
     )
   );
 }

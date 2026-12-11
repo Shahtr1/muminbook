@@ -5,6 +5,7 @@ import { AlertsAndToasts, EmptyAndError, LoadingStates } from './Feedback';
 import { TypeSamples } from './Foundations';
 import { FormPattern, Inputs, SelectionControls } from './Forms';
 import {
+  NestedSidebarPreview,
   ResponsiveGridPreview,
   SidebarPreview,
   TabsPreview,
@@ -76,6 +77,15 @@ const specimens: Specimen[] = [
       'Switch views and collapse the sidebar to give content more room.',
     usage: '<Sidebar label="Library" items={libraryItems} />',
     Preview: SidebarPreview,
+  },
+  {
+    category: 'layout',
+    name: 'Multi-level sidebar',
+    variants: 'Nested destinations · collapsed menu · horizontal on phones',
+    description: 'Navigate nested destinations in the sidebar used by Admin.',
+    usage:
+      '<Sidebar label="Admin" items={[{ label: "Features", items: featureItems }]} />',
+    Preview: NestedSidebarPreview,
   },
   {
     category: 'layout',

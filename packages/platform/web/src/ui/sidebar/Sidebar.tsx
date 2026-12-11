@@ -147,6 +147,7 @@ export const Sidebar = ({
               item={item}
               isOpen={isOpen}
               active={active}
+              activePath={activePath}
             ></SidebarItem>
           );
         })}

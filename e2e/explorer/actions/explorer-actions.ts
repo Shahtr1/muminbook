@@ -228,11 +228,12 @@ const edit = {
   async move(page: Page, item: Locator, destinationPath: string) {
     await clickItemAction(item, 'move-to-folder');
 
-    const input = page.getByPlaceholder('Enter destination path');
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByTestId('transfer-destination-input');
     await expect(input).toBeVisible();
     await input.fill(destinationPath);
 
-    const moveBtn = page.getByRole('button', { name: 'Move' });
+    const moveBtn = dialog.getByTestId('transfer-move-submit');
     await expect(moveBtn).toBeVisible();
     await moveBtn.click();
     await input.waitFor({ state: 'hidden', timeout: 5000 });
