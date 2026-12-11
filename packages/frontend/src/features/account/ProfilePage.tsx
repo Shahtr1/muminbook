@@ -208,9 +208,27 @@ export function ProfilePage() {
         </Heading>
         <Text overflowWrap="anywhere">{user.email}</Text>
         {user.verified === false ? (
-          <Button asChild variant="outline" alignSelf="start" size="sm">
-            <Link to="/email/reverify">Verify your email</Link>
-          </Button>
+          <Alert.Root
+            status="warning"
+            rounded="md"
+            alignItems="flex-start"
+            w="full"
+          >
+            <Alert.Indicator />
+            <Alert.Content gap={2}>
+              <Alert.Title>Primary email needs verification</Alert.Title>
+              <Button
+                asChild
+                variant="outline"
+                alignSelf="start"
+                size="sm"
+                color="inherit"
+                borderColor="currentColor"
+              >
+                <Link to="/email/reverify">Verify your email</Link>
+              </Button>
+            </Alert.Content>
+          </Alert.Root>
         ) : (
           <Text color={text.secondary} fontSize="sm">
             Verified email

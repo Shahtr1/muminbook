@@ -50,7 +50,7 @@ export function AccountSettingsPage() {
         borderColor={border.subtle}
         borderRadius="xl"
       >
-        <Heading as="h2" size="md">
+        <Heading as="h2" size="md" colorPalette="red" color="colorPalette.fg">
           Permanent deletion
         </Heading>
         <AccountConfirmation action="deletion" />
@@ -102,12 +102,8 @@ export function AccountConfirmation({
       {deleting ? (
         <Stack gap={2}>
           <Text>
-            Deleting your account permanently removes your profile and settings,
-            Explorer file records and folders (including Trash), and Suhuf
-            workspaces. Files stored on other services are managed there.
-          </Text>
-          <Text fontWeight="semibold">
-            You cannot recover the account or its data after deletion.
+            Deleting your account permanently removes your Muminbook data. Files
+            hosted elsewhere are managed by those services.
           </Text>
           {!deactivated && (
             <Button variant="ghost" alignSelf="start" asChild>
@@ -124,7 +120,7 @@ export function AccountConfirmation({
       {step === 'closed' ? (
         <Button
           alignSelf="start"
-          variant="outline"
+          variant={deleting ? 'danger' : 'outline'}
           onClick={() => setStep('password')}
         >
           {deleting ? 'Start account deletion' : 'Deactivate account'}

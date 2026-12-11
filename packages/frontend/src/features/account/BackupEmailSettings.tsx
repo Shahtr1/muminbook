@@ -32,17 +32,37 @@ export function BackupEmailSettings({ user }: { user: User }) {
     },
   });
   const error = send.error ?? verify.error;
+  const verificationPending = step === 'code';
 
   return (
     <Stack gap={2} pt={3}>
       <Text fontWeight="semibold">Backup email</Text>
-      {user.backupEmail ? (
+      {user.backupEmail && (
         <Text overflowWrap="anywhere">{user.backupEmail} · Verified</Text>
-      ) : (
-        <Text fontSize="sm">
-          A verified backup email is required to recover your account if you
-          lose access to your main email. You can add one at any time.
-        </Text>
+      )}
+      {(!user.backupEmail || verificationPending) && (
+        <Alert.Root
+          status="warning"
+          rounded="md"
+          alignItems="flex-start"
+          w="full"
+        >
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>
+              {verificationPending
+                ? 'Backup email needs verification'
+                : 'Backup email missing'}
+            </Alert.Title>
+            <Alert.Description>
+              {!user.verified
+                ? 'Verify your primary email before setting up a backup email.'
+                : verificationPending
+                  ? 'Enter the code sent to your backup email to finish setup.'
+                  : 'A verified backup email is required to recover your account if you lose access to your primary email.'}
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
       )}
       {step === 'closed' ? (
         <Button

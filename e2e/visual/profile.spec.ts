@@ -37,7 +37,7 @@ test('profile opens in read-only mode and saves changes from edit mode', async (
     }
     return route.fulfill({ json: [] });
   });
-  await page.goto('/profile');
+  await page.goto('/profile', { waitUntil: 'domcontentloaded' });
   const profile = page.getByRole('main', { name: 'Profile' });
   await expect(
     profile.getByRole('heading', { name: 'Profile', exact: true })
@@ -45,6 +45,9 @@ test('profile opens in read-only mode and saves changes from edit mode', async (
   await expect(
     profile.getByRole('textbox', { name: 'First name' })
   ).toHaveCount(0);
+  await expect(
+    profile.getByText('Save a copy of your account data as a JSON file.')
+  ).toBeVisible();
   await profile.screenshot({
     path: testInfo.outputPath('profile.png'),
     animations: 'disabled',
@@ -57,7 +60,6 @@ test('profile opens in read-only mode and saves changes from edit mode', async (
   await profile.getByRole('textbox', { name: 'First name' }).fill('Aminah');
   await profile.getByRole('button', { name: 'Save' }).click();
   await expect(profile.getByText('Aminah Khan')).toBeVisible();
-  await profile.getByRole('button', { name: 'Download your data' }).click();
   const download = page.waitForEvent('download');
   await profile
     .getByRole('button', { name: 'Download account data (JSON)' })
