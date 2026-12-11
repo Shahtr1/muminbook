@@ -1449,6 +1449,11 @@ for (const mode of ['light', 'dark'] as const) {
       if (desktop) {
         await expect(sidebar).toBeVisible();
         await expect(details).toBeVisible();
+        await expect(
+          details.getByText('Select a file or folder to see its details.', {
+            exact: true,
+          })
+        ).toBeVisible();
         await expect(rightBand).toHaveCSS('fill', brandFill);
         await expect(detailsLabel).toHaveCSS('color', brandText);
       } else {

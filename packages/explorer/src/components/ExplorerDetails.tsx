@@ -85,7 +85,7 @@ export function ExplorerDetails({
                 rounded="md"
                 p={3}
               >
-                Select a file to see its details.
+                Select a file or folder to see its details.
               </Text>
             </>
           )
