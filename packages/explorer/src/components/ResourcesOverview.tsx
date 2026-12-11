@@ -17,7 +17,7 @@ export function ResourcesOverview({
   onNavigate: () => void;
 }) {
   const { explorerPath } = useExplorerRoutes();
-  const { mutate: togglePin } = useTogglePinResource();
+  const { toggle: togglePin, isPinPending } = useTogglePinResource();
   const { state, surface } = useSemanticColors();
 
   if (!pinned.length) return null;
@@ -58,6 +58,7 @@ export function ResourcesOverview({
               size="xs"
               variant="ghost"
               aria-label={`Unpin ${item.name}`}
+              disabled={isPinPending}
               onClick={() => togglePin({ id: item._id, pinned: true })}
             >
               <BsPinAngleFill />
