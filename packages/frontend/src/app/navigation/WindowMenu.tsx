@@ -205,9 +205,7 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
                         {it.label}
                       </Text>
                       {it.id === 'profile' && needsSecurityAttention(user) && (
-                        <Badge colorPalette="orange">
-                          ! Security attention needed
-                        </Badge>
+                        <Badge colorPalette="orange">Attention</Badge>
                       )}
                     </Menu.Item>
                   );
