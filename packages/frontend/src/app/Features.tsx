@@ -15,7 +15,7 @@ export const Features = () => {
       overflowX="hidden"
       flexDirection={isSmallScreen ? 'column' : 'row'}
     >
-      <Sidebar label={'Features'} items={featureData()} />
+      <Sidebar label="Features" items={featureData({ sidebar: true })} />
       <Box
         width="full"
         p={!isSmallScreen ? 5 : undefined}
