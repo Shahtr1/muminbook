@@ -155,7 +155,10 @@ for (const mode of ['light', 'dark'] as const) {
       demo.getByRole('button', { name: 'Replay slow load' })
     ).toBeVisible();
     const marks = demo.locator('img[src^="data:image/png"]');
-    await expect(marks).toHaveCount(2);
+    await expect(marks).toHaveCount(3);
+    for (const name of ['Muminbook', 'Android', 'Suhuf']) {
+      await expect(demo.getByText(name, { exact: true })).toBeVisible();
+    }
     await expect
       .poll(() =>
         marks.evaluateAll((icons) =>
@@ -678,11 +681,14 @@ for (const mode of ['light', 'dark'] as const) {
     const featureMenu = nested.getByRole('button', { name: 'Features' });
     if (testInfo.project.name === 'mobile') {
       await featureMenu.click();
-      await page
-        .getByRole('menu')
-        .getByRole('button', { name: 'Family Tree' })
-        .click();
+      const menu = page.getByRole('menu');
+      await menu.getByRole('button', { name: 'Family Tree' }).click();
       await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      // Capture the menu trigger with visible keyboard focus.
+      await nested.getByRole('button', { name: 'Overview' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(featureMenu).toBeFocused();
     } else {
       await nested.getByRole('button', { name: 'Family Tree' }).click();
     }
