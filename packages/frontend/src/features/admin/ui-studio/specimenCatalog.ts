@@ -12,7 +12,7 @@ import {
   TabsPreview,
   WindowTabBarPreview,
 } from './Layouts';
-import { Dialogs, FileTreePreview } from './Patterns';
+import { Dialogs, FileTreePreview, PrayerShortcutPreview } from './Patterns';
 
 export interface Specimen {
   category: Category;
@@ -63,10 +63,19 @@ const specimens: Specimen[] = [
   },
   {
     category: 'patterns',
+    name: 'Adhan Time',
+    variants: 'Compact sign-in shortcut · dashboard tile',
+    description:
+      'Preview the labeled dashboard tile and the sign-in shortcut with its label below the lantern.',
+    usage: '<PrayerShortcutLink layout="tile" nextPrayer={nextPrayer} />',
+    Preview: PrayerShortcutPreview,
+  },
+  {
+    category: 'patterns',
     name: 'XModal, ConfirmationModal & Popover',
     variants: 'Confirmation · cancel · anchored popover',
     description:
-      'Try a confirmation dialog with the shared modal provider and open an anchored tip.',
+      'Try a confirmation dialog or open the anchored tip. Use Escape to close the tip and see keyboard focus return to its button.',
     usage: 'await confirm({ title: "Save note?", yesLabel: "Save" })',
     Preview: Dialogs,
   },
@@ -151,9 +160,9 @@ const specimens: Specimen[] = [
   {
     category: 'feedback',
     name: 'ProgressiveImage',
-    variants: 'Pending cover · decoded cover · app loading marks',
+    variants: 'Pending cover · decoded cover · web and Android loading marks',
     description:
-      'Compare book covers during a simulated slow download and preview both loading marks.',
+      'Compare book covers during a simulated slow download and preview the loading marks.',
     usage: '<ProgressiveImage src={cover} alt={title} bg={coverColor} />',
     Preview: ImageLoadingPreview,
   },

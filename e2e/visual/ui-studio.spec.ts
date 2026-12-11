@@ -66,7 +66,78 @@ function appearanceToggle(page: Page) {
     .getByRole('button', { name: 'Toggle Dark Mode' });
 }
 
+test('UI Studio previews the Android prayer tile', async ({ page }) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Adhan Time');
+  const preview = page.getByRole('link', {
+    name: /ADHAN TIME Next prayer/,
+  });
+  await expect(preview).toContainText('Next prayer at 4:15 PM');
+  await expect(
+    page
+      .getByRole('group', { name: 'Android sign-in' })
+      .getByRole('link', { name: 'Adhan time', exact: true })
+  ).toBeVisible();
+  await preview.click();
+  await expect(
+    page.getByText('Opened the sample prayer schedule.')
+  ).toBeVisible();
+});
+
 for (const mode of ['light', 'dark'] as const) {
+  test(`UI Studio loading fills the admin content in ${mode} mode`, async ({
+    page,
+  }, testInfo) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    const studioModule = Promise.withResolvers<void>();
+    await page.route(/\/ui-studio\/UiStudio\.tsx(?:\?.*)?$/, async (route) => {
+      await studioModule.promise;
+      await route.continue();
+    });
+
+    await page.goto('/admin/superboard');
+    try {
+      await page.getByRole('link', { name: 'UI Studio' }).click();
+      const content = page.getByRole('region', { name: 'Admin content' });
+      const loader = content.getByRole('status', { name: 'Loading UI Studio' });
+      await expect(loader).toBeVisible();
+      const available = await content.evaluate((element) => {
+        const { paddingTop, paddingBottom, paddingLeft, paddingRight } =
+          getComputedStyle(element);
+        return {
+          height:
+            element.clientHeight -
+            parseFloat(paddingTop) -
+            parseFloat(paddingBottom),
+          width:
+            element.clientWidth -
+            parseFloat(paddingLeft) -
+            parseFloat(paddingRight),
+        };
+      });
+      const area = (await loader.boundingBox())!;
+      expect(area.height).toBeCloseTo(available.height, 0);
+      expect(area.width).toBeCloseTo(available.width, 0);
+      const mark = (await loader
+        .getByRole('img', { name: 'Muminbook Logo' })
+        .boundingBox())!;
+      expect(mark.x + mark.width / 2).toBeCloseTo(area.x + area.width / 2, 0);
+      expect(mark.y + mark.height / 2).toBeCloseTo(area.y + area.height / 2, 0);
+      await content.screenshot({
+        path: testInfo.outputPath('ui-studio-loading.png'),
+        animations: 'disabled',
+      });
+    } finally {
+      studioModule.resolve();
+    }
+    await expectStudioFits(page);
+  });
+
   test(`image loading comparison in ${mode} mode`, async ({
     page,
   }, testInfo) => {
@@ -84,7 +155,10 @@ for (const mode of ['light', 'dark'] as const) {
       demo.getByRole('button', { name: 'Replay slow load' })
     ).toBeVisible();
     const marks = demo.locator('img[src^="data:image/png"]');
-    await expect(marks).toHaveCount(2);
+    await expect(marks).toHaveCount(3);
+    for (const name of ['Muminbook', 'Android', 'Suhuf']) {
+      await expect(demo.getByText(name, { exact: true })).toBeVisible();
+    }
     await expect
       .poll(() =>
         marks.evaluateAll((icons) =>
@@ -119,6 +193,40 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`popover dismissal follows the input method in ${mode} mode`, async ({
+    page,
+    hasTouch,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+
+    const trigger = page.getByRole('button', { name: 'Open popover' });
+    const tip = page.getByRole('dialog', { name: 'Study tip' });
+    await (hasTouch ? trigger.tap() : trigger.click());
+    await expect(tip).toBeVisible();
+    const dismiss = tip.getByRole('button', { name: 'Close' });
+    await (hasTouch ? dismiss.tap() : dismiss.click());
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
+    await trigger.press('Enter');
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'solid');
+    await expect(trigger).toHaveCSS(
+      'outline-color',
+      mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(30, 133, 127)'
+    );
+  });
+
   test(`UI Studio layout in ${mode} mode`, async ({ page }) => {
     await mockSession(page, ['admin']);
     await page.addInitScript(
@@ -573,11 +681,14 @@ for (const mode of ['light', 'dark'] as const) {
     const featureMenu = nested.getByRole('button', { name: 'Features' });
     if (testInfo.project.name === 'mobile') {
       await featureMenu.click();
-      await page
-        .getByRole('menu')
-        .getByRole('button', { name: 'Family Tree' })
-        .click();
+      const menu = page.getByRole('menu');
+      await menu.getByRole('button', { name: 'Family Tree' }).click();
       await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      // Capture the menu trigger with visible keyboard focus.
+      await nested.getByRole('button', { name: 'Overview' }).focus();
+      await page.keyboard.press('Tab');
+      await expect(featureMenu).toBeFocused();
     } else {
       await nested.getByRole('button', { name: 'Family Tree' }).click();
     }

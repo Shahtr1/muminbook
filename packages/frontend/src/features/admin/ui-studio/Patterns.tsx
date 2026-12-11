@@ -9,12 +9,40 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { suhufFileTreeAppearance } from '@muminbook/suhuf';
 import type { Resource } from '@muminbook/web/files/types';
 import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
+
+export function PrayerShortcutPreview() {
+  const { hash } = useLocation();
+  return (
+    <Stack gap={3}>
+      <PrayerShortcutLink
+        to="#sample-prayers"
+        layout="tile"
+        nextPrayer="4:15 PM"
+      />
+      <Flex
+        role="group"
+        aria-label="Android sign-in"
+        maxW="16rem"
+        w="full"
+        justify="center"
+        gap={3}
+      >
+        <PrayerShortcutLink to="#sample-prayers" layout="compact" />
+      </Flex>
+      <Text id="sample-prayers" role="status" fontSize="sm">
+        {hash === '#sample-prayers' && 'Opened the sample prayer schedule.'}
+      </Text>
+    </Stack>
+  );
+}
 
 const sampleResource = {
   pinned: false,

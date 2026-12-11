@@ -1,5 +1,6 @@
 import { BellSVG } from '@muminbook/web/ui/icons/BellSVG';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
+import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { suhufIdentity } from '@muminbook/suhuf';
 import * as chakraIcons from '@muminbook/web/ui/icons/chakraIcons';
 import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
@@ -68,6 +69,11 @@ const icons = [
     app: MuminbookMark,
     useOriginalColors: true,
     searchTerms: 'logo app loader',
+  },
+  {
+    name: 'Prayer lantern',
+    app: PrayerLantern,
+    searchTerms: 'prayer adhan azan crescent dashboard',
   },
   {
     name: 'Suhuf mark',

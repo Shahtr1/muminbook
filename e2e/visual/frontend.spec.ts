@@ -960,11 +960,203 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await page.goto('/dashboard');
       await expect(page.getByText('Sunrise 07:54')).toBeVisible();
+      await expect(page.getByRole('link', { name: /ADHAN TIME/ })).toHaveCount(
+        0
+      );
       await screenshot(page, `dashboard-${mode}.png`);
+    });
+
+    test('Android dashboard pairs the prayer tile with Family Tree below Current Time', async ({
+      page,
+      context,
+    }, testInfo) => {
+      await mockAccount(page, {});
+      await context.grantPermissions(['geolocation']);
+      await context.setGeolocation({ latitude: 28.61, longitude: 77.21 });
+      await page.route('https://fonts.googleapis.com/**', (route) =>
+        route.abort()
+      );
+      await page.route('https://api.aladhan.com/v1/**', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              direction: 267,
+              timings: {
+                Fajr: '05:42',
+                Sunrise: '07:05',
+                Dhuhr: '12:14',
+                Asr: '16:15',
+                Sunset: '17:23',
+                Maghrib: '17:23',
+                Isha: '18:44',
+              },
+              hijri: {
+                day: '28',
+                month: { en: 'Jumada al-Thani' },
+                year: '1448',
+              },
+            },
+          },
+        })
+      );
+      await page.route('https://api.alquran.cloud/v1/**', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              text: 'In the name of Allah, the Most Gracious, the Most Merciful.',
+              surah: { englishName: 'Al-Fatihah' },
+              numberInSurah: 1,
+            },
+          },
+        })
+      );
+      await page.addInitScript(() => {
+        Object.assign(window, {
+          CapacitorCustomPlatform: { name: 'android' },
+          Capacitor: {
+            PluginHeaders: [
+              {
+                name: 'MuminbookPrayers',
+                methods: [
+                  { name: 'addListener', rtype: 'callback' },
+                  ...['getState', 'stopPreview', 'removeListener'].map(
+                    (name) => ({ name, rtype: 'promise' })
+                  ),
+                ],
+              },
+            ],
+            nativePromise: async (_plugin: string, method: string) => {
+              if (method === 'getState') {
+                return {
+                  settings: {
+                    location: {
+                      label: 'Delhi',
+                      latitude: 28.61,
+                      longitude: 77.21,
+                      zone: 'Asia/Kolkata',
+                    },
+                    method: 'NORTH_AMERICA',
+                    hanafi: false,
+                    reminderModes: {},
+                    azanSound: 'adhan',
+                    fajrAzanSound: 'adhan-fajr',
+                    phoneSound: 'system-alarm',
+                  },
+                  sounds: [],
+                  times: { ASR: Date.parse('2026-12-08T10:45:00Z') },
+                  nextPrayer: {
+                    name: 'ASR',
+                    time: Date.parse('2026-12-08T10:45:00Z'),
+                  },
+                  notificationsAllowed: false,
+                  exactAlarmsAllowed: false,
+                  scheduleAvailable: false,
+                };
+              }
+            },
+            nativeCallback: async () => 'fixture-listener',
+          },
+        });
+      });
+      await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+      const tile = page.getByRole('link', { name: /ADHAN TIME/ });
+      const icon = tile.locator('svg');
+      const label = tile.getByText('ADHAN TIME', { exact: true });
+      const nextPrayer = tile.getByText('Next prayer at 4:15 PM', {
+        exact: true,
+      });
+      await expect(tile).toHaveCount(1);
+      await expect(tile).toBeInViewport({ ratio: 1 });
+      await expect(nextPrayer).toBeVisible();
+      const familyLabel = page.getByText('family tree', { exact: true });
+      const familyCard = familyLabel.locator('../..');
+      const familyImage = familyCard.getByRole('img', { name: 'Logo' });
+      await expect(icon).toHaveCSS(
+        'width',
+        await familyImage.evaluate((image) => getComputedStyle(image).width)
+      );
+      await expect(label).toHaveCSS('font-size', '10px');
+      await expect(label).toHaveCSS('text-transform', 'uppercase');
+      const iconBox = (await icon.boundingBox())!;
+      const labelBox = (await label.boundingBox())!;
+      const nextPrayerBox = (await nextPrayer.boundingBox())!;
+      const tileBox = (await tile.boundingBox())!;
+      const clockCard = page
+        .getByText('Current Time', { exact: true })
+        .locator('../..');
+      const clockBox = (await clockCard.boundingBox())!;
+      const familyBox = (await familyCard.boundingBox())!;
+      await expect(tile).toHaveCSS(
+        'background-color',
+        await clockCard.evaluate(
+          (card) => getComputedStyle(card).backgroundColor
+        )
+      );
+      await expect(tile).toHaveCSS(
+        'border-top-color',
+        await familyCard.evaluate(
+          (card) => getComputedStyle(card).borderTopColor
+        )
+      );
+      await expect(tile).toHaveCSS('padding-top', '24px');
+      expect(labelBox.y + labelBox.height).toBeLessThan(nextPrayerBox.y);
+      expect(nextPrayerBox.y + nextPrayerBox.height).toBeLessThan(iconBox.y);
+      expect(clockBox.y + clockBox.height).toBeLessThan(tileBox.y);
+      expect(Math.abs(tileBox.y - familyBox.y)).toBeLessThan(1);
+      expect(tileBox.x + tileBox.width).toBeLessThan(familyBox.x);
+      expect(Math.abs(tileBox.width - familyBox.width)).toBeLessThan(1);
+      await page.evaluate(() => document.fonts.ready);
+      const path = testInfo.outputPath(`android-dashboard-${mode}.png`);
+      await page.screenshot({ path });
+      await testInfo.attach('Android dashboard', {
+        path,
+        contentType: 'image/png',
+      });
+      await tile.click();
+      await expect(page).toHaveURL(/\/prayers$/);
+      await expect(
+        page.getByRole('button', { name: 'Prayer settings' })
+      ).toBeVisible();
+
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      const shortcut = page.getByRole('link', {
+        name: 'Adhan time',
+        exact: true,
+      });
+      const shortcutIcon = shortcut.locator('svg');
+      const shortcutLabel = shortcut.getByText('Adhan time', { exact: true });
+      await expect(shortcutIcon).toHaveCSS('width', '36px');
+      await expect(shortcutLabel).toHaveCSS(
+        'font-size',
+        testInfo.project.name === 'mobile' ? '12px' : '13px'
+      );
+      const shortcutIconBox = (await shortcutIcon.boundingBox())!;
+      const shortcutLabelBox = (await shortcutLabel.boundingBox())!;
+      expect(shortcutIconBox.y + shortcutIconBox.height).toBeLessThan(
+        shortcutLabelBox.y
+      );
+      const shortcutBox = (await shortcut.boundingBox())!;
+      const formBox = (await page
+        .getByPlaceholder('Email address')
+        .boundingBox())!;
+      const gap = await shortcut
+        .locator('..')
+        .evaluate((row) => Number.parseFloat(getComputedStyle(row).columnGap));
+      expect(gap).toBeGreaterThan(0);
+      expect(shortcutBox.width).toBe(96);
+      expect(shortcutBox.width * 2 + gap).toBeLessThan(formBox.width);
+      expect(
+        Math.abs(
+          shortcutBox.x +
+            shortcutBox.width / 2 -
+            (formBox.x + formBox.width / 2)
+        )
+      ).toBeLessThan(1);
     });
 
     test('navbar dropdowns open without changing the current route', async ({
       page,
+      hasTouch,
     }) => {
       await mockAccount(page, {
         '/user': {
@@ -978,6 +1170,28 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': [],
       });
       await page.goto('/library/books');
+
+      for (const name of ['Features', 'Notifications', 'Me']) {
+        const trigger = page.getByRole('button', { name, exact: true });
+        const menu = page.getByRole('menu', { name, exact: true });
+        const activate = () => (hasTouch ? trigger.tap() : trigger.click());
+        await activate();
+        await expect(menu).toBeVisible();
+        await activate();
+        await expect(menu).toBeHidden();
+        await expect(trigger).toHaveCSS('outline-style', 'none');
+
+        await trigger.press('Enter');
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(trigger).toBeFocused();
+        await expect(trigger).toHaveCSS('outline-style', 'solid');
+        await expect(trigger).toHaveCSS(
+          'outline-color',
+          mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(30, 133, 127)'
+        );
+      }
 
       await page.getByRole('button', { name: 'Features', exact: true }).click();
       const features = page.getByRole('menu', { name: 'Features' });
@@ -1469,7 +1683,10 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(menu).toBeHidden();
       }
 
-      await page.getByRole('button', { name: 'Suhuf options' }).click();
+      const optionsTrigger = page.getByRole('button', {
+        name: 'Suhuf options',
+      });
+      await optionsTrigger.click();
       const options = page.getByRole('dialog', { name: 'Suhuf options' });
       await expect(options).toHaveCSS('width', '200px');
       await expect(options).toHaveCSS(
@@ -1503,6 +1720,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         options.getByText('Reading test', { exact: true })
       ).toBeVisible();
+      await optionsTrigger.click();
+      await expect(options).toBeHidden();
+      await expect(optionsTrigger).toHaveCSS('outline-style', 'none');
     });
 
     test('Family Tree', async ({ page }) => {

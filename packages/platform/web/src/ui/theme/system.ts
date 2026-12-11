@@ -6,6 +6,9 @@ import { recipes, slotRecipes } from './recipes';
 
 type Tokens = { [key: string]: { value: string } | Tokens };
 
+const overlayTrigger =
+  '[data-part="trigger"]:is([data-scope="menu"], [data-scope="popover"])';
+
 function tokens(values: Record<string, string | object>): Tokens {
   return Object.fromEntries(
     Object.entries(values).map(([key, value]) => [
@@ -24,14 +27,25 @@ const system = createSystem(
         '--muminbook-text-color': 'colors.text.primary',
         '--muminbook-subtle-text-color': 'colors.text.secondary',
         '--muminbook-ghost-button-color': 'colors.brand.600',
+        '--muminbook-overlay-focus-color': 'colors.brand.600',
       },
       ':root.dark': {
         '--muminbook-text-color': 'colors.whiteAlpha.900',
         '--muminbook-subtle-text-color': 'colors.whiteAlpha.600',
         '--muminbook-ghost-button-color': 'colors.brand.200',
+        '--muminbook-overlay-focus-color': 'colors.brand.300',
       },
       ':root:has([data-window-tab-bar])': {
         '--app-toast-bottom-clearance': spacings.sizes['window-tab-bar-height'],
+      },
+      [`:root[data-pointer-input] ${overlayTrigger}`]: { outline: 'none' },
+      [`:root:not([data-pointer-input]) ${overlayTrigger}`]: {
+        _focusVisible: {
+          outlineStyle: 'solid',
+          outlineWidth: '2px',
+          outlineOffset: '-2px',
+          outlineColor: 'var(--muminbook-overlay-focus-color)',
+        },
       },
       html: {
         '@media screen and (min-width: 48em)': {

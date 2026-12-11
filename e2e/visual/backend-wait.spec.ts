@@ -365,7 +365,7 @@ test('Android prayer times open while the API is starting', async ({
   await probe.promise;
   await page.clock.fastForward(3200);
   await expect(page.getByText('Still connecting to Muminbook…')).toBeVisible();
-  await page.getByRole('link', { name: 'Prayer times & Azan' }).click();
+  await page.getByRole('link', { name: 'ADHAN TIME', exact: true }).click();
   await expect(page).toHaveURL(/\/prayers$/);
   await expect(
     page.getByRole('button', { name: 'Prayer settings' })

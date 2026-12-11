@@ -10,3 +10,9 @@ export function MuminbookMark({
     <Image src={logo} alt="Muminbook Logo" boxSize={dimensions} {...props} />
   );
 }
+
+export function AndroidLoadingMark({
+  dimensions,
+}: Pick<IconProps, 'dimensions'>) {
+  return <MuminbookMark dimensions={dimensions} p="4px" />;
+}
