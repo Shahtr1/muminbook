@@ -24,9 +24,6 @@ export function ResourcesOverview({
 
   return (
     <Flex direction="column" gap={1}>
-      <Text px={3} fontSize="xs" fontWeight="semibold">
-        Pinned
-      </Text>
       {pinned.map((item) => {
         const active = activePath === item.path;
         return (

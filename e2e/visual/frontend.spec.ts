@@ -1492,8 +1492,12 @@ for (const mode of ['light', 'dark'] as const) {
         .boundingBox())!;
       const dividerBox = (await pinnedDivider.boundingBox())!;
       const foldersBox = (await sidebar
-        .getByText('Folders', { exact: true })
+        .getByRole('region', { name: 'Folder tree' })
         .boundingBox())!;
+      await expect(sidebar.getByText('Pinned', { exact: true })).toHaveCount(0);
+      await expect(sidebar.getByText('Folders', { exact: true })).toHaveCount(
+        0
+      );
       expect(dividerBox.y).toBeGreaterThan(pinnedBox.y + pinnedBox.height);
       expect(dividerBox.y + dividerBox.height).toBeLessThan(foldersBox.y);
       if (!desktop) {
@@ -1608,6 +1612,18 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': [],
       });
       const branch = { _id: 'study', name: 'Study', type: 'folder' };
+      const pins = Array.from({ length: 30 }, (_, index) => ({
+        _id: `pin-${index + 1}`,
+        name: `Pinned ${index + 1}`,
+        type: 'folder',
+        path: `my-files/Pinned ${index + 1}`,
+      }));
+      let pinCount = 0;
+      await page.route('http://localhost:4005/resources/overview', (route) =>
+        route.fulfill({
+          json: { pinned: pins.slice(0, pinCount), quickAccess: [] },
+        })
+      );
       const folders = Array.from({ length: 30 }, (_, index) => ({
         _id: `unit-${index + 1}`,
         name: `Unit ${index + 1}`,
@@ -1623,25 +1639,34 @@ for (const mode of ['light', 'dark'] as const) {
           });
         }
       );
-      await page.goto('/library/my-files');
-      if (info.project.name === 'mobile') {
-        await page.getByRole('button', { name: 'Toggle sidebar' }).click();
-      }
       const sidebar = page.getByRole('navigation', {
         name: 'Explorer navigation',
       });
+      const openFiles = async () => {
+        await page.goto('/library/my-files');
+        if (info.project.name === 'mobile') {
+          await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+        }
+      };
+      await openFiles();
       await expect(sidebar.getByRole('separator')).toHaveCount(0);
-      await sidebar.getByRole('button', { name: 'Expand Study' }).click();
+      const tree = sidebar.getByRole('region', { name: 'Folder tree' });
+      const pinned = sidebar.getByRole('region', { name: 'Pinned folders' });
+      const expandStudy = tree.getByRole('button', { name: 'Expand Study' });
+      const books = sidebar.getByRole('link', { name: 'Books', exact: true });
+      await expandStudy.click({ trial: true });
+      const shortBooks = (await books.boundingBox())!;
+      await expandStudy.click();
       const lastFolder = sidebar.getByRole('button', {
         name: 'Unit 30',
         exact: true,
       });
-      const books = sidebar.getByRole('link', { name: 'Books', exact: true });
       await expect(lastFolder).toBeAttached();
       await books.click({ trial: true });
       await expect(lastFolder).not.toBeInViewport();
       await expect(books).toBeInViewport({ ratio: 1 });
-      const booksPosition = await books.boundingBox();
+      const booksPosition = (await books.boundingBox())!;
+      expect(booksPosition.y).toBeGreaterThan(shortBooks.y);
       await lastFolder.scrollIntoViewIfNeeded();
       await expect(lastFolder).toBeInViewport({ ratio: 1 });
       await expect(books).toBeInViewport({ ratio: 1 });
@@ -1650,6 +1675,55 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(sidebar).toHaveScreenshot(
         `explorer-scroll-folders-${mode}.png`
       );
+
+      pinCount = 1;
+      await openFiles();
+      await expect(
+        pinned.getByRole('link', { name: 'Pinned 1' })
+      ).toBeVisible();
+      await expandStudy.click();
+      await expect(lastFolder).toBeAttached();
+      await books.click({ trial: true });
+      const shortPinned = (await pinned.boundingBox())!;
+      const tallTree = (await tree.boundingBox())!;
+      expect(tallTree.height).toBeGreaterThan(shortPinned.height * 2);
+      expect((await books.boundingBox())!.y).toBeCloseTo(booksPosition.y, 0);
+
+      pinCount = 30;
+      await openFiles();
+      await expandStudy.click();
+      await expect(lastFolder).toBeAttached();
+      const lastPin = pinned.getByRole('link', {
+        name: 'Pinned 30',
+        exact: true,
+      });
+      await expect(lastPin).toBeAttached();
+      await books.click({ trial: true });
+      expect(
+        Math.abs(
+          (await pinned.boundingBox())!.height -
+            (await tree.boundingBox())!.height
+        )
+      ).toBeLessThanOrEqual(1);
+      const topLinks = await Promise.all(
+        ['My Files', 'Recycle Bin'].map((name) =>
+          sidebar.getByRole('link', { name, exact: true }).boundingBox()
+        )
+      );
+      await lastPin.scrollIntoViewIfNeeded();
+      await expect(lastPin).toBeInViewport({ ratio: 1 });
+      expect(await tree.evaluate((element) => element.scrollTop)).toBe(0);
+      await lastFolder.scrollIntoViewIfNeeded();
+      await expect(lastFolder).toBeInViewport({ ratio: 1 });
+      await expect(lastPin).toBeInViewport({ ratio: 1 });
+      expect(await books.boundingBox()).toEqual(booksPosition);
+      expect(
+        await Promise.all(
+          ['My Files', 'Recycle Bin'].map((name) =>
+            sidebar.getByRole('link', { name, exact: true }).boundingBox()
+          )
+        )
+      ).toEqual(topLinks);
       await books.click();
       await expect(page).toHaveURL('/library/books');
     });

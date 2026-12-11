@@ -1,5 +1,6 @@
+import { useExplorerSidebarSections } from '../hooks/useExplorerSidebarSections';
 import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
-import { Box, Flex, Separator, Text } from '@chakra-ui/react';
+import { Box, Flex, Separator } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
@@ -29,6 +30,8 @@ export function ExplorerSidebar({
   const appearance = useExplorerFileTreeAppearance();
   const currentPath = getResourcePath(pathname);
   const atRoot = currentPath === 'my-files';
+  const hasPinned = pinned.length > 0;
+  const sections = useExplorerSidebarSections(hasPinned);
 
   return (
     <Flex
@@ -76,44 +79,72 @@ export function ExplorerSidebar({
       </Flex>
       <ResourcesTrash onNavigate={onNavigate} />
       <Box borderTopWidth="1px" borderColor={border.light} my={2} />
-      <Box minH={0} overflowY="auto" overscrollBehaviorY="contain">
-        <Flex direction="column" gap={1}>
-          <ResourcesOverview
-            pinned={pinned}
-            activePath={decodeURIComponent(currentPath)}
-            onNavigate={onNavigate}
-          />
-          {pinned.length > 0 && <Separator borderColor={border.light} my={1} />}
-          <Text px={3} mt={1} fontSize="xs" fontWeight="semibold">
-            Folders
-          </Text>
-          <FileTree
-            FolderContents={ResourceFolderContents}
-            activePath={currentPath}
-            showFiles={false}
-            appearance={appearance}
-            onSelectFolder={(path) => {
-              navigate(explorerPath(path));
-              onNavigate();
-            }}
-          />
-        </Flex>
-      </Box>
-      <Box borderTopWidth="1px" borderColor={border.light} my={2} />
-      <Flex
-        asChild
-        shrink={0}
-        minH="36px"
-        px={3}
-        align="center"
-        gap={2}
-        rounded="sm"
-        _hover={{ bg: state.hoverSurface }}
-      >
-        <Link to={explorerPath('books')}>
-          <ReadingSVG dimensions="18px" activeColor="currentColor" />
-          Books
-        </Link>
+      <Flex ref={sections.area} direction="column" flex="1" minH={0}>
+        {hasPinned && (
+          <>
+            <Box
+              as="section"
+              aria-label="Pinned folders"
+              flexShrink={0}
+              maxH={sections.limits && `${sections.limits.pinned}px`}
+              minH={0}
+              overflowY="auto"
+              overscrollBehaviorY="contain"
+            >
+              <Box ref={sections.pinned}>
+                <ResourcesOverview
+                  pinned={pinned}
+                  activePath={decodeURIComponent(currentPath)}
+                  onNavigate={onNavigate}
+                />
+              </Box>
+            </Box>
+            <Box ref={sections.divider} py={1} flexShrink={0}>
+              <Separator borderColor={border.light} />
+            </Box>
+          </>
+        )}
+        <Box
+          as="section"
+          aria-label="Folder tree"
+          flexShrink={0}
+          maxH={sections.limits && `${sections.limits.folders}px`}
+          minH={0}
+          overflowY="auto"
+          overscrollBehaviorY="contain"
+        >
+          <Box ref={sections.folders}>
+            <FileTree
+              FolderContents={ResourceFolderContents}
+              activePath={currentPath}
+              showFiles={false}
+              appearance={appearance}
+              onSelectFolder={(path) => {
+                navigate(explorerPath(path));
+                onNavigate();
+              }}
+            />
+          </Box>
+        </Box>
+        <Box ref={sections.footer} flexShrink={0}>
+          <Box py={2}>
+            <Box borderTopWidth="1px" borderColor={border.light} />
+          </Box>
+          <Flex
+            asChild
+            minH="36px"
+            px={3}
+            align="center"
+            gap={2}
+            rounded="sm"
+            _hover={{ bg: state.hoverSurface }}
+          >
+            <Link to={explorerPath('books')}>
+              <ReadingSVG dimensions="18px" activeColor="currentColor" />
+              Books
+            </Link>
+          </Flex>
+        </Box>
       </Flex>
     </Flex>
   );
