@@ -1681,6 +1681,10 @@ for (const mode of ['light', 'dark'] as const) {
       const pinned = sidebar.getByRole('region', { name: 'Pinned folders' });
       const expandStudy = tree.getByRole('button', { name: 'Expand Study' });
       const books = sidebar.getByRole('link', { name: 'Books', exact: true });
+      await expect(books.locator('svg path').first()).toHaveCSS(
+        'fill',
+        mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
+      );
       await expandStudy.click({ trial: true });
       const shortBooks = (await books.boundingBox())!;
       await expandStudy.click();

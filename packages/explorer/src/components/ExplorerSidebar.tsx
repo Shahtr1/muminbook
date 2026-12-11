@@ -27,7 +27,7 @@ export function ExplorerSidebar({
   const { getResourcePath, explorerPath } = useExplorerRoutes();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { border, surface, state } = useSemanticColors();
+  const { border, brand, surface, state } = useSemanticColors();
   const appearance = useExplorerFileTreeAppearance();
   const currentPath = getResourcePath(pathname);
   const atRoot = currentPath === 'my-files';
@@ -143,7 +143,7 @@ export function ExplorerSidebar({
             _hover={{ bg: state.hoverSurface }}
           >
             <Link to={explorerPath('books')}>
-              <ReadingSVG dimensions="18px" activeColor="currentColor" />
+              <ReadingSVG dimensions="18px" activeColor={brand.primary} />
               Books
             </Link>
           </Flex>
