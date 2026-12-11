@@ -254,14 +254,18 @@ export function ExplorerToolbar({
           aria-controls="explorer-details"
           aria-expanded={detailsOpen}
           bg={detailsOpen ? surface.subtle : undefined}
-          color={detailsOpen ? { base: brand.dark, _dark: brand.primary } : undefined}
+          color={
+            detailsOpen ? { base: brand.dark, _dark: brand.primary } : undefined
+          }
           onClick={onToggleDetails}
         >
           <SidebarRightSVG
             active={detailsOpen}
             activeColor={detailsOpen ? detailsIconColor : 'currentColor'}
           />
-          <Text as="span">Details</Text>
+          <Text as="span" color={detailsOpen ? 'inherit' : undefined}>
+            Details
+          </Text>
         </Button>
       </Flex>
     </Box>
