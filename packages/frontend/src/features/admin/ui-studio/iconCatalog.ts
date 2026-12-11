@@ -8,6 +8,7 @@ import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { FemaleSVG } from '@muminbook/web/ui/icons/FemaleSVG';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { GroupSVG } from '@muminbook/web/ui/icons/GroupSVG';
 import { MaleSVG } from '@muminbook/web/ui/icons/MaleSVG';
 import { QuranSVG } from '@muminbook/web/ui/icons/QuranSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
@@ -48,6 +49,7 @@ const appIcons = {
   FemaleSVG,
   FileSVG,
   FolderSVG,
+  GroupSVG,
   MaleSVG,
   QuranSVG,
   ReadingSVG,

@@ -43,6 +43,7 @@
     "./ui/icons/FemaleSVG": "./src/ui/icons/FemaleSVG.tsx",
     "./ui/icons/FileSVG": "./src/ui/icons/FileSVG.tsx",
     "./ui/icons/FolderSVG": "./src/ui/icons/FolderSVG.tsx",
+    "./ui/icons/GroupSVG": "./src/ui/icons/GroupSVG.tsx",
     "./ui/icons/MaleSVG": "./src/ui/icons/MaleSVG.tsx",
     "./ui/icons/QuranSVG": "./src/ui/icons/QuranSVG.tsx",
     "./ui/icons/ReadingSVG": "./src/ui/icons/ReadingSVG.tsx",
