@@ -8,11 +8,11 @@ export const renameSuhuf = async (
   userId: PrimaryId,
   newTitle: string
 ) => {
-  const suhuf = await SuhufModel.findOne({ _id: suhufId, userId });
+  const suhuf = await SuhufModel.findOne({ _id: { $eq: suhufId }, userId });
   appAssert(suhuf, NOT_FOUND, 'Suhuf not found');
 
   const conflict = await SuhufModel.findOne({
-    title: newTitle,
+    title: { $eq: newTitle },
     userId,
   });
 
