@@ -1728,6 +1728,118 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL('/library/books');
     });
 
+    test('Explorer splits Quick access from the file list and switches views', async ({
+      page,
+    }) => {
+      const viewport = page.viewportSize()!;
+      await page.setViewportSize({ width: viewport.width, height: 520 });
+      const folders = Array.from({ length: 8 }, (_, index) => ({
+        _id: `folder-${index}`,
+        name: `Study folder ${index + 1}`,
+        type: 'folder',
+        path: `my-files/Study folder ${index + 1}`,
+        pinned: index === 0,
+      }));
+      const notes = Array.from({ length: 24 }, (_, index) => ({
+        _id: `note-${index}`,
+        name: `Note ${index + 1}.txt`,
+        type: 'file',
+        accessedAt: index < 23 ? date : undefined,
+      }));
+      await mockAccount(page, {
+        '/resources/overview': { pinned: folders.slice(0, 1), quickAccess: [] },
+        '/resources': [...folders, ...notes],
+      });
+      await page.goto('/library/my-files');
+
+      const content = page.getByTestId('explorer-content');
+      const quick = content.getByRole('region', { name: 'Quick access' });
+      const list = content.getByRole('region', { name: 'File list' });
+      const tabs = content.getByLabel('File categories');
+      const recent = tabs.getByRole('button', { name: 'Recent', exact: true });
+      const favorites = tabs.getByRole('button', {
+        name: 'Favorites',
+        exact: true,
+      });
+      await expect(recent).toHaveAttribute('aria-pressed', 'true');
+      await expect(tabs.getByRole('button')).toHaveCount(3);
+      await expect(
+        tabs.getByRole('button', { name: 'Shared', exact: true })
+      ).toBeDisabled();
+      const mainBox = (await content.boundingBox())!;
+      const quickBox = (await quick.boundingBox())!;
+      const tabsBox = (await tabs.boundingBox())!;
+      expect(quickBox.height).toBeCloseTo(mainBox.height / 2, 0);
+      expect(tabsBox.y).toBeCloseTo(quickBox.y + quickBox.height, 0);
+      const scrollToEnd = (element: HTMLElement) => {
+        element.scrollTop = element.scrollHeight;
+        return element.scrollTop;
+      };
+      expect(await quick.evaluate(scrollToEnd)).toBeGreaterThan(0);
+      expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+      const quickOffset = await quick.evaluate((element) => element.scrollTop);
+      expect(await list.evaluate(scrollToEnd)).toBeGreaterThan(0);
+      expect(await quick.evaluate((element) => element.scrollTop)).toBe(
+        quickOffset
+      );
+      expect(await tabs.boundingBox()).toEqual(tabsBox);
+      await expect(
+        list.getByText('Note 24.txt', { exact: true })
+      ).toBeInViewport({ ratio: 1 });
+
+      await favorites.click();
+      await expect(list.getByTestId('folder-item')).toHaveCount(1);
+      await expect(list.getByTestId('file-item')).toHaveCount(0);
+      await recent.click();
+
+      const view = page.getByRole('button', { name: 'View', exact: true });
+      const menu = page.getByRole('menu', { name: 'View', exact: true });
+      const option = (name: string) =>
+        menu.getByRole('menuitemradio', { name, exact: true });
+      const first = list.getByTestId('file-item').first();
+      const second = list.getByTestId('file-item').nth(1);
+      const contentHeight = (await first.boundingBox())!.height;
+      await expect(first.getByText('My Files', { exact: true })).toBeVisible();
+      await view.click();
+      await expect(menu.getByRole('menuitemradio')).toHaveCount(4);
+      await expect(option('Content')).toHaveAttribute('aria-checked', 'true');
+      await option('List').click();
+      await expect(first.getByText('My Files', { exact: true })).toHaveCount(0);
+      expect((await first.boundingBox())!.height).toBeLessThan(contentHeight);
+
+      for (const [name, width] of [
+        ['Small icons', '22px'],
+        ['Large icons', '48px'],
+      ]) {
+        await view.click();
+        await option(name).click();
+        await expect(
+          first.getByRole('button').first().locator('svg')
+        ).toHaveCSS('width', width);
+        await expect(first.getByTestId('item-toolbar-menu')).toBeVisible();
+        const firstBox = (await first.boundingBox())!;
+        const secondBox = (await second.boundingBox())!;
+        expect(secondBox.x).toBeGreaterThan(firstBox.x);
+        expect(secondBox.y).toBeCloseTo(firstBox.y, 0);
+        await view.click();
+        await expect(option(name)).toHaveAttribute('aria-checked', 'true');
+        await page.keyboard.press('Escape');
+      }
+      await list
+        .getByTestId('file-item')
+        .first()
+        .getByTestId('item-toolbar-menu')
+        .click();
+      await expect(page.getByTestId('rename')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await view.click();
+      await option('Content').click();
+      await expect(first.getByText('My Files', { exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Details', exact: true })
+      ).toHaveCount(viewport.width >= 992 ? 1 : 0);
+    });
+
     test('Explorer file names show a readable extension', async ({ page }) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },

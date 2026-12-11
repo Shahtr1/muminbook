@@ -11,13 +11,28 @@ import {
 import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarRightSVG } from '@muminbook/web/ui/icons/sidebar/SidebarRightSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { LuArrowDownUp, LuFilter, LuList } from 'react-icons/lu';
+import {
+  LuArrowDownUp,
+  LuFilter,
+  LuGrid2X2,
+  LuGrid3X3,
+  LuList,
+  LuListTree,
+} from 'react-icons/lu';
 import { useCreateResource } from '../../hooks/useCreateResource';
+import type { ExplorerView } from '../../types';
 import { XBreadCrumb } from '../XBreadCrumb';
 import { AddMenu } from './AddMenu';
 import { ExplorerSearch } from './ExplorerSearch';
 
 export type ExplorerSort = 'default' | 'name' | 'type';
+
+const viewOptions = [
+  { value: 'large-icons', label: 'Large icons', icon: LuGrid2X2 },
+  { value: 'small-icons', label: 'Small icons', icon: LuGrid3X3 },
+  { value: 'list', label: 'List', icon: LuList },
+  { value: 'content', label: 'Content', icon: LuListTree },
+] as const;
 
 export function ExplorerToolbar({
   folderPath,
@@ -27,11 +42,11 @@ export function ExplorerToolbar({
   mobileSidebarOpen,
   detailsOpen,
   sort,
-  compact,
+  view,
   onToggleSidebar,
   onToggleDetails,
   onSort,
-  onToggleCompact,
+  onViewChange,
 }: {
   folderPath: string;
   title: string;
@@ -40,11 +55,11 @@ export function ExplorerToolbar({
   mobileSidebarOpen: boolean;
   detailsOpen: boolean;
   sort: ExplorerSort;
-  compact: boolean;
+  view: ExplorerView;
   onToggleSidebar: (viewport: 'desktop' | 'mobile') => void;
   onToggleDetails: () => void;
   onSort: (sort: ExplorerSort) => void;
-  onToggleCompact: () => void;
+  onViewChange: (view: ExplorerView) => void;
 }) {
   const { border, brand, surface } = useSemanticColors();
   const [detailsIconColor, menuBackground] = useToken('colors', [
@@ -157,14 +172,22 @@ export function ExplorerToolbar({
           <Portal>
             <Menu.Positioner>
               <Menu.Content style={{ backgroundColor: menuBackground }}>
-                <Menu.CheckboxItem
-                  value="compact"
-                  checked={compact}
-                  onCheckedChange={onToggleCompact}
+                <Menu.RadioItemGroup
+                  value={view}
+                  onValueChange={({ value }) =>
+                    onViewChange(value as ExplorerView)
+                  }
                 >
-                  <Menu.ItemIndicator />
-                  Compact rows
-                </Menu.CheckboxItem>
+                  {viewOptions.map(({ value, label, icon: Icon }) => (
+                    <Menu.RadioItem key={value} value={value}>
+                      <Menu.ItemIndicator>
+                        <Box boxSize="6px" bg="currentColor" rounded="full" />
+                      </Menu.ItemIndicator>
+                      <Icon />
+                      {label}
+                    </Menu.RadioItem>
+                  ))}
+                </Menu.RadioItemGroup>
               </Menu.Content>
             </Menu.Positioner>
           </Portal>

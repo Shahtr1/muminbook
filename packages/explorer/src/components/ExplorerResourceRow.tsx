@@ -2,7 +2,7 @@ import { Box, chakra, Grid, Text } from '@chakra-ui/react';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import type { Resource, ResourceActions } from '../types';
+import type { ExplorerView, Resource, ResourceActions } from '../types';
 import { ResourcesActionItems } from './ResourcesActionItems';
 import { ItemToolbar } from './toolbar/ItemToolbar';
 
@@ -25,7 +25,7 @@ export function ExplorerResourceRow({
   resource,
   folderPath,
   locationLabel,
-  compact,
+  view,
   selected,
   onSelect,
   onOpen,
@@ -34,13 +34,16 @@ export function ExplorerResourceRow({
   resource: Resource;
   folderPath: string;
   locationLabel: string;
-  compact: boolean;
+  view: ExplorerView;
   selected: boolean;
   onSelect: () => void;
   onOpen: () => void;
 }) {
   const { surface, border, icon, state } = useSemanticColors();
   const isFolder = resource.type === 'folder';
+  const isContent = view === 'content';
+  const largeIcons = view === 'large-icons';
+  const iconSize = largeIcons ? '48px' : isContent ? '29px' : '22px';
   const displayDate = formatDate(
     resource.deleted ? resource.deletedAt : resource.accessedAt
   );
@@ -51,10 +54,12 @@ export function ExplorerResourceRow({
       data-testid={isFolder ? 'folder-item' : 'file-item'}
       data-resource-id={resource._id}
       data-resource-name={resource.name}
-      templateColumns={explorerListColumns}
+      templateColumns={isContent ? explorerListColumns : 'minmax(0, 1fr) 36px'}
       alignItems="center"
-      minH={compact ? '39px' : '54px'}
-      borderBottomWidth="1px"
+      minH={largeIcons ? '104px' : isContent ? '54px' : '39px'}
+      borderBottomWidth={isContent || view === 'list' ? '1px' : undefined}
+      rounded={largeIcons || view === 'small-icons' ? 'sm' : undefined}
+      position="relative"
       borderColor={border.light}
       bg={selected ? surface.subtle : undefined}
       _hover={{ bg: state.hoverSurface }}
@@ -67,23 +72,23 @@ export function ExplorerResourceRow({
         type="button"
         onClick={activate}
         aria-pressed={isFolder ? undefined : selected}
-        textAlign="start"
+        textAlign={largeIcons ? 'center' : 'start'}
+        flexDirection={largeIcons ? 'column' : 'row'}
+        justifyContent={largeIcons ? 'center' : undefined}
+        gridColumn={largeIcons ? '1 / -1' : undefined}
         minW={0}
         alignItems="center"
-        gap={3}
+        gap={largeIcons ? 1 : 3}
         p={2}
         cursor="pointer"
         w="full"
         h="full"
       >
         {isFolder ? (
-          <FolderSVG
-            dimensions={compact ? '22px' : '29px'}
-            empty={resource.empty}
-          />
+          <FolderSVG dimensions={iconSize} empty={resource.empty} />
         ) : (
           <FileSVG
-            dimensions={compact ? '22px' : '27px'}
+            dimensions={isContent ? '27px' : iconSize}
             activeColor="brand.500"
           />
         )}
@@ -91,32 +96,46 @@ export function ExplorerResourceRow({
           <Text truncate fontWeight="medium">
             {resource.name}
           </Text>
-          {!compact && (
+          {isContent && (
             <Text fontSize="xs" truncate color={icon.muted}>
               {locationLabel}
             </Text>
           )}
         </Box>
       </chakra.button>
-      <Text
-        display={{ base: 'none', md: 'block' }}
-        px={2}
-        color={icon.muted}
-        truncate
-      >
-        {displayDate ?? '—'}
-      </Text>
-      <Text display={{ base: 'none', md: 'block' }} px={2} color={icon.muted}>
-        {isFolder ? 'Folder' : 'File'}
-      </Text>
+      {isContent && (
+        <>
+          <Text
+            display={{ base: 'none', md: 'block' }}
+            px={2}
+            color={icon.muted}
+            truncate
+          >
+            {displayDate ?? '—'}
+          </Text>
+          <Text
+            display={{ base: 'none', md: 'block' }}
+            px={2}
+            color={icon.muted}
+          >
+            {isFolder ? 'Folder' : 'File'}
+          </Text>
+        </>
+      )}
       {resource.name !== 'lost+found' && (
-        <ItemToolbar inline label={`Actions for ${resource.name}`}>
-          <ResourcesActionItems
-            resource={resource}
-            pathFromUrl={folderPath}
-            {...actions}
-          />
-        </ItemToolbar>
+        <Box
+          position={largeIcons ? 'absolute' : undefined}
+          top={largeIcons ? 1 : undefined}
+          insetEnd={largeIcons ? 1 : undefined}
+        >
+          <ItemToolbar inline label={`Actions for ${resource.name}`}>
+            <ResourcesActionItems
+              resource={resource}
+              pathFromUrl={folderPath}
+              {...actions}
+            />
+          </ItemToolbar>
+        </Box>
       )}
     </Grid>
   );
