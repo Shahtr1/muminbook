@@ -15,8 +15,8 @@ COPY packages/platform/server ./packages/platform/server
 COPY packages/explorer/server ./packages/explorer/server
 COPY packages/suhuf/server ./packages/suhuf/server
 
-# Install only the backend workspaces. The root postinstall builds core.
-RUN npm ci --workspace=@muminbook/backend --workspace=@muminbook/core
+# Install the workspaces copied above and their platform-specific dependencies.
+RUN npm ci
 RUN npm run build --workspace=@muminbook/backend
 
 # -------------------------
