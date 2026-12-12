@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
+import type { QuranDivisionType } from '@muminbook/core';
 
 type ReadingLayout = {
   direction: Direction;
@@ -20,16 +21,21 @@ export interface SuhufDocument extends mongoose.Document {
       scrollPosition?: number;
       active: boolean;
       direction: Direction;
+      divisionFilter?: QuranDivisionType;
       activeTabId?: string | null;
       tabs?: {
         id: string;
         source?: string;
         name?: string;
         fileType: FileType.Reading | FileType.User;
+        divisionFilter?: QuranDivisionType;
         scrollPosition?: number;
       }[];
     }[];
-    positions?: Record<string, { id: string; word?: number; offset: number }>;
+    positions?: Record<
+      string,
+      { id: string; uuid?: number; word?: number; offset: number }
+    >;
     layout?: {
       leftTab?: string;
       isLeftTabOpen: boolean;

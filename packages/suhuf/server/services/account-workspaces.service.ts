@@ -1,5 +1,6 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import SuhufModel from '../models/suhuf.model.js';
+import { QuranReadingPreferencesModel } from '../models/quran-reading-preferences.model.js';
 
 export function listOwnedSuhufData(
   userId: PrimaryId
@@ -10,5 +11,8 @@ export function listOwnedSuhufData(
 }
 
 export async function deleteOwnedSuhufData(userId: PrimaryId): Promise<void> {
-  await SuhufModel.deleteMany({ userId: { $eq: userId } });
+  await Promise.all([
+    SuhufModel.deleteMany({ userId: { $eq: userId } }),
+    QuranReadingPreferencesModel.deleteOne({ _id: { $eq: userId } }),
+  ]);
 }
