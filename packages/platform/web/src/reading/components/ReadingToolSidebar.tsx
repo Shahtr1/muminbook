@@ -3,19 +3,14 @@ import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { LuMaximize, LuMinimize } from 'react-icons/lu';
 import { useContext } from 'react';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
 
 export const ReadingToolSidebar = ({
   onToolSelect,
-  readingFocused = false,
-  onToggleReadingFocus,
 }: {
   onToolSelect?: (id: string) => void;
-  readingFocused?: boolean;
-  onToggleReadingFocus?: () => void;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -42,24 +37,6 @@ export const ReadingToolSidebar = ({
     },
   ];
 
-  const fullScreenTool = readingFocused
-    ? {
-        label: 'Exit full screen',
-        id: 'exitFullScreen',
-        icon: LuMinimize,
-      }
-    : {
-        label: 'Full screen',
-        id: 'fullScreen',
-        icon: LuMaximize,
-      };
-
-  const handleClick = (id) => {
-    if (id === 'fullScreen' || id === 'exitFullScreen')
-      onToggleReadingFocus?.();
-    onToolSelect?.(id);
-  };
-
   return (
     <Box
       as="nav"
@@ -80,7 +57,7 @@ export const ReadingToolSidebar = ({
         flexDir="column"
         css={rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 }}
       >
-        {[...baseTools, fullScreenTool].map((item) => (
+        {baseTools.map((item) => (
           <Tooltip
             key={item.id}
             content={item.label}
@@ -104,7 +81,7 @@ export const ReadingToolSidebar = ({
                   cursor: 'pointer',
                 }
               }
-              onClick={() => handleClick(item.id)}
+              onClick={() => onToolSelect?.(item.id)}
             >
               <Icon boxSize={3} color={iconColor} asChild>
                 <item.icon />

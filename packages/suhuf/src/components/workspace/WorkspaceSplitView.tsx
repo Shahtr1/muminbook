@@ -26,7 +26,7 @@ const EditorViewPanel = lazy(() =>
 );
 
 function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
-  const { surahs, focusMode, setFocusMode } = useSuhufWorkspaceContext();
+  const { surahs } = useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition(
     panelPositionIdentity(panel),
     panel.scrollPosition
@@ -42,10 +42,6 @@ function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
         scrollbarClassName={suhufScrollbarClassName}
         initialPosition={position}
         onPositionChange={savePosition}
-        readingFocused={focusMode === 'reader'}
-        onToggleReadingFocus={() =>
-          setFocusMode(focusMode === 'reader' ? null : 'reader')
-        }
       />
     );
   }
