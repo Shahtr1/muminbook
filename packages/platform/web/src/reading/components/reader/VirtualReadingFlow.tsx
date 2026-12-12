@@ -32,6 +32,8 @@ type Layout = {
   mode: ReadingFlowMode;
 };
 
+const readingInlineInset = 4;
+
 export type ReadingScrollPosition = {
   id: string;
   word?: number;
@@ -103,6 +105,7 @@ export function VirtualReadingFlow({
   onPositionChange,
   hasMore,
   prefetchDistance = 0,
+  selectWholeItems = false,
   lineHeight,
   ...styles
 }: Omit<BoxProps, 'lineHeight'> &
@@ -110,6 +113,7 @@ export function VirtualReadingFlow({
     items: ReadingFlowItem[];
     mode: ReadingFlowMode;
     lineHeight: number;
+    selectWholeItems?: boolean;
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
@@ -120,6 +124,7 @@ export function VirtualReadingFlow({
     wordSpacing: 0,
   });
   const [scrollTop, setScrollTop] = useState(0);
+  const [hoveredAyah, setHoveredAyah] = useState<string>();
   const lastScrollTop = useRef(0);
   const pendingRestore = useRef(initialPosition);
   const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
@@ -214,7 +219,10 @@ export function VirtualReadingFlow({
     [font, wordSpacing]
   );
   const metrics = useMemo(
-    () => ({ ...fontMetrics, width: width ? width - 1 : Infinity }),
+    () => ({
+      ...fontMetrics,
+      width: width ? Math.max(1, width - readingInlineInset * 2 - 1) : Infinity,
+    }),
     [fontMetrics, width]
   );
   const layout = useMemo(() => {
@@ -294,21 +302,99 @@ export function VirtualReadingFlow({
 
   const { lines } = layout;
   const overscan = Math.max(4, Math.ceil(height / lineHeight));
-  const start = Math.max(
+  let start = Math.max(
     0,
     Math.min(lines.length, Math.floor(scrollTop / lineHeight) - overscan)
   );
-  const end = Math.min(
+  let end = Math.min(
     lines.length,
     Math.ceil((scrollTop + height) / lineHeight) + overscan
   );
+
+  if (selectWholeItems && start < end) {
+    // Keep the entire ayah mounted when one of its wrapped parts is visible.
+    const first = lines[start];
+    const last = lines[end - 1];
+    if (first.kind === 'text') {
+      const item = first.fragments[0].item;
+      while (start > 0) {
+        const previous = lines[start - 1];
+        if (
+          previous.kind !== 'text' ||
+          previous.fragments.at(-1)?.item !== item
+        )
+          break;
+        start--;
+      }
+    }
+    if (last.kind === 'text') {
+      const item = last.fragments.at(-1)?.item;
+      while (end < lines.length) {
+        const next = lines[end];
+        if (next.kind !== 'text' || next.fragments[0].item !== item) break;
+        end++;
+      }
+    }
+  }
+
+  useLayoutEffect(() => {
+    const flow = flowRef.current;
+    if (!flow || !width) return;
+    const available = Math.max(1, flow.clientWidth - readingInlineInset * 2);
+    const runs = flow.querySelectorAll<HTMLSpanElement>('[data-reading-run]');
+    // Read sizes before writing transforms. Glyph shaping and an unbreakable
+    // word can make the rendered line wider than the canvas estimate.
+    const scales = Array.from(runs, (run) =>
+      Math.min(1, available / Math.max(1, run.offsetWidth))
+    );
+    runs.forEach((run, index) => {
+      run.style.transform = scales[index] < 1 ? `scale(${scales[index]})` : '';
+    });
+  }, [layout, width, start, end]);
+
+  function ayahFromTarget(target: EventTarget | null) {
+    return target instanceof Element
+      ? target.closest<HTMLElement>('[data-reading-ayah]')?.dataset.readingAyah
+      : undefined;
+  }
 
   return (
     <Box
       {...styles}
       lineHeight={`${lineHeight}px`}
+      px={`${readingInlineInset}px`}
+      overflowX="clip"
       ref={flowRef}
       flexShrink={0}
+      onPointerOver={
+        selectWholeItems
+          ? (event) => setHoveredAyah(ayahFromTarget(event.target))
+          : undefined
+      }
+      onPointerLeave={
+        selectWholeItems ? () => setHoveredAyah(undefined) : undefined
+      }
+      onClick={
+        selectWholeItems
+          ? (event) => {
+              const ayah = ayahFromTarget(event.target);
+              const selection = window.getSelection();
+              if (!ayah || !selection?.isCollapsed) return;
+              const parts = event.currentTarget.querySelectorAll(
+                `[data-reading-ayah="${CSS.escape(ayah)}"]`
+              );
+              const first = parts[0];
+              const last = parts[parts.length - 1];
+              if (first && last)
+                selection.setBaseAndExtent(
+                  first,
+                  0,
+                  last,
+                  last.childNodes.length
+                );
+            }
+          : undefined
+      }
     >
       <div aria-hidden="true" style={{ height: start * lineHeight }} />
       {lines.slice(start, end).map((line, offset) => {
@@ -326,25 +412,51 @@ export function VirtualReadingFlow({
             key={start + offset}
             style={{
               height: lineHeight,
-              whiteSpace: 'pre',
-              textAlign: line.centered ? 'center' : undefined,
+              display: 'flex',
+              justifyContent: line.centered ? 'center' : undefined,
             }}
           >
-            {line.fragments.map((fragment, index) => {
-              const item = items[fragment.item];
-              return (
-                <Fragment key={item.id}>
-                  {index > 0 && ' '}
-                  <span data-reading-text="">{fragment.text}</span>
-                  {fragment.endsItem && item.kind === 'text' && item.marker && (
-                    <>
-                      {'\u00a0'}
-                      {item.marker.content}
-                    </>
-                  )}
-                </Fragment>
-              );
-            })}
+            <span
+              data-reading-run=""
+              style={{
+                flexShrink: 0,
+                whiteSpace: 'pre',
+                transformOrigin: line.centered
+                  ? 'center'
+                  : styles.dir === 'rtl'
+                    ? 'right center'
+                    : 'left center',
+              }}
+            >
+              {line.fragments.map((fragment, index) => {
+                const item = items[fragment.item];
+                const ayah =
+                  selectWholeItems && item.kind === 'text' && item.marker
+                    ? item.id
+                    : undefined;
+                return (
+                  <Fragment key={item.id}>
+                    {index > 0 && ' '}
+                    <span
+                      data-reading-ayah={ayah}
+                      data-highlighted={
+                        ayah && ayah === hoveredAyah ? '' : undefined
+                      }
+                    >
+                      <span data-reading-text="">{fragment.text}</span>
+                      {fragment.endsItem &&
+                        item.kind === 'text' &&
+                        item.marker && (
+                          <>
+                            {'\u00a0'}
+                            {item.marker.content}
+                          </>
+                        )}
+                    </span>
+                  </Fragment>
+                );
+              })}
+            </span>
           </div>
         );
       })}

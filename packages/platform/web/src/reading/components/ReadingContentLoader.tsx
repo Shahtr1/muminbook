@@ -54,15 +54,16 @@ export function ReadingContentLoader({
     <Box
       ref={setViewport}
       className={className}
+      dir={category === 'quran' ? 'rtl' : undefined}
       role="region"
       aria-label="Book text"
       tabIndex={0}
       flex={1}
       minW={0}
       minH={0}
-      overflowY="auto"
-      overflowX="auto"
-      css={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
+      overflowY="scroll"
+      overflowX="hidden"
+      css={{ overflowAnchor: 'none' }}
     >
       {isPending && <Loader />}
       {isError && !data && <SomethingWentWrong />}

@@ -214,6 +214,59 @@ test('the English reading uses separate lines for separate verses', async ({
   ]);
 });
 
+test('a word wider than a narrow Arabic reader fits without a horizontal scrollbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  const word = 'الرَّحْمَٰنِ'.repeat(16);
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: { data: [verse(1, word, true)], hasNext: false },
+    })
+  );
+  const text = reader.locator('[data-reading-text]').filter({ hasText: word });
+  await expect(text).toBeVisible();
+  await expect(text).toHaveText(word);
+  await expect(reader).toHaveCSS('overflow-x', 'hidden');
+  await expect(reader).toHaveCSS('overflow-y', 'scroll');
+  const readerBox = (await reader.boundingBox())!;
+  const textBox = (await text.boundingBox())!;
+  expect(textBox.x).toBeGreaterThanOrEqual(readerBox.x - 1);
+  expect(textBox.x + textBox.width).toBeLessThanOrEqual(
+    readerBox.x + readerBox.width + 1
+  );
+});
+
+test('hovers and selects the whole ayah across its wrapped lines', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  const text = Array.from({ length: 8 }, () => 'قُلْ هُوَ اللَّهُ أَحَدٌ').join(' ');
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: { data: [verse(1, text), verse(2, 'اللَّهُ الصَّمَدُ')], hasNext: false },
+    })
+  );
+  const parts = reader.locator('[data-reading-ayah="1"]');
+  await expect.poll(() => parts.count()).toBeGreaterThan(1);
+  await parts.first().hover();
+  await expect
+    .poll(() =>
+      parts.evaluateAll((elements) =>
+        elements.every((element) => element.hasAttribute('data-highlighted'))
+      )
+    )
+    .toBe(true);
+  await expect(reader.locator('[data-reading-ayah="2"]')).not.toHaveAttribute(
+    'data-highlighted'
+  );
+  await parts.first().click();
+  const selection = await page.evaluate(() =>
+    window.getSelection()?.toString()
+  );
+  expect(selection?.replace(/\s+/g, ' ')).toContain(text);
+});
+
 test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
   page,
 }) => {
@@ -237,10 +290,16 @@ test('split Suhuf panes scroll independently and share the themed scrollbar', as
   for (const reader of await readers.all()) {
     await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
   }
+  const viewportSizes = () =>
+    readers.evaluateAll((panes) =>
+      panes.map(({ clientWidth, clientHeight }) => [clientWidth, clientHeight])
+    );
+  const beforeScroll = await viewportSizes();
   await readers.first().evaluate((element) => (element.scrollTop = 250));
   expect(
     await readers.evaluateAll((panes) => panes.map((pane) => pane.scrollTop))
   ).toEqual([250, 0]);
+  await expect.poll(viewportSizes).toEqual(beforeScroll);
 
   const scrollbarStyles = () =>
     readers.evaluateAll((panes) =>

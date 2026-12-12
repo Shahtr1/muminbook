@@ -58,6 +58,9 @@ export const ReadingToolSidebar = ({
   return (
     <Box
       h="fit-content"
+      flexShrink={0}
+      maxW="25%"
+      minW={0}
       borderRadius="sm"
       border="1px solid"
       borderColor={border.default}
@@ -66,6 +69,7 @@ export const ReadingToolSidebar = ({
       <Flex
         h="100%"
         w="25px"
+        maxW="100%"
         bgColor={bgColor}
         align="center"
         flexDir="column"

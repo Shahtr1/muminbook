@@ -73,6 +73,7 @@ export function QuranContent({
     <VirtualReadingFlow
       items={items}
       mode="continuous"
+      selectWholeItems
       {...viewport}
       dir="rtl"
       lang="ar"
@@ -86,7 +87,7 @@ export function QuranContent({
           to bottom, transparent 0px, transparent ${lineHeight - 1}px,
           ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
         )`,
-        '& [data-reading-text]:hover': {
+        '& [data-reading-ayah][data-highlighted]': {
           backgroundColor: icon.hover,
         },
       }}

@@ -2177,7 +2177,7 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
       await expect(
         page.getByRole('region', { name: 'Book text' })
-      ).toContainText(/In the name\s*of Allah\./);
+      ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });
 
       await page.route(
         'http://localhost:4005/resources?path=my-files/Study%20notes',
