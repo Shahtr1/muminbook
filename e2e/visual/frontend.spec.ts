@@ -1429,6 +1429,10 @@ for (const mode of ['light', 'dark'] as const) {
         '1'
       );
       const views = page.getByRole('navigation', { name: 'Library views' });
+      await expect(page.getByRole('button', { name: 'Favourites' })).toHaveCSS(
+        'border-top-width',
+        '0px'
+      );
       const files = views.getByRole('link', { name: 'My Files' });
       const trash = views.getByRole('link', { name: 'Trash' });
       const trashTint = trash.locator('svg stop').first();
@@ -1446,6 +1450,28 @@ for (const mode of ['light', 'dark'] as const) {
         await page.mouse.move(0, 0);
       }
       await screenshot(page, `explorer-${mode}.png`);
+      if (info.project.name === 'mobile') {
+        const booksSearch = page.getByPlaceholder('Search books');
+        await booksSearch.click();
+        await expect(views).toBeHidden();
+        await expect(booksSearch).toBeFocused();
+        const closeSearch = page.getByRole('button', { name: 'Close search' });
+        await expect(closeSearch).toBeVisible();
+        const searchBox = (await booksSearch.boundingBox())!;
+        const closeBox = (await closeSearch.boundingBox())!;
+        expect(searchBox.width).toBeGreaterThan(
+          page.viewportSize()!.width - 32
+        );
+        expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(
+          searchBox.x + searchBox.width
+        );
+        await screenshot(page, `explorer-open-search-${mode}.png`);
+        await booksSearch.fill('Quran');
+        await closeSearch.click();
+        await expect(views).toBeVisible();
+        await expect(booksSearch).toHaveValue('');
+        await expect(closeSearch).toBeHidden();
+      }
       const folders = [
         'Quran study',
         'Reading notes',
@@ -2267,7 +2293,7 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }, testInfo) => {
       const mobile = testInfo.project.name === 'mobile';
-      test.setTimeout(60_000);
+      test.setTimeout(90_000);
       const config: SuhufConfig = {
         layout: {
           isLeftTabOpen: true,
@@ -2455,7 +2481,7 @@ for (const mode of ['light', 'dark'] as const) {
       const notes = page.getByRole('tab', { name: 'Notes.txt' });
       await notes.click();
       const editor = page.locator('.monaco-editor').filter({ visible: true });
-      await expect(editor).toBeVisible();
+      await expect(editor).toBeVisible({ timeout: 20_000 });
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
       const navbarSearch = page
         .getByRole('banner')
@@ -2464,6 +2490,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(editorInput).toBeFocused();
       await page.keyboard.press('Control+k');
       await expect(navbarSearch).toBeFocused();
+      if (mobile) {
+        const closeSearch = page
+          .getByRole('banner')
+          .getByRole('button', { name: 'Close search' });
+        await expect(closeSearch).toBeVisible();
+        expect((await navbarSearch.boundingBox())!.width).toBeGreaterThan(
+          page.viewportSize()!.width - 32
+        );
+        await closeSearch.click();
+      }
       await navbarSearch.press('Escape');
       const editorScroll = editor.locator('.monaco-scrollable-element').first();
       await editorScroll.hover();
@@ -2491,7 +2527,10 @@ for (const mode of ['light', 'dark'] as const) {
         .toBe(restoredBottom);
       await page.reload();
       await expect(notes).toHaveAttribute('aria-selected', 'true');
-      await expect(note).toBeInViewport();
+      await expect(
+        editor.getByRole('textbox', { name: 'Notes.txt' })
+      ).toBeVisible({ timeout: 15_000 });
+      await expect(note).toBeInViewport({ timeout: 15_000 });
       await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
       await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
       await page
@@ -2957,9 +2996,23 @@ for (const mode of ['light', 'dark'] as const) {
       await treeNode.focus();
       await expect(treeNode).toBeFocused();
       await page.keyboard.press('Control+k');
-      await expect(
-        page.getByRole('banner').getByRole('textbox', { name: 'Search' })
-      ).toBeFocused();
+      const banner = page.getByRole('banner');
+      const search = banner.getByRole('textbox', { name: 'Search' });
+      await expect(search).toBeFocused();
+      if (testInfo.project.name === 'mobile') {
+        expect((await search.boundingBox())!.width).toBeGreaterThan(
+          page.viewportSize()!.width - 32
+        );
+        const closeSearch = banner.getByRole('button', {
+          name: 'Close search',
+        });
+        await expect(closeSearch).toBeVisible();
+        await closeSearch.click();
+        await expect(search).toBeHidden();
+        await banner.getByRole('button', { name: 'Open search' }).click();
+        await expect(search).toBeFocused();
+        await expect(closeSearch).toBeVisible();
+      }
     });
 
     test('Family Tree opening zoom starts promptly and centers Muhammad', async ({

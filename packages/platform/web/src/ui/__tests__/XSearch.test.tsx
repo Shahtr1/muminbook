@@ -38,3 +38,27 @@ it('reserves Ctrl+K for navbar search before a focused editor handles it', () =>
     true
   );
 });
+
+it('offers a close action even with an empty focused mobile search', () => {
+  const onClear = vi.fn();
+  const onFocusChange = vi.fn();
+  render(
+    <ChakraProvider value={defaultSystem}>
+      <AppearanceProvider>
+        <XSearch
+          closeOnMobile
+          onClear={onClear}
+          onFocusChange={onFocusChange}
+        />
+      </AppearanceProvider>
+    </ChakraProvider>
+  );
+  const search = screen.getByPlaceholderText('Search');
+  fireEvent.focus(search);
+  const close = screen.getByLabelText('Close search');
+  expect(search).toHaveValue('');
+  fireEvent.click(close);
+  expect(onClear).toHaveBeenCalledOnce();
+  expect(onFocusChange).toHaveBeenLastCalledWith(false);
+  expect(screen.queryByLabelText('Close search')).not.toBeInTheDocument();
+});

@@ -60,7 +60,7 @@ export function Inputs() {
         <Field.Label>Read-only ID</Field.Label>
         <Input size="sm" value="studio-demo" readOnly />
       </Field.Root>
-      <XSearch size="sm" placeholder="Try the clearable search" />
+      <XSearch size="sm" placeholder="Try the clearable search" closeOnMobile />
     </Stack>
   );
 }

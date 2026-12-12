@@ -50,6 +50,7 @@ interface SearchProps {
   placeholder?: string;
   showIcon?: boolean;
   showClearButton?: boolean;
+  closeOnMobile?: boolean;
   clearOnBlur?: boolean;
   dropdownContent?: ReactNode;
   inputTestId?: string;
@@ -80,6 +81,7 @@ export const XSearch = ({
   placeholder = 'Search',
   showIcon = true,
   showClearButton = true,
+  closeOnMobile = false,
   clearOnBlur = false,
   dropdownContent,
   inputTestId,
@@ -103,6 +105,7 @@ export const XSearch = ({
     typeof searchValue === 'string' ? searchValue : '';
   const shouldShowClearButton =
     showClearButton && normalizedSearchValue.length > 0;
+  const shouldShowMobileClose = closeOnMobile && isFocused;
   const clearButtonSize = size === 'xs' ? 'xs' : 'sm';
   const clearIconSize = size === 'xs' ? 2 : 2.5;
   const showShortcut =
@@ -185,13 +188,17 @@ export const XSearch = ({
     onFocusChange?.(true);
   };
 
+  const closeSearch = () => {
+    setIsFocused(false);
+    clearSearch();
+    onFocusChange?.(false);
+    searchInputRef.current?.blur();
+  };
+
   const handleInputKeyDown = (e) => {
     // Support closing the search quickly with Escape while focused in the input.
     if (e.key === 'Escape') {
-      setIsFocused(false);
-      clearSearch();
-      onFocusChange?.(false);
-      searchInputRef.current?.blur();
+      closeSearch();
       return;
     }
 
@@ -275,7 +282,7 @@ export const XSearch = ({
         height={height}
         paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
         paddingInlineEnd={
-          shouldShowClearButton
+          shouldShowClearButton || shouldShowMobileClose
             ? size === 'xs'
               ? 7
               : 10
@@ -290,6 +297,9 @@ export const XSearch = ({
           pr={1}
           pointerEvents="auto"
           w={size === 'xs' ? 7 : undefined}
+          display={
+            shouldShowMobileClose ? { base: 'none', md: 'flex' } : undefined
+          }
         >
           <IconButton
             data-testid={clearButtonTestId}
@@ -299,6 +309,26 @@ export const XSearch = ({
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={clearSearch}
+          >
+            <CloseIcon boxSize={clearIconSize} />
+          </IconButton>
+        </InputRightElement>
+      )}
+      {shouldShowMobileClose && (
+        <InputRightElement
+          height="100%"
+          pr={1}
+          pointerEvents="auto"
+          w={size === 'xs' ? 7 : undefined}
+          display={{ base: 'flex', md: 'none' }}
+        >
+          <IconButton
+            aria-label="Close search"
+            size={clearButtonSize}
+            variant="ghost"
+            minW={size === 'xs' ? 5 : undefined}
+            h={size === 'xs' ? 5 : undefined}
+            onClick={closeSearch}
           >
             <CloseIcon boxSize={clearIconSize} />
           </IconButton>

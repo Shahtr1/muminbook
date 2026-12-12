@@ -1,4 +1,5 @@
-import { chakra, Flex, Icon } from '@chakra-ui/react';
+import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
+import { useState } from 'react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
@@ -24,6 +25,7 @@ export const WindowNavbar = ({
   const navigate = useNavigate();
   const [navigationRef, navigationWidth] = useParentWidth();
   const compactNavigation = navigationWidth < fullNavigationMinWidth;
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <Flex
@@ -37,7 +39,7 @@ export const WindowNavbar = ({
     >
       <Flex
         ref={navigationRef}
-        flex="0 1 560px"
+        flex={{ base: searchOpen ? '1' : '0 1 560px', md: '0 1 560px' }}
         minW={0}
         gap={2}
         py="2px"
@@ -48,22 +50,37 @@ export const WindowNavbar = ({
           fit="fill"
           w={25}
           flexShrink={0}
+          display={{ base: searchOpen ? 'none' : 'block', md: 'block' }}
           cursor="pointer"
           onClick={() => navigate('/')}
         />
 
-        <WindowMenu compact={compactNavigation} />
+        <Box
+          display={{ base: searchOpen ? 'none' : 'contents', md: 'contents' }}
+        >
+          <WindowMenu compact={compactNavigation} />
+        </Box>
         <XSearch
           size="xs"
           width="100%"
           variant="dropdown"
           isNavSearch
           showShortcutHint={!compactNavigation}
+          onFocusChange={setSearchOpen}
+          closeOnMobile
         />
       </Flex>
-      <Flex ref={contentRef} flex="1 0 auto" />
+      <Flex
+        ref={contentRef}
+        flex="1 0 auto"
+        display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
+      />
 
-      <Flex h="100%" flexShrink={0}>
+      <Flex
+        h="100%"
+        flexShrink={0}
+        display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
+      >
         <DarkModeToggle variant="window" height="100%" />
         <chakra.button
           type="button"
