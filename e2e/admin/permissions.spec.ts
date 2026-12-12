@@ -5,7 +5,9 @@ test('the host authorizes and protects the registered Admin routes', async ({
   playwright,
 }) => {
   const url = 'http://localhost:4005/admin/users?role=user';
-  const anonymous = await playwright.request.newContext();
+  const anonymous = await playwright.request.newContext({
+    storageState: { cookies: [], origins: [] },
+  });
   try {
     const denied = await anonymous.get(url);
     expect(denied.status()).toBe(401);

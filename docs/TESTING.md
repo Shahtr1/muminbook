@@ -416,12 +416,7 @@ After running coverage:
 
 ### Coverage Goals
 
-Aim for these minimum thresholds:
-
-- **Statements:** 80%
-- **Branches:** 75%
-- **Functions:** 80%
-- **Lines:** 80%
+Both the frontend and backend suites enforce 60% coverage for statements, branches, functions, and lines.
 
 **Priority Areas:**
 
