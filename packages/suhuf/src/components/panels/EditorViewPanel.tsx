@@ -50,11 +50,17 @@ export const EditorViewPanel = ({
           lineNumber: Number(anchor.id) || 1,
           column: anchor.word ?? 1,
         });
-        const top = editor.getTopForPosition(point.lineNumber, point.column);
-        editor.setScrollTop(
-          top + anchor.offset,
-          monaco.editor.ScrollType.Immediate
-        );
+        editor.restoreViewState({
+          cursorState: [],
+          contributionsState: {},
+          viewState: {
+            firstPosition: point,
+            firstPositionDeltaTop: -anchor.offset,
+            scrollLeft: editor.getScrollLeft(),
+          },
+        });
+        // The editor can mount before its first paint in a narrow pane.
+        editor.render(true);
       }
       lastTop = editor.getScrollTop();
       layingOut = false;
