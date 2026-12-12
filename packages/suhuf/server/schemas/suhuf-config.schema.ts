@@ -70,7 +70,14 @@ const panelSchema = z.object({
 });
 
 export const suhufConfigSchema = z.object({
-  panels: z.array(panelSchema).optional(),
+  panels: z
+    .array(panelSchema)
+    .max(2)
+    .refine(
+      (panels) =>
+        new Set(panels.map(({ direction }) => direction)).size === panels.length
+    )
+    .optional(),
   layout: layoutSchema.shape.layout.optional(),
   positions: z
     .record(

@@ -380,4 +380,21 @@ describe('configSuhufHandler', () => {
     expect(mockNext).toHaveBeenCalled();
     expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
+
+  it('rejects two saved panels with the same direction', async () => {
+    const panel = {
+      direction: Direction.Left,
+      fileType: FileType.None,
+      active: true,
+    };
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { panels: [panel, { ...panel, active: false }] };
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(mockNext).toHaveBeenCalled();
+    expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
 });
