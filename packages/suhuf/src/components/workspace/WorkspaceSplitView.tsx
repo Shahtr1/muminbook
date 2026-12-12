@@ -2,17 +2,20 @@ import { Flex } from '@chakra-ui/react';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { Loader } from '@muminbook/web/ui/Loader';
+import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { lazy, Suspense, useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
-import { PanelHeader } from '../panels/PanelHeader';
 import { WelcomePanel } from '../panels/WelcomePanel';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
+import { FilePreview } from './FilePreview';
+import { PaneTabs } from './PaneTabs';
+import { getActivePaneTab } from '../../workspaceTabs';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -20,13 +23,7 @@ const EditorViewPanel = lazy(() =>
   }))
 );
 
-const defaultRightPanel: SuhufPanel = {
-  fileType: 'none',
-  direction: 'right',
-  active: false,
-};
-
-function PanelContent({ panel }: { panel: SuhufPanel }) {
+function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
   const { surahs } = useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition(
     [
@@ -41,21 +38,27 @@ function PanelContent({ panel }: { panel: SuhufPanel }) {
 
   if (panel.fileType === 'reading' && panel.source) {
     return (
-      <>
-        <PanelHeader id={panel.source} direction={panel.direction} />
-        <ReadingViewPanel
-          source={panel.source}
-          division={panel.division}
-          surahs={surahs}
-          sidebar={<ReadingSidebarPanel panel={panel} />}
-          scrollbarClassName={suhufScrollbarClassName}
-          initialPosition={position}
-          onPositionChange={savePosition}
-        />
-      </>
+      <ReadingViewPanel
+        source={panel.source}
+        division={panel.division}
+        surahs={surahs}
+        sidebar={<ReadingSidebarPanel panel={panel} paneWidth={width} />}
+        scrollbarClassName={suhufScrollbarClassName}
+        initialPosition={position}
+        onPositionChange={savePosition}
+      />
     );
   }
   if (panel.fileType === 'user') {
+    const tab = getActivePaneTab(panel);
+    if (tab?.source && tab.name)
+      return (
+        <FilePreview
+          id={tab.source}
+          name={tab.name}
+          direction={panel.direction}
+        />
+      );
     return (
       <Suspense fallback={<Loader />}>
         <EditorViewPanel position={position} onPositionChange={savePosition} />
@@ -65,10 +68,57 @@ function PanelContent({ panel }: { panel: SuhufPanel }) {
   return <WelcomePanel />;
 }
 
-export function WorkspaceSplitView() {
-  const { layout, panels, updateLayout, updatePanels } =
-    useSuhufWorkspaceContext();
+function WorkspacePane({
+  panel,
+  id,
+  basis,
+}: {
+  panel: SuhufPanel;
+  id?: string;
+  basis?: string;
+}) {
+  const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
+  const [pane, width] = useParentWidth();
+  const focus = (event: { target: EventTarget }) => {
+    if (
+      event.target instanceof Element &&
+      event.target.closest('[data-pane-tab-control]')
+    )
+      return;
+    focusPanel(panel.direction);
+  };
+  return (
+    <Flex
+      as="section"
+      aria-label={panel.direction === 'left' ? 'Left pane' : 'Right pane'}
+      data-active-pane={panel.active ? '' : undefined}
+      ref={pane}
+      id={id}
+      flex={basis ?? '1'}
+      minW={0}
+      minH={0}
+      direction="column"
+      overflow="hidden"
+      bg={surface.content}
+      borderTopWidth="2px"
+      borderTopColor={panel.active ? suhufActiveAccent : 'transparent'}
+      onFocus={focus}
+      onPointerDown={focus}
+    >
+      <PaneTabs panel={panel}>
+        <PanelContent
+          key={JSON.stringify([panel.activeTabId, panel.division])}
+          panel={panel}
+          width={width}
+        />
+      </PaneTabs>
+    </Flex>
+  );
+}
+
+export function WorkspaceSplitView() {
+  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
   const stacked = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
   const [draft, setDraft] = useState<number>();
   const primaryId = useId();
@@ -81,44 +131,7 @@ export function WorkspaceSplitView() {
         ? 50
         : 75;
   const size = draft ?? Math.max(15, Math.min(85, saved));
-  const secondPanel = layout.isSplit
-    ? (panels[1] ?? defaultRightPanel)
-    : undefined;
-
-  const renderPanel = (panel: SuhufPanel, index: number) => (
-    <Flex
-      key={panel.direction}
-      id={index === 0 ? primaryId : undefined}
-      flex={
-        index === 0 && secondPanel
-          ? `0 0 calc(${size}% - ${size / 100}px)`
-          : '1'
-      }
-      minW={0}
-      minH={0}
-      direction="column"
-      overflow="hidden"
-      bg={surface.content}
-      borderTopWidth="2px"
-      borderTopColor={panel.active ? suhufActiveAccent : 'transparent'}
-      onFocus={() => selectPanel(index)}
-      onPointerDown={() => selectPanel(index)}
-    >
-      <PanelContent
-        key={JSON.stringify([panel.fileType, panel.source, panel.division])}
-        panel={panel}
-      />
-    </Flex>
-  );
-
-  function selectPanel(index: number) {
-    if (panels[index]?.active) return;
-    const visiblePanels =
-      panels[1] || !secondPanel ? panels : [...panels, secondPanel];
-    updatePanels(
-      visiblePanels.map((panel, i) => ({ ...panel, active: index === i }))
-    );
-  }
+  const secondPanel = layout.isSplit ? panels[1] : undefined;
 
   return (
     <Flex
@@ -128,7 +141,11 @@ export function WorkspaceSplitView() {
       minH={0}
       direction={stacked ? 'column' : 'row'}
     >
-      {panels[0] && renderPanel(panels[0], 0)}
+      <WorkspacePane
+        panel={panels[0]}
+        id={primaryId}
+        basis={secondPanel ? `0 0 calc(${size}% - ${size / 100}px)` : undefined}
+      />
       {secondPanel && (
         <WorkspaceResizeHandle
           key={ratioKey}
@@ -142,7 +159,7 @@ export function WorkspaceSplitView() {
           onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
         />
       )}
-      {secondPanel && renderPanel(secondPanel, 1)}
+      {secondPanel && <WorkspacePane panel={secondPanel} />}
     </Flex>
   );
 }

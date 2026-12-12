@@ -4,7 +4,6 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { BottomPanelWithHeader } from './BottomPanelWithHeader';
-import { PersonalFileTabs } from './PersonalFileTabs';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
@@ -31,9 +30,7 @@ export function WorkspaceLayout() {
       <WorkspaceSidebar workspaceWidth={width} />
       <Flex flex="1" minW={0} minH={0} direction="column">
         <Flex flex="1" minH={0} minW={0} overflow="hidden" bg={surface.content}>
-          <PersonalFileTabs>
-            <WorkspaceSplitView />
-          </PersonalFileTabs>
+          <WorkspaceSplitView />
         </Flex>
         {open && (
           <WorkspaceResizeHandle

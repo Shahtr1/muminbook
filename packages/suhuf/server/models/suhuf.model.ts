@@ -4,9 +4,10 @@ import FileType from '../fileType.js';
 import Direction from '../direction.js';
 
 type ReadingLayout = {
-  id: string;
+  direction: Direction;
   sidebar?: string;
   sidebarOpen?: boolean;
+  sidebarWidth?: number;
 };
 
 export interface SuhufDocument extends mongoose.Document {
@@ -19,6 +20,14 @@ export interface SuhufDocument extends mongoose.Document {
       scrollPosition?: number;
       active: boolean;
       direction: Direction;
+      activeTabId?: string | null;
+      tabs?: {
+        id: string;
+        source?: string;
+        name?: string;
+        fileType: FileType.Reading | FileType.User;
+        scrollPosition?: number;
+      }[];
     }[];
     positions?: Record<string, { id: string; word?: number; offset: number }>;
     layout?: {

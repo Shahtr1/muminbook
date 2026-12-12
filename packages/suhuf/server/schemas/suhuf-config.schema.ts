@@ -8,6 +8,7 @@ export const readingLayoutSchema = z.object({
   direction: z.nativeEnum(Direction),
   sidebar: z.nativeEnum(SuhufSidebar),
   sidebarOpen: z.boolean().optional(),
+  sidebarWidth: z.number().int().min(80).max(400).optional(),
 });
 
 export const divisionSchema = z.object({
@@ -47,6 +48,25 @@ const panelSchema = z.object({
   active: z.boolean(),
   direction: z.nativeEnum(Direction),
   division: divisionSchema.optional(),
+  tabs: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1).max(512),
+          fileType: z.enum([FileType.Reading, FileType.User]),
+          source: z.string().min(1).max(256).optional(),
+          name: z.string().min(1).max(512).optional(),
+          scrollPosition: z.number().min(0).optional(),
+          division: divisionSchema.optional(),
+        })
+        .refine(
+          (tab) => tab.fileType !== FileType.Reading || Boolean(tab.source)
+        )
+    )
+    .max(50)
+    .refine((tabs) => new Set(tabs.map(({ id }) => id)).size === tabs.length)
+    .optional(),
+  activeTabId: z.string().min(1).max(512).nullable().optional(),
 });
 
 export const suhufConfigSchema = z.object({

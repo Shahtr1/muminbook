@@ -1,47 +1,35 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import type { SuhufPosition } from '../types';
 
-export function useWorkspacePosition(
-  identity: (string | number | undefined)[],
-  legacyOffset?: number
-) {
-  const { suhuf, updatePositions } = useSuhufWorkspaceContext();
+type PositionIdentity = (string | number | undefined)[];
+
+function positionKey(identity: PositionIdentity) {
   // Encode the identity so it is safe as a single key in a MongoDB field path.
-  const key = Array.from(
+  return Array.from(
     new TextEncoder().encode(JSON.stringify(identity)),
     (byte) => byte.toString(16).padStart(2, '0')
   ).join('');
-  const position =
-    suhuf.config?.positions?.[key] ??
-    (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
-  const pending = useRef<SuhufPosition>(undefined);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    if (!pending.current) return;
-    updatePositions({ [key]: pending.current });
-    pending.current = undefined;
-  }, [key, updatePositions]);
-  const savePosition = useCallback(
-    (next: SuhufPosition) => {
-      pending.current = next;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(flush, 300);
-    },
-    [flush]
-  );
+}
 
-  useEffect(() => {
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') flush();
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      flush();
-    };
-  }, [flush]);
+export function useWorkspacePosition(
+  identity: PositionIdentity,
+  legacyOffset?: number,
+  legacyIdentity?: PositionIdentity
+) {
+  const { suhuf, getLocalPosition, recordPosition } =
+    useSuhufWorkspaceContext();
+  const key = positionKey(identity);
+  const positions = suhuf.config?.positions;
+  const position =
+    getLocalPosition(key) ??
+    positions?.[key] ??
+    (legacyIdentity && positions?.[positionKey(legacyIdentity)]) ??
+    (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
+  const savePosition = useCallback(
+    (next: SuhufPosition) => recordPosition(key, next),
+    [key, recordPosition]
+  );
 
   return { position, savePosition };
 }

@@ -1,62 +1,53 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { useWorkspacePosition } from '../useWorkspacePosition';
 
-const { updatePositions, suhuf } = vi.hoisted(() => ({
-  updatePositions: vi.fn(),
-  suhuf: {
-    config: { positions: {} as Record<string, { id: string; offset: number }> },
-  },
+const { recordPosition, getLocalPosition, positions } = vi.hoisted(() => ({
+  recordPosition: vi.fn(),
+  getLocalPosition: vi.fn(),
+  positions: {} as Record<string, { id: string; offset: number }>,
 }));
-
 vi.mock('../../SuhufWorkspaceContext', () => ({
-  useSuhufWorkspaceContext: () => ({ suhuf, updatePositions }),
+  useSuhufWorkspaceContext: () => ({
+    suhuf: { config: { positions } },
+    recordPosition,
+    getLocalPosition,
+  }),
 }));
 
-describe('workspace scroll positions', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    updatePositions.mockClear();
-    suhuf.config.positions = {};
-  });
+beforeEach(() => vi.clearAllMocks());
 
-  afterEach(() => vi.useRealTimers());
+it('saves offsets including zero and isolates book positions by pane and division', () => {
+  const identity = ['left', 'reading', 'sahih', 'surah', 2];
+  const left = renderHook(() => useWorkspacePosition(identity));
+  const right = renderHook(() =>
+    useWorkspacePosition(['right', ...identity.slice(1)])
+  );
+  const next = { id: 'verse-1', offset: 0 };
+  act(() => left.result.current.savePosition(next));
+  const key = recordPosition.mock.calls[0][0];
+  expect(key).toMatch(/^[a-f0-9]+$/);
+  positions[key] = next;
+  left.rerender();
+  right.rerender();
+  expect(left.result.current.position).toEqual(next);
+  expect(right.result.current.position).toBeUndefined();
+  expect(
+    renderHook(() => useWorkspacePosition([...identity.slice(0, -1), 3])).result
+      .current.position
+  ).toBeUndefined();
+});
 
-  it('debounces updates, saves zero, and restores positions only for the matching pane and division', () => {
-    const identity = ['left', 'reading', 'sahih', 'surah', 2];
-    const left = renderHook(() => useWorkspacePosition(identity));
-    const right = renderHook(() =>
-      useWorkspacePosition(['right', ...identity.slice(1)])
-    );
-    act(() => {
-      left.result.current.savePosition({ id: 'verse-20', offset: 12 });
-      left.result.current.savePosition({ id: 'verse-1', offset: 0 });
-      vi.advanceTimersByTime(299);
-    });
-    expect(updatePositions).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(1));
-    expect(updatePositions).toHaveBeenCalledTimes(1);
-    suhuf.config.positions = updatePositions.mock.calls[0][0];
-    left.rerender();
-    right.rerender();
-    expect(left.result.current.position).toEqual({ id: 'verse-1', offset: 0 });
-    expect(right.result.current.position).toBeUndefined();
-    expect(
-      renderHook(() => useWorkspacePosition([...identity.slice(0, -1), 3]))
-        .result.current.position
-    ).toBeUndefined();
-  });
-
-  it('flushes a pending update when switching tabs before the debounce expires', () => {
-    const { result, unmount } = renderHook(() =>
-      useWorkspacePosition(['file', 'notes'])
-    );
-    const position = { id: '85', word: 1, offset: 2 };
-    act(() => result.current.savePosition(position));
-    unmount();
-    expect(updatePositions).toHaveBeenCalledTimes(1);
-    expect(Object.values(updatePositions.mock.calls[0][0])).toEqual([position]);
-    act(() => vi.runAllTimers());
-    expect(updatePositions).toHaveBeenCalledTimes(1);
-  });
+it('restores a legacy file view and prefers a newer buffered position', () => {
+  const old = ['file', 'notes'];
+  const previous = renderHook(() => useWorkspacePosition(old));
+  act(() => previous.result.current.savePosition({ id: '7', offset: 2 }));
+  positions[recordPosition.mock.calls[0][0]] = { id: '7', offset: 2 };
+  const current = renderHook(() =>
+    useWorkspacePosition(['left', ...old], undefined, old)
+  );
+  expect(current.result.current.position).toEqual({ id: '7', offset: 2 });
+  getLocalPosition.mockReturnValue({ id: '9', offset: 0 });
+  current.rerender();
+  expect(current.result.current.position).toEqual({ id: '9', offset: 0 });
 });

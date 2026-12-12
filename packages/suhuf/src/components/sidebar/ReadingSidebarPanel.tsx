@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -14,6 +14,7 @@ import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
+import { WorkspaceResizeHandle } from '../workspace/WorkspaceResizeHandle';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -29,14 +30,19 @@ const sidebarTabs = [
   },
 ];
 
-export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
+export const ReadingSidebarPanel = ({
+  panel,
+  paneWidth,
+}: {
+  panel: SuhufPanel;
+  paneWidth: number;
+}) => {
   const { border, icon, surface } = useSemanticColors();
 
   const {
     layout,
-    panels,
     updateLayout,
-    updatePanels,
+    selectDivision,
     surahs,
     juzList,
     manzils,
@@ -45,11 +51,20 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
   } = useSuhufWorkspaceContext();
 
   const { direction } = panel;
+  const contentId = useId();
+  const [draftWidth, setDraftWidth] = useState<number>();
   const readingLayouts = layout?.reading || [];
   const readingState = readingLayouts.find((r) => r.direction === direction);
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
+  const maxWidth = paneWidth
+    ? Math.max(80, Math.min(400, paneWidth - 48))
+    : 400;
+  const width = Math.min(
+    maxWidth,
+    draftWidth ?? readingState?.sidebarWidth ?? 160
+  );
 
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
@@ -92,19 +107,6 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
     [readingLayouts, direction, updateLayout]
   );
 
-  const selectDivision = useCallback(
-    (division: QuranDivisionSelection) => {
-      updatePanels(
-        panels.map((pane) =>
-          pane.direction === direction
-            ? { ...pane, active: true, division, scrollPosition: undefined }
-            : { ...pane, active: false }
-        )
-      );
-    },
-    [direction, panels, updatePanels]
-  );
-
   const renderListContent = () => {
     if (!isOpen) return null;
 
@@ -120,7 +122,9 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
               [QuranDivisionType.Ruku]: rukus,
             }}
             selection={panel.division}
-            onSelect={selectDivision}
+            onSelect={(division: QuranDivisionSelection) =>
+              selectDivision(direction, division)
+            }
             className={suhufScrollbarClassName}
           />
         );
@@ -189,29 +193,54 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
         ))}
       </Flex>
 
-      {/* Sidebar content */}
-      <Flex
-        className={suhufScrollbarClassName}
-        position="absolute"
-        top={0}
-        left="30px"
-        h="100%"
-        w="160px"
-        bgColor={bgColor}
-        border="1px solid"
-        borderLeft="none"
-        borderColor={border.default}
-        borderTopRightRadius="sm"
-        borderBottomRightRadius="sm"
-        p={2}
-        flexDir="column"
-        overflowY="auto"
-        transition="transform 0.2s ease-in-out"
-        transform={isOpen ? 'translateX(0)' : 'translateX(-160px)'}
-        zIndex={1}
-      >
-        {renderListContent()}
-      </Flex>
+      {isOpen && (
+        <Flex
+          position="absolute"
+          top={0}
+          left="33px"
+          h="100%"
+          w={`${width + 1}px`}
+          bg={bgColor}
+          zIndex={2}
+        >
+          <Flex
+            id={contentId}
+            className={suhufScrollbarClassName}
+            flex={1}
+            minW={0}
+            borderBlockWidth="1px"
+            borderColor={border.default}
+            p={2}
+            direction="column"
+            overflowY="auto"
+          >
+            {renderListContent()}
+          </Flex>
+          <WorkspaceResizeHandle
+            label={
+              direction === 'left'
+                ? 'Resize left book sidebar'
+                : 'Resize right book sidebar'
+            }
+            controls={contentId}
+            vertical
+            pixels
+            value={width}
+            min={80}
+            max={maxWidth}
+            onPreview={setDraftWidth}
+            onCommit={(sidebarWidth) =>
+              updateLayout({
+                reading: readingLayouts.map((entry) =>
+                  entry.direction === direction
+                    ? { ...entry, sidebarWidth }
+                    : entry
+                ),
+              })
+            }
+          />
+        </Flex>
+      )}
     </Flex>
   );
 };

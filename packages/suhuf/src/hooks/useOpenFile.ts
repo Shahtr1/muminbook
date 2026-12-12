@@ -1,10 +1,15 @@
-import type { Suhuf, SuhufPanel } from '../types';
+import type { Direction, Suhuf, SuhufConfig } from '../types';
 import { useCallback } from 'react';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 import { useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
+import { bookTabId, openWorkspaceTab } from '../workspaceTabs';
 
-export const useOpenFile = (suhufId: string | undefined) => {
+export const useOpenFile = (
+  suhufId: string | undefined,
+  revealTab?: (direction: Direction) => void,
+  saveConfig?: (patch: SuhufConfig) => void
+) => {
   const toast = useXToast();
   const { mutate: updateConfig } = useUpdateSuhufConfig(suhufId!);
   const queryClient = useQueryClient();
@@ -28,40 +33,20 @@ export const useOpenFile = (suhufId: string | undefined) => {
         return;
       }
 
-      const panels = suhuf.config.panels ?? [];
-
-      if (!panels.length) {
-        toast.error({ message: 'No panels configured' });
+      const result = openWorkspaceTab(suhuf.config, {
+        id: bookTabId(source),
+        fileType: 'reading',
+        source,
+      });
+      if (!result) {
+        toast.error({
+          message: 'Close a tab in this pane before opening another.',
+        });
         return;
       }
-
-      const hasActivePanel = panels.some((panel) => panel.active);
-
-      if (!hasActivePanel) {
-        toast.error({ message: 'No active panel selected' });
-        return;
-      }
-
-      const updatedPanels = panels.map<SuhufPanel>((panel) =>
-        panel.active
-          ? {
-              ...panel,
-              source,
-              fileType: 'reading',
-              division:
-                panel.fileType === 'reading' && panel.source === source
-                  ? panel.division
-                  : undefined,
-              scrollPosition:
-                panel.fileType === 'reading' && panel.source === source
-                  ? panel.scrollPosition
-                  : undefined,
-            }
-          : panel
-      );
-
-      updateConfig({ panels: updatedPanels });
+      if (result.patch) (saveConfig ?? updateConfig)(result.patch);
+      revealTab?.(result.direction);
     },
-    [suhufId, queryClient, toast, updateConfig]
+    [suhufId, queryClient, toast, updateConfig, revealTab, saveConfig]
   );
 };

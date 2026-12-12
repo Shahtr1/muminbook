@@ -10,6 +10,15 @@ export interface SuhufPresentation {
 
 export type Direction = 'left' | 'right';
 
+export interface SuhufTab {
+  id: string;
+  fileType: 'reading' | 'user';
+  source?: string;
+  name?: string;
+  division?: QuranDivisionSelection;
+  scrollPosition?: number;
+}
+
 export interface SuhufPanel {
   source?: string;
   fileType: 'reading' | 'user' | 'none';
@@ -17,6 +26,8 @@ export interface SuhufPanel {
   active: boolean;
   direction: Direction;
   division?: QuranDivisionSelection;
+  tabs?: SuhufTab[];
+  activeTabId?: string | null;
 }
 
 export interface SuhufLayout {
@@ -31,7 +42,12 @@ export interface SuhufLayout {
   bottomPanelSize?: number;
   fileTabs?: { id: string; name: string }[];
   activeFileTab?: string | null;
-  reading?: { direction: Direction; sidebar: string; sidebarOpen?: boolean }[];
+  reading?: {
+    direction: Direction;
+    sidebar: string;
+    sidebarOpen?: boolean;
+    sidebarWidth?: number;
+  }[];
 }
 
 export interface SuhufPosition {

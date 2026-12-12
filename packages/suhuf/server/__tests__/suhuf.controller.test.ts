@@ -250,6 +250,95 @@ describe('configSuhufHandler', () => {
     );
   });
 
+  it('saves ordered pane tabs, their selection and a book sidebar width in the same write', async () => {
+    const tabs = [
+      { id: 'book:uthmani', source: 'uthmani', fileType: FileType.Reading },
+      {
+        id: 'file:notes',
+        source: 'notes',
+        name: 'Notes.txt',
+        fileType: FileType.User,
+      },
+    ];
+    const panels = [
+      {
+        direction: Direction.Right,
+        active: true,
+        fileType: FileType.User,
+        source: 'notes',
+        activeTabId: 'file:notes',
+        tabs,
+      },
+    ];
+    const reading = [
+      {
+        direction: Direction.Right,
+        sidebar: 'list',
+        sidebarOpen: true,
+        sidebarWidth: 220,
+      },
+    ];
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { panels, layout: { isSplit: true, reading } };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+    } as any);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledExactlyOnceWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: {
+          'config.panels': panels,
+          'config.layout.isSplit': true,
+          'config.layout.reading': reading,
+        },
+      },
+      { new: true }
+    );
+  });
+
+  it.each([
+    { tabs: [{ id: 'book:missing', fileType: FileType.Reading }] },
+    { tabs: [{ id: 'none', fileType: FileType.None }] },
+    {
+      tabs: [
+        { id: 'same', fileType: FileType.User },
+        { id: 'same', fileType: FileType.User },
+      ],
+    },
+    {
+      tabs: Array.from({ length: 51 }, (_, id) => ({
+        id: String(id),
+        fileType: FileType.User,
+      })),
+    },
+  ])(
+    'rejects malformed, duplicate, or oversized pane tabs (%j)',
+    async ({ tabs }) => {
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = {
+        panels: [
+          {
+            direction: Direction.Left,
+            fileType: FileType.None,
+            active: true,
+            tabs,
+          },
+        ],
+      };
+      await configSuhufHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalled();
+      expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+    }
+  );
   it.each([
     { layout: { sidebarWidth: 481 } },
     { layout: { bottomPanelSize: 14 } },

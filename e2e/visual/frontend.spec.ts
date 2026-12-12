@@ -2192,6 +2192,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeVisible();
+      await page.getByRole('tab', { name: 'Sample Quran translation' }).click();
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In the name\s*of Allah\./);
@@ -2484,10 +2485,241 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(note).toBeInViewport();
       await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
       await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
-      await page.getByRole('tab', { name: 'Workspace' }).click();
+      await page
+        .getByRole('tablist', { name: 'Left pane tabs' })
+        .getByRole('tab', { name: 'Sample reading' })
+        .click();
       await expect(split).toHaveAttribute('aria-valuenow', '80');
       await expect.poll(() => topPassage(first)).toBe(leftPassage);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
+
+      await page
+        .getByRole('region', { name: 'Left pane' })
+        .getByRole('button', { name: 'List', exact: true })
+        .click();
+      const bookSidebar = page.getByRole('separator', {
+        name: 'Resize left book sidebar',
+      });
+      await bookSidebar.press('Home');
+      await expect
+        .poll(
+          () =>
+            config.layout?.reading?.find(
+              ({ direction }) => direction === 'left'
+            )?.sidebarWidth
+        )
+        .toBe(80);
+      await page.reload();
+      await expect(bookSidebar).toHaveAttribute('aria-valuenow', '80');
+      expect(
+        config.layout?.reading?.find(({ direction }) => direction === 'right')
+          ?.sidebarWidth
+      ).toBeUndefined();
+    });
+
+    test('Suhuf gives each split pane its own scrolling tab strip and reveals existing documents', async ({
+      page,
+    }) => {
+      test.setTimeout(60_000);
+      const path = '/suhuf/independent-tabs';
+      const names = (side: string) =>
+        Array.from({ length: 6 }, (_, index) => {
+          const id = `${side}-${index}`;
+          return {
+            id: `file:${id}`,
+            fileType: 'user' as const,
+            source: id,
+            name: `${side} study material ${index + 1}.txt`,
+          };
+        });
+      const leftTabs = names('Left');
+      const rightTabs = names('Right');
+      const config: SuhufConfig = {
+        layout: {
+          isSplit: true,
+          leftTab: 'files',
+          isLeftTabOpen: true,
+          splitRatio: [50, 50],
+        },
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'reading',
+            source: 'sahih',
+            activeTabId: 'book:sahih',
+            tabs: [
+              { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
+              ...leftTabs,
+            ],
+          },
+          {
+            direction: 'right',
+            active: false,
+            fileType: 'user',
+            source: rightTabs[0].source,
+            activeTabId: rightTabs[0].id,
+            tabs: rightTabs,
+          },
+        ],
+      };
+      const workspace = {
+        _id: 'independent-tabs',
+        title: 'Study tabs',
+        config,
+      };
+      const pageData = {
+        data: [
+          {
+            _id: 'opening',
+            uuid: 1,
+            ayahNumber: 1,
+            surahId: 'surah',
+            content: { text: 'Opening passage.' },
+          },
+        ],
+        hasNext: false,
+      };
+      await mockAccount(page, {
+        [path]: workspace,
+        '/books': [
+          { uuid: 'sahih', label: 'Quran translation' },
+          { uuid: 'uthmani', label: 'Arabic Quran' },
+        ],
+        '/books/sahih': pageData,
+        '/books/uthmani': pageData,
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/resources': [
+          { _id: 'shared-notes', name: 'Shared notes.txt', type: 'file' },
+        ],
+      });
+      await page.route('http://localhost:4005/resources/*', (route) =>
+        route.fulfill({
+          json: {
+            contentType: 'text/plain',
+            fileUrl: 'https://files.example.test/sample-notes.txt',
+          },
+        })
+      );
+      await page.route('https://files.example.test/sample-notes.txt', (route) =>
+        route.fulfill({
+          body: 'Study notes.',
+          contentType: 'text/plain',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+        })
+      );
+      let releaseSave: (() => void) | undefined;
+      let delayed: Promise<void> | undefined;
+      let saved = 0;
+      await page.route(`http://localhost:4005${path}/config`, async (route) => {
+        const patch = route.request().postDataJSON() as SuhufConfig;
+        await delayed;
+        if (patch.panels) config.panels = patch.panels;
+        if (patch.layout) Object.assign(config.layout!, patch.layout);
+        saved++;
+        await route.fulfill({ json: workspace });
+      });
+      await page.goto(path);
+      const left = page.getByRole('region', { name: 'Left pane', exact: true });
+      const right = page.getByRole('region', {
+        name: 'Right pane',
+        exact: true,
+      });
+      const leftList = left.getByRole('tablist', { name: 'Left pane tabs' });
+      const rightList = right.getByRole('tablist', { name: 'Right pane tabs' });
+      for (const list of [leftList, rightList]) {
+        await expect
+          .poll(() => list.evaluate((element) => element.scrollWidth))
+          .toBeGreaterThan(
+            await list.evaluate((element) => element.clientWidth)
+          );
+      }
+      const fileTree = page.getByRole('region', { name: 'My Files sidebar' });
+      await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
+      await rightList.getByRole('tab', { name: rightTabs[0].name }).click();
+      await expect(right).toHaveAttribute('data-active-pane', '');
+      await expect.poll(() => config.panels?.[1].active).toBe(true);
+
+      const firstSaveCount = saved;
+      delayed = new Promise<void>((resolve) => {
+        releaseSave = resolve;
+      });
+      try {
+        await fileTree
+          .getByRole('button', { name: 'Shared notes.txt' })
+          .click();
+        await expect(
+          rightList.getByRole('tab', { name: 'Shared notes.txt' })
+        ).toHaveAttribute('aria-selected', 'true');
+        await expect(
+          rightList.getByRole('tab', { name: 'Shared notes.txt' })
+        ).toBeInViewport({ ratio: 0.8 });
+        expect(saved).toBe(firstSaveCount);
+      } finally {
+        releaseSave?.();
+        delayed = undefined;
+      }
+      await expect.poll(() => saved).toBe(firstSaveCount + 1);
+      await expect(
+        leftList.getByRole('tab', { name: 'Quran translation' })
+      ).toHaveAttribute('aria-selected', 'true');
+
+      await leftList.getByRole('tab', { name: 'Quran translation' }).click();
+      await rightList.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
+      await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
+      await expect(right).toHaveAttribute('data-active-pane', '');
+      await expect(
+        rightList.getByRole('tab', { name: 'Shared notes.txt' })
+      ).toBeInViewport({ ratio: 0.8 });
+      await expect(
+        page.getByRole('tab', { name: 'Shared notes.txt' })
+      ).toHaveCount(1);
+
+      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      await rail.getByRole('button', { name: 'Library' }).click();
+      const library = page.getByRole('region', { name: 'Library sidebar' });
+      await library.getByRole('button', { name: 'Books' }).click();
+      await leftList.getByRole('tab', { name: 'Quran translation' }).click();
+      await library.getByText('Arabic Quran', { exact: true }).click();
+      await expect(
+        leftList.getByRole('tab', { name: 'Arabic Quran' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await rightList.getByRole('tab', { name: 'Shared notes.txt' }).click();
+      await leftList.evaluate((element) => {
+        element.scrollLeft = 0;
+      });
+      await library.getByText('Arabic Quran', { exact: true }).click();
+      await expect(left).toHaveAttribute('data-active-pane', '');
+      await expect(
+        leftList.getByRole('tab', { name: 'Arabic Quran' })
+      ).toBeInViewport({ ratio: 0.8 });
+      await expect(page.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(
+        1
+      );
+
+      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await expect(right).toHaveCount(0);
+      await rail.getByRole('button', { name: 'My Files' }).click();
+      await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
+      await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
+      await expect(right).toHaveAttribute('data-active-pane', '');
+      await expect
+        .poll(() => config.layout?.isSplit && config.panels?.[1].active)
+        .toBe(true);
+      await page.reload();
+      await expect(
+        rightList.getByRole('tab', { name: 'Shared notes.txt' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        leftList.getByRole('tab', { name: 'Arabic Quran' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        page.getByRole('separator', { name: 'Resize workspace split' })
+      ).toHaveCount(1);
     });
 
     test('Suhuf editor uses the workspace palette', async ({ page }) => {

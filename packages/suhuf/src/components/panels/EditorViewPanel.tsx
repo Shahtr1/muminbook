@@ -95,6 +95,7 @@ export const EditorViewPanel = ({
         value={value}
         onChange={onValueChange}
         onMount={mount}
+        saveViewState={false}
         loading={<Loader />}
         theme={suhufEditorThemes[colorMode]}
         options={{
