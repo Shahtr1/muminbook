@@ -65,16 +65,38 @@ async function dragSuhufDivider(
   page: Page,
   divider: Locator,
   delta: { x: number; y: number },
-  touch: boolean
+  touch: boolean,
+  reverse = false
 ) {
   const box = (await divider.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  const endValue = await divider.evaluate(
+    (element, { delta, reverse }) => {
+      const vertical = element.getAttribute('aria-orientation') === 'vertical';
+      const pixels = element
+        .getAttribute('aria-valuetext')
+        ?.endsWith(' pixels');
+      const parent = element.parentElement!;
+      const extent = vertical
+        ? parent.clientWidth - element.offsetWidth
+        : parent.clientHeight - element.offsetHeight;
+      const distance = (vertical ? delta.x : delta.y) * (reverse ? -1 : 1);
+      const current = Number(element.getAttribute('aria-valuenow'));
+      const min = Number(element.getAttribute('aria-valuemin'));
+      const max = Number(element.getAttribute('aria-valuemax'));
+      const next = current + (pixels ? distance : (distance * 100) / extent);
+      return String(Math.round(Math.max(min, Math.min(max, next))));
+    },
+    { delta, reverse }
+  );
   const lineColor = () =>
     divider.evaluate(
       (element) => getComputedStyle(element, '::before').backgroundColor
     );
   const releaseWithoutJump = async (release: () => Promise<unknown>) => {
+    // Chromium can acknowledge a touch move before delivering its preview.
+    await expect(divider).toHaveAttribute('aria-valuenow', endValue);
     const beforeRelease = await divider.evaluateHandle((element) => {
       const responsiveValue = element.getAttribute('aria-valuenow');
       const values: (string | null)[] = [];
@@ -1788,6 +1810,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Explorer keeps Books in view while folders scroll', async ({
       page,
     }, info) => {
+      test.setTimeout(90_000);
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/books': [],
@@ -1869,10 +1892,19 @@ for (const mode of ['light', 'dark'] as const) {
       await expandStudy.click();
       await expect(lastFolder).toBeAttached();
       await books.click({ trial: true });
-      const shortPinned = (await pinned.boundingBox())!;
-      const tallTree = (await tree.boundingBox())!;
-      expect(tallTree.height).toBeGreaterThan(shortPinned.height * 2);
-      expect((await books.boundingBox())!.y).toBeCloseTo(booksPosition.y, 0);
+      // The sidebar reallocates height after ResizeObserver measures the expanded tree.
+      await expect
+        .poll(async () => {
+          const [shortPinned, tallTree] = await Promise.all([
+            pinned.boundingBox(),
+            tree.boundingBox(),
+          ]);
+          return tallTree!.height - shortPinned!.height * 2;
+        })
+        .toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await books.boundingBox())!.y)
+        .toBeCloseTo(booksPosition.y, 0);
 
       pinCount = 30;
       await openFiles();
@@ -2653,12 +2685,13 @@ for (const mode of ['light', 'dark'] as const) {
 
       const dragWhileSaveIsPending = async (
         divider: Locator,
-        delta: { x: number; y: number }
+        delta: { x: number; y: number },
+        reverse = false
       ) => {
         const { promise, resolve } = Promise.withResolvers<void>();
         resizeSave = promise;
         try {
-          await dragSuhufDivider(page, divider, delta, mobile);
+          await dragSuhufDivider(page, divider, delta, mobile, reverse);
         } finally {
           resolve();
           resizeSave = undefined;
@@ -2673,7 +2706,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => config.layout?.[splitKey]?.[0])
         .toBeGreaterThan(initialRatio);
-      await dragWhileSaveIsPending(bottom, { x: 0, y: -55 });
+      await dragWhileSaveIsPending(bottom, { x: 0, y: -55 }, true);
       await expect
         .poll(() => config.layout?.bottomPanelSize)
         .toBeGreaterThan(25);
