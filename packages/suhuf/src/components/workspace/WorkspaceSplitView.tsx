@@ -17,11 +17,7 @@ import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab } from '../../workspaceTabs';
 import { panelPositionIdentity } from '../../workspacePositionKey';
-import {
-  workspaceDividerSize,
-  workspaceFrame,
-  workspacePaneBasis,
-} from './workspaceAppearance';
+import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -42,11 +38,7 @@ function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
         source={panel.source}
         division={panel.division}
         surahs={surahs}
-        sidebar={
-          focusMode === 'reader' ? undefined : (
-            <ReadingSidebarPanel panel={panel} paneWidth={width} />
-          )
-        }
+        sidebar={<ReadingSidebarPanel panel={panel} paneWidth={width} />}
         scrollbarClassName={suhufScrollbarClassName}
         initialPosition={position}
         onPositionChange={savePosition}
@@ -157,24 +149,19 @@ export function WorkspaceSplitView() {
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
-      {secondPanel &&
-        (focusMode === 'reader' ? (
-          <Flex flex={`0 0 ${workspaceDividerSize}px`} />
-        ) : (
-          <WorkspaceResizeHandle
-            key={ratioKey}
-            label="Resize workspace split"
-            controls={primaryId}
-            vertical={!stacked}
-            value={size}
-            min={15}
-            max={85}
-            onPreview={setDraft}
-            onCommit={(next) =>
-              updateLayout({ [ratioKey]: [next, 100 - next] })
-            }
-          />
-        ))}
+      {secondPanel && (
+        <WorkspaceResizeHandle
+          key={ratioKey}
+          label="Resize workspace split"
+          controls={primaryId}
+          vertical={!stacked}
+          value={size}
+          min={15}
+          max={85}
+          onPreview={setDraft}
+          onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
+        />
+      )}
       {secondPanel && <WorkspacePane panel={secondPanel} />}
     </Flex>
   );
