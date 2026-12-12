@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 
 const date = '2026-12-08T12:00:00Z';
@@ -40,9 +41,9 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   });
 }
 
-async function screenshot(page: Page, name: string) {
+async function screenshot(page: Page, name: string, stylePath?: string) {
   await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot(name);
+  await expect(page).toHaveScreenshot(name, { stylePath });
 }
 
 async function selectSuhufTab(page: Page, pane: Locator, name: string) {
@@ -2288,7 +2289,11 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
-      await screenshot(page, `suhuf-personal-files-${mode}.png`);
+      await screenshot(
+        page,
+        `suhuf-personal-files-${mode}.png`,
+        fileURLToPath(new URL('./suhuf-editor-font.css', import.meta.url))
+      );
       const leftPane = page.getByRole('region', {
         name: 'Left pane',
         exact: true,
