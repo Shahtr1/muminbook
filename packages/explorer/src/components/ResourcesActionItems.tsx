@@ -17,7 +17,7 @@ export const ResourcesActionItems = ({
 
   const { _id: id, type, pinned } = current;
 
-  const { mutate: togglePinResource } = useTogglePinResource();
+  const { toggle: togglePinResource, isPinPending } = useTogglePinResource();
 
   const togglePin = () => {
     togglePinResource({ id, pinned });
@@ -28,6 +28,7 @@ export const ResourcesActionItems = ({
       variant="resources"
       type={type}
       pinned={pinned}
+      isPinPending={isPinPending}
       onRename={() => onRename(current)}
       onMoveToTrash={() => onMoveToTrash(current)}
       onCopy={() => onCopy(current)}

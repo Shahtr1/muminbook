@@ -1,7 +1,15 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import { Flex, Menu, Text, useDisclosure, Portal } from '@chakra-ui/react';
+import {
+  chakra,
+  Flex,
+  Menu,
+  Text,
+  useDisclosure,
+  Portal,
+} from '@chakra-ui/react';
 import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { HiDotsVertical } from 'react-icons/hi';
 import { ActionItems } from './ActionItems';
 import ConfirmationModal from '@muminbook/web/ui/modals/ConfirmationModal';
@@ -11,13 +19,11 @@ import { useRestoreAllResource } from '../hooks/trash/useRestoreAllResource';
 import { useState } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
-export const ResourcesTrash = () => {
-  const { text } = useSemanticColors();
+export const ResourcesTrash = ({ onNavigate }: { onNavigate: () => void }) => {
+  const { state, surface } = useSemanticColors();
   const { emptyTrash } = useIsTrashEmpty();
   const { explorerPath } = useExplorerRoutes();
   const location = useLocation();
-  const navigate = useNavigate();
-  const defaultTextColor = text.primary;
 
   const { mutate: emptyTrashResource } = useEmptyTrashResource();
   const { mutate: restoreAllResource } = useRestoreAllResource();
@@ -50,27 +56,34 @@ export const ResourcesTrash = () => {
 
   return (
     <>
-      <Flex w="100%" justify="center" align="center" gap={3} pb={1}>
+      <Flex
+        align="center"
+        minH="36px"
+        pr={1}
+        rounded="sm"
+        bg={isTrashView ? surface.subtle : undefined}
+        _hover={{ bg: state.hoverSurface }}
+      >
         <Flex
-          justify="center"
+          asChild
+          flex="1"
+          minW={0}
           align="center"
-          gap={5}
-          cursor="pointer"
-          role="group"
-          onClick={() => navigate(explorerPath('trash'))}
+          gap={2}
+          pl={3}
+          py={2}
+          fontWeight={isTrashView ? 'semibold' : 'regular'}
+          color={isTrashView ? state.active : undefined}
         >
-          <Text
-            fontSize="14px"
-            _groupHover={{
-              color: isTrashView ? 'brand.500' : 'brand.600',
-            }}
-            color={isTrashView ? 'brand.500' : defaultTextColor}
+          <Link
+            to={explorerPath('trash')}
+            aria-current={isTrashView ? 'page' : undefined}
+            onClick={onNavigate}
           >
-            Trash
-          </Text>
-          <TrashSVG dimensions="50px" empty={emptyTrash} />
+            <TrashSVG dimensions="18px" empty={emptyTrash} />
+            Recycle Bin
+          </Link>
         </Flex>
-
         <Menu.Root
           lazyMount
           unmountOnExit
@@ -92,14 +105,21 @@ export const ResourcesTrash = () => {
             }}
             asChild
           >
-            <Flex>
+            <chakra.button
+              display="flex"
+              type="button"
+              aria-label="Recycle Bin actions"
+              alignItems="center"
+              justifyContent="center"
+              boxSize="32px"
+            >
               <HiDotsVertical size={15} />
-            </Flex>
+            </chakra.button>
           </Menu.Trigger>
 
           <Portal>
             <Menu.Positioner>
-              <Menu.Content>
+              <Menu.Content className={explorerScrollbarClassName}>
                 <ActionItems
                   variant="trash"
                   onEmptyTrash={() => openModal('empty')}

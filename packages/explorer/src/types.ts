@@ -12,3 +12,4 @@ export interface ResourceActions {
   onMove?: (resource: ResourceItemData) => void;
   onCopy?: (resource: ResourceItemData) => void;
 }
+export type ExplorerView = 'large-icons' | 'small-icons' | 'list' | 'content';

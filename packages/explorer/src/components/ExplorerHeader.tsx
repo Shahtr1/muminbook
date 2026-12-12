@@ -13,7 +13,7 @@ const libraryViews = [
   {
     label: 'Books',
     to: 'books',
-    icon: <ReadingSVG dimensions="18px" />,
+    icon: <ReadingSVG dimensions="18px" activeColor="currentColor" />,
   },
   {
     label: 'My Files',
@@ -23,8 +23,7 @@ const libraryViews = [
   {
     label: 'Trash',
     to: 'trash',
-    icon: <TrashSVG dimensions="18px" />,
-    useOriginalColors: true,
+    icon: <TrashSVG dimensions="18px" monochrome />,
   },
 ];
 
@@ -42,7 +41,7 @@ const tabStyles = {
   borderBottomWidth: '2px',
 } as const;
 
-export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
+export const ExplorerHeader = () => {
   const { explorerPath } = useExplorerRoutes();
   const { pathname } = useLocation();
   const { state, surface } = useSemanticColors();
@@ -68,7 +67,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         gap={{ base: 1, md: 5 }}
         flexShrink={0}
       >
-        {libraryViews.map(({ label, to: view, icon, useOriginalColors }) => {
+        {libraryViews.map(({ label, to: view, icon }) => {
           const to = explorerPath(view);
           const selected = Boolean(
             matchPath({ path: to, end: false }, pathname)
@@ -88,9 +87,6 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
                 <Box
                   aria-hidden="true"
                   css={{
-                    '& svg, & svg path': useOriginalColors
-                      ? undefined
-                      : { fill: 'currentColor' },
                     '& svg': { boxSize: { base: '14px', md: '18px' } },
                     '@media (max-width: 359px)': { display: 'none' },
                   }}
@@ -134,9 +130,7 @@ export const ExplorerHeader = ({ isFolderView }: { isFolderView: boolean }) => {
         </Flex>
         <ExplorerSearch
           height={libraryControlHeight}
-          placeholder={
-            isFolderView ? 'Search for files and folders' : 'Search books'
-          }
+          placeholder="Search books"
         />
       </Flex>
     </Flex>

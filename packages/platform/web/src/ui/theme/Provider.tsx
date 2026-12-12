@@ -15,7 +15,19 @@ export function DesignProvider({
     const root = document.documentElement;
     // Menus restore focus programmatically, which can match :focus-visible after a click.
     const onPointerDown = () => root.setAttribute('data-pointer-input', '');
-    const onKeyDown = () => root.removeAttribute('data-pointer-input');
+    const onKeyDown = (event: KeyboardEvent) => {
+      const insideOverlay =
+        event.target instanceof Element &&
+        event.target.closest(
+          '[data-part="content"]:is([data-scope="menu"], [data-scope="popover"])'
+        );
+
+      // Closing a pointer-opened overlay or typing in it does not start tab navigation.
+      if (event.key === 'Escape' || (insideOverlay && event.key !== 'Tab')) {
+        return;
+      }
+      root.removeAttribute('data-pointer-input');
+    };
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
 

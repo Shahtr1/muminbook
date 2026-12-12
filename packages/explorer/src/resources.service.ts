@@ -20,7 +20,10 @@ export const restoreAllFromTrash = () => API.patch(`/resources/restore`);
 export const restoreFromTrash = (id: string) =>
   API.patch(`/resources/${id}/restore`);
 export const deleteResource = (id: string) => API.delete(`/resources/${id}`);
-export const getOverview = () => API.get(`/resources/overview`);
+export const getOverview = () =>
+  API.get<{ pinned: Resource[]; quickAccess: Resource[] }>(
+    `/resources/overview`
+  );
 export const updateAccess = (id: string) =>
   API.patch(`/resources/${id}/access`);
 export const togglePin = (id: string) =>

@@ -1,15 +1,10 @@
 import { useId } from 'react';
-import colors from '../theme/colors';
 import { SVG, type IconProps } from './SVG';
 
-const rearWall =
-  'M5 19c9 2 20-1 28-6 5-3 7-7 12-9 6-2 13 0 15 5 2 5 0 10-3 14l-8 27H14Z M45.5 9.2a5.2 2.9 12 1 0 10.2 2.2 5.2 2.9 12 1 0-10.2-2.2Z';
-const frontWall =
-  'M4 20C2.8 14 4 9 8 7.5c5-2 9 2 13 6C27 20 33.5 24 41 23c8-1 15-4.5 19.5-11L53 47c-1 5-5 9-13 12-10 3.5-23 3.5-29-2-2-2-2.5-6-3-10Z M7.3 14a5 3.2 28 1 0 8.8 4.7 5 3.2 28 1 0-8.8-4.7Z';
-const recycleArrow =
-  'M22 40.5a11.2 11.2 0 0 1 17-9l3.2-3.2.3 11.4-11.5.7 3.8-3.8a7.6 7.6 0 0 0-12 4.3c-.1.6-.8.4-.8-.4Z';
-
-const { brand } = colors;
+const rearWall = 'M5 10 11 4h42l6 6-7 54H12Z';
+const frontWall = 'M5 10h54l-7 50H12Z';
+const recycleArrows =
+  'M22.7 28.2 25 23.5q.9-1.8 3-1.8h9.5q1.6 0 2.4 1.5l2.1 4 2.1-1.3-2.9 9-9.1-2.7 2.5-1.4-2.6-5.1-3.1 6.1Z M16 35l9-3 3.3 9-2.7-1.3-1.7 3.2h5v7.4h-5.4q-2.1 0-3.2-1.8l-3.8-7.3q-.7-1.5.1-3.1l1.1-2.1Z M47.7 35.5l2.6 4.8q.7 1.3 0 2.7l-3.6 5.9q-.8 1.4-2.4 1.4h-6v3l-6.6-6.6 6.6-6.6v2.8h4.8l-2.1-3.6Z';
 
 export const TrashSVG = ({
   activeColor = 'brand.500',
@@ -21,7 +16,6 @@ export const TrashSVG = ({
   const id = useId();
   const insideId = `${id}-inside`;
   const glassId = `${id}-glass`;
-  const paperOutline = monochrome ? 'currentColor' : brand[600];
 
   return (
     <SVG
@@ -30,76 +24,68 @@ export const TrashSVG = ({
       activeColor={activeColor}
       viewBox="0 0 64 64"
     >
-      {!monochrome && (
+      <g color={monochrome ? 'inherit' : 'var(--chakra-colors-brand-500)'}>
         <defs>
-          <linearGradient id={insideId} x1="90%" y1="0%" x2="10%" y2="90%">
-            <stop stopColor={brand[200]} />
-            <stop offset=".5" stopColor={brand[500]} />
-            <stop offset="1" stopColor={brand[700]} />
+          <linearGradient id={insideId} x2="100%" y2="100%">
+            <stop stopColor="currentColor" stopOpacity=".16" />
+            <stop offset="1" stopColor="currentColor" stopOpacity=".48" />
           </linearGradient>
-          <linearGradient id={glassId} x1="65%" y1="12%" x2="23%" y2="100%">
-            <stop stopColor={brand[50]} />
-            <stop offset=".58" stopColor={brand[100]} />
-            <stop offset="1" stopColor={brand[400]} />
+          <linearGradient id={glassId} x2="84%" y2="100%">
+            <stop stopColor="currentColor" stopOpacity=".64" />
+            <stop offset=".5" stopColor="currentColor" stopOpacity=".52" />
+            <stop offset="1" stopColor="currentColor" stopOpacity=".56" />
           </linearGradient>
         </defs>
-      )}
-      <path
-        d={rearWall}
-        fillRule="evenodd"
-        fill={monochrome ? 'currentColor' : `url(#${insideId})`}
-        fillOpacity={monochrome ? 0.34 : undefined}
-      />
-      {!empty && (
-        <g stroke={paperOutline} strokeWidth=".9" strokeLinejoin="round">
-          {/* Stagger the sheets so their corners remain visible above the rim. */}
+        <g transform="translate(0 1) scale(1 .96)">
           <path
-            d="m12 14 5-8 10 5-3 13Z M27 10l2-8 10 2 3 5-3 13-11-2Z M43 17l4-4 7 2-3 9-10 2Z"
-            fill={monochrome ? undefined : brand[100]}
+            d={rearWall}
+            fill={`url(#${insideId})`}
+            stroke="currentColor"
+            strokeWidth="1"
+            strokeLinejoin="round"
           />
-          <path
-            d="m17 18 3-9 11 4-2 12Z M34 19l4-13 7 2 2 4-3 13Z"
-            fill={monochrome ? undefined : '#fff'}
-          />
-          <path
-            d="m23 19 6-7 7 4 1 10-12-1Z M34 25l4-11 8 3 1 4-4 6Z M44 24l4-6 7 3-5 6Z"
-            fill={monochrome ? undefined : brand[50]}
-          />
-          {!monochrome && (
-            <path
-              d="m21.5 13 4 1.5m-5 1 3.5 1.3m6.5-11 5.5 1.2m-6 1.3 3.5.8m5.7 8 3.6 1.2m-4.4 1 4.2 1.5"
-              fill="none"
-              stroke={brand[400]}
-              strokeLinecap="round"
-            />
+          {!empty && (
+            <g
+              strokeLinejoin="round"
+              stroke="currentColor"
+              strokeOpacity=".36"
+              strokeWidth=".7"
+            >
+              <path
+                d="m10 2 9 1 5 5 4-7 9 5 7-4 1 7 4 2 3-9 4 10-5 14 4 5-7 14 2 10-7 5H19l-5-5 2-6-4-8 2-7-5-8 4-9Z"
+                fill="color-mix(in srgb, currentColor 38%, white)"
+              />
+              <path
+                d="m10 2 6 10 9-4-2 9-10 2Z M28 1l-2 12 10 2 5-7-5 3Z M44 2l-6 10 8 2 3-4Z M52 2l-1 12 5-2Z M13 20l9-4 7 5-10 5 3 8-8 1-5-8Z M47 17l7 6-7 9-5-8Z M50 35l-9 4 7 7 2 9-10 3 4-12-9 4-9-3 4 10-10 3-6-5 4-5-5-9 6-4 6 6 8-6 8-3Z"
+                fill="color-mix(in srgb, currentColor 65%, white)"
+              />
+              <path
+                d="m16 12 8 3 5-3 12 5-7 5-8-4-6 4Z M14 35l9-4-3 8 7 5-10 6 3 6-6-1 2-6-4-8Z M34 45l7 4-2 9-8 2 3-7-6-3Z M46 45l4 10-7 5 2-7Z"
+                fill="color-mix(in srgb, currentColor 20%, white)"
+              />
+            </g>
           )}
+          <path
+            d={frontWall}
+            fill={`url(#${glassId})`}
+            stroke="currentColor"
+            strokeOpacity=".85"
+            strokeLinejoin="round"
+          />
+          <path d="M12 60l4-5h32l4 5v4H12Z" fill="currentColor" opacity=".64" />
+          <path
+            d="M12 60h40M5 10h54"
+            fill="none"
+            stroke="color-mix(in srgb, currentColor 55%, white)"
+            strokeWidth=".8"
+          />
+          <path
+            d={recycleArrows}
+            fill="color-mix(in srgb, currentColor 34%, black)"
+            fillOpacity=".92"
+          />
         </g>
-      )}
-      <path
-        d={frontWall}
-        fillRule="evenodd"
-        fill={monochrome ? 'currentColor' : `url(#${glassId})`}
-        fillOpacity={monochrome ? 0.15 : undefined}
-        stroke={monochrome ? 'currentColor' : brand[600]}
-        strokeWidth={monochrome ? 2 : 0.8}
-        strokeLinejoin="round"
-      />
-      {!monochrome && (
-        <path
-          d="M11.7 55.7c2.5-5.5 10.2-8 19.3-9.2 8.5-1 17 .2 21 2.7-2 4.2-6.4 7.3-12.2 9.5-10.2 3.5-22.5 3.2-28.1-3Z"
-          fill={brand[50]}
-          fillOpacity=".48"
-          stroke={brand[50]}
-          strokeOpacity=".65"
-          strokeWidth=".7"
-        />
-      )}
-      <path d={recycleArrow} fill={monochrome ? 'currentColor' : undefined} />
-      <path
-        d={recycleArrow}
-        fill={monochrome ? 'currentColor' : undefined}
-        transform="rotate(180 32.5 41.5)"
-      />
+      </g>
     </SVG>
   );
 };

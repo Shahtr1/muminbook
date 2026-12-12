@@ -215,6 +215,13 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveCSS('outline-style', 'none');
 
+    await (hasTouch ? trigger.tap() : trigger.click());
+    await expect(tip).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(tip).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS('outline-style', 'none');
+
     await trigger.press('Enter');
     await expect(tip).toBeVisible();
     await page.keyboard.press('Escape');
@@ -409,8 +416,8 @@ test('Icon previews use the selected theme color', async ({
     }
     for (const state of ['empty', 'full']) {
       await expect(
-        tile(`Recycle bin \\(${state}\\)`).locator('svg > path').last()
-      ).toHaveCSS('fill', 'rgb(39, 166, 159)');
+        tile(`Recycle bin \\(${state}\\)`).locator('svg stop').first()
+      ).toHaveCSS('stop-color', 'rgb(39, 166, 159)');
     }
     const screenshot =
       testInfo.project.name === 'mobile' ? tile('QuranSVG') : gallery;

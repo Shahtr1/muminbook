@@ -1,3 +1,4 @@
+import { useExplorerFileTreeAppearance } from '@muminbook/explorer';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import {
   Button,
@@ -76,6 +77,7 @@ function SampleFolderContents({ path, children }: FileTreeFolderContentsProps) {
 }
 
 export function FileTreePreview() {
+  const explorerAppearance = useExplorerFileTreeAppearance();
   const [activePath, setActivePath] = useState('my-files');
   const [file, setFile] = useState<Resource>();
   return (
@@ -85,6 +87,8 @@ export function FileTreePreview() {
         <FileTree
           FolderContents={SampleFolderContents}
           activePath={activePath}
+          appearance={explorerAppearance}
+          showFiles={false}
           onSelectFolder={setActivePath}
         />
       </Stack>
