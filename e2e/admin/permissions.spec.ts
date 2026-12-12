@@ -22,7 +22,9 @@ test('the host authorizes and protects the registered Admin routes', async ({
       hasNextPage: expect.any(Boolean),
     });
 
-    const invalid = await request.get('http://localhost:4005/admin/users?page=0');
+    const invalid = await request.get(
+      'http://localhost:4005/admin/users?page=0'
+    );
     expect(invalid.status()).toBe(400);
   } finally {
     await anonymous.dispose();

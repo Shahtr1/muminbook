@@ -57,15 +57,13 @@ export function createAdminUserHandlers(operations: AdminOperations) {
           confirm: z.literal(true),
         })
         .parse(req.body);
-      res
-        .status(OK)
-        .json(
-          await operations.changeAccountState(await getUserId(req), targetId, {
-            action,
-            reason,
-            password,
-          })
-        );
+      res.status(OK).json(
+        await operations.changeAccountState(await getUserId(req), targetId, {
+          action,
+          reason,
+          password,
+        })
+      );
     }),
   };
 }
