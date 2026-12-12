@@ -2,6 +2,7 @@ import { Box, Flex, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useId, useState, type ReactNode } from 'react';
 import { LuChevronDown, LuChevronUp, LuMinimize } from 'react-icons/lu';
+import { suhufActiveAccent } from '../../suhufIdentity';
 import { WorkspaceAction } from './WorkspaceAction';
 
 export function MaximizedReadingControls({
@@ -27,17 +28,27 @@ export function MaximizedReadingControls({
       justify="center"
       h={expanded ? '40px' : 0}
       flexShrink={0}
+      _before={{
+        content: '""',
+        position: 'absolute',
+        bottom: expanded ? 0 : '-1px',
+        insetInline: 0,
+        h: '1px',
+        bg: expanded ? surface.gutter : suhufActiveAccent,
+        pointerEvents: 'none',
+      }}
     >
       <Box
         position="absolute"
+        zIndex={1}
         left="50%"
         top={expanded ? 'calc(100% - 1px)' : 0}
         transform="translateX(-50%)"
         borderRadius="0 0 999px 999px"
-        bg={expanded ? surface.base : 'transparent'}
-        borderWidth={expanded ? '1px' : 0}
+        bg={expanded ? surface.base : suhufActiveAccent}
+        borderWidth="1px"
         borderTopWidth={0}
-        borderColor={surface.gutter}
+        borderColor={expanded ? surface.gutter : suhufActiveAccent}
         overflow="hidden"
       >
         <WorkspaceAction
@@ -47,7 +58,10 @@ export function MaximizedReadingControls({
           css={{
             w: '36px',
             h: '18px',
-            _hover: { bg: expanded ? undefined : 'transparent' },
+            color: expanded ? undefined : 'white',
+            _hover: expanded
+              ? undefined
+              : { bg: 'transparent', color: 'white' },
           }}
           aria-controls={actionsId}
           aria-expanded={expanded}

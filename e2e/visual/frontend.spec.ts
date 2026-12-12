@@ -3260,15 +3260,49 @@ for (const mode of ['light', 'dark'] as const) {
         'border-top-width',
         '0px'
       );
+      const dividerLine = () =>
+        controls.evaluate((element) => {
+          const line = getComputedStyle(element, '::before');
+          return {
+            width: Number.parseFloat(line.width),
+            color: line.backgroundColor,
+          };
+        });
+      expect((await dividerLine()).width).toBeCloseTo(headerBox.width);
       await page.mouse.move(0, 0);
       await expect(controls).toHaveScreenshot(
         `suhuf-maximized-controls-${mode}.png`
       );
 
       const expandedPaneTop = (await left.boundingBox())!.y;
+      const activePaneAccent = await left.evaluate(
+        (element) => getComputedStyle(element).borderTopColor
+      );
       await hideControls.click();
       await expect(showControls).toHaveAttribute('aria-expanded', 'false');
-      await expect(showControls.locator('svg')).toHaveCSS('width', '14px');
+      const chevronIcon = showControls.locator('svg');
+      const chevronSurface = showControls.locator('..');
+      await expect(chevronIcon).toHaveCSS('width', '14px');
+      await expect(chevronIcon).toHaveCSS('stroke', 'rgb(255, 255, 255)');
+      await expect(chevronSurface).toHaveCSS(
+        'background-color',
+        activePaneAccent
+      );
+      await expect(chevronSurface).toHaveCSS('border-top-width', '0px');
+      await expect(chevronSurface).toHaveCSS('border-top-left-radius', '0px');
+      await expect(chevronSurface).toHaveCSS('border-top-right-radius', '0px');
+      expect(await dividerLine()).toEqual({
+        width: headerBox.width,
+        color: activePaneAccent,
+      });
+      if (testInfo.project.name === 'desktop') {
+        await showControls.hover();
+        await expect(chevronIcon).toHaveCSS('stroke', 'rgb(255, 255, 255)');
+      }
+      await page.mouse.move(0, 0);
+      await expect(chevronSurface).toHaveScreenshot(
+        `suhuf-maximized-chevron-collapsed-${mode}.png`
+      );
       const arrowBox = (await showControls.boundingBox())!;
       expect(Math.abs(arrowBox.x + arrowBox.width / 2 - centerX)).toBeLessThan(
         1
