@@ -3,6 +3,18 @@ import type { SystemStyleObject } from '@chakra-ui/react';
 
 export type WindowTabActionName = 'rename' | 'save' | 'cancel' | 'delete';
 
+export const windowTabActionStyles = {
+  display: 'grid',
+  placeItems: 'center',
+  h: '32px',
+  w: { base: '36px', md: '32px' },
+  p: 0,
+  flexShrink: 0,
+  borderRadius: 'sm',
+  cursor: 'pointer',
+  focusVisibleRing: 'inside',
+} satisfies SystemStyleObject;
+
 export interface WindowTabActionAppearance {
   icon?: ComponentType<{ size?: number }>;
   iconSize?: number;

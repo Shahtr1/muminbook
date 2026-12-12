@@ -25,6 +25,7 @@
     "./ui/SomethingWentWrong": "./src/ui/SomethingWentWrong.tsx",
     "./ui/XAlert": "./src/ui/XAlert.tsx",
     "./ui/XDivider": "./src/ui/XDivider.tsx",
+    "./ui/XPopoverContent": "./src/ui/XPopoverContent.tsx",
     "./ui/XSearch": "./src/ui/XSearch.tsx",
     "./ui/file-tree/FileTree": "./src/ui/file-tree/FileTree.tsx",
     "./ui/file-tree/ResourceFolderContents": "./src/ui/file-tree/ResourceFolderContents.tsx",

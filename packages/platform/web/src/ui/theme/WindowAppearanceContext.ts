@@ -10,6 +10,11 @@ import type { IconProps } from '../icons/SVG';
 export interface WindowAppearance {
   loadingIcon?: LoadingIcon;
   input?: Pick<InputProps, 'variant' | 'css'>;
+  popover?: SystemStyleObject;
+  readerRail?: {
+    surface: SystemStyleObject;
+    button: SystemStyleObject;
+  };
   menu?: {
     variant?: Menu.RootProps['variant'];
     content?: SystemStyleObject;

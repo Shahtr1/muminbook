@@ -18,12 +18,16 @@ export const ReadingViewPanel = ({
   scrollbarClassName,
   initialPosition,
   onPositionChange,
+  readingFocused,
+  onToggleReadingFocus,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
   scrollbarClassName?: string;
+  readingFocused?: boolean;
+  onToggleReadingFocus?: () => void;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
@@ -67,7 +71,10 @@ export const ReadingViewPanel = ({
       {sidebar}
       {renderContent()}
 
-      <ReadingToolSidebar />
+      <ReadingToolSidebar
+        readingFocused={readingFocused}
+        onToggleReadingFocus={onToggleReadingFocus}
+      />
     </Flex>
   );
 };
