@@ -3216,6 +3216,73 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('navigation', { name: 'Suhuf sidebar' })
       ).toBeHidden();
       await expect(right).toBeVisible();
+      const controls = page.getByRole('group', {
+        name: 'Maximized reading controls',
+      });
+      const hideControls = controls.getByRole('button', {
+        name: 'Hide reading controls',
+      });
+      const showControls = controls.getByRole('button', {
+        name: 'Show reading controls',
+      });
+      const splitToggle = controls.getByRole('button', {
+        name: 'Toggle split',
+      });
+      const restore = controls.getByRole('button', {
+        name: 'Restore workspace',
+      });
+      const title = controls.getByText('Focused reading', { exact: true });
+      await expect(title).toBeVisible();
+      await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
+      const headerBox = (await controls.boundingBox())!;
+      const centerX = headerBox.x + headerBox.width / 2;
+      const centerY = headerBox.y + headerBox.height / 2;
+      for (const item of [title, splitToggle, restore]) {
+        const box = (await item.boundingBox())!;
+        expect(Math.abs(box.y + box.height / 2 - centerY)).toBeLessThan(1);
+      }
+      const titleBox = (await title.boundingBox())!;
+      const splitBox = (await splitToggle.boundingBox())!;
+      const restoreBox = (await restore.boundingBox())!;
+      const chevronBox = (await hideControls.boundingBox())!;
+      expect(titleBox.x + titleBox.width).toBeLessThan(splitBox.x);
+      expect(splitBox.width).toEqual(restoreBox.width);
+      expect(
+        Math.abs((titleBox.x + restoreBox.x + restoreBox.width) / 2 - centerX)
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(chevronBox.x + chevronBox.width / 2 - centerX)
+      ).toBeLessThan(1);
+      expect(chevronBox.y).toBeGreaterThanOrEqual(
+        headerBox.y + headerBox.height - 1
+      );
+      await expect(hideControls.locator('..')).toHaveCSS(
+        'border-top-width',
+        '0px'
+      );
+      await page.mouse.move(0, 0);
+      await expect(controls).toHaveScreenshot(
+        `suhuf-maximized-controls-${mode}.png`
+      );
+
+      const expandedPaneTop = (await left.boundingBox())!.y;
+      await hideControls.click();
+      await expect(showControls).toHaveAttribute('aria-expanded', 'false');
+      await expect(showControls.locator('svg')).toHaveCSS('width', '14px');
+      const arrowBox = (await showControls.boundingBox())!;
+      expect(Math.abs(arrowBox.x + arrowBox.width / 2 - centerX)).toBeLessThan(
+        1
+      );
+      await expect(controls).toHaveCSS('height', '0px');
+      expect((await left.boundingBox())!.y).toBeLessThan(expandedPaneTop);
+      await expect(title).toBeHidden();
+      await expect(splitToggle).toBeHidden();
+      await expect(restore).toBeHidden();
+      await expect(
+        left
+          .getByRole('navigation', { name: 'Reading tools' })
+          .getByRole('button')
+      ).toHaveCount(3);
       const chapterList = left.getByRole('button', {
         name: 'List',
         exact: true,
@@ -3250,12 +3317,15 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => config.layout?.[ratioKey]?.[0])
         .toBe(Number(maximizedSplit));
-      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await showControls.press('Enter');
+      await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
+      await expect(title).toBeVisible();
+      await splitToggle.click();
       await expect(right).toHaveCount(0);
       await expect(split).toHaveCount(0);
-      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await splitToggle.click();
       await expect(right).toBeVisible();
-      await page.getByRole('button', { name: 'Restore workspace' }).click();
+      await restore.click();
       await expect(page.getByRole('banner')).toBeVisible();
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
@@ -3495,7 +3565,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Reading tools',
       });
       const toolButtons = toolRail.getByRole('button');
-      await expect(toolButtons).toHaveCount(4);
+      await expect(toolButtons).toHaveCount(3);
       const toolRailBox = (await toolRail.boundingBox())!;
       const toolButtonBox = (await toolButtons.first().boundingBox())!;
       const chapterButtonBox = (await chapterButton.boundingBox())!;
@@ -3505,6 +3575,9 @@ for (const mode of ['light', 'dark'] as const) {
       expect(toolButtonBox.height).toBeCloseTo(chapterButtonBox.height);
       expect(toolButtonBox.y - toolRailBox.y).toBeCloseTo(
         chapterButtonBox.y - railBox.y
+      );
+      await expect(toolRail).toHaveScreenshot(
+        `suhuf-reading-tools-${mode}.png`
       );
       const before = (await quranText.boundingBox())!;
       await expect(quranText).toHaveAttribute('dir', 'rtl');

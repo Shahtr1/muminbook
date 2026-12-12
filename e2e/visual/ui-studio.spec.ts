@@ -784,6 +784,25 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBeHidden();
     await expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
 
+    const readingControls = layout.getByRole('group', {
+      name: 'Maximized reading controls',
+    });
+    await expect(
+      readingControls.getByText('Study notes', { exact: true })
+    ).toBeVisible();
+    await readingControls
+      .getByRole('button', { name: 'Hide reading controls' })
+      .click();
+    await expect(
+      readingControls.getByRole('button', { name: 'Toggle split' })
+    ).toBeHidden();
+    await readingControls
+      .getByRole('button', { name: 'Show reading controls' })
+      .press('Enter');
+    await expect(
+      readingControls.getByRole('button', { name: 'Toggle split' })
+    ).toBeVisible();
+
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',
     });
