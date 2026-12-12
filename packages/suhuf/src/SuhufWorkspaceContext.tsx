@@ -1,4 +1,4 @@
-import type { QuranStructure } from '@muminbook/core';
+import type { QuranDivisionType, QuranStructure } from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -56,6 +56,8 @@ interface WorkspaceContext extends WorkspaceData {
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
+  showReadingToolbars: boolean;
+  toggleReadingToolbars: () => void;
   openFile: ReturnType<typeof useOpenFile>;
   activePersonalFileId: string | undefined;
   openPersonalFile: (file: Resource) => void;
@@ -66,10 +68,15 @@ interface WorkspaceContext extends WorkspaceData {
     direction: Direction,
     division: QuranDivisionSelection
   ) => void;
+  selectDivisionFilter: (direction: Direction, type: QuranDivisionType) => void;
   moveTab: (direction: Direction) => void;
   focusMode: WorkspaceFocusMode;
   setFocusMode: (mode: WorkspaceFocusMode) => void;
 }
+
+type WorkspaceFocus =
+  | { mode: 'reader'; showToolbars: boolean }
+  | { mode: Exclude<WorkspaceFocusMode, 'reader'> };
 
 const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
 
@@ -108,7 +115,7 @@ export function SuhufProvider({
   const layout = config?.layout ?? {};
   const panels = getWorkspacePanels(config);
   const activePanel = panels.find(({ active }) => active);
-  const [focusMode, setFocusMode] = useState<WorkspaceFocusMode>(null);
+  const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
   const openFile = useOpenFile(suhuf._id, updateConfig);
 
   function openPersonalFile(file: Resource) {
@@ -175,6 +182,13 @@ export function SuhufProvider({
       updateLayout({
         isBottomTabOpen: !currentConfig()?.layout?.isBottomTabOpen,
       }),
+    showReadingToolbars: focus.mode !== 'reader' || focus.showToolbars,
+    toggleReadingToolbars: () =>
+      setFocus((current) =>
+        current.mode === 'reader'
+          ? { ...current, showToolbars: !current.showToolbars }
+          : current
+      ),
     openFile,
     activePersonalFileId:
       activePanel?.fileType === 'user' ? activePanel.source : undefined,
@@ -211,8 +225,12 @@ export function SuhufProvider({
         );
       updateConfig(move.patch);
     },
-    focusMode,
-    setFocusMode,
+    focusMode: focus.mode,
+    setFocusMode: (mode) =>
+      setFocus((current) => {
+        if (current.mode === mode) return current;
+        return mode === 'reader' ? { mode, showToolbars: true } : { mode };
+      }),
     selectDivision: (direction, division) =>
       editPanel(direction, (panel) =>
         selectPaneTab(
@@ -220,8 +238,25 @@ export function SuhufProvider({
             ...panel,
             tabs: panel.tabs?.map((tab) =>
               tab.id === panel.activeTabId
-                ? { ...tab, division, scrollPosition: undefined }
+                ? {
+                    ...tab,
+                    division,
+                    divisionFilter: division.divisionType,
+                    scrollPosition: undefined,
+                  }
                 : tab
+            ),
+          },
+          panel.activeTabId ?? null
+        )
+      ),
+    selectDivisionFilter: (direction, divisionFilter) =>
+      editPanel(direction, (panel) =>
+        selectPaneTab(
+          {
+            ...panel,
+            tabs: panel.tabs?.map((tab) =>
+              tab.id === panel.activeTabId ? { ...tab, divisionFilter } : tab
             ),
           },
           panel.activeTabId ?? null

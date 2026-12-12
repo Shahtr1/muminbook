@@ -1,4 +1,5 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
+import type { QuranDivisionType } from '@muminbook/core';
 import type { ReactNode } from 'react';
 
 export interface SuhufPresentation {
@@ -18,6 +19,7 @@ export interface SuhufTab {
   source?: string;
   name?: string;
   division?: QuranDivisionSelection;
+  divisionFilter?: QuranDivisionType;
   scrollPosition?: number;
 }
 
@@ -28,6 +30,7 @@ export interface SuhufPanel {
   active: boolean;
   direction: Direction;
   division?: QuranDivisionSelection;
+  divisionFilter?: QuranDivisionType;
   tabs?: SuhufTab[];
   activeTabId?: string | null;
 }
@@ -54,6 +57,7 @@ export interface SuhufLayout {
 
 export interface SuhufPosition {
   id: string;
+  uuid?: number;
   word?: number;
   offset: number;
 }

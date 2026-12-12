@@ -1,10 +1,21 @@
 import { randomUUID } from 'node:crypto';
+import type { Request, Response } from 'express';
+import { withRequestOwner } from '@muminbook/server/requestOwner';
 import mongoose from 'mongoose';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Direction from '../direction.js';
 import FileType from '../fileType.js';
 import SuhufModel from '../models/suhuf.model.js';
+import {
+  configSuhufHandler,
+  getSuhufHandler,
+} from '../controllers/suhuf.controller.js';
 import { detachReadingSource } from '../services/workspace.service.js';
+import { deleteOwnedSuhufData } from '../services/account-workspaces.service.js';
+import {
+  getQuranReadingPreferences,
+  saveQuranReadingPreferences,
+} from '../services/quran-reading-preferences.service.js';
 
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
 
@@ -18,6 +29,39 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
   afterAll(async () => {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
+  });
+
+  it('drops a legacy toolbar value from workspace reads and the next config save', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const { _id } = await SuhufModel.create({
+      userId,
+      config: { layout: { isSplit: true, showReadingToolbars: false } },
+    });
+    const request = { params: { id: String(_id) } } as Request;
+    const json = vi.fn();
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json,
+    } as unknown as Response;
+    const next = vi.fn();
+    withRequestOwner(async () => userId)(request, response, next);
+
+    await getSuhufHandler(request, response, next);
+    expect(json.mock.lastCall?.[0].config.layout).toEqual({ isSplit: true });
+
+    request.body = {
+      layout: { showReadingToolbars: false, sidebarWidth: 240 },
+    };
+    await configSuhufHandler(request, response, next);
+    expect(json.mock.lastCall?.[0].config.layout).toEqual({
+      isSplit: true,
+      sidebarWidth: 240,
+    });
+    expect((await SuhufModel.findById(_id).lean())?.config.layout).toEqual({
+      isSplit: true,
+      sidebarWidth: 240,
+    });
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('clears old active readings and removes retired book tabs while preserving personal files', async () => {
@@ -73,5 +117,27 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       activeTabId: retained.id,
       tabs: [file, retained],
     });
+  });
+
+  it('merges Quran colors per reader and removes them when the account is deleted', async () => {
+    const reader = new mongoose.Types.ObjectId();
+    const other = new mongoose.Types.ObjectId();
+    expect(await getQuranReadingPreferences(reader)).toEqual({});
+
+    await saveQuranReadingPreferences(reader, { juz: '#165c96' });
+    await Promise.all([
+      saveQuranReadingPreferences(reader, { manzil: '#c08020' }),
+      saveQuranReadingPreferences(reader, { hizb: '#854ac0' }),
+      saveQuranReadingPreferences(other, { juz: '#339933' }),
+    ]);
+
+    expect(await getQuranReadingPreferences(reader)).toEqual({
+      juz: '#165c96',
+      manzil: '#c08020',
+      hizb: '#854ac0',
+    });
+    await deleteOwnedSuhufData(reader);
+    expect(await getQuranReadingPreferences(reader)).toEqual({});
+    expect(await getQuranReadingPreferences(other)).toEqual({ juz: '#339933' });
   });
 });

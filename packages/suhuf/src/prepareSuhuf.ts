@@ -9,6 +9,7 @@ import { bookCatalogOptions } from '@muminbook/web/reading/hooks/useBooks';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { suhufOptions } from './hooks/useSuhuf';
 import { getWorkspacePanels } from './workspaceTabs';
+import { panelPositionIdentity, positionKey } from './workspacePositionKey';
 
 /** Load the workspace and the initial content in its visible panels. */
 export async function prepareSuhuf(queryClient: QueryClient, id: string) {
@@ -27,7 +28,13 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
             const params = getReadingPanelParams(panel.source, panel.division);
             if (params)
               return queryClient.ensureInfiniteQueryData(
-                readingPagesOptions(params)
+                readingPagesOptions({
+                  ...params,
+                  resumeUuid:
+                    config?.positions?.[
+                      positionKey(panelPositionIdentity(panel))
+                    ]?.uuid,
+                })
               );
           })
       );

@@ -17,6 +17,7 @@ it('detaches retired books from legacy panels and all pane tabs in one bulk writ
           $unset: {
             'config.panels.$[panel].source': '',
             'config.panels.$[panel].division': '',
+            'config.panels.$[panel].divisionFilter': '',
             'config.panels.$[panel].scrollPosition': '',
           },
         },

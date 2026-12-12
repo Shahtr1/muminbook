@@ -20,15 +20,23 @@ export function selectPaneTab(
     fileType: selected?.fileType ?? 'none',
     source: selected?.source,
     division: selected?.division,
+    divisionFilter: selected?.divisionFilter,
     scrollPosition: selected?.scrollPosition,
   };
 }
 
 function fromLegacyPanel(panel: SuhufPanel): SuhufTab[] {
-  const { fileType, source, division, scrollPosition } = panel;
+  const { fileType, source, division, divisionFilter, scrollPosition } = panel;
   if (fileType === 'reading' && source) {
     return [
-      { id: bookTabId(source), fileType, source, division, scrollPosition },
+      {
+        id: bookTabId(source),
+        fileType,
+        source,
+        division,
+        divisionFilter,
+        scrollPosition,
+      },
     ];
   }
   if (fileType === 'user') {

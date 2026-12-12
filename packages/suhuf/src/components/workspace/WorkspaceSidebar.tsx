@@ -14,8 +14,10 @@ import { workspaceDividerSize, workspaceFrame } from './workspaceAppearance';
 
 export const WorkspaceSidebar = ({
   workspaceWidth,
+  paneMinimum,
 }: {
   workspaceWidth: number;
+  paneMinimum: number;
 }) => {
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
@@ -28,14 +30,18 @@ export const WorkspaceSidebar = ({
   const bgColor = surface.base;
 
   const mobile = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
+  const railWidth = mobile ? 40 : 48;
   const maxWidth = workspaceWidth
     ? Math.max(
         96,
         Math.min(
           480,
           Math.floor(workspaceWidth * (mobile ? 0.65 : 0.58)) -
-            (mobile ? 40 : 48) -
-            workspaceDividerSize
+            railWidth -
+            workspaceDividerSize,
+          Math.floor(
+            workspaceWidth - railWidth - workspaceDividerSize - paneMinimum
+          )
         )
       )
     : 480;

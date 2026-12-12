@@ -8,10 +8,12 @@ import { WorkspaceAction } from './WorkspaceAction';
 export function MaximizedReadingControls({
   title,
   splitControl,
+  toolbarsControl,
   onRestore,
 }: {
   title: string;
   splitControl: ReactNode;
+  toolbarsControl?: ReactNode;
   onRestore: () => void;
 }) {
   const { surface, text } = useSemanticColors();
@@ -85,6 +87,7 @@ export function MaximizedReadingControls({
           {title}
         </Text>
         {splitControl}
+        {toolbarsControl}
         <WorkspaceAction
           label="Restore workspace"
           icon={LuMinimize}

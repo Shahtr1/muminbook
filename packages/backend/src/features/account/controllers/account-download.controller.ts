@@ -3,7 +3,10 @@ import { pipeline } from 'node:stream/promises';
 import type { Response } from 'express';
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { listOwnedExplorerData } from '@muminbook/explorer-server';
-import { listOwnedSuhufData } from '@muminbook/suhuf-server';
+import {
+  getQuranReadingPreferences,
+  listOwnedSuhufData,
+} from '@muminbook/suhuf-server';
 import { getDeactivatedAccount } from './account-lifecycle.controller.js';
 import { getLifecycleAccount } from '../services/account-lifecycle.service.js';
 import type { UserDocument } from '../models/user.model.js';
@@ -42,7 +45,7 @@ async function* exportAccountData(user: UserDocument) {
   } finally {
     await suhuf.close();
   }
-  yield '}';
+  yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}}`;
 }
 
 async function sendExport(res: Response, user: UserDocument) {

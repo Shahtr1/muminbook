@@ -1,6 +1,8 @@
 import { Flex } from '@chakra-ui/react';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
+import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
-import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
+import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -17,7 +19,15 @@ import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab } from '../../workspaceTabs';
 import { panelPositionIdentity } from '../../workspacePositionKey';
-import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
+import {
+  workspaceFrame,
+  workspacePaneBasis,
+  workspacePaneMinHeight,
+  workspaceResizeRange,
+} from './workspaceAppearance';
+import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
+import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
+import { QuranReadingSettings } from './QuranReadingSettings';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -25,23 +35,56 @@ const EditorViewPanel = lazy(() =>
   }))
 );
 
-function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
-  const { surahs } = useSuhufWorkspaceContext();
+function PanelContent({
+  panel,
+  width,
+  divisionColors,
+}: {
+  panel: SuhufPanel;
+  width: number;
+  divisionColors?: QuranDivisionColors;
+}) {
+  const { showReadingToolbars, surahs, selectDivision } =
+    useSuhufWorkspaceContext();
+  const [passageStore] = useState(createReadingPassageStore);
+  const [navigationRevision, setNavigationRevision] = useState(0);
   const { position, savePosition } = useWorkspacePosition(
     panelPositionIdentity(panel),
     panel.scrollPosition
   );
 
   if (panel.fileType === 'reading' && panel.source) {
+    const filterType =
+      panel.divisionFilter ??
+      panel.division?.divisionType ??
+      QuranDivisionType.Surah;
+    const jumpToDivision = (division: QuranDivisionSelection) => {
+      passageStore.setPassage(undefined);
+      setNavigationRevision((revision) => revision + 1);
+      selectDivision(panel.direction, division);
+    };
     return (
       <ReadingViewPanel
         source={panel.source}
+        showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
-        sidebar={<ReadingSidebarPanel panel={panel} paneWidth={width} />}
+        sidebar={
+          <ReadingSidebarPanel
+            panel={panel}
+            paneWidth={width}
+            passageStore={passageStore}
+            filterType={filterType}
+            onSelectDivision={jumpToDivision}
+          />
+        }
         scrollbarClassName={suhufScrollbarClassName}
-        initialPosition={position}
+        initialPosition={navigationRevision === 0 ? position : undefined}
         onPositionChange={savePosition}
+        navigationRevision={navigationRevision}
+        passageStore={passageStore}
+        filterType={filterType}
+        divisionColors={divisionColors}
       />
     );
   }
@@ -76,6 +119,8 @@ function WorkspacePane({
   const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
+  const isQuran = panel.fileType === 'reading' && panel.source === 'uthmani';
+  const { colors, save, loading } = useQuranReadingPreferences(isQuran);
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -103,21 +148,40 @@ function WorkspacePane({
       onFocus={focus}
       onPointerDown={focus}
     >
-      <PaneTabs panel={panel}>
+      <PaneTabs
+        panel={panel}
+        readingSettings={
+          isQuran ? (
+            <QuranReadingSettings
+              key={panel.activeTabId}
+              colors={colors}
+              loading={loading}
+              onSave={save.mutateAsync}
+            />
+          ) : undefined
+        }
+      >
         <PanelContent
-          key={JSON.stringify([panel.activeTabId, panel.division])}
+          key={panel.activeTabId}
           panel={panel}
           width={width}
+          divisionColors={isQuran ? colors : undefined}
         />
       </PaneTabs>
     </Flex>
   );
 }
 
-export function WorkspaceSplitView() {
+export function WorkspaceSplitView({
+  stacked,
+  paneMinimum,
+}: {
+  stacked: boolean;
+  paneMinimum: number;
+}) {
   const { layout, panels, updateLayout, focusMode } =
     useSuhufWorkspaceContext();
-  const stacked = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
+  const [split, { width, height }] = useWorkspacePaneSize();
   const [draft, setDraft] = useState<number>();
   const primaryId = useId();
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
@@ -128,11 +192,18 @@ export function WorkspaceSplitView() {
       : stacked
         ? 50
         : 75;
-  const size = draft ?? Math.max(15, Math.min(85, saved));
+  const minimum = stacked ? workspacePaneMinHeight : paneMinimum;
+  const { min, max } = workspaceResizeRange(
+    stacked ? height : width,
+    minimum,
+    minimum
+  );
+  const size = Math.max(min, Math.min(max, draft ?? saved));
   const secondPanel = layout.isSplit ? panels[1] : undefined;
 
   return (
     <Flex
+      ref={split}
       w="100%"
       display={focusMode === 'bottom' ? 'none' : 'flex'}
       flex="1"
@@ -152,8 +223,8 @@ export function WorkspaceSplitView() {
           controls={primaryId}
           vertical={!stacked}
           value={size}
-          min={15}
-          max={85}
+          min={min}
+          max={max}
           onPreview={setDraft}
           onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
         />

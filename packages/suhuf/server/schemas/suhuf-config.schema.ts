@@ -2,7 +2,7 @@ import { z } from 'zod';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 import SuhufSidebar from '../suhufSidebar.js';
-import { QuranDivisionType } from '@muminbook/core';
+import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 
 export const readingLayoutSchema = z.object({
   direction: z.nativeEnum(Direction),
@@ -48,6 +48,7 @@ const panelSchema = z.object({
   active: z.boolean(),
   direction: z.nativeEnum(Direction),
   division: divisionSchema.optional(),
+  divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
   tabs: z
     .array(
       z
@@ -58,6 +59,7 @@ const panelSchema = z.object({
           name: z.string().min(1).max(512).optional(),
           scrollPosition: z.number().min(0).optional(),
           division: divisionSchema.optional(),
+          divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
         })
         .refine(
           (tab) => tab.fileType !== FileType.Reading || Boolean(tab.source)
@@ -84,6 +86,7 @@ export const suhufConfigSchema = z.object({
       z.string().regex(/^[a-f0-9]{2,1024}$/),
       z.object({
         id: z.string().min(1).max(128),
+        uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
         word: z.number().int().nonnegative().max(10_000_000).optional(),
         offset: z.number().nonnegative().max(10_000_000),
       })

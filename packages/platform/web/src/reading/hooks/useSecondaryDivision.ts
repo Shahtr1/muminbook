@@ -46,23 +46,17 @@ export const useHizb = (structureHizbs: QuranStructure['hizb'] = []) => {
 };
 
 /**
- * Ruku (~558 sections)
+ * Ruku
  */
 export const useRuku = (structureRukus: QuranStructure['ruku'] = []) => {
   return useMemo(() => {
-    const map = new Map(structureRukus.map((r) => [r.ruku, r.totalAyat]));
-
     return {
-      rukus: Array.from({ length: 558 }, (_, i) => {
-        const number = i + 1;
-
-        return {
-          uuid: number,
-          number,
-          label: `Ruku ${number}`,
-          totalAyat: map.get(number) ?? 0,
-        };
-      }),
+      rukus: structureRukus.map(({ ruku, totalAyat }) => ({
+        uuid: ruku,
+        number: ruku,
+        label: `Ruku ${ruku}`,
+        totalAyat,
+      })),
     };
   }, [structureRukus]);
 };

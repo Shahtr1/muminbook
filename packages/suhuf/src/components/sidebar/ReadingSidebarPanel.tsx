@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useSyncExternalStore } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -14,6 +14,7 @@ import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
+import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 
 const sidebarTabs = [
@@ -33,16 +34,22 @@ const sidebarTabs = [
 export const ReadingSidebarPanel = ({
   panel,
   paneWidth,
+  passageStore,
+  filterType,
+  onSelectDivision,
 }: {
   panel: SuhufPanel;
   paneWidth: number;
+  passageStore: ReadingPassageStore;
+  filterType: QuranDivisionType;
+  onSelectDivision: (division: QuranDivisionSelection) => void;
 }) => {
   const { border, icon, surface } = useSemanticColors();
 
   const {
     layout,
     updateLayout,
-    selectDivision,
+    selectDivisionFilter,
     surahs,
     juzList,
     manzils,
@@ -57,6 +64,11 @@ export const ReadingSidebarPanel = ({
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
+  const divisionNumber = useSyncExternalStore(passageStore.subscribe, () =>
+    isOpen && activeTab === 'list'
+      ? passageStore.getPassage()?.divisions[filterType]
+      : undefined
+  );
   const width = paneWidth
     ? Math.max(
         0,
@@ -118,10 +130,14 @@ export const ReadingSidebarPanel = ({
               [QuranDivisionType.Hizb]: hizbs,
               [QuranDivisionType.Ruku]: rukus,
             }}
-            selection={panel.division}
-            onSelect={(division: QuranDivisionSelection) =>
-              selectDivision(direction, division)
+            selection={
+              divisionNumber !== undefined
+                ? { divisionType: filterType, divisionNumber }
+                : panel.division
             }
+            filterType={filterType}
+            onSelect={onSelectDivision}
+            onFilterChange={(type) => selectDivisionFilter(direction, type)}
             className={suhufScrollbarClassName}
           />
         );

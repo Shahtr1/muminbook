@@ -1,5 +1,6 @@
 export { createSuhufRouter } from './routes/suhuf.route.js';
 export { default as WindowType } from './windowType.js';
+export { getQuranReadingPreferences } from './services/quran-reading-preferences.service.js';
 export {
   deleteOwnedSuhufData,
   listOwnedSuhufData,

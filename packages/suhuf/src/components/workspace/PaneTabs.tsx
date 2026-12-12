@@ -15,9 +15,11 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 export function PaneTabs({
   panel,
   children,
+  readingSettings,
 }: {
   panel: SuhufPanel;
   children: ReactNode;
+  readingSettings?: ReactNode;
 }) {
   const { selectTab, closeTab, focusPanel, moveTab, focusMode, setFocusMode } =
     useSuhufWorkspaceContext();
@@ -117,6 +119,7 @@ export function PaneTabs({
               onClick={() => setFocusMode('reader')}
             />
           )}
+          {readingSettings}
           <Box
             aria-hidden="true"
             borderInlineStartWidth="1px"
