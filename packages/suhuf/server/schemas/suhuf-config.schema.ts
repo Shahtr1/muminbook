@@ -27,6 +27,7 @@ export const layoutSchema = z.object({
     mobileSplitRatio: z.array(z.number().min(0).max(100)).length(2).optional(),
     sidebarWidth: z.number().int().min(96).max(480).optional(),
     bottomPanelSize: z.number().min(15).max(65).optional(),
+    showReadingToolbars: z.boolean().optional(),
     fileTabs: z
       .array(
         z.object({

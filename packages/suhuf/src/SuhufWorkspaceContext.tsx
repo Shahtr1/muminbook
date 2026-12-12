@@ -56,6 +56,7 @@ interface WorkspaceContext extends WorkspaceData {
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
+  toggleReadingToolbars: () => void;
   openFile: ReturnType<typeof useOpenFile>;
   activePersonalFileId: string | undefined;
   openPersonalFile: (file: Resource) => void;
@@ -175,6 +176,11 @@ export function SuhufProvider({
     toggleBottomPanel: () =>
       updateLayout({
         isBottomTabOpen: !currentConfig()?.layout?.isBottomTabOpen,
+      }),
+    toggleReadingToolbars: () =>
+      updateLayout({
+        showReadingToolbars:
+          currentConfig()?.layout?.showReadingToolbars === false,
       }),
     openFile,
     activePersonalFileId:

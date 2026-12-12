@@ -175,6 +175,10 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto(path);
     const reader = page.getByRole('region', { name: 'Book text' });
     const tools = page.getByRole('navigation', { name: 'Reading tools' });
+    const toolbarsToggle = page.getByRole('button', {
+      name: 'Reading toolbars',
+    });
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
     const listToggle = page.getByRole('button', { name: 'List', exact: true });
     await expect(tools.getByText('1:1', { exact: true })).toBeVisible({
       timeout: 20_000,
@@ -334,7 +338,23 @@ for (const mode of ['light', 'dark'] as const) {
         )
       )
       .toBe(true);
+    const readingWidth = () =>
+      reader.evaluate((element) => element.clientWidth);
+    const widthWithTools = await readingWidth();
+    await toolbarsToggle.press('Space');
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(tools).toBeHidden();
+    await expect(list).toBeHidden();
+    await expect.poll(readingWidth).toBeGreaterThan(widthWithTools);
+    await expect
+      .poll(() => workspace.config?.layout?.showReadingToolbars)
+      .toBe(false);
     await page.reload();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(tools).toBeHidden();
+    await expect(list).toBeHidden();
+    await toolbarsToggle.click();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(tools.getByText('2:142', { exact: true })).toBeVisible({
       timeout: 20_000,
     });

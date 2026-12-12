@@ -3310,6 +3310,10 @@ for (const mode of ['light', 'dark'] as const) {
       const splitToggle = controls.getByRole('button', {
         name: 'Toggle split',
       });
+      const toolbarsToggle = controls.getByRole('button', {
+        name: 'Reading toolbars',
+      });
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
       const restore = controls.getByRole('button', {
         name: 'Restore workspace',
       });
@@ -3319,7 +3323,7 @@ for (const mode of ['light', 'dark'] as const) {
       const headerBox = (await controls.boundingBox())!;
       const centerX = headerBox.x + headerBox.width / 2;
       const centerY = headerBox.y + headerBox.height / 2;
-      for (const item of [title, splitToggle, restore]) {
+      for (const item of [title, splitToggle, toolbarsToggle, restore]) {
         const box = (await item.boundingBox())!;
         expect(Math.abs(box.y + box.height / 2 - centerY)).toBeLessThan(1);
       }
@@ -3393,6 +3397,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect((await left.boundingBox())!.y).toBeLessThan(expandedPaneTop);
       await expect(title).toBeHidden();
       await expect(splitToggle).toBeHidden();
+      await expect(toolbarsToggle).toBeHidden();
       await expect(restore).toBeHidden();
       await expect(
         left
@@ -3436,6 +3441,21 @@ for (const mode of ['light', 'dark'] as const) {
       await showControls.press('Enter');
       await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
       await expect(title).toBeVisible();
+      await chapterList.click();
+      await expect(bookSidebar).toBeVisible();
+      await toolbarsToggle.click();
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(bookSidebar).toBeHidden();
+      await expect(chapterList).toBeHidden();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeHidden();
+      await toolbarsToggle.click();
+      await expect(bookSidebar).toBeVisible();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeVisible();
+      await chapterList.click();
       await splitToggle.click();
       await expect(right).toHaveCount(0);
       await expect(split).toHaveCount(0);
@@ -3786,6 +3806,21 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         quranText.locator('[data-reading-text]').first()
       ).toBeVisible();
+      const toolbars = page.getByRole('navigation', { name: 'Reading tools' });
+      const toolbarToggle = page.getByRole('button', {
+        name: 'Reading toolbars',
+      });
+      await expect(toolbars).toHaveCount(2);
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'List', exact: true })
+      ).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Book text' })).toHaveCount(
+        2
+      );
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(2);
       const splitResize = page.getByRole('separator', {
         name: 'Resize workspace split',
       });

@@ -219,6 +219,7 @@ describe('configSuhufHandler', () => {
     mockRequest.body = {
       layout: {
         sidebarWidth: 240,
+        showReadingToolbars: false,
         bottomPanelSize: 35,
         bottomTab: 'code',
         mobileSplitRatio: [38, 62],
@@ -240,6 +241,7 @@ describe('configSuhufHandler', () => {
       {
         $set: {
           'config.layout.sidebarWidth': 240,
+          'config.layout.showReadingToolbars': false,
           'config.layout.bottomPanelSize': 35,
           'config.layout.bottomTab': 'code',
           'config.layout.mobileSplitRatio': [38, 62],
@@ -343,6 +345,7 @@ describe('configSuhufHandler', () => {
   );
   it.each([
     { layout: { sidebarWidth: 481 } },
+    { layout: { showReadingToolbars: 'false' } },
     { layout: { bottomPanelSize: 14 } },
     { layout: { mobileSplitRatio: [50] } },
     { layout: { fileTabs: [{ id: '', name: 'Invalid' }] } },

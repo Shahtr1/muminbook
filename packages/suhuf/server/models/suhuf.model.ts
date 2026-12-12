@@ -49,6 +49,7 @@ export interface SuhufDocument extends mongoose.Document {
       mobileSplitRatio?: number[];
       sidebarWidth?: number;
       bottomPanelSize?: number;
+      showReadingToolbars?: boolean;
       fileTabs?: { id: string; name: string }[];
       activeFileTab?: string | null;
     };

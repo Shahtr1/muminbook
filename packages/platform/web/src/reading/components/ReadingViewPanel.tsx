@@ -5,7 +5,7 @@ import type {
   QuranPassage,
 } from '@muminbook/core';
 import type { QuranDivisionSelection, Surah } from '../types';
-import { Flex } from '@chakra-ui/react';
+import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
 import { getReadingPanelParams } from '../api/readingPagesOptions';
 import { QuranContent } from './content/QuranContent';
@@ -19,6 +19,7 @@ export const ReadingViewPanel = ({
   source,
   division,
   sidebar,
+  showToolbars = true,
   surahs,
   scrollbarClassName,
   initialPosition,
@@ -32,6 +33,7 @@ export const ReadingViewPanel = ({
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
+  showToolbars?: boolean;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
   scrollbarClassName?: string;
   filterType?: QuranDivisionType;
@@ -89,12 +91,16 @@ export const ReadingViewPanel = ({
       bgColor={bgContentColor}
       w="100%"
     >
-      {sidebar}
+      {sidebar && (
+        <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
+      )}
       {renderContent()}
 
-      <ReadingToolSidebar
-        passage={source === 'uthmani' ? passage : undefined}
-      />
+      {showToolbars && (
+        <ReadingToolSidebar
+          passage={source === 'uthmani' ? passage : undefined}
+        />
+      )}
     </Flex>
   );
 };

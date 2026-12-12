@@ -45,6 +45,7 @@ export interface SuhufLayout {
   mobileSplitRatio?: number[];
   sidebarWidth?: number;
   bottomPanelSize?: number;
+  showReadingToolbars?: boolean;
   fileTabs?: { id: string; name: string }[];
   activeFileTab?: string | null;
   reading?: {
