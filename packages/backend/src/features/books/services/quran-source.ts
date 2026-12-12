@@ -1,4 +1,8 @@
-import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
+import {
+  QURAN_AYAH_COUNT,
+  QuranDivisionType,
+  type QuranPassage,
+} from '@muminbook/core';
 import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
 
 export const bundledReadingEditions = [
@@ -46,13 +50,36 @@ function readBundledStructure() {
   }
 
   const starts = new Map<string, number>();
+  const divisionStarts = new Map<string, number>();
+  const passages: QuranPassage[] = [];
   for (const ayah of ayahs) {
+    const divisions = {
+      [QuranDivisionType.Surah]: ayah.surahId,
+      [QuranDivisionType.Juz]: ayah.juzId,
+      [QuranDivisionType.Manzil]: ayah.manzil,
+      [QuranDivisionType.Ruku]: ayah.ruku,
+      [QuranDivisionType.Hizb]: Math.ceil(ayah.hizbQuarter / 4),
+    };
+    const passageStarts: QuranDivisionType[] = [];
+    for (const type of Object.values(QuranDivisionType)) {
+      const key = `${type}:${divisions[type]}`;
+      if (!divisionStarts.has(key)) {
+        divisionStarts.set(key, ayah.uuid);
+        passageStarts.push(type);
+      }
+    }
+    passages.push({
+      uuid: ayah.uuid,
+      ayahNumber: ayah.sno,
+      divisions,
+      starts: passageStarts,
+    });
     for (const [type, field] of Object.entries(divisionField)) {
       const key = `${type}:${ayah[field]}`;
       if (!starts.has(key)) starts.set(key, ayah.uuid);
     }
   }
-  return { ayahs, starts };
+  return { ayahs, starts, divisionStarts, passages };
 }
 
 let structure: ReturnType<typeof readBundledStructure> | undefined;
@@ -61,8 +88,17 @@ export function getBundledQuranStructure() {
   return (structure ??= readBundledStructure()).ayahs;
 }
 
-export function getQuranDivisionStart(type: QuranDivisionType, number: number) {
-  return (structure ??= readBundledStructure()).starts.get(`${type}:${number}`);
+export function getQuranDivisionStart(
+  type: QuranDivisionType,
+  number: number,
+  fullHizb = false
+) {
+  const { starts, divisionStarts } = (structure ??= readBundledStructure());
+  return (fullHizb ? divisionStarts : starts).get(`${type}:${number}`);
+}
+
+export function getQuranPassage(uuid: number) {
+  return (structure ??= readBundledStructure()).passages[uuid - 1];
 }
 
 type BundledText = { uuid: number; ayah: string; footnotes?: string };

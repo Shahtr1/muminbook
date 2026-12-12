@@ -1,4 +1,4 @@
-import type { QuranDivisionType } from '@muminbook/core';
+import type { QuranDivisionType, QuranPassage } from '@muminbook/core';
 
 export interface BookCatalogEntry {
   _id: string;
@@ -49,6 +49,7 @@ export interface AyahContent {
   surahId: string;
   surahStart: boolean;
   ayahNumber: number;
+  passage?: QuranPassage;
   content: { text: string; footnotes?: string };
 }
 
@@ -58,6 +59,8 @@ export interface ReadingParams {
   category?: string;
   afterUuid?: number;
   beforeUuid?: number;
+  context?: 'true';
+  atUuid?: number;
   limit?: number;
 }
 
@@ -67,4 +70,5 @@ export interface ReadingPage {
   prevCursor: number | null;
   hasNext: boolean;
   hasPrevious: boolean;
+  anchorUuid?: number;
 }

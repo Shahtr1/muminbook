@@ -17,6 +17,7 @@ export async function detachReadingSource(source: string): Promise<void> {
           $unset: {
             'config.panels.$[panel].source': '',
             'config.panels.$[panel].division': '',
+            'config.panels.$[panel].divisionFilter': '',
             'config.panels.$[panel].scrollPosition': '',
           },
         },

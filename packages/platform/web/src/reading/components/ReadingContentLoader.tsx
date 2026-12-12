@@ -12,20 +12,30 @@ export function ReadingContentLoader({
   divisionType,
   divisionNumber,
   category,
+  context,
   className,
   prefetchDistance = 800,
   initialPosition,
   onPositionChange,
+  onPassageChange,
+  recordInitialPosition,
   render,
 }: {
   source: string;
   divisionType: string;
   divisionNumber: number;
   category: string;
+  context?: 'true';
   className?: string;
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
-} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) {
+} & Pick<
+  ReadingFlowViewport,
+  | 'initialPosition'
+  | 'onPositionChange'
+  | 'onPassageChange'
+  | 'recordInitialPosition'
+>) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   // The keyed reader restores once. Later position saves should not re-render the text.
   const [restoredPosition] = useState(initialPosition);
@@ -34,11 +44,22 @@ export function ReadingContentLoader({
     isPending,
     isError,
     isFetchNextPageError,
+    isFetchPreviousPageError,
     isFetching,
     hasNextPage,
     fetchNextPage,
+    hasPreviousPage,
+    fetchPreviousPage,
+    refetch,
   } = useInfiniteQuery(
-    readingPagesOptions({ source, divisionType, divisionNumber, category })
+    readingPagesOptions({
+      source,
+      divisionType,
+      divisionNumber,
+      category,
+      context,
+      resumeUuid: restoredPosition?.uuid,
+    })
   );
 
   const items = useMemo(
@@ -51,37 +72,70 @@ export function ReadingContentLoader({
       void fetchNextPage({ cancelRefetch: false });
     }
   }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
+  const loadBefore = useCallback(() => {
+    if (!hasPreviousPage || isFetchPreviousPageError) return true;
+    if (isFetching) return false;
+    void fetchPreviousPage({ cancelRefetch: false });
+    return true;
+  }, [
+    fetchPreviousPage,
+    hasPreviousPage,
+    isFetching,
+    isFetchPreviousPageError,
+  ]);
+  const anchorUuid = data?.pages.find(
+    (page) => page.anchorUuid !== undefined
+  )?.anchorUuid;
 
   return (
-    <Box
-      ref={setViewport}
-      className={className}
-      dir={category === 'quran' ? 'rtl' : undefined}
-      role="region"
-      aria-label="Book text"
-      tabIndex={0}
-      flex={1}
-      minW={0}
-      minH={0}
-      overflowY="scroll"
-      overflowX="hidden"
-      css={{ overflowAnchor: 'none' }}
-    >
-      {isPending && <Loader />}
-      {isError && !data && <SomethingWentWrong />}
-      {data &&
-        viewport &&
-        render(items, {
-          viewport,
-          prefetchDistance,
-          onNearEnd: loadMore,
-          hasMore: hasNextPage,
-          initialPosition: restoredPosition,
-          onPositionChange,
-        })}
-      {isFetchNextPageError && (
-        <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>
-          Retry loading more text
+    <Box position="relative" flex={1} display="flex" minW={0} minH={0}>
+      <Box
+        ref={setViewport}
+        className={className}
+        dir={category === 'quran' ? 'rtl' : undefined}
+        role="region"
+        aria-label="Book text"
+        tabIndex={0}
+        flex={1}
+        minW={0}
+        minH={0}
+        overflowY="scroll"
+        overflowX="hidden"
+        css={{ overflowAnchor: 'none' }}
+      >
+        {isPending && <Loader role="status" aria-label="Loading book text" />}
+        {isError && !data && (
+          <SomethingWentWrong onRetry={() => void refetch()} />
+        )}
+        {data &&
+          viewport &&
+          render(items, {
+            viewport,
+            prefetchDistance,
+            onNearStart: loadBefore,
+            onNearEnd: loadMore,
+            hasMore: hasNextPage,
+            initialPosition: restoredPosition,
+            initialUuid: anchorUuid,
+            recordInitialPosition,
+            onPositionChange,
+            onPassageChange,
+          })}
+        {isFetchNextPageError && (
+          <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>
+            Retry loading more text
+          </Button>
+        )}
+      </Box>
+      {isFetchPreviousPageError && (
+        <Button
+          position="absolute"
+          top="2"
+          left="50%"
+          transform="translateX(-50%)"
+          onClick={() => void fetchPreviousPage({ cancelRefetch: false })}
+        >
+          Retry loading earlier text
         </Button>
       )}
     </Box>

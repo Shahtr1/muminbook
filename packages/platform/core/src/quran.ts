@@ -9,6 +9,31 @@ export enum QuranDivisionType {
   Hizb = 'hizb',
 }
 
+export interface QuranPassage {
+  uuid: number;
+  ayahNumber: number;
+  divisions: Record<QuranDivisionType, number>;
+  starts: QuranDivisionType[];
+}
+
+export const QURAN_DIVISION_COUNTS = {
+  [QuranDivisionType.Surah]: 114,
+  [QuranDivisionType.Juz]: 30,
+  [QuranDivisionType.Manzil]: 7,
+  [QuranDivisionType.Hizb]: 60,
+  [QuranDivisionType.Ruku]: 556,
+} as const;
+
+export const QURAN_COLORED_DIVISIONS = [
+  QuranDivisionType.Juz,
+  QuranDivisionType.Manzil,
+  QuranDivisionType.Hizb,
+  QuranDivisionType.Ruku,
+] as const;
+
+export type QuranColorDivision = (typeof QURAN_COLORED_DIVISIONS)[number];
+export type QuranDivisionColors = Record<QuranColorDivision, string>;
+
 export interface QuranStructure {
   surah: { surah: number; totalAyat: number }[];
   juz: { juz: number; totalAyat: number }[];

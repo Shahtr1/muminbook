@@ -13,6 +13,7 @@ import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 import { useLayoutEffect } from 'react';
 import { MaximizedReadingControls } from './workspace/MaximizedReadingControls';
 import { useWorkspaceActionStyles } from './workspace/hooks/useWorkspaceActionStyles';
+import { ReadingToolbarsToggle } from './workspace/ReadingToolbarsToggle';
 
 export const SuhufContent = ({
   renderHeader,
@@ -26,9 +27,12 @@ export const SuhufContent = ({
 
   const {
     layout,
+    panels,
     toggleSplit,
     toggleLeftSidebar,
     toggleBottomPanel,
+    showReadingToolbars,
+    toggleReadingToolbars,
     suhuf,
     focusMode,
     setFocusMode,
@@ -48,6 +52,11 @@ export const SuhufContent = ({
   const iconColorKey = icon.active;
 
   const [iconActiveColor] = useToken('colors', [iconColorKey]);
+  const hasReadingPane = panels.some(
+    (panel) =>
+      panel.fileType === 'reading' &&
+      (panel.direction === 'left' || layout.isSplit)
+  );
 
   const splitControl = (
     <Tooltip
@@ -143,6 +152,14 @@ export const SuhufContent = ({
         <MaximizedReadingControls
           title={suhuf.title}
           splitControl={splitControl}
+          toolbarsControl={
+            hasReadingPane && (
+              <ReadingToolbarsToggle
+                visible={showReadingToolbars}
+                onToggle={toggleReadingToolbars}
+              />
+            )
+          }
           onRestore={() => setFocusMode(null)}
         />
       ) : focusMode === 'bottom' ? null : renderHeader ? (

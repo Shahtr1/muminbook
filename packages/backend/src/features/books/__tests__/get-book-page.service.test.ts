@@ -108,6 +108,95 @@ it('returns the last ayah without requesting another page', async () => {
   ).resolves.toMatchObject({ data: [ayah(QURAN_AYAH_COUNT)], hasNext: false });
 });
 
+it('returns all of An-Nas with earlier context and no later page', async () => {
+  aggregate.mockResolvedValue(
+    Array.from({ length: 18 }, (_, index) => ayah(6219 + index))
+  );
+
+  const page = await getBookPage('uthmani', {
+    limit: 40,
+    context: 'true',
+    divisionType: QuranDivisionType.Surah,
+    divisionNumber: 114,
+  });
+
+  expect(page).toMatchObject({
+    anchorUuid: 6231,
+    prevCursor: 6219,
+    nextCursor: 6236,
+    hasPrevious: true,
+    hasNext: false,
+  });
+  expect(
+    page.data
+      .filter(({ passage }) => passage.divisions.surah === 114)
+      .map(({ uuid }) => uuid)
+  ).toEqual([6231, 6232, 6233, 6234, 6235, 6236]);
+});
+
+it.each([
+  [QuranDivisionType.Surah, 1, 1, 1, false],
+  [QuranDivisionType.Surah, 2, 8, 1, false],
+  [QuranDivisionType.Surah, 108, 6205, 6193, true],
+  [QuranDivisionType.Juz, 2, 149, 137, true],
+  [QuranDivisionType.Manzil, 2, 670, 658, true],
+  [QuranDivisionType.Ruku, 556, 6231, 6219, true],
+] as const)(
+  'resolves contextual %s %s and fills forward across short divisions',
+  async (divisionType, divisionNumber, anchorUuid, first, hasPrevious) => {
+    const last = Math.min(anchorUuid + 4, QURAN_AYAH_COUNT);
+    aggregate.mockResolvedValue(
+      Array.from({ length: last - first + 1 }, (_, index) =>
+        ayah(first + index)
+      )
+    );
+    const page = await getBookPage('uthmani', {
+      divisionType,
+      divisionNumber,
+      context: 'true',
+      limit: 5,
+    });
+    expect(page).toMatchObject({
+      anchorUuid,
+      prevCursor: first,
+      nextCursor: last,
+      hasPrevious,
+    });
+    expect(page.data[0].uuid).toBe(first);
+    if (divisionNumber === 108)
+      expect(page.data[page.data.length - 1].passage.divisions.surah).toBe(109);
+  }
+);
+
+it('uses full Hizb numbering for contextual jumps and identifies overlapping openings', async () => {
+  aggregate
+    .mockResolvedValueOnce(
+      Array.from({ length: 13 }, (_, index) => ayah(70 + index))
+    )
+    .mockResolvedValueOnce([ayah(148), ayah(147)]);
+
+  const page = await getBookPage('uthmani', {
+    limit: 1,
+    context: 'true',
+    divisionType: QuranDivisionType.Hizb,
+    divisionNumber: 2,
+  });
+  expect(page).toMatchObject({ anchorUuid: 82 });
+  expect(page.data[page.data.length - 1]?.passage).toMatchObject({
+    ayahNumber: 75,
+    divisions: { surah: 2, hizb: 2 },
+    starts: expect.arrayContaining([QuranDivisionType.Hizb]),
+  });
+
+  const previous = await getBookPage('uthmani', {
+    limit: 2,
+    context: 'true',
+    beforeUuid: 149,
+  });
+  expect(previous.data.map(({ uuid }) => uuid)).toEqual([147, 148]);
+  expect(previous.prevCursor).toBe(147);
+});
+
 it.each([
   ['missing first ayah', [ayah(12), ayah(13)]],
   ['gap', [ayah(11), ayah(13)]],

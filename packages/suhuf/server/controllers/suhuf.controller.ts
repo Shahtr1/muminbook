@@ -12,6 +12,8 @@ import { renameSuhuf } from '../services/rename-suhuf.service.js';
 import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
 import { createSuhufSchema, titleSchema } from '../schemas/suhuf.schema.js';
 
+const legacyToolbarSetting = 'config.layout.showReadingToolbars';
+
 export const createSuhufHandler = (createWindow: CreateSuhufWindow) =>
   catchErrors(async (req, res) => {
     const userId = await getUserId(req);
@@ -39,7 +41,10 @@ export const getSuhufHandler = catchErrors(async (req, res) => {
 
   const suhufId = new mongoose.Types.ObjectId(id);
 
-  const suhuf = await SuhufModel.findOne({ _id: suhufId, userId });
+  const suhuf = await SuhufModel.findOne(
+    { _id: suhufId, userId },
+    { [legacyToolbarSetting]: 0 }
+  );
 
   appAssert(suhuf, NOT_FOUND, 'Suhuf not found');
 
@@ -82,7 +87,7 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
 
   const updated = await SuhufModel.findOneAndUpdate(
     { _id: { $eq: id }, userId },
-    { $set: update },
+    { $set: update, $unset: { [legacyToolbarSetting]: '' } },
     { new: true }
   );
 

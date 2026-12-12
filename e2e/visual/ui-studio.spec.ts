@@ -787,6 +787,10 @@ for (const mode of ['light', 'dark'] as const) {
     const readingControls = layout.getByRole('group', {
       name: 'Maximized reading controls',
     });
+    const readingToolbars = readingControls.getByRole('button', {
+      name: 'Reading toolbars',
+    });
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
     await expect(
       readingControls.getByText('Study notes', { exact: true })
     ).toBeVisible();
@@ -796,12 +800,20 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       readingControls.getByRole('button', { name: 'Toggle split' })
     ).toBeHidden();
+    await expect(readingToolbars).toBeHidden();
     await readingControls
       .getByRole('button', { name: 'Show reading controls' })
       .press('Enter');
     await expect(
       readingControls.getByRole('button', { name: 'Toggle split' })
     ).toBeVisible();
+    await readingToolbars.click();
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'false');
+    await readingControls
+      .getByRole('button', { name: 'Restore workspace' })
+      .click();
+    await layout.getByRole('button', { name: 'Maximize example' }).click();
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
 
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',

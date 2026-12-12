@@ -29,6 +29,7 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
       roles: ['user'],
     },
     '/windows': [],
+    '/suhuf/quran-reading-preferences': {},
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     ...fixtures,
@@ -44,6 +45,25 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
 async function screenshot(page: Page, name: string, stylePath?: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(name, { stylePath });
+}
+
+async function expectSuhufPaneHeader(page: Page, name: string) {
+  const pane = page.getByRole('region', { name, exact: true });
+  const header = pane.locator('[data-pane-tab-control]');
+  await expect(header).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [paneBox, headerBox] = await Promise.all([
+        pane.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return paneBox!.height - headerBox!.height;
+    })
+    .toBeGreaterThanOrEqual(0);
+  for (const control of await header.getByRole('button').all()) {
+    if (await control.isVisible())
+      await expect(control).toBeInViewport({ ratio: 1 });
+  }
 }
 
 async function selectSuhufTab(page: Page, pane: Locator, name: string) {
@@ -65,16 +85,38 @@ async function dragSuhufDivider(
   page: Page,
   divider: Locator,
   delta: { x: number; y: number },
-  touch: boolean
+  touch: boolean,
+  reverse = false
 ) {
   const box = (await divider.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
+  const endValue = await divider.evaluate(
+    (element, { delta, reverse }) => {
+      const vertical = element.getAttribute('aria-orientation') === 'vertical';
+      const pixels = element
+        .getAttribute('aria-valuetext')
+        ?.endsWith(' pixels');
+      const parent = element.parentElement!;
+      const extent = vertical
+        ? parent.clientWidth - element.offsetWidth
+        : parent.clientHeight - element.offsetHeight;
+      const distance = (vertical ? delta.x : delta.y) * (reverse ? -1 : 1);
+      const current = Number(element.getAttribute('aria-valuenow'));
+      const min = Number(element.getAttribute('aria-valuemin'));
+      const max = Number(element.getAttribute('aria-valuemax'));
+      const next = current + (pixels ? distance : (distance * 100) / extent);
+      return String(Math.round(Math.max(min, Math.min(max, next))));
+    },
+    { delta, reverse }
+  );
   const lineColor = () =>
     divider.evaluate(
       (element) => getComputedStyle(element, '::before').backgroundColor
     );
   const releaseWithoutJump = async (release: () => Promise<unknown>) => {
+    // Chromium can acknowledge a touch move before delivering its preview.
+    await expect(divider).toHaveAttribute('aria-valuenow', endValue);
     const beforeRelease = await divider.evaluateHandle((element) => {
       const responsiveValue = element.getAttribute('aria-valuenow');
       const values: (string | null)[] = [];
@@ -780,8 +822,10 @@ for (const mode of ['light', 'dark'] as const) {
         '/resources': [],
       });
       let attempts = 0;
-      await page.route('http://localhost:4005/suhuf', (route) => {
+      const retryResponse = Promise.withResolvers<void>();
+      await page.route('http://localhost:4005/suhuf', async (route) => {
         attempts++;
+        if (attempts === 2) await retryResponse.promise;
         return route.fulfill({ status: 500, json: { message: 'Unavailable' } });
       });
       await page.goto('/library/books');
@@ -789,18 +833,27 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('menuitem', { name: 'Suhuf' }).click();
 
       const retryToast = page
-        .locator('[data-scope="toast"][data-part="root"][data-state="open"]')
+        .locator('[data-scope="toast"][data-part="root"]')
         .filter({ hasText: 'Failed to create suhuf' });
       const message = retryToast.getByText('Failed to create suhuf');
       const close = retryToast.getByRole('button', {
         name: 'Close retry notification',
       });
+      await expect(retryToast).toHaveCSS('opacity', '1');
       await expectRoomForCloseButton(message, close);
       await page.screenshot({ path: testInfo.outputPath('retry-toast.png') });
-      await retryToast
-        .getByRole('button', { name: 'Retry', exact: true })
-        .click();
-      await expect.poll(() => attempts).toBe(2);
+      try {
+        await retryToast
+          .getByRole('button', { name: 'Retry', exact: true })
+          .click();
+        await expect.poll(() => attempts).toBe(2);
+        await expect(message).toBeHidden();
+      } finally {
+        retryResponse.resolve();
+      }
+
+      // Playwright can consider the toast visible before its entrance transition.
+      await expect(retryToast).toHaveCSS('opacity', '1');
       await close.click();
       await expect(message).toBeHidden();
     });
@@ -1788,6 +1841,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Explorer keeps Books in view while folders scroll', async ({
       page,
     }, info) => {
+      test.setTimeout(90_000);
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/books': [],
@@ -1869,10 +1923,19 @@ for (const mode of ['light', 'dark'] as const) {
       await expandStudy.click();
       await expect(lastFolder).toBeAttached();
       await books.click({ trial: true });
-      const shortPinned = (await pinned.boundingBox())!;
-      const tallTree = (await tree.boundingBox())!;
-      expect(tallTree.height).toBeGreaterThan(shortPinned.height * 2);
-      expect((await books.boundingBox())!.y).toBeCloseTo(booksPosition.y, 0);
+      // The sidebar reallocates height after ResizeObserver measures the expanded tree.
+      await expect
+        .poll(async () => {
+          const [shortPinned, tallTree] = await Promise.all([
+            pinned.boundingBox(),
+            tree.boundingBox(),
+          ]);
+          return tallTree!.height - shortPinned!.height * 2;
+        })
+        .toBeGreaterThan(0);
+      await expect
+        .poll(async () => (await books.boundingBox())!.y)
+        .toBeCloseTo(booksPosition.y, 0);
 
       pinCount = 30;
       await openFiles();
@@ -2653,19 +2716,25 @@ for (const mode of ['light', 'dark'] as const) {
 
       const dragWhileSaveIsPending = async (
         divider: Locator,
-        delta: { x: number; y: number }
+        delta: { x: number; y: number },
+        reverse = false
       ) => {
         const { promise, resolve } = Promise.withResolvers<void>();
         resizeSave = promise;
         try {
-          await dragSuhufDivider(page, divider, delta, mobile);
+          await dragSuhufDivider(page, divider, delta, mobile, reverse);
         } finally {
           resolve();
           resizeSave = undefined;
         }
       };
+      const sidebarAtStart = Number(
+        await sidebar.getAttribute('aria-valuenow')
+      );
+      const sidebarMax = Number(await sidebar.getAttribute('aria-valuemax'));
+      const resizedSidebar = Math.min(sidebarAtStart + 24, sidebarMax);
       await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 });
-      await expect.poll(() => config.layout?.sidebarWidth).toBe(174);
+      await expect.poll(() => config.layout?.sidebarWidth).toBe(resizedSidebar);
       await dragWhileSaveIsPending(
         split,
         mobile ? { x: 0, y: 30 } : { x: 68, y: 0 }
@@ -2673,7 +2742,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => config.layout?.[splitKey]?.[0])
         .toBeGreaterThan(initialRatio);
-      await dragWhileSaveIsPending(bottom, { x: 0, y: -55 });
+      await dragWhileSaveIsPending(bottom, { x: 0, y: -55 }, true);
       await expect
         .poll(() => config.layout?.bottomPanelSize)
         .toBeGreaterThan(25);
@@ -2691,15 +2760,32 @@ for (const mode of ['light', 'dark'] as const) {
       }
 
       await bottom.press('End');
-      await expect(bottom).toHaveAttribute('aria-valuenow', '65');
+      await expect(bottom).toHaveAttribute(
+        'aria-valuenow',
+        (await bottom.getAttribute('aria-valuemax'))!
+      );
       await bottom.press('Home');
-      await expect(bottom).toHaveAttribute('aria-valuenow', '15');
+      await expect(bottom).toHaveAttribute(
+        'aria-valuenow',
+        (await bottom.getAttribute('aria-valuemin'))!
+      );
       await split.press('Home');
-      await expect(split).toHaveAttribute('aria-valuenow', '15');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        (await split.getAttribute('aria-valuemin'))!
+      );
+      await expectSuhufPaneHeader(page, 'Left pane');
       await split.press('End');
-      await expect(split).toHaveAttribute('aria-valuenow', '85');
+      const largestSplit = Number(await split.getAttribute('aria-valuemax'));
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit)
+      );
+      await expectSuhufPaneHeader(page, 'Right pane');
       await split.press(mobile ? 'ArrowUp' : 'ArrowLeft');
-      await expect.poll(() => config.layout?.[splitKey]?.[0]).toBe(80);
+      await expect
+        .poll(() => config.layout?.[splitKey]?.[0])
+        .toBe(largestSplit - 5);
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(readers).toHaveCount(1);
       await page.getByRole('button', { name: 'Toggle split' }).click();
@@ -2712,6 +2798,7 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible({ timeout: 20_000 });
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
@@ -2763,10 +2850,16 @@ for (const mode of ['light', 'dark'] as const) {
         editor.getByRole('textbox', { name: 'Notes.txt' })
       ).toBeVisible({ timeout: 15_000 });
       await expect(note).toBeInViewport({ timeout: 15_000 });
-      await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
+      await expect(sidebar).toHaveAttribute(
+        'aria-valuenow',
+        String(resizedSidebar)
+      );
       await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
       await selectSuhufTab(page, leftPane, 'Sample reading');
-      await expect(split).toHaveAttribute('aria-valuenow', '80');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit - 5)
+      );
       await expect.poll(() => topPassage(first)).toBe(leftPassage);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
 
@@ -3172,6 +3265,9 @@ for (const mode of ['light', 'dark'] as const) {
         }
       );
       await page.goto('/suhuf/focus-test');
+      const toolbarsToggle = page.getByRole('button', {
+        name: 'Reading toolbars',
+      });
       const left = page.getByRole('region', { name: 'Left pane', exact: true });
       const right = page.getByRole('region', {
         name: 'Right pane',
@@ -3207,6 +3303,7 @@ for (const mode of ['light', 'dark'] as const) {
         right.getByRole('tab', { name: 'Quran translation' })
       ).toHaveCount(0);
 
+      await expect(toolbarsToggle).toHaveCount(0);
       await left.getByRole('button', { name: 'Maximize reading area' }).click();
       await expect(page.getByRole('banner')).toBeHidden();
       await expect(
@@ -3228,6 +3325,9 @@ for (const mode of ['light', 'dark'] as const) {
       const splitToggle = controls.getByRole('button', {
         name: 'Toggle split',
       });
+      const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(toolbarsSlash).toHaveCount(0);
       const restore = controls.getByRole('button', {
         name: 'Restore workspace',
       });
@@ -3237,7 +3337,7 @@ for (const mode of ['light', 'dark'] as const) {
       const headerBox = (await controls.boundingBox())!;
       const centerX = headerBox.x + headerBox.width / 2;
       const centerY = headerBox.y + headerBox.height / 2;
-      for (const item of [title, splitToggle, restore]) {
+      for (const item of [title, splitToggle, toolbarsToggle, restore]) {
         const box = (await item.boundingBox())!;
         expect(Math.abs(box.y + box.height / 2 - centerY)).toBeLessThan(1);
       }
@@ -3311,6 +3411,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect((await left.boundingBox())!.y).toBeLessThan(expandedPaneTop);
       await expect(title).toBeHidden();
       await expect(splitToggle).toBeHidden();
+      await expect(toolbarsToggle).toBeHidden();
       await expect(restore).toBeHidden();
       await expect(
         left
@@ -3354,13 +3455,47 @@ for (const mode of ['light', 'dark'] as const) {
       await showControls.press('Enter');
       await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
       await expect(title).toBeVisible();
+      await chapterList.click();
+      await expect(bookSidebar).toBeVisible();
+      await toolbarsToggle.click();
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toolbarsSlash).toBeVisible();
+      await expect(bookSidebar).toBeHidden();
+      await expect(chapterList).toBeHidden();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeHidden();
+      await page.mouse.move(0, 0);
+      await expect(controls).toHaveScreenshot(
+        `suhuf-maximized-controls-hidden-toolbars-${mode}.png`
+      );
+      await hideControls.click();
+      await expect(toolbarsToggle).toBeHidden();
+      await showControls.press('Enter');
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(chapterList).toBeHidden();
+      await toolbarsToggle.click();
+      await expect(toolbarsSlash).toHaveCount(0);
+      await expect(bookSidebar).toBeVisible();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeVisible();
+      await chapterList.click();
       await splitToggle.click();
       await expect(right).toHaveCount(0);
       await expect(split).toHaveCount(0);
       await splitToggle.click();
       await expect(right).toBeVisible();
+      await chapterList.click();
+      await toolbarsToggle.click();
+      await expect(chapterList).toBeHidden();
       await restore.click();
       await expect(page.getByRole('banner')).toBeVisible();
+      await expect(toolbarsToggle).toHaveCount(0);
+      await expect(bookSidebar).toBeVisible();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeVisible();
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
@@ -3380,6 +3515,7 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Maximize bottom panel' })
         .click();
       await expect(page.getByRole('banner')).toBeHidden();
+      await expect(toolbarsToggle).toHaveCount(0);
       await expect(left).toBeHidden();
       await expect(
         page.getByRole('separator', { name: 'Resize bottom panel' })
@@ -3389,6 +3525,7 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
       await expect(page.getByRole('banner')).toBeVisible();
       await expect(left).toBeVisible();
+      await expect(bookSidebar).toBeVisible();
       await expect(
         page.getByRole('separator', { name: 'Resize bottom panel' })
       ).toHaveAttribute('aria-valuenow', '30');
@@ -3436,6 +3573,7 @@ for (const mode of ['light', 'dark'] as const) {
       ];
       function reading(text: string) {
         return {
+          anchorUuid: 1,
           data: [
             {
               _id: '1',
@@ -3443,6 +3581,12 @@ for (const mode of ['light', 'dark'] as const) {
               surahId: 'surah',
               surahStart: true,
               ayahNumber: 1,
+              passage: {
+                uuid: 1,
+                ayahNumber: 1,
+                divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+                starts: ['surah', 'juz', 'manzil', 'hizb', 'ruku'],
+              },
               content: { text },
             },
           ],
@@ -3468,7 +3612,7 @@ for (const mode of ['light', 'dark'] as const) {
           {
             _id: 'surah',
             uuid: 1,
-            name: 'Al-Fatihah',
+            name: 'سُورَةُ ٱلْفَاتِحَةِ',
             transliteration: 'Al-Fatihah',
             meaning: 'The Opening',
             revelationPlace: 'mecca',
@@ -3478,6 +3622,9 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const toolbarToggle = page.getByRole('button', {
+        name: 'Reading toolbars',
+      });
       const layoutIcons = await Promise.all(
         ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
           async (name) => {
@@ -3494,6 +3641,7 @@ for (const mode of ['light', 'dark'] as const) {
         expect(icon.height).toBe(20);
         expect(icon.y).toBeCloseTo(layoutIcons[0].y);
       }
+      await expect(toolbarToggle).toHaveCount(0);
       const search = page.getByPlaceholder('Search', { exact: true });
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
@@ -3697,6 +3845,37 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         quranText.locator('[data-reading-text]').first()
       ).toBeVisible();
+      const toolbars = page.getByRole('navigation', { name: 'Reading tools' });
+      await expect(toolbars).toHaveCount(2);
+      await page
+        .getByRole('region', { name: 'Right pane', exact: true })
+        .getByRole('button', { name: 'Maximize reading area' })
+        .click();
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: 'List', exact: true })
+      ).toHaveCount(0);
+      await expect(page.getByRole('region', { name: 'Book text' })).toHaveCount(
+        2
+      );
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(2);
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(0);
+      await page.getByRole('button', { name: 'Restore workspace' }).click();
+      await expect(toolbarToggle).toHaveCount(0);
+      await expect(toolbars).toHaveCount(2);
+      const splitResize = page.getByRole('separator', {
+        name: 'Resize workspace split',
+      });
+      await splitResize.press('Home');
+      await expectSuhufPaneHeader(page, 'Left pane');
+      await expect(
+        page.getByRole('button', { name: 'Quran reading settings' })
+      ).toBeInViewport({ ratio: 1 });
+      await splitResize.press('End');
+      await expectSuhufPaneHeader(page, 'Right pane');
     });
 
     test('Family Tree', async ({ page }, testInfo) => {

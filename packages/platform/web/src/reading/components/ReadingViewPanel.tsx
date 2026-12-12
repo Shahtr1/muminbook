@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import type { QuranDivisionColors, QuranDivisionType } from '@muminbook/core';
+import type { ReadingPassageStore } from '../readingPassageStore';
 import type { QuranDivisionSelection, Surah } from '../types';
-import { Flex } from '@chakra-ui/react';
+import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
 import { getReadingPanelParams } from '../api/readingPagesOptions';
 import { QuranContent } from './content/QuranContent';
@@ -14,16 +16,26 @@ export const ReadingViewPanel = ({
   source,
   division,
   sidebar,
+  showToolbars = true,
   surahs,
   scrollbarClassName,
   initialPosition,
   onPositionChange,
+  filterType,
+  divisionColors,
+  passageStore,
+  navigationRevision = 0,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
+  showToolbars?: boolean;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
   scrollbarClassName?: string;
+  filterType?: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
+  passageStore: ReadingPassageStore;
+  navigationRevision?: number;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
@@ -39,14 +51,22 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
-        key={`${source}:${divisionType}:${divisionNumber}`}
+        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}`}
         {...params}
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
+        onPassageChange={passageStore.setPassage}
+        recordInitialPosition={navigationRevision > 0}
         render={(data, viewport) =>
           category === 'quran' ? (
-            <QuranContent data={data} surahs={surahs} {...viewport} />
+            <QuranContent
+              data={data}
+              surahs={surahs}
+              filterType={filterType}
+              divisionColors={divisionColors}
+              {...viewport}
+            />
           ) : (
             <EnglishContent data={data} {...viewport} />
           )
@@ -64,10 +84,16 @@ export const ReadingViewPanel = ({
       bgColor={bgContentColor}
       w="100%"
     >
-      {sidebar}
+      {sidebar && (
+        <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
+      )}
       {renderContent()}
 
-      <ReadingToolSidebar />
+      {showToolbars && (
+        <ReadingToolSidebar
+          passageStore={source === 'uthmani' ? passageStore : undefined}
+        />
+      )}
     </Flex>
   );
 };

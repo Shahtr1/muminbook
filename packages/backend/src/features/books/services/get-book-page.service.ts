@@ -4,6 +4,7 @@ import { QURAN_AYAH_COUNT } from '@muminbook/core';
 import {
   bundledReadingEditions,
   getQuranDivisionStart,
+  getQuranPassage,
   readBundledText,
 } from './quran-source.js';
 import appAssert from '@muminbook/server/utils/appAssert';
@@ -20,12 +21,16 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     divisionType,
     afterUuid,
     beforeUuid,
+    context,
+    atUuid,
   } = query;
 
   let startUuid = 1;
   let endUuid = QURAN_AYAH_COUNT;
   let uuidCondition: Record<string, unknown> = {};
   let sortDirection: 1 | -1 = 1;
+  let pageLimit = limit;
+  let anchorUuid = atUuid;
 
   // -------------------------------------------------
   // DIVISION ANCHOR → resolve start UUID
@@ -37,9 +42,12 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     afterUuid === undefined &&
     beforeUuid === undefined
   ) {
-    const firstAyah = getQuranDivisionStart(divisionType, divisionNumber);
-    appAssert(firstAyah, NOT_FOUND, 'Reading division not found');
-    startUuid = firstAyah;
+    anchorUuid = getQuranDivisionStart(divisionType, divisionNumber, !!context);
+    appAssert(anchorUuid, NOT_FOUND, 'Reading division not found');
+  }
+  if (anchorUuid !== undefined) {
+    startUuid = context ? Math.max(1, anchorUuid - 12) : anchorUuid;
+    pageLimit += anchorUuid - startUuid;
     uuidCondition = { uuid: { $gte: startUuid } };
   }
 
@@ -68,7 +76,7 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
 
     { $sort: { uuid: sortDirection } },
 
-    { $limit: limit },
+    { $limit: pageLimit },
 
     {
       $lookup: {
@@ -104,7 +112,10 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     results.reverse();
   }
 
-  const expectedCount = Math.max(0, Math.min(limit, endUuid - startUuid + 1));
+  const expectedCount = Math.max(
+    0,
+    Math.min(pageLimit, endUuid - startUuid + 1)
+  );
   const edition = bundledReadingEditions.find(
     (entry) => entry.source === source && entry.category === category
   );
@@ -137,7 +148,13 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
   const last = results[results.length - 1];
 
   return {
-    data: results,
+    data: context
+      ? results.map((ayah) => ({
+          ...ayah,
+          passage: getQuranPassage(ayah.uuid),
+        }))
+      : results,
+    ...(context && anchorUuid !== undefined && { anchorUuid }),
     nextCursor: last.uuid,
     prevCursor: first.uuid,
     hasNext: last.uuid < QURAN_AYAH_COUNT,

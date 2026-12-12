@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Request, Response } from 'express';
 import mongoose from 'mongoose';
-import { configSuhufHandler } from '../controllers/suhuf.controller.js';
+import {
+  configSuhufHandler,
+  getSuhufHandler,
+} from '../controllers/suhuf.controller.js';
 import SuhufModel from '../models/suhuf.model.js';
 import * as getUserIdUtil from '@muminbook/server/requestOwner';
 import { OK } from '@muminbook/server/constants/http';
@@ -11,7 +14,7 @@ import Direction from '../direction.js';
 vi.mock('../models/suhuf.model');
 vi.mock('@muminbook/server/requestOwner');
 
-describe('configSuhufHandler', () => {
+describe('workspace configuration', () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
   let mockNext: any;
@@ -37,6 +40,27 @@ describe('configSuhufHandler', () => {
     mockNext = vi.fn();
 
     vi.mocked(getUserIdUtil.getUserId).mockResolvedValue(mockUserId);
+  });
+
+  it('omits the old toolbar preference from an owned workspace response', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    const workspace = {
+      _id: mockSuhufId,
+      config: { layout: { isSplit: true } },
+    };
+    vi.mocked(SuhufModel.findOne).mockResolvedValue(workspace as any);
+
+    await getSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+
+    expect(SuhufModel.findOne).toHaveBeenCalledWith(
+      { _id: mockSuhufId, userId: mockUserId },
+      { 'config.layout.showReadingToolbars': 0 }
+    );
+    expect(mockResponse.json).toHaveBeenCalledWith(workspace);
   });
 
   it('should update suhuf layout configuration (dot notation)', async () => {
@@ -77,6 +101,7 @@ describe('configSuhufHandler', () => {
           'config.layout.isLeftTabOpen': true,
           'config.layout.splitRatio': [60, 40],
         },
+        $unset: { 'config.layout.showReadingToolbars': '' },
       },
       { new: true }
     );
@@ -123,6 +148,7 @@ describe('configSuhufHandler', () => {
         $set: {
           'config.panels': mockRequest.body.panels,
         },
+        $unset: { 'config.layout.showReadingToolbars': '' },
       },
       { new: true }
     );
@@ -169,6 +195,7 @@ describe('configSuhufHandler', () => {
           'config.layout.isSplit': true,
           'config.panels': mockRequest.body.panels,
         },
+        $unset: { 'config.layout.showReadingToolbars': '' },
       },
       { new: true }
     );
@@ -176,28 +203,35 @@ describe('configSuhufHandler', () => {
     expect(mockResponse.status).toHaveBeenCalledWith(OK);
   });
 
-  it('should not update anything if body empty', async () => {
-    mockRequest.params = { id: mockSuhufId.toString() };
-    mockRequest.body = {};
+  it.each([
+    {},
+    { layout: { showReadingToolbars: false } },
+    { layout: { showReadingToolbars: 'false' } },
+  ])(
+    'cleans up the old setting without storing a new value (%j)',
+    async (body) => {
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = body;
 
-    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
-      _id: mockSuhufId,
-    } as any);
+      vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+        _id: mockSuhufId,
+      } as any);
 
-    await configSuhufHandler(
-      mockRequest as Request,
-      mockResponse as Response,
-      mockNext
-    );
+      await configSuhufHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
 
-    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
-      { $set: {} },
-      { new: true }
-    );
+      expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+        { $set: {}, $unset: { 'config.layout.showReadingToolbars': '' } },
+        { new: true }
+      );
 
-    expect(mockResponse.status).toHaveBeenCalledWith(OK);
-  });
+      expect(mockResponse.status).toHaveBeenCalledWith(OK);
+    }
+  );
 
   it('should call next if suhuf not found', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
@@ -219,6 +253,7 @@ describe('configSuhufHandler', () => {
     mockRequest.body = {
       layout: {
         sidebarWidth: 240,
+        showReadingToolbars: false,
         bottomPanelSize: 35,
         bottomTab: 'code',
         mobileSplitRatio: [38, 62],
@@ -247,6 +282,7 @@ describe('configSuhufHandler', () => {
           'config.layout.activeFileTab': null,
           'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
         },
+        $unset: { 'config.layout.showReadingToolbars': '' },
       },
       { new: true }
     );
@@ -298,6 +334,7 @@ describe('configSuhufHandler', () => {
           'config.layout.isSplit': true,
           'config.layout.reading': reading,
         },
+        $unset: { 'config.layout.showReadingToolbars': '' },
       },
       { new: true }
     );

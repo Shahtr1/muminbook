@@ -5,10 +5,12 @@ import { LuColumns2, LuMaximize } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { MaximizedReadingControls } from './MaximizedReadingControls';
 import { WorkspaceAction } from './WorkspaceAction';
+import { ReadingToolbarsToggle } from './ReadingToolbarsToggle';
 
 export function MaximizedReadingControlsPreview() {
   const [maximized, setMaximized] = useState(true);
   const [split, setSplit] = useState(true);
+  const [toolbars, setToolbars] = useState(true);
 
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
@@ -16,7 +18,16 @@ export function MaximizedReadingControlsPreview() {
         {maximized ? (
           <MaximizedReadingControls
             title="Study notes"
-            onRestore={() => setMaximized(false)}
+            onRestore={() => {
+              setToolbars(true);
+              setMaximized(false);
+            }}
+            toolbarsControl={
+              <ReadingToolbarsToggle
+                visible={toolbars}
+                onToggle={() => setToolbars((visible) => !visible)}
+              />
+            }
             splitControl={
               <WorkspaceAction
                 label="Toggle split"

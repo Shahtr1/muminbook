@@ -1,39 +1,88 @@
-import spacings from '../../../ui/theme/spacings';
-import { Box, Image } from '@chakra-ui/react';
+import { Box, chakra } from '@chakra-ui/react';
+import { useState } from 'react';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
-import React from 'react';
+import { Tooltip } from '../../../ui/tooltip';
+import { SurahTitleFrame } from '../../icons/SurahTitleFrame';
+import { AyahMarker } from './AyahMarker';
 
-export const SurahHeader = ({ name }: { name: string }) => {
-  const minHeightBase = spacings.space['ayat-base-height'];
-  const minHeightMd = spacings.space['ayat-md-height'];
-  const surahHeaderFrame = useColorModeValue(
-    '/images/frames/surah-dark.png',
-    '/images/frames/surah-light.png'
-  );
-  if (!name) {
-    console.error('No surah name passed to SurahHeader component');
-    return;
-  }
+function SurahHeaderNumber({
+  label,
+  number,
+}: {
+  label: 'Surah' | 'Juz';
+  number?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  if (number === undefined) return <Box />;
+
   return (
-    <Box position="relative" textAlign="center">
-      <Image
-        fit="fill"
-        src={surahHeaderFrame}
-        alt="Surah Header Frame"
-        mx="auto"
-        maxW={{ base: '210px', md: '230px' }}
-        minH={{ base: minHeightBase, md: minHeightMd }}
-      />
-      {name && (
-        <Box
-          position="absolute"
-          top="50%"
-          left="50%"
-          transform="translate(-50%, -55%)"
+    <Tooltip
+      content={`${label} number ${number}`}
+      variant="inverted"
+      positioning={{ placement: 'bottom' }}
+      open={open}
+      lazyMount
+      closeOnClick={false}
+      onOpenChange={({ open }) => setOpen(open)}
+    >
+      <Box
+        role="img"
+        aria-label={`${label} ${number}`}
+        tabIndex={0}
+        display="grid"
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') setOpen((value) => !value);
+        }}
+      >
+        <AyahMarker number={number} size={25} inHeading />
+      </Box>
+    </Tooltip>
+  );
+}
+
+export function SurahHeader({
+  name,
+  surah,
+  juz,
+}: {
+  name: string;
+  surah?: number;
+  juz?: number;
+}) {
+  const ink = useColorModeValue('black', 'white');
+  return (
+    <Box
+      position="relative"
+      w="min(100%, 328px)"
+      h="100%"
+      mx="auto"
+      color={ink}
+      css={{ containerType: 'inline-size' }}
+      dir="ltr"
+    >
+      <SurahTitleFrame />
+      <Box
+        position="absolute"
+        inset="50% 13% auto"
+        transform="translateY(-50%)"
+        display="grid"
+        gridTemplateColumns="1fr minmax(0, 3fr) 1fr"
+        placeItems="center"
+      >
+        <SurahHeaderNumber label="Surah" number={surah} />
+        <chakra.h2
+          dir="rtl"
+          lang="ar"
+          fontFamily="ArabicFont"
+          fontSize="clamp(17px, 10cqw, 31px)"
+          fontWeight="normal"
+          lineHeight="1"
+          textAlign="center"
         >
           {name}
-        </Box>
-      )}
+        </chakra.h2>
+        <SurahHeaderNumber label="Juz" number={juz} />
+      </Box>
     </Box>
   );
-};
+}

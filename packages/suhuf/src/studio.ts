@@ -1,8 +1,13 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
+import {
+  HiddenReadingToolbarsIcon,
+  ReadingToolbarsIcon,
+} from './components/icons/ReadingToolbarsIcon';
 import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
+import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -36,17 +41,36 @@ export const suhufStudio = {
       app: MoveToOtherPaneIcon,
       searchTerms: 'split document tab arrow',
     },
+    {
+      name: 'Reading toolbars',
+      app: ReadingToolbarsIcon,
+      searchTerms: 'reader sidebars focus',
+    },
+    {
+      name: 'Hidden reading toolbars',
+      app: HiddenReadingToolbarsIcon,
+      searchTerms: 'reader sidebars focus slash',
+    },
   ],
   specimens: [
     {
       category: 'layout',
       name: 'Suhuf maximized reading controls',
-      variants: 'Expanded and collapsed',
+      variants: 'Expanded and collapsed, reading toolbars visible and hidden',
       description:
-        'Show or hide the workspace name and split and restore actions with the centered chevron.',
+        'Open the centered controls to split the workspace, show or hide both reading toolbars, or restore the workspace.',
       usage:
-        '<MaximizedReadingControls title={title} splitControl={splitControl} onRestore={restore} />',
+        '<MaximizedReadingControls title={title} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf Quran reading',
+      variants: 'Light, dark, division colors',
+      description:
+        'Hover over, focus, or tap a heading badge to identify the Surah or Juz number. Reading settings let readers choose each division color.',
+      usage: '<SurahHeader name={name} surah={surahNumber} juz={juzNumber} />',
+      Preview: QuranReadingPreview,
     },
     {
       category: 'patterns',

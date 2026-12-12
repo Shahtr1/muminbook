@@ -1,0 +1,507 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import {
+  QuranDivisionType,
+  type QuranDivisionColors,
+} from '../../packages/platform/core/src/quran';
+import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
+
+type BundledAyah = {
+  uuid: number;
+  sno: number;
+  surahId: number;
+  juzId: number;
+  manzil: number;
+  hizbQuarter: number;
+  ruku: number;
+  surahStart: boolean;
+  ayah: string;
+};
+
+const folder = new URL('../../packages/backend/json/quran/', import.meta.url);
+const ayahs = readdirSync(folder)
+  .sort()
+  .flatMap(
+    (file) =>
+      JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as BundledAyah[]
+  );
+const surahs = [
+  { uuid: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', transliteration: 'Al-Fatiha', totalAyat: 7 },
+  {
+    uuid: 2,
+    name: 'سُورَةُ البَقَرَةِ',
+    transliteration: 'Al-Baqara',
+    totalAyat: 286,
+  },
+  { uuid: 114, name: 'سُورَةُ النَّاسِ', transliteration: 'An-Nas', totalAyat: 6 },
+].map((surah) => ({ ...surah, _id: String(surah.uuid) }));
+const juz = Array.from({ length: 30 }, (_, index) => ({
+  _id: String(index + 1),
+  uuid: index + 1,
+  transliteration: `Juz ${index + 1}`,
+}));
+
+function divisions(ayah: BundledAyah) {
+  return {
+    surah: ayah.surahId,
+    juz: ayah.juzId,
+    manzil: ayah.manzil,
+    hizb: Math.ceil(ayah.hizbQuarter / 4),
+    ruku: ayah.ruku,
+  };
+}
+
+function divisionTotals(type: 'manzil' | 'ruku' | 'hizb') {
+  const totals = new Map<number, number>();
+  for (const ayah of ayahs) {
+    const number = divisions(ayah)[type];
+    totals.set(number, (totals.get(number) ?? 0) + 1);
+  }
+  return Array.from(totals, ([number, totalAyat]) => ({
+    [type]: number,
+    totalAyat,
+  }));
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`Quran jumps, division colors and approved frame in ${mode}`, async ({
+    page,
+  }, info) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    const path = '/suhuf/quran-visual';
+    const legacyLayout = { showReadingToolbars: false };
+    const workspace: Suhuf = {
+      _id: 'quran-visual',
+      title: 'Quran reader',
+      config: {
+        layout: {
+          ...legacyLayout,
+          reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
+        },
+        panels: [
+          {
+            active: true,
+            direction: 'left',
+            fileType: 'reading',
+            source: 'uthmani',
+          },
+        ],
+      },
+    };
+    let colors: Partial<QuranDivisionColors> = {};
+    let delayedJump: { anchor: number; release: Promise<void> } | undefined;
+    let earlierPage: Promise<void> | undefined;
+    let toolbarConfigWrites = 0;
+    const requests: URLSearchParams[] = [];
+    const fixtures: Record<string, unknown> = {
+      '/auth/csrf': { csrfToken: 'visual-test-token' },
+      '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
+      '/windows': [],
+      '/books': [{ uuid: 'uthmani', label: 'Quran' }],
+      '/books/quran-structure': {
+        manzil: divisionTotals('manzil'),
+        ruku: divisionTotals('ruku'),
+        hizb: divisionTotals('hizb'),
+      },
+      '/books/surahs': surahs,
+      '/books/juz': juz,
+      [path]: workspace,
+    };
+    await page.route('http://localhost:4005/**', async (route) => {
+      const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname === '/suhuf/quran-reading-preferences') {
+        if (route.request().method() === 'PATCH')
+          colors = { ...colors, ...route.request().postDataJSON() };
+        return route.fulfill({ json: colors });
+      }
+      if (pathname === `${path}/config`) {
+        const { panels, positions, layout } = route
+          .request()
+          .postDataJSON() as SuhufConfig;
+        if (layout && 'showReadingToolbars' in layout) toolbarConfigWrites++;
+        if (panels) workspace.config!.panels = panels;
+        if (positions)
+          workspace.config!.positions = {
+            ...workspace.config!.positions,
+            ...positions,
+          };
+        if (layout)
+          workspace.config!.layout = { ...workspace.config!.layout, ...layout };
+        return route.fulfill({ json: workspace });
+      }
+      if (pathname !== '/books/uthmani') {
+        return Object.hasOwn(fixtures, pathname)
+          ? route.fulfill({ json: fixtures[pathname] })
+          : route.fallback();
+      }
+      requests.push(searchParams);
+      const before = Number(searchParams.get('beforeUuid'));
+      const after = Number(searchParams.get('afterUuid'));
+      if (before && earlierPage) await earlierPage;
+      const number = Number(searchParams.get('divisionNumber')) || 1;
+      const type = (searchParams.get('divisionType') ??
+        'surah') as QuranDivisionType;
+      const anchor =
+        before || after
+          ? undefined
+          : Number(searchParams.get('atUuid')) ||
+            ayahs.find((ayah) => divisions(ayah)[type] === number)!.uuid;
+      if (delayedJump && anchor === delayedJump.anchor)
+        await delayedJump.release;
+      const start = before
+        ? Math.max(1, before - 40)
+        : anchor
+          ? Math.max(1, anchor - 12)
+          : after + 1;
+      const end = Math.min(
+        ayahs.length,
+        before ? before - 1 : (anchor ?? start) + 39
+      );
+      const data = ayahs.slice(start - 1, end).map((ayah) => {
+        const membership = divisions(ayah);
+        const previous = ayahs[ayah.uuid - 2];
+        return {
+          _id: String(ayah.uuid),
+          uuid: ayah.uuid,
+          surahId: String(ayah.surahId),
+          surahStart: ayah.surahStart,
+          ayahNumber: ayah.sno,
+          passage: {
+            uuid: ayah.uuid,
+            ayahNumber: ayah.sno,
+            divisions: membership,
+            starts: Object.values(QuranDivisionType).filter(
+              (type) =>
+                !previous || divisions(previous)[type] !== membership[type]
+            ),
+          },
+          content: { text: ayah.ayah },
+        };
+      });
+      return route.fulfill({
+        json: {
+          anchorUuid: anchor,
+          data,
+          prevCursor: start,
+          nextCursor: end,
+          hasPrevious: start > 1,
+          hasNext: end < ayahs.length,
+        },
+      });
+    });
+
+    await page.goto(path);
+    const reader = page.getByRole('region', { name: 'Book text' });
+    const tools = page.getByRole('navigation', { name: 'Reading tools' });
+    const toolbarsToggle = page.getByRole('button', {
+      name: 'Reading toolbars',
+    });
+    const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
+    const maximize = page.getByRole('button', {
+      name: 'Maximize reading area',
+    });
+    await expect(maximize).toBeVisible();
+    await expect(toolbarsToggle).toHaveCount(0);
+    const listToggle = page.getByRole('button', { name: 'List', exact: true });
+    await expect(tools.getByText('1:1', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await listToggle.click();
+    const frame = reader
+      .getByRole('heading', { name: surahs[0].name })
+      .locator('xpath=../..');
+    const dimensions = await frame.evaluate((element) => ({
+      frame: element.querySelector('svg')!.getBoundingClientRect().height,
+      row: element.parentElement!.getBoundingClientRect().height,
+      title: Number.parseFloat(
+        getComputedStyle(element.querySelector('h2')!).fontSize
+      ),
+    }));
+    expect(dimensions.frame).toBeCloseTo(dimensions.row);
+    expect(dimensions.title).toBeGreaterThanOrEqual(24);
+    const left = frame.getByRole('img', { name: 'Surah 1', exact: true });
+    const right = frame.getByRole('img', { name: 'Juz 1', exact: true });
+    expect((await left.boundingBox())!.x).toBeLessThan(
+      (await right.boundingBox())!.x
+    );
+    await expect(frame).toHaveScreenshot(`quran-frame-${mode}.png`);
+    for (const [badge, label] of [
+      [left, 'Surah number 1'],
+      [right, 'Juz number 1'],
+    ] as const) {
+      const tooltip = page.getByRole('tooltip', { name: label, exact: true });
+      if (info.project.name === 'mobile') await badge.tap();
+      else await badge.hover();
+      await expect(tooltip).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(tooltip).toBeHidden();
+    }
+    if (info.project.name === 'desktop') {
+      await page.mouse.move(0, 0);
+      await reader.focus();
+      await page.keyboard.press('Tab');
+      await expect(left).toBeFocused();
+      await expect(
+        page.getByRole('tooltip', { name: 'Surah number 1' })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+
+    const list = page.getByRole('region', { name: 'Book sidebar' });
+    await listToggle.click();
+    const search = list.getByPlaceholder('Search');
+    await search.fill('An-Nas');
+    await list.getByText('114. An-Nas', { exact: true }).click();
+    const nas = reader.getByRole('heading', { name: surahs[2].name });
+    await expect(nas).toBeInViewport();
+    await expect(
+      reader.getByRole('img', { name: 'Surah 114' })
+    ).toBeInViewport();
+    await expect(reader.getByRole('img', { name: 'Juz 30' })).toBeInViewport();
+    const surahNumber = reader
+      .getByRole('img', { name: 'Surah 114' })
+      .locator('svg text');
+    await expect(surahNumber).toHaveText('١١٤');
+    const numeral = await surahNumber.evaluate((element: SVGTextElement) => {
+      const marker = element.ownerSVGElement!.viewBox.baseVal.width;
+      const bounds = element.getBBox();
+      return {
+        left: bounds.x / marker,
+        right: (bounds.x + bounds.width) / marker,
+      };
+    });
+    expect(numeral.left).toBeGreaterThan(0.23);
+    expect(numeral.right).toBeLessThan(0.77);
+    await expect
+      .poll(async () =>
+        Math.abs((await nas.boundingBox())!.y - (await reader.boundingBox())!.y)
+      )
+      .toBeLessThan(26);
+    await expect(tools.getByText('114:1', { exact: true })).toBeVisible();
+    const requestsAtNas = requests.length;
+
+    const changeFilter = async (label: string) => {
+      await list
+        .getByRole('button', { name: 'Filter Quran divisions' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'Filter Quran divisions' })
+        .getByText(label, { exact: true })
+        .click();
+    };
+    const top = await reader.evaluate((element) => element.scrollTop);
+    await changeFilter('Juz');
+    await expect(
+      list.getByRole('button', { name: '30. Juz 30' })
+    ).toHaveAttribute('aria-current', 'true');
+    expect(await reader.evaluate((element) => element.scrollTop)).toBe(top);
+    expect(requests).toHaveLength(requestsAtNas);
+
+    const prepend = Promise.withResolvers<void>();
+    earlierPage = prepend.promise;
+    const earlierAyah = reader
+      .locator('[data-reading-ayah="6219"] [data-reading-text]')
+      .first();
+    let anchorY: number;
+    try {
+      await reader.evaluate((element) => {
+        element.scrollTop = 7;
+      });
+      await expect
+        .poll(() =>
+          requests
+            .slice(requestsAtNas)
+            .some((query) => query.get('beforeUuid') === '6219')
+        )
+        .toBe(true);
+      anchorY = (await earlierAyah.boundingBox())!.y;
+    } finally {
+      earlierPage = undefined;
+      prepend.resolve();
+    }
+    expect(
+      requests.slice(requestsAtNas).every((query) => !query.has('afterUuid'))
+    ).toBe(true);
+    await expect
+      .poll(() => reader.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(7);
+    await expect
+      .poll(async () => (await earlierAyah.boundingBox())?.y)
+      .toBeCloseTo(anchorY, 0);
+    expect((await earlierAyah.textContent())?.split(' ')[0]).toBe(
+      ayahs[6218].ayah.trim().split(' ')[0]
+    );
+
+    await search.fill('Juz 2');
+    const juzLoad = Promise.withResolvers<void>();
+    delayedJump = { anchor: 149, release: juzLoad.promise };
+    try {
+      await list.getByText('2. Juz 2', { exact: true }).click();
+      const loading = reader.getByRole('status', { name: 'Loading book text' });
+      await expect(loading).toBeVisible();
+      const [loaderBox, readerBox] = await Promise.all([
+        loading.boundingBox(),
+        reader.evaluate((element) => ({
+          height: element.clientHeight,
+          width: element.clientWidth,
+        })),
+      ]);
+      expect(
+        Math.abs(loaderBox!.height - readerBox.height)
+      ).toBeLessThanOrEqual(1);
+      expect(Math.abs(loaderBox!.width - readerBox.width)).toBeLessThanOrEqual(
+        1
+      );
+    } finally {
+      juzLoad.resolve();
+      delayedJump = undefined;
+    }
+    await expect(tools.getByText('2:142', { exact: true })).toBeVisible();
+    await listToggle.click();
+    const opening = reader
+      .locator('[data-reading-division="Start of Juz 2"]')
+      .first();
+    await expect(opening).toBeInViewport();
+    if (info.project.name === 'mobile') await opening.tap();
+    else await opening.hover();
+    await expect(
+      page.getByRole('tooltip', { name: 'Start of Juz 2' })
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Quran reading settings' }).click();
+    const preferences = page.getByRole('dialog', {
+      name: 'Division colors',
+    });
+    await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
+    await preferences.getByRole('button', { name: 'Save colors' }).click();
+    await expect(preferences).toBeHidden();
+    expect(colors.juz).toBe('#165c96');
+
+    await listToggle.click();
+    const topAtJuz = await reader.evaluate((element) => element.scrollTop);
+    await changeFilter('Hizb');
+    await expect(
+      list.getByRole('button', { name: /^3\. Hizb 3/ })
+    ).toHaveAttribute('aria-current', 'true');
+    expect(await reader.evaluate((element) => element.scrollTop)).toBe(
+      topAtJuz
+    );
+    await expect(
+      reader.locator('[data-reading-division="Start of Hizb 3"]').first()
+    ).toBeInViewport();
+    await expect(opening).toHaveCount(0);
+    await expect
+      .poll(() => workspace.config?.panels?.[0].divisionFilter)
+      .toBe(QuranDivisionType.Hizb);
+    await expect
+      .poll(() =>
+        Object.values(workspace.config?.positions ?? {}).some(
+          ({ uuid }) => uuid === 149
+        )
+      )
+      .toBe(true);
+    await maximize.click();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
+    const readingWidth = () =>
+      reader.evaluate((element) => element.clientWidth);
+    const widthWithTools = await readingWidth();
+    await toolbarsToggle.press('Space');
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toolbarsSlash).toBeVisible();
+    await expect(tools).toBeHidden();
+    await expect(list).toBeHidden();
+    await expect.poll(readingWidth).toBeGreaterThan(widthWithTools);
+    await page.getByRole('button', { name: 'Restore workspace' }).click();
+    await expect(toolbarsToggle).toHaveCount(0);
+    await expect(tools.getByText('2:142', { exact: true })).toBeVisible();
+    await expect(list).toBeVisible();
+
+    await maximize.click();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
+    await toolbarsToggle.click();
+    await expect(tools).toBeHidden();
+    await page.reload();
+    await expect(maximize).toBeVisible();
+    await expect(toolbarsToggle).toHaveCount(0);
+    await expect(tools.getByText('2:142', { exact: true })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(
+      list.getByRole('button', { name: /^3\. Hizb 3/ })
+    ).toHaveAttribute('aria-current', 'true');
+    expect(requests.some((query) => query.get('atUuid') === '149')).toBe(true);
+    expect(toolbarConfigWrites).toBe(0);
+
+    for (const [type, label] of [
+      ['manzil', 'Manzil'],
+      ['ruku', 'Ruku'],
+      ['hizb', 'Hizb'],
+    ] as const) {
+      await changeFilter(label);
+      const number = divisions(ayahs[148])[type];
+      const row = list.getByRole('button', {
+        name: new RegExp(`^${number}\\. ${label} ${number} `),
+      });
+      const nextRow = list.getByRole('button', {
+        name: new RegExp(`^${number + 1}\\. ${label} ${number + 1} `),
+      });
+      await expect(row).toHaveAttribute('aria-current', 'true');
+      const bounds = await row.evaluate((button) => {
+        const title = button.firstElementChild!.getBoundingClientRect();
+        const count = button.lastElementChild!.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return {
+          top: box.top,
+          height: box.height,
+          centerOffset: Math.abs(
+            title.top + title.height / 2 - (count.top + count.height / 2)
+          ),
+          gap: count.left - title.right,
+          rightPadding: box.right - count.right,
+        };
+      });
+      const next = (await nextRow.boundingBox())!;
+      expect(next.y - bounds.top).toBeCloseTo(36);
+      expect(next.height).toBeCloseTo(bounds.height);
+      expect(bounds.centerOffset).toBeLessThan(1);
+      expect(bounds.gap).toBeGreaterThanOrEqual(8);
+      expect(bounds.rightPadding).toBeGreaterThanOrEqual(4);
+      if (type === 'manzil') {
+        await page.mouse.move(0, 0);
+        await expect(list).toHaveScreenshot(
+          `quran-compact-divisions-${mode}.png`
+        );
+      }
+    }
+
+    if (info.project.name === 'desktop' && mode === 'light') {
+      await changeFilter('Surah');
+      const jump = Promise.withResolvers<void>();
+      delayedJump = { anchor: 8, release: jump.promise };
+      try {
+        await list.getByText('2. Al-Baqara', { exact: true }).click();
+        await expect
+          .poll(() =>
+            requests.some(
+              (query) =>
+                query.get('divisionType') === 'surah' &&
+                query.get('divisionNumber') === '2'
+            )
+          )
+          .toBe(true);
+        await list.getByText('114. An-Nas', { exact: true }).click();
+        await expect(tools.getByText('114:1', { exact: true })).toBeVisible();
+      } finally {
+        jump.resolve();
+        delayedJump = undefined;
+      }
+      await expect(nas).toBeInViewport();
+    }
+  });
+}

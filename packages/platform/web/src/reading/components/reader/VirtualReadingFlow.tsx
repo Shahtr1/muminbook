@@ -1,4 +1,6 @@
 import { Box, type BoxProps } from '@chakra-ui/react';
+import type { QuranPassage } from '@muminbook/core';
+import { Tooltip } from '../../../ui/tooltip';
 import {
   Fragment,
   useEffect,
@@ -6,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import {
   layoutReadingLines,
@@ -17,15 +20,20 @@ import {
 
 export type ReadingFlowViewport = {
   viewport?: HTMLDivElement;
+  onNearStart?: () => boolean;
   onNearEnd?: () => void;
   prefetchDistance?: number;
   initialPosition?: ReadingScrollPosition;
+  initialUuid?: number;
+  recordInitialPosition?: boolean;
   onPositionChange?: (position: ReadingScrollPosition) => void;
+  onPassageChange?: (passage: QuranPassage) => void;
   hasMore?: boolean;
 };
 
 type Layout = {
   items: ReadingFlowItem[];
+  itemIndexes: Map<string, number>;
   lines: ReadingLine[];
   metrics: ReadingLayoutMetrics;
   lineHeight: number;
@@ -34,8 +42,15 @@ type Layout = {
 
 const readingInlineInset = 4;
 
+function renderWindowLine(top: number, height: number, lineHeight: number) {
+  // Move the window in half-viewport steps while the overscan covers both edges.
+  const step = Math.max(1, Math.floor(height / lineHeight / 2));
+  return Math.floor(Math.floor(top / lineHeight) / step) * step;
+}
+
 export type ReadingScrollPosition = {
   id: string;
+  uuid?: number;
   word?: number;
   offset: number;
 };
@@ -68,21 +83,58 @@ function getScrollAnchor(
   const line = layout.lines[Math.floor(top / layout.lineHeight)];
   if (!line) return;
   const offset = top % layout.lineHeight;
-  if (line.kind === 'block') return { id: layout.items[line.item].id, offset };
-  const first = line.fragments[0];
+  const first = line.kind === 'text' ? line.fragments[0] : undefined;
+  const item = layout.items[line.kind === 'block' ? line.item : first!.item];
   return {
-    id: layout.items[first.item].id,
-    word: first.firstWord,
+    id: item.id,
+    ...(item.passage && { uuid: item.passage.uuid }),
+    ...(first && { word: first.firstWord }),
     offset,
   };
 }
 
+function DivisionOpening({
+  opening,
+  focusable,
+  children,
+}: {
+  opening: NonNullable<Extract<ReadingFlowItem, { kind: 'text' }>['opening']>;
+  focusable: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip
+      content={opening.label}
+      open={open}
+      closeOnClick={false}
+      onOpenChange={({ open }) => {
+        setOpen(open);
+      }}
+    >
+      <span
+        dir="rtl"
+        data-reading-text=""
+        data-reading-division={opening.label}
+        tabIndex={focusable ? 0 : undefined}
+        style={{ backgroundColor: opening.background }}
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') setOpen((value) => !value);
+        }}
+      >
+        {children}
+      </span>
+    </Tooltip>
+  );
+}
+
 function findAnchorLine(
-  { items, lines }: Layout,
+  { itemIndexes, lines }: Layout,
   anchor: ReadingScrollPosition,
   index: number
 ) {
-  const item = items.findIndex((entry) => entry.id === anchor.id);
+  const item = itemIndexes.get(anchor.id);
+  if (item === undefined) return -1;
   const { word } = anchor;
   const matches = (candidate: ReadingLine | undefined) =>
     candidate?.kind === 'block'
@@ -100,9 +152,13 @@ export function VirtualReadingFlow({
   items,
   mode,
   viewport,
+  onNearStart,
   onNearEnd,
   initialPosition,
+  initialUuid,
+  recordInitialPosition,
   onPositionChange,
+  onPassageChange,
   hasMore,
   prefetchDistance = 0,
   selectWholeItems = false,
@@ -123,10 +179,22 @@ export function VirtualReadingFlow({
     font: '',
     wordSpacing: 0,
   });
-  const [firstVisibleLine, setFirstVisibleLine] = useState(0);
+  const [windowLine, setWindowLine] = useState(0);
   const [hoveredAyah, setHoveredAyah] = useState<string>();
   const lastScrollTop = useRef(0);
-  const pendingRestore = useRef(initialPosition);
+  const [initialAnchor] = useState(() => {
+    if (initialPosition) return initialPosition;
+    if (initialUuid === undefined) return;
+    const item = items.find((item) => item.passage?.uuid === initialUuid);
+    if (item)
+      return {
+        id: item.id,
+        uuid: initialUuid,
+        offset: 0,
+        ...(item.kind === 'text' && { word: 0 }),
+      };
+  });
+  const pendingRestore = useRef(initialAnchor);
   const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
   const lastLayout = useRef<Layout>(undefined);
   const measuredRuns = useRef(
@@ -134,9 +202,33 @@ export function VirtualReadingFlow({
   );
   const laidOutViewport = useRef({ width: 0, height: 0 });
   const reportPosition = useRef(onPositionChange);
+  const reportPassage = useRef(onPassageChange);
+  const lastReportedPassage = useRef<number>(undefined);
+  const loadBefore = useRef(onNearStart);
+  const loadAfter = useRef(onNearEnd);
+  const waitingForEarlierPage = useRef(false);
   useLayoutEffect(() => {
     reportPosition.current = onPositionChange;
-  }, [onPositionChange]);
+    reportPassage.current = onPassageChange;
+    loadBefore.current = onNearStart;
+    loadAfter.current = onNearEnd;
+  }, [onPositionChange, onPassageChange, onNearStart, onNearEnd]);
+
+  function publishPassage(layout: Layout, anchor?: ReadingScrollPosition) {
+    if (
+      !anchor ||
+      anchor.uuid === undefined ||
+      anchor.uuid === lastReportedPassage.current
+    )
+      return;
+    const index = layout.itemIndexes.get(anchor.id);
+    const passage =
+      index === undefined ? undefined : layout.items[index].passage;
+    if (passage) {
+      lastReportedPassage.current = passage.uuid;
+      reportPassage.current?.(passage);
+    }
+  }
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
@@ -174,29 +266,43 @@ export function VirtualReadingFlow({
     }
 
     const handleScroll = () => {
+      const { height } = laidOutViewport.current;
       if (
         pendingRestore.current ||
         flow.clientWidth !== laidOutViewport.current.width ||
-        viewport.clientHeight !== laidOutViewport.current.height
+        viewport.clientHeight !== height
       )
         return;
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
-        if (
-          tailRef.current &&
-          top + viewport.clientHeight <=
-            (lastLayout.current?.lines.length ?? 0) * lineHeight
-        ) {
-          tailRef.current.style.height = '0px';
+        const previousTop = lastScrollTop.current;
+        const contentHeight =
+          (lastLayout.current?.lines.length ?? 0) * lineHeight;
+        if (tailRef.current?.style.height && top + height <= contentHeight) {
+          tailRef.current.style.height = '';
         }
         scrollAnchor.current =
           lastLayout.current && getScrollAnchor(lastLayout.current, top);
-        if (scrollAnchor.current)
+        if (scrollAnchor.current && lastLayout.current) {
           reportPosition.current?.(scrollAnchor.current);
-        const previousLine = Math.floor(lastScrollTop.current / lineHeight);
+          publishPassage(lastLayout.current, scrollAnchor.current);
+        }
         lastScrollTop.current = top;
-        const nextLine = Math.floor(top / lineHeight);
-        if (previousLine !== nextLine) setFirstVisibleLine(nextLine);
+        const nextWindowLine = renderWindowLine(top, height, lineHeight);
+        if (
+          nextWindowLine !== renderWindowLine(previousTop, height, lineHeight)
+        )
+          setWindowLine(nextWindowLine);
+
+        const distance = Math.max(prefetchDistance, height * 2);
+        if (top <= distance && top < previousTop) {
+          waitingForEarlierPage.current = loadBefore.current?.() === false;
+        } else {
+          waitingForEarlierPage.current = false;
+        }
+        const loadAfterAt = contentHeight - height - distance;
+        if (top >= loadAfterAt && previousTop < loadAfterAt)
+          loadAfter.current?.();
       }
     };
     const observer = new ResizeObserver(readSize);
@@ -215,7 +321,12 @@ export function VirtualReadingFlow({
       viewport.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', readSize);
     };
-  }, [viewport, lineHeight]);
+  }, [viewport, lineHeight, prefetchDistance]);
+
+  useEffect(() => {
+    if (waitingForEarlierPage.current)
+      waitingForEarlierPage.current = onNearStart?.() === false;
+  }, [onNearStart]);
 
   const { width, height, font, wordSpacing } = size;
   const isMeasured = width > 0 || !viewport;
@@ -230,6 +341,10 @@ export function VirtualReadingFlow({
     }),
     [fontMetrics, width]
   );
+  const itemIndexes = useMemo(
+    () => new Map(items.map(({ id }, index) => [id, index])),
+    [items]
+  );
   const layout = useMemo(() => {
     const previous = lastLayout.current;
     const reusable = previous?.metrics === metrics && previous.mode === mode;
@@ -241,8 +356,8 @@ export function VirtualReadingFlow({
           reusable ? previous : undefined
         )
       : [];
-    return { items, lines, metrics, mode, lineHeight };
-  }, [isMeasured, items, metrics, mode, lineHeight]);
+    return { items, itemIndexes, lines, metrics, mode, lineHeight };
+  }, [isMeasured, items, itemIndexes, metrics, mode, lineHeight]);
 
   useLayoutEffect(() => {
     const previous = lastLayout.current;
@@ -270,27 +385,46 @@ export function VirtualReadingFlow({
     const anchor =
       restoring ??
       (scrollAnchor.current ??= previous && getScrollAnchor(previous, top));
-    if (!anchor) return;
+    if (!anchor) {
+      publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
+      return;
+    }
     const legacy = anchor.id === 'legacy-offset';
+    const matchingAnchor =
+      restoring &&
+      anchor.uuid !== undefined &&
+      !layout.itemIndexes.has(anchor.id)
+        ? layout.items.find((item) => item.passage?.uuid === anchor.uuid)
+        : undefined;
+    const resolvedAnchor = matchingAnchor
+      ? {
+          ...anchor,
+          id: matchingAnchor.id,
+          word: matchingAnchor.kind === 'text' ? 0 : undefined,
+        }
+      : anchor;
     const index = legacy
       ? -1
-      : findAnchorLine(layout, anchor, Math.floor(top / lineHeight));
+      : findAnchorLine(layout, resolvedAnchor, Math.floor(top / lineHeight));
     const nextTop = legacy
       ? anchor.offset
       : index * lineHeight + Math.min(anchor.offset, lineHeight - 1);
     const maxTop = layout.lines.length * lineHeight - height;
     if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
-      if (restoring && hasMore) {
+      if (restoring && index < 0 && hasMore) {
         onNearEnd?.();
         return;
       }
       if (!legacy && index < 0) {
         pendingRestore.current = undefined;
+        publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
         return;
       }
     }
     pendingRestore.current = undefined;
-    scrollAnchor.current = legacy ? getScrollAnchor(layout, nextTop) : anchor;
+    scrollAnchor.current = legacy
+      ? getScrollAnchor(layout, nextTop)
+      : resolvedAnchor;
     // When a taller pane reaches the end of the text, leave room below the
     // final line so increasing the viewport cannot push the passage upward.
     if (tailRef.current && !legacy && nextTop > 0) {
@@ -298,8 +432,20 @@ export function VirtualReadingFlow({
     }
     if (nextTop !== viewport.scrollTop) viewport.scrollTop = nextTop;
     lastScrollTop.current = viewport.scrollTop;
-    setFirstVisibleLine(Math.floor(viewport.scrollTop / lineHeight));
-  }, [layout, lineHeight, viewport, width, height, hasMore, onNearEnd]);
+    publishPassage(layout, scrollAnchor.current);
+    if (restoring && recordInitialPosition && scrollAnchor.current)
+      reportPosition.current?.(scrollAnchor.current);
+    setWindowLine(renderWindowLine(viewport.scrollTop, height, lineHeight));
+  }, [
+    layout,
+    lineHeight,
+    viewport,
+    width,
+    height,
+    hasMore,
+    onNearEnd,
+    recordInitialPosition,
+  ]);
 
   useEffect(() => {
     if (
@@ -310,22 +456,14 @@ export function VirtualReadingFlow({
     ) {
       onNearEnd?.();
     }
-  }, [
-    isMeasured,
-    height,
-    layout,
-    lineHeight,
-    firstVisibleLine,
-    prefetchDistance,
-    onNearEnd,
-  ]);
+  }, [isMeasured, height, layout, lineHeight, prefetchDistance, onNearEnd]);
 
   const { lines } = layout;
   const overscan = Math.max(4, Math.ceil(height / lineHeight));
-  let start = Math.max(0, Math.min(lines.length, firstVisibleLine - overscan));
+  let start = Math.max(0, Math.min(lines.length, windowLine - overscan));
   let end = Math.min(
     lines.length,
-    firstVisibleLine + Math.ceil(height / lineHeight) + overscan + 1
+    windowLine + Math.ceil(height / lineHeight) + overscan + 1
   );
 
   if (selectWholeItems && start < end) {
@@ -423,7 +561,7 @@ export function VirtualReadingFlow({
       }
     >
       <div aria-hidden="true" style={{ height: start * lineHeight }} />
-      {lines.slice(start, end).map((line, offset) => {
+      {lines.slice(start, end).map((line) => {
         if (line.kind === 'block') {
           const item = items[line.item];
           return (
@@ -432,10 +570,11 @@ export function VirtualReadingFlow({
             </div>
           );
         }
+        const first = line.fragments[0];
         return (
           <div
             data-reading-line=""
-            key={start + offset}
+            key={`${items[first.item].id}:${first.firstWord}`}
             style={{
               height: lineHeight,
               display: 'flex',
@@ -469,7 +608,16 @@ export function VirtualReadingFlow({
                         ayah && ayah === hoveredAyah ? '' : undefined
                       }
                     >
-                      <span data-reading-text="">{fragment.text}</span>
+                      {item.kind === 'text' && item.opening ? (
+                        <DivisionOpening
+                          opening={item.opening}
+                          focusable={fragment.firstWord === 0}
+                        >
+                          {fragment.text}
+                        </DivisionOpening>
+                      ) : (
+                        <span data-reading-text="">{fragment.text}</span>
+                      )}
                       {fragment.endsItem &&
                         item.kind === 'text' &&
                         item.marker && (
