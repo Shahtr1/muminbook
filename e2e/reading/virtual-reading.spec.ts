@@ -398,7 +398,7 @@ test('centers verse numbers and fits up to three digits inside the marker', asyn
   }
 });
 
-test('hovers and selects the whole ayah across its wrapped lines', async ({
+test('highlights and selects the whole wrapped ayah without its number', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 650 });
@@ -421,11 +421,24 @@ test('hovers and selects the whole ayah across its wrapped lines', async ({
   await expect(reader.locator('[data-reading-ayah="2"]')).not.toHaveAttribute(
     'data-highlighted'
   );
+  const marker = parts.last().locator('svg').locator('..');
+  await expect(marker).toHaveCSS('user-select', 'none');
+  await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(parts.last()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(parts.last().locator('[data-reading-text]')).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)'
+  );
   await parts.first().click();
   const selection = await page.evaluate(() =>
     window.getSelection()?.toString()
   );
-  expect(selection?.replace(/\s+/g, ' ')).toContain(text);
+  expect(selection?.replace(/\s+/g, ' ').trim()).toBe(text);
+  expect(
+    await marker.evaluate((element) =>
+      window.getSelection()?.containsNode(element, true)
+    )
+  ).toBe(false);
 });
 
 test('split Suhuf panes scroll independently and share the themed scrollbar', async ({

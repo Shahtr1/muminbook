@@ -10,7 +10,9 @@ export function AyahMarker({ number, size }: { number: number; size: number }) {
 
   return (
     <Box
+      as="span"
       display="inline-block"
+      userSelect="none"
       boxSize={`${size}px`}
       backgroundImage={`url(/images/frames/${frame})`}
       backgroundSize="contain"

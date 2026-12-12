@@ -87,7 +87,7 @@ export const QuranContent = memo(function QuranContent({
           to bottom, transparent 0px, transparent ${lineHeight - 1}px,
           ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
         )`,
-        '& [data-reading-ayah][data-highlighted]': {
+        '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
         },
       }}

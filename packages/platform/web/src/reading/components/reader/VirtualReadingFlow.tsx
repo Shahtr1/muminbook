@@ -407,7 +407,7 @@ export function VirtualReadingFlow({
               const selection = window.getSelection();
               if (!ayah || !selection?.isCollapsed) return;
               const parts = event.currentTarget.querySelectorAll(
-                `[data-reading-ayah="${CSS.escape(ayah)}"]`
+                `[data-reading-ayah="${CSS.escape(ayah)}"] > [data-reading-text]`
               );
               const first = parts[0];
               const last = parts[parts.length - 1];
