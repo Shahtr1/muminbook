@@ -178,7 +178,9 @@ for (const mode of ['light', 'dark'] as const) {
     const toolbarsToggle = page.getByRole('button', {
       name: 'Reading toolbars',
     });
+    const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
     const listToggle = page.getByRole('button', { name: 'List', exact: true });
     await expect(tools.getByText('1:1', { exact: true })).toBeVisible({
       timeout: 20_000,
@@ -343,6 +345,7 @@ for (const mode of ['light', 'dark'] as const) {
     const widthWithTools = await readingWidth();
     await toolbarsToggle.press('Space');
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toolbarsSlash).toBeVisible();
     await expect(tools).toBeHidden();
     await expect(list).toBeHidden();
     await expect.poll(readingWidth).toBeGreaterThan(widthWithTools);
@@ -351,10 +354,12 @@ for (const mode of ['light', 'dark'] as const) {
       .toBe(false);
     await page.reload();
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(toolbarsSlash).toBeVisible();
     await expect(tools).toBeHidden();
     await expect(list).toBeHidden();
     await toolbarsToggle.click();
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
     await expect(tools.getByText('2:142', { exact: true })).toBeVisible({
       timeout: 20_000,
     });

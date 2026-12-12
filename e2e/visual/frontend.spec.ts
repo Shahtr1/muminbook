@@ -3313,7 +3313,9 @@ for (const mode of ['light', 'dark'] as const) {
       const toolbarsToggle = controls.getByRole('button', {
         name: 'Reading toolbars',
       });
+      const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
       await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+      await expect(toolbarsSlash).toHaveCount(0);
       const restore = controls.getByRole('button', {
         name: 'Restore workspace',
       });
@@ -3445,12 +3447,18 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(bookSidebar).toBeVisible();
       await toolbarsToggle.click();
       await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toolbarsSlash).toBeVisible();
       await expect(bookSidebar).toBeHidden();
       await expect(chapterList).toBeHidden();
       await expect(
         left.getByRole('navigation', { name: 'Reading tools' })
       ).toBeHidden();
+      await page.mouse.move(0, 0);
+      await expect(controls).toHaveScreenshot(
+        `suhuf-maximized-controls-hidden-toolbars-${mode}.png`
+      );
       await toolbarsToggle.click();
+      await expect(toolbarsSlash).toHaveCount(0);
       await expect(bookSidebar).toBeVisible();
       await expect(
         left.getByRole('navigation', { name: 'Reading tools' })

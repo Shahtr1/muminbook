@@ -1,5 +1,14 @@
+import { useId } from 'react';
 import type { IconBaseProps } from 'react-icons';
+import { LuWrench } from 'react-icons/lu';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
+
+const slash = 'M3 3l18 18';
+
+type ToolbarIconProps = IconBaseProps &
+  Pick<IconProps, 'dimensions' | 'active' | 'activeColor'> & {
+    monochrome?: boolean;
+  };
 
 export function ReadingToolbarsIcon({
   size = 20,
@@ -7,11 +16,13 @@ export function ReadingToolbarsIcon({
   active = true,
   activeColor,
   monochrome,
+  hidden,
   ...props
-}: IconBaseProps &
-  Pick<IconProps, 'dimensions' | 'active' | 'activeColor'> & {
-    monochrome?: boolean;
-  }) {
+}: ToolbarIconProps & { hidden?: boolean }) {
+  const maskId = useId();
+  const stroke =
+    active && !monochrome ? (activeColor ?? 'currentColor') : 'currentColor';
+
   return (
     <svg
       aria-hidden="true"
@@ -19,16 +30,33 @@ export function ReadingToolbarsIcon({
       width={dimensions ?? size}
       height={dimensions ?? size}
       fill="none"
-      stroke={
-        active && !monochrome ? (activeColor ?? 'currentColor') : 'currentColor'
-      }
-      strokeWidth="1.6"
+      stroke={stroke}
+      strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       {...props}
     >
-      <rect x="2.5" y="4" width="19" height="16" rx="2" />
-      <path d="M7 4v16m10-16v16M10 9h4m-4 3h4m-4 3h3" />
+      {hidden && (
+        <mask
+          id={maskId}
+          maskUnits="userSpaceOnUse"
+          x="0"
+          y="0"
+          width="24"
+          height="24"
+        >
+          <rect width="24" height="24" fill="white" stroke="none" />
+          <path d={slash} stroke="black" strokeWidth="5" />
+        </mask>
+      )}
+      <g mask={hidden ? `url(#${maskId})` : undefined}>
+        <LuWrench size="100%" stroke={stroke} strokeWidth={1.8} />
+      </g>
+      {hidden && <path d={slash} />}
     </svg>
   );
+}
+
+export function HiddenReadingToolbarsIcon(props: ToolbarIconProps) {
+  return <ReadingToolbarsIcon {...props} hidden />;
 }

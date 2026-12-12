@@ -1,6 +1,9 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
-import { ReadingToolbarsIcon } from './components/icons/ReadingToolbarsIcon';
+import {
+  HiddenReadingToolbarsIcon,
+  ReadingToolbarsIcon,
+} from './components/icons/ReadingToolbarsIcon';
 import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
@@ -42,6 +45,11 @@ export const suhufStudio = {
       name: 'Reading toolbars',
       app: ReadingToolbarsIcon,
       searchTerms: 'reader sidebars focus',
+    },
+    {
+      name: 'Hidden reading toolbars',
+      app: HiddenReadingToolbarsIcon,
+      searchTerms: 'reader sidebars focus slash',
     },
   ],
   specimens: [
