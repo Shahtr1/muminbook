@@ -4,11 +4,6 @@
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": [
-    "**/*.ts"
-  ],
-  "exclude": [
-    "dist",
-    "**/__tests__"
-  ]
+  "include": ["**/*.ts"],
+  "exclude": ["dist", "**/__tests__"]
 }

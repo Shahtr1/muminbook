@@ -24,6 +24,11 @@ export interface WindowHeaderProps {
   onClose: () => void;
 }
 
+export interface WindowOutletContext {
+  headerSlot: HTMLDivElement | null;
+  setWindowChromeHidden: (hidden: boolean) => void;
+}
+
 export type {
   WindowTabActionName,
   WindowTabActionAppearance,

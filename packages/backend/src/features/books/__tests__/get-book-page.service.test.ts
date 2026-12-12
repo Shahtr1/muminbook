@@ -124,7 +124,7 @@ it.each([
     getBookPage('uthmani', { limit: 2, afterUuid: 10 })
   ).rejects.toMatchObject({
     statusCode: 500,
-    message: 'Reading text is incomplete',
+    message: 'Book text is incomplete',
   });
 });
 

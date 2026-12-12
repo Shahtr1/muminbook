@@ -48,11 +48,7 @@ test('Books and My Files controls fit and search their own views', async ({
   const bookList = page.getByTestId('explorer-list');
   await expect(bookList).toHaveCSS('padding-top', mobile ? '32px' : '48px');
   await expect(bookList).toHaveCSS('row-gap', mobile ? '56px' : '128px');
-  expect(
-    parseFloat(
-      await favourites.evaluate((el) => getComputedStyle(el).borderRadius)
-    )
-  ).toBeGreaterThan(13);
+  await expect(favourites).toHaveCSS('border-top-width', '0px');
   if (mobile) {
     await expect(favourites.getByText('Favourites')).toBeHidden();
     await expect(favourites.locator('svg')).toBeVisible();
@@ -103,6 +99,11 @@ test('Books and My Files controls fit and search their own views', async ({
   await search.fill('Muhammad ibn Ismail al-Bukhari');
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Sahih al-Bukhari');
+  if (mobile) {
+    await expect(nav).toBeHidden();
+    await page.getByRole('button', { name: 'Close search' }).tap();
+    await expect(nav).toBeVisible();
+  }
   await files.click();
   await expect(search).toHaveAttribute('placeholder', 'Search My Files');
   await expect(search).toHaveValue('');

@@ -1,23 +1,16 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Box, chakra, Flex, Portal } from '@chakra-ui/react';
+import { chakra, Flex, Popover, Portal } from '@chakra-ui/react';
 
 import { List, useListRef, type RowComponentProps } from 'react-window';
 import { VscFilterFilled } from 'react-icons/vsc';
 
 import { XSearch } from '../../ui/XSearch';
+import { XPopoverContent } from '../../ui/XPopoverContent';
 import type { QuranDivision, QuranDivisionSelection } from '../types';
 import { QuranDivisionType } from '@muminbook/core';
 import { QURAN_DIVISION_LABELS } from './quranDivisionLabels';
 import { QuranDivisionFilter } from './QuranDivisionFilter';
-import { useClickOutside } from '../../ui/hooks/useClickOutside';
-import { useFloatingPosition } from '../../ui/hooks/useFloatingPosition';
 import JuzRow from './JuzRow';
 import SurahRow from './SurahRow';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
@@ -66,26 +59,6 @@ export const QuranDivisionListContent = ({
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-
-  const filterButtonRef = useRef<HTMLButtonElement>(null);
-  const filterPanelRef = useRef<HTMLDivElement>(null);
-
-  /**
-   * Positions floating filter panel.
-   */
-  const position = useFloatingPosition({
-    anchorRef: filterButtonRef,
-    isOpen: isFilterOpen,
-    offset: 15,
-    direction: 'right',
-  });
-
-  /**
-   * Close filter when clicking outside.
-   */
-  useClickOutside([filterPanelRef, filterButtonRef], () =>
-    setIsFilterOpen(false)
-  );
 
   const handleDivisionTypeChange = (divisionType: QuranDivisionType) => {
     onSelect({ divisionType, divisionNumber: 1 });
@@ -231,7 +204,7 @@ export const QuranDivisionListContent = ({
     <>
       <Flex direction="column" w="100%" h="100%" gap={1}>
         {/* Search + Filter Header */}
-        <Flex gap={1} align="center">
+        <Flex gap={1} align="center" ps={2} pe={1}>
           <XSearch
             bgColor={windowInput ? undefined : bgContentColor}
             size="xs"
@@ -242,20 +215,52 @@ export const QuranDivisionListContent = ({
             onClear={() => setSearchQuery('')}
           />
 
-          <chakra.button
-            type="button"
-            aria-label="Filter Quran divisions"
-            aria-expanded={isFilterOpen}
-            ref={filterButtonRef}
-            onClick={() => setIsFilterOpen((p) => !p)}
-            cursor="pointer"
+          <Popover.Root
+            open={isFilterOpen}
+            onOpenChange={({ open }) => setIsFilterOpen(open)}
+            positioning={{ placement: 'right-start', gutter: 2 }}
           >
-            <VscFilterFilled size={15} />
-          </chakra.button>
+            <Popover.Trigger asChild>
+              <chakra.button
+                type="button"
+                aria-label="Filter Quran divisions"
+                cursor="pointer"
+                display="grid"
+                placeItems="center"
+                boxSize="24px"
+                flexShrink={0}
+                borderRadius="sm"
+                color={icon.default}
+                _hover={{ bg: icon.hover, color: icon.active }}
+                _expanded={{ bg: icon.hover, color: icon.active }}
+              >
+                <VscFilterFilled size={15} />
+              </chakra.button>
+            </Popover.Trigger>
+            <Portal>
+              <Popover.Positioner>
+                <XPopoverContent
+                  aria-label="Filter Quran divisions"
+                  css={{ '--popover-size': '96px' }}
+                  minW={0}
+                  maxW="var(--available-width)"
+                  p={1}
+                  bg={surface.base}
+                  borderRadius="sm"
+                  shadow="sm"
+                >
+                  <QuranDivisionFilter
+                    value={divisionType}
+                    onChange={handleDivisionTypeChange}
+                  />
+                </XPopoverContent>
+              </Popover.Positioner>
+            </Portal>
+          </Popover.Root>
         </Flex>
 
         {/* Virtualized List */}
-        <Flex flex={1} minH={0}>
+        <Flex flex={1} minH={0} ps={2}>
           {filteredItems.length === 0 && searchQuery.trim() ? (
             <NoMatchingResults
               height="100%"
@@ -278,27 +283,6 @@ export const QuranDivisionListContent = ({
           )}
         </Flex>
       </Flex>
-
-      {/* Floating Filter Panel */}
-      {isFilterOpen && position && (
-        <Portal>
-          <Box
-            ref={filterPanelRef}
-            position="absolute"
-            top={`${position.top}px`}
-            left={`${position.left}px`}
-            zIndex={9999}
-            bg={bgContentColor}
-            border="1px solid"
-            borderColor={borderColor}
-          >
-            <QuranDivisionFilter
-              value={divisionType}
-              onChange={handleDivisionTypeChange}
-            />
-          </Box>
-        </Portal>
-      )}
     </>
   );
 };

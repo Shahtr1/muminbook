@@ -6,6 +6,10 @@ import { recipes, slotRecipes } from './recipes';
 
 type Tokens = { [key: string]: { value: string } | Tokens };
 
+const neutralBorder = {
+  value: { _light: '{colors.gutter.light}', _dark: '{colors.gutter.dark}' },
+};
+
 const overlayTrigger =
   '[data-part="trigger"]:is([data-scope="menu"], [data-scope="popover"])';
 
@@ -64,6 +68,16 @@ const system = createSystem(
       },
     },
     theme: {
+      semanticTokens: {
+        colors: {
+          border: {
+            DEFAULT: neutralBorder,
+            muted: neutralBorder,
+            subtle: neutralBorder,
+            emphasized: neutralBorder,
+          },
+        },
+      },
       recipes,
       slotRecipes: Object.fromEntries(
         Object.entries(slotRecipes).map(([key, recipe]) => [

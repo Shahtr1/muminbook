@@ -10,8 +10,11 @@ import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { APP_ORIGIN } from '../../../constants/env.js';
 import { sendMail } from '../../../utils/sendMail.js';
 import UserModel from '../../account/models/user.model.js';
-import AdminAuditModel from '../../admin/models/admin-audit.model.js';
-import { auditAdminAction } from '../../admin/services/admin-audit.service.js';
+import {
+  auditAdminAction,
+  linkAdminAuditTarget,
+  transferInvitationAudit,
+} from '@muminbook/admin-server';
 import { getInvitationTemplate } from '../emailTemplates.js';
 import AccountInvitationModel from '../models/account-invitation.model.js';
 
@@ -54,10 +57,7 @@ export async function inviteAccount(actorId: PrimaryId, email: string) {
         INTERNAL_SERVER_ERROR,
         'The invitation could not be saved'
       );
-      await AdminAuditModel.updateOne(
-        { _id: auditId },
-        { $set: { targetId: invitation._id } }
-      );
+      await linkAdminAuditTarget(auditId, invitation._id);
     } catch (error) {
       if (error instanceof mongo.MongoServerError && error.code === 11000) {
         appAssert(
@@ -113,8 +113,5 @@ export async function acceptSignupInvitation(
     { _id: invitationId, acceptedAt: null },
     { $set: { acceptedAt: new Date(), userId }, $unset: { tokenHash: 1 } }
   );
-  await AdminAuditModel.updateMany(
-    { targetId: invitationId, action: 'invite' },
-    { $set: { targetId: userId } }
-  );
+  await transferInvitationAudit(invitationId, userId);
 }

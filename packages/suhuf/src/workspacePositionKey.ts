@@ -1,0 +1,21 @@
+import type { SuhufPanel } from './types';
+
+export type PositionIdentity = (string | number | undefined)[];
+
+export function positionKey(identity: PositionIdentity) {
+  // MongoDB field paths need a key without punctuation.
+  return Array.from(
+    new TextEncoder().encode(JSON.stringify(identity)),
+    (byte) => byte.toString(16).padStart(2, '0')
+  ).join('');
+}
+
+export function panelPositionIdentity(panel: SuhufPanel): PositionIdentity {
+  return [
+    panel.direction,
+    panel.fileType,
+    panel.source,
+    panel.division?.divisionType ?? 'surah',
+    panel.division?.divisionNumber ?? 1,
+  ];
+}

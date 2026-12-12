@@ -9,7 +9,7 @@ import {
   useWindowTransition,
   windowEntrance,
 } from './windows/hooks/useWindowTransition';
-import type { WindowApp } from './windows/types';
+import type { WindowApp, WindowOutletContext } from './windows/types';
 import { useState, useSyncExternalStore } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from './BackendWaitMessage';
@@ -54,10 +54,17 @@ export const AppContainer = ({
 
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
+  const [windowChromeHidden, setWindowChromeHidden] = useState(false);
+  const hideChrome = isWindowRoute && windowChromeHidden;
+  const outletContext: WindowOutletContext = {
+    headerSlot: windowHeaderSlot,
+    setWindowChromeHidden,
+  };
 
-  const bottomBarHeight = tabs.length
-    ? (windowApp?.tabBarHeight ?? spacings.sizes['window-tab-bar-height'])
-    : '0px';
+  const bottomBarHeight =
+    tabs.length && !hideChrome
+      ? (windowApp?.tabBarHeight ?? spacings.sizes['window-tab-bar-height'])
+      : '0px';
 
   return (
     <Flex
@@ -84,7 +91,8 @@ export const AppContainer = ({
         pt={isWindowRoute ? undefined : 'navbar-height'}
       >
         {isWindowRoute ? (
-          WindowHeader && (
+          WindowHeader &&
+          !hideChrome && (
             <WindowHeader
               title={windowTitle}
               contentRef={setWindowHeaderSlot}
@@ -100,11 +108,11 @@ export const AppContainer = ({
         )}
         <BackendWaitMessage connectingInDialog />
         <Flex flex="1" minH={isWindowRoute ? 0 : undefined}>
-          <Outlet context={windowHeaderSlot} />
+          <Outlet context={outletContext} />
         </Flex>
       </Flex>
 
-      {tabs.length > 0 && (
+      {tabs.length > 0 && !hideChrome && (
         <Flex
           ref={tabBarRef}
           data-window-tab-bar=""

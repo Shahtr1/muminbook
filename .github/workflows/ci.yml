@@ -120,6 +120,7 @@ jobs:
             packages/backend/dist/
             packages/platform/core/dist/
             packages/platform/server/dist/
+            packages/admin/server/dist/
             packages/explorer/server/dist/
             packages/suhuf/server/dist/
           retention-days: 7

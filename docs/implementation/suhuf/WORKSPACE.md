@@ -4,7 +4,13 @@
 
 ## Panes and linked book tabs
 
-The upper workspace can have one pane or split into two, side by side or stacked. Each pane can open a book or an Explorer file. Suhuf owns the layout, the book or file in each pane, and the position restored when the workspace reopens.
+The upper workspace has one pane or a single split with two panes. Desktop shows the panes side by side and mobile stacks them. Each pane keeps its selected tab and as many complete tabs as will fit, aligned to the left. Extra tabs appear in the pane's overflow menu. The bottom panel uses the same pattern. A new document opens in the selected pane. Opening a document that is already open focuses and selects it. Move a document to the other pane from its header, or maximize the reading area or bottom panel and restore the previous layout afterward. The book toolbars and split divider stay usable in the maximized reading area, and the workspace keeps that split size on restore.
+
+The centered chevron hides or reveals the workspace name and the split and restore actions. When collapsed, the chevron floats over the top edge of the reading area.
+
+Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selection, tab order, and reading positions in the account's workspace. Divider drags preview locally and save at release. The frontend combines recent scroll positions with the next workspace update when it can.
+
+### Planned linked tabs
 
 The bottom pane holds books the user adds as reader tabs. Each tab renders its own edition or collection so the user can switch between them and keep reading. For example, open the Arabic Quran and a study note above, then add two translations and a tafsir below. Selecting Ayah 2:255 in the Quran updates the matching passage in each translation and any tafsir entries mapped to it. Selecting a linked sentence in the note updates the tabs from that link.
 

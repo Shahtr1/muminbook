@@ -152,6 +152,9 @@ export const FolderView = ({
   const query = (searchParams.get('q') ?? '').trim().toLowerCase();
   const atRoot = folderPath === 'my-files';
   const showCategories = atRoot && !query;
+  const activeCategory = showCategories
+    ? categories.find(({ value }) => value === category)
+    : undefined;
   const title = atRoot
     ? 'My Files'
     : folderPath === 'trash'
@@ -389,7 +392,11 @@ export const FolderView = ({
                         disabled={value === 'shared'}
                         bg={category === value ? surface.subtle : undefined}
                         color={category === value ? state.active : undefined}
-                        onClick={() => setCategory(value)}
+                        onClick={() => {
+                          if (value === category) return;
+                          setCategory(value);
+                          setSelection(undefined);
+                        }}
                       >
                         <Icon /> {label}
                       </Button>
@@ -496,7 +503,8 @@ export const FolderView = ({
         </Flex>
         <ExplorerDetails
           open={detailsOpen}
-          title={title}
+          title={activeCategory?.label ?? title}
+          summaryIcon={activeCategory?.icon}
           resource={selected}
           count={isPending || isError ? undefined : count}
           inBin={isTrashView}

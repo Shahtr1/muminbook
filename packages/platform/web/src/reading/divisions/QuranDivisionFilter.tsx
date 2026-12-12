@@ -1,4 +1,4 @@
-import { Box, RadioGroup, Stack, Text } from '@chakra-ui/react';
+import { RadioGroup, Stack } from '@chakra-ui/react';
 import type { QuranDivisionType } from '@muminbook/core';
 
 import {
@@ -6,6 +6,7 @@ import {
   QURAN_DIVISION_TYPES,
 } from './quranDivisionLabels';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
+import system from '../../ui/theme/system';
 
 export const QuranDivisionFilter = ({
   value,
@@ -14,43 +15,48 @@ export const QuranDivisionFilter = ({
   value: QuranDivisionType;
   onChange: (type: QuranDivisionType) => void;
 }) => {
-  const { surface, border } = useSemanticColors();
-  const bgColor = surface.base;
-  const borderColor = border.light;
+  const { surface, border, icon, brand } = useSemanticColors();
 
   return (
-    <Box
-      bg={bgColor}
-      w="100px"
-      p={3}
-      border="1px solid"
-      borderColor={borderColor}
+    <RadioGroup.Root
+      value={value}
+      size="sm"
+      onValueChange={({ value }) => {
+        const type = QURAN_DIVISION_TYPES.find((type) => type === value);
+        if (type) onChange(type);
+      }}
     >
-      <Box borderBottom="1px solid" borderColor={borderColor} pb={2} mb={2}>
-        <Text fontSize="sm" fontWeight="semibold">
-          Filter By
-        </Text>
-      </Box>
-
-      <RadioGroup.Root
-        value={value}
-        onValueChange={({ value }) => {
-          const type = QURAN_DIVISION_TYPES.find((type) => type === value);
-          if (type) onChange(type);
-        }}
-      >
-        <Stack gap={2} fontSize="sm">
-          {QURAN_DIVISION_TYPES.map((type) => (
-            <RadioGroup.Item key={type} value={type}>
-              <RadioGroup.ItemHiddenInput />
-              <RadioGroup.ItemIndicator />
-              <RadioGroup.ItemText>
-                {QURAN_DIVISION_LABELS[type]}
-              </RadioGroup.ItemText>
-            </RadioGroup.Item>
-          ))}
-        </Stack>
-      </RadioGroup.Root>
-    </Box>
+      <Stack gap={0}>
+        {QURAN_DIVISION_TYPES.map((type) => (
+          <RadioGroup.Item
+            key={type}
+            value={type}
+            px={2}
+            py={1}
+            gap={2}
+            borderRadius="sm"
+            cursor="pointer"
+            _hover={{ bg: icon.hover }}
+          >
+            <RadioGroup.ItemHiddenInput />
+            <RadioGroup.ItemIndicator
+              style={{
+                backgroundColor: system.token(
+                  `colors.${type === value ? brand.solid : surface.content}`,
+                  surface.content
+                ),
+                borderColor: system.token(
+                  `colors.${type === value ? brand.solid : border.default}`,
+                  border.default
+                ),
+              }}
+            />
+            <RadioGroup.ItemText>
+              {QURAN_DIVISION_LABELS[type]}
+            </RadioGroup.ItemText>
+          </RadioGroup.Item>
+        ))}
+      </Stack>
+    </RadioGroup.Root>
   );
 };

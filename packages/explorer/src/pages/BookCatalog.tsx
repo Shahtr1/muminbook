@@ -2,7 +2,7 @@ import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { useSearchParams } from 'react-router-dom';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { Book, useReadings } from '@muminbook/web/reading/catalog';
+import { Book, useBooks } from '@muminbook/web/reading/catalog';
 import { Box, Flex } from '@chakra-ui/react';
 import { isWithinLastDays } from '@muminbook/core';
 import { useEffect } from 'react';
@@ -17,22 +17,22 @@ export const BookCatalog = ({
 }) => {
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
-  const { readings, isPending, isError } = useReadings();
+  const { books, isPending, isError } = useBooks();
   useEffect(() => {
     if (!resolveCover) preloadBookCovers();
   }, [resolveCover]);
   if (isPending) return <Loader data-testid="explorer-loading" />;
   if (isError) return <SomethingWentWrong data-testid="explorer-error" />;
 
-  const visibleReadings = searchQuery
-    ? readings.filter(({ label, author, description }) =>
+  const visibleBooks = searchQuery
+    ? books.filter(({ label, author, description }) =>
         [label, author, description].some((value) =>
           value?.toLowerCase().includes(searchQuery)
         )
       )
-    : readings;
+    : books;
 
-  if (searchQuery && visibleReadings.length === 0) {
+  if (searchQuery && visibleBooks.length === 0) {
     return (
       <NoMatchingResults description="Try another book title or author." />
     );
@@ -51,7 +51,7 @@ export const BookCatalog = ({
       alignContent="flex-start"
       justify="center"
     >
-      {visibleReadings.map((item) => (
+      {visibleBooks.map((item) => (
         <Box
           key={item._id}
           w="100%"

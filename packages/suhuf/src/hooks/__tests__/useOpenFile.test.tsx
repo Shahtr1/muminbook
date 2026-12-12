@@ -117,86 +117,21 @@ describe('useOpenFile', () => {
     expect(mutateMock).not.toHaveBeenCalled();
   });
 
-  it('shows error when no panels configured', async () => {
-    getQueryDataMock.mockReturnValue({
-      config: { panels: [] },
-    });
-
+  it('recovers an empty legacy workspace into the primary pane', async () => {
+    getQueryDataMock.mockReturnValue({ config: { panels: [] } });
     let openFn;
-
     render(<TestComponent suhufId="123" onReady={(fn) => (openFn = fn)} />);
-
-    await act(async () => {
-      openFn('file-1');
-    });
-
-    expect(toastErrorMock).toHaveBeenCalledWith({
-      message: 'No panels configured',
-    });
-
-    expect(mutateMock).not.toHaveBeenCalled();
-  });
-
-  it('shows error when no active panel exists', async () => {
-    getQueryDataMock.mockReturnValue({
-      config: {
-        panels: [
-          { id: 1, active: false },
-          { id: 2, active: false },
-        ],
-      },
-    });
-
-    let openFn;
-
-    render(<TestComponent suhufId="123" onReady={(fn) => (openFn = fn)} />);
-
-    await act(async () => {
-      openFn('file-1');
-    });
-
-    expect(toastErrorMock).toHaveBeenCalledWith({
-      message: 'No active panel selected',
-    });
-
-    expect(mutateMock).not.toHaveBeenCalled();
-  });
-
-  it('updates config when active panel exists', async () => {
-    getQueryDataMock.mockReturnValue({
-      config: {
-        panels: [
-          { id: 1, active: true, source: null, fileType: null },
-          { id: 2, active: false, source: 'old', fileType: 'reading' },
-        ],
-      },
-    });
-
-    let openFn;
-
-    render(<TestComponent suhufId="123" onReady={(fn) => (openFn = fn)} />);
-
-    await act(async () => {
-      openFn('file-99');
-    });
-
-    expect(mutateMock).toHaveBeenCalledTimes(1);
-
+    await act(async () => openFn('sahih'));
     expect(mutateMock).toHaveBeenCalledWith({
       panels: [
-        {
-          id: 1,
-          active: true,
-          source: 'file-99',
-          fileType: 'reading',
-        },
-        {
-          id: 2,
-          active: false,
-          source: 'old',
-          fileType: 'reading',
-        },
+        expect.objectContaining({
+          direction: 'left',
+          activeTabId: 'book:sahih',
+          source: 'sahih',
+        }),
+        expect.objectContaining({ direction: 'right', fileType: 'none' }),
       ],
     });
+    expect(toastErrorMock).not.toHaveBeenCalled();
   });
 });

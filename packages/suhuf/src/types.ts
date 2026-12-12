@@ -6,9 +6,20 @@ export interface SuhufPresentation {
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 export type Direction = 'left' | 'right';
+export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
+
+export interface SuhufTab {
+  id: string;
+  fileType: 'reading' | 'user';
+  source?: string;
+  name?: string;
+  division?: QuranDivisionSelection;
+  scrollPosition?: number;
+}
 
 export interface SuhufPanel {
   source?: string;
@@ -17,6 +28,8 @@ export interface SuhufPanel {
   active: boolean;
   direction: Direction;
   division?: QuranDivisionSelection;
+  tabs?: SuhufTab[];
+  activeTabId?: string | null;
 }
 
 export interface SuhufLayout {
@@ -26,12 +39,29 @@ export interface SuhufLayout {
   isBottomTabOpen?: boolean;
   isSplit?: boolean;
   splitRatio?: number[];
-  reading?: { direction: Direction; sidebar: string; sidebarOpen?: boolean }[];
+  mobileSplitRatio?: number[];
+  sidebarWidth?: number;
+  bottomPanelSize?: number;
+  fileTabs?: { id: string; name: string }[];
+  activeFileTab?: string | null;
+  reading?: {
+    direction: Direction;
+    sidebar: string;
+    sidebarOpen?: boolean;
+    sidebarWidth?: number;
+  }[];
+}
+
+export interface SuhufPosition {
+  id: string;
+  word?: number;
+  offset: number;
 }
 
 export interface SuhufConfig {
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
+  positions?: Record<string, SuhufPosition>;
 }
 
 export interface Suhuf {

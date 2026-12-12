@@ -1,8 +1,6 @@
-import { apiMutation } from '../../auth/api-mutation';
 import { expect, test } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
-const API_BASE = 'http://localhost:4005';
 const MAX_NAME_LENGTH = 100;
 
 const withIndexedPrefix = (name: string, index: number) => {
@@ -10,29 +8,6 @@ const withIndexedPrefix = (name: string, index: number) => {
   const maxBaseLength = Math.max(1, MAX_NAME_LENGTH - prefix.length);
   const base = name.slice(0, maxBaseLength).trimEnd();
   return `${prefix}${base}`;
-};
-
-const getTrashItems = async (page: any) => {
-  const res = await page.request.get(`${API_BASE}/resources/trash`);
-  expect(res.ok()).toBeTruthy();
-  return res.json();
-};
-
-const restoreTrashedByName = async (
-  page: any,
-  name: string,
-  type: 'file' | 'folder'
-) => {
-  const items = await getTrashItems(page);
-  const match = items.find((r: any) => r.name === name && r.type === type);
-  expect(match).toBeTruthy();
-
-  const res = await apiMutation(
-    page.request,
-    'PATCH',
-    `${API_BASE}/resources/${match._id}/restore`
-  );
-  expect(res.ok()).toBeTruthy();
 };
 
 test.describe('Trash Conflict & Rename Semantics', () => {
@@ -53,13 +28,6 @@ test.describe('Trash Conflict & Rename Semantics', () => {
 
     await explorer.navigation.goToTrash(page);
     await explorer.expect.folderVisible(page, folder);
-
-    const trashItems = await getTrashItems(page);
-    const sameNameFolders = trashItems.filter(
-      (r: any) => r.type === 'folder' && r.name === folder
-    );
-
-    expect(sameNameFolders.length).toBeGreaterThanOrEqual(1);
   });
 
   test('restore folder when active name conflict exists → auto-rename with (1)', async ({
@@ -76,7 +44,7 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.expect.folderVisible(page, base);
 
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, base, 'folder');
+    await explorer.trash.restore(page, explorer.locators.folder(page, base));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, base);
@@ -98,7 +66,7 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.create.folder(page, base);
 
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, base, 'folder');
+    await explorer.trash.restore(page, explorer.locators.folder(page, base));
 
     // Generate a fresh trashed original while keeping both base and "(1)" active.
     await explorer.navigation.openMyFiles(page);
@@ -106,7 +74,7 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.create.folder(page, base);
 
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, base, 'folder');
+    await explorer.trash.restore(page, explorer.locators.folder(page, base));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, base);
@@ -129,7 +97,10 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.create.folder(page, normalized);
 
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, normalized, 'folder');
+    await explorer.trash.restore(
+      page,
+      explorer.locators.folder(page, normalized)
+    );
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, normalized);
@@ -149,7 +120,7 @@ test.describe('Trash Conflict & Rename Semantics', () => {
     await explorer.create.folder(page, upper);
 
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, lower, 'folder');
+    await explorer.trash.restore(page, explorer.locators.folder(page, lower));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, lower);
@@ -159,8 +130,7 @@ test.describe('Trash Conflict & Rename Semantics', () => {
   test('restore at max length boundary → base truncated to fit suffix', async ({
     page,
   }) => {
-    const suffix = `${Date.now()}`.slice(-10);
-    const base = `${'R'.repeat(90)}${suffix}`;
+    const base = `restore-limit-${Date.now()}-`.padEnd(MAX_NAME_LENGTH, 'R');
 
     await explorer.navigation.openMyFiles(page);
 
@@ -169,8 +139,9 @@ test.describe('Trash Conflict & Rename Semantics', () => {
 
     await explorer.create.folder(page, base);
 
+    await page.context().clearCookies({ name: 'accessToken' });
     await explorer.navigation.goToTrash(page);
-    await restoreTrashedByName(page, base, 'folder');
+    await explorer.trash.restore(page, explorer.locators.folder(page, base));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.folderVisible(page, base);

@@ -15,7 +15,7 @@ export const sidebarMenuData = [
       <ReadingSVG dimensions={size} activeColor="currentColor" />
     ),
     component: LibrarySidebarContent,
-    description: 'Browse and open Quran readings and translations.',
+    description: 'Browse books and Quran translations.',
   },
   {
     key: 'files',

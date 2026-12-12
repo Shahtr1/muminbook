@@ -11,7 +11,7 @@
     "test": "tsx scripts/run-vitest-sequential.ts",
     "test:watch": "vitest --watch",
     "test:coverage": "vitest --coverage --run --maxWorkers=1",
-    "build:dependencies": "npm run build:server --workspace=@muminbook/server && npm run build:server --workspace=@muminbook/explorer-server --workspace=@muminbook/suhuf-server",
+    "build:dependencies": "npm run build:server --workspace=@muminbook/server && npm run build:server --workspace=@muminbook/admin-server --workspace=@muminbook/explorer-server --workspace=@muminbook/suhuf-server",
     "prebuild": "npm run build:dependencies",
     "pretypecheck": "npm run build:dependencies"
   },
@@ -33,7 +33,8 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.13.4",
     "resend": "^6.43.1",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@muminbook/admin-server": "*"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",

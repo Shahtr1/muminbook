@@ -1,10 +1,10 @@
 import { SuhufLogo } from './components/icons/SuhufLogo';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { suhufColors } from './suhufColors';
+import { suhufActiveAccent, suhufColors } from './suhufColors';
 import type { FileTreeAppearance } from '@muminbook/web/ui/file-tree/FileTree';
 
-export const suhufActiveAccent = 'brand.500';
+export { suhufActiveAccent };
 
 export const suhufFileTreeAppearance = {
   folderIconSize: '12px',
@@ -20,7 +20,37 @@ export const suhufIdentity = {
   accent: { light: 'brand.700', dark: 'brand.200' },
 };
 
+export const suhufOverlayStyles = {
+  bg: { base: suhufColors.frame.light, _dark: suhufColors.frame.dark },
+  borderWidth: 0,
+  borderRadius: 'sm',
+  boxShadow: 'md',
+} satisfies NonNullable<WindowAppearance['popover']>;
+
 export const suhufWindowAppearance = {
+  popover: {
+    ...suhufOverlayStyles,
+    '--popover-bg': suhufOverlayStyles.bg,
+    borderWidth: '1px',
+    borderColor: 'border',
+  },
+  readerRail: {
+    surface: {
+      w: '30px',
+      bg: suhufOverlayStyles.bg,
+      borderWidth: '1px',
+      borderColor: 'border',
+      gap: 2,
+      py: 2,
+    },
+    button: {
+      w: '80%',
+      h: '20px',
+      borderRadius: 'sm',
+      focusVisibleRing: 'inside',
+      cursor: 'pointer',
+    },
+  },
   input: {
     variant: 'outline',
     css: {
@@ -33,13 +63,13 @@ export const suhufWindowAppearance = {
   menu: {
     variant: 'plain',
     content: {
+      ...suhufOverlayStyles,
       '--window-menu-background': {
         base: suhufColors.frame.light,
         _dark: suhufColors.frame.dark,
       },
       minW: '120px',
       p: 0,
-      boxShadow: 'none',
     },
     item: {
       p: 0,
@@ -62,7 +92,7 @@ export const suhufWindowAppearance = {
 export const suhufTabAppearance = {
   activeStyles: {
     borderTopWidth: '1px',
-    borderTopColor: { base: 'gray.300', _dark: 'whiteAlpha.500' },
+    borderTopColor: 'border',
     borderBottomWidth: '2px',
     borderBottomColor: suhufActiveAccent,
   },

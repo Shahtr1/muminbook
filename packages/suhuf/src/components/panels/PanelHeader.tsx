@@ -1,117 +1,31 @@
-import type { Direction, SuhufPanel } from '../../types';
-import type { Reading } from '@muminbook/web/reading/types';
-import { Box, Flex, Popover, Text } from '@chakra-ui/react';
+import { Box, Popover, Portal } from '@chakra-ui/react';
+import { LuInfo } from 'react-icons/lu';
+import { useWorkspaceActionStyles } from '../workspace/hooks/useWorkspaceActionStyles';
+import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 
-import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { RiCloseCircleFill, RiInformationFill } from 'react-icons/ri';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
-import { useQueryClient } from '@tanstack/react-query';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-
-export const PanelHeader = ({
-  id,
-  direction,
-}: {
-  id: string;
-  direction: Direction;
-}) => {
-  const { surface, border } = useSemanticColors();
-  const queryClient = useQueryClient();
-  const readings = queryClient.getQueryData<Reading[]>(['readings']) || [];
-
-  const reading = readings.find((r) => r.uuid === id);
-
-  const { panels, updatePanels } = useSuhufWorkspaceContext();
-
-  const bgColor = surface.base;
-  const borderColor = border.subtle;
-
-  const { label, description } = reading || {};
-
-  const panelNavHeight = '22px';
-
-  const closeReading = (e) => {
-    e.stopPropagation();
-
-    const updatedPanels = panels.map<SuhufPanel>((panel) =>
-      panel.source === id && panel.direction === direction
-        ? {
-            ...panel,
-            fileId: undefined,
-            fileType: 'none',
-          }
-        : panel
-    );
-
-    updatePanels(updatedPanels);
-  };
-
-  const handleInfoClick = (e) => {
-    e.stopPropagation();
-  };
-
+export function PanelHeader({ description }: { description?: string }) {
+  const styles = useWorkspaceActionStyles();
   return (
-    <Flex
-      h={panelNavHeight}
-      borderBottom="1px solid"
-      borderColor={borderColor}
-      bgColor={bgColor}
-      justify="center"
-      align="center"
-      gap={5}
-      px={2}
-    >
-      <Text fontSize="11px" fontWeight="medium" lineClamp={1}>
-        {label}
-      </Text>
-
-      <Flex gap={1}>
-        <Popover.Root
-          positioning={{
-            placement: 'bottom',
-          }}
-        >
-          <Popover.Trigger asChild>
-            <Box cursor="pointer" color="brand.500" asChild>
-              <button onClick={handleInfoClick}>
-                <RiInformationFill size="12px" />
-              </button>
-            </Box>
-          </Popover.Trigger>
-
-          <Popover.Positioner>
-            <Popover.Content
-              maxW="250px"
-              fontSize="xs"
-              border="1px solid"
-              borderColor={borderColor}
-              borderRadius="sm"
-            >
-              <Popover.Arrow bgColor={bgColor} />
-              <Popover.Body bgColor={bgColor}>{description}</Popover.Body>
-            </Popover.Content>
-          </Popover.Positioner>
-        </Popover.Root>
-
-        <Tooltip
-          variant="inverted"
-          content="Close file"
-          positioning={{
-            placement: 'bottom',
-          }}
-        >
-          <Box
-            cursor="pointer"
-            _hover={{ color: 'red.500' }}
-            color="red.600"
-            asChild
+    <Popover.Root positioning={{ placement: 'bottom' }}>
+      <Popover.Trigger asChild>
+        <Box css={styles} asChild>
+          <button type="button" aria-label="About this book">
+            <LuInfo size={20} aria-hidden="true" />
+          </button>
+        </Box>
+      </Popover.Trigger>
+      <Portal>
+        <Popover.Positioner>
+          <XPopoverContent
+            aria-label="About this book"
+            showArrow
+            maxW="250px"
+            fontSize="xs"
           >
-            <button onClick={closeReading}>
-              <RiCloseCircleFill size="12px" />
-            </button>
-          </Box>
-        </Tooltip>
-      </Flex>
-    </Flex>
+            <Popover.Body>{description}</Popover.Body>
+          </XPopoverContent>
+        </Popover.Positioner>
+      </Portal>
+    </Popover.Root>
   );
-};
+}

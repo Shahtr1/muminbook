@@ -7,12 +7,12 @@ import {
   listOwnedExplorerData,
 } from '@muminbook/explorer-server';
 import { sendMail } from '../../../utils/sendMail.js';
-import AdminAuditModel from '../../admin/models/admin-audit.model.js';
-import { changeAdminAccountState } from '../../admin/services/admin-account-state.service.js';
+import { listAdminAudit } from '@muminbook/admin-server';
+import { changeAdminAccountState } from '../services/admin-account-state.service.js';
 import {
   getAdminUser,
   listAdminUsers,
-} from '../../admin/services/admin-users.service.js';
+} from '../services/admin-users.service.js';
 import {
   inviteAccount,
   getSignupInvitation,
@@ -202,9 +202,7 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     await purgeAccountData(active._id);
     expect(await UserModel.exists({ _id: active._id })).toBeNull();
     expect(await SessionModel.countDocuments({ userId: active._id })).toBe(0);
-    expect(await AdminAuditModel.countDocuments({ targetId: active._id })).toBe(
-      0
-    );
+    expect(await listAdminAudit(active._id)).toEqual([]);
     expect(await AccountInvitationModel.countDocuments({ email })).toBe(0);
     expect(
       await mongoose.connection
@@ -283,9 +281,14 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     await expect(
       isCurrentSessionVersion(user._id, user.sessionVersion)
     ).resolves.toBe(false);
-    expect(
-      await AdminAuditModel.findOne({ targetId: user._id, action: 'suspend' })
-    ).toMatchObject({ actorId: actor._id, reason, outcome: 'succeeded' });
+    expect(await listAdminAudit(user._id)).toContainEqual(
+      expect.objectContaining({
+        action: 'suspend',
+        actorId: actor._id,
+        reason,
+        outcome: 'succeeded',
+      })
+    );
     expect(vi.mocked(sendMail).mock.lastCall?.[0]).toMatchObject({
       to: user.email,
       text: expect.stringContaining(reason),

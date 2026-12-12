@@ -12,6 +12,7 @@ COPY package*.json ./
 COPY packages/backend ./packages/backend
 COPY packages/platform/core ./packages/platform/core
 COPY packages/platform/server ./packages/platform/server
+COPY packages/admin/server ./packages/admin/server
 COPY packages/explorer/server ./packages/explorer/server
 COPY packages/suhuf/server ./packages/suhuf/server
 
@@ -39,6 +40,8 @@ RUN mkdir -p packages
 COPY --from=builder /app/packages/platform/core ./packages/platform/core
 COPY --from=builder /app/packages/platform/server/package.json ./packages/platform/server/package.json
 COPY --from=builder /app/packages/platform/server/dist ./packages/platform/server/dist
+COPY --from=builder /app/packages/admin/server/package.json ./packages/admin/server/package.json
+COPY --from=builder /app/packages/admin/server/dist ./packages/admin/server/dist
 COPY --from=builder /app/packages/explorer/server/package.json ./packages/explorer/server/package.json
 COPY --from=builder /app/packages/explorer/server/dist ./packages/explorer/server/dist
 COPY --from=builder /app/packages/suhuf/server/package.json ./packages/suhuf/server/package.json

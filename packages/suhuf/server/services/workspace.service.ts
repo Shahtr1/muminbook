@@ -7,20 +7,30 @@ export function deleteSuhuf(id: PrimaryId, userId: PrimaryId) {
 }
 
 export async function detachReadingSource(source: string): Promise<void> {
-  await SuhufModel.updateMany(
-    { 'config.panels': { $elemMatch: { source, fileType: FileType.Reading } } },
+  const book = { source: { $eq: source }, fileType: FileType.Reading };
+  await SuhufModel.bulkWrite([
     {
-      $set: { 'config.panels.$[panel].fileType': FileType.None },
-      $unset: {
-        'config.panels.$[panel].source': '',
-        'config.panels.$[panel].division': '',
-        'config.panels.$[panel].scrollPosition': '',
+      updateMany: {
+        filter: { 'config.panels': { $elemMatch: book } },
+        update: {
+          $set: { 'config.panels.$[panel].fileType': FileType.None },
+          $unset: {
+            'config.panels.$[panel].source': '',
+            'config.panels.$[panel].division': '',
+            'config.panels.$[panel].scrollPosition': '',
+          },
+        },
+        arrayFilters: [
+          { 'panel.source': book.source, 'panel.fileType': FileType.Reading },
+        ],
       },
     },
     {
-      arrayFilters: [
-        { 'panel.source': source, 'panel.fileType': FileType.Reading },
-      ],
-    }
-  );
+      updateMany: {
+        filter: { 'config.panels.tabs': { $elemMatch: book } },
+        update: { $pull: { 'config.panels.$[panel].tabs': book } },
+        arrayFilters: [{ 'panel.tabs': { $elemMatch: book } }],
+      },
+    },
+  ]);
 }

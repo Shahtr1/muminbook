@@ -14,6 +14,8 @@ export function ReadingContentLoader({
   category,
   className,
   prefetchDistance = 800,
+  initialPosition,
+  onPositionChange,
   render,
 }: {
   source: string;
@@ -23,8 +25,10 @@ export function ReadingContentLoader({
   className?: string;
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
-}) {
+} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  // The keyed reader restores once. Later position saves should not re-render the text.
+  const [restoredPosition] = useState(initialPosition);
   const {
     data,
     isPending,
@@ -52,15 +56,16 @@ export function ReadingContentLoader({
     <Box
       ref={setViewport}
       className={className}
+      dir={category === 'quran' ? 'rtl' : undefined}
       role="region"
-      aria-label="Reading text"
+      aria-label="Book text"
       tabIndex={0}
       flex={1}
       minW={0}
       minH={0}
-      overflowY="auto"
-      overflowX="auto"
-      css={{ overflowAnchor: 'none', scrollbarGutter: 'stable' }}
+      overflowY="scroll"
+      overflowX="hidden"
+      css={{ overflowAnchor: 'none' }}
     >
       {isPending && <Loader />}
       {isError && !data && <SomethingWentWrong />}
@@ -70,6 +75,9 @@ export function ReadingContentLoader({
           viewport,
           prefetchDistance,
           onNearEnd: loadMore,
+          hasMore: hasNextPage,
+          initialPosition: restoredPosition,
+          onPositionChange,
         })}
       {isFetchNextPageError && (
         <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>

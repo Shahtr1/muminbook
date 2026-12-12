@@ -1,16 +1,5 @@
 import { explorerScrollbarClassName } from '../scrollbar/ExplorerScrollbar';
-import {
-  Box,
-  Button,
-  Flex,
-  IconButton,
-  Menu,
-  Portal,
-  Text,
-  useToken,
-} from '@chakra-ui/react';
-import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
-import { SidebarRightSVG } from '@muminbook/web/ui/icons/sidebar/SidebarRightSVG';
+import { Box, Button, Flex, Menu, Portal, useToken } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import {
   LuArrowDownUp,
@@ -24,6 +13,7 @@ import { useCreateResource } from '../../hooks/useCreateResource';
 import type { ExplorerView } from '../../types';
 import { XBreadCrumb } from '../XBreadCrumb';
 import { AddMenu } from './AddMenu';
+import { ExplorerPanelToggle } from './ExplorerPanelToggle';
 import { ExplorerSearch } from './ExplorerSearch';
 
 export type ExplorerSort = 'default' | 'name' | 'type';
@@ -62,11 +52,8 @@ export function ExplorerToolbar({
   onSort: (sort: ExplorerSort) => void;
   onViewChange: (view: ExplorerView) => void;
 }) {
-  const { border, brand, surface } = useSemanticColors();
-  const [detailsIconColor, menuBackground] = useToken('colors', [
-    brand.primary,
-    surface.base,
-  ]);
+  const { border, surface } = useSemanticColors();
+  const [menuBackground] = useToken('colors', [surface.base]);
   const { mutate: createResource } = useCreateResource();
 
   return (
@@ -96,36 +83,24 @@ export function ExplorerToolbar({
         borderBottomWidth="1px"
         borderColor={border.light}
       >
-        <IconButton
+        <ExplorerPanelToggle
+          side="left"
+          label="Toggle sidebar"
           display={{ base: 'inline-flex', lg: 'none' }}
           size="xs"
-          variant="ghost"
-          aria-label="Toggle sidebar"
-          title="Toggle sidebar"
-          aria-controls="explorer-sidebar"
-          aria-expanded={mobileSidebarOpen}
+          controls="explorer-sidebar"
+          expanded={mobileSidebarOpen}
           onClick={() => onToggleSidebar('mobile')}
-        >
-          <SidebarLeftSVG
-            active={mobileSidebarOpen}
-            activeColor="currentColor"
-          />
-        </IconButton>
-        <IconButton
+        />
+        <ExplorerPanelToggle
+          side="left"
+          label="Toggle sidebar"
           display={{ base: 'none', lg: 'inline-flex' }}
           size="sm"
-          variant="ghost"
-          aria-label="Toggle sidebar"
-          title="Toggle sidebar"
-          aria-controls="explorer-sidebar"
-          aria-expanded={desktopSidebarOpen}
+          controls="explorer-sidebar"
+          expanded={desktopSidebarOpen}
           onClick={() => onToggleSidebar('desktop')}
-        >
-          <SidebarLeftSVG
-            active={desktopSidebarOpen}
-            activeColor="currentColor"
-          />
-        </IconButton>
+        />
         {!isTrashView && (
           <AddMenu
             data-testid="explorer-add"
@@ -202,27 +177,16 @@ export function ExplorerToolbar({
         <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost" disabled>
           <LuFilter /> Filter
         </Button>
-        <Button
+        <ExplorerPanelToggle
+          side="right"
+          label="Details"
           display={{ base: 'none', lg: 'inline-flex' }}
           ms="auto"
           size="sm"
-          variant="ghost"
-          aria-controls="explorer-details"
-          aria-expanded={detailsOpen}
-          bg={detailsOpen ? surface.subtle : undefined}
-          color={
-            detailsOpen ? { base: brand.dark, _dark: brand.primary } : undefined
-          }
+          controls="explorer-details"
+          expanded={detailsOpen}
           onClick={onToggleDetails}
-        >
-          <SidebarRightSVG
-            active={detailsOpen}
-            activeColor={detailsOpen ? detailsIconColor : 'currentColor'}
-          />
-          <Text as="span" color={detailsOpen ? 'inherit' : undefined}>
-            Details
-          </Text>
-        </Button>
+        />
       </Flex>
     </Box>
   );
