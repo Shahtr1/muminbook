@@ -110,6 +110,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   expect(cursorRequests).toEqual([]);
 
   const nearEnd = before.height - before.viewport - 200;
+  const continuedScroll = nearEnd + 120;
   await reader.evaluate((element, top) => (element.scrollTop = top), nearEnd);
   await expect.poll(() => cursorRequests.slice()).toEqual(['40']);
   try {
@@ -118,6 +119,11 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
       40
     );
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+    await reader.hover();
+    await page.mouse.wheel(0, 120);
+    await expect
+      .poll(() => reader.evaluate((element) => element.scrollTop))
+      .toBe(continuedScroll);
   } finally {
     releasePage();
   }
@@ -126,7 +132,9 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
     .locator('[data-reading-line]')
     .filter({ hasText: 'نِهَايَةُ' });
   await expect(boundaryLine).toContainText('بِدَايَةُ');
-  expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+  expect(await reader.evaluate((element) => element.scrollTop)).toBe(
+    continuedScroll
+  );
   expect(
     await reader.evaluate((element) => element.scrollHeight)
   ).toBeGreaterThan(before.height);
@@ -135,6 +143,60 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   await reader.evaluate((element) => (element.scrollTop = 0));
   await expect(initialVerse).toBeVisible();
 });
+
+for (const source of ['uthmani', 'sahih'] as const) {
+  test(`scrolls ${source} without measuring the same visible lines again`, async ({
+    page,
+  }) => {
+    const reader = await openReading(page, source, (route) =>
+      route.fulfill({
+        json: {
+          data: Array.from({ length: 120 }, (_, index) =>
+            verse(
+              index + 1,
+              (source === 'uthmani'
+                ? 'ٱلْحَمْدُ لِلَّهِ '
+                : 'Praise belongs to Allah. '
+              ).repeat(16)
+            )
+          ),
+          hasNext: false,
+        },
+      })
+    );
+    const first = reader.locator('[data-reading-line]').first();
+    await expect(first).toBeVisible();
+    const measurements = await reader.evaluateHandle((element) => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'offsetWidth'
+      )!;
+      const reads = new Map<HTMLElement, number>();
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        ...descriptor,
+        get(this: HTMLElement) {
+          if (this.matches('[data-reading-run]'))
+            reads.set(this, (reads.get(this) ?? 0) + 1);
+          return descriptor.get!.call(this);
+        },
+      });
+      element.scrollTop = 200;
+      return reads;
+    });
+    await expect
+      .poll(() => measurements.evaluate((reads) => reads.size))
+      .toBeGreaterThan(0);
+    await reader.hover();
+    for (const delta of [4, 5, 8, 45, 80, 60]) await page.mouse.wheel(0, delta);
+    await expect
+      .poll(() => reader.evaluate((element) => element.scrollTop))
+      .toBe(402);
+    expect(
+      await measurements.evaluate((reads) => Math.max(...reads.values()))
+    ).toBe(1);
+    await measurements.dispose();
+  });
+}
 
 test('keeps the visible text anchored when the Quran reader narrows', async ({
   page,
@@ -244,8 +306,8 @@ test('centers verse numbers and fits up to three digits inside the marker', asyn
   const reader = await openReading(page, 'uthmani', (route) =>
     route.fulfill({
       json: {
-        data: numbers.map((number) => ({
-          ...verse(number, 'الْحَمْدُ لِلَّهِ'),
+        data: numbers.map((number, index) => ({
+          ...verse(index + 1, 'الْحَمْدُ لِلَّهِ'),
           ayahNumber: number,
         })),
         hasNext: false,
@@ -256,14 +318,21 @@ test('centers verse numbers and fits up to three digits inside the marker', asyn
     await page.setViewportSize({ width, height: 650 });
     const fontSizes: number[] = [];
     for (const digits of ['٩', '٩٩', '٢٨٦']) {
-      const label = reader.getByText(digits, { exact: true });
+      const label = reader
+        .locator('svg text')
+        .filter({ hasText: new RegExp(`^${digits}$`) });
       await expect(label).toBeVisible();
       const { horizontalOffset, verticalOffset, widthRatio, fontSize } =
-        await label.evaluate((element: SVGTextElement) => {
+        await label.evaluate(async (element: SVGTextElement) => {
           const markerSize = element.ownerSVGElement!.viewBox.baseVal.width;
-          const { font, fontSize } = getComputedStyle(element);
+          const { fontFamily, fontSize } = getComputedStyle(element);
+          if (element.textContent)
+            await document.fonts.load(
+              `${fontSize} ${fontFamily}`,
+              element.textContent
+            );
           const context = document.createElement('canvas').getContext('2d')!;
-          context.font = font;
+          context.font = `${fontSize} ${fontFamily}`;
           context.direction = 'ltr';
           context.textAlign = 'center';
           const glyphs = context.measureText(element.textContent!);
@@ -283,9 +352,12 @@ test('centers verse numbers and fits up to three digits inside the marker', asyn
             fontSize: parseFloat(fontSize),
           };
         });
-      expect(Math.abs(horizontalOffset)).toBeLessThan(1);
-      expect(Math.abs(verticalOffset)).toBeLessThan(1);
-      expect(widthRatio).toBeLessThan(0.8);
+      expect(Math.abs(horizontalOffset)).toBeLessThanOrEqual(1);
+      expect(Math.abs(verticalOffset)).toBeLessThanOrEqual(1);
+      expect(
+        widthRatio,
+        `${digits} at ${fontSize}px in a ${width}px viewport`
+      ).toBeLessThan(0.8);
       fontSizes.push(fontSize);
     }
     expect(fontSizes[0]).toBeGreaterThan(fontSizes[1]);

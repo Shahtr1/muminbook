@@ -123,12 +123,15 @@ export function VirtualReadingFlow({
     font: '',
     wordSpacing: 0,
   });
-  const [scrollTop, setScrollTop] = useState(0);
+  const [firstVisibleLine, setFirstVisibleLine] = useState(0);
   const [hoveredAyah, setHoveredAyah] = useState<string>();
   const lastScrollTop = useRef(0);
   const pendingRestore = useRef(initialPosition);
   const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
   const lastLayout = useRef<Layout>(undefined);
+  const measuredRuns = useRef(
+    new WeakMap<HTMLSpanElement, { line: ReadingLine; available: number }>()
+  );
   const laidOutViewport = useRef({ width: 0, height: 0 });
   const reportPosition = useRef(onPositionChange);
   useLayoutEffect(() => {
@@ -190,8 +193,10 @@ export function VirtualReadingFlow({
           lastLayout.current && getScrollAnchor(lastLayout.current, top);
         if (scrollAnchor.current)
           reportPosition.current?.(scrollAnchor.current);
+        const previousLine = Math.floor(lastScrollTop.current / lineHeight);
         lastScrollTop.current = top;
-        setScrollTop(top);
+        const nextLine = Math.floor(top / lineHeight);
+        if (previousLine !== nextLine) setFirstVisibleLine(nextLine);
       }
     };
     const observer = new ResizeObserver(readSize);
@@ -243,11 +248,25 @@ export function VirtualReadingFlow({
     const previous = lastLayout.current;
     lastLayout.current = layout;
     if (!viewport || !width || !height || !layout.lines.length) return;
+    const previousSize = laidOutViewport.current;
     laidOutViewport.current = { width, height };
-    const top = lastScrollTop.current;
     // A resize can change the width and font in separate renders. Keep the
     // original word until the user scrolls again.
     const restoring = pendingRestore.current;
+    const currentLine = Math.floor(viewport.scrollTop / lineHeight);
+    if (
+      !restoring &&
+      previous?.lineHeight === lineHeight &&
+      previousSize.width === width &&
+      previousSize.height === height &&
+      (previous === layout ||
+        previous.lines[currentLine] === layout.lines[currentLine])
+    ) {
+      // Fetch status changes and appended pages leave the visible line in place.
+      // Writing scrollTop here can interrupt the browser's in-progress scroll.
+      return;
+    }
+    const top = lastScrollTop.current;
     const anchor =
       restoring ??
       (scrollAnchor.current ??= previous && getScrollAnchor(previous, top));
@@ -279,14 +298,15 @@ export function VirtualReadingFlow({
     }
     if (nextTop !== viewport.scrollTop) viewport.scrollTop = nextTop;
     lastScrollTop.current = viewport.scrollTop;
-    setScrollTop(viewport.scrollTop);
+    setFirstVisibleLine(Math.floor(viewport.scrollTop / lineHeight));
   }, [layout, lineHeight, viewport, width, height, hasMore, onNearEnd]);
 
   useEffect(() => {
     if (
       isMeasured &&
       height > 0 &&
-      layout.lines.length * lineHeight - scrollTop - height <= prefetchDistance
+      layout.lines.length * lineHeight - lastScrollTop.current - height <=
+        Math.max(prefetchDistance, height * 2)
     ) {
       onNearEnd?.();
     }
@@ -295,20 +315,17 @@ export function VirtualReadingFlow({
     height,
     layout,
     lineHeight,
-    scrollTop,
+    firstVisibleLine,
     prefetchDistance,
     onNearEnd,
   ]);
 
   const { lines } = layout;
   const overscan = Math.max(4, Math.ceil(height / lineHeight));
-  let start = Math.max(
-    0,
-    Math.min(lines.length, Math.floor(scrollTop / lineHeight) - overscan)
-  );
+  let start = Math.max(0, Math.min(lines.length, firstVisibleLine - overscan));
   let end = Math.min(
     lines.length,
-    Math.ceil((scrollTop + height) / lineHeight) + overscan
+    firstVisibleLine + Math.ceil(height / lineHeight) + overscan + 1
   );
 
   if (selectWholeItems && start < end) {
@@ -342,14 +359,23 @@ export function VirtualReadingFlow({
     if (!flow || !width) return;
     const available = Math.max(1, flow.clientWidth - readingInlineInset * 2);
     const runs = flow.querySelectorAll<HTMLSpanElement>('[data-reading-run]');
+    const measures: { run: HTMLSpanElement; scale: number }[] = [];
+    let runIndex = 0;
     // Read sizes before writing transforms. Glyph shaping and an unbreakable
     // word can make the rendered line wider than the canvas estimate.
-    const scales = Array.from(runs, (run) =>
-      Math.min(1, available / Math.max(1, run.offsetWidth))
-    );
-    runs.forEach((run, index) => {
-      run.style.transform = scales[index] < 1 ? `scale(${scales[index]})` : '';
-    });
+    for (const line of layout.lines.slice(start, end)) {
+      if (line.kind !== 'text') continue;
+      const run = runs[runIndex++];
+      const measured = measuredRuns.current.get(run);
+      if (measured?.line === line && measured.available === available) continue;
+      measuredRuns.current.set(run, { line, available });
+      measures.push({
+        run,
+        scale: Math.min(1, available / Math.max(1, run.offsetWidth)),
+      });
+    }
+    for (const { run, scale } of measures)
+      run.style.transform = scale < 1 ? `scale(${scale})` : '';
   }, [layout, width, start, end]);
 
   function ayahFromTarget(target: EventTarget | null) {
