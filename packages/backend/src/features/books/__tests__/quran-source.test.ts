@@ -1,5 +1,6 @@
 import {
   QURAN_AYAH_COUNT,
+  QURAN_DIVISION_COUNTS,
   QURAN_TAWBAH_FIRST_AYAH,
   QuranDivisionType,
 } from '@muminbook/core';
@@ -8,6 +9,7 @@ import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
 import {
   getBundledQuranStructure,
   getQuranDivisionStart,
+  getQuranPassage,
 } from '../services/quran-source.js';
 import { surahsApi } from '../seed/surahsApi.js';
 
@@ -53,4 +55,37 @@ it('preserves every surah boundary and the At-Tawbah opening', () => {
   expect(getQuranDivisionStart(QuranDivisionType.Surah, 9)).toBe(
     QURAN_TAWBAH_FIRST_AYAH
   );
+});
+
+it.each(Object.values(QuranDivisionType))(
+  'maps every %s division to a contiguous ordered ayah range',
+  (type) => {
+    let latest = 0;
+    for (let uuid = 1; uuid <= QURAN_AYAH_COUNT; uuid++) {
+      const passage = getQuranPassage(uuid);
+      const number = passage.divisions[type];
+      if (number === latest) {
+        expect(passage.starts).not.toContain(type);
+      } else {
+        expect(number).toBe(latest + 1);
+        expect(passage.starts).toContain(type);
+        expect(getQuranDivisionStart(type, number, true)).toBe(uuid);
+        latest = number;
+      }
+    }
+    expect(latest).toBe(QURAN_DIVISION_COUNTS[type]);
+  }
+);
+
+it('reports simultaneous division starts at the same ayah', () => {
+  expect(getQuranPassage(149)).toEqual({
+    uuid: 149,
+    ayahNumber: 142,
+    divisions: { surah: 2, juz: 2, manzil: 1, ruku: 18, hizb: 3 },
+    starts: [
+      QuranDivisionType.Juz,
+      QuranDivisionType.Ruku,
+      QuranDivisionType.Hizb,
+    ],
+  });
 });
