@@ -3,17 +3,57 @@ import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { useContext } from 'react';
+import { useContext, useSyncExternalStore } from 'react';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
-import type { QuranPassage } from '@muminbook/core';
+import type { ReadingPassageStore } from '../readingPassageStore';
+
+function ReadingPositionIndicator({
+  passageStore,
+  color,
+}: {
+  passageStore: ReadingPassageStore;
+  color: string;
+}) {
+  const passage = useSyncExternalStore(
+    passageStore.subscribe,
+    passageStore.getPassage
+  );
+  if (!passage) return null;
+  const surah = passage.divisions.surah;
+  const ayah = passage.ayahNumber;
+  const label = `Surah ${surah}, Ayah ${ayah}`;
+
+  return (
+    <Tooltip
+      content={label}
+      variant="inverted"
+      positioning={{ placement: 'left' }}
+    >
+      <chakra.span
+        tabIndex={0}
+        aria-label={label}
+        color={color}
+        textAlign="center"
+        fontSize="10px"
+        fontVariantNumeric="tabular-nums"
+        lineHeight="1.2"
+        py="1"
+        dir="ltr"
+      >
+        {surah}:<wbr />
+        {ayah}
+      </chakra.span>
+    </Tooltip>
+  );
+}
 
 export const ReadingToolSidebar = ({
   onToolSelect,
-  passage,
+  passageStore,
 }: {
   onToolSelect?: (id: string) => void;
-  passage?: QuranPassage;
+  passageStore?: ReadingPassageStore;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -92,27 +132,11 @@ export const ReadingToolSidebar = ({
             </chakra.button>
           </Tooltip>
         ))}
-        {passage && (
-          <Tooltip
-            content={`Surah ${passage.divisions.surah}, Ayah ${passage.ayahNumber}`}
-            variant="inverted"
-            positioning={{ placement: 'left' }}
-          >
-            <chakra.span
-              tabIndex={0}
-              aria-label={`Surah ${passage.divisions.surah}, Ayah ${passage.ayahNumber}`}
-              color={iconColor}
-              textAlign="center"
-              fontSize="10px"
-              fontVariantNumeric="tabular-nums"
-              lineHeight="1.2"
-              py="1"
-              dir="ltr"
-            >
-              {passage.divisions.surah}:<wbr />
-              {passage.ayahNumber}
-            </chakra.span>
-          </Tooltip>
+        {passageStore && (
+          <ReadingPositionIndicator
+            passageStore={passageStore}
+            color={iconColor}
+          />
         )}
       </Flex>
     </Box>

@@ -1,11 +1,8 @@
 import { Flex } from '@chakra-ui/react';
-import {
-  QuranDivisionType,
-  type QuranPassage,
-  type QuranDivisionColors,
-} from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
+import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -48,7 +45,7 @@ function PanelContent({
   divisionColors?: QuranDivisionColors;
 }) {
   const { layout, surahs, selectDivision } = useSuhufWorkspaceContext();
-  const [passage, setPassage] = useState<QuranPassage>();
+  const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const { position, savePosition } = useWorkspacePosition(
     panelPositionIdentity(panel),
@@ -61,7 +58,7 @@ function PanelContent({
       panel.division?.divisionType ??
       QuranDivisionType.Surah;
     const jumpToDivision = (division: QuranDivisionSelection) => {
-      setPassage(undefined);
+      passageStore.setPassage(undefined);
       setNavigationRevision((revision) => revision + 1);
       selectDivision(panel.direction, division);
     };
@@ -75,7 +72,7 @@ function PanelContent({
           <ReadingSidebarPanel
             panel={panel}
             paneWidth={width}
-            passage={passage}
+            passageStore={passageStore}
             filterType={filterType}
             onSelectDivision={jumpToDivision}
           />
@@ -84,8 +81,7 @@ function PanelContent({
         initialPosition={navigationRevision === 0 ? position : undefined}
         onPositionChange={savePosition}
         navigationRevision={navigationRevision}
-        onPassageChange={setPassage}
-        passage={passage}
+        passageStore={passageStore}
         filterType={filterType}
         divisionColors={divisionColors}
       />

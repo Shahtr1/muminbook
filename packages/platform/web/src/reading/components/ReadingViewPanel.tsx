@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
-import type {
-  QuranDivisionColors,
-  QuranDivisionType,
-  QuranPassage,
-} from '@muminbook/core';
+import type { QuranDivisionColors, QuranDivisionType } from '@muminbook/core';
+import type { ReadingPassageStore } from '../readingPassageStore';
 import type { QuranDivisionSelection, Surah } from '../types';
 import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
@@ -24,10 +21,9 @@ export const ReadingViewPanel = ({
   scrollbarClassName,
   initialPosition,
   onPositionChange,
-  onPassageChange,
   filterType,
   divisionColors,
-  passage,
+  passageStore,
   navigationRevision = 0,
 }: {
   source?: string;
@@ -38,12 +34,9 @@ export const ReadingViewPanel = ({
   scrollbarClassName?: string;
   filterType?: QuranDivisionType;
   divisionColors?: QuranDivisionColors;
-  passage?: QuranPassage;
+  passageStore: ReadingPassageStore;
   navigationRevision?: number;
-} & Pick<
-  ReadingFlowViewport,
-  'initialPosition' | 'onPositionChange' | 'onPassageChange'
->) => {
+} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
 
@@ -63,7 +56,7 @@ export const ReadingViewPanel = ({
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
-        onPassageChange={onPassageChange}
+        onPassageChange={passageStore.setPassage}
         recordInitialPosition={navigationRevision > 0}
         render={(data, viewport) =>
           category === 'quran' ? (
@@ -98,7 +91,7 @@ export const ReadingViewPanel = ({
 
       {showToolbars && (
         <ReadingToolSidebar
-          passage={source === 'uthmani' ? passage : undefined}
+          passageStore={source === 'uthmani' ? passageStore : undefined}
         />
       )}
     </Flex>
