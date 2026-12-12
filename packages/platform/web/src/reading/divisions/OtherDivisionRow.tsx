@@ -16,21 +16,24 @@ export const OtherDivisionRow = ({
 }) => {
   return (
     <div style={style} {...ariaAttributes}>
-      <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
+      <Flex h="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
         <chakra.button
           type="button"
           aria-current={isSelected || undefined}
           display="flex"
           cursor="pointer"
           w="100%"
+          minW={0}
           _hover={{ bgColor: hoverColor }}
           bgColor={isSelected ? hoverColor : 'transparent'}
           borderRadius="sm"
           p={1}
           onClick={onClick}
           justifyContent="space-between"
+          alignItems="center"
+          gap={2}
         >
-          <Text whiteSpace="nowrap" fontSize="text12">
+          <Text truncate fontSize="text12">
             {item.number}. {item.label}
           </Text>
           <Tooltip
@@ -40,7 +43,14 @@ export const OtherDivisionRow = ({
               placement: 'right',
             }}
           >
-            <Flex align="center" fontSize="10px" gap="2px" color={infoColor}>
+            <Flex
+              align="center"
+              flexShrink={0}
+              fontSize="10px"
+              fontVariantNumeric="tabular-nums"
+              gap="2px"
+              color={infoColor}
+            >
               <Box display="flex" alignItems="center">
                 <MdNumbers size={10} />
               </Box>

@@ -51,6 +51,18 @@ function divisions(ayah: BundledAyah) {
   };
 }
 
+function divisionTotals(type: 'manzil' | 'ruku' | 'hizb') {
+  const totals = new Map<number, number>();
+  for (const ayah of ayahs) {
+    const number = divisions(ayah)[type];
+    totals.set(number, (totals.get(number) ?? 0) + 1);
+  }
+  return Array.from(totals, ([number, totalAyat]) => ({
+    [type]: number,
+    totalAyat,
+  }));
+}
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Quran jumps, division colors and approved frame in ${mode}`, async ({
     page,
@@ -87,7 +99,11 @@ for (const mode of ['light', 'dark'] as const) {
       '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
       '/windows': [],
       '/books': [{ uuid: 'uthmani', label: 'Quran' }],
-      '/books/quran-structure': { manzil: [], hizb: [], ruku: [] },
+      '/books/quran-structure': {
+        manzil: divisionTotals('manzil'),
+        ruku: divisionTotals('ruku'),
+        hizb: divisionTotals('hizb'),
+      },
       '/books/surahs': surahs,
       '/books/juz': juz,
       [path]: workspace,
@@ -420,6 +436,48 @@ for (const mode of ['light', 'dark'] as const) {
       list.getByRole('button', { name: /^3\. Hizb 3/ })
     ).toHaveAttribute('aria-current', 'true');
     expect(requests.some((query) => query.get('atUuid') === '149')).toBe(true);
+
+    for (const [type, label] of [
+      ['manzil', 'Manzil'],
+      ['ruku', 'Ruku'],
+      ['hizb', 'Hizb'],
+    ] as const) {
+      await changeFilter(label);
+      const number = divisions(ayahs[148])[type];
+      const row = list.getByRole('button', {
+        name: new RegExp(`^${number}\\. ${label} ${number} `),
+      });
+      const nextRow = list.getByRole('button', {
+        name: new RegExp(`^${number + 1}\\. ${label} ${number + 1} `),
+      });
+      await expect(row).toHaveAttribute('aria-current', 'true');
+      const bounds = await row.evaluate((button) => {
+        const title = button.firstElementChild!.getBoundingClientRect();
+        const count = button.lastElementChild!.getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return {
+          top: box.top,
+          height: box.height,
+          centerOffset: Math.abs(
+            title.top + title.height / 2 - (count.top + count.height / 2)
+          ),
+          gap: count.left - title.right,
+          rightPadding: box.right - count.right,
+        };
+      });
+      const next = (await nextRow.boundingBox())!;
+      expect(next.y - bounds.top).toBeCloseTo(36);
+      expect(next.height).toBeCloseTo(bounds.height);
+      expect(bounds.centerOffset).toBeLessThan(1);
+      expect(bounds.gap).toBeGreaterThanOrEqual(8);
+      expect(bounds.rightPadding).toBeGreaterThanOrEqual(4);
+      if (type === 'manzil') {
+        await page.mouse.move(0, 0);
+        await expect(list).toHaveScreenshot(
+          `quran-compact-divisions-${mode}.png`
+        );
+      }
+    }
 
     if (info.project.name === 'desktop' && mode === 'light') {
       await changeFilter('Surah');

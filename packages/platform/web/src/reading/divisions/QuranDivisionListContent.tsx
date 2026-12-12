@@ -55,6 +55,11 @@ export const QuranDivisionListContent = ({
     filterType ?? selection?.divisionType ?? QuranDivisionType.Surah;
   const selectedDivisionLabel = QURAN_DIVISION_LABELS[divisionType];
   const items = divisions[divisionType];
+  const rowHeight =
+    divisionType === QuranDivisionType.Surah ||
+    divisionType === QuranDivisionType.Juz
+      ? 50
+      : 36;
 
   const listRef = useListRef(null);
 
@@ -200,8 +205,6 @@ export const QuranDivisionListContent = ({
     ]
   );
 
-  const ITEM_SIZE = 50;
-
   /* =========================================================
      RENDER
      ========================================================= */
@@ -281,7 +284,7 @@ export const QuranDivisionListContent = ({
               style={{ height: '100%', width: '100%' }}
               onResize={({ height }) => setListHeight(height)}
               rowCount={filteredItems.length}
-              rowHeight={ITEM_SIZE}
+              rowHeight={rowHeight}
               rowComponent={Row}
               rowProps={{}}
               overscanCount={2}
