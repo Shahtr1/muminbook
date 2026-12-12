@@ -59,9 +59,14 @@ export const ReadingSidebarPanel = ({
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
-  const maxWidth = paneWidth
-    ? Math.max(80, Math.min(400, paneWidth - 48))
-    : 400;
+  const drawerSpace = paneWidth
+    ? Math.max(0, Math.floor(paneWidth - Math.min(72, paneWidth / 2 + 6)))
+    : 400 + workspaceDividerSize;
+  const resizable = drawerSpace >= 80 + workspaceDividerSize;
+  const maxWidth = Math.min(
+    400,
+    drawerSpace - (resizable ? workspaceDividerSize : 0)
+  );
   const width = Math.min(
     maxWidth,
     draftWidth ?? readingState?.sidebarWidth ?? 160
@@ -71,7 +76,6 @@ export const ReadingSidebarPanel = ({
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
   const bgColor = surface.base;
-  const bgContentColor = surface.content;
 
   const toggleTab = useCallback(
     (tabKey) => {
@@ -139,13 +143,20 @@ export const ReadingSidebarPanel = ({
   };
 
   return (
-    <Flex m="3px" marginLeft={0} position="relative" zIndex={3}>
-      {/* Sidebar hider - workaround */}
-      <Flex w="3px" bgColor={bgContentColor} zIndex={2}></Flex>
-
-      {/* Icon bar */}
+    <Flex
+      m="3px"
+      ms={0}
+      ps="3px"
+      minW={0}
+      maxW="25%"
+      flexShrink={0}
+      position="relative"
+      zIndex={3}
+    >
       <Flex
         w="30px"
+        minW={0}
+        flex="0 1 30px"
         bgColor={bgColor}
         align="center"
         flexDir="column"
@@ -153,7 +164,6 @@ export const ReadingSidebarPanel = ({
         borderColor={border.default}
         gap={2}
         py={2}
-        zIndex={2}
       >
         {sidebarTabs.map((item) => (
           <Tooltip
@@ -198,11 +208,11 @@ export const ReadingSidebarPanel = ({
         <Flex
           position="absolute"
           top={0}
-          left="33px"
+          insetInlineStart="100%"
           h="100%"
-          w={`${width + workspaceDividerSize}px`}
+          w={`${width + (resizable ? workspaceDividerSize : 0)}px`}
+          minW={0}
           bg={bgColor}
-          zIndex={2}
         >
           <Flex
             id={contentId}
@@ -217,29 +227,31 @@ export const ReadingSidebarPanel = ({
           >
             {renderListContent()}
           </Flex>
-          <WorkspaceResizeHandle
-            label={
-              direction === 'left'
-                ? 'Resize left book sidebar'
-                : 'Resize right book sidebar'
-            }
-            controls={contentId}
-            vertical
-            pixels
-            value={width}
-            min={80}
-            max={maxWidth}
-            onPreview={setDraftWidth}
-            onCommit={(sidebarWidth) =>
-              updateLayout({
-                reading: readingLayouts.map((entry) =>
-                  entry.direction === direction
-                    ? { ...entry, sidebarWidth }
-                    : entry
-                ),
-              })
-            }
-          />
+          {resizable && (
+            <WorkspaceResizeHandle
+              label={
+                direction === 'left'
+                  ? 'Resize left book sidebar'
+                  : 'Resize right book sidebar'
+              }
+              controls={contentId}
+              vertical
+              pixels
+              value={width}
+              min={80}
+              max={maxWidth}
+              onPreview={setDraftWidth}
+              onCommit={(sidebarWidth) =>
+                updateLayout({
+                  reading: readingLayouts.map((entry) =>
+                    entry.direction === direction
+                      ? { ...entry, sidebarWidth }
+                      : entry
+                  ),
+                })
+              }
+            />
+          )}
         </Flex>
       )}
     </Flex>

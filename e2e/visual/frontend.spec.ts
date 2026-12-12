@@ -2663,6 +2663,13 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => topPassage(first)).toBe(leftPassage);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
 
+      if (mobile)
+        await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+      await expect.poll(() => topPassage(first)).toBe(leftPassage);
+      const readerBeforeDrawer = await first.evaluate((reader) => ({
+        width: reader.clientWidth,
+        scrollTop: reader.scrollTop,
+      }));
       await page
         .getByRole('region', { name: 'Left pane' })
         .getByRole('button', { name: 'List', exact: true })
@@ -2670,6 +2677,7 @@ for (const mode of ['light', 'dark'] as const) {
       const bookSidebar = page.getByRole('separator', {
         name: 'Resize left book sidebar',
       });
+      await expect(bookSidebar).toBeVisible();
       await bookSidebar.press('Home');
       await expect
         .poll(
@@ -2679,6 +2687,12 @@ for (const mode of ['light', 'dark'] as const) {
             )?.sidebarWidth
         )
         .toBe(80);
+      expect(
+        await first.evaluate((reader) => ({
+          width: reader.clientWidth,
+          scrollTop: reader.scrollTop,
+        }))
+      ).toEqual(readerBeforeDrawer);
       await page.reload();
       await expect(bookSidebar).toHaveAttribute('aria-valuenow', '80');
       expect(
@@ -3014,6 +3028,7 @@ for (const mode of ['light', 'dark'] as const) {
           createdAt: '2026-11-28T12:00:00Z',
           config: { layout: { isSplit: true, splitRatio: [50, 50] }, panels },
         },
+        '/suhuf/reading-test/config': {},
         '/books': [
           { uuid: 'uthmani', label: 'The Quran' },
           { uuid: 'sahih', label: 'Translation' },
@@ -3124,6 +3139,39 @@ for (const mode of ['light', 'dark'] as const) {
       await optionsTrigger.click();
       await expect(options).toBeHidden();
       await expect(optionsTrigger).toHaveCSS('outline-style', 'none');
+
+      const quranPane = page.getByRole('region', {
+        name: 'Left pane',
+        exact: true,
+      });
+      const quranText = quranPane.getByRole('region', { name: 'Book text' });
+      const before = (await quranText.boundingBox())!;
+      await expect(quranText).toHaveAttribute('dir', 'rtl');
+      await quranPane
+        .getByRole('button', { name: 'List', exact: true })
+        .click();
+      const bookDivider = quranPane.getByRole('separator', {
+        name: 'Resize left book sidebar',
+      });
+      await expect(bookDivider).toBeVisible();
+      const after = (await quranText.boundingBox())!;
+      const divider = (await bookDivider.boundingBox())!;
+      expect(after.x).toBeCloseTo(before.x);
+      expect(after.width).toBeCloseTo(before.width);
+      expect(divider.x).toBeGreaterThan(after.x);
+      expect(divider.x + divider.width).toBeLessThanOrEqual(
+        after.x + after.width + 0.01
+      );
+      await bookDivider.press('Home');
+      await expect(bookDivider).toHaveAttribute('aria-valuenow', '80');
+      expect((await quranText.boundingBox())!.width).toBeCloseTo(before.width);
+      await quranPane
+        .getByRole('button', { name: 'List', exact: true })
+        .click();
+      await expect(bookDivider).toBeHidden();
+      await expect(
+        quranText.locator('[data-reading-text]').first()
+      ).toBeVisible();
     });
 
     test('Family Tree', async ({ page }, testInfo) => {
