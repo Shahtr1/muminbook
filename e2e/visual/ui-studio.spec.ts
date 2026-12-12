@@ -540,6 +540,11 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('#11151c');
+  await search.fill('border.default');
+  await page.getByRole('button', { name: 'Copy dark border.default' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('#3f3f3f');
   await search.fill('suhuf.frame');
   await page.getByRole('button', { name: 'Copy dark suhuf.frame' }).click();
   await expect

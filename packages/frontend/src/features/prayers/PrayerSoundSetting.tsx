@@ -45,7 +45,6 @@ export function PrayerSoundSetting({
   const mode = modes[modeIndex];
   const [previewSetting, setPreviewSetting] = useState<string | null>(null);
   const surface = useColorModeValue('white', 'gray.800');
-  const border = useColorModeValue('blackAlpha.200', 'whiteAlpha.200');
 
   function cycleMode() {
     if (previewingSound) togglePreview(previewingSound);
@@ -69,7 +68,7 @@ export function PrayerSoundSetting({
       gap={0}
       bg={surface}
       borderWidth="1px"
-      borderColor={border}
+      borderColor="border"
       rounded="xl"
     >
       <Button
@@ -104,7 +103,6 @@ export function PrayerSoundSetting({
             group={id}
             choices={choices}
             current={current}
-            border={border}
             busy={busy}
             playing={
               current.id === previewingSound && previewSetting === setting
@@ -140,7 +138,6 @@ function SoundPicker({
   group,
   choices,
   current,
-  border,
   busy,
   playing,
   onSelect,
@@ -159,7 +156,7 @@ function SoundPicker({
       role="group"
       aria-label={label}
       borderTopWidth="1px"
-      borderColor={border}
+      borderColor="border"
       gap={0}
     >
       {group !== 'phone' && (

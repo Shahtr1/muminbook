@@ -932,6 +932,13 @@ for (const mode of ['light', 'dark'] as const) {
         'border-bottom-color',
         'rgb(39, 166, 159)'
       );
+      const neutralBorder =
+        mode === 'dark' ? 'rgb(63, 63, 63)' : 'rgb(214, 214, 214)';
+      await expect(activeTab).toHaveCSS('border-top-color', neutralBorder);
+      await expect(activeTab).toHaveCSS('border-left-color', neutralBorder);
+      await expect(
+        bar.locator('[data-window-tab]:not([data-active])').first()
+      ).toHaveCSS('border-left-color', neutralBorder);
       await page.mouse.move(0, 0);
       await expect(bar).toHaveScreenshot(`window-tabs-suhuf-${mode}.png`);
 
@@ -941,6 +948,7 @@ for (const mode of ['light', 'dark'] as const) {
       const searchBackground =
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
       await expect(suhufSearch).toHaveCSS('background-color', searchBackground);
+      await expect(suhufSearch).toHaveCSS('border-top-color', neutralBorder);
       await expect(page.locator('.suhuf-scrollbar').first()).toHaveCSS(
         '--suhuf-scrollbar-thumb',
         mode === 'dark' ? '#747980' : '#7e838a'
@@ -2471,6 +2479,18 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(sidebarFrame).toHaveCSS('border-top-left-radius', '0px');
       await expect(sidebarFrame).toHaveCSS('border-bottom-left-radius', '0px');
       await expect(sidebarFrame).toHaveCSS('border-top-right-radius', '8px');
+      const neutralBorder =
+        mode === 'dark' ? 'rgb(63, 63, 63)' : 'rgb(214, 214, 214)';
+      await expect(
+        page.getByRole('navigation', { name: 'Suhuf sidebar' })
+      ).toHaveCSS('border-right-color', neutralBorder);
+      await expect(sidebarFrame).toHaveCSS('border-right-color', neutralBorder);
+      await expect(
+        page
+          .getByRole('button', { name: 'List', exact: true })
+          .first()
+          .locator('..')
+      ).toHaveCSS('border-right-color', neutralBorder);
       const readers = page.getByRole('region', { name: 'Book text' });
       for (const pane of ['Left pane', 'Right pane']) {
         const frame = page.getByRole('region', { name: pane, exact: true });

@@ -155,7 +155,6 @@ export function PrayersPage() {
     timeZone: zone,
   }).format(new Date());
   const surface = useColorModeValue('white', 'gray.800');
-  const border = useColorModeValue('blackAlpha.200', 'whiteAlpha.200');
   const muted = useColorModeValue('gray.600', 'gray.300');
   const accent = useColorModeValue('brand.700', 'brand.200');
   const accentSurface = useColorModeValue('brand.50', 'whiteAlpha.100');
@@ -213,7 +212,7 @@ export function PrayersPage() {
           <Box
             bg={accentSurface}
             borderWidth="1px"
-            borderColor={border}
+            borderColor="border"
             rounded="2xl"
             px={4}
             pt={3}
@@ -250,7 +249,7 @@ export function PrayersPage() {
                 mt={3}
                 pt={3}
                 borderTopWidth="1px"
-                borderColor={border}
+                borderColor="border"
                 align="center"
                 justify="space-between"
                 gap={3}
@@ -292,7 +291,7 @@ export function PrayersPage() {
             gap={0}
             bg={surface}
             borderWidth="1px"
-            borderColor={border}
+            borderColor="border"
             rounded="2xl"
             overflow="hidden"
           >
@@ -310,7 +309,7 @@ export function PrayersPage() {
                   px={3}
                   minH="54px"
                   borderTopWidth={index ? '1px' : 0}
-                  borderColor={border}
+                  borderColor="border"
                 >
                   <HStack gap={2} color={sunrise ? muted : undefined}>
                     <Icon

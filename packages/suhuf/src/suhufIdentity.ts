@@ -62,7 +62,7 @@ export const suhufWindowAppearance = {
 export const suhufTabAppearance = {
   activeStyles: {
     borderTopWidth: '1px',
-    borderTopColor: { base: 'gray.300', _dark: 'whiteAlpha.500' },
+    borderTopColor: 'border',
     borderBottomWidth: '2px',
     borderBottomColor: suhufActiveAccent,
   },

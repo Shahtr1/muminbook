@@ -2,10 +2,7 @@ const outlineInput = {
   focusVisibleRing: 'none',
   borderRadius: 'sm',
   borderWidth: '1px',
-  borderColor: {
-    base: 'gray.300',
-    _dark: 'whiteAlpha.500',
-  },
+  borderColor: 'border',
   bg: {
     base: 'var(--window-input-background, {colors.white})',
     _dark: 'var(--window-input-background, {colors.gray.800})',
@@ -69,10 +66,7 @@ export const recipes = {
           },
         },
         outline: {
-          borderColor: {
-            base: 'brand.500',
-            _dark: 'whiteAlpha.700',
-          },
+          borderColor: 'border',
           color: {
             base: 'brand.500',
             _dark: 'whiteAlpha.900',
@@ -332,10 +326,7 @@ export const slotRecipes = {
   checkbox: {
     base: {
       control: {
-        borderColor: {
-          base: 'gray.400',
-          _dark: 'whiteAlpha.600',
-        },
+        borderColor: 'border',
         bg: {
           base: 'white',
           _dark: 'gray.800',
@@ -389,10 +380,7 @@ export const slotRecipes = {
           _dark: 'gray.800',
         },
         border: '1px solid',
-        borderColor: {
-          base: 'gray.300',
-          _dark: 'whiteAlpha.500',
-        },
+        borderColor: 'border',
         boxShadow: 'lg',
       },
       header: {
@@ -402,10 +390,7 @@ export const slotRecipes = {
           _dark: 'whiteAlpha.900',
         },
         borderBottom: '1px solid',
-        borderColor: {
-          base: 'gray.300',
-          _dark: 'whiteAlpha.500',
-        },
+        borderColor: 'border',
       },
       body: {
         pt: '4',
@@ -417,10 +402,7 @@ export const slotRecipes = {
       },
       footer: {
         borderTop: '1px solid',
-        borderColor: {
-          base: 'gray.300',
-          _dark: 'whiteAlpha.500',
-        },
+        borderColor: 'border',
       },
       closeButton: {
         color: {
@@ -524,10 +506,7 @@ export const slotRecipes = {
         outline: {
           field: {
             borderRadius: 'sm',
-            borderColor: {
-              base: 'gray.300',
-              _dark: 'whiteAlpha.500',
-            },
+            borderColor: 'border',
             bg: {
               base: 'white',
               _dark: 'gray.800',
@@ -599,10 +578,7 @@ export const slotRecipes = {
       },
       itemControl: {
         borderWidth: '2px',
-        borderColor: {
-          base: 'gray.400',
-          _dark: 'whiteAlpha.600',
-        },
+        borderColor: 'border',
         bg: {
           base: 'white',
           _dark: 'gray.800',
