@@ -2,6 +2,7 @@ import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
+import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -37,6 +38,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'layout',
+      name: 'Suhuf maximized reading controls',
+      variants: 'Expanded and collapsed',
+      description:
+        'Show or hide the workspace name and split and restore actions with the centered chevron.',
+      usage:
+        '<MaximizedReadingControls title={title} splitControl={splitControl} onRestore={restore} />',
+      Preview: MaximizedReadingControlsPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf popover',

@@ -11,8 +11,8 @@ import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 import { useLayoutEffect } from 'react';
-import { LuMinimize } from 'react-icons/lu';
-import { WorkspaceAction } from './workspace/WorkspaceAction';
+import { MaximizedReadingControls } from './workspace/MaximizedReadingControls';
+import { useWorkspaceActionStyles } from './workspace/hooks/useWorkspaceActionStyles';
 
 export const SuhufContent = ({
   renderHeader,
@@ -22,6 +22,7 @@ export const SuhufContent = ({
   onFocusModeChange,
 }: SuhufPresentation) => {
   const { icon } = useSemanticColors();
+  const actionStyles = useWorkspaceActionStyles();
 
   const {
     layout,
@@ -58,6 +59,7 @@ export const SuhufContent = ({
         type="button"
         aria-label="Toggle split"
         aria-pressed={!!layout.isSplit}
+        css={focusMode === 'reader' ? actionStyles : undefined}
         onClick={toggleSplit}
       >
         {isSmallScreen ? (
@@ -138,21 +140,11 @@ export const SuhufContent = ({
       css={suhufScrollbarStyles}
     >
       {focusMode === 'reader' ? (
-        <Flex
-          gap={2}
-          align="center"
-          justify="flex-end"
-          px={2}
-          py={1}
-          flexShrink={0}
-        >
-          {splitControl}
-          <WorkspaceAction
-            label="Restore workspace"
-            icon={LuMinimize}
-            onClick={() => setFocusMode(null)}
-          />
-        </Flex>
+        <MaximizedReadingControls
+          title={suhuf.title}
+          splitControl={splitControl}
+          onRestore={() => setFocusMode(null)}
+        />
       ) : focusMode === 'bottom' ? null : renderHeader ? (
         renderHeader(headerControls)
       ) : (
