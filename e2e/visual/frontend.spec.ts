@@ -2456,6 +2456,15 @@ for (const mode of ['light', 'dark'] as const) {
       await notes.click();
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible();
+      const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
+      const navbarSearch = page
+        .getByRole('banner')
+        .getByRole('textbox', { name: 'Search' });
+      await editorInput.focus();
+      await expect(editorInput).toBeFocused();
+      await page.keyboard.press('Control+k');
+      await expect(navbarSearch).toBeFocused();
+      await navbarSearch.press('Escape');
       const editorScroll = editor.locator('.monaco-scrollable-element').first();
       await editorScroll.hover();
       for (let step = 0; step < 8; step++) await page.mouse.wheel(0, 900);
@@ -2942,6 +2951,15 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(suhufIcon).toHaveCount(0);
       }
       await screenshot(page, `family-tree-${mode}.png`);
+      const treeNode = page
+        .locator('.react-flow__node')
+        .filter({ hasText: 'Idris' });
+      await treeNode.focus();
+      await expect(treeNode).toBeFocused();
+      await page.keyboard.press('Control+k');
+      await expect(
+        page.getByRole('banner').getByRole('textbox', { name: 'Search' })
+      ).toBeFocused();
     });
 
     test('Family Tree opening zoom starts promptly and centers Muhammad', async ({

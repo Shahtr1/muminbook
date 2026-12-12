@@ -16,6 +16,7 @@ import {
 import { CloseIcon, Search2Icon } from './icons/chakraIcons';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -120,14 +121,10 @@ export const XSearch = ({
     onClear?.();
   };
 
-  // Keep internal focus state in sync with controlled `focused` prop and focus the input after render.
-  useEffect(() => {
+  // The compact navbar reveals its input after the host updates its focus state.
+  useLayoutEffect(() => {
     setIsFocused(focused);
-    if (focused) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 0);
-    }
+    if (focused) searchInputRef.current?.focus();
   }, [focused]);
 
   useClickOutside([wrapperRef, dropdownRef], () => {
@@ -154,22 +151,32 @@ export const XSearch = ({
 
   useEffect(() => {
     if (variant !== 'dropdown' || !isNavSearch) return;
-    // Global shortcut for navbar dropdown search.
-    const handleGlobalKeydown = (e) => {
-      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
+    const handleGlobalKeydown = (event: globalThis.KeyboardEvent) => {
+      if (
+        !event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.key.toLowerCase() !== 'k'
+      )
+        return;
+
+      // Reserve the shortcut before Monaco or another focused control handles it.
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      searchInputRef.current?.focus();
+      if (document.activeElement !== searchInputRef.current) {
         setIsFocused(true);
         onFocusChange?.(true);
-        setTimeout(() => {
-          searchInputRef.current?.focus();
-        }, 0);
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKeydown);
+    window.addEventListener('keydown', handleGlobalKeydown, true);
 
     return () => {
-      window.removeEventListener('keydown', handleGlobalKeydown);
+      window.removeEventListener('keydown', handleGlobalKeydown, true);
     };
   }, [variant, isNavSearch, onFocusChange]);
 
@@ -253,6 +260,9 @@ export const XSearch = ({
         value={normalizedSearchValue}
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
+        aria-keyshortcuts={
+          isNavSearch && variant === 'dropdown' ? 'Control+K' : undefined
+        }
         size={size as 'xs' | 'sm' | 'md' | 'lg'}
         variant={inputVariant ?? windowInput?.variant}
         css={windowInput?.css}
