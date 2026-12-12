@@ -10,9 +10,15 @@ import { WorkspaceAction } from './WorkspaceAction';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
 const bottomTabs = [
-  { value: 'debug', label: 'Debug' },
-  { value: 'terminal', label: 'Terminal' },
-  { value: 'code', label: 'Code' },
+  { value: 'debug', label: 'Debug', content: 'No debug output.' },
+  {
+    value: 'terminal',
+    label: 'Terminal',
+    content: Array.from({ length: 20 }, (_, index) => (
+      <Flex key={index}>Line {index + 1}</Flex>
+    )),
+  },
+  { value: 'code', label: 'Code', content: 'No code to display.' },
 ];
 
 export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
@@ -97,23 +103,21 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         direction="column"
         display={expanded ? 'flex' : 'none'}
       >
-        <Tabs.Content value="debug" p={2} overflowY="auto">
-          No debug output.
-        </Tabs.Content>
-        <Tabs.Content
-          value="terminal"
-          className={suhufScrollbarClassName}
-          minH={0}
-          p={0}
-          overflowY="auto"
-        >
-          {Array.from({ length: 20 }, (_, index) => (
-            <Flex key={index}>Line {index + 1}</Flex>
-          ))}
-        </Tabs.Content>
-        <Tabs.Content value="code" p={2} overflowY="auto">
-          No code to display.
-        </Tabs.Content>
+        {bottomTabs.map(({ value, label, content }) => (
+          <Tabs.Content
+            key={value}
+            value={value}
+            aria-label={label}
+            className={
+              value === 'terminal' ? suhufScrollbarClassName : undefined
+            }
+            minH={0}
+            p={value === 'terminal' ? 0 : 2}
+            overflowY="auto"
+          >
+            {content}
+          </Tabs.Content>
+        ))}
       </Flex>
     </Tabs.Root>
   );

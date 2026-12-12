@@ -2371,7 +2371,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(panelHeader.locator('..')).toHaveCSS(
         'background-color',
         await panelHeader
-          .getByText('Terminal')
+          .getByRole('tab', { name: 'Terminal' })
           .evaluate((element) => getComputedStyle(element).backgroundColor)
       );
 
@@ -3288,7 +3288,17 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/quran-structure': {},
         '/books/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
         '/books/sahih': reading('All praise is for Allah, Lord of all worlds.'),
-        '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
+        '/books/surahs': [
+          {
+            _id: 'surah',
+            uuid: 1,
+            name: 'Al-Fatihah',
+            transliteration: 'Al-Fatihah',
+            meaning: 'The Opening',
+            revelationPlace: 'mecca',
+            totalAyat: 7,
+          },
+        ],
         '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
@@ -3431,6 +3441,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Book sidebar',
       });
       await expect(bookSidebar).toBeVisible();
+      await expect(bookSidebar.getByText('1. Al-Fatihah')).toBeVisible();
       await expect(quranPane.getByRole('separator')).toHaveCount(0);
       await expect(bookSidebar).toHaveCSS('border-right-width', '1px');
       await expect(bookSidebar).toHaveCSS(

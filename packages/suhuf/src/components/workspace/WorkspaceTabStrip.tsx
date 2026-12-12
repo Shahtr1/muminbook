@@ -1,4 +1,4 @@
-import { chakra, Tabs } from '@chakra-ui/react';
+import { chakra, Tabs, useTabsContext } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { WorkspaceTabOverflow } from './WorkspaceTabOverflow';
@@ -15,6 +15,7 @@ function WorkspaceTab({
 }) {
   const label = useRef<HTMLSpanElement>(null);
   const [overflowing, setOverflowing] = useState(false);
+  const triggerId = useTabsContext().getTriggerProps({ value }).id;
 
   useLayoutEffect(() => {
     const element = label.current;
@@ -33,6 +34,7 @@ function WorkspaceTab({
 
   return (
     <Tooltip
+      ids={{ trigger: triggerId }}
       content={title}
       disabled={!overflowing}
       contentStyles={{ overflowWrap: 'anywhere' }}
