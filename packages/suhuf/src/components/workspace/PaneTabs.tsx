@@ -1,15 +1,16 @@
-import { Button, Flex, Tabs } from '@chakra-ui/react';
+import { Box, Flex, Tabs } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { getActivePaneTab } from '../../workspaceTabs';
 import { PanelHeader } from '../panels/PanelHeader';
-import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { useRevealWorkspaceTab } from './hooks/useRevealWorkspaceTab';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
-import { WorkspaceDocumentTab } from './WorkspaceDocumentTab';
-import { workspaceTabList } from './workspaceAppearance';
+import { WorkspaceTabStrip } from './WorkspaceTabStrip';
+import { MoveToOtherPaneIcon } from '../icons/MoveToOtherPaneIcon';
+import { WorkspaceAction } from './WorkspaceAction';
+import { LuMaximize, LuX } from 'react-icons/lu';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function PaneTabs({
   panel,
@@ -18,27 +19,37 @@ export function PaneTabs({
   panel: SuhufPanel;
   children: ReactNode;
 }) {
-  const { selectTab, closeTab, focusPanel, revealRequests } =
+  const { selectTab, closeTab, focusPanel, moveTab, focusMode, setFocusMode } =
     useSuhufWorkspaceContext();
+  const { border } = useSemanticColors();
   const { books } = useBooks();
   const tabBar = useWorkspaceTabBar();
-  const tabList = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLDivElement>(null);
   const focusAfterClose = useRef(false);
   const { direction } = panel;
   const selected = getActivePaneTab(panel);
   const selectedId = selected?.id;
-  useRevealWorkspaceTab(tabList, selectedId, revealRequests[direction]);
 
   useLayoutEffect(() => {
     if (focusAfterClose.current) {
       focusAfterClose.current = false;
-      tabList.current
-        ?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
+      header.current
+        ?.querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
         ?.focus({ preventScroll: true });
     }
   }, [selectedId]);
 
   if (!selected) return children;
+  const tabs = (panel.tabs ?? []).map((tab) => ({
+    value: tab.id,
+    label:
+      tab.name ??
+      (tab.fileType === 'reading'
+        ? (books.find(({ uuid }) => uuid === tab.source)?.label ??
+          tab.source ??
+          'Book')
+        : 'Editor'),
+  }));
 
   function closeSelected() {
     if (!selectedId) return;
@@ -58,54 +69,70 @@ export function PaneTabs({
       minH={0}
       flex="1"
     >
-      <Flex data-pane-tab-control="" css={tabBar} flexShrink={0} minW={0}>
-        <Tabs.List
-          className={suhufScrollbarClassName}
-          ref={tabList}
-          aria-label={
-            direction === 'left' ? 'Left pane tabs' : 'Right pane tabs'
-          }
-          css={workspaceTabList}
-          flex="1"
-          minW={0}
-        >
-          {panel.tabs?.map((tab) => (
-            <WorkspaceDocumentTab
-              key={tab.id}
-              value={tab.id}
-              title={
-                tab.name ??
-                (tab.fileType === 'reading'
-                  ? (books.find(({ uuid }) => uuid === tab.source)?.label ??
-                    tab.source ??
-                    'Book')
-                  : 'Editor')
-              }
-              onClick={() => {
-                if (tab.id === selectedId) focusPanel(direction);
-              }}
-            />
-          ))}
-        </Tabs.List>
-        {selected.fileType === 'reading' ? (
-          <PanelHeader
-            description={
-              books.find(({ uuid }) => uuid === selected.source)?.description
-            }
-            onClose={closeSelected}
-          />
-        ) : (
-          <Button
-            size="xs"
-            variant="ghost"
-            flexShrink={0}
-            alignSelf="flex-end"
-            h="36px"
-            onClick={closeSelected}
+      <Flex
+        ref={header}
+        data-pane-tab-control=""
+        css={tabBar}
+        flexShrink={0}
+        minW={0}
+      >
+        <WorkspaceTabStrip
+          tabs={tabs}
+          selected={selected.id}
+          label={direction === 'left' ? 'Left pane tabs' : 'Right pane tabs'}
+          overflowLabel={`More ${direction} pane tabs`}
+          onSelect={(id) => selectTab(direction, id)}
+          onTabClick={(id) => {
+            if (id === selectedId) focusPanel(direction);
+          }}
+        />
+        <Flex align="center" alignSelf="center" flexShrink={0} h="32px" pe={1}>
+          <Box
+            css={{
+              '& svg': {
+                transform:
+                  direction === 'right'
+                    ? { base: 'rotate(-90deg)', sm: 'scaleX(-1)' }
+                    : { base: 'rotate(90deg)', sm: 'none' },
+              },
+            }}
           >
-            Close file
-          </Button>
-        )}
+            <WorkspaceAction
+              label="Move to other pane"
+              icon={MoveToOtherPaneIcon}
+              onClick={() => moveTab(direction)}
+            />
+          </Box>
+          {selected.fileType === 'reading' && (
+            <PanelHeader
+              description={
+                books.find(({ uuid }) => uuid === selected.source)?.description
+              }
+            />
+          )}
+          {!focusMode && (
+            <WorkspaceAction
+              label="Maximize reading area"
+              icon={LuMaximize}
+              onClick={() => setFocusMode('reader')}
+            />
+          )}
+          <Box
+            aria-hidden="true"
+            borderInlineStartWidth="1px"
+            borderColor={border.default}
+            h="16px"
+            mx={1}
+          />
+          <WorkspaceAction
+            label={
+              selected.fileType === 'reading' ? 'Close book' : 'Close file'
+            }
+            icon={LuX}
+            onClick={closeSelected}
+            close
+          />
+        </Flex>
       </Flex>
       <Tabs.Content
         value={selected.id}
@@ -113,6 +140,7 @@ export function PaneTabs({
         minH={0}
         minW={0}
         p={0}
+        _horizontal={{ pt: 0 }}
         overflow="hidden"
         display="flex"
         flexDirection="column"

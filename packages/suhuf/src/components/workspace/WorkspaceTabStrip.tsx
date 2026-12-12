@@ -1,8 +1,10 @@
 import { chakra, Tabs } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { WorkspaceTabOverflow } from './WorkspaceTabOverflow';
+import { workspaceTabList } from './workspaceAppearance';
 
-export function WorkspaceDocumentTab({
+function WorkspaceTab({
   value,
   title,
   onClick,
@@ -39,6 +41,7 @@ export function WorkspaceDocumentTab({
         value={value}
         data-workspace-tab=""
         maxW="min(100%, 180px)"
+        minW={0}
         onClick={onClick}
       >
         <chakra.span ref={label} minW={0} truncate>
@@ -46,5 +49,50 @@ export function WorkspaceDocumentTab({
         </chakra.span>
       </Tabs.Trigger>
     </Tooltip>
+  );
+}
+
+export function WorkspaceTabStrip({
+  tabs,
+  selected,
+  label,
+  overflowLabel,
+  onSelect,
+  onTabClick,
+}: {
+  tabs: readonly { value: string; label: string }[];
+  selected: string;
+  label: string;
+  overflowLabel: string;
+  onSelect: (value: string) => void;
+  onTabClick?: (value: string) => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <Tabs.List
+        ref={list}
+        aria-label={label}
+        css={workspaceTabList}
+        flex="1"
+        minW={0}
+      >
+        {tabs.map(({ value, label }) => (
+          <WorkspaceTab
+            key={value}
+            value={value}
+            title={label}
+            onClick={() => onTabClick?.(value)}
+          />
+        ))}
+      </Tabs.List>
+      <WorkspaceTabOverflow
+        list={list}
+        tabs={tabs}
+        selected={selected}
+        label={overflowLabel}
+        onSelect={onSelect}
+      />
+    </>
   );
 }

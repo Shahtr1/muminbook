@@ -6,9 +6,11 @@ export interface SuhufPresentation {
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void;
+  onFocusModeChange?: (focused: boolean) => void;
 }
 
 export type Direction = 'left' | 'right';
+export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
 
 export interface SuhufTab {
   id: string;

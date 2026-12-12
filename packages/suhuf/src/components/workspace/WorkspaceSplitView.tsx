@@ -16,7 +16,12 @@ import { suhufActiveAccent } from '../../suhufIdentity';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab } from '../../workspaceTabs';
-import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
+import { panelPositionIdentity } from '../../workspacePositionKey';
+import {
+  workspaceDividerSize,
+  workspaceFrame,
+  workspacePaneBasis,
+} from './workspaceAppearance';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -25,15 +30,9 @@ const EditorViewPanel = lazy(() =>
 );
 
 function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
-  const { surahs } = useSuhufWorkspaceContext();
+  const { surahs, focusMode, setFocusMode } = useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition(
-    [
-      panel.direction,
-      panel.fileType,
-      panel.source,
-      panel.division?.divisionType ?? 'surah',
-      panel.division?.divisionNumber ?? 1,
-    ],
+    panelPositionIdentity(panel),
     panel.scrollPosition
   );
 
@@ -43,10 +42,18 @@ function PanelContent({ panel, width }: { panel: SuhufPanel; width: number }) {
         source={panel.source}
         division={panel.division}
         surahs={surahs}
-        sidebar={<ReadingSidebarPanel panel={panel} paneWidth={width} />}
+        sidebar={
+          focusMode === 'reader' ? undefined : (
+            <ReadingSidebarPanel panel={panel} paneWidth={width} />
+          )
+        }
         scrollbarClassName={suhufScrollbarClassName}
         initialPosition={position}
         onPositionChange={savePosition}
+        readingFocused={focusMode === 'reader'}
+        onToggleReadingFocus={() =>
+          setFocusMode(focusMode === 'reader' ? null : 'reader')
+        }
       />
     );
   }
@@ -120,7 +127,8 @@ function WorkspacePane({
 }
 
 export function WorkspaceSplitView() {
-  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
+  const { layout, panels, updateLayout, focusMode } =
+    useSuhufWorkspaceContext();
   const stacked = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
   const [draft, setDraft] = useState<number>();
   const primaryId = useId();
@@ -138,6 +146,7 @@ export function WorkspaceSplitView() {
   return (
     <Flex
       w="100%"
+      display={focusMode === 'bottom' ? 'none' : 'flex'}
       flex="1"
       minW={0}
       minH={0}
@@ -148,19 +157,24 @@ export function WorkspaceSplitView() {
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
-      {secondPanel && (
-        <WorkspaceResizeHandle
-          key={ratioKey}
-          label="Resize workspace split"
-          controls={primaryId}
-          vertical={!stacked}
-          value={size}
-          min={15}
-          max={85}
-          onPreview={setDraft}
-          onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
-        />
-      )}
+      {secondPanel &&
+        (focusMode === 'reader' ? (
+          <Flex flex={`0 0 ${workspaceDividerSize}px`} />
+        ) : (
+          <WorkspaceResizeHandle
+            key={ratioKey}
+            label="Resize workspace split"
+            controls={primaryId}
+            vertical={!stacked}
+            value={size}
+            min={15}
+            max={85}
+            onPreview={setDraft}
+            onCommit={(next) =>
+              updateLayout({ [ratioKey]: [next, 100 - next] })
+            }
+          />
+        ))}
       {secondPanel && <WorkspacePane panel={secondPanel} />}
     </Flex>
   );

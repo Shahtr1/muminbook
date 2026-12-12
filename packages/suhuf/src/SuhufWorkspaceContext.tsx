@@ -13,22 +13,26 @@ import {
   useCallback,
   useContext,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { useOpenFile } from './hooks/useOpenFile';
 import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
+import { panelPositionIdentity, positionKey } from './workspacePositionKey';
 import type {
   Direction,
   Suhuf,
   SuhufLayout,
   SuhufPanel,
   SuhufPosition,
+  WorkspaceFocusMode,
 } from './types';
 import {
   closePaneTab,
   fileTabId,
   focusPane,
   getWorkspacePanels,
+  moveWorkspaceTab,
   openWorkspaceTab,
   selectPaneTab,
 } from './workspaceTabs';
@@ -62,7 +66,9 @@ interface WorkspaceContext extends WorkspaceData {
     direction: Direction,
     division: QuranDivisionSelection
   ) => void;
-  revealRequests: Record<Direction, number>;
+  moveTab: (direction: Direction) => void;
+  focusMode: WorkspaceFocusMode;
+  setFocusMode: (mode: WorkspaceFocusMode) => void;
 }
 
 const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
@@ -79,24 +85,31 @@ export function SuhufProvider({
   } = useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
-  const layout = suhuf.config?.layout ?? {};
-  const panels = getWorkspacePanels(suhuf.config);
-  const activePanel = panels.find(({ active }) => active);
-  const [revealRequests, setRevealRequests] = useState({ left: 0, right: 0 });
-  const revealTab = useCallback((direction: Direction) => {
-    setRevealRequests((requests) => ({
-      ...requests,
-      [direction]: requests[direction] + 1,
-    }));
-  }, []);
-  const openFile = useOpenFile(suhuf._id, revealTab, updateConfig);
-
-  function currentConfig() {
-    return (
+  const currentConfig = useCallback(
+    () =>
       queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id])?.config ??
-      suhuf.config
-    );
-  }
+      suhuf.config,
+    [queryClient, suhuf._id, suhuf.config]
+  );
+  const subscribeToConfig = useCallback(
+    (onChange: () => void) =>
+      queryClient.getQueryCache().subscribe(({ query }) => {
+        if (query.queryKey[0] === 'suhuf' && query.queryKey[1] === suhuf._id)
+          onChange();
+      }),
+    [queryClient, suhuf._id]
+  );
+  // Keep the optimistic cache update and the end of the drag preview in the same render.
+  const config = useSyncExternalStore(
+    subscribeToConfig,
+    currentConfig,
+    currentConfig
+  );
+  const layout = config?.layout ?? {};
+  const panels = getWorkspacePanels(config);
+  const activePanel = panels.find(({ active }) => active);
+  const [focusMode, setFocusMode] = useState<WorkspaceFocusMode>(null);
+  const openFile = useOpenFile(suhuf._id, updateConfig);
 
   function openPersonalFile(file: Resource) {
     const result = openWorkspaceTab(currentConfig(), {
@@ -112,7 +125,6 @@ export function SuhufProvider({
       return;
     }
     if (result.patch) updateConfig(result.patch);
-    revealTab(result.direction);
   }
 
   function focusPanel(direction: Direction) {
@@ -168,10 +180,39 @@ export function SuhufProvider({
       activePanel?.fileType === 'user' ? activePanel.source : undefined,
     openPersonalFile,
     focusPanel,
-    selectTab: (direction, id) =>
-      editPanel(direction, (panel) => selectPaneTab(panel, id)),
+    selectTab: (direction, id) => {
+      editPanel(direction, (panel) => selectPaneTab(panel, id));
+    },
     closeTab: (direction, id) =>
       editPanel(direction, (panel) => closePaneTab(panel, id)),
+    moveTab: (direction) => {
+      const config = currentConfig();
+      const move = moveWorkspaceTab(config, direction);
+      if (!move) {
+        toast.error({
+          message: 'Close a tab in the other pane before moving this one.',
+        });
+        return;
+      }
+      const source = getWorkspacePanels(config).find(
+        (panel) => panel.direction === direction
+      )!;
+      const personalFile =
+        move.tab.fileType === 'user' && move.tab.name && move.tab.source;
+      const identity = personalFile
+        ? [direction, 'file', personalFile]
+        : panelPositionIdentity(source);
+      const key = positionKey(identity);
+      const position = getLocalPosition(key) ?? config?.positions?.[key];
+      if (position)
+        recordPosition(
+          positionKey([move.direction, ...identity.slice(1)]),
+          position
+        );
+      updateConfig(move.patch);
+    },
+    focusMode,
+    setFocusMode,
     selectDivision: (direction, division) =>
       editPanel(direction, (panel) =>
         selectPaneTab(
@@ -186,7 +227,6 @@ export function SuhufProvider({
           panel.activeTabId ?? null
         )
       ),
-    revealRequests,
   };
 
   return (

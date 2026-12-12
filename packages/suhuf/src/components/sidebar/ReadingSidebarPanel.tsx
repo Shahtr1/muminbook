@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -14,8 +14,7 @@ import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
-import { WorkspaceResizeHandle } from '../workspace/WorkspaceResizeHandle';
-import { workspaceDividerSize } from '../workspace/workspaceAppearance';
+import { suhufWindowAppearance } from '../../suhufIdentity';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -53,24 +52,17 @@ export const ReadingSidebarPanel = ({
 
   const { direction } = panel;
   const contentId = useId();
-  const [draftWidth, setDraftWidth] = useState<number>();
   const readingLayouts = layout?.reading || [];
   const readingState = readingLayouts.find((r) => r.direction === direction);
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
-  const drawerSpace = paneWidth
-    ? Math.max(0, Math.floor(paneWidth - Math.min(72, paneWidth / 2 + 6)))
-    : 400 + workspaceDividerSize;
-  const resizable = drawerSpace >= 80 + workspaceDividerSize;
-  const maxWidth = Math.min(
-    400,
-    drawerSpace - (resizable ? workspaceDividerSize : 0)
-  );
-  const width = Math.min(
-    maxWidth,
-    draftWidth ?? readingState?.sidebarWidth ?? 160
-  );
+  const width = paneWidth
+    ? Math.max(
+        0,
+        Math.min(160, Math.floor(paneWidth - Math.min(72, paneWidth / 2 + 6)))
+      )
+    : 160;
 
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
@@ -154,16 +146,11 @@ export const ReadingSidebarPanel = ({
       zIndex={3}
     >
       <Flex
-        w="30px"
         minW={0}
         flex="0 1 30px"
-        bgColor={bgColor}
         align="center"
         flexDir="column"
-        border="1px solid"
-        borderColor={border.default}
-        gap={2}
-        py={2}
+        css={suhufWindowAppearance.readerRail.surface}
       >
         {sidebarTabs.map((item) => (
           <Tooltip
@@ -178,16 +165,15 @@ export const ReadingSidebarPanel = ({
               type="button"
               aria-label={item.label}
               aria-pressed={activeTab === item.id && isOpen}
+              aria-controls={isOpen ? contentId : undefined}
               _hover={{ bg: iconHoverGray }}
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }
-              w="80%"
               display="flex"
+              alignItems="center"
               justifyContent="center"
-              p={1}
-              borderRadius="sm"
-              cursor="pointer"
+              css={suhufWindowAppearance.readerRail.button}
               onClick={() => toggleTab(item.id)}
             >
               <Icon
@@ -206,52 +192,31 @@ export const ReadingSidebarPanel = ({
 
       {isOpen && (
         <Flex
+          as="section"
+          id={contentId}
+          aria-label="Book sidebar"
           position="absolute"
           top={0}
           insetInlineStart="100%"
           h="100%"
-          w={`${width + (resizable ? workspaceDividerSize : 0)}px`}
+          w={`${width}px`}
           minW={0}
           bg={bgColor}
+          borderBlockWidth="1px"
+          borderInlineEndWidth="1px"
+          borderColor={border.default}
         >
           <Flex
-            id={contentId}
             className={suhufScrollbarClassName}
             flex={1}
             minW={0}
-            borderBlockWidth="1px"
-            borderColor={border.default}
-            p={2}
+            py={2}
+            px={activeTab === 'list' ? 0 : 2}
             direction="column"
             overflowY="auto"
           >
             {renderListContent()}
           </Flex>
-          {resizable && (
-            <WorkspaceResizeHandle
-              label={
-                direction === 'left'
-                  ? 'Resize left book sidebar'
-                  : 'Resize right book sidebar'
-              }
-              controls={contentId}
-              vertical
-              pixels
-              value={width}
-              min={80}
-              max={maxWidth}
-              onPreview={setDraftWidth}
-              onCommit={(sidebarWidth) =>
-                updateLayout({
-                  reading: readingLayouts.map((entry) =>
-                    entry.direction === direction
-                      ? { ...entry, sidebarWidth }
-                      : entry
-                  ),
-                })
-              }
-            />
-          )}
         </Flex>
       )}
     </Flex>

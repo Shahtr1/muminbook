@@ -193,6 +193,46 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Suhuf popover sizes and arrow are available in UI Studio in ${mode} mode`, async ({
+    page,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+    for (const [label, width, arrow] of [
+      ['Small', '120px', false],
+      ['Medium', '176px', false],
+      ['Large with arrow', '250px', true],
+    ] as const) {
+      const trigger = page.getByRole('button', { name: label, exact: true });
+      await trigger.press('Enter');
+      const popover = page.getByRole('dialog', {
+        name: `${label} Suhuf popover`,
+      });
+      await expect(popover).toBeVisible();
+      await expect(popover).toHaveCSS('width', width);
+      await expect(popover).toHaveCSS('border-top-width', '1px');
+      await expect(popover).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
+      await expect(popover.locator('[data-part="arrow"]')).toHaveCount(
+        arrow ? 1 : 0
+      );
+      if (arrow)
+        await expect(popover).toHaveScreenshot(
+          `ui-studio-suhuf-popover-${mode}.png`
+        );
+      await page.keyboard.press('Escape');
+      await expect(popover).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+
   test(`popover dismissal follows the input method in ${mode} mode`, async ({
     page,
     hasTouch,
@@ -729,10 +769,27 @@ for (const mode of ['light', 'dark'] as const) {
     });
     await suhufDivider.press('ArrowRight');
     await expect(suhufDivider).toHaveAttribute('aria-valuenow', '55');
-    await layout
-      .getByRole('tab', { name: 'References', exact: true })
-      .first()
-      .click();
+    const sampleTabs = layout.getByRole('tablist', {
+      name: 'Sample sidebar tabs',
+    });
+    const references = sampleTabs.getByRole('tab', {
+      name: 'References',
+      exact: true,
+    });
+    await expect(
+      sampleTabs.getByRole('tab', { name: 'Book notes' })
+    ).toBeVisible();
+    if (await references.count()) {
+      await references.click();
+    } else {
+      await layout
+        .getByRole('button', { name: 'More sample sidebar tabs' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'More sample sidebar tabs' })
+        .getByRole('button', { name: 'References', exact: true })
+        .click();
+    }
     await expect(layout.getByText('Sample references').first()).toBeVisible();
 
     await windows

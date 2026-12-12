@@ -6,6 +6,7 @@ import {
   fileTabId,
   getWorkspacePanels,
   maxPaneTabs,
+  moveWorkspaceTab,
   openWorkspaceTab,
 } from '../workspaceTabs';
 
@@ -44,6 +45,55 @@ const split: SuhufConfig = {
 };
 
 describe('pane tab selection and persistence', () => {
+  it.each([false, true])(
+    'moves the current tab and reveals the destination (split initially %s)',
+    (isSplit) => {
+      const move = moveWorkspaceTab({ ...split, layout: { isSplit } }, 'left')!;
+      expect(move.patch).toMatchObject({
+        layout: { isSplit: true },
+        panels: [
+          { tabs: [left[1]], active: false, activeTabId: left[1].id },
+          { tabs: [...right, left[0]], active: true, activeTabId: left[0].id },
+        ],
+      });
+      expect(
+        moveWorkspaceTab(move.patch, 'right')?.patch.panels[0]
+      ).toMatchObject({
+        tabs: [left[1], left[0]],
+        active: true,
+        activeTabId: left[0].id,
+      });
+    }
+  );
+
+  it('moves to an existing copy without duplicating it and refuses a full destination', () => {
+    const panels = split.panels!;
+    const full = Array.from({ length: maxPaneTabs }, (_, index) =>
+      file(`file-${index}.txt`)
+    );
+    expect(
+      moveWorkspaceTab(
+        {
+          ...split,
+          panels: [panels[0], { ...panels[1], tabs: full }],
+        },
+        'left'
+      )
+    ).toBeUndefined();
+    const existing = [...full.slice(1), left[0]];
+    const move = moveWorkspaceTab(
+      {
+        ...split,
+        panels: [panels[0], { ...panels[1], tabs: existing }],
+      },
+      'left'
+    );
+    expect(move?.patch.panels[1]).toMatchObject({
+      tabs: existing,
+      activeTabId: left[0].id,
+    });
+  });
+
   it.each([book('new-book'), file('new-file.txt')])(
     'opens a new document in the selected pane and preserves the other tab list (%j)',
     (tab) => {

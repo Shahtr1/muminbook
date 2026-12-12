@@ -10,17 +10,34 @@ import { WorkspaceLayout } from './workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
+import { useLayoutEffect } from 'react';
+import { LuMinimize } from 'react-icons/lu';
+import { WorkspaceAction } from './workspace/WorkspaceAction';
 
 export const SuhufContent = ({
   renderHeader,
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
+  onFocusModeChange,
 }: SuhufPresentation) => {
   const { icon } = useSemanticColors();
 
-  const { layout, toggleSplit, toggleLeftSidebar, toggleBottomPanel, suhuf } =
-    useSuhufWorkspaceContext();
+  const {
+    layout,
+    toggleSplit,
+    toggleLeftSidebar,
+    toggleBottomPanel,
+    suhuf,
+    focusMode,
+    setFocusMode,
+  } = useSuhufWorkspaceContext();
+  const focused = focusMode !== null;
+  useLayoutEffect(() => {
+    if (!focused) return;
+    onFocusModeChange?.(true);
+    return () => onFocusModeChange?.(false);
+  }, [focused, onFocusModeChange]);
 
   const isSmallScreen = useBreakpointValue({
     base: true,
@@ -30,6 +47,33 @@ export const SuhufContent = ({
   const iconColorKey = icon.active;
 
   const [iconActiveColor] = useToken('colors', [iconColorKey]);
+
+  const splitControl = (
+    <Tooltip
+      content="Toggle split"
+      variant="inverted"
+      positioning={{ placement: 'bottom' }}
+    >
+      <chakra.button
+        type="button"
+        aria-label="Toggle split"
+        aria-pressed={!!layout.isSplit}
+        onClick={toggleSplit}
+      >
+        {isSmallScreen ? (
+          <SplitVerticalSVG
+            activeColor={iconActiveColor}
+            active={layout.isSplit}
+          />
+        ) : (
+          <SplitHorizontalSVG
+            activeColor={iconActiveColor}
+            active={layout.isSplit}
+          />
+        )}
+      </chakra.button>
+    </Tooltip>
+  );
 
   const headerControls = (
     <Flex width="100%" justify="space-between">
@@ -80,32 +124,7 @@ export const SuhufContent = ({
           </chakra.button>
         </Tooltip>
 
-        <Tooltip
-          content="Toggle split"
-          variant="inverted"
-          positioning={{
-            placement: 'bottom',
-          }}
-        >
-          <chakra.button
-            type="button"
-            aria-label="Toggle split"
-            aria-pressed={!!layout.isSplit}
-            onClick={toggleSplit}
-          >
-            {isSmallScreen ? (
-              <SplitVerticalSVG
-                activeColor={iconActiveColor}
-                active={layout.isSplit}
-              />
-            ) : (
-              <SplitHorizontalSVG
-                activeColor={iconActiveColor}
-                active={layout.isSplit}
-              />
-            )}
-          </chakra.button>
-        </Tooltip>
+        {splitControl}
       </Flex>
     </Flex>
   );
@@ -118,7 +137,23 @@ export const SuhufContent = ({
       overflow="hidden"
       css={suhufScrollbarStyles}
     >
-      {renderHeader ? (
+      {focusMode === 'reader' ? (
+        <Flex
+          gap={2}
+          align="center"
+          justify="flex-end"
+          px={2}
+          py={1}
+          flexShrink={0}
+        >
+          {splitControl}
+          <WorkspaceAction
+            label="Restore workspace"
+            icon={LuMinimize}
+            onClick={() => setFocusMode(null)}
+          />
+        </Flex>
+      ) : focusMode === 'bottom' ? null : renderHeader ? (
         renderHeader(headerControls)
       ) : (
         <Flex flexShrink={0}>{headerControls}</Flex>

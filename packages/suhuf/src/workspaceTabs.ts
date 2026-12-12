@@ -152,3 +152,29 @@ export function closePaneTab(panel: SuhufPanel, id: string) {
       : (panel.activeTabId ?? null);
   return selectPaneTab({ ...panel, tabs: remaining }, selected);
 }
+
+export function moveWorkspaceTab(
+  config: SuhufConfig | undefined,
+  from: Direction
+) {
+  const panels = getWorkspacePanels(config);
+  const source = panels.find(({ direction }) => direction === from)!;
+  const target = panels.find(({ direction }) => direction !== from)!;
+  const tab = getActivePaneTab(source);
+  if (!tab) return;
+  const destination = openPaneTab(target, tab);
+  if (!destination) return;
+  return {
+    tab,
+    direction: target.direction,
+    patch: {
+      layout: { isSplit: true },
+      panels: focusPane(
+        panels.map((panel) =>
+          panel.direction === from ? closePaneTab(source, tab.id) : destination
+        ),
+        target.direction
+      ),
+    },
+  };
+}

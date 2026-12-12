@@ -4,7 +4,7 @@
 
 ## Panes and linked book tabs
 
-The upper workspace has one pane or a single split with two panes. Desktop shows the panes side by side and mobile stacks them. Each pane has its own scrolling tab strip and can hold several books and personal files. A new document opens in the selected pane. Opening a document that is already open focuses its pane and brings its tab into view.
+The upper workspace has one pane or a single split with two panes. Desktop shows the panes side by side and mobile stacks them. Each pane keeps its selected tab and as many complete tabs as will fit, aligned to the left. Extra tabs appear in the pane's overflow menu. The bottom panel uses the same pattern. A new document opens in the selected pane. Opening a document that is already open focuses and selects it. Move a document to the other pane from its header, or maximize the reading area or bottom panel and restore the previous layout afterward.
 
 Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selection, tab order, and reading positions in the account's workspace. Divider drags preview locally and save at release. The frontend combines recent scroll positions with the next workspace update when it can.
 

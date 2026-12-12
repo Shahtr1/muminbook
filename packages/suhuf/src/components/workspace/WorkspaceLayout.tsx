@@ -14,7 +14,7 @@ import {
 } from './workspaceAppearance';
 
 export function WorkspaceLayout() {
-  const { layout, updateLayout } = useSuhufWorkspaceContext();
+  const { layout, updateLayout, focusMode } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
   const [draft, setDraft] = useState<number>();
@@ -34,10 +34,10 @@ export function WorkspaceLayout() {
       overflow="hidden"
       isolation="isolate"
     >
-      <WorkspaceSidebar workspaceWidth={width} />
+      {!focusMode && <WorkspaceSidebar workspaceWidth={width} />}
       <Flex flex="1" minW={0} minH={0} direction="column">
         <WorkspaceSplitView />
-        {open && (
+        {!focusMode && open && (
           <WorkspaceResizeHandle
             label="Resize bottom panel"
             controls={bottomId}
@@ -52,10 +52,17 @@ export function WorkspaceLayout() {
         )}
         <Flex
           id={bottomId}
-          flex={open ? workspacePaneBasis(size) : '0 0 auto'}
+          display={focusMode === 'reader' ? 'none' : 'flex'}
+          flex={
+            focusMode === 'bottom'
+              ? '1'
+              : open
+                ? workspacePaneBasis(size)
+                : '0 0 auto'
+          }
           minH={0}
           direction="column"
-          mt={open ? undefined : `${workspaceDividerSize}px`}
+          mt={open || focusMode ? undefined : `${workspaceDividerSize}px`}
           {...workspaceFrame}
           borderColor={surface.gutter}
         >

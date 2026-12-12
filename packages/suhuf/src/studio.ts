@@ -1,5 +1,7 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
+import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
+import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -28,8 +30,22 @@ export const suhufStudio = {
       app: SuhufNavigationIcon,
       searchTerms: 'sidebar features',
     },
+    {
+      name: 'Move to other pane',
+      app: MoveToOtherPaneIcon,
+      searchTerms: 'split document tab arrow',
+    },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf popover',
+      variants: 'Small, medium, large, optional arrow',
+      description:
+        'Preview the shared Suhuf popover used for book details, filters, and hidden tabs.',
+      usage: '<XPopoverContent size="md" showArrow={false}>…</XPopoverContent>',
+      Preview: SuhufPopoverPreview,
+    },
     {
       category: 'layout',
       name: 'Suhuf pane dividers',

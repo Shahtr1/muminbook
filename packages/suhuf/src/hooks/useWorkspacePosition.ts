@@ -1,16 +1,7 @@
 import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import type { SuhufPosition } from '../types';
-
-type PositionIdentity = (string | number | undefined)[];
-
-function positionKey(identity: PositionIdentity) {
-  // Encode the identity so it is safe as a single key in a MongoDB field path.
-  return Array.from(
-    new TextEncoder().encode(JSON.stringify(identity)),
-    (byte) => byte.toString(16).padStart(2, '0')
-  ).join('');
-}
+import { positionKey, type PositionIdentity } from '../workspacePositionKey';
 
 export function useWorkspacePosition(
   identity: PositionIdentity,

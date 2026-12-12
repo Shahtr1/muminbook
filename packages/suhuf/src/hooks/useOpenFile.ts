@@ -1,4 +1,4 @@
-import type { Direction, Suhuf, SuhufConfig } from '../types';
+import type { Suhuf, SuhufConfig } from '../types';
 import { useCallback } from 'react';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 import { useQueryClient } from '@tanstack/react-query';
@@ -7,7 +7,6 @@ import { bookTabId, openWorkspaceTab } from '../workspaceTabs';
 
 export const useOpenFile = (
   suhufId: string | undefined,
-  revealTab?: (direction: Direction) => void,
   saveConfig?: (patch: SuhufConfig) => void
 ) => {
   const toast = useXToast();
@@ -45,8 +44,7 @@ export const useOpenFile = (
         return;
       }
       if (result.patch) (saveConfig ?? updateConfig)(result.patch);
-      revealTab?.(result.direction);
     },
-    [suhufId, queryClient, toast, updateConfig, revealTab, saveConfig]
+    [suhufId, queryClient, toast, updateConfig, saveConfig]
   );
 };

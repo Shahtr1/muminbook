@@ -5,20 +5,22 @@ import { useId, useState } from 'react';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
-import {
-  workspaceFrame,
-  workspacePaneBasis,
-  workspaceTabList,
-} from './workspaceAppearance';
-import { WorkspaceDocumentTab } from './WorkspaceDocumentTab';
-import {
-  suhufScrollbarClassName,
-  suhufScrollbarStyles,
-} from '../scrollbar/SuhufScrollbar';
+import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
+import { WorkspaceTabStrip } from './WorkspaceTabStrip';
+
+const previewTabs = [
+  { value: 'Book notes', label: 'Book notes' },
+  { value: 'References', label: 'References' },
+  {
+    value: 'study-notes',
+    label: 'Study notes and references for the monthly reading group',
+  },
+];
 
 function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const [saved, setSaved] = useState(50);
   const [draft, setDraft] = useState<number>();
+  const [selected, setSelected] = useState('Book notes');
   const { surface } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
   const size = draft ?? saved;
@@ -52,7 +54,8 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         onCommit={setSaved}
       />
       <Tabs.Root
-        defaultValue="Book notes"
+        value={selected}
+        onValueChange={({ value }) => setSelected(value)}
         variant="plain"
         size="sm"
         flex={1}
@@ -62,18 +65,17 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         borderColor={surface.gutter}
       >
         <Flex css={tabBar} minW={0}>
-          <Tabs.List
-            className={suhufScrollbarClassName}
-            css={workspaceTabList}
-            w="full"
-          >
-            <WorkspaceDocumentTab value="Book notes" title="Book notes" />
-            <WorkspaceDocumentTab value="References" title="References" />
-            <WorkspaceDocumentTab
-              value="study-notes"
-              title="Study notes and references for the monthly reading group"
-            />
-          </Tabs.List>
+          <WorkspaceTabStrip
+            label={vertical ? 'Sample sidebar tabs' : 'Sample book pane tabs'}
+            tabs={previewTabs}
+            selected={selected}
+            overflowLabel={
+              vertical
+                ? 'More sample sidebar tabs'
+                : 'More sample book pane tabs'
+            }
+            onSelect={setSelected}
+          />
         </Flex>
         <Tabs.Content p={2} fontSize="xs" value="Book notes">
           Sample notes
@@ -92,7 +94,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
 export function SuhufResizePreview() {
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
-      <Stack gap={3} css={suhufScrollbarStyles}>
+      <Stack gap={3}>
         <SuhufResizeExample vertical />
         <SuhufResizeExample vertical={false} />
       </Stack>

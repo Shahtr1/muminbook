@@ -20,10 +20,11 @@ import { useRenameSuhuf } from '../../hooks/useRenameSuhuf';
 import { IoCheckmarkOutline, IoCloseOutline } from 'react-icons/io5';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
+import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 
 export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const { mutate: renameSuhuf } = useRenameSuhuf(onSuhufRenamed);
-  const { surface, icon, text, border } = useSemanticColors();
+  const { icon, text } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
   const iconColor = icon.default;
   const addButtonColor = text.contrast;
@@ -94,16 +95,11 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
 
       <Portal>
         <Popover.Positioner>
-          <Popover.Content
+          <XPopoverContent
             aria-label="Suhuf options"
             css={{ '--popover-size': '200px' }}
             maxW="var(--available-width)"
             p={2}
-            bg={surface.base}
-            borderWidth="1px"
-            borderColor={border.subtle}
-            borderRadius="sm"
-            shadow="sm"
           >
             <Flex direction="column" gap={2}>
               {!isEditing ? (
@@ -240,7 +236,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                 </Button>
               )}
             </Flex>
-          </Popover.Content>
+          </XPopoverContent>
         </Popover.Positioner>
       </Portal>
     </Popover.Root>

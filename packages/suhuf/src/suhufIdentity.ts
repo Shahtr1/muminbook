@@ -20,7 +20,37 @@ export const suhufIdentity = {
   accent: { light: 'brand.700', dark: 'brand.200' },
 };
 
+export const suhufOverlayStyles = {
+  bg: { base: suhufColors.frame.light, _dark: suhufColors.frame.dark },
+  borderWidth: 0,
+  borderRadius: 'sm',
+  boxShadow: 'md',
+} satisfies NonNullable<WindowAppearance['popover']>;
+
 export const suhufWindowAppearance = {
+  popover: {
+    ...suhufOverlayStyles,
+    '--popover-bg': suhufOverlayStyles.bg,
+    borderWidth: '1px',
+    borderColor: 'border',
+  },
+  readerRail: {
+    surface: {
+      w: '30px',
+      bg: suhufOverlayStyles.bg,
+      borderWidth: '1px',
+      borderColor: 'border',
+      gap: 2,
+      py: 2,
+    },
+    button: {
+      w: '80%',
+      h: '20px',
+      borderRadius: 'sm',
+      focusVisibleRing: 'inside',
+      cursor: 'pointer',
+    },
+  },
   input: {
     variant: 'outline',
     css: {
@@ -33,13 +63,13 @@ export const suhufWindowAppearance = {
   menu: {
     variant: 'plain',
     content: {
+      ...suhufOverlayStyles,
       '--window-menu-background': {
         base: suhufColors.frame.light,
         _dark: suhufColors.frame.dark,
       },
       minW: '120px',
       p: 0,
-      boxShadow: 'none',
     },
     item: {
       p: 0,

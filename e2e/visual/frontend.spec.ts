@@ -45,6 +45,21 @@ async function screenshot(page: Page, name: string) {
   await expect(page).toHaveScreenshot(name);
 }
 
+async function selectSuhufTab(page: Page, pane: Locator, name: string) {
+  const tab = pane.getByRole('tab', { name, exact: true });
+  if (await tab.isVisible()) {
+    await tab.click();
+    return;
+  }
+  await pane
+    .getByRole('button', { name: /More (left|right) pane tabs/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: /More (left|right) pane tabs/ })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
+
 async function dragSuhufDivider(
   page: Page,
   divider: Locator,
@@ -58,6 +73,37 @@ async function dragSuhufDivider(
     divider.evaluate(
       (element) => getComputedStyle(element, '::before').backgroundColor
     );
+  const releaseWithoutJump = async (release: () => Promise<unknown>) => {
+    const beforeRelease = await divider.evaluateHandle((element) => {
+      const responsiveValue = element.getAttribute('aria-valuenow');
+      const values: (string | null)[] = [];
+      const observer = new MutationObserver((records) => {
+        values.push(...records.map(({ oldValue }) => oldValue));
+      });
+      observer.observe(element, {
+        attributeFilter: ['aria-valuenow'],
+        attributeOldValue: true,
+      });
+      return { responsiveValue, values, observer };
+    });
+    await release();
+    await expect(divider).not.toHaveAttribute('data-dragging');
+    const { responsiveValue, values } = await beforeRelease.evaluate(
+      async (record) => {
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve))
+        );
+        record.observer.disconnect();
+        return {
+          responsiveValue: record.responsiveValue,
+          values: record.values,
+        };
+      }
+    );
+    await beforeRelease.dispose();
+    expect(values.every((value) => value === responsiveValue)).toBe(true);
+    await expect(divider).toHaveAttribute('aria-valuenow', responsiveValue!);
+  };
   expect(Math.min(box.width, box.height)).toBe(8);
   expect(
     await divider.evaluate(
@@ -74,8 +120,7 @@ async function dragSuhufDivider(
     await page.mouse.move(x + delta.x, y + delta.y, { steps: 6 });
     await expect(divider).toHaveAttribute('data-dragging', '');
     await expect.poll(lineColor).toBe(accent);
-    await page.mouse.up();
-    await expect(divider).not.toHaveAttribute('data-dragging');
+    await releaseWithoutJump(() => page.mouse.up());
     await page.mouse.move(0, 0);
     await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
     return;
@@ -100,11 +145,12 @@ async function dragSuhufDivider(
       ],
     });
   }
-  await session.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
-  await expect(divider).not.toHaveAttribute('data-dragging');
+  await releaseWithoutJump(() =>
+    session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    })
+  );
   await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
   await session.detach();
 }
@@ -2140,6 +2186,10 @@ for (const mode of ['light', 'dark'] as const) {
 
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       const welcome = page.getByRole('region', { name: 'Suhuf welcome' });
+      await expect(welcome.locator('img')).toHaveAttribute(
+        'src',
+        /^data:image\/svg\+xml/
+      );
       const library = page.getByRole('region', { name: 'Library sidebar' });
       const files = page.getByRole('region', { name: 'My Files sidebar' });
       const folderButton = rail.getByRole('button', { name: 'My Files' });
@@ -2239,17 +2289,21 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
       await screenshot(page, `suhuf-personal-files-${mode}.png`);
-      await page.getByRole('tab', { name: 'Notes.txt' }).click();
+      const leftPane = page.getByRole('region', {
+        name: 'Left pane',
+        exact: true,
+      });
+      await selectSuhufTab(page, leftPane, 'Notes.txt');
       await expect(page.getByText('Notes from today.')).toBeVisible();
       await page.getByRole('button', { name: 'Close file' }).click();
       await expect(page.getByRole('tab', { name: 'Notes.txt' })).toHaveCount(0);
       await expect(
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeVisible();
-      await page.getByRole('tab', { name: 'Sample Quran translation' }).click();
+      await selectSuhufTab(page, leftPane, 'Sample Quran translation');
       await expect(
         page.getByRole('region', { name: 'Book text' })
-      ).toContainText(/In the name\s*of Allah\./);
+      ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });
       await expect(page).toHaveURL('/suhuf/sidebar-test');
     });
 
@@ -2408,8 +2462,10 @@ for (const mode of ['light', 'dark'] as const) {
           fileUrl: 'https://files.example.test/long-notes.txt',
         },
       });
+      let resizeSave: Promise<void> | undefined;
       await page.route(`http://localhost:4005${path}/config`, async (route) => {
         const patch: SuhufConfig = route.request().postDataJSON();
+        await resizeSave;
         if (patch.layout) Object.assign(config.layout!, patch.layout);
         if (patch.panels) config.panels = patch.panels;
         if (patch.positions)
@@ -2556,18 +2612,29 @@ for (const mode of ['light', 'dark'] as const) {
       expect(leftPassage).not.toBe(rightPassage);
       expect(Number(leftPassage?.split('-')[1])).toBeGreaterThan(40);
 
-      await dragSuhufDivider(page, sidebar, { x: 24, y: 0 }, mobile);
+      const dragWhileSaveIsPending = async (
+        divider: Locator,
+        delta: { x: number; y: number }
+      ) => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        resizeSave = promise;
+        try {
+          await dragSuhufDivider(page, divider, delta, mobile);
+        } finally {
+          resolve();
+          resizeSave = undefined;
+        }
+      };
+      await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 });
       await expect.poll(() => config.layout?.sidebarWidth).toBe(174);
-      await dragSuhufDivider(
-        page,
+      await dragWhileSaveIsPending(
         split,
-        mobile ? { x: 0, y: 30 } : { x: 68, y: 0 },
-        mobile
+        mobile ? { x: 0, y: 30 } : { x: 68, y: 0 }
       );
       await expect
         .poll(() => config.layout?.[splitKey]?.[0])
         .toBeGreaterThan(initialRatio);
-      await dragSuhufDivider(page, bottom, { x: 0, y: -55 }, mobile);
+      await dragWhileSaveIsPending(bottom, { x: 0, y: -55 });
       await expect
         .poll(() => config.layout?.bottomPanelSize)
         .toBeGreaterThan(25);
@@ -2601,7 +2668,11 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
 
       const notes = page.getByRole('tab', { name: 'Notes.txt' });
-      await notes.click();
+      const leftPane = page.getByRole('region', {
+        name: 'Left pane',
+        exact: true,
+      });
+      await selectSuhufTab(page, leftPane, 'Notes.txt');
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible({ timeout: 20_000 });
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
@@ -2655,10 +2726,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(note).toBeInViewport({ timeout: 15_000 });
       await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
       await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
-      await page
-        .getByRole('tablist', { name: 'Left pane tabs' })
-        .getByRole('tab', { name: 'Sample reading' })
-        .click();
+      await selectSuhufTab(page, leftPane, 'Sample reading');
       await expect(split).toHaveAttribute('aria-valuenow', '80');
       await expect.poll(() => topPassage(first)).toBe(leftPassage);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
@@ -2674,19 +2742,17 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('region', { name: 'Left pane' })
         .getByRole('button', { name: 'List', exact: true })
         .click();
-      const bookSidebar = page.getByRole('separator', {
-        name: 'Resize left book sidebar',
-      });
+      const bookSidebar = page.getByRole('region', { name: 'Book sidebar' });
       await expect(bookSidebar).toBeVisible();
-      await bookSidebar.press('Home');
+      await expect(bookSidebar.getByRole('separator')).toHaveCount(0);
       await expect
         .poll(
           () =>
             config.layout?.reading?.find(
               ({ direction }) => direction === 'left'
-            )?.sidebarWidth
+            )?.sidebarOpen
         )
-        .toBe(80);
+        .toBe(true);
       expect(
         await first.evaluate((reader) => ({
           width: reader.clientWidth,
@@ -2694,14 +2760,14 @@ for (const mode of ['light', 'dark'] as const) {
         }))
       ).toEqual(readerBeforeDrawer);
       await page.reload();
-      await expect(bookSidebar).toHaveAttribute('aria-valuenow', '80');
+      await expect(bookSidebar).toBeVisible();
       expect(
         config.layout?.reading?.find(({ direction }) => direction === 'right')
           ?.sidebarWidth
       ).toBeUndefined();
     });
 
-    test('Suhuf gives each split pane its own scrolling tab strip and reveals existing documents', async ({
+    test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
       page,
     }, testInfo) => {
       test.setTimeout(60_000);
@@ -2816,15 +2882,45 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const leftList = left.getByRole('tablist', { name: 'Left pane tabs' });
       const rightList = right.getByRole('tablist', { name: 'Right pane tabs' });
+      const overflow = left.getByRole('button', {
+        name: 'More left pane tabs',
+      });
+      await overflow.click();
+      const overflowMenu = page.getByRole('dialog', {
+        name: 'More left pane tabs',
+      });
+      await expect(overflowMenu).toHaveCSS('border-top-width', '1px');
+      await expect(overflowMenu.getByRole('button').first()).toHaveCSS(
+        'text-align',
+        'left'
+      );
+      await expect(overflowMenu.locator('[data-part="arrow"]')).toHaveCount(0);
+      expect((await overflowMenu.boundingBox())!.width).toBeLessThanOrEqual(
+        176
+      );
+      await expect(overflowMenu).toHaveScreenshot(
+        `suhuf-tab-overflow-${mode}.png`
+      );
+      await expect(overflowMenu).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
+      await expect(
+        overflowMenu.getByRole('button', { name: 'Quran translation' })
+      ).toHaveCount(0);
+      await expect(
+        overflowMenu.getByRole('button', { name: leftTabs.at(-1)!.name })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(overflowMenu).toBeHidden();
+      await expect(overflow).toBeFocused();
       const quranTab = leftList.getByRole('tab', { name: 'Quran translation' });
       const initialBar = (await leftList.boundingBox())!;
       const initialTab = (await quranTab.boundingBox())!;
-      expect(initialBar.height).toBe(41);
-      expect(initialTab.y - initialBar.y).toBeCloseTo(5);
-      await expect(leftList).toHaveCSS(
-        'transform',
-        'matrix(1, 0, 0, -1, 0, 0)'
-      );
+      expect(initialBar.height).toBe(40);
+      expect(initialTab.y - initialBar.y).toBeCloseTo(4);
+      expect(initialTab.x).toBeCloseTo(initialBar.x);
+      await expect(leftList).toHaveCSS('overflow-x', 'clip');
       const longTab = rightList.getByRole('tab', { name: rightTabs[0].name });
       const longTitle = longTab.locator('span');
       await expect(longTitle).toHaveCSS('text-overflow', 'ellipsis');
@@ -2846,11 +2942,10 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(shortTab).not.toHaveAttribute('aria-describedby');
       }
       for (const list of [leftList, rightList]) {
+        await expect(list.locator('[data-overflowed]').first()).toBeHidden();
         await expect
-          .poll(() => list.evaluate((element) => element.scrollWidth))
-          .toBeGreaterThan(
-            await list.evaluate((element) => element.clientWidth)
-          );
+          .poll(() => list.locator('[data-overflowed]').count())
+          .toBeGreaterThan(0);
       }
       const fileTree = page.getByRole('region', { name: 'My Files sidebar' });
       await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
@@ -2882,10 +2977,7 @@ for (const mode of ['light', 'dark'] as const) {
         leftList.getByRole('tab', { name: 'Quran translation' })
       ).toHaveAttribute('aria-selected', 'true');
 
-      await leftList.getByRole('tab', { name: 'Quran translation' }).click();
-      await rightList.evaluate((element) => {
-        element.scrollLeft = 0;
-      });
+      await selectSuhufTab(page, left, 'Quran translation');
       await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
       await expect(right).toHaveAttribute('data-active-pane', '');
       await expect(
@@ -2899,15 +2991,12 @@ for (const mode of ['light', 'dark'] as const) {
       await rail.getByRole('button', { name: 'Library' }).click();
       const library = page.getByRole('region', { name: 'Library sidebar' });
       await library.getByRole('button', { name: 'Books' }).click();
-      await leftList.getByRole('tab', { name: 'Quran translation' }).click();
+      await selectSuhufTab(page, left, 'Quran translation');
       await library.getByText('Arabic Quran', { exact: true }).click();
       await expect(
         leftList.getByRole('tab', { name: 'Arabic Quran' })
       ).toHaveAttribute('aria-selected', 'true');
       await rightList.getByRole('tab', { name: 'Shared notes.txt' }).click();
-      await leftList.evaluate((element) => {
-        element.scrollLeft = 0;
-      });
       await library.getByText('Arabic Quran', { exact: true }).click();
       await expect(left).toHaveAttribute('data-active-pane', '');
       await expect(
@@ -2920,7 +3009,9 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(right).toHaveCount(0);
       const singleBar = (await leftList.boundingBox())!;
-      const singleTab = (await quranTab.boundingBox())!;
+      const singleTab = (await leftList
+        .getByRole('tab', { selected: true })
+        .boundingBox())!;
       expect(singleBar.height).toBe(initialBar.height);
       expect(singleTab.y - singleBar.y).toBeCloseTo(
         initialTab.y - initialBar.y
@@ -2964,6 +3055,167 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => saved).toBeGreaterThanOrEqual(pendingStart + 3);
       await expect.poll(() => config.layout?.isBottomTabOpen).toBe(true);
       expect(config.panels?.[1].active).toBe(true);
+      await overflow.click();
+      const hidden = overflowMenu.getByRole('button').first();
+      const hiddenName = await hidden.innerText();
+      await hidden.press('Enter');
+      await expect(overflowMenu).toBeHidden();
+      const selectedFromOverflow = leftList.getByRole('tab', {
+        name: hiddenName,
+      });
+      await expect(selectedFromOverflow).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      await expect(selectedFromOverflow).toBeInViewport({ ratio: 0.8 });
+      const visibleTabs = await leftList.getByRole('tab').all();
+      let nextX = (await leftList.boundingBox())!.x;
+      for (const tab of visibleTabs) {
+        const box = (await tab.boundingBox())!;
+        expect(box.x).toBeCloseTo(nextX, 0);
+        nextX += box.width;
+      }
+    });
+
+    test('Suhuf moves a document across panes and restores both maximized views', async ({
+      page,
+    }, testInfo) => {
+      test.setTimeout(60_000);
+      const config: SuhufConfig = {
+        layout: {
+          isLeftTabOpen: true,
+          isBottomTabOpen: true,
+          bottomPanelSize: 30,
+        },
+        panels: [
+          {
+            active: true,
+            direction: 'left',
+            fileType: 'reading',
+            source: 'sahih',
+          },
+        ],
+      };
+      const workspace = { _id: 'focus-test', title: 'Focused reading', config };
+      await mockAccount(page, {
+        '/suhuf/focus-test': workspace,
+        '/windows': [
+          {
+            _id: 'focus-window',
+            type: 'Suhuf',
+            typeId: { _id: 'focus-test', title: 'Focused reading' },
+          },
+        ],
+        '/books': [{ uuid: 'sahih', label: 'Quran translation' }],
+        '/books/sahih': {
+          hasNext: false,
+          data: [
+            {
+              _id: '1',
+              uuid: 1,
+              ayahNumber: 1,
+              surahId: 'surah',
+              content: { text: 'Opening passage.' },
+            },
+          ],
+        },
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+      });
+      await page.route(
+        'http://localhost:4005/suhuf/focus-test/config',
+        async (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          if (patch.layout) Object.assign(config.layout!, patch.layout);
+          if (patch.panels) config.panels = patch.panels;
+          await route.fulfill({ json: workspace });
+        }
+      );
+      await page.goto('/suhuf/focus-test');
+      const left = page.getByRole('region', { name: 'Left pane', exact: true });
+      const right = page.getByRole('region', {
+        name: 'Right pane',
+        exact: true,
+      });
+      const move = (pane: Locator) =>
+        pane.getByRole('button', { name: 'Move to other pane' });
+      await expect(move(left).locator('svg')).toHaveCSS('width', '20px');
+      const strip = left.locator('[data-pane-tab-control]');
+      const stripBox = (await strip.boundingBox())!;
+      const actionBox = (await move(left).boundingBox())!;
+      expect(actionBox.y + actionBox.height / 2).toBeCloseTo(
+        stripBox.y + stripBox.height / 2
+      );
+      await move(left).click();
+      await expect(
+        right.getByRole('tab', { name: 'Quran translation' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        left.getByRole('tab', { name: 'Quran translation' })
+      ).toHaveCount(0);
+      await expect(move(right).locator('svg')).toHaveCSS(
+        'transform',
+        testInfo.project.name === 'mobile'
+          ? 'matrix(0, -1, 1, 0, 0, 0)'
+          : 'matrix(-1, 0, 0, 1, 0, 0)'
+      );
+      await move(right).click();
+      await expect(
+        left.getByRole('tab', { name: 'Quran translation' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        right.getByRole('tab', { name: 'Quran translation' })
+      ).toHaveCount(0);
+
+      await left.getByRole('button', { name: 'Maximize reading area' }).click();
+      await expect(page.getByRole('banner')).toBeHidden();
+      await expect(
+        page.getByRole('navigation', { name: 'Open windows' })
+      ).toBeHidden();
+      await expect(
+        page.getByRole('navigation', { name: 'Suhuf sidebar' })
+      ).toBeHidden();
+      await expect(
+        page.getByRole('separator', { name: 'Resize workspace split' })
+      ).toHaveCount(0);
+      await expect(right).toBeVisible();
+      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await expect(right).toHaveCount(0);
+      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await expect(right).toBeVisible();
+      await page.getByRole('button', { name: 'Restore workspace' }).click();
+      await expect(page.getByRole('banner')).toBeVisible();
+
+      const bottom = page.getByTestId('suhuf-bottom-panel-header');
+      if (testInfo.project.name === 'mobile') {
+        await bottom
+          .getByRole('button', { name: 'More bottom panel tabs' })
+          .click();
+        await page
+          .getByRole('dialog', { name: 'More bottom panel tabs' })
+          .getByRole('button', { name: 'Code' })
+          .click();
+        await expect(
+          page.getByRole('tabpanel', { name: 'Code' })
+        ).toBeVisible();
+      }
+      await bottom
+        .getByRole('button', { name: 'Maximize bottom panel' })
+        .click();
+      await expect(page.getByRole('banner')).toBeHidden();
+      await expect(left).toBeHidden();
+      await expect(
+        page.getByRole('separator', { name: 'Resize bottom panel' })
+      ).toHaveCount(0);
+      await bottom
+        .getByRole('button', { name: 'Restore bottom panel' })
+        .click();
+      await expect(page.getByRole('banner')).toBeVisible();
+      await expect(left).toBeVisible();
+      await expect(
+        page.getByRole('separator', { name: 'Resize bottom panel' })
+      ).toHaveAttribute('aria-valuenow', '30');
     });
 
     test('Suhuf editor uses the workspace palette', async ({ page }) => {
@@ -3145,30 +3397,113 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       const quranText = quranPane.getByRole('region', { name: 'Book text' });
+      const readingPanel = quranPane.getByRole('tabpanel');
+      const chapterButton = quranPane.getByRole('button', {
+        name: 'List',
+        exact: true,
+      });
+      await expect(readingPanel).toHaveCSS('padding-top', '0px');
+      const panelBox = (await readingPanel.boundingBox())!;
+      const railBox = (await chapterButton.locator('..').boundingBox())!;
+      expect(railBox.y - panelBox.y).toBeCloseTo(3);
+      expect(
+        panelBox.y + panelBox.height - railBox.y - railBox.height
+      ).toBeCloseTo(3);
+      const toolRail = quranPane.getByRole('navigation', {
+        name: 'Reading tools',
+      });
+      const toolButtons = toolRail.getByRole('button');
+      await expect(toolButtons).toHaveCount(4);
+      const toolRailBox = (await toolRail.boundingBox())!;
+      const toolButtonBox = (await toolButtons.first().boundingBox())!;
+      const chapterButtonBox = (await chapterButton.boundingBox())!;
+      expect(toolRailBox.width).toBeCloseTo(railBox.width);
+      expect(toolRailBox.y).toBeCloseTo(railBox.y);
+      expect(toolRailBox.height).toBeLessThan(railBox.height);
+      expect(toolButtonBox.height).toBeCloseTo(chapterButtonBox.height);
+      expect(toolButtonBox.y - toolRailBox.y).toBeCloseTo(
+        chapterButtonBox.y - railBox.y
+      );
       const before = (await quranText.boundingBox())!;
       await expect(quranText).toHaveAttribute('dir', 'rtl');
-      await quranPane
-        .getByRole('button', { name: 'List', exact: true })
-        .click();
-      const bookDivider = quranPane.getByRole('separator', {
-        name: 'Resize left book sidebar',
+      await chapterButton.click();
+      const bookSidebar = quranPane.getByRole('region', {
+        name: 'Book sidebar',
       });
-      await expect(bookDivider).toBeVisible();
+      await expect(bookSidebar).toBeVisible();
+      await expect(quranPane.getByRole('separator')).toHaveCount(0);
+      await expect(bookSidebar).toHaveCSS('border-right-width', '1px');
+      await expect(bookSidebar).toHaveCSS(
+        'border-right-color',
+        mode === 'dark' ? 'rgb(63, 63, 63)' : 'rgb(214, 214, 214)'
+      );
+      await page.mouse.move(0, 0);
+      await expect(bookSidebar).toHaveScreenshot(
+        `suhuf-book-drawer-${mode}.png`
+      );
+      const list = bookSidebar.locator('.suhuf-scrollbar').last();
+      const listBox = (await list.boundingBox())!;
+      const drawerBox = (await bookSidebar.boundingBox())!;
+      expect(
+        drawerBox.x + drawerBox.width - listBox.x - listBox.width
+      ).toBeCloseTo(1);
+      const filter = bookSidebar.getByRole('button', {
+        name: 'Filter Quran divisions',
+      });
+      const searchBox = (await bookSidebar
+        .getByRole('textbox', { name: 'Search' })
+        .boundingBox())!;
+      const filterBox = (await filter.boundingBox())!;
+      expect(filterBox.height).toBe(searchBox.height);
+      expect(filterBox.y).toBeCloseTo(searchBox.y);
+      expect(filterBox.x - searchBox.x - searchBox.width).toBeCloseTo(4);
+      expect(
+        drawerBox.x + drawerBox.width - filterBox.x - filterBox.width - 1
+      ).toBeCloseTo(4);
+      await filter.click();
+      const filterMenu = page.getByRole('dialog', {
+        name: 'Filter Quran divisions',
+      });
+      await expect(filterMenu).toBeVisible();
+      await expect(filterMenu).toHaveCSS('width', '96px');
+      await expect(filterMenu).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
+      await expect(filterMenu).toHaveCSS('border-right-width', '1px');
+      await expect(filterMenu.getByText('Filter By')).toHaveCount(0);
+      await expect(
+        filterMenu.getByRole('radio', { name: 'Surah' })
+      ).toBeChecked();
+      const indicators = filterMenu.locator('[data-part="item-control"]');
+      await expect(indicators.first()).toHaveCSS(
+        'background-color',
+        'rgb(39, 166, 159)'
+      );
+      await expect(indicators.nth(1)).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
+      const menuBox = (await filterMenu.boundingBox())!;
+      expect(
+        Math.abs(menuBox.x - filterBox.x - filterBox.width - 2)
+      ).toBeLessThan(1);
+      await expect(filterMenu).toHaveScreenshot(
+        `suhuf-division-filter-${mode}.png`
+      );
+      await page.keyboard.press('Escape');
+      await expect(filterMenu).toBeHidden();
+      await expect(filter).toBeFocused();
       const after = (await quranText.boundingBox())!;
-      const divider = (await bookDivider.boundingBox())!;
+      const drawer = (await bookSidebar.boundingBox())!;
       expect(after.x).toBeCloseTo(before.x);
       expect(after.width).toBeCloseTo(before.width);
-      expect(divider.x).toBeGreaterThan(after.x);
-      expect(divider.x + divider.width).toBeLessThanOrEqual(
+      expect(drawer.x).toBeGreaterThanOrEqual(after.x - 4);
+      expect(drawer.x + drawer.width).toBeLessThanOrEqual(
         after.x + after.width + 0.01
       );
-      await bookDivider.press('Home');
-      await expect(bookDivider).toHaveAttribute('aria-valuenow', '80');
-      expect((await quranText.boundingBox())!.width).toBeCloseTo(before.width);
-      await quranPane
-        .getByRole('button', { name: 'List', exact: true })
-        .click();
-      await expect(bookDivider).toBeHidden();
+      await chapterButton.click();
+      await expect(bookSidebar).toBeHidden();
       await expect(
         quranText.locator('[data-reading-text]').first()
       ).toBeVisible();

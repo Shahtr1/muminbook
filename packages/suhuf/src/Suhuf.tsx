@@ -21,6 +21,7 @@ export const Suhuf = ({
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
+  onFocusModeChange,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
   const {
     data: suhuf,
@@ -82,6 +83,7 @@ export const Suhuf = ({
         workspaceHeight={workspaceHeight}
         onOpenNewSuhuf={onOpenNewSuhuf}
         onSuhufRenamed={onSuhufRenamed}
+        onFocusModeChange={onFocusModeChange}
       />
     </SuhufProvider>
   );
