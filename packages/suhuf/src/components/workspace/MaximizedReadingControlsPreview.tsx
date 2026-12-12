@@ -18,7 +18,10 @@ export function MaximizedReadingControlsPreview() {
         {maximized ? (
           <MaximizedReadingControls
             title="Study notes"
-            onRestore={() => setMaximized(false)}
+            onRestore={() => {
+              setToolbars(true);
+              setMaximized(false);
+            }}
             toolbarsControl={
               <ReadingToolbarsToggle
                 visible={toolbars}

@@ -809,6 +809,11 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBeVisible();
     await readingToolbars.click();
     await expect(readingToolbars).toHaveAttribute('aria-pressed', 'false');
+    await readingControls
+      .getByRole('button', { name: 'Restore workspace' })
+      .click();
+    await layout.getByRole('button', { name: 'Maximize example' }).click();
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
 
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',

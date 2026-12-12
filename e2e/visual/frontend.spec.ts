@@ -3458,6 +3458,11 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(controls).toHaveScreenshot(
         `suhuf-maximized-controls-hidden-toolbars-${mode}.png`
       );
+      await hideControls.click();
+      await expect(toolbarsToggle).toBeHidden();
+      await showControls.press('Enter');
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(chapterList).toBeHidden();
       await toolbarsToggle.click();
       await expect(toolbarsSlash).toHaveCount(0);
       await expect(bookSidebar).toBeVisible();
@@ -3470,9 +3475,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(split).toHaveCount(0);
       await splitToggle.click();
       await expect(right).toBeVisible();
+      await chapterList.click();
+      await toolbarsToggle.click();
+      await expect(chapterList).toBeHidden();
       await restore.click();
       await expect(page.getByRole('banner')).toBeVisible();
       await expect(toolbarsToggle).toHaveCount(0);
+      await expect(bookSidebar).toBeVisible();
+      await expect(
+        left.getByRole('navigation', { name: 'Reading tools' })
+      ).toBeVisible();
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
@@ -3502,6 +3514,7 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
       await expect(page.getByRole('banner')).toBeVisible();
       await expect(left).toBeVisible();
+      await expect(bookSidebar).toBeVisible();
       await expect(
         page.getByRole('separator', { name: 'Resize bottom panel' })
       ).toHaveAttribute('aria-valuenow', '30');
@@ -3837,8 +3850,11 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await toolbarToggle.click();
       await expect(toolbars).toHaveCount(2);
+      await toolbarToggle.click();
+      await expect(toolbars).toHaveCount(0);
       await page.getByRole('button', { name: 'Restore workspace' }).click();
       await expect(toolbarToggle).toHaveCount(0);
+      await expect(toolbars).toHaveCount(2);
       const splitResize = page.getByRole('separator', {
         name: 'Resize workspace split',
       });

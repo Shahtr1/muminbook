@@ -73,11 +73,13 @@ for (const mode of ['light', 'dark'] as const) {
       mode
     );
     const path = '/suhuf/quran-visual';
+    const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
       title: 'Quran reader',
       config: {
         layout: {
+          ...legacyLayout,
           reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
         },
         panels: [
@@ -93,6 +95,7 @@ for (const mode of ['light', 'dark'] as const) {
     let colors: Partial<QuranDivisionColors> = {};
     let delayedJump: { anchor: number; release: Promise<void> } | undefined;
     let earlierPage: Promise<void> | undefined;
+    let toolbarConfigWrites = 0;
     const requests: URLSearchParams[] = [];
     const fixtures: Record<string, unknown> = {
       '/auth/csrf': { csrfToken: 'visual-test-token' },
@@ -119,6 +122,7 @@ for (const mode of ['light', 'dark'] as const) {
         const { panels, positions, layout } = route
           .request()
           .postDataJSON() as SuhufConfig;
+        if (layout && 'showReadingToolbars' in layout) toolbarConfigWrites++;
         if (panels) workspace.config!.panels = panels;
         if (positions)
           workspace.config!.positions = {
@@ -412,22 +416,18 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(tools).toBeHidden();
     await expect(list).toBeHidden();
     await expect.poll(readingWidth).toBeGreaterThan(widthWithTools);
-    await expect
-      .poll(() => workspace.config?.layout?.showReadingToolbars)
-      .toBe(false);
-    await page.reload();
-    await expect(maximize).toBeVisible();
+    await page.getByRole('button', { name: 'Restore workspace' }).click();
     await expect(toolbarsToggle).toHaveCount(0);
-    await expect(tools).toBeHidden();
+    await expect(tools.getByText('2:142', { exact: true })).toBeVisible();
+    await expect(list).toBeVisible();
+
     await maximize.click();
-    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
-    await expect(toolbarsSlash).toBeVisible();
-    await expect(tools).toBeHidden();
-    await expect(list).toBeHidden();
-    await toolbarsToggle.click();
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(toolbarsSlash).toHaveCount(0);
-    await page.getByRole('button', { name: 'Restore workspace' }).click();
+    await toolbarsToggle.click();
+    await expect(tools).toBeHidden();
+    await page.reload();
+    await expect(maximize).toBeVisible();
     await expect(toolbarsToggle).toHaveCount(0);
     await expect(tools.getByText('2:142', { exact: true })).toBeVisible({
       timeout: 20_000,
@@ -436,6 +436,7 @@ for (const mode of ['light', 'dark'] as const) {
       list.getByRole('button', { name: /^3\. Hizb 3/ })
     ).toHaveAttribute('aria-current', 'true');
     expect(requests.some((query) => query.get('atUuid') === '149')).toBe(true);
+    expect(toolbarConfigWrites).toBe(0);
 
     for (const [type, label] of [
       ['manzil', 'Manzil'],

@@ -31,6 +31,7 @@ export const SuhufContent = ({
     toggleSplit,
     toggleLeftSidebar,
     toggleBottomPanel,
+    showReadingToolbars,
     toggleReadingToolbars,
     suhuf,
     focusMode,
@@ -154,7 +155,7 @@ export const SuhufContent = ({
           toolbarsControl={
             hasReadingPane && (
               <ReadingToolbarsToggle
-                visible={layout.showReadingToolbars !== false}
+                visible={showReadingToolbars}
                 onToggle={toggleReadingToolbars}
               />
             )

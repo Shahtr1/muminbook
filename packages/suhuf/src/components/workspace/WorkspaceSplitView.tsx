@@ -44,7 +44,8 @@ function PanelContent({
   width: number;
   divisionColors?: QuranDivisionColors;
 }) {
-  const { layout, surahs, selectDivision } = useSuhufWorkspaceContext();
+  const { showReadingToolbars, surahs, selectDivision } =
+    useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const { position, savePosition } = useWorkspacePosition(
@@ -65,7 +66,7 @@ function PanelContent({
     return (
       <ReadingViewPanel
         source={panel.source}
-        showToolbars={layout.showReadingToolbars !== false}
+        showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
         sidebar={
