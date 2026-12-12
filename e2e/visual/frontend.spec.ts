@@ -173,26 +173,23 @@ for (const mode of ['light', 'dark'] as const) {
       (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
       mode
     );
-    await mockAccount(page, {
-      '/books': [
-        {
-          _id: 'quran',
-          uuid: 'uthmani',
-          label: 'The Quran',
-          image: 'quran-cover.jpg',
-          coverColor: '#164c41',
-          createdAt: '2026-01-01T00:00:00Z',
-        },
-      ],
+    await mockAccount(page, {});
+    const catalog = Promise.withResolvers<void>();
+    await page.route('http://localhost:4005/books', async (route) => {
+      await catalog.promise;
+      await route.fulfill({
+        json: [
+          {
+            _id: 'quran',
+            uuid: 'uthmani',
+            label: 'The Quran',
+            image: 'quran-cover.jpg',
+            coverColor: '#164c41',
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      });
     });
-    const overview = Promise.withResolvers<void>();
-    await page.route(
-      'http://localhost:4005/resources/overview',
-      async (route) => {
-        await overview.promise;
-        await route.fulfill({ json: { pinned: [], quickAccess: [] } });
-      }
-    );
     const covers = Promise.withResolvers<void>();
     const requested = new Set<string>();
     await page.route(/\/book-covers\/[^/?]+\.jpg$/, async (route) => {
@@ -203,10 +200,11 @@ for (const mode of ['light', 'dark'] as const) {
     try {
       await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
       await expect.poll(() => requested.size).toBe(4);
+      await expect(page.getByTestId('explorer-loading')).toBeVisible();
       const book = page.getByTestId('explorer-reading-book');
       await expect(book).toHaveCount(0);
 
-      overview.resolve();
+      catalog.resolve();
       await expect(book).toBeVisible();
       const cover = book.getByRole('img', { name: 'The Quran' });
       await expect(cover).toHaveCSS('opacity', '0');
@@ -222,7 +220,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect(await cover.boundingBox()).toEqual(coverSize);
       await book.screenshot({ path: testInfo.outputPath('cover-ready.png') });
     } finally {
-      overview.resolve();
+      catalog.resolve();
       covers.resolve();
     }
   });
