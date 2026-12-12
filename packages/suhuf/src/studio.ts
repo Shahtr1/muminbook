@@ -68,7 +68,7 @@ export const suhufStudio = {
       name: 'Suhuf Quran reading',
       variants: 'Light, dark, division colors',
       description:
-        'The Surah heading shows the Surah and Juz numbers. Reading settings let readers choose each division color.',
+        'Hover over, focus, or tap a heading badge to identify the Surah or Juz number. Reading settings let readers choose each division color.',
       usage: '<SurahHeader name={name} surah={surahNumber} juz={juzNumber} />',
       Preview: QuranReadingPreview,
     },

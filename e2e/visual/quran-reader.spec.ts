@@ -203,12 +203,33 @@ for (const mode of ['light', 'dark'] as const) {
     }));
     expect(dimensions.frame).toBeCloseTo(dimensions.row);
     expect(dimensions.title).toBeGreaterThanOrEqual(24);
-    const left = await frame
-      .getByRole('img', { name: 'Surah 1' })
-      .boundingBox();
-    const right = await frame.getByRole('img', { name: 'Juz 1' }).boundingBox();
-    expect(left!.x).toBeLessThan(right!.x);
+    const left = frame.getByRole('img', { name: 'Surah 1', exact: true });
+    const right = frame.getByRole('img', { name: 'Juz 1', exact: true });
+    expect((await left.boundingBox())!.x).toBeLessThan(
+      (await right.boundingBox())!.x
+    );
     await expect(frame).toHaveScreenshot(`quran-frame-${mode}.png`);
+    for (const [badge, label] of [
+      [left, 'Surah number 1'],
+      [right, 'Juz number 1'],
+    ] as const) {
+      const tooltip = page.getByRole('tooltip', { name: label, exact: true });
+      if (info.project.name === 'mobile') await badge.tap();
+      else await badge.hover();
+      await expect(tooltip).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(tooltip).toBeHidden();
+    }
+    if (info.project.name === 'desktop') {
+      await page.mouse.move(0, 0);
+      await reader.focus();
+      await page.keyboard.press('Tab');
+      await expect(left).toBeFocused();
+      await expect(
+        page.getByRole('tooltip', { name: 'Surah number 1' })
+      ).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
 
     const list = page.getByRole('region', { name: 'Book sidebar' });
     await listToggle.click();

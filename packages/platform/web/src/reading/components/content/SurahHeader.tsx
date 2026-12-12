@@ -1,7 +1,44 @@
 import { Box, chakra } from '@chakra-ui/react';
+import { useState } from 'react';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
+import { Tooltip } from '../../../ui/tooltip';
 import { SurahTitleFrame } from '../../icons/SurahTitleFrame';
 import { AyahMarker } from './AyahMarker';
+
+function SurahHeaderNumber({
+  label,
+  number,
+}: {
+  label: 'Surah' | 'Juz';
+  number?: number;
+}) {
+  const [open, setOpen] = useState(false);
+  if (number === undefined) return <Box />;
+
+  return (
+    <Tooltip
+      content={`${label} number ${number}`}
+      variant="inverted"
+      positioning={{ placement: 'bottom' }}
+      open={open}
+      lazyMount
+      closeOnClick={false}
+      onOpenChange={({ open }) => setOpen(open)}
+    >
+      <Box
+        role="img"
+        aria-label={`${label} ${number}`}
+        tabIndex={0}
+        display="grid"
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') setOpen((value) => !value);
+        }}
+      >
+        <AyahMarker number={number} size={25} inHeading />
+      </Box>
+    </Tooltip>
+  );
+}
 
 export function SurahHeader({
   name,
@@ -32,15 +69,7 @@ export function SurahHeader({
         gridTemplateColumns="1fr minmax(0, 3fr) 1fr"
         placeItems="center"
       >
-        <Box
-          role={surah === undefined ? undefined : 'img'}
-          aria-label={surah === undefined ? undefined : `Surah ${surah}`}
-          display="grid"
-        >
-          {surah !== undefined && (
-            <AyahMarker number={surah} size={25} inHeading />
-          )}
-        </Box>
+        <SurahHeaderNumber label="Surah" number={surah} />
         <chakra.h2
           dir="rtl"
           lang="ar"
@@ -52,13 +81,7 @@ export function SurahHeader({
         >
           {name}
         </chakra.h2>
-        <Box
-          role={juz === undefined ? undefined : 'img'}
-          aria-label={juz === undefined ? undefined : `Juz ${juz}`}
-          display="grid"
-        >
-          {juz !== undefined && <AyahMarker number={juz} size={25} inHeading />}
-        </Box>
+        <SurahHeaderNumber label="Juz" number={juz} />
       </Box>
     </Box>
   );
