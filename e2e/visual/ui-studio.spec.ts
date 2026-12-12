@@ -695,6 +695,13 @@ for (const mode of ['light', 'dark'] as const) {
     });
     await expect(sidebar).toBeVisible();
     await expect(windows).toBeVisible();
+    const explorerPanels = layout.getByRole('group', {
+      name: 'Explorer panel controls',
+    });
+    const detailsToggle = explorerPanels.getByRole('button', {
+      name: 'Details',
+    });
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(
       layout.getByRole('heading', { name: 'Responsive grid & XDivider' })
     ).toBeVisible();
@@ -763,6 +770,19 @@ for (const mode of ['light', 'dark'] as const) {
     await tabs.getByRole('tab', { name: 'Notes' }).click();
     await expect(layout.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
     await expect(tabs.getByRole('tab', { name: 'History' })).toBeDisabled();
+
+    await detailsToggle.press('Enter');
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      explorerPanels.getByText('File details', { exact: true })
+    ).toBeVisible();
+    await explorerPanels
+      .getByRole('button', { name: 'Toggle sidebar' })
+      .click();
+    await expect(
+      explorerPanels.getByText('Navigation', { exact: true })
+    ).toBeHidden();
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
 
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',

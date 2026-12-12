@@ -1,4 +1,5 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
+import { explorerStudio } from '@muminbook/explorer/studio';
 import { suhufStudio } from '@muminbook/suhuf/studio';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
@@ -62,6 +63,7 @@ const contributions = {
       Preview: ImageLoadingPreview,
     },
     ...suhufStudio.specimens,
+    ...explorerStudio.specimens,
   ],
 } satisfies StudioContributions;
 
