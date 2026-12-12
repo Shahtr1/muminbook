@@ -15,6 +15,7 @@ export function AyahMarker({
   const digits = toArabicNumeral(number);
   const fontScale =
     digits.length === 1 ? 0.8 : digits.length === 2 ? 0.7 : 0.55;
+  const fitHeadingDigits = inHeading && digits.length === 3;
 
   return (
     <Box
@@ -56,6 +57,8 @@ export function AyahMarker({
           textAnchor="middle"
           direction="ltr"
           fill="currentColor"
+          textLength={fitHeadingDigits ? size * 0.42 : undefined}
+          lengthAdjust={fitHeadingDigits ? 'spacingAndGlyphs' : undefined}
           style={{ fontSize: Math.round(size * fontScale) }}
         >
           {digits}
