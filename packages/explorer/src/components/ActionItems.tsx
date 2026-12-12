@@ -16,6 +16,7 @@ export const ActionItems = ({
   variant = 'resources',
   type = 'folder',
   pinned = false,
+  isPinPending = false,
   onRename,
   onCopy,
   onMoveToFolder,
@@ -29,6 +30,7 @@ export const ActionItems = ({
   variant?: string;
   type?: string;
   pinned?: boolean;
+  isPinPending?: boolean;
   onRename?: () => void;
   onCopy?: () => void;
   onMoveToFolder?: () => void;
@@ -165,7 +167,8 @@ export const ActionItems = ({
               ),
               pinned ? 'Unpin' : 'Pin',
               undefined,
-              onPin
+              onPin,
+              isPinPending
             )}
 
           {!isLostAndFound &&

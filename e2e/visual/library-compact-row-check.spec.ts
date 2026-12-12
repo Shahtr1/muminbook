@@ -1,7 +1,7 @@
-﻿import { expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { booksCatalog } from '../../packages/backend/src/features/books/seed/booksCatalog';
 
-test('library controls share a row, stay compact and search both views', async ({
+test('Books and My Files controls fit and search their own views', async ({
   page,
 }, info) => {
   const mobile = info.project.name === 'mobile';
@@ -104,22 +104,70 @@ test('library controls share a row, stay compact and search both views', async (
   await expect(cards).toHaveCount(1);
   await expect(cards.first()).toContainText('Sahih al-Bukhari');
   await files.click();
-  await expect(search).toHaveAttribute(
-    'placeholder',
-    'Search for files and folders'
-  );
-  await expect(folderIcon).toHaveCSS('fill', 'rgb(39, 166, 159)');
-  await expect(page.getByTestId('explorer-add')).toBeVisible();
+  await expect(search).toHaveAttribute('placeholder', 'Search My Files');
   await expect(search).toHaveValue('');
-  await expect(favourites).toBeVisible();
+  const sidebar = page.getByRole('navigation', { name: 'Explorer navigation' });
+  const toggle = page.getByRole('button', { name: 'Toggle sidebar' });
+  const newButton = page.getByRole('button', { name: 'New' });
+  const commands = page.getByLabel('Explorer commands');
+  const sortButton = commands.getByRole('button', {
+    name: 'Sort',
+    exact: true,
+  });
+  const viewButton = commands.getByRole('button', {
+    name: 'View',
+    exact: true,
+  });
+  const filterButton = commands.getByRole('button', {
+    name: 'Filter',
+    exact: true,
+  });
+  const location = page.getByRole('navigation', { name: 'Location' });
+  await expect(commands.getByRole('button')).toHaveCount(mobile ? 5 : 6);
+  await expect(filterButton).toBeDisabled();
+  for (const width of mobile ? [320, 360, 390, 480, 767] : [1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const [locationBox, searchBox, toggleBox, newBox] = await Promise.all(
+      [location, search, toggle, newButton].map((control) =>
+        control.boundingBox()
+      )
+    );
+    expect(locationBox!.x + locationBox!.width).toBeLessThanOrEqual(
+      searchBox!.x
+    );
+    expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(width);
+    expect(toggleBox!.x + toggleBox!.width).toBeLessThanOrEqual(newBox!.x);
+    expect(toggleBox!.y + toggleBox!.height / 2).toBeCloseTo(
+      newBox!.y + newBox!.height / 2,
+      0
+    );
+    let previousRight = newBox!.x + newBox!.width;
+    for (const control of [sortButton, viewButton, filterButton]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(previousRight);
+      expect(box.y + box.height / 2).toBeCloseTo(
+        newBox!.y + newBox!.height / 2,
+        0
+      );
+      previousRight = box.x + box.width;
+    }
+  }
   await search.fill('Notes');
   await expect(page).toHaveURL(/\/library\/my-files\?q=Notes$/);
   await expect(page.locator('[data-resource-name="Notes"]')).toBeVisible();
   await expect(page.locator('[data-resource-name="Archive"]')).toHaveCount(0);
-  await booksTab.click();
+  if (mobile) {
+    await expect(sidebar).toBeHidden();
+    await toggle.click();
+  }
+  await sidebar.getByRole('link', { name: 'Books' }).click();
   await expect(search).toHaveAttribute('placeholder', 'Search books');
 
   await trash.click();
   await expect(page).toHaveURL('/library/trash');
-  await expect(trash).toHaveAttribute('aria-current', 'page');
+  if (mobile) await toggle.click();
+  await expect(
+    sidebar.getByRole('link', { name: 'Recycle Bin' })
+  ).toHaveAttribute('aria-current', 'page');
 });

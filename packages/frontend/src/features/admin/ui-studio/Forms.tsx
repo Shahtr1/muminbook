@@ -1,3 +1,7 @@
+import {
+  InputGroup,
+  InputRightAddon,
+} from '@muminbook/web/ui/forms/InputGroup';
 import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 import { XDate } from '@muminbook/web/ui/forms/XDate';
 import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
@@ -25,6 +29,13 @@ export function Inputs() {
       <Field.Root>
         <Field.Label>Study title</Field.Label>
         <Input placeholder="Enter a title" size="sm" />
+      </Field.Root>
+      <Field.Root>
+        <Field.Label>File name</Field.Label>
+        <InputGroup>
+          <Input defaultValue="Study notes" />
+          <InputRightAddon>.txt</InputRightAddon>
+        </InputGroup>
       </Field.Root>
       <Field.Root invalid={invalid}>
         <Field.Label>Example email</Field.Label>

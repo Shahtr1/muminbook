@@ -1,3 +1,4 @@
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
 import { Button, Flex, Input, Text, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
@@ -114,6 +115,7 @@ const TransferResourceModal = ({
         <Text fontSize="text13">Choose destination folder:</Text>
         <Flex
           maxH="150px"
+          className={explorerScrollbarClassName}
           overflow="auto"
           width="100%"
           border="1px solid"

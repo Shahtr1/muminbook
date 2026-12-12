@@ -1,77 +1,154 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import { Flex, IconButton } from '@chakra-ui/react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
+import { useExplorerSidebarSections } from '../hooks/useExplorerSidebarSections';
+import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
+import { Box, Flex, Separator } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
-import { ResourcesTrash } from './ResourcesTrash';
-import { ResourcesOverview } from './ResourcesOverview';
-import { LuMenu } from 'react-icons/lu';
-import { useState } from 'react';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import spacings from '@muminbook/web/ui/theme/spacings';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import type { Resource } from '../types';
+import { ResourcesOverview } from './ResourcesOverview';
+import { ResourcesTrash } from './ResourcesTrash';
 
-const breadcrumbHeight = 40;
-const headerHeight =
-  parseInt(spacings.space['navbar-height']) +
-  breadcrumbHeight +
-  parseInt(spacings.sizes['reading-view-switch-height']);
-const sidebarWidth = spacings.space['sidebar-width'];
-
-export const ExplorerSidebar = ({ overview }) => {
+export function ExplorerSidebar({
+  desktopOpen,
+  mobileOpen,
+  onNavigate,
+  pinned,
+}: {
+  desktopOpen: boolean;
+  mobileOpen: boolean;
+  onNavigate: () => void;
+  pinned: Resource[];
+}) {
   const { getResourcePath, explorerPath } = useExplorerRoutes();
-  const location = useLocation();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { border } = useSemanticColors();
-  const borderColor = border.subtle;
-
-  const [isSidebarOpen, setSidebarOpen] = useState(true);
-  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
-
-  const sidebarHeight = `calc(100dvh - ${headerHeight}px - var(--app-bottom-bar-height, 0px))`;
-  const currentPath = getResourcePath(location.pathname) || 'my-files';
+  const { border, brand, surface, state } = useSemanticColors();
+  const appearance = useExplorerFileTreeAppearance();
+  const currentPath = getResourcePath(pathname);
+  const atRoot = currentPath === 'my-files';
+  const hasPinned = pinned.length > 0;
+  const sections = useExplorerSidebarSections(hasPinned);
 
   return (
-    <>
-      <IconButton
-        aria-label="Toggle Sidebar"
-        onClick={toggleSidebar}
-        position="fixed"
-        left={isSidebarOpen ? sidebarWidth : '5px'}
-        zIndex={10}
-        size="xs"
-        variant="ghost"
-        borderRadius="sm"
-      >
-        <LuMenu size={20} />
-      </IconButton>
-
+    <Flex
+      as="nav"
+      id="explorer-sidebar"
+      aria-label="Explorer navigation"
+      display={{
+        base: mobileOpen ? 'flex' : 'none',
+        lg: desktopOpen ? 'flex' : 'none',
+      }}
+      position={{ base: 'absolute', lg: 'relative' }}
+      insetBlock={0}
+      left={0}
+      zIndex={{ base: 2, lg: 'auto' }}
+      w={{ base: 'var(--explorer-mobile-sidebar-width)', lg: '210px' }}
+      shrink={0}
+      direction="column"
+      bg={surface.base}
+      borderInlineEndWidth="1px"
+      borderColor={border.light}
+      boxShadow={{ base: 'md', lg: 'none' }}
+      p={2}
+      gap={1}
+    >
       <Flex
-        h={sidebarHeight}
-        minH={sidebarHeight}
-        top={`${breadcrumbHeight}px`}
-        position="sticky"
-        w={sidebarWidth}
-        minW={sidebarWidth}
-        maxW={sidebarWidth}
-        p={2}
-        borderRightWidth="1px"
-        borderColor={borderColor}
-        flexDir="column"
-        zIndex={100}
+        asChild
+        minH="36px"
+        px={3}
+        align="center"
         gap={2}
-        ml={isSidebarOpen ? 0 : `-${sidebarWidth}`}
-        transition="margin-left 0.3s ease-in-out"
+        rounded="sm"
+        bg={atRoot ? surface.subtle : undefined}
+        color={atRoot ? state.active : undefined}
+        fontWeight={atRoot ? 'semibold' : 'regular'}
+        _hover={{ bg: state.hoverSurface }}
       >
-        <ResourcesTrash />
-        <ResourcesOverview overview={overview} />
-        <Flex overflow="auto" py={1}>
-          <FileTree
-            FolderContents={ResourceFolderContents}
-            activePath={currentPath}
-            onSelectFolder={(path) => navigate(explorerPath(path))}
-          />
-        </Flex>
+        <Link
+          to={explorerPath('my-files')}
+          aria-current={atRoot ? 'page' : undefined}
+          onClick={onNavigate}
+        >
+          <FolderSVG dimensions="18px" />
+          My Files
+        </Link>
       </Flex>
-    </>
+      <ResourcesTrash onNavigate={onNavigate} />
+      <Box borderTopWidth="1px" borderColor={border.light} my={2} />
+      <Flex ref={sections.area} direction="column" flex="1" minH={0}>
+        {hasPinned && (
+          <>
+            <Box
+              as="section"
+              aria-label="Pinned folders"
+              className={explorerScrollbarClassName}
+              flexShrink={0}
+              maxH={sections.limits && `${sections.limits.pinned}px`}
+              minH={0}
+              overflowY="auto"
+              overscrollBehaviorY="contain"
+            >
+              <Box ref={sections.pinned}>
+                <ResourcesOverview
+                  pinned={pinned}
+                  activePath={decodeURIComponent(currentPath)}
+                  onNavigate={onNavigate}
+                />
+              </Box>
+            </Box>
+            <Box ref={sections.divider} py={1} flexShrink={0}>
+              <Separator borderColor={border.light} />
+            </Box>
+          </>
+        )}
+        <Box
+          as="section"
+          aria-label="Folder tree"
+          className={explorerScrollbarClassName}
+          flexShrink={0}
+          maxH={sections.limits && `${sections.limits.folders}px`}
+          minH={0}
+          overflowY="auto"
+          overscrollBehaviorY="contain"
+        >
+          <Box ref={sections.folders}>
+            <FileTree
+              FolderContents={ResourceFolderContents}
+              activePath={currentPath}
+              showFiles={false}
+              appearance={appearance}
+              onSelectFolder={(path) => {
+                navigate(explorerPath(path));
+                onNavigate();
+              }}
+            />
+          </Box>
+        </Box>
+        <Box ref={sections.footer} flexShrink={0}>
+          <Box py={2}>
+            <Box borderTopWidth="1px" borderColor={border.light} />
+          </Box>
+          <Flex
+            asChild
+            minH="36px"
+            px={3}
+            align="center"
+            gap={2}
+            rounded="sm"
+            _hover={{ bg: state.hoverSurface }}
+          >
+            <Link to={explorerPath('books')}>
+              <ReadingSVG dimensions="18px" activeColor={brand.primary} />
+              Books
+            </Link>
+          </Flex>
+        </Box>
+      </Flex>
+    </Flex>
   );
-};
+}

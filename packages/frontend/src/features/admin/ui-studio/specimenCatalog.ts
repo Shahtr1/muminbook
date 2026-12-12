@@ -37,9 +37,9 @@ const specimens: Specimen[] = [
   {
     category: 'forms',
     name: 'Input, PasswordInput & XSearch',
-    variants: 'Default · invalid · disabled · clearable',
+    variants: 'Default · invalid · disabled · clearable · suffix',
     description:
-      'Edit an input, correct an invalid address or toggle password visibility.',
+      'Edit a file name with a fixed suffix, correct an invalid address or toggle password visibility.',
     usage:
       '<Field.Root invalid><Input /><Field.ErrorText>Enter a value.</Field.ErrorText></Field.Root>',
     Preview: Inputs,

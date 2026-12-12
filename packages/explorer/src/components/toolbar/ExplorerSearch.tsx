@@ -7,9 +7,11 @@ import { useLocation, useNavigate } from 'react-router-dom';
 export const ExplorerSearch = ({
   height,
   placeholder,
+  fileView = false,
 }: {
   height: string;
   placeholder: string;
+  fileView?: boolean;
 }) => {
   const { surface } = useSemanticColors();
   const location = useLocation();
@@ -48,15 +50,19 @@ export const ExplorerSearch = ({
   return (
     <Box
       minW={0}
-      w={{
-        base: 'clamp(112px, calc(100vw - 200px), 176px)',
-        md: '224px',
-      }}
+      w={
+        fileView
+          ? { base: 'clamp(106px, 32vw, 210px)', lg: 'min(26%, 350px)' }
+          : {
+              base: 'clamp(112px, calc(100vw - 200px), 176px)',
+              md: '224px',
+            }
+      }
     >
       <XSearch
         inputTestId="explorer-search-input"
         clearButtonTestId="explorer-search-clear"
-        bgColor={surface.page}
+        bgColor={fileView ? surface.content : surface.page}
         size="xs"
         height={height}
         placeholder={placeholder}

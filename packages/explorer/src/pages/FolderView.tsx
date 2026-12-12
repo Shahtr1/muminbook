@@ -1,21 +1,54 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import type { Resource, ResourceItemData } from '../types';
-import { InfoIcon } from '@muminbook/web/ui/icons/chakraIcons';
-import { Alert, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
-
-import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { explorerScrollbarClassName } from '../components/scrollbar/ExplorerScrollbar';
+import { Alert, Box, Button, chakra, Flex, Grid, Text } from '@chakra-ui/react';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { Loader } from '@muminbook/web/ui/Loader';
+import { useModal } from '@muminbook/web/ui/modals/useModal';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { LuClock, LuStar, LuUsers } from 'react-icons/lu';
+import { ExplorerDetails } from '../components/ExplorerDetails';
+import {
+  ExplorerResourceRow,
+  ExplorerListHeader,
+} from '../components/ExplorerResourceRow';
+import { ExplorerSidebar } from '../components/ExplorerSidebar';
+import RenameResourceModal from '../components/RenameResourceModal';
+import TransferResourceModal from '../components/TransferResourceModal';
+import {
+  ExplorerToolbar,
+  type ExplorerSort,
+} from '../components/toolbar/ExplorerToolbar';
+import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useOverviewResource } from '../hooks/useOverviewResource';
+import { useAccessTracker } from '../hooks/useAccessTracker';
 import { useMoveToTrashResource } from '../hooks/trash/useMoveToTrashResource';
 import { useRestoreFromTrashResource } from '../hooks/trash/useRestoreFromTrashResource';
 import { useDeleteResource } from '../hooks/trash/useDeleteResource';
-import { useMemo, useState } from 'react';
-import RenameResourceModal from '../components/RenameResourceModal';
-import TransferResourceModal from '../components/TransferResourceModal';
-import { ResourceItem } from '../components/ResourceItem';
-import { useModal } from '@muminbook/web/ui/modals/useModal';
-import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import type {
+  ExplorerView,
+  Resource,
+  ResourceActions,
+  ResourceItemData,
+} from '../types';
+
+const categories = [
+  { value: 'recent', label: 'Recent', icon: LuClock },
+  { value: 'favorites', label: 'Favorites', icon: LuStar },
+  { value: 'shared', label: 'Shared', icon: LuUsers },
+] as const;
+
+function resourceLocation(path: string) {
+  return path
+    .split('/')
+    .filter(Boolean)
+    .map((part, index) =>
+      index === 0 && part === 'my-files' ? 'My Files' : part
+    )
+    .join(' / ');
+}
 
 export const FolderView = ({
   folderPath,
@@ -40,33 +73,14 @@ export const FolderView = ({
   const { mutate: restoreResource } = useRestoreFromTrashResource();
   const { mutate: deleteResource } = useDeleteResource();
 
-  const itemWidth = useBreakpointValue({
-    base: '70px',
-    sm: '100px',
-  });
-
-  const searchQuery = (searchParams.get('q') || '').trim().toLowerCase();
-
-  const filteredResources = useMemo(() => {
-    if (!searchQuery) return resources;
-
-    return resources.filter((resource) => {
-      const searchableText = [resource?.name, resource?.path, resource?.type]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(searchQuery);
-    });
-  }, [resources, searchQuery]);
-
   const [selectedResource, setSelectedResource] =
     useState<ResourceItemData | null>(null);
   const [transferMode, setTransferMode] = useState<'copy' | 'move' | null>(
     null
   );
 
-  const handleMoveToTrash = async (resource) => {
+  const handleMoveToTrash = async (resource: ResourceItemData) => {
+    if (!resource._id) return;
     const ok = await confirm({
       title: 'Move to Trash',
       body: 'Are you sure you want to move it to trash?',
@@ -79,7 +93,8 @@ export const FolderView = ({
     }
   };
 
-  const handleRestore = async (resource) => {
+  const handleRestore = async (resource: ResourceItemData) => {
+    if (!resource._id || !resource.path) return;
     const ok = await confirm({
       title: 'Restore Resource',
       body: 'Do you want to restore this resource?',
@@ -94,7 +109,8 @@ export const FolderView = ({
     }
   };
 
-  const handleDelete = async (resource) => {
+  const handleDelete = async (resource: ResourceItemData) => {
+    if (!resource._id) return;
     const ok = await confirm({
       title: 'Delete Permanently',
       body: 'This action will permanently delete the resource.',
@@ -107,7 +123,7 @@ export const FolderView = ({
     }
   };
 
-  const commonHandlers = {
+  const commonHandlers: Required<ResourceActions> = {
     onRename: setSelectedResource,
     onMove: (r) => {
       setSelectedResource(r);
@@ -122,130 +138,389 @@ export const FolderView = ({
     onDelete: handleDelete,
   };
 
-  if (isPending) return <Loader />;
-  if (isError) return <SomethingWentWrong />;
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(true);
+  const [sort, setSort] = useState<ExplorerSort>('default');
+  const [view, setView] = useState<ExplorerView>('content');
+  const [category, setCategory] =
+    useState<(typeof categories)[number]['value']>('recent');
+  const [selection, setSelection] = useState<{ folder: string; id: string }>();
+  const { border, surface, state, icon, text } = useSemanticColors();
+  const { overview } = useOverviewResource();
+  const { updateAccessedAt } = useAccessTracker();
+  const query = (searchParams.get('q') ?? '').trim().toLowerCase();
+  const atRoot = folderPath === 'my-files';
+  const showCategories = atRoot && !query;
+  const title = atRoot
+    ? 'My Files'
+    : folderPath === 'trash'
+      ? 'Recycle Bin'
+      : decodeURIComponent(folderPath.split('/').at(-1) ?? '');
+  const pinned = overview.pinned.filter((item) => item.path !== 'my-files');
+  const quickAccess = [
+    ...new Map(
+      [
+        ...pinned,
+        ...overview.quickAccess,
+        ...resources.filter(
+          (item) => item.type === 'folder' && item.name !== 'lost+found'
+        ),
+      ].map((item) => [item._id, item])
+    ).values(),
+  ].slice(0, 8);
+  const showQuickAccess = showCategories && quickAccess.length > 0;
+  const pinnedIds = new Set(pinned.map((item) => item._id));
+  const recentById = new Map(
+    [...pinned, ...overview.quickAccess].map((item) => [
+      item._id,
+      item.accessedAt,
+    ])
+  );
+  const listedResources = resources
+    .map((item) => ({
+      ...item,
+      accessedAt: item.accessedAt ?? recentById.get(item._id),
+    }))
+    .filter((resource) => {
+      if (
+        resource.type === 'folder' &&
+        resource.name === 'lost+found' &&
+        resource.empty
+      )
+        return false;
+      if (query)
+        return [resource.name, resource.path, resource.type].some((value) =>
+          value?.toLowerCase().includes(query)
+        );
+      if (showCategories && category === 'favorites') return false;
+      return true;
+    });
+  if (sort !== 'default') {
+    listedResources.sort(
+      (first, second) =>
+        (sort === 'type' ? first.type.localeCompare(second.type) : 0) ||
+        first.name.localeCompare(second.name)
+    );
+  } else if (showCategories && category === 'recent') {
+    listedResources.sort((first, second) =>
+      (second.accessedAt ?? '').localeCompare(first.accessedAt ?? '')
+    );
+  }
+  const selected =
+    selection?.folder === folderPath
+      ? listedResources.find(({ _id }) => _id === selection.id)
+      : undefined;
+  const count = listedResources.length;
+
+  const closeSidebar = () => setMobileSidebarOpen(false);
+  const openFolder = (resource: Resource, path?: string) => {
+    if (!isTrashView && resource.name !== 'lost+found')
+      updateAccessedAt(resource._id);
+    navigate(
+      explorerPath(
+        path ?? `${folderPath}/${encodeURIComponent(resource.name)}`
+      ),
+      isTrashView ? { state: { originalPath: resource.path } } : undefined
+    );
+  };
 
   return (
-    <>
+    <Flex
+      direction="column"
+      w="full"
+      minW={0}
+      h="calc(100dvh - var(--chakra-sizes-navbar-height) - var(--app-bottom-bar-height, 0px))"
+      fontSize="sm"
+      color={text.primary}
+    >
+      <ExplorerToolbar
+        folderPath={folderPath}
+        title={title}
+        isTrashView={isTrashView}
+        desktopSidebarOpen={desktopSidebarOpen}
+        mobileSidebarOpen={mobileSidebarOpen}
+        detailsOpen={detailsOpen}
+        sort={sort}
+        view={view}
+        onSort={setSort}
+        onViewChange={setView}
+        onToggleDetails={() => setDetailsOpen((value) => !value)}
+        onToggleSidebar={(viewport) => {
+          const toggle =
+            viewport === 'desktop'
+              ? setDesktopSidebarOpen
+              : setMobileSidebarOpen;
+          toggle((value) => !value);
+        }}
+      />
       <Flex
-        flexDir={isTrashView ? 'column' : 'row'}
-        w="100%"
-        height="fit-content"
-        overflow="visible"
-        css={{
-          '&::-webkit-scrollbar': { display: 'none' },
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
+        flex="1"
+        minH={0}
+        position="relative"
+        css={{ '--explorer-mobile-sidebar-width': 'min(82%, 260px)' }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !event.defaultPrevented) closeSidebar();
         }}
       >
-        {isTrashView && (
-          <Flex px={3} w="95%" align="center" mt={1} mb={2} mx="auto">
-            <Alert.Root
-              status="info"
-              variant="subtle"
-              fontSize={{ base: '10px', sm: 'sm' }}
-              minH={{ base: '40px', sm: '50px' }}
-              alignItems="center"
-              gap={3}
-              lineHeight={1.5}
-              px={4}
-              py={3}
-              paddingStart={3}
-              borderStartWidth="4px"
-              borderStartColor={{ base: 'blue.600', _dark: 'blue.200' }}
-              bg={{ base: 'blue.100', _dark: 'rgba(144, 205, 244, 0.16)' }}
-            >
-              <InfoIcon
-                w={5}
-                h={6}
-                flexShrink={0}
-                color={{ base: 'blue.600', _dark: 'blue.200' }}
-              />
-              <Text>
-                Items in trash will be automatically deleted after 30 days
-              </Text>
-            </Alert.Root>
-          </Flex>
-        )}
-
-        {searchQuery && filteredResources.length === 0 ? (
-          <NoMatchingResults
-            width="100%"
-            height="100%"
-            title="No matching files or folders"
-            description="Try a different name."
+        <ExplorerSidebar
+          pinned={pinned}
+          desktopOpen={desktopSidebarOpen}
+          mobileOpen={mobileSidebarOpen}
+          onNavigate={closeSidebar}
+        />
+        {mobileSidebarOpen && (
+          <chakra.button
+            type="button"
+            aria-label="Close sidebar"
+            position="absolute"
+            inset="0 0 0 var(--explorer-mobile-sidebar-width)"
+            zIndex={1}
+            bg="blackAlpha.400"
+            display={{ base: 'block', lg: 'none' }}
+            onClick={closeSidebar}
           />
-        ) : (
-          <Flex flexWrap="wrap" gap={{ base: 5, sm: 12 }} p="10px 25px">
-            {filteredResources.map((res) => {
-              const pathWithoutMyFiles = res.path?.replace(
-                /^\/?my-files\//,
-                ''
-              );
-
-              if (
-                res.type === 'folder' &&
-                res.name === 'lost+found' &&
-                res.empty
-              ) {
-                return null;
-              }
-
-              return (
-                <Flex
-                  flexDir="column"
-                  key={res._id}
-                  justify="center"
-                  align="center"
-                >
-                  <ResourceItem
-                    key={res._id}
-                    resource={{ ...res, id: res._id }}
-                    folderPath={folderPath}
-                    width={itemWidth}
-                    onClickFolder={() => {
-                      navigate(
-                        explorerPath(
-                          `${folderPath}/${encodeURIComponent(res.name)}`
-                        ),
-                        isTrashView
-                          ? { state: { originalPath: res.path } }
-                          : undefined
-                      );
-                    }}
-                    {...commonHandlers}
-                  />
-                  {isTrashView && (
-                    <Tooltip
-                      content={pathWithoutMyFiles}
-                      showArrow
-                      positioning={{
-                        placement: 'bottom',
-                      }}
-                    >
-                      <Text
-                        fontSize={{
-                          base: '9px',
-                          sm: 'text12',
-                        }}
-                        maxW={itemWidth}
-                        overflowX="auto"
-                        whiteSpace="nowrap"
-                        pb={2}
-                      >
-                        {pathWithoutMyFiles}
-                      </Text>
-                    </Tooltip>
-                  )}
-                </Flex>
-              );
-            })}
-          </Flex>
         )}
+        <Flex
+          flex="1"
+          minW={0}
+          direction="column"
+          minH={0}
+          data-testid="explorer-content"
+          bg={surface.content}
+        >
+          {isPending ? (
+            <Loader data-testid="explorer-loading" />
+          ) : isError ? (
+            <SomethingWentWrong data-testid="explorer-error" />
+          ) : (
+            <Grid
+              flex="1"
+              minH={0}
+              templateColumns="minmax(0, 1fr)"
+              templateRows={
+                showQuickAccess ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)'
+              }
+            >
+              {showQuickAccess && (
+                <Box
+                  as="section"
+                  aria-labelledby="explorer-quick-access-title"
+                  className={explorerScrollbarClassName}
+                  minH={0}
+                  overflowY="auto"
+                  overscrollBehaviorY="contain"
+                  borderBottomWidth="1px"
+                  borderColor={border.light}
+                  px={{ base: 3, lg: 5 }}
+                  py={4}
+                >
+                  <Text
+                    as="h2"
+                    id="explorer-quick-access-title"
+                    fontWeight="semibold"
+                    mb={2}
+                  >
+                    Quick access
+                  </Text>
+                  <Grid
+                    templateColumns={{
+                      base: 'repeat(2, minmax(0, 1fr))',
+                      xl: 'repeat(3, minmax(0, 1fr))',
+                    }}
+                    gap={1}
+                  >
+                    {quickAccess.map((resource) => (
+                      <chakra.button
+                        display="flex"
+                        type="button"
+                        textAlign="start"
+                        key={resource._id}
+                        minW={0}
+                        h="58px"
+                        alignItems="center"
+                        gap={{ base: 2, lg: 3 }}
+                        p={2}
+                        rounded="md"
+                        _hover={{ bg: state.hoverSurface }}
+                        cursor="pointer"
+                        onClick={() => {
+                          const path = resource.path
+                            ?.split('/')
+                            .map(encodeURIComponent)
+                            .join('/');
+                          openFolder(resource, path);
+                        }}
+                      >
+                        <FolderSVG dimensions="34px" empty={resource.empty} />
+                        <Box minW={0}>
+                          <Text truncate fontWeight="medium">
+                            {resource.name}
+                          </Text>
+                          <Text color={icon.muted} truncate fontSize="xs">
+                            {pinnedIds.has(resource._id)
+                              ? 'Pinned folder'
+                              : 'Folder'}
+                          </Text>
+                        </Box>
+                      </chakra.button>
+                    ))}
+                  </Grid>
+                </Box>
+              )}
+              <Flex direction="column" minH={0}>
+                {showCategories && (
+                  <Flex
+                    gap={{ base: 1, md: 2 }}
+                    px={{ base: 3, lg: 5 }}
+                    pt={showQuickAccess ? 3 : 4}
+                    pb={3}
+                    flexShrink={0}
+                    wrap="wrap"
+                    aria-label="File categories"
+                  >
+                    {categories.map(({ value, label, icon: Icon }) => (
+                      <Button
+                        key={value}
+                        size="xs"
+                        variant="ghost"
+                        rounded="full"
+                        aria-pressed={category === value}
+                        disabled={value === 'shared'}
+                        bg={category === value ? surface.subtle : undefined}
+                        color={category === value ? state.active : undefined}
+                        onClick={() => setCategory(value)}
+                      >
+                        <Icon /> {label}
+                      </Button>
+                    ))}
+                  </Flex>
+                )}
+                <Box
+                  as="section"
+                  aria-label="File list"
+                  className={explorerScrollbarClassName}
+                  key={`${folderPath}/${category}/${view}`}
+                  flex="1"
+                  minH={0}
+                  overflowY="auto"
+                  overscrollBehaviorY="contain"
+                  px={{ base: 3, lg: 5 }}
+                  pt={showCategories ? 0 : 4}
+                  pb={4}
+                >
+                  {isTrashView && (
+                    <Alert.Root
+                      data-testid="recycle-bin-notice"
+                      status="info"
+                      variant="subtle"
+                      size="sm"
+                      w="full"
+                      mb={4}
+                      alignItems="center"
+                    >
+                      <Alert.Indicator />
+                      <Alert.Description>
+                        Items in trash will be automatically deleted after 30
+                        days
+                      </Alert.Description>
+                    </Alert.Root>
+                  )}
+                  {query && !count ? (
+                    <NoMatchingResults
+                      width="100%"
+                      height="100%"
+                      title="No matching files or folders"
+                      description="Try a different name."
+                    />
+                  ) : (
+                    <>
+                      {view === 'content' && (
+                        <ExplorerListHeader isTrashView={isTrashView} />
+                      )}
+                      <Grid
+                        templateColumns={
+                          view === 'large-icons'
+                            ? 'repeat(auto-fill, minmax(112px, 1fr))'
+                            : view === 'small-icons'
+                              ? 'repeat(auto-fill, minmax(148px, 1fr))'
+                              : 'minmax(0, 1fr)'
+                        }
+                        gap={
+                          view === 'large-icons' || view === 'small-icons'
+                            ? 1
+                            : 0
+                        }
+                      >
+                        {listedResources.map((resource) => (
+                          <ExplorerResourceRow
+                            key={resource._id}
+                            resource={resource}
+                            folderPath={folderPath}
+                            view={view}
+                            selected={selected?._id === resource._id}
+                            locationLabel={resourceLocation(
+                              isTrashView || resource.path
+                                ? resource.path
+                                    ?.split('/')
+                                    .slice(0, -1)
+                                    .join('/') || folderPath
+                                : decodeURIComponent(folderPath)
+                            )}
+                            onSelect={() =>
+                              setSelection({
+                                folder: folderPath,
+                                id: resource._id,
+                              })
+                            }
+                            onOpen={() => openFolder(resource)}
+                            {...commonHandlers}
+                          />
+                        ))}
+                      </Grid>
+                      {!count && (
+                        <Text py={8} color={icon.muted} textAlign="center">
+                          {isTrashView
+                            ? 'Recycle Bin is empty'
+                            : category === 'favorites' && showCategories
+                              ? 'No favorites yet'
+                              : 'This folder is empty'}
+                        </Text>
+                      )}
+                    </>
+                  )}
+                </Box>
+              </Flex>
+            </Grid>
+          )}
+        </Flex>
+        <ExplorerDetails
+          open={detailsOpen}
+          title={title}
+          resource={selected}
+          count={isPending || isError ? undefined : count}
+          inBin={isTrashView}
+        />
       </Flex>
-
-      {/* SINGLE GLOBAL MODALS */}
-
+      <Flex
+        minH="28px"
+        px={3}
+        align="center"
+        gap={3}
+        bg={surface.base}
+        borderTopWidth="1px"
+        borderColor={border.light}
+        color={icon.muted}
+        fontSize="xs"
+        aria-live="polite"
+      >
+        {!isPending && !isError && (
+          <Text>
+            {count} {count === 1 ? 'item' : 'items'}
+          </Text>
+        )}
+        {selected && <Text>1 selected</Text>}
+      </Flex>
       <RenameResourceModal
         isOpen={!!selectedResource && !transferMode}
         onClose={() => setSelectedResource(null)}
@@ -264,6 +539,6 @@ export const FolderView = ({
         path={folderPath}
         isCopy={transferMode === 'copy'}
       />
-    </>
+    </Flex>
   );
 };

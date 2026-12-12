@@ -1,204 +1,134 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import { Breadcrumb, Flex, Icon, Text } from '@chakra-ui/react';
+import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
+import { Breadcrumb, Flex, IconButton, Text } from '@chakra-ui/react';
 import {
   ArrowBackIcon,
   ArrowForwardIcon,
   ArrowUpIcon,
   ChevronRightIcon,
 } from '@muminbook/web/ui/icons/chakraIcons';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { GoListUnordered } from 'react-icons/go';
-import { useEffect, useRef, useState } from 'react';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+} from 'react-router-dom';
+import type { useExplorerHistory } from '../hooks/useExplorerHistory';
+import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
 
-const labelMap = {
-  library: { label: 'Library', icon: GoListUnordered },
-  'my-files': { label: 'My Files' },
-  trash: { label: 'Trash' },
-};
-
-export const XBreadCrumb = () => {
+export function XBreadCrumb() {
   const { explorerPath, getResourcePath } = useExplorerRoutes();
   const location = useLocation();
   const navigate = useNavigate();
-  const originalPath = location.state?.originalPath;
-
-  const isTrashView = location.pathname.startsWith(explorerPath('trash'));
-
-  const isFolderView =
-    location.pathname.startsWith(explorerPath('my-files')) || isTrashView;
-
-  const segments = [
-    'library',
-    ...getResourcePath(location.pathname).split('/').filter(Boolean),
-  ];
-
-  const [canGoBack, setCanGoBack] = useState(false);
-  const [canGoForward, setCanGoForward] = useState(false);
-  const forwardRef = useRef<string[]>([]);
-
-  useEffect(() => {
-    setCanGoBack(window.history.length > 1);
-  }, [location]);
-
-  const handleBack = () => {
-    forwardRef.current.push(location.pathname);
-    setCanGoForward(true);
-    navigate(-1);
-  };
-
-  const handleForward = () => {
-    const nextPath = forwardRef.current.pop();
-    if (nextPath) {
-      navigate(nextPath);
-    }
-    if (forwardRef.current.length === 0) {
-      setCanGoForward(false);
-    }
-  };
-
-  const goUp = () => {
-    if (segments.length > 1) {
-      const newSegments = segments.slice(1, -1);
-      navigate(explorerPath(newSegments.join('/')));
-    } else {
-      navigate(explorerPath('books'));
-    }
-  };
-
-  const canGoUp = segments.length > 1;
-
-  // Create breadcrumb items
-  const breadcrumbItems = segments.map((segment, index) => {
-    const pathSegments = segments.slice(1, index + 1);
-    const basePath = explorerPath(pathSegments.join('/'));
-
-    let partialOriginalPath;
-    if (isTrashView && originalPath && index > 1) {
-      const originalPathSegments = originalPath.split('/');
-      const depthAfterTrash = index - 1;
-      partialOriginalPath = originalPathSegments
-        .slice(0, depthAfterTrash + 1)
-        .join('/');
-    }
-
-    const section = index < 2 ? labelMap[segment] : undefined;
-    const label = section?.label || decodeURIComponent(segment);
-
-    const SegmentIcon = section?.icon;
-
-    const isLast = index === segments.length - 1;
-
-    return {
-      label,
-      SegmentIcon,
-      path: basePath,
-      state: partialOriginalPath
-        ? { originalPath: partialOriginalPath }
-        : undefined,
-      isLast,
-    };
-  });
+  const { canGoBack, canGoForward, move } =
+    useOutletContext<ReturnType<typeof useExplorerHistory>>();
+  const { surface, border } = useSemanticColors();
+  const segments = getResourcePath(location.pathname)
+    .split('/')
+    .filter(Boolean);
+  const originalPath: string | undefined = location.state?.originalPath;
+  const inBin = segments[0] === 'trash';
+  const parent = segments.slice(0, -1);
+  const getState = (depth: number) =>
+    inBin && originalPath && depth > 1
+      ? { originalPath: originalPath.split('/').slice(0, depth).join('/') }
+      : undefined;
 
   return (
-    <Flex align="center" gap={3}>
-      {/* Navigation Buttons */}
-      {isFolderView && (
-        <Flex gap={1} align="center">
-          <Icon
-            boxSize={4}
-            color="brand.500"
-            cursor={canGoBack ? 'pointer' : 'not-allowed'}
-            opacity={canGoBack ? 1 : 0.4}
-            asChild
-          >
-            <ArrowBackIcon onClick={canGoBack ? handleBack : undefined} />
-          </Icon>
-          <Icon
-            boxSize={4}
-            color="brand.500"
-            cursor={canGoForward ? 'pointer' : 'not-allowed'}
-            opacity={canGoForward ? 1 : 0.4}
-            asChild
-          >
-            <ArrowForwardIcon
-              onClick={canGoForward ? handleForward : undefined}
-            />
-          </Icon>
-          <Icon
-            boxSize={4}
-            color="brand.500"
-            cursor={canGoUp ? 'pointer' : 'not-allowed'}
-            opacity={canGoUp ? 1 : 0.4}
-            asChild
-          >
-            <ArrowUpIcon onClick={canGoUp ? goUp : undefined} />
-          </Icon>
-        </Flex>
-      )}
-
-      {/* Breadcrumb Navigation */}
+    <Flex align="center" flex="1" minW={0} gap={{ base: 1, lg: 3 }}>
+      <Flex align="center">
+        <IconButton
+          size="xs"
+          variant="ghost"
+          aria-label="Back"
+          title="Back"
+          disabled={!canGoBack}
+          onClick={() => move(-1)}
+        >
+          <ArrowBackIcon />
+        </IconButton>
+        <IconButton
+          size="xs"
+          variant="ghost"
+          aria-label="Forward"
+          title="Forward"
+          disabled={!canGoForward}
+          onClick={() => move(1)}
+        >
+          <ArrowForwardIcon />
+        </IconButton>
+        <IconButton
+          size="xs"
+          variant="ghost"
+          aria-label="Up"
+          title="Up"
+          disabled={!parent.length}
+          onClick={() =>
+            navigate(explorerPath(parent.join('/')), {
+              state: getState(parent.length),
+            })
+          }
+        >
+          <ArrowUpIcon />
+        </IconButton>
+      </Flex>
       <Breadcrumb.Root
-        fontWeight="medium"
-        fontSize={{ base: 'text12', sm: 'text13' }}
+        aria-label="Location"
+        className={explorerScrollbarClassName}
+        flex="1"
+        minW={0}
+        display="flex"
+        alignItems="center"
+        h="34px"
+        bg={surface.content}
+        borderWidth="1px"
+        borderColor={border.light}
+        rounded="md"
+        px={2}
         overflowX="auto"
-        pr={2}
-        css={{
-          '&::-webkit-scrollbar': { display: 'none' },
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        }}
       >
         <Breadcrumb.List
-          gap="5px"
+          gap={1}
           flexWrap="nowrap"
+          whiteSpace="nowrap"
           fontSize="inherit"
-          lineHeight={1.5}
         >
-          {breadcrumbItems.map(
-            ({ path, state, label, SegmentIcon, isLast }) => (
-              <Breadcrumb.Item key={path}>
-                <Breadcrumb.Link
-                  asChild
-                  color="brand.500"
-                  fontWeight="semibold"
-                >
-                  <Link
-                    to={path}
-                    state={state}
-                    aria-current={isLast ? 'page' : undefined}
-                  >
-                    <Flex align="center" gap={1} lineHeight="1">
-                      {SegmentIcon && (
-                        <Icon
-                          boxSize="14px"
-                          transform="translateY(-1px)"
-                          strokeWidth={1.5}
-                          asChild
-                        >
-                          <SegmentIcon />
-                        </Icon>
-                      )}
-                      <Text
-                        color="brand.500"
-                        maxW="120px"
-                        truncate
-                        lineHeight="1"
-                      >
-                        {label}
-                      </Text>
-                    </Flex>
-                  </Link>
-                </Breadcrumb.Link>
-                {!isLast && (
-                  <Breadcrumb.Separator as="span" ml="5px" color="brand.500">
-                    <ChevronRightIcon transform="translateY(-1px)" />
+          {segments.map((segment, index) => {
+            const depth = index + 1;
+            const isLast = depth === segments.length;
+            const path = explorerPath(segments.slice(0, depth).join('/'));
+            const label =
+              index === 0
+                ? inBin
+                  ? 'Recycle Bin'
+                  : 'My Files'
+                : decodeURIComponent(segment);
+
+            return (
+              <Breadcrumb.Item key={path} gap={1}>
+                {index > 0 && (
+                  <Breadcrumb.Separator>
+                    <ChevronRightIcon />
                   </Breadcrumb.Separator>
                 )}
+                {index === 0 && !inBin && <FolderSVG dimensions="16px" />}
+                {isLast ? (
+                  <Breadcrumb.CurrentLink fontWeight="semibold">
+                    <Text truncate>{label}</Text>
+                  </Breadcrumb.CurrentLink>
+                ) : (
+                  <Breadcrumb.Link asChild>
+                    <Link to={path} state={getState(depth)}>
+                      {label}
+                    </Link>
+                  </Breadcrumb.Link>
+                )}
               </Breadcrumb.Item>
-            )
-          )}
+            );
+          })}
         </Breadcrumb.List>
       </Breadcrumb.Root>
     </Flex>
   );
-};
+}
