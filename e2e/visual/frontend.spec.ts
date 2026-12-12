@@ -29,6 +29,7 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
       roles: ['user'],
     },
     '/windows': [],
+    '/suhuf/quran-reading-preferences': {},
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     ...fixtures,
@@ -44,6 +45,25 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
 async function screenshot(page: Page, name: string, stylePath?: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(name, { stylePath });
+}
+
+async function expectSuhufPaneHeader(page: Page, name: string) {
+  const pane = page.getByRole('region', { name, exact: true });
+  const header = pane.locator('[data-pane-tab-control]');
+  await expect(header).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [paneBox, headerBox] = await Promise.all([
+        pane.boundingBox(),
+        header.boundingBox(),
+      ]);
+      return paneBox!.height - headerBox!.height;
+    })
+    .toBeGreaterThanOrEqual(0);
+  for (const control of await header.getByRole('button').all()) {
+    if (await control.isVisible())
+      await expect(control).toBeInViewport({ ratio: 1 });
+  }
 }
 
 async function selectSuhufTab(page: Page, pane: Locator, name: string) {
@@ -2697,8 +2717,13 @@ for (const mode of ['light', 'dark'] as const) {
           resizeSave = undefined;
         }
       };
+      const sidebarAtStart = Number(
+        await sidebar.getAttribute('aria-valuenow')
+      );
+      const sidebarMax = Number(await sidebar.getAttribute('aria-valuemax'));
+      const resizedSidebar = Math.min(sidebarAtStart + 24, sidebarMax);
       await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 });
-      await expect.poll(() => config.layout?.sidebarWidth).toBe(174);
+      await expect.poll(() => config.layout?.sidebarWidth).toBe(resizedSidebar);
       await dragWhileSaveIsPending(
         split,
         mobile ? { x: 0, y: 30 } : { x: 68, y: 0 }
@@ -2724,15 +2749,32 @@ for (const mode of ['light', 'dark'] as const) {
       }
 
       await bottom.press('End');
-      await expect(bottom).toHaveAttribute('aria-valuenow', '65');
+      await expect(bottom).toHaveAttribute(
+        'aria-valuenow',
+        (await bottom.getAttribute('aria-valuemax'))!
+      );
       await bottom.press('Home');
-      await expect(bottom).toHaveAttribute('aria-valuenow', '15');
+      await expect(bottom).toHaveAttribute(
+        'aria-valuenow',
+        (await bottom.getAttribute('aria-valuemin'))!
+      );
       await split.press('Home');
-      await expect(split).toHaveAttribute('aria-valuenow', '15');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        (await split.getAttribute('aria-valuemin'))!
+      );
+      await expectSuhufPaneHeader(page, 'Left pane');
       await split.press('End');
-      await expect(split).toHaveAttribute('aria-valuenow', '85');
+      const largestSplit = Number(await split.getAttribute('aria-valuemax'));
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit)
+      );
+      await expectSuhufPaneHeader(page, 'Right pane');
       await split.press(mobile ? 'ArrowUp' : 'ArrowLeft');
-      await expect.poll(() => config.layout?.[splitKey]?.[0]).toBe(80);
+      await expect
+        .poll(() => config.layout?.[splitKey]?.[0])
+        .toBe(largestSplit - 5);
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(readers).toHaveCount(1);
       await page.getByRole('button', { name: 'Toggle split' }).click();
@@ -2745,6 +2787,7 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible({ timeout: 20_000 });
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
@@ -2796,10 +2839,16 @@ for (const mode of ['light', 'dark'] as const) {
         editor.getByRole('textbox', { name: 'Notes.txt' })
       ).toBeVisible({ timeout: 15_000 });
       await expect(note).toBeInViewport({ timeout: 15_000 });
-      await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
+      await expect(sidebar).toHaveAttribute(
+        'aria-valuenow',
+        String(resizedSidebar)
+      );
       await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
       await selectSuhufTab(page, leftPane, 'Sample reading');
-      await expect(split).toHaveAttribute('aria-valuenow', '80');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit - 5)
+      );
       await expect.poll(() => topPassage(first)).toBe(leftPassage);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
 
@@ -3469,6 +3518,7 @@ for (const mode of ['light', 'dark'] as const) {
       ];
       function reading(text: string) {
         return {
+          anchorUuid: 1,
           data: [
             {
               _id: '1',
@@ -3476,6 +3526,12 @@ for (const mode of ['light', 'dark'] as const) {
               surahId: 'surah',
               surahStart: true,
               ayahNumber: 1,
+              passage: {
+                uuid: 1,
+                ayahNumber: 1,
+                divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+                starts: ['surah', 'juz', 'manzil', 'hizb', 'ruku'],
+              },
               content: { text },
             },
           ],
@@ -3501,7 +3557,7 @@ for (const mode of ['light', 'dark'] as const) {
           {
             _id: 'surah',
             uuid: 1,
-            name: 'Al-Fatihah',
+            name: 'سُورَةُ ٱلْفَاتِحَةِ',
             transliteration: 'Al-Fatihah',
             meaning: 'The Opening',
             revelationPlace: 'mecca',
@@ -3730,6 +3786,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         quranText.locator('[data-reading-text]').first()
       ).toBeVisible();
+      const splitResize = page.getByRole('separator', {
+        name: 'Resize workspace split',
+      });
+      await splitResize.press('Home');
+      await expectSuhufPaneHeader(page, 'Left pane');
+      await expect(
+        page.getByRole('button', { name: 'Quran reading settings' })
+      ).toBeInViewport({ ratio: 1 });
+      await splitResize.press('End');
+      await expectSuhufPaneHeader(page, 'Right pane');
     });
 
     test('Family Tree', async ({ page }, testInfo) => {
