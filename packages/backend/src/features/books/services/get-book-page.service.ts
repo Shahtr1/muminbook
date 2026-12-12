@@ -120,7 +120,7 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
           (!bundledText || content.text === bundledText.get(uuid)?.ayah)
       ),
     INTERNAL_SERVER_ERROR,
-    'Reading text is incomplete'
+    'Book text is incomplete'
   );
 
   if (results.length === 0) {

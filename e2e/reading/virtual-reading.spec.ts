@@ -64,7 +64,7 @@ async function openReading(
     }
   );
   await page.goto('/suhuf/reading-test');
-  return page.getByRole('region', { name: 'Reading text' });
+  return page.getByRole('region', { name: 'Book text' });
 }
 
 test('prefetches Quran text without moving the viewport and wraps across the fetch boundary', async ({

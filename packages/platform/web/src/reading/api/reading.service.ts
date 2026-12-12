@@ -1,7 +1,7 @@
-import type { Reading, ReadingPage, ReadingParams } from '../types';
+import type { BookCatalogEntry, ReadingPage, ReadingParams } from '../types';
 import API from '../../transport';
 
-export const getReadings = () => API.get<Reading[]>(`/books`);
+export const getBooks = () => API.get<BookCatalogEntry[]>(`/books`);
 export const getReading = (
   fileId: string,
   params: ReadingParams,

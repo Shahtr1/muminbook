@@ -3,12 +3,12 @@ import { BottomPanelHeader } from './BottomPanelHeader';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
-export const BottomPanelWithHeader = ({ readings }) => {
+export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
   const { surface } = useSemanticColors();
   const bgColor = surface.base;
   return (
-    <Flex h="100%" minH={0} w="100%" bg={bgColor} flexDir="column">
-      <BottomPanelHeader readings={readings} />
+    <Flex flex={1} minH={0} w="100%" bg={bgColor} flexDir="column">
+      <BottomPanelHeader hasBorder={!open} />
 
       <Flex
         className={suhufScrollbarClassName}
@@ -17,6 +17,7 @@ export const BottomPanelWithHeader = ({ readings }) => {
         overflowY="auto"
         w="100%"
         direction="column"
+        display={open ? 'flex' : 'none'}
       >
         {Array(20)
           .fill(null)

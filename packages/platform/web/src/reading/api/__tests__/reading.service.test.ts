@@ -15,38 +15,38 @@ describe('reading.service', () => {
     vi.clearAllMocks();
   });
 
-  describe('getReadings', () => {
+  describe('getBooks', () => {
     it('should call API.get with correct endpoint', () => {
-      readingService.getReadings();
+      readingService.getBooks();
       expect(API.get).toHaveBeenCalledWith('/books');
     });
 
     it('should call API.get exactly once', () => {
-      readingService.getReadings();
+      readingService.getBooks();
       expect(API.get).toHaveBeenCalledTimes(1);
     });
 
     it('should return the result from API.get', async () => {
-      const mockReadings = [
+      const mockBooks = [
         { id: '1', title: 'Reading 1', content: 'Content 1' },
         { id: '2', title: 'Reading 2', content: 'Content 2' },
       ];
-      API.get.mockResolvedValue(mockReadings);
+      API.get.mockResolvedValue(mockBooks);
 
-      const result = await readingService.getReadings();
-      expect(result).toEqual(mockReadings);
+      const result = await readingService.getBooks();
+      expect(result).toEqual(mockBooks);
     });
 
-    it('should return empty array when no readings exist', async () => {
+    it('should return empty array when no books exist', async () => {
       API.get.mockResolvedValue([]);
 
-      const result = await readingService.getReadings();
+      const result = await readingService.getBooks();
       expect(result).toEqual([]);
       expect(Array.isArray(result)).toBe(true);
     });
 
-    it('should return readings with complete data structure', async () => {
-      const mockReadings = [
+    it('should return books with complete data structure', async () => {
+      const mockBooks = [
         {
           id: '1',
           title: 'Quran Reading',
@@ -68,21 +68,21 @@ describe('reading.service', () => {
           progress: 75,
         },
       ];
-      API.get.mockResolvedValue(mockReadings);
+      API.get.mockResolvedValue(mockBooks);
 
-      const result = await readingService.getReadings();
-      expect(result).toEqual(mockReadings);
+      const result = await readingService.getBooks();
+      expect(result).toEqual(mockBooks);
       expect(result).toHaveLength(2);
       expect(result[0].type).toBe('quran');
       expect(result[1].type).toBe('book');
     });
 
     it('should propagate errors from API.get', async () => {
-      const error = new Error('Failed to fetch readings');
+      const error = new Error('Failed to fetch books');
       API.get.mockRejectedValue(error);
 
-      await expect(readingService.getReadings()).rejects.toThrow(
-        'Failed to fetch readings'
+      await expect(readingService.getBooks()).rejects.toThrow(
+        'Failed to fetch books'
       );
     });
 
@@ -90,23 +90,19 @@ describe('reading.service', () => {
       const error = new Error('Unauthorized');
       API.get.mockRejectedValue(error);
 
-      await expect(readingService.getReadings()).rejects.toThrow(
-        'Unauthorized'
-      );
+      await expect(readingService.getBooks()).rejects.toThrow('Unauthorized');
     });
 
     it('should handle network errors', async () => {
       const error = new Error('Network error');
       API.get.mockRejectedValue(error);
 
-      await expect(readingService.getReadings()).rejects.toThrow(
-        'Network error'
-      );
+      await expect(readingService.getBooks()).rejects.toThrow('Network error');
     });
 
     it('should return promise', () => {
       API.get.mockResolvedValue([]);
-      const result = readingService.getReadings();
+      const result = readingService.getBooks();
       expect(result).toBeInstanceOf(Promise);
     });
   });
@@ -237,21 +233,21 @@ describe('reading.service', () => {
   });
 
   describe('concurrent calls', () => {
-    it('should handle multiple getReadings calls independently', async () => {
-      const mockReadings1 = [{ id: '1', title: 'Reading 1' }];
-      const mockReadings2 = [{ id: '2', title: 'Reading 2' }];
+    it('should handle multiple getBooks calls independently', async () => {
+      const mockBooks1 = [{ id: '1', title: 'Reading 1' }];
+      const mockBooks2 = [{ id: '2', title: 'Reading 2' }];
 
       API.get
-        .mockResolvedValueOnce(mockReadings1)
-        .mockResolvedValueOnce(mockReadings2);
+        .mockResolvedValueOnce(mockBooks1)
+        .mockResolvedValueOnce(mockBooks2);
 
       const [result1, result2] = await Promise.all([
-        readingService.getReadings(),
-        readingService.getReadings(),
+        readingService.getBooks(),
+        readingService.getBooks(),
       ]);
 
-      expect(result1).toEqual(mockReadings1);
-      expect(result2).toEqual(mockReadings2);
+      expect(result1).toEqual(mockBooks1);
+      expect(result2).toEqual(mockBooks2);
       expect(API.get).toHaveBeenCalledTimes(2);
     });
 
@@ -280,19 +276,19 @@ describe('reading.service', () => {
     });
 
     it('should handle mixed service calls', async () => {
-      const mockReadings = [{ id: '1', title: 'All Readings' }];
+      const mockBooks = [{ id: '1', title: 'All Readings' }];
       const mockReading = { id: '1', title: 'Single Reading' };
 
       API.get
-        .mockResolvedValueOnce(mockReadings)
+        .mockResolvedValueOnce(mockBooks)
         .mockResolvedValueOnce(mockReading);
 
       const [allResult, singleResult] = await Promise.all([
-        readingService.getReadings(),
+        readingService.getBooks(),
         readingService.getReading('1'),
       ]);
 
-      expect(allResult).toEqual(mockReadings);
+      expect(allResult).toEqual(mockBooks);
       expect(singleResult).toEqual(mockReading);
       expect(API.get).toHaveBeenCalledTimes(2);
       expect(API.get).toHaveBeenNthCalledWith(1, '/books');

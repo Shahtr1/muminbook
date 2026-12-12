@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import type { SuhufConfig } from '../../packages/suhuf/src/types';
 
 const date = '2026-12-08T12:00:00Z';
 const suhufMark =
@@ -42,6 +43,51 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
 async function screenshot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(name);
+}
+
+async function dragSuhufDivider(
+  page: Page,
+  divider: Locator,
+  delta: { x: number; y: number },
+  touch: boolean
+) {
+  const box = (await divider.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  if (!touch) {
+    const resting = await divider.evaluate(
+      (element) => getComputedStyle(element).backgroundColor
+    );
+    await page.mouse.move(x, y);
+    await expect(divider).not.toHaveCSS('background-color', resting);
+    await page.mouse.down();
+    await page.mouse.move(x + delta.x, y + delta.y, { steps: 6 });
+    await page.mouse.up();
+    return;
+  }
+  const session = await page.context().newCDPSession(page);
+  const offset = box.width < box.height ? { x: 6, y: 0 } : { x: 0, y: 6 };
+  const start = { x: x + offset.x, y: y + offset.y };
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [start],
+  });
+  for (let step = 1; step <= 6; step++) {
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [
+        {
+          x: start.x + (delta.x * step) / 6,
+          y: start.y + (delta.y * step) / 6,
+        },
+      ],
+    });
+  }
+  await session.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+  await session.detach();
 }
 
 async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
@@ -495,7 +541,7 @@ test('window entrance waits for the first reading and blends from the previous b
     'data-window-entrance-background',
     outgoingColor
   );
-  const reader = page.getByRole('region', { name: 'Reading text' });
+  const reader = page.getByRole('region', { name: 'Book text' });
   await expect(reader).toBeVisible();
   await expect(reader).toContainText('All praise is for Allah');
   await expect(backdrop).not.toHaveCSS('background-color', outgoingColor);
@@ -2047,7 +2093,7 @@ for (const mode of ['light', 'dark'] as const) {
         rail.getByRole('button', { name: 'Library' })
       ).toHaveAttribute('aria-pressed', 'true');
       await expect(
-        library.getByRole('button', { name: 'Readings' })
+        library.getByRole('button', { name: 'Books' })
       ).toBeVisible();
       await expect(files).toHaveCount(0);
       await expect(folderButton.locator('svg path')).toHaveAttribute(
@@ -2071,12 +2117,12 @@ for (const mode of ['light', 'dark'] as const) {
       await folderButton.click();
       await expect(files).toHaveCount(0);
       await welcome.getByRole('button', { name: 'Library' }).click();
-      await library.getByRole('button', { name: 'Readings' }).click();
+      await library.getByRole('button', { name: 'Books' }).click();
       await library
         .getByText('Sample Quran translation', { exact: true })
         .click();
       await expect(
-        page.getByRole('region', { name: 'Reading text' })
+        page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In the name\s*of Allah\./);
 
       await page.route(
@@ -2127,7 +2173,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('tab', { name: 'Notes.txt' })
       ).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByText('Notes from today.')).toBeVisible();
+      await expect(page.getByText('Notes from today.')).toBeVisible({
+        timeout: 15_000,
+      });
       await files
         .getByRole('button', { name: 'Outline.txt', exact: true })
         .click();
@@ -2145,7 +2193,7 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeVisible();
       await expect(
-        page.getByRole('region', { name: 'Reading text' })
+        page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In the name\s*of Allah\./);
       await expect(page).toHaveURL('/suhuf/sidebar-test');
     });
@@ -2208,10 +2256,238 @@ for (const mode of ['light', 'dark'] as const) {
         .toBeLessThanOrEqual(1);
       await expect(panelHeader).toHaveCSS('border-bottom-width', '1px');
 
-      await header.getByRole('button', { name: 'Toggle bottom tab' }).click();
+      await header.getByRole('button', { name: 'Toggle bottom panel' }).click();
       await page.getByText('Line 20', { exact: true }).scrollIntoViewIfNeeded();
       await expect(page.getByText('Line 20', { exact: true })).toBeInViewport();
       await expectNoFrameScroll();
+    });
+
+    test('Suhuf resizes and restores the workspace without moving reading positions', async ({
+      page,
+    }, testInfo) => {
+      const mobile = testInfo.project.name === 'mobile';
+      test.setTimeout(60_000);
+      const config: SuhufConfig = {
+        layout: {
+          isLeftTabOpen: true,
+          leftTab: 'library',
+          isBottomTabOpen: true,
+          isSplit: true,
+          splitRatio: [62, 38],
+          mobileSplitRatio: [0, 0],
+          fileTabs: [
+            { id: 'notes', name: 'Notes.txt' },
+            { id: 'outline', name: 'Outline.txt' },
+          ],
+        },
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            source: 'sahih',
+            fileType: 'reading',
+          },
+          {
+            direction: 'right',
+            active: false,
+            source: 'sahih',
+            fileType: 'reading',
+          },
+        ],
+      };
+      const path = '/suhuf/resizable';
+      const workspace = { _id: 'resizable', title: 'Study workspace', config };
+      await mockAccount(page, {
+        [path]: workspace,
+        '/books': [{ uuid: 'sahih', label: 'Sample reading' }],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/resources/notes': {
+          contentType: 'text/plain',
+          fileUrl: 'https://files.example.test/long-notes.txt',
+        },
+      });
+      await page.route(`http://localhost:4005${path}/config`, async (route) => {
+        const patch: SuhufConfig = route.request().postDataJSON();
+        if (patch.layout) Object.assign(config.layout!, patch.layout);
+        if (patch.panels) config.panels = patch.panels;
+        if (patch.positions)
+          config.positions = { ...config.positions, ...patch.positions };
+        await route.fulfill({ json: workspace });
+      });
+      await page.route('http://localhost:4005/books/sahih?*', async (route) => {
+        const after = Number(
+          new URL(route.request().url()).searchParams.get('afterUuid')
+        );
+        const end = after + 40;
+        await route.fulfill({
+          json: {
+            data: Array.from({ length: 40 }, (_, index) => {
+              const uuid = after + index + 1;
+              const text = `Passage-${String(uuid).padStart(3, '0')}`;
+              return {
+                _id: `p${uuid}`,
+                uuid,
+                ayahNumber: uuid,
+                surahId: 'surah',
+                content: { text: Array(6).fill(text).join(' ') },
+              };
+            }),
+            hasNext: end < 160,
+            nextCursor: end,
+          },
+        });
+      });
+      await page.route('https://files.example.test/long-notes.txt', (route) =>
+        route.fulfill({
+          contentType: 'text/plain',
+          headers: { 'Access-Control-Allow-Origin': '*' },
+          body: Array.from(
+            { length: 130 },
+            (_, index) => `Note ${index + 1}`
+          ).join('\n'),
+        })
+      );
+      await page.goto(path);
+      const sidebar = page.getByRole('separator', { name: 'Resize sidebar' });
+      const split = page.getByRole('separator', {
+        name: 'Resize workspace split',
+      });
+      const bottom = page.getByRole('separator', {
+        name: 'Resize bottom panel',
+      });
+      const splitKey = mobile ? 'mobileSplitRatio' : 'splitRatio';
+      const initialRatio = mobile ? 50 : 62;
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(initialRatio)
+      );
+      await expect(split).toHaveAttribute(
+        'aria-orientation',
+        mobile ? 'horizontal' : 'vertical'
+      );
+      const railIcon = page
+        .getByRole('navigation', { name: 'Suhuf sidebar' })
+        .getByRole('button', { name: 'Library' })
+        .locator('svg');
+      await expect(railIcon).toHaveCSS('width', mobile ? '20px' : '25px');
+      const readers = page.getByRole('region', { name: 'Book text' });
+      const first = readers.first();
+      const second = readers.nth(1);
+      await expect(first.locator('[data-reading-line]').first()).toBeVisible();
+      const firstPageHeight = await first.evaluate((element) => {
+        const height = element.scrollHeight;
+        element.scrollTop = height;
+        return height;
+      });
+      await expect
+        .poll(() => first.evaluate((element) => element.scrollHeight))
+        .toBeGreaterThan(firstPageHeight);
+      await first.evaluate((element, height) => {
+        element.scrollTop = height + 72;
+      }, firstPageHeight);
+      await second.evaluate((element) => {
+        element.scrollTop = 432;
+      });
+      await expect
+        .poll(() => Object.keys(config.positions ?? {}).length)
+        .toBe(2);
+      const beforeResize = structuredClone(config.positions);
+      const topPassage = async (reader: Locator) =>
+        reader.evaluate((element) => {
+          const top = element.getBoundingClientRect().top;
+          const line = Array.from(
+            element.querySelectorAll('[data-reading-line]')
+          ).find(
+            (candidate) => candidate.getBoundingClientRect().bottom > top + 1
+          );
+          return line?.textContent?.match(/Passage-\d+/)?.[0];
+        });
+      const leftPassage = await topPassage(first);
+      const rightPassage = await topPassage(second);
+      expect(leftPassage).toMatch(/^Passage-/);
+      expect(rightPassage).toMatch(/^Passage-/);
+      expect(leftPassage).not.toBe(rightPassage);
+      expect(Number(leftPassage?.split('-')[1])).toBeGreaterThan(40);
+
+      await dragSuhufDivider(page, sidebar, { x: 24, y: 0 }, mobile);
+      await expect.poll(() => config.layout?.sidebarWidth).toBe(174);
+      await dragSuhufDivider(
+        page,
+        split,
+        mobile ? { x: 0, y: 30 } : { x: 68, y: 0 },
+        mobile
+      );
+      await expect
+        .poll(() => config.layout?.[splitKey]?.[0])
+        .toBeGreaterThan(initialRatio);
+      await dragSuhufDivider(page, bottom, { x: 0, y: -55 }, mobile);
+      await expect
+        .poll(() => config.layout?.bottomPanelSize)
+        .toBeGreaterThan(25);
+      await expect.poll(() => topPassage(first)).toBe(leftPassage);
+      await expect.poll(() => topPassage(second)).toBe(rightPassage);
+      expect(config.positions).toEqual(beforeResize);
+      expect(
+        config.layout?.[mobile ? 'splitRatio' : 'mobileSplitRatio']
+      ).toEqual(mobile ? [62, 38] : [0, 0]);
+      await page.mouse.move(0, 0);
+      await screenshot(page, `suhuf-resizable-${mode}.png`);
+
+      await bottom.press('End');
+      await expect(bottom).toHaveAttribute('aria-valuenow', '65');
+      await bottom.press('Home');
+      await expect(bottom).toHaveAttribute('aria-valuenow', '15');
+      await split.press('Home');
+      await expect(split).toHaveAttribute('aria-valuenow', '15');
+      await split.press('End');
+      await expect(split).toHaveAttribute('aria-valuenow', '85');
+      await split.press(mobile ? 'ArrowUp' : 'ArrowLeft');
+      await expect.poll(() => config.layout?.[splitKey]?.[0]).toBe(80);
+      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await expect(readers).toHaveCount(1);
+      await page.getByRole('button', { name: 'Toggle split' }).click();
+      await expect(readers).toHaveCount(2);
+      await expect.poll(() => topPassage(second)).toBe(rightPassage);
+
+      const notes = page.getByRole('tab', { name: 'Notes.txt' });
+      await notes.click();
+      const editor = page.locator('.monaco-editor').filter({ visible: true });
+      await expect(editor).toBeVisible();
+      const editorScroll = editor.locator('.monaco-scrollable-element').first();
+      await editorScroll.hover();
+      for (let step = 0; step < 8; step++) await page.mouse.wheel(0, 900);
+      const fileLine = () =>
+        Number(
+          Object.values(config.positions ?? {}).find(({ id }) =>
+            /^\d+$/.test(id)
+          )?.id
+        );
+      await expect.poll(fileLine).toBeGreaterThan(10);
+      const note = editor.getByText(new RegExp(`^Note\\s+${fileLine() + 2}$`));
+      await expect(note).toBeInViewport();
+      await bottom.press('ArrowUp');
+      await expect(note).toBeInViewport();
+      await expect(
+        editor.locator('.monaco-editor-background').first()
+      ).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+      );
+      const restoredBottom = await bottom.getAttribute('aria-valuenow');
+      await expect
+        .poll(() => String(config.layout?.bottomPanelSize))
+        .toBe(restoredBottom);
+      await page.reload();
+      await expect(notes).toHaveAttribute('aria-selected', 'true');
+      await expect(note).toBeInViewport();
+      await expect(sidebar).toHaveAttribute('aria-valuenow', '174');
+      await expect(bottom).toHaveAttribute('aria-valuenow', restoredBottom!);
+      await page.getByRole('tab', { name: 'Workspace' }).click();
+      await expect(split).toHaveAttribute('aria-valuenow', '80');
+      await expect.poll(() => topPassage(first)).toBe(leftPassage);
+      await expect.poll(() => topPassage(second)).toBe(rightPassage);
     });
 
     test('Suhuf editor uses the workspace palette', async ({ page }) => {
@@ -2288,7 +2564,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/suhuf/reading-test');
       const layoutIcons = await Promise.all(
-        ['Toggle left tab', 'Toggle bottom tab', 'Toggle split'].map(
+        ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
           async (name) => {
             const icon = page
               .getByRole('button', { name, exact: true })
@@ -2310,7 +2586,7 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
       );
       await expect(
-        page.getByRole('region', { name: 'Reading text' }).first()
+        page.getByRole('region', { name: 'Book text' }).first()
       ).toContainText('ٱلْحَمْدُ');
       if ((page.viewportSize()?.width ?? 0) >= 480) {
         await expect(

@@ -67,7 +67,7 @@ export function readingPagesOptions({
         ) ||
         (page.hasNext && page.nextCursor !== last)
       ) {
-        throw new Error('Reading text is incomplete');
+        throw new Error('Book text is incomplete');
       }
       return page;
     },

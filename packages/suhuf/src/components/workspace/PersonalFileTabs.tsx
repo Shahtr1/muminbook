@@ -1,28 +1,51 @@
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
-import type { Resource } from '@muminbook/web/files/types';
 import { getFileDetails } from '@muminbook/web/files/resources';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { Box, Button, Flex, Link, Tabs, Text } from '@chakra-ui/react';
+import { Button, Flex, Link, Tabs, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
+import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
+import { suhufActiveAccent } from '../../suhufIdentity';
+import type { SuhufLayout } from '../../types';
 
 const workspaceTab = 'workspace';
+type FileTab = NonNullable<SuhufLayout['fileTabs']>[number];
 
-function FilePreview({ file }: { file: Resource }) {
+const EditorViewPanel = lazy(() =>
+  import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
+    default: EditorViewPanel,
+  }))
+);
+
+function isTextType(type?: string) {
+  const mime = type?.split(';')[0].trim().toLowerCase();
+  return (
+    mime &&
+    (mime.startsWith('text/') ||
+      [
+        'application/json',
+        'application/javascript',
+        'application/xml',
+      ].includes(mime))
+  );
+}
+
+function FilePreview({ file }: { file: FileTab }) {
+  const { position, savePosition } = useWorkspacePosition(['file', file.id]);
   const details = useQuery({
-    queryKey: ['resource-file', file._id],
-    queryFn: ({ signal }) => getFileDetails(file._id, signal),
+    queryKey: ['resource-file', file.id],
+    queryFn: ({ signal }) => getFileDetails(file.id, signal),
     retry: false,
   });
   const source = details.data?.fileUrl;
   const url = source && URL.canParse(source) ? new URL(source) : undefined;
   const fileUrl =
     url && ['http:', 'https:'].includes(url.protocol) ? url.href : undefined;
-  const knownText = details.data?.contentType
-    ?.toLowerCase()
-    .startsWith('text/');
+  const knownText = isTextType(details.data?.contentType);
   const preview = useQuery({
-    queryKey: ['suhuf-file-preview', file._id, fileUrl],
+    queryKey: ['suhuf-file-preview', file.id, fileUrl],
     enabled: Boolean(fileUrl) && knownText !== false,
     retry: false,
     queryFn: async ({ signal }) => {
@@ -30,7 +53,7 @@ function FilePreview({ file }: { file: Resource }) {
       if (!response.ok) throw new Error('Unable to load file');
       if (
         !knownText &&
-        !response.headers.get('content-type')?.startsWith('text/')
+        !isTextType(response.headers.get('content-type') ?? undefined)
       ) {
         return null;
       }
@@ -38,17 +61,21 @@ function FilePreview({ file }: { file: Resource }) {
     },
   });
 
-  if (details.isPending) return <Text role="status">Loading file…</Text>;
-  if (details.isError)
-    return <Text role="status">Couldn’t open this file.</Text>;
+  if (details.isPending || (preview.isFetching && preview.isPending))
+    return <Loader />;
+  if (details.isError) return <SomethingWentWrong />;
   if (!fileUrl) return <Text>This file has no available content.</Text>;
-  if (preview.isFetching && preview.isPending)
-    return <Text role="status">Loading file…</Text>;
   if (typeof preview.data === 'string') {
     return (
-      <Box as="pre" whiteSpace="pre-wrap" overflowWrap="anywhere">
-        {preview.data}
-      </Box>
+      <Suspense fallback={<Loader />}>
+        <EditorViewPanel
+          fileName={file.name}
+          value={preview.data}
+          readOnly
+          position={position}
+          onPositionChange={savePosition}
+        />
+      </Suspense>
     );
   }
 
@@ -73,13 +100,13 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
     setActivePersonalFileId,
     closePersonalFile,
   } = useSuhufWorkspaceContext();
-  const { border } = useSemanticColors();
+  const { border, surface } = useSemanticColors();
   const workspaceTrigger = useRef<HTMLButtonElement>(null);
   const tabList = useRef<HTMLDivElement>(null);
   const activeFile = personalFiles.find(
-    ({ _id }) => _id === activePersonalFileId
+    ({ id }) => id === activePersonalFileId
   );
-  const tabValue = activeFile ? `file-${activeFile._id}` : workspaceTab;
+  const tabValue = activeFile ? `file-${activeFile.id}` : workspaceTab;
   const hasFiles = personalFiles.length > 0;
 
   useEffect(() => {
@@ -96,11 +123,12 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
           value === workspaceTab ? undefined : value.slice(5)
         )
       }
-      variant="line"
+      variant="plain"
       size="sm"
-      display={hasFiles ? 'flex' : 'contents'}
+      _horizontal={{ display: 'flex' }}
       flexDirection="column"
       minW={0}
+      minH={0}
       flex="1"
     >
       {hasFiles && (
@@ -109,6 +137,22 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
           aria-label="Suhuf files"
           overflowX="auto"
           flexShrink={0}
+          bg={surface.base}
+          borderBottomWidth="1px"
+          borderColor={surface.gutter}
+          css={{
+            '& [role=tab]': {
+              borderRadius: 0,
+              borderInlineEndWidth: '1px',
+              borderInlineEndColor: surface.gutter,
+              borderTopWidth: '2px',
+              borderTopColor: 'transparent',
+            },
+            '& [aria-selected=true]': {
+              bg: surface.content,
+              borderTopColor: suhufActiveAccent,
+            },
+          }}
         >
           <Tabs.Trigger
             ref={workspaceTrigger}
@@ -119,8 +163,8 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
           </Tabs.Trigger>
           {personalFiles.map((file) => (
             <Tabs.Trigger
-              key={file._id}
-              value={`file-${file._id}`}
+              key={file.id}
+              value={`file-${file.id}`}
               flexShrink={0}
               maxW="100%"
             >
@@ -133,15 +177,26 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
       )}
       <Tabs.Content
         value={workspaceTab}
-        display={activeFile ? 'none' : hasFiles ? 'flex' : 'contents'}
+        display={activeFile ? 'none' : 'flex'}
         flex="1"
         minH={0}
+        overflow="hidden"
         p={0}
       >
         {children}
       </Tabs.Content>
       {activeFile && (
-        <Tabs.Content value={tabValue} p={0} minH={0} overflow="auto" flex="1">
+        <Tabs.Content
+          key={activeFile.id}
+          value={tabValue}
+          p={0}
+          minH={0}
+          overflow="hidden"
+          flex="1"
+          display="flex"
+          flexDirection="column"
+          bg={surface.content}
+        >
           <Flex
             align="center"
             gap={2}
@@ -150,6 +205,7 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
             borderColor={border.subtle}
             px={3}
             py={1}
+            flexShrink={0}
           >
             <Text truncate>{activeFile.name}</Text>
             <Button
@@ -157,16 +213,14 @@ export function PersonalFileTabs({ children }: { children: ReactNode }) {
               variant="ghost"
               flexShrink={0}
               onClick={() => {
-                closePersonalFile(activeFile._id);
+                closePersonalFile(activeFile.id);
                 workspaceTrigger.current?.focus();
               }}
             >
               Close file
             </Button>
           </Flex>
-          <Box p={3}>
-            <FilePreview file={activeFile} />
-          </Box>
+          <FilePreview file={activeFile} />
         </Tabs.Content>
       )}
     </Tabs.Root>

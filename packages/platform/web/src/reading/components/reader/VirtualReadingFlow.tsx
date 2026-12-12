@@ -19,6 +19,9 @@ export type ReadingFlowViewport = {
   viewport?: HTMLDivElement;
   onNearEnd?: () => void;
   prefetchDistance?: number;
+  initialPosition?: ReadingScrollPosition;
+  onPositionChange?: (position: ReadingScrollPosition) => void;
+  hasMore?: boolean;
 };
 
 type Layout = {
@@ -29,7 +32,11 @@ type Layout = {
   mode: ReadingFlowMode;
 };
 
-type ScrollAnchor = { id: string; word?: number; offset: number };
+export type ReadingScrollPosition = {
+  id: string;
+  word?: number;
+  offset: number;
+};
 
 function getFontMetrics(font: string, wordSpacing: number) {
   const context = font
@@ -55,7 +62,7 @@ function getFontMetrics(font: string, wordSpacing: number) {
 function getScrollAnchor(
   layout: Layout,
   top: number
-): ScrollAnchor | undefined {
+): ReadingScrollPosition | undefined {
   const line = layout.lines[Math.floor(top / layout.lineHeight)];
   if (!line) return;
   const offset = top % layout.lineHeight;
@@ -70,7 +77,7 @@ function getScrollAnchor(
 
 function findAnchorLine(
   { items, lines }: Layout,
-  anchor: ScrollAnchor,
+  anchor: ReadingScrollPosition,
   index: number
 ) {
   const item = items.findIndex((entry) => entry.id === anchor.id);
@@ -92,6 +99,9 @@ export function VirtualReadingFlow({
   mode,
   viewport,
   onNearEnd,
+  initialPosition,
+  onPositionChange,
+  hasMore,
   prefetchDistance = 0,
   lineHeight,
   ...styles
@@ -102,6 +112,7 @@ export function VirtualReadingFlow({
     lineHeight: number;
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
+  const tailRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({
     width: 0,
     height: 0,
@@ -110,8 +121,14 @@ export function VirtualReadingFlow({
   });
   const [scrollTop, setScrollTop] = useState(0);
   const lastScrollTop = useRef(0);
-  const scrollAnchor = useRef<ScrollAnchor>(undefined);
+  const pendingRestore = useRef(initialPosition);
+  const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
   const lastLayout = useRef<Layout>(undefined);
+  const laidOutViewport = useRef({ width: 0, height: 0 });
+  const reportPosition = useRef(onPositionChange);
+  useLayoutEffect(() => {
+    reportPosition.current = onPositionChange;
+  }, [onPositionChange]);
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
@@ -129,6 +146,7 @@ export function VirtualReadingFlow({
         if (!active || request !== revision) return;
         const width = flow.clientWidth;
         const height = viewport.clientHeight;
+        if (!width || !height) return;
         const spacing = Number.parseFloat(wordSpacing) || 0;
         setSize((previous) =>
           previous.width === width &&
@@ -148,9 +166,25 @@ export function VirtualReadingFlow({
     }
 
     const handleScroll = () => {
+      if (
+        pendingRestore.current ||
+        flow.clientWidth !== laidOutViewport.current.width ||
+        viewport.clientHeight !== laidOutViewport.current.height
+      )
+        return;
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
-        scrollAnchor.current = undefined;
+        if (
+          tailRef.current &&
+          top + viewport.clientHeight <=
+            (lastLayout.current?.lines.length ?? 0) * lineHeight
+        ) {
+          tailRef.current.style.height = '0px';
+        }
+        scrollAnchor.current =
+          lastLayout.current && getScrollAnchor(lastLayout.current, top);
+        if (scrollAnchor.current)
+          reportPosition.current?.(scrollAnchor.current);
         lastScrollTop.current = top;
         setScrollTop(top);
       }
@@ -200,27 +234,45 @@ export function VirtualReadingFlow({
   useLayoutEffect(() => {
     const previous = lastLayout.current;
     lastLayout.current = layout;
-    if (!previous || previous === layout || !viewport) return;
+    if (!viewport || !width || !height || !layout.lines.length) return;
+    laidOutViewport.current = { width, height };
     const top = lastScrollTop.current;
     // A resize can change the width and font in separate renders. Keep the
     // original word until the user scrolls again.
-    const anchor = (scrollAnchor.current ??= getScrollAnchor(previous, top));
+    const restoring = pendingRestore.current;
+    const anchor =
+      restoring ??
+      (scrollAnchor.current ??= previous && getScrollAnchor(previous, top));
     if (!anchor) return;
-    const index = findAnchorLine(
-      layout,
-      anchor,
-      Math.floor(top / layout.lineHeight)
-    );
-    if (index < 0) return;
-
-    const nextTop =
-      index * lineHeight + Math.min(anchor.offset, lineHeight - 1);
-    if (nextTop !== viewport.scrollTop) {
-      viewport.scrollTop = nextTop;
-      lastScrollTop.current = viewport.scrollTop;
-      setScrollTop(viewport.scrollTop);
+    const legacy = anchor.id === 'legacy-offset';
+    const index = legacy
+      ? -1
+      : findAnchorLine(layout, anchor, Math.floor(top / lineHeight));
+    const nextTop = legacy
+      ? anchor.offset
+      : index * lineHeight + Math.min(anchor.offset, lineHeight - 1);
+    const maxTop = layout.lines.length * lineHeight - height;
+    if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
+      if (restoring && hasMore) {
+        onNearEnd?.();
+        return;
+      }
+      if (!legacy && index < 0) {
+        pendingRestore.current = undefined;
+        return;
+      }
     }
-  }, [layout, lineHeight, viewport]);
+    pendingRestore.current = undefined;
+    scrollAnchor.current = legacy ? getScrollAnchor(layout, nextTop) : anchor;
+    // When a taller pane reaches the end of the text, leave room below the
+    // final line so increasing the viewport cannot push the passage upward.
+    if (tailRef.current && !legacy && nextTop > 0) {
+      tailRef.current.style.height = `${Math.max(0, Math.ceil(nextTop - maxTop))}px`;
+    }
+    if (nextTop !== viewport.scrollTop) viewport.scrollTop = nextTop;
+    lastScrollTop.current = viewport.scrollTop;
+    setScrollTop(viewport.scrollTop);
+  }, [layout, lineHeight, viewport, width, height, hasMore, onNearEnd]);
 
   useEffect(() => {
     if (
@@ -300,6 +352,7 @@ export function VirtualReadingFlow({
         aria-hidden="true"
         style={{ height: (lines.length - end) * lineHeight }}
       />
+      <div aria-hidden="true" ref={tailRef} />
     </Box>
   );
 }

@@ -1,4 +1,4 @@
-import { Flex, Icon, Text } from '@chakra-ui/react';
+import { chakra, Flex, Icon, Text } from '@chakra-ui/react';
 import { IoIosArrowDown, IoIosArrowUp } from 'react-icons/io';
 import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -6,7 +6,7 @@ import { suhufActiveAccent } from '../../suhufIdentity';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
-export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
+export const BottomPanelHeader = ({ hasBorder = false }) => {
   const { layout, updateLayout } = useSuhufWorkspaceContext();
 
   const isOpen = layout?.isBottomTabOpen || false;
@@ -19,17 +19,20 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
   const boldColor = icon.active;
 
   return (
-    <Flex
+    <chakra.button
+      type="button"
+      display="flex"
+      aria-expanded={isOpen}
       data-testid="suhuf-bottom-panel-header"
       w="100%"
       flexShrink={0}
-      justify="space-between"
-      align="center"
+      justifyContent="space-between"
+      alignItems="center"
       gap={1}
       px={2}
       borderBottom="1px solid"
       borderColor={border.default}
-      borderTopWidth={hasBorder ? '3px' : undefined}
+      borderTopWidth={hasBorder ? '1px' : undefined}
       borderTopColor={hasBorder ? surface.gutter : undefined}
       onClick={toggleBottomTab}
     >
@@ -67,6 +70,6 @@ export const BottomPanelHeader = ({ hasBorder = false, readings = [] }) => {
         cursor="pointer"
         as={isOpen ? IoIosArrowDown : IoIosArrowUp}
       />
-    </Flex>
+    </chakra.button>
   );
 };

@@ -14,6 +14,8 @@ export function ReadingContentLoader({
   category,
   className,
   prefetchDistance = 800,
+  initialPosition,
+  onPositionChange,
   render,
 }: {
   source: string;
@@ -23,7 +25,7 @@ export function ReadingContentLoader({
   className?: string;
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
-}) {
+} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const {
     data,
@@ -53,7 +55,7 @@ export function ReadingContentLoader({
       ref={setViewport}
       className={className}
       role="region"
-      aria-label="Reading text"
+      aria-label="Book text"
       tabIndex={0}
       flex={1}
       minW={0}
@@ -70,6 +72,9 @@ export function ReadingContentLoader({
           viewport,
           prefetchDistance,
           onNearEnd: loadMore,
+          hasMore: hasNextPage,
+          initialPosition,
+          onPositionChange,
         })}
       {isFetchNextPageError && (
         <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>

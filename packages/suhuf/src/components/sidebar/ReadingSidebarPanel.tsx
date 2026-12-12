@@ -97,7 +97,7 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
       updatePanels(
         panels.map((pane) =>
           pane.direction === direction
-            ? { ...pane, active: true, division }
+            ? { ...pane, active: true, division, scrollPosition: undefined }
             : { ...pane, active: false }
         )
       );

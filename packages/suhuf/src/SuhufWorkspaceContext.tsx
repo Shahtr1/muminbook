@@ -1,11 +1,11 @@
 import type { Juz, QuranDivision, Surah } from '@muminbook/web/reading/types';
 import type { QuranStructure } from '@muminbook/core';
-import type { Suhuf, SuhufLayout, SuhufPanel } from './types';
+import type { Suhuf, SuhufConfig, SuhufLayout, SuhufPanel } from './types';
 import { createContext, useCallback, useContext, type ReactNode } from 'react';
 import { useUpdateSuhufConfig } from './hooks/useUpdateSuhufConfig';
 import { useOpenFile } from './hooks/useOpenFile';
 import type { Resource } from '@muminbook/web/files/types';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface WorkspaceData {
   suhuf: Suhuf;
@@ -22,11 +22,12 @@ interface WorkspaceContext extends WorkspaceData {
   panels: SuhufPanel[];
   updateLayout: (layout: SuhufLayout) => void;
   updatePanels: (panels: SuhufPanel[]) => void;
+  updatePositions: (positions: SuhufConfig['positions']) => void;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
   openFile: ReturnType<typeof useOpenFile>;
-  personalFiles: Resource[];
+  personalFiles: NonNullable<SuhufLayout['fileTabs']>;
   activePersonalFileId: string | undefined;
   setActivePersonalFileId: (id: string | undefined) => void;
   openPersonalFile: (file: Resource) => void;
@@ -47,27 +48,34 @@ export const SuhufProvider = ({
 }: WorkspaceData & { children: ReactNode }) => {
   const { mutate: updateConfig } = useUpdateSuhufConfig(suhuf._id);
   const openFile = useOpenFile(suhuf._id);
-  const [personalFiles, setPersonalFiles] = useState<Resource[]>([]);
-  const [activePersonalFileId, setActivePersonalFileId] = useState<string>();
+  const queryClient = useQueryClient();
 
   const openPersonalFile = (file: Resource) => {
-    setPersonalFiles((files) =>
-      files.some(({ _id }) => _id === file._id)
-        ? files.map((entry) => (entry._id === file._id ? file : entry))
-        : [...files, file]
-    );
-    setActivePersonalFileId(file._id);
+    const files = getFileLayout().fileTabs ?? [];
+    const tab = { id: file._id, name: file.name };
+    const fileTabs = files.some(({ id }) => id === tab.id)
+      ? files.map((entry) => (entry.id === tab.id ? tab : entry))
+      : [...files.slice(-49), tab];
+    updateLayout({ fileTabs, activeFileTab: tab.id });
   };
 
   const closePersonalFile = (id: string) => {
-    setPersonalFiles((files) => files.filter(({ _id }) => _id !== id));
-    setActivePersonalFileId((activeId) =>
-      id === activeId ? undefined : activeId
-    );
+    const current = getFileLayout();
+    updateLayout({
+      fileTabs: current.fileTabs?.filter((tab) => tab.id !== id) ?? [],
+      ...(current.activeFileTab === id && { activeFileTab: null }),
+    });
   };
 
   const layout = suhuf?.config?.layout || {};
   const panels = suhuf?.config?.panels || [];
+
+  function getFileLayout() {
+    return (
+      queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id])?.config?.layout ??
+      {}
+    );
+  }
 
   // Send only partial layout
   const updateLayout = useCallback(
@@ -83,6 +91,11 @@ export const SuhufProvider = ({
     (newPanels: SuhufPanel[]) => {
       updateConfig({ panels: newPanels });
     },
+    [updateConfig]
+  );
+
+  const updatePositions = useCallback(
+    (positions: SuhufConfig['positions']) => updateConfig({ positions }),
     [updateConfig]
   );
 
@@ -130,11 +143,13 @@ export const SuhufProvider = ({
     toggleLeftSidebar,
     toggleBottomPanel,
     openFile,
-    personalFiles,
-    activePersonalFileId,
-    setActivePersonalFileId,
+    personalFiles: layout.fileTabs ?? [],
+    activePersonalFileId: layout.activeFileTab ?? undefined,
+    setActivePersonalFileId: (id: string | undefined) =>
+      updateLayout({ activeFileTab: id ?? null }),
     openPersonalFile,
     closePersonalFile,
+    updatePositions,
   };
 
   return (

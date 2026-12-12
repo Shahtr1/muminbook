@@ -5,16 +5,43 @@ import { sidebarMenuData } from '../sidebar/sidebarMenuData';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { useId, useState } from 'react';
+import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
+import { suhufActiveAccent } from '../../suhufIdentity';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 
-export const WorkspaceSidebar = () => {
+export const WorkspaceSidebar = ({
+  workspaceWidth,
+}: {
+  workspaceWidth: number;
+}) => {
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
+  const { layout, updateLayout } = useSuhufWorkspaceContext();
+  const [draft, setDraft] = useState<number>();
+  const sidebarId = useId();
 
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
   const bgColor = surface.base;
 
-  const width = '150px';
+  const mobile = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
+  const maxWidth = workspaceWidth
+    ? Math.max(
+        96,
+        Math.min(
+          480,
+          Math.floor(workspaceWidth * (mobile ? 0.65 : 0.58)) -
+            (mobile ? 40 : 48) -
+            1
+        )
+      )
+    : 480;
+  const width = Math.max(
+    96,
+    Math.min(maxWidth, draft ?? layout.sidebarWidth ?? 150)
+  );
 
   const ActiveComponent = activeTab.component;
 
@@ -36,14 +63,15 @@ export const WorkspaceSidebar = () => {
   ) : null;
 
   return (
-    <Flex h="100%">
+    <Flex h="100%" minW={0} maxW={{ base: '65%', sm: '58%' }} flexShrink={0}>
       {/* Icon bar */}
       <Flex
         as="nav"
         aria-label="Suhuf sidebar"
-        w="40px"
+        w={{ base: '40px', sm: '48px' }}
+        flexShrink={0}
         bg={bgColor}
-        pt={5}
+        pt={{ base: 5, sm: 1 }}
         pb={2}
         borderRight="1px solid"
         borderColor={border.default}
@@ -51,7 +79,7 @@ export const WorkspaceSidebar = () => {
       >
         <VStack
           className={suhufScrollbarClassName}
-          gap={5}
+          gap={{ base: 5, sm: 0 }}
           align="center"
           w="100%"
           overflow="auto"
@@ -71,10 +99,27 @@ export const WorkspaceSidebar = () => {
                 aria-pressed={activeTab.key === key && isOpen}
                 display="grid"
                 placeItems="center"
+                w="100%"
+                minH={{ base: '20px', sm: '46px' }}
+                borderInlineStart="2px solid"
+                borderInlineEnd="2px solid transparent"
+                borderInlineStartColor={{
+                  base: 'transparent',
+                  sm:
+                    activeTab.key === key && isOpen
+                      ? suhufActiveAccent
+                      : 'transparent',
+                }}
                 color={
                   activeTab.key === key && isOpen ? iconActiveColor : iconColor
                 }
                 _hover={{ color: iconActiveColor }}
+                css={{
+                  '& > svg': {
+                    width: { base: '20px', sm: '25px' },
+                    height: { base: '20px', sm: '25px' },
+                  },
+                }}
                 cursor="pointer"
                 onClick={() => toggleTab(key)}
               >
@@ -86,20 +131,33 @@ export const WorkspaceSidebar = () => {
       </Flex>
 
       {/* Sidebar content */}
-      <Flex
-        w={width}
-        bg={bgColor}
-        py={5}
-        borderRight="1px solid"
-        borderColor={border.default}
-        transition="margin-left 0.3s ease-in-out"
-        marginLeft={isOpen ? '0' : `-${width}`}
-        h="100%"
-      >
-        <VStack gap={5} align="flex-start" w="100%" pl={2} h="100%">
-          {activeContent}
-        </VStack>
-      </Flex>
+      {isOpen && (
+        <>
+          <Flex
+            id={sidebarId}
+            w={`${width}px`}
+            minW={0}
+            bg={bgColor}
+            py={5}
+            h="100%"
+          >
+            <VStack gap={5} align="flex-start" w="100%" pl={2} h="100%">
+              {activeContent}
+            </VStack>
+          </Flex>
+          <WorkspaceResizeHandle
+            label="Resize sidebar"
+            controls={sidebarId}
+            vertical
+            pixels
+            value={width}
+            min={96}
+            max={maxWidth}
+            onPreview={setDraft}
+            onCommit={(sidebarWidth) => updateLayout({ sidebarWidth })}
+          />
+        </>
+      )}
     </Flex>
   );
 };

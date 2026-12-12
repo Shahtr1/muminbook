@@ -5,7 +5,6 @@ import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarBottomSVG } from '@muminbook/web/ui/icons/sidebar/SidebarBottomSVG';
 import { SplitVerticalSVG } from '@muminbook/web/ui/icons/sidebar/SplitVerticalSVG';
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
-import type { Reading } from '@muminbook/web/reading/types';
 import type { SuhufPresentation } from '../types';
 import { WorkspaceLayout } from './workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
@@ -13,12 +12,11 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 
 export const SuhufContent = ({
-  readings,
   renderHeader,
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
-}: SuhufPresentation & { readings: Reading[] }) => {
+}: SuhufPresentation) => {
   const { icon } = useSemanticColors();
 
   const { layout, toggleSplit, toggleLeftSidebar, toggleBottomPanel, suhuf } =
@@ -43,7 +41,7 @@ export const SuhufContent = ({
 
       <Flex gap={1} align="center">
         <Tooltip
-          content="Toggle left tab"
+          content="Toggle sidebar"
           variant="inverted"
           positioning={{
             placement: 'bottom',
@@ -51,7 +49,7 @@ export const SuhufContent = ({
         >
           <chakra.button
             type="button"
-            aria-label="Toggle left tab"
+            aria-label="Toggle sidebar"
             aria-pressed={!!layout.isLeftTabOpen}
             onClick={toggleLeftSidebar}
           >
@@ -63,7 +61,7 @@ export const SuhufContent = ({
         </Tooltip>
 
         <Tooltip
-          content="Toggle bottom tab"
+          content="Toggle bottom panel"
           variant="inverted"
           positioning={{
             placement: 'bottom',
@@ -71,7 +69,7 @@ export const SuhufContent = ({
         >
           <chakra.button
             type="button"
-            aria-label="Toggle bottom tab"
+            aria-label="Toggle bottom panel"
             aria-pressed={!!layout.isBottomTabOpen}
             onClick={toggleBottomPanel}
           >
@@ -125,7 +123,7 @@ export const SuhufContent = ({
       ) : (
         <Flex flexShrink={0}>{headerControls}</Flex>
       )}
-      <WorkspaceLayout readings={readings} />
+      <WorkspaceLayout />
     </Flex>
   );
 };

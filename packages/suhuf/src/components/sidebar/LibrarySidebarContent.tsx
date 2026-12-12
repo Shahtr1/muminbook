@@ -1,8 +1,8 @@
-import { ReadingsTree } from '@muminbook/web/reading/components/ReadingsTree';
+import { BooksTree } from '@muminbook/web/reading/components/BooksTree';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 export const LibrarySidebarContent = () => {
   const { openFile } = useSuhufWorkspaceContext();
 
-  return <ReadingsTree onSelect={openFile} />;
+  return <BooksTree onSelect={openFile} />;
 };

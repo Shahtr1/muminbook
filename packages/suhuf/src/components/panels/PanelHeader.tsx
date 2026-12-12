@@ -1,5 +1,5 @@
 import type { Direction, SuhufPanel } from '../../types';
-import type { Reading } from '@muminbook/web/reading/types';
+import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { Box, Flex, Popover, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
@@ -17,18 +17,18 @@ export const PanelHeader = ({
 }) => {
   const { surface, border } = useSemanticColors();
   const queryClient = useQueryClient();
-  const readings = queryClient.getQueryData<Reading[]>(['readings']) || [];
+  const books = queryClient.getQueryData<BookCatalogEntry[]>(['books']) || [];
 
-  const reading = readings.find((r) => r.uuid === id);
+  const book = books.find((r) => r.uuid === id);
 
   const { panels, updatePanels } = useSuhufWorkspaceContext();
 
   const bgColor = surface.base;
   const borderColor = border.subtle;
 
-  const { label, description } = reading || {};
+  const { label, description } = book || {};
 
-  const panelNavHeight = '22px';
+  const panelNavHeight = '32px';
 
   const closeReading = (e) => {
     e.stopPropagation();
@@ -37,7 +37,8 @@ export const PanelHeader = ({
       panel.source === id && panel.direction === direction
         ? {
             ...panel,
-            fileId: undefined,
+            source: undefined,
+            scrollPosition: undefined,
             fileType: 'none',
           }
         : panel
@@ -53,10 +54,11 @@ export const PanelHeader = ({
   return (
     <Flex
       h={panelNavHeight}
+      flexShrink={0}
       borderBottom="1px solid"
       borderColor={borderColor}
       bgColor={bgColor}
-      justify="center"
+      justify="space-between"
       align="center"
       gap={5}
       px={2}
@@ -73,7 +75,7 @@ export const PanelHeader = ({
         >
           <Popover.Trigger asChild>
             <Box cursor="pointer" color="brand.500" asChild>
-              <button onClick={handleInfoClick}>
+              <button aria-label="About this book" onClick={handleInfoClick}>
                 <RiInformationFill size="12px" />
               </button>
             </Box>
@@ -95,7 +97,7 @@ export const PanelHeader = ({
 
         <Tooltip
           variant="inverted"
-          content="Close file"
+          content="Close book"
           positioning={{
             placement: 'bottom',
           }}
@@ -106,7 +108,7 @@ export const PanelHeader = ({
             color="red.600"
             asChild
           >
-            <button onClick={closeReading}>
+            <button aria-label="Close book" onClick={closeReading}>
               <RiCloseCircleFill size="12px" />
             </button>
           </Box>

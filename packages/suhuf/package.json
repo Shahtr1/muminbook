@@ -11,8 +11,7 @@
     "@muminbook/core": "*",
     "@muminbook/web": "*",
     "monaco-editor": "^0.58.0",
-    "react-icons": "^5.7.0",
-    "react-split": "^2.0.14"
+    "react-icons": "^5.7.0"
   },
   "peerDependencies": {
     "@chakra-ui/react": "^3.38.0",

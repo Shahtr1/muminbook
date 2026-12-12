@@ -5,15 +5,15 @@ import { ChevronDownIcon, ChevronRightIcon } from '../../ui/icons/chakraIcons';
 import { useState } from 'react';
 import { FolderSVG } from '../../ui/icons/FolderSVG';
 import { FileSVG } from '../../ui/icons/FileSVG';
-import { useReadings } from '../hooks/useReadings';
+import { useBooks } from '../hooks/useBooks';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 
-export const ReadingsTree = ({ onSelect }) => {
+export const BooksTree = ({ onSelect }) => {
   const { text } = useSemanticColors();
   const defaultTextColor = text.primary;
   const [isExpanded, setIsExpanded] = useState(false);
 
-  const { readings, isPending } = useReadings();
+  const { books, isPending } = useBooks();
 
   const toggle = () => {
     const nextExpanded = !isExpanded;
@@ -44,7 +44,7 @@ export const ReadingsTree = ({ onSelect }) => {
         <Flex as="span" align="center" gap="5px" overflow="hidden">
           <FolderSVG dimensions="13px" />
           <Tooltip
-            content="Readings"
+            content="Books"
             variant="inverted"
             positioning={{
               placement: 'right-end',
@@ -56,7 +56,7 @@ export const ReadingsTree = ({ onSelect }) => {
               fontSize="text12"
               _groupHover={{ color: 'brand.600' }}
             >
-              Readings
+              Books
             </Text>
           </Tooltip>
         </Flex>
@@ -65,7 +65,7 @@ export const ReadingsTree = ({ onSelect }) => {
       <Collapsible.Root open={isExpanded}>
         <Collapsible.Content>
           {!isPending &&
-            readings?.map((res) => {
+            books?.map((res) => {
               const source = res.uuid;
               return (
                 <Box key={source} pl={2}>

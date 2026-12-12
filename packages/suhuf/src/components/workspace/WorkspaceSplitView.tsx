@@ -1,17 +1,18 @@
-import type { SuhufPanel } from '../../types';
-import { Box } from '@chakra-ui/react';
-import { lazy, Suspense, useCallback, useMemo } from 'react';
-import Split from 'react-split';
-
-import { useHandleSplitPanelSizes } from '../../hooks/useHandleSplitPanelSizes';
+import { Flex } from '@chakra-ui/react';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
-import { WelcomePanel } from '../panels/WelcomePanel';
-import { Loader } from '@muminbook/web/ui/Loader';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { lazy, Suspense, useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import type { SuhufPanel } from '../../types';
+import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { PanelHeader } from '../panels/PanelHeader';
-import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
+import { WelcomePanel } from '../panels/WelcomePanel';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
+import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
+import { suhufActiveAccent } from '../../suhufIdentity';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -19,145 +20,129 @@ const EditorViewPanel = lazy(() =>
   }))
 );
 
-export const WorkspaceSplitView = () => {
-  const { layout, panels, surahs, updatePanels } = useSuhufWorkspaceContext();
+const defaultRightPanel: SuhufPanel = {
+  fileType: 'none',
+  direction: 'right',
+  active: false,
+};
 
-  const isSmallScreen =
-    useSafeBreakpointValue({ base: true, sm: false }) || false;
-
-  const isSecondPanelOpen = layout?.isSplit;
-  const splitVertically = isSecondPanelOpen && isSmallScreen;
-
-  const { sizes, handleResize } = useHandleSplitPanelSizes({
-    isSecondPanelOpen,
-  });
-
-  /**
-   * Derive active index directly from panels
-   * (removes need for local state + sync effect)
-   */
-  const activePanelIndex = useMemo(() => {
-    return panels.findIndex((p) => p.active);
-  }, [panels]);
-
-  const handlePanelClick = useCallback(
-    (index) => {
-      if (index === activePanelIndex) return;
-
-      updatePanels(
-        panels.map((panel, i) => {
-          const shouldBeActive = i === index;
-
-          // Avoid recreating object if nothing changed
-          if (panel.active === shouldBeActive) {
-            return panel;
-          }
-
-          return { ...panel, active: shouldBeActive };
-        })
-      );
-    },
-    [activePanelIndex, panels, updatePanels]
+function PanelContent({ panel }: { panel: SuhufPanel }) {
+  const { surahs } = useSuhufWorkspaceContext();
+  const { position, savePosition } = useWorkspacePosition(
+    [
+      panel.direction,
+      panel.fileType,
+      panel.source,
+      panel.division?.divisionType ?? 'surah',
+      panel.division?.divisionNumber ?? 1,
+    ],
+    panel.scrollPosition
   );
 
-  /**
-   * Panel renderer
-   */
-  const renderPanel = useCallback(
-    (panel: SuhufPanel, index: number) => {
-      const direction = index === 0 ? 'left' : 'right';
-      const isActive = index === activePanelIndex;
+  if (panel.fileType === 'reading' && panel.source) {
+    return (
+      <>
+        <PanelHeader id={panel.source} direction={panel.direction} />
+        <ReadingViewPanel
+          source={panel.source}
+          division={panel.division}
+          surahs={surahs}
+          sidebar={<ReadingSidebarPanel panel={panel} />}
+          scrollbarClassName={suhufScrollbarClassName}
+          initialPosition={position}
+          onPositionChange={savePosition}
+        />
+      </>
+    );
+  }
+  if (panel.fileType === 'user') {
+    return (
+      <Suspense fallback={<Loader />}>
+        <EditorViewPanel position={position} onPositionChange={savePosition} />
+      </Suspense>
+    );
+  }
+  return <WelcomePanel />;
+}
 
-      const showHeader = panel?.fileType === 'reading' && panel?.source;
+export function WorkspaceSplitView() {
+  const { layout, panels, updateLayout, updatePanels } =
+    useSuhufWorkspaceContext();
+  const { surface } = useSemanticColors();
+  const stacked = useSafeBreakpointValue({ base: true, sm: false }) ?? false;
+  const [draft, setDraft] = useState<number>();
+  const primaryId = useId();
+  const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
+  const [first, second] = layout[ratioKey] ?? [];
+  const saved =
+    Number.isFinite(first) && Number.isFinite(second) && first + second > 0
+      ? Math.round((100 * first) / (first + second))
+      : stacked
+        ? 50
+        : 75;
+  const size = draft ?? Math.max(15, Math.min(85, saved));
+  const secondPanel = layout.isSplit
+    ? (panels[1] ?? defaultRightPanel)
+    : undefined;
 
-      let content;
-
-      switch (panel?.fileType) {
-        case 'reading':
-          content = (
-            <ReadingViewPanel
-              source={panel.source}
-              division={panel.division}
-              surahs={surahs}
-              sidebar={<ReadingSidebarPanel panel={panel} />}
-              scrollbarClassName={suhufScrollbarClassName}
-            />
-          );
-          break;
-
-        case 'user':
-          content = (
-            <Suspense fallback={<Loader />}>
-              <EditorViewPanel />
-            </Suspense>
-          );
-          break;
-
-        default:
-          content = <WelcomePanel />;
+  const renderPanel = (panel: SuhufPanel, index: number) => (
+    <Flex
+      key={panel.direction}
+      id={index === 0 ? primaryId : undefined}
+      flex={
+        index === 0 && secondPanel
+          ? `0 0 calc(${size}% - ${size / 100}px)`
+          : '1'
       }
-
-      return (
-        <Box
-          key={`panel-${index}`}
-          h="100%"
-          w="100%"
-          onClick={() => handlePanelClick(index)}
-          borderTop="2px solid"
-          borderTopColor={isActive ? 'brand.500' : 'transparent'}
-          display="flex"
-          flexDirection="column"
-        >
-          {showHeader && <PanelHeader id={showHeader} direction={direction} />}
-          {content}
-        </Box>
-      );
-    },
-    [activePanelIndex, handlePanelClick, surahs]
+      minW={0}
+      minH={0}
+      direction="column"
+      overflow="hidden"
+      bg={surface.content}
+      borderTopWidth="2px"
+      borderTopColor={panel.active ? suhufActiveAccent : 'transparent'}
+      onFocus={() => selectPanel(index)}
+      onPointerDown={() => selectPanel(index)}
+    >
+      <PanelContent
+        key={JSON.stringify([panel.fileType, panel.source, panel.division])}
+        panel={panel}
+      />
+    </Flex>
   );
 
-  /**
-   * Memoized panel elements
-   */
-  const panelElements = useMemo(() => {
-    if (!panels.length) return [];
-
-    const elements = [renderPanel(panels[0], 0)];
-
-    if (isSecondPanelOpen && panels.length > 1) {
-      elements.push(renderPanel(panels[1], 1));
-    }
-
-    return elements;
-  }, [panels, isSecondPanelOpen, renderPanel]);
-
-  /**
-   * Guard split readiness
-   */
-  const isSplitReady =
-    !isSecondPanelOpen ||
-    (sizes.length === 2 && sizes.every((s) => typeof s === 'number'));
-
-  if (!isSplitReady) return <Loader />;
+  function selectPanel(index: number) {
+    if (panels[index]?.active) return;
+    const visiblePanels =
+      panels[1] || !secondPanel ? panels : [...panels, secondPanel];
+    updatePanels(
+      visiblePanels.map((panel, i) => ({ ...panel, active: index === i }))
+    );
+  }
 
   return (
-    <Split
-      key={`${splitVertically ? 'vertical' : 'horizontal'}-${
-        isSecondPanelOpen ? '2' : '1'
-      }`}
-      direction={splitVertically ? 'vertical' : 'horizontal'}
-      sizes={splitVertically ? [50, 50] : isSecondPanelOpen ? sizes : [100]}
-      minSize={splitVertically ? 0 : 200}
-      gutterSize={splitVertically ? 0 : 3}
-      style={{
-        display: 'flex',
-        width: '100%',
-        height: '100%',
-        flexDirection: splitVertically ? 'column' : undefined,
-      }}
-      onDragEnd={splitVertically ? undefined : handleResize}
+    <Flex
+      w="100%"
+      flex="1"
+      minW={0}
+      minH={0}
+      direction={stacked ? 'column' : 'row'}
     >
-      {panelElements}
-    </Split>
+      {panels[0] && renderPanel(panels[0], 0)}
+      {secondPanel && (
+        <WorkspaceResizeHandle
+          key={ratioKey}
+          label="Resize workspace split"
+          controls={primaryId}
+          vertical={!stacked}
+          value={size}
+          min={15}
+          max={85}
+          onPreview={setDraft}
+          onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
+        />
+      )}
+      {secondPanel && renderPanel(secondPanel, 1)}
+    </Flex>
   );
-};
+}

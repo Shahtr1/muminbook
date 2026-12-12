@@ -43,7 +43,7 @@ test('restores independent surah and juz selections in split panes', async ({
   expect(configured.ok()).toBe(true);
   await page.goto(`/suhuf/${suhufId}`);
 
-  const readers = page.getByRole('region', { name: 'Reading text' });
+  const readers = page.getByRole('region', { name: 'Book text' });
   const left = readers.nth(0);
   const right = readers.nth(1);
   const opening = /In the name of Allāh/;

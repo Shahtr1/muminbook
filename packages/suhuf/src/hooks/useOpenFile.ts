@@ -48,6 +48,14 @@ export const useOpenFile = (suhufId: string | undefined) => {
               ...panel,
               source,
               fileType: 'reading',
+              division:
+                panel.fileType === 'reading' && panel.source === source
+                  ? panel.division
+                  : undefined,
+              scrollPosition:
+                panel.fileType === 'reading' && panel.source === source
+                  ? panel.scrollPosition
+                  : undefined,
             }
           : panel
       );

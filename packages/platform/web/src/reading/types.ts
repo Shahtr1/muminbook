@@ -1,6 +1,6 @@
 import type { QuranDivisionType } from '@muminbook/core';
 
-export interface Reading {
+export interface BookCatalogEntry {
   _id: string;
   uuid: string;
   order: number;

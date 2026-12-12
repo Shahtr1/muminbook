@@ -5,7 +5,7 @@ import {
 } from '@muminbook/web/reading/api/readingPagesOptions';
 import { juzOptions } from '@muminbook/web/reading/hooks/useJuz';
 import { quranStructureOptions } from '@muminbook/web/reading/hooks/useQuranStructure';
-import { readingsOptions } from '@muminbook/web/reading/hooks/useReadings';
+import { bookCatalogOptions } from '@muminbook/web/reading/hooks/useBooks';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { suhufOptions } from './hooks/useSuhuf';
 
@@ -32,7 +32,7 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
 
   await Promise.all([
     visiblePanels,
-    queryClient.ensureQueryData(readingsOptions),
+    queryClient.ensureQueryData(bookCatalogOptions),
     queryClient.ensureQueryData(quranStructureOptions),
     queryClient.ensureQueryData(surahsOptions),
     queryClient.ensureQueryData(juzOptions),
