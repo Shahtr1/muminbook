@@ -179,8 +179,11 @@ for (const mode of ['light', 'dark'] as const) {
       name: 'Reading toolbars',
     });
     const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
-    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toolbarsSlash).toHaveCount(0);
+    const maximize = page.getByRole('button', {
+      name: 'Maximize reading area',
+    });
+    await expect(maximize).toBeVisible();
+    await expect(toolbarsToggle).toHaveCount(0);
     const listToggle = page.getByRole('button', { name: 'List', exact: true });
     await expect(tools.getByText('1:1', { exact: true })).toBeVisible({
       timeout: 20_000,
@@ -340,6 +343,9 @@ for (const mode of ['light', 'dark'] as const) {
         )
       )
       .toBe(true);
+    await maximize.click();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
     const readingWidth = () =>
       reader.evaluate((element) => element.clientWidth);
     const widthWithTools = await readingWidth();
@@ -353,6 +359,10 @@ for (const mode of ['light', 'dark'] as const) {
       .poll(() => workspace.config?.layout?.showReadingToolbars)
       .toBe(false);
     await page.reload();
+    await expect(maximize).toBeVisible();
+    await expect(toolbarsToggle).toHaveCount(0);
+    await expect(tools).toBeHidden();
+    await maximize.click();
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(toolbarsSlash).toBeVisible();
     await expect(tools).toBeHidden();
@@ -360,6 +370,8 @@ for (const mode of ['light', 'dark'] as const) {
     await toolbarsToggle.click();
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
     await expect(toolbarsSlash).toHaveCount(0);
+    await page.getByRole('button', { name: 'Restore workspace' }).click();
+    await expect(toolbarsToggle).toHaveCount(0);
     await expect(tools.getByText('2:142', { exact: true })).toBeVisible({
       timeout: 20_000,
     });

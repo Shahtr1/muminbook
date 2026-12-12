@@ -3254,6 +3254,9 @@ for (const mode of ['light', 'dark'] as const) {
         }
       );
       await page.goto('/suhuf/focus-test');
+      const toolbarsToggle = page.getByRole('button', {
+        name: 'Reading toolbars',
+      });
       const left = page.getByRole('region', { name: 'Left pane', exact: true });
       const right = page.getByRole('region', {
         name: 'Right pane',
@@ -3289,6 +3292,7 @@ for (const mode of ['light', 'dark'] as const) {
         right.getByRole('tab', { name: 'Quran translation' })
       ).toHaveCount(0);
 
+      await expect(toolbarsToggle).toHaveCount(0);
       await left.getByRole('button', { name: 'Maximize reading area' }).click();
       await expect(page.getByRole('banner')).toBeHidden();
       await expect(
@@ -3309,9 +3313,6 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const splitToggle = controls.getByRole('button', {
         name: 'Toggle split',
-      });
-      const toolbarsToggle = controls.getByRole('button', {
-        name: 'Reading toolbars',
       });
       const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
       await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
@@ -3471,6 +3472,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(right).toBeVisible();
       await restore.click();
       await expect(page.getByRole('banner')).toBeVisible();
+      await expect(toolbarsToggle).toHaveCount(0);
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
@@ -3490,6 +3492,7 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Maximize bottom panel' })
         .click();
       await expect(page.getByRole('banner')).toBeHidden();
+      await expect(toolbarsToggle).toHaveCount(0);
       await expect(left).toBeHidden();
       await expect(
         page.getByRole('separator', { name: 'Resize bottom panel' })
@@ -3595,6 +3598,9 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const toolbarToggle = page.getByRole('button', {
+        name: 'Reading toolbars',
+      });
       const layoutIcons = await Promise.all(
         ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
           async (name) => {
@@ -3611,6 +3617,7 @@ for (const mode of ['light', 'dark'] as const) {
         expect(icon.height).toBe(20);
         expect(icon.y).toBeCloseTo(layoutIcons[0].y);
       }
+      await expect(toolbarToggle).toHaveCount(0);
       const search = page.getByPlaceholder('Search', { exact: true });
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
@@ -3815,10 +3822,11 @@ for (const mode of ['light', 'dark'] as const) {
         quranText.locator('[data-reading-text]').first()
       ).toBeVisible();
       const toolbars = page.getByRole('navigation', { name: 'Reading tools' });
-      const toolbarToggle = page.getByRole('button', {
-        name: 'Reading toolbars',
-      });
       await expect(toolbars).toHaveCount(2);
+      await page
+        .getByRole('region', { name: 'Right pane', exact: true })
+        .getByRole('button', { name: 'Maximize reading area' })
+        .click();
       await toolbarToggle.click();
       await expect(toolbars).toHaveCount(0);
       await expect(
@@ -3829,6 +3837,8 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await toolbarToggle.click();
       await expect(toolbars).toHaveCount(2);
+      await page.getByRole('button', { name: 'Restore workspace' }).click();
+      await expect(toolbarToggle).toHaveCount(0);
       const splitResize = page.getByRole('separator', {
         name: 'Resize workspace split',
       });

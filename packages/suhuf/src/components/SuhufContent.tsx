@@ -56,12 +56,6 @@ export const SuhufContent = ({
       panel.fileType === 'reading' &&
       (panel.direction === 'left' || layout.isSplit)
   );
-  const toolbarsControl = hasReadingPane ? (
-    <ReadingToolbarsToggle
-      visible={layout.showReadingToolbars !== false}
-      onToggle={toggleReadingToolbars}
-    />
-  ) : null;
 
   const splitControl = (
     <Tooltip
@@ -141,7 +135,6 @@ export const SuhufContent = ({
         </Tooltip>
 
         {splitControl}
-        {toolbarsControl}
       </Flex>
     </Flex>
   );
@@ -158,7 +151,14 @@ export const SuhufContent = ({
         <MaximizedReadingControls
           title={suhuf.title}
           splitControl={splitControl}
-          toolbarsControl={toolbarsControl}
+          toolbarsControl={
+            hasReadingPane && (
+              <ReadingToolbarsToggle
+                visible={layout.showReadingToolbars !== false}
+                onToggle={toggleReadingToolbars}
+              />
+            )
+          }
           onRestore={() => setFocusMode(null)}
         />
       ) : focusMode === 'bottom' ? null : renderHeader ? (
