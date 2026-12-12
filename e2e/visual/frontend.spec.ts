@@ -1604,11 +1604,11 @@ for (const mode of ['light', 'dark'] as const) {
       const detailsToggle = page.getByRole('button', { name: 'Details' });
       const leftBand = sidebarToggle.locator('svg rect[x="3"][width="6"]');
       const rightBand = detailsToggle.locator('svg rect[x="15"][width="6"]');
-      const brandFill =
-        mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)';
-      const brandText = mode === 'dark' ? brandFill : 'rgb(22, 101, 97)';
-      const detailsLabel = detailsToggle.getByText('Details', { exact: true });
+      const brandColor =
+        mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(22, 101, 97)';
       const desktop = info.project.name === 'desktop';
+      await expect(sidebarToggle.locator('svg')).toHaveCSS('width', '24px');
+      await expect(leftBand).toHaveCSS('stroke', brandColor);
       await expect(sidebarToggle).toHaveAttribute(
         'aria-expanded',
         String(desktop)
@@ -1625,8 +1625,9 @@ for (const mode of ['light', 'dark'] as const) {
             exact: true,
           })
         ).toBeVisible();
-        await expect(rightBand).toHaveCSS('fill', brandFill);
-        await expect(detailsLabel).toHaveCSS('color', brandText);
+        await expect(detailsToggle.locator('svg')).toHaveCSS('width', '24px');
+        await expect(rightBand).toHaveCSS('fill', brandColor);
+        await expect(detailsToggle).toHaveCSS('color', brandColor);
       } else {
         await expect(sidebar).toBeHidden();
         await expect(detailsToggle).toBeHidden();
@@ -1644,13 +1645,22 @@ for (const mode of ['light', 'dark'] as const) {
         await detailsToggle.click();
         await expect(details).toBeHidden();
         await expect(rightBand).toHaveAttribute('fill', 'none');
+        await expect(rightBand).toHaveCSS('stroke', brandColor);
+        await expect(detailsToggle).toHaveCSS('color', brandColor);
+        await detailsToggle.hover();
+        await expect(rightBand).toHaveCSS('stroke', brandColor);
+        await expect(detailsToggle).toHaveCSS('color', brandColor);
         await detailsToggle.click();
         await expect(details).toBeVisible();
-        await expect(rightBand).toHaveCSS('fill', brandFill);
-        await expect(detailsLabel).toHaveCSS('color', brandText);
+        await expect(rightBand).toHaveCSS('fill', brandColor);
+        await expect(detailsToggle).toHaveCSS('color', brandColor);
         await sidebarToggle.click();
         await expect(sidebar).toBeHidden();
         await expect(leftBand).toHaveAttribute('fill', 'none');
+        await page.mouse.move(0, 0);
+        await expect(leftBand).toHaveCSS('stroke', brandColor);
+        await sidebarToggle.hover();
+        await expect(leftBand).toHaveCSS('stroke', brandColor);
       }
       await sidebarToggle.click();
       await expect(sidebar).toBeVisible();
@@ -1933,17 +1943,22 @@ for (const mode of ['light', 'dark'] as const) {
       const quick = content.getByRole('region', { name: 'Quick access' });
       const list = content.getByRole('region', { name: 'File list' });
       const tabs = content.getByLabel('File categories');
+      const details = page.getByRole('complementary', { name: 'Details' });
+      const hasDetails = viewport.width >= 992;
       await expectExplorerScrollbar(quick, mode);
       await expectExplorerScrollbar(list, mode);
       await expectExplorerScrollbar(
         page.getByRole('navigation', { name: 'Location' }),
         mode
       );
-      if (viewport.width >= 992) {
-        await expectExplorerScrollbar(
-          page.getByRole('complementary', { name: 'Details' }),
-          mode
-        );
+      if (hasDetails) {
+        await expectExplorerScrollbar(details, mode);
+        await expect(
+          details.getByRole('heading', { name: 'Recent' })
+        ).toBeVisible();
+        await expect(
+          details.getByText('32 items', { exact: true })
+        ).toBeVisible();
       }
       const recent = tabs.getByRole('button', { name: 'Recent', exact: true });
       const favorites = tabs.getByRole('button', {
@@ -1975,6 +1990,12 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         list.getByText('Note 24.txt', { exact: true })
       ).toBeInViewport({ ratio: 1 });
+      if (hasDetails) {
+        await list.getByText('Note 24.txt', { exact: true }).click();
+        await expect(
+          details.getByRole('heading', { name: 'Note 24.txt' })
+        ).toBeVisible();
+      }
 
       await favorites.click();
       await expect(
@@ -1985,7 +2006,20 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         quick.getByText('Pinned folder', { exact: true })
       ).toHaveCount(1);
+      if (hasDetails) {
+        await expect(
+          details.getByRole('heading', { name: 'Favorites' })
+        ).toBeVisible();
+        await expect(
+          details.getByText('0 items', { exact: true })
+        ).toBeVisible();
+      }
       await recent.click();
+      if (hasDetails) {
+        await expect(
+          details.getByRole('heading', { name: 'Recent' })
+        ).toBeVisible();
+      }
 
       const view = page.getByRole('button', { name: 'View', exact: true });
       const menu = page.getByRole('menu', { name: 'View', exact: true });
@@ -3181,19 +3215,52 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('navigation', { name: 'Suhuf sidebar' })
       ).toBeHidden();
-      await expect(
-        page.getByRole('separator', { name: 'Resize workspace split' })
-      ).toHaveCount(0);
       await expect(right).toBeVisible();
+      const chapterList = left.getByRole('button', {
+        name: 'List',
+        exact: true,
+      });
+      const bookSidebar = left.getByRole('region', { name: 'Book sidebar' });
+      await expect(chapterList).toBeVisible();
+      await expect(
+        left.getByRole('button', { name: 'Comments', exact: true })
+      ).toBeVisible();
+      await expect(
+        left.getByRole('button', { name: 'Highlights', exact: true })
+      ).toBeVisible();
+      await chapterList.click();
+      await expect(bookSidebar).toBeVisible();
+      await chapterList.click();
+      await expect(bookSidebar).toBeHidden();
+      const mobile = testInfo.project.name === 'mobile';
+      const split = page.getByRole('separator', {
+        name: 'Resize workspace split',
+      });
+      await expect(split).toBeVisible();
+      const sizeBeforeDrag = await split.getAttribute('aria-valuenow');
+      await dragSuhufDivider(
+        page,
+        split,
+        mobile ? { x: 0, y: 52 } : { x: -82, y: 0 },
+        mobile
+      );
+      const maximizedSplit = await split.getAttribute('aria-valuenow');
+      expect(maximizedSplit).not.toBe(sizeBeforeDrag);
+      const ratioKey = mobile ? 'mobileSplitRatio' : 'splitRatio';
+      await expect
+        .poll(() => config.layout?.[ratioKey]?.[0])
+        .toBe(Number(maximizedSplit));
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(right).toHaveCount(0);
+      await expect(split).toHaveCount(0);
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(right).toBeVisible();
       await page.getByRole('button', { name: 'Restore workspace' }).click();
       await expect(page.getByRole('banner')).toBeVisible();
+      await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
-      if (testInfo.project.name === 'mobile') {
+      if (mobile) {
         await bottom
           .getByRole('button', { name: 'More bottom panel tabs' })
           .click();
