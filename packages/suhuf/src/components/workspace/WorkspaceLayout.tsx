@@ -7,6 +7,11 @@ import { BottomPanelWithHeader } from './BottomPanelWithHeader';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
+import {
+  workspaceDividerSize,
+  workspaceFrame,
+  workspacePaneBasis,
+} from './workspaceAppearance';
 
 export function WorkspaceLayout() {
   const { layout, updateLayout } = useSuhufWorkspaceContext();
@@ -24,14 +29,14 @@ export function WorkspaceLayout() {
       minH={0}
       w="100%"
       bg={surface.base}
+      pt="4px"
+      pe="4px"
       overflow="hidden"
       isolation="isolate"
     >
       <WorkspaceSidebar workspaceWidth={width} />
       <Flex flex="1" minW={0} minH={0} direction="column">
-        <Flex flex="1" minH={0} minW={0} overflow="hidden" bg={surface.content}>
-          <WorkspaceSplitView />
-        </Flex>
+        <WorkspaceSplitView />
         {open && (
           <WorkspaceResizeHandle
             label="Resize bottom panel"
@@ -47,9 +52,12 @@ export function WorkspaceLayout() {
         )}
         <Flex
           id={bottomId}
-          flex={open ? `0 0 calc(${size}% - ${size / 100}px)` : '0 0 auto'}
+          flex={open ? workspacePaneBasis(size) : '0 0 auto'}
           minH={0}
           direction="column"
+          mt={open ? undefined : `${workspaceDividerSize}px`}
+          {...workspaceFrame}
+          borderColor={surface.gutter}
         >
           <BottomPanelWithHeader open={open} />
         </Flex>

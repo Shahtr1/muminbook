@@ -1,14 +1,17 @@
-import { Flex, Stack, Text } from '@chakra-ui/react';
+import { Flex, Stack, Tabs, Text } from '@chakra-ui/react';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useId, useState } from 'react';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
+import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
 
 function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const [saved, setSaved] = useState(50);
   const [draft, setDraft] = useState<number>();
   const { surface } = useSemanticColors();
+  const tabBar = useWorkspaceTabBar();
   const size = draft ?? saved;
   const id = useId();
   return (
@@ -16,17 +19,16 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
       h="112px"
       minW={0}
       direction={vertical ? 'row' : 'column'}
-      borderWidth="1px"
-      borderColor={surface.gutter}
-      bg={surface.content}
+      bg={surface.base}
     >
       <Flex
         id={id}
-        flex={`0 0 calc(${size}% - ${size / 100}px)`}
+        flex={workspacePaneBasis(size)}
         align="center"
         justify="center"
-        bg={surface.base}
-        overflow="hidden"
+        bg={surface.content}
+        {...workspaceFrame}
+        borderColor={surface.gutter}
       >
         <Text fontSize="xs">{vertical ? 'Sidebar' : 'Book pane'}</Text>
       </Flex>
@@ -40,9 +42,31 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         onPreview={setDraft}
         onCommit={setSaved}
       />
-      <Flex flex={1} align="center" justify="center" overflow="hidden">
-        <Text fontSize="xs">{vertical ? 'Book pane' : 'Bottom panel'}</Text>
-      </Flex>
+      <Tabs.Root
+        defaultValue="Book notes"
+        variant="plain"
+        size="sm"
+        flex={1}
+        minW={0}
+        bg={surface.content}
+        {...workspaceFrame}
+        borderColor={surface.gutter}
+      >
+        <Tabs.List css={tabBar} w="full" overflowX="auto">
+          <Tabs.Trigger data-workspace-tab="" value="Book notes">
+            Book notes
+          </Tabs.Trigger>
+          <Tabs.Trigger data-workspace-tab="" value="References">
+            References
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content p={2} fontSize="xs" value="Book notes">
+          Sample notes
+        </Tabs.Content>
+        <Tabs.Content p={2} fontSize="xs" value="References">
+          Sample references
+        </Tabs.Content>
+      </Tabs.Root>
     </Flex>
   );
 }

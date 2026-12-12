@@ -15,6 +15,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
 import { WorkspaceResizeHandle } from '../workspace/WorkspaceResizeHandle';
+import { workspaceDividerSize } from '../workspace/workspaceAppearance';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -199,7 +200,7 @@ export const ReadingSidebarPanel = ({
           top={0}
           left="33px"
           h="100%"
-          w={`${width + 1}px`}
+          w={`${width + workspaceDividerSize}px`}
           bg={bgColor}
           zIndex={2}
         >

@@ -1,13 +1,13 @@
 import { Button, Flex, Tabs, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
-import { suhufActiveAccent } from '../../suhufIdentity';
 import type { SuhufPanel } from '../../types';
 import { getActivePaneTab } from '../../workspaceTabs';
 import { PanelHeader } from '../panels/PanelHeader';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { useRevealWorkspaceTab } from './hooks/useRevealWorkspaceTab';
+import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 
 export function PaneTabs({
   panel,
@@ -19,37 +19,22 @@ export function PaneTabs({
   const { selectTab, closeTab, focusPanel, revealRequests } =
     useSuhufWorkspaceContext();
   const { books } = useBooks();
-  const { surface, text } = useSemanticColors();
+  const tabBar = useWorkspaceTabBar();
   const tabList = useRef<HTMLDivElement>(null);
   const focusAfterClose = useRef(false);
   const { direction } = panel;
   const selected = getActivePaneTab(panel);
   const selectedId = selected?.id;
-  const revealRequest = revealRequests[direction];
+  useRevealWorkspaceTab(tabList, selectedId, revealRequests[direction]);
 
   useLayoutEffect(() => {
-    const list = tabList.current;
-    if (!list) return;
-    const current = () =>
-      list.querySelector<HTMLButtonElement>('[aria-selected="true"]');
-    function revealSelected() {
-      const tab = current();
-      if (!tab || !list) return;
-      const viewport = list.getBoundingClientRect();
-      const { left, right } = tab.getBoundingClientRect();
-      if (left < viewport.left) list.scrollLeft += left - viewport.left;
-      else if (right > viewport.right)
-        list.scrollLeft += right - viewport.right;
-    }
-    revealSelected();
     if (focusAfterClose.current) {
       focusAfterClose.current = false;
-      current()?.focus({ preventScroll: true });
+      tabList.current
+        ?.querySelector<HTMLButtonElement>('[aria-selected="true"]')
+        ?.focus({ preventScroll: true });
     }
-    const observer = new ResizeObserver(revealSelected);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [selectedId, revealRequest]);
+  }, [selectedId]);
 
   if (!selected) return children;
 
@@ -71,14 +56,7 @@ export function PaneTabs({
       minH={0}
       flex="1"
     >
-      <Flex
-        data-pane-tab-control=""
-        bg={surface.base}
-        borderBottomWidth="1px"
-        borderColor={surface.gutter}
-        flexShrink={0}
-        minW={0}
-      >
+      <Flex data-pane-tab-control="" css={tabBar} flexShrink={0} minW={0}>
         <Tabs.List
           className={suhufScrollbarClassName}
           ref={tabList}
@@ -89,29 +67,13 @@ export function PaneTabs({
           overflowY="hidden"
           flex="1"
           minW={0}
-          css={{
-            '& [role=tab]': {
-              borderRadius: 0,
-              borderInlineEndWidth: '1px',
-              borderInlineEndColor: surface.gutter,
-              borderTopWidth: '2px',
-              borderTopColor: 'transparent',
-            },
-            '& [aria-selected=true]': {
-              bg: surface.content,
-              color: text.primary,
-              borderTopColor: suhufActiveAccent,
-            },
-          }}
         >
           {panel.tabs?.map((tab) => (
             <Tabs.Trigger
               key={tab.id}
               value={tab.id}
-              flexShrink={0}
+              data-workspace-tab=""
               maxW="100%"
-              px={2}
-              fontSize="xs"
               onClick={() => {
                 if (tab.id === selectedId) focusPanel(direction);
               }}

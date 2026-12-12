@@ -10,6 +10,7 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
+import { workspaceDividerSize, workspaceFrame } from './workspaceAppearance';
 
 export const WorkspaceSidebar = ({
   workspaceWidth,
@@ -34,7 +35,7 @@ export const WorkspaceSidebar = ({
           480,
           Math.floor(workspaceWidth * (mobile ? 0.65 : 0.58)) -
             (mobile ? 40 : 48) -
-            1
+            workspaceDividerSize
         )
       )
     : 480;
@@ -140,6 +141,11 @@ export const WorkspaceSidebar = ({
             bg={bgColor}
             py={5}
             h="100%"
+            {...workspaceFrame}
+            borderColor={surface.gutter}
+            borderInlineStartWidth={0}
+            borderStartStartRadius={0}
+            borderEndStartRadius={0}
           >
             <VStack gap={5} align="flex-start" w="100%" pl={2} h="100%">
               {activeContent}

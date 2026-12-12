@@ -220,6 +220,7 @@ describe('configSuhufHandler', () => {
       layout: {
         sidebarWidth: 240,
         bottomPanelSize: 35,
+        bottomTab: 'code',
         mobileSplitRatio: [38, 62],
         fileTabs: [{ id: 'note', name: 'Notes.txt' }],
         activeFileTab: null,
@@ -240,6 +241,7 @@ describe('configSuhufHandler', () => {
         $set: {
           'config.layout.sidebarWidth': 240,
           'config.layout.bottomPanelSize': 35,
+          'config.layout.bottomTab': 'code',
           'config.layout.mobileSplitRatio': [38, 62],
           'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
           'config.layout.activeFileTab': null,

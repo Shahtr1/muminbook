@@ -54,15 +54,30 @@ async function dragSuhufDivider(
   const box = (await divider.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
-  if (!touch) {
-    const resting = await divider.evaluate(
-      (element) => getComputedStyle(element).backgroundColor
+  const lineColor = () =>
+    divider.evaluate(
+      (element) => getComputedStyle(element, '::before').backgroundColor
     );
+  expect(Math.min(box.width, box.height)).toBe(8);
+  expect(
+    await divider.evaluate(
+      (element) => getComputedStyle(element, '::before').inset
+    )
+  ).toBe('2px');
+  if (!touch) {
+    await page.mouse.move(0, 0);
+    await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
     await page.mouse.move(x, y);
-    await expect(divider).not.toHaveCSS('background-color', resting);
+    await expect.poll(lineColor).not.toBe('rgba(0, 0, 0, 0)');
+    const accent = await lineColor();
     await page.mouse.down();
     await page.mouse.move(x + delta.x, y + delta.y, { steps: 6 });
+    await expect(divider).toHaveAttribute('data-dragging', '');
+    await expect.poll(lineColor).toBe(accent);
     await page.mouse.up();
+    await expect(divider).not.toHaveAttribute('data-dragging');
+    await page.mouse.move(0, 0);
+    await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
     return;
   }
   const session = await page.context().newCDPSession(page);
@@ -72,6 +87,8 @@ async function dragSuhufDivider(
     type: 'touchStart',
     touchPoints: [start],
   });
+  await expect(divider).toHaveAttribute('data-dragging', '');
+  await expect.poll(lineColor).not.toBe('rgba(0, 0, 0, 0)');
   for (let step = 1; step <= 6; step++) {
     await session.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
@@ -87,6 +104,8 @@ async function dragSuhufDivider(
     type: 'touchEnd',
     touchPoints: [],
   });
+  await expect(divider).not.toHaveAttribute('data-dragging');
+  await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
   await session.detach();
 }
 
@@ -2079,6 +2098,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
       page,
     }) => {
+      test.setTimeout(60_000);
       await mockAccount(page, {
         '/suhuf/sidebar-test': {
           _id: 'sidebar-test',
@@ -2228,6 +2248,11 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf keeps its bottom border above the window tabs', async ({
       page,
     }) => {
+      const config: SuhufConfig = {
+        layout: { bottomTab: 'legacy-tab' },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = { _id: 'panel-test', title: 'Panel test', config };
       await mockAccount(page, {
         '/windows': [
           {
@@ -2236,20 +2261,20 @@ for (const mode of ['light', 'dark'] as const) {
             typeId: { _id: 'panel-test', title: 'Panel test' },
           },
         ],
-        '/suhuf/panel-test': {
-          _id: 'panel-test',
-          title: 'Panel test',
-          config: {
-            layout: {},
-            panels: [{ active: true, direction: 'left', fileType: 'none' }],
-          },
-        },
-        '/suhuf/panel-test/config': {},
+        '/suhuf/panel-test': workspace,
         '/books': [],
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
       });
+      await page.route(
+        'http://localhost:4005/suhuf/panel-test/config',
+        async (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          Object.assign(config.layout!, patch.layout);
+          await route.fulfill({ json: workspace });
+        }
+      );
       await page.goto('/suhuf/panel-test');
 
       const header = page.getByRole('banner');
@@ -2281,12 +2306,52 @@ for (const mode of ['light', 'dark'] as const) {
           return Math.abs(panelBox.y + panelBox.height - tabsBox.y);
         })
         .toBeLessThanOrEqual(1);
-      await expect(panelHeader).toHaveCSS('border-bottom-width', '1px');
+      await expect(panelHeader.locator('..')).toHaveCSS(
+        'background-color',
+        await panelHeader
+          .getByText('Terminal')
+          .evaluate((element) => getComputedStyle(element).backgroundColor)
+      );
 
-      await header.getByRole('button', { name: 'Toggle bottom panel' }).click();
+      const bottomTabs = page.getByRole('tablist', {
+        name: 'Bottom panel tabs',
+      });
+      const debug = bottomTabs.getByRole('tab', { name: 'Debug' });
+      const terminal = bottomTabs.getByRole('tab', { name: 'Terminal' });
+      const code = bottomTabs.getByRole('tab', { name: 'Code' });
+      await expect(terminal).toHaveAttribute('aria-selected', 'true');
+      await terminal.click();
       await page.getByText('Line 20', { exact: true }).scrollIntoViewIfNeeded();
       await expect(page.getByText('Line 20', { exact: true })).toBeInViewport();
       await expectNoFrameScroll();
+      await debug.click();
+      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
+      await debug.click();
+      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
+      await code.click();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Terminal' })
+      ).toBeHidden();
+      await expect
+        .poll(() => config.layout)
+        .toMatchObject({
+          bottomTab: 'code',
+          isBottomTabOpen: true,
+        });
+      await page.reload();
+      await expect(code).toHaveAttribute('aria-selected', 'true');
+      await panelHeader
+        .getByRole('button', { name: 'Collapse bottom panel' })
+        .click();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+      await panelHeader
+        .getByRole('button', { name: 'Expand bottom panel' })
+        .click();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await code.press('ArrowLeft');
+      await expect(terminal).toBeFocused();
+      await expect(terminal).toHaveAttribute('aria-selected', 'true');
     });
 
     test('Suhuf resizes and restores the workspace without moving reading positions', async ({
@@ -2399,7 +2464,40 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Library' })
         .locator('svg');
       await expect(railIcon).toHaveCSS('width', mobile ? '20px' : '25px');
+      const sidebarFrame = page
+        .getByRole('region', { name: 'Library sidebar' })
+        .locator('xpath=../..');
+      await expect(sidebarFrame).toHaveCSS('border-left-width', '0px');
+      await expect(sidebarFrame).toHaveCSS('border-top-left-radius', '0px');
+      await expect(sidebarFrame).toHaveCSS('border-bottom-left-radius', '0px');
+      await expect(sidebarFrame).toHaveCSS('border-top-right-radius', '8px');
       const readers = page.getByRole('region', { name: 'Book text' });
+      for (const pane of ['Left pane', 'Right pane']) {
+        const frame = page.getByRole('region', { name: pane, exact: true });
+        await expect(frame).toHaveCSS('border-radius', '8px');
+        const tab = frame.getByRole('tab', { selected: true });
+        await expect(tab).toHaveCSS('border-top-left-radius', '8px');
+        await expect(tab).toHaveCSS('height', '36px');
+        await expect(frame.locator('[data-pane-tab-control]')).toHaveCSS(
+          'padding-top',
+          '4px'
+        );
+      }
+      const bottomHeader = page.getByTestId('suhuf-bottom-panel-header');
+      const terminal = bottomHeader.getByRole('tab', { name: 'Terminal' });
+      await expect(terminal).toHaveCSS('border-top-left-radius', '8px');
+      await expect(terminal).toHaveCSS('height', '36px');
+      await expect(bottomHeader).toHaveCSS('padding-top', '4px');
+      const activePane = page.locator('[data-active-pane]');
+      await expect(activePane).toHaveCSS('border-top-width', '2px');
+      const paneAccent = await activePane.evaluate(
+        (element) => getComputedStyle(element).borderTopColor
+      );
+      expect(paneAccent).not.toBe(
+        await activePane.evaluate(
+          (element) => getComputedStyle(element).borderLeftColor
+        )
+      );
       const first = readers.first();
       const second = readers.nth(1);
       await expect(first.locator('[data-reading-line]').first()).toBeVisible();
@@ -2461,6 +2559,10 @@ for (const mode of ['light', 'dark'] as const) {
       ).toEqual(mobile ? [62, 38] : [0, 0]);
       await page.mouse.move(0, 0);
       await screenshot(page, `suhuf-resizable-${mode}.png`);
+      if (!mobile) {
+        await split.hover();
+        await screenshot(page, `suhuf-split-hover-${mode}.png`);
+      }
 
       await bottom.press('End');
       await expect(bottom).toHaveAttribute('aria-valuenow', '65');

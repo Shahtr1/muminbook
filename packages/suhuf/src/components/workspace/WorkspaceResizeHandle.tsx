@@ -1,6 +1,8 @@
-import { chakra } from '@chakra-ui/react';
+import { chakra, type SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useRef, useState } from 'react';
+import { suhufActiveAccent } from '../../suhufIdentity';
+import { workspaceDividerSize } from './workspaceAppearance';
 
 export function WorkspaceResizeHandle({
   label,
@@ -25,7 +27,7 @@ export function WorkspaceResizeHandle({
   onPreview: (value: number | undefined) => void;
   onCommit: (value: number) => void;
 }) {
-  const { surface, brand, icon } = useSemanticColors();
+  const { icon } = useSemanticColors();
   const drag = useRef<{
     id: number;
     start: number;
@@ -33,6 +35,11 @@ export function WorkspaceResizeHandle({
     scale: number;
   }>(undefined);
   const [dragging, setDragging] = useState(false);
+  const [pointerFocused, setPointerFocused] = useState(false);
+  const highlight: SystemStyleObject = {
+    '&::before': { bg: suhufActiveAccent },
+    '& > span': { visibility: 'hidden' },
+  };
   const clamp = (next: number) =>
     Math.round(Math.max(min, Math.min(max, next)));
   const finish = () => {
@@ -54,37 +61,41 @@ export function WorkspaceResizeHandle({
       tabIndex={0}
       position="relative"
       zIndex={4}
-      flex="0 0 1px"
+      flex={`0 0 ${workspaceDividerSize}px`}
+      data-dragging={dragging ? '' : undefined}
+      data-pointer-focused={pointerFocused ? '' : undefined}
       touchAction="none"
       cursor={vertical ? 'col-resize' : 'row-resize'}
-      bg={dragging ? brand.primary : surface.gutter}
-      _before={{
-        content: '""',
-        position: 'absolute',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        boxSize: '2px',
-        borderRadius: 'full',
-        color: icon.default,
-        bg: 'currentColor',
-        boxShadow: vertical ? '0 -5px, 0 5px' : '-5px 0, 5px 0',
-      }}
       _after={{
         content: '""',
         position: 'absolute',
-        inset: vertical ? '0 -8px' : '-8px 0',
+        inset: vertical ? '0 -6px' : '-6px 0',
       }}
       outline="none"
-      _hover={{ bg: brand.primary, _before: { color: brand.primary } }}
-      _focusVisible={{ bg: brand.primary, _before: { color: brand.primary } }}
+      css={{
+        '&::before': {
+          content: '""',
+          position: 'absolute',
+          inset: '2px',
+          borderRadius: 'full',
+          bg: 'transparent',
+        },
+        '&:is(:focus-visible:not([data-pointer-focused]), [data-dragging])':
+          highlight,
+        '@media (hover: hover)': {
+          '&:hover': highlight,
+        },
+      }}
       onPointerDown={(event) => {
         if (drag.current || !event.isPrimary || event.button !== 0) return;
-        const parent = event.currentTarget.parentElement!;
-        const extent =
-          (vertical ? parent.clientWidth : parent.clientHeight) - 1;
+        const handle = event.currentTarget;
+        const parent = handle.parentElement!;
+        const extent = vertical
+          ? parent.clientWidth - handle.offsetWidth
+          : parent.clientHeight - handle.offsetHeight;
         if (extent <= 0) return;
         event.preventDefault();
+        setPointerFocused(true);
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = {
@@ -119,6 +130,7 @@ export function WorkspaceResizeHandle({
       onPointerCancel={(event) => {
         if (drag.current?.id === event.pointerId) finish();
       }}
+      onBlur={() => setPointerFocused(false)}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && drag.current) {
           finish();
@@ -135,9 +147,24 @@ export function WorkspaceResizeHandle({
         };
         if (!Object.hasOwn(values, event.key)) return;
         event.preventDefault();
+        setPointerFocused(false);
         const next = clamp(values[event.key]);
         if (next !== value) onCommit(next);
       }}
-    />
+    >
+      <chakra.span
+        aria-hidden="true"
+        position="absolute"
+        top="50%"
+        left="50%"
+        transform="translate(-50%, -50%)"
+        boxSize="2px"
+        borderRadius="full"
+        color={icon.default}
+        bg="currentColor"
+        boxShadow={vertical ? '0 -4px, 0 4px' : '-4px 0, 4px 0'}
+        pointerEvents="none"
+      />
+    </chakra.div>
   );
 }

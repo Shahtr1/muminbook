@@ -719,6 +719,17 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(layout.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
     await expect(tabs.getByRole('tab', { name: 'History' })).toBeDisabled();
 
+    const suhufDivider = layout.getByRole('separator', {
+      name: 'Resize sample sidebar',
+    });
+    await suhufDivider.press('ArrowRight');
+    await expect(suhufDivider).toHaveAttribute('aria-valuenow', '55');
+    await layout
+      .getByRole('tab', { name: 'References', exact: true })
+      .first()
+      .click();
+    await expect(layout.getByText('Sample references').first()).toBeVisible();
+
     await windows
       .getByRole('button', { name: 'Study references', exact: true })
       .click();

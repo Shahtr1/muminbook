@@ -16,6 +16,7 @@ import { suhufActiveAccent } from '../../suhufIdentity';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab } from '../../workspaceTabs';
+import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -99,10 +100,11 @@ function WorkspacePane({
       minW={0}
       minH={0}
       direction="column"
-      overflow="hidden"
       bg={surface.content}
+      {...workspaceFrame}
+      borderColor={surface.gutter}
       borderTopWidth="2px"
-      borderTopColor={panel.active ? suhufActiveAccent : 'transparent'}
+      borderTopColor={panel.active ? suhufActiveAccent : surface.gutter}
       onFocus={focus}
       onPointerDown={focus}
     >
@@ -144,7 +146,7 @@ export function WorkspaceSplitView() {
       <WorkspacePane
         panel={panels[0]}
         id={primaryId}
-        basis={secondPanel ? `0 0 calc(${size}% - ${size / 100}px)` : undefined}
+        basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
       {secondPanel && (
         <WorkspaceResizeHandle
