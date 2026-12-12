@@ -106,6 +106,8 @@ Reuse production components, icons, recipes, and tokens in Studio previews. Keep
 
 # Window app presentation
 
+Every app owns the styling of its UI components. Define each component's app-specific appearance once in the owning workspace and reuse it across that app. Use the app's existing components and registered styles for popovers, menus, and other controls. When an app needs a new pattern, add a reusable component or register its appearance through a shared component. Shared components consume the foreground app's registered appearance through the public integration API. Keep Suhuf popovers borderless and use its shared overlay surface, spacing, and interaction styles.
+
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room. Register the app's shared input settings once and reuse them for search, workspace, and tab rename fields while that app is in the foreground.
