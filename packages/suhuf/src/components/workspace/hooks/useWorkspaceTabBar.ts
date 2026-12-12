@@ -6,7 +6,6 @@ export function useWorkspaceTabBar(): SystemStyleObject {
 
   return {
     bg: surface.base,
-    pt: '4px',
     ps: '4px',
     boxShadow: `inset 0 -1px ${surface.gutter}`,
     '& [data-workspace-tab]': {

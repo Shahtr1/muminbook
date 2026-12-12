@@ -1,4 +1,4 @@
-import { Button, Flex, Tabs, Text } from '@chakra-ui/react';
+import { Button, Flex, Tabs } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -8,6 +8,8 @@ import { PanelHeader } from '../panels/PanelHeader';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useRevealWorkspaceTab } from './hooks/useRevealWorkspaceTab';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
+import { WorkspaceDocumentTab } from './WorkspaceDocumentTab';
+import { workspaceTabList } from './workspaceAppearance';
 
 export function PaneTabs({
   panel,
@@ -63,29 +65,26 @@ export function PaneTabs({
           aria-label={
             direction === 'left' ? 'Left pane tabs' : 'Right pane tabs'
           }
-          overflowX="auto"
-          overflowY="hidden"
+          css={workspaceTabList}
           flex="1"
           minW={0}
         >
           {panel.tabs?.map((tab) => (
-            <Tabs.Trigger
+            <WorkspaceDocumentTab
               key={tab.id}
               value={tab.id}
-              data-workspace-tab=""
-              maxW="100%"
+              title={
+                tab.name ??
+                (tab.fileType === 'reading'
+                  ? (books.find(({ uuid }) => uuid === tab.source)?.label ??
+                    tab.source ??
+                    'Book')
+                  : 'Editor')
+              }
               onClick={() => {
                 if (tab.id === selectedId) focusPanel(direction);
               }}
-            >
-              <Text as="span" truncate>
-                {tab.name ??
-                  (tab.fileType === 'reading'
-                    ? (books.find(({ uuid }) => uuid === tab.source)?.label ??
-                      tab.source)
-                    : 'Editor')}
-              </Text>
-            </Tabs.Trigger>
+            />
           ))}
         </Tabs.List>
         {selected.fileType === 'reading' ? (
@@ -100,6 +99,8 @@ export function PaneTabs({
             size="xs"
             variant="ghost"
             flexShrink={0}
+            alignSelf="flex-end"
+            h="36px"
             onClick={closeSelected}
           >
             Close file

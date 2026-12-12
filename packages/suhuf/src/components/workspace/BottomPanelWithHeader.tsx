@@ -6,6 +6,7 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useRevealWorkspaceTab } from './hooks/useRevealWorkspaceTab';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
+import { workspaceTabList } from './workspaceAppearance';
 
 const bottomTabs = [
   { value: 'debug', label: 'Debug' },
@@ -52,8 +53,7 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
           ref={tabList}
           flex="1"
           minW={0}
-          overflowX="auto"
-          overflowY="hidden"
+          css={workspaceTabList}
         >
           {bottomTabs.map(({ value, label }) => (
             <Tabs.Trigger
@@ -77,6 +77,8 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
           display="grid"
           placeItems="center"
           minW={8}
+          alignSelf="flex-end"
+          h="36px"
           color={icon.active}
           onClick={() => updateLayout({ isBottomTabOpen: !open })}
         >

@@ -2500,14 +2500,14 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(tab).toHaveCSS('height', '36px');
         await expect(frame.locator('[data-pane-tab-control]')).toHaveCSS(
           'padding-top',
-          '4px'
+          '0px'
         );
       }
       const bottomHeader = page.getByTestId('suhuf-bottom-panel-header');
       const terminal = bottomHeader.getByRole('tab', { name: 'Terminal' });
       await expect(terminal).toHaveCSS('border-top-left-radius', '8px');
       await expect(terminal).toHaveCSS('height', '36px');
-      await expect(bottomHeader).toHaveCSS('padding-top', '4px');
+      await expect(bottomHeader).toHaveCSS('padding-top', '0px');
       const activePane = page.locator('[data-active-pane]');
       await expect(activePane).toHaveCSS('border-top-width', '2px');
       const paneAccent = await activePane.evaluate(
@@ -2689,7 +2689,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('Suhuf gives each split pane its own scrolling tab strip and reveals existing documents', async ({
       page,
-    }) => {
+    }, testInfo) => {
       test.setTimeout(60_000);
       const path = '/suhuf/independent-tabs';
       const names = (side: string) =>
@@ -2699,7 +2699,10 @@ for (const mode of ['light', 'dark'] as const) {
             id: `file:${id}`,
             fileType: 'user' as const,
             source: id,
-            name: `${side} study material ${index + 1}.txt`,
+            name:
+              side === 'Right' && index === 0
+                ? 'Monthly Quran study notes and references for the reading group.txt'
+                : `${side} study material ${index + 1}.txt`,
           };
         });
       const leftTabs = names('Left');
@@ -2799,6 +2802,35 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const leftList = left.getByRole('tablist', { name: 'Left pane tabs' });
       const rightList = right.getByRole('tablist', { name: 'Right pane tabs' });
+      const quranTab = leftList.getByRole('tab', { name: 'Quran translation' });
+      const initialBar = (await leftList.boundingBox())!;
+      const initialTab = (await quranTab.boundingBox())!;
+      expect(initialBar.height).toBe(41);
+      expect(initialTab.y - initialBar.y).toBeCloseTo(5);
+      await expect(leftList).toHaveCSS(
+        'transform',
+        'matrix(1, 0, 0, -1, 0, 0)'
+      );
+      const longTab = rightList.getByRole('tab', { name: rightTabs[0].name });
+      const longTitle = longTab.locator('span');
+      await expect(longTitle).toHaveCSS('text-overflow', 'ellipsis');
+      expect((await longTab.boundingBox())!.width).toBeLessThanOrEqual(180);
+      expect(
+        await longTitle.evaluate(
+          ({ scrollWidth, clientWidth }) => scrollWidth - clientWidth
+        )
+      ).toBeGreaterThan(0);
+      if (testInfo.project.name === 'desktop') {
+        await longTab.hover();
+        const tooltip = page.getByRole('tooltip', { name: rightTabs[0].name });
+        await expect(tooltip).toBeVisible();
+        const shortTab = leftList.getByRole('tab', {
+          name: 'Quran translation',
+        });
+        await shortTab.hover();
+        await expect(tooltip).toBeHidden();
+        await expect(shortTab).not.toHaveAttribute('aria-describedby');
+      }
       for (const list of [leftList, rightList]) {
         await expect
           .poll(() => list.evaluate((element) => element.scrollWidth))
@@ -2873,6 +2905,12 @@ for (const mode of ['light', 'dark'] as const) {
 
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(right).toHaveCount(0);
+      const singleBar = (await leftList.boundingBox())!;
+      const singleTab = (await quranTab.boundingBox())!;
+      expect(singleBar.height).toBe(initialBar.height);
+      expect(singleTab.y - singleBar.y).toBeCloseTo(
+        initialTab.y - initialBar.y
+      );
       await rail.getByRole('button', { name: 'My Files' }).click();
       await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
       await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();

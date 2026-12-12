@@ -12,7 +12,14 @@ export function PanelHeader({
 }) {
   const { surface, border } = useSemanticColors();
   return (
-    <Flex align="center" gap={2} px={2} flexShrink={0}>
+    <Flex
+      align="center"
+      gap={2}
+      px={2}
+      flexShrink={0}
+      alignSelf="flex-end"
+      h="36px"
+    >
       <Popover.Root positioning={{ placement: 'bottom' }}>
         <Popover.Trigger asChild>
           <Box cursor="pointer" color="brand.500" asChild>

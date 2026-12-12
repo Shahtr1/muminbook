@@ -35,7 +35,7 @@ export const suhufStudio = {
       name: 'Suhuf pane dividers',
       variants: 'Vertical ? horizontal ? hover ? drag ? keyboard focus',
       description:
-        'Drag the dotted grip or focus the divider and use the arrow keys to resize the rounded panes. Select a tab to see how it joins the panel surface.',
+        'Drag the dotted grip or use the arrow keys to resize the rounded panes. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
       usage: '<WorkspaceResizeHandle label="Resize sidebar" vertical ? />',
       Preview: SuhufResizePreview,
     },

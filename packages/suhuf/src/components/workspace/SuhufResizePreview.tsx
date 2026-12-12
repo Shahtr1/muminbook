@@ -5,7 +5,16 @@ import { useId, useState } from 'react';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
-import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
+import {
+  workspaceFrame,
+  workspacePaneBasis,
+  workspaceTabList,
+} from './workspaceAppearance';
+import { WorkspaceDocumentTab } from './WorkspaceDocumentTab';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 
 function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const [saved, setSaved] = useState(50);
@@ -52,19 +61,28 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         {...workspaceFrame}
         borderColor={surface.gutter}
       >
-        <Tabs.List css={tabBar} w="full" overflowX="auto">
-          <Tabs.Trigger data-workspace-tab="" value="Book notes">
-            Book notes
-          </Tabs.Trigger>
-          <Tabs.Trigger data-workspace-tab="" value="References">
-            References
-          </Tabs.Trigger>
-        </Tabs.List>
+        <Flex css={tabBar} minW={0}>
+          <Tabs.List
+            className={suhufScrollbarClassName}
+            css={workspaceTabList}
+            w="full"
+          >
+            <WorkspaceDocumentTab value="Book notes" title="Book notes" />
+            <WorkspaceDocumentTab value="References" title="References" />
+            <WorkspaceDocumentTab
+              value="study-notes"
+              title="Study notes and references for the monthly reading group"
+            />
+          </Tabs.List>
+        </Flex>
         <Tabs.Content p={2} fontSize="xs" value="Book notes">
           Sample notes
         </Tabs.Content>
         <Tabs.Content p={2} fontSize="xs" value="References">
           Sample references
+        </Tabs.Content>
+        <Tabs.Content p={2} fontSize="xs" value="study-notes">
+          Sample study notes
         </Tabs.Content>
       </Tabs.Root>
     </Flex>
@@ -74,7 +92,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
 export function SuhufResizePreview() {
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
-      <Stack gap={3}>
+      <Stack gap={3} css={suhufScrollbarStyles}>
         <SuhufResizeExample vertical />
         <SuhufResizeExample vertical={false} />
       </Stack>
