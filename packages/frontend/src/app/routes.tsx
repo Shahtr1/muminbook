@@ -21,16 +21,19 @@ import { Terms } from '@/features/legal/Terms';
 import { Cookies } from '@/features/legal/Cookies';
 import { PrivacyPolicy } from '@/features/legal/PrivacyPolicy';
 import ReverifyEmail from '@/features/auth/pages/ReverifyEmail';
-import { Forbidden } from '@/features/admin/Forbidden';
+
 import { Features } from '@/app/Features';
 import { FamilyTree } from '@/features/family-tree/FamilyTree';
-import AdminGuard from '@/features/admin/AdminGuard';
-import { Admin } from '@/features/admin/Admin';
-import { SuperBoard } from '@/features/admin/SuperBoard';
-import { AdminFamilyTree } from '@/features/admin/AdminFamilyTree';
-import { AdminUsers } from '@/features/admin/users/AdminUsers';
-import { AdminInvitationsPage } from '@/features/admin/users/AdminInvitationsPage';
-import { AdminUserDetailsPage } from '@/features/admin/users/AdminUserDetailsPage';
+import AdminGuard from './admin/AdminGuard';
+import {
+  Admin,
+  SuperBoard,
+  AdminFamilyTree,
+  AdminUsers,
+  AdminInvitationsPage,
+  AdminUserDetailsPage,
+  Forbidden,
+} from '@muminbook/admin';
 import { ProfilePage } from '@/features/account/ProfilePage';
 import { AccountSettingsPage } from '@/features/account/AccountSettingsPage';
 import { DeactivatedAccountPage } from '@/features/account/DeactivatedAccountPage';
@@ -48,7 +51,7 @@ import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 
-const UiStudio = lazy(() => import('@/features/admin/ui-studio/UiStudio'));
+const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
 
 export function AppRoutes() {

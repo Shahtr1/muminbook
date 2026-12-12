@@ -34,9 +34,6 @@ export const useSemanticColors = (mode?: 'light' | 'dark') => {
       windowColors?.iconActive ??
       createColorModePair('iconTone.strong.light', 'iconTone.strong.dark'),
 
-    borderDefault: createColorModePair('gray.300', 'whiteAlpha.500'),
-    borderSubtle: createColorModePair('gray.300', 'whiteAlpha.300'),
-    borderLight: createColorModePair('gray.200', 'whiteAlpha.300'),
     borderError: createColorModePair('red.500', 'red.300'),
 
     stateActive: createColorModePair('active.light', 'active.dark'),
@@ -138,12 +135,13 @@ export const useSemanticColors = (mode?: 'light' | 'dark') => {
     active: resolveLightOrDarkColor(colorModePairs.iconActive),
   };
 
+  const neutralBorder = resolveLightOrDarkColor(
+    windowColors?.divider ?? colorModePairs.gutter
+  );
   const border = {
-    default: resolveLightOrDarkColor(
-      windowColors?.divider ?? colorModePairs.borderDefault
-    ),
-    subtle: resolveLightOrDarkColor(colorModePairs.borderSubtle),
-    light: resolveLightOrDarkColor(colorModePairs.borderLight),
+    default: neutralBorder,
+    subtle: neutralBorder,
+    light: neutralBorder,
     error: resolveLightOrDarkColor(colorModePairs.borderError),
   };
 

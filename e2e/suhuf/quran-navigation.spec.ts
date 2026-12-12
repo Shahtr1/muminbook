@@ -1,5 +1,6 @@
 import { apiMutation } from '../auth/api-mutation';
 import { expect, test } from '@playwright/test';
+import type { SuhufConfig } from '../../packages/suhuf/src/types';
 
 test('restores independent surah and juz selections in split panes', async ({
   page,
@@ -43,36 +44,57 @@ test('restores independent surah and juz selections in split panes', async ({
   expect(configured.ok()).toBe(true);
   await page.goto(`/suhuf/${suhufId}`);
 
-  const readers = page.getByRole('region', { name: 'Reading text' });
-  const left = readers.nth(0);
-  const right = readers.nth(1);
+  const leftPane = page.getByRole('region', { name: 'Left pane', exact: true });
+  const rightPane = page.getByRole('region', {
+    name: 'Right pane',
+    exact: true,
+  });
+  const left = leftPane.getByRole('region', { name: 'Book text' });
+  const right = rightPane.getByRole('region', { name: 'Book text' });
   const opening = /In the name of Allāh/;
   const surahStart = /Alif, Lām, Meem/;
   const juzStart = /The foolish among the people will say/;
   await expect(left.getByText(opening)).toBeVisible();
   await expect(right.getByText(opening)).toBeVisible();
 
-  const waitForSave = () =>
-    page.waitForResponse(
-      (response) =>
-        response.request().method() === 'PATCH' &&
-        new URL(response.url()).pathname === configPath
-    );
+  const waitForSave = (
+    direction: 'left' | 'right',
+    divisionType: 'surah' | 'juz'
+  ) =>
+    page.waitForResponse((response) => {
+      const request = response.request();
+      if (
+        request.method() !== 'PATCH' ||
+        new URL(response.url()).pathname !== configPath
+      )
+        return false;
+      const { panels } = request.postDataJSON() as SuhufConfig;
+      return (
+        panels?.some(
+          (panel) =>
+            panel.direction === direction &&
+            panel.division?.divisionType === divisionType &&
+            panel.division.divisionNumber === 2
+        ) ?? false
+      );
+    });
 
-  const surahSaved = waitForSave();
-  await page.getByText('2. Al-Baqara', { exact: true }).first().click();
+  const surahSaved = waitForSave('left', 'surah');
+  await leftPane.getByText('2. Al-Baqara', { exact: true }).click();
   expect((await surahSaved).ok()).toBe(true);
   await expect(left.getByText(surahStart)).toBeVisible();
   await expect(right.getByText(opening)).toBeVisible();
 
-  await page
+  await rightPane
     .getByRole('button', { name: 'Filter Quran divisions' })
-    .nth(1)
     .click();
-  await page.getByText('Juz', { exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Filter Quran divisions' })
+    .getByText('Juz', { exact: true })
+    .click();
 
-  const juzSaved = waitForSave();
-  await page.getByText('2. Sayaqūl', { exact: true }).click();
+  const juzSaved = waitForSave('right', 'juz');
+  await rightPane.getByText('2. Sayaqūl', { exact: true }).click();
   const saved = await juzSaved;
   expect(saved.ok()).toBe(true);
   await expect(right.getByText(juzStart)).toBeVisible();

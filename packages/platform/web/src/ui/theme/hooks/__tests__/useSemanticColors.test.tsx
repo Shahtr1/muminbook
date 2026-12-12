@@ -52,3 +52,20 @@ it('applies only the registered app colors and can map them back to the page col
   expect(result.current.invertWin('#202b40')).toBe('gray.900');
   expect(result.current.invertWin('gray.900')).toBe('#202b40');
 });
+
+it.each(['light', 'dark'])(
+  'uses the same neutral border for the default, subtle and light roles in %s mode',
+  (mode) => {
+    colorMode.mockReturnValue(mode);
+
+    const page = renderColors().result.current;
+    const neutral = `gutter.${mode}`;
+
+    expect(page.border).toMatchObject({
+      default: neutral,
+      subtle: neutral,
+      light: neutral,
+    });
+    expect(page.border.error).toMatch(/^red\./);
+  }
+);

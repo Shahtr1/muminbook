@@ -1,4 +1,4 @@
-import { Flex, Image } from '@chakra-ui/react';
+import { chakra, Flex, Image } from '@chakra-ui/react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
@@ -6,7 +6,7 @@ import { NavItem } from '@/app/navigation/NavItem';
 import { useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Search2Icon } from '@muminbook/web/ui/icons/chakraIcons';
 import { XDivider } from '@muminbook/web/ui/XDivider';
 import { NavMenuItem } from '@/app/navigation/NavMenuItem';
@@ -29,14 +29,6 @@ export const Navbar = () => {
 
   const activeColor = state.active;
   const defaultColor = state.default;
-
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isFocused) {
-      searchInputRef.current?.focus();
-    }
-  }, [isFocused]);
 
   return (
     <Flex
@@ -62,7 +54,7 @@ export const Navbar = () => {
             fit="fill"
             w={45}
             cursor="pointer"
-            display={{ base: 'block', md: 'none' }}
+            display={{ base: isFocused ? 'none' : 'block', md: 'none' }}
             onClick={() => navigate('/')}
           />
 
@@ -85,6 +77,7 @@ export const Navbar = () => {
             }}
             variant="dropdown"
             isNavSearch
+            closeOnMobile
           />
         </Flex>
 
@@ -96,15 +89,19 @@ export const Navbar = () => {
           }}
           align="center"
         >
-          <Search2Icon
+          <chakra.button
+            type="button"
+            aria-label="Open search"
             w={{ base: '45px', sm: '65px' }}
-            fontSize={25}
             color={defaultColor}
             cursor="pointer"
-            display={{ base: 'block', md: 'none' }}
+            display={{ base: 'grid', md: 'none' }}
+            placeItems="center"
             _hover={{ color: activeColor }}
             onClick={() => setIsFocused(true)}
-          />
+          >
+            <Search2Icon boxSize="25px" />
+          </chakra.button>
 
           {navItems(user).map((item) => {
             const isActive = location.pathname.startsWith(item.link);

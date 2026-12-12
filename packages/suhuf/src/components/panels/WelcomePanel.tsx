@@ -1,19 +1,14 @@
-import { Box, chakra, Flex, Text, useBreakpointValue } from '@chakra-ui/react';
-import { suhufIdentity } from '../../suhufIdentity';
+import { Box, chakra, Flex, Image, Text } from '@chakra-ui/react';
 import { sidebarMenuData } from '../sidebar/sidebarMenuData';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import suhufWelcomeMark from '../icons/suhuf-welcome-mark.svg?inline';
 
 export const WelcomePanel = () => {
-  const { icon, surface } = useSemanticColors();
+  const { icon, surface, text } = useSemanticColors();
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
 
-  const secondaryColor = surface.gutter;
-  const suhufLogoSize = useBreakpointValue({
-    base: '90px',
-    sm: '130px',
-  });
   const primaryColor = icon.default;
   const bgColor = surface.content;
 
@@ -36,11 +31,15 @@ export const WelcomePanel = () => {
         px={4}
         py={6}
       >
-        <suhufIdentity.icon dimensions={suhufLogoSize} />
+        <Image
+          src={suhufWelcomeMark}
+          alt=""
+          boxSize={{ base: '90px', sm: '130px' }}
+        />
         <Text
           fontSize={{ base: '17px', sm: '22px' }}
           fontWeight="semibold"
-          color={secondaryColor}
+          color={text.primary}
           overflow="hidden"
           mb={2}
           textAlign="center"

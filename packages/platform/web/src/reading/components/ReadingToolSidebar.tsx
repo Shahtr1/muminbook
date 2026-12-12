@@ -1,19 +1,19 @@
-import { Box, Flex, Icon } from '@chakra-ui/react';
+import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
 
 import { Tooltip } from '../../ui/tooltip';
-import { useState } from 'react';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { RiFullscreenExitFill, RiFullscreenFill } from 'react-icons/ri';
+import { useContext } from 'react';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
+import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
 
 export const ReadingToolSidebar = ({
   onToolSelect,
 }: {
   onToolSelect?: (id: string) => void;
 }) => {
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const { border, surface, icon } = useSemanticColors();
+  const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   const bgColor = surface.base;
   const iconColor = icon.default;
@@ -37,42 +37,27 @@ export const ReadingToolSidebar = ({
     },
   ];
 
-  const fullScreenTool = isFullscreen
-    ? {
-        label: 'Exit full screen',
-        id: 'exitFullScreen',
-        icon: RiFullscreenExitFill,
-      }
-    : {
-        label: 'Full screen',
-        id: 'fullScreen',
-        icon: RiFullscreenFill,
-      };
-
-  const handleClick = (id) => {
-    if (id === 'fullScreen') setIsFullscreen(true);
-    if (id === 'exitFullScreen') setIsFullscreen(false);
-    onToolSelect?.(id);
-  };
-
   return (
     <Box
+      as="nav"
+      aria-label="Reading tools"
       h="fit-content"
+      flexShrink={0}
+      maxW="25%"
+      minW={0}
       borderRadius="sm"
-      border="1px solid"
+      borderWidth={rail ? 0 : '1px'}
       borderColor={border.default}
       m="3px"
     >
       <Flex
         h="100%"
-        w="25px"
-        bgColor={bgColor}
+        maxW="100%"
         align="center"
         flexDir="column"
-        gap={2}
-        py={2}
+        css={rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 }}
       >
-        {[...baseTools, fullScreenTool].map((item) => (
+        {baseTools.map((item) => (
           <Tooltip
             key={item.id}
             content={item.label}
@@ -81,19 +66,27 @@ export const ReadingToolSidebar = ({
               placement: 'left',
             }}
           >
-            <Flex
+            <chakra.button
+              type="button"
+              aria-label={item.label}
               _hover={{ bg: iconHoverGray }}
-              w="80%"
-              justify="center"
-              p={1}
-              borderRadius="sm"
-              cursor="pointer"
-              onClick={() => handleClick(item.id)}
+              display="grid"
+              placeItems="center"
+              css={
+                rail?.button ?? {
+                  w: '80%',
+                  h: '20px',
+                  borderRadius: 'sm',
+                  focusVisibleRing: 'inside',
+                  cursor: 'pointer',
+                }
+              }
+              onClick={() => onToolSelect?.(item.id)}
             >
               <Icon boxSize={3} color={iconColor} asChild>
                 <item.icon />
               </Icon>
-            </Flex>
+            </chakra.button>
           </Tooltip>
         ))}
       </Flex>

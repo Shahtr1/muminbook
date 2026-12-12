@@ -2,7 +2,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 
 import { useSuhuf } from './hooks/useSuhuf';
-import { useReadings } from '@muminbook/web/reading/hooks/useReadings';
+import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { SuhufProvider } from './SuhufWorkspaceContext';
 import { SuhufContent } from './components/SuhufContent';
 import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
@@ -21,6 +21,7 @@ export const Suhuf = ({
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
+  onFocusModeChange,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
   const {
     data: suhuf,
@@ -28,11 +29,7 @@ export const Suhuf = ({
     isError: isSuhufError,
   } = useSuhuf(suhufId);
 
-  const {
-    readings,
-    isPending: isReadingsLoading,
-    isError: isReadingsError,
-  } = useReadings();
+  const { isPending: isBooksLoading, isError: isBooksError } = useBooks();
 
   const {
     quranStructure,
@@ -54,7 +51,7 @@ export const Suhuf = ({
 
   if (
     isSuhufLoading ||
-    isReadingsLoading ||
+    isBooksLoading ||
     isSurahsLoading ||
     isJuzLoading ||
     isStructureLoading
@@ -63,7 +60,7 @@ export const Suhuf = ({
 
   if (
     isSuhufError ||
-    isReadingsError ||
+    isBooksError ||
     isSurahsError ||
     isJuzError ||
     isStructureError
@@ -82,13 +79,12 @@ export const Suhuf = ({
       quranStructure={quranStructure}
     >
       <SuhufContent
-        readings={readings}
         renderHeader={renderHeader}
         workspaceHeight={workspaceHeight}
         onOpenNewSuhuf={onOpenNewSuhuf}
         onSuhufRenamed={onSuhufRenamed}
+        onFocusModeChange={onFocusModeChange}
       />
     </SuhufProvider>
   );
 };
-import './split.css';

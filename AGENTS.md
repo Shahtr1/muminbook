@@ -12,7 +12,7 @@ Use the `feature/` prefix whenever you create or suggest a branch name, includin
 
 # Workspace ownership
 
-Keep Suhuf and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, and integration with those apps.
+Keep Admin, Suhuf, and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
 
 Reuse the platform workspace that matches the code's purpose.
 
@@ -22,7 +22,7 @@ Reuse the platform workspace that matches the code's purpose.
 
 Keep app-specific behavior with its owner. For example, reuse the platform file tree and supply each app's styling and selection actions from that app.
 
-Import across workspaces through their public package exports. Suhuf and Explorer depend on public platform packages. The hosts connect the apps to navigation, authentication, and other host services through their integration APIs. Follow the dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
+Import across workspaces through their public package exports. App workspaces depend on platform packages and receive host services through their public integration APIs. The hosts compose the apps and register navigation, authentication, and UI Studio contributions. Each app owns the previews, icons, and tokens that describe its design. UI Studio consumes registered contributions through its generic interface. Follow the import and dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
 
 # File placement
 
@@ -100,11 +100,15 @@ Preserve the wording, characters, and sequence of the supplied editions. Verify 
 
 # UI Studio maintenance
 
-Update [UI Studio](packages/frontend/src/features/admin/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
+Update [UI Studio](packages/admin/src/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
 
 Reuse production components, icons, recipes, and tokens in Studio previews. Keep examples interactive where applicable and use sample data for actions.
 
 # Window app presentation
+
+Every app owns the styling of its UI components. Define each component's app-specific appearance once in the owning workspace and reuse it across that app. Use the app's existing components and registered styles for popovers, menus, and other controls. When an app needs a new pattern, add a reusable component or register its appearance through a shared component. Shared components consume the foreground app's registered appearance through the public integration API. Use the shared popover for Suhuf overlays such as book information, filters, and hidden tabs. Show its arrow where it helps identify the trigger.
+
+Apply DRY and keep a single source of truth for each UI pattern. Reuse a component for shared structure and behavior, or reuse a style, recipe, or token when only the appearance is shared. Apply requested changes to a reusable component at its source so they reach every instance. Add a variant only when the user explicitly requests one.
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 

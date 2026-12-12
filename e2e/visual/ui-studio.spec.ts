@@ -193,6 +193,46 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Suhuf popover sizes and arrow are available in UI Studio in ${mode} mode`, async ({
+    page,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+    for (const [label, width, arrow] of [
+      ['Small', '120px', false],
+      ['Medium', '176px', false],
+      ['Large with arrow', '250px', true],
+    ] as const) {
+      const trigger = page.getByRole('button', { name: label, exact: true });
+      await trigger.press('Enter');
+      const popover = page.getByRole('dialog', {
+        name: `${label} Suhuf popover`,
+      });
+      await expect(popover).toBeVisible();
+      await expect(popover).toHaveCSS('width', width);
+      await expect(popover).toHaveCSS('border-top-width', '1px');
+      await expect(popover).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+      );
+      await expect(popover.locator('[data-part="arrow"]')).toHaveCount(
+        arrow ? 1 : 0
+      );
+      if (arrow)
+        await expect(popover).toHaveScreenshot(
+          `ui-studio-suhuf-popover-${mode}.png`
+        );
+      await page.keyboard.press('Escape');
+      await expect(popover).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+
   test(`popover dismissal follows the input method in ${mode} mode`, async ({
     page,
     hasTouch,
@@ -540,6 +580,11 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('#11151c');
+  await search.fill('border.default');
+  await page.getByRole('button', { name: 'Copy dark border.default' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('#3f3f3f');
   await search.fill('suhuf.frame');
   await page.getByRole('button', { name: 'Copy dark suhuf.frame' }).click();
   await expect
@@ -650,6 +695,13 @@ for (const mode of ['light', 'dark'] as const) {
     });
     await expect(sidebar).toBeVisible();
     await expect(windows).toBeVisible();
+    const explorerPanels = layout.getByRole('group', {
+      name: 'Explorer panel controls',
+    });
+    const detailsToggle = explorerPanels.getByRole('button', {
+      name: 'Details',
+    });
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'false');
     await expect(
       layout.getByRole('heading', { name: 'Responsive grid & XDivider' })
     ).toBeVisible();
@@ -709,15 +761,75 @@ for (const mode of ['light', 'dark'] as const) {
       await featureMenu.click();
       await page
         .getByRole('menu')
-        .getByRole('button', { name: 'Readings' })
+        .getByRole('button', { name: 'Books' })
         .click();
-      await expect(nested.getByRole('status')).toHaveText('Readings view');
+      await expect(nested.getByRole('status')).toHaveText('Books view');
     }
     await page.keyboard.press('Escape');
 
     await tabs.getByRole('tab', { name: 'Notes' }).click();
     await expect(layout.getByRole('tabpanel', { name: 'Notes' })).toBeVisible();
     await expect(tabs.getByRole('tab', { name: 'History' })).toBeDisabled();
+
+    await detailsToggle.press('Enter');
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(
+      explorerPanels.getByText('File details', { exact: true })
+    ).toBeVisible();
+    await explorerPanels
+      .getByRole('button', { name: 'Toggle sidebar' })
+      .click();
+    await expect(
+      explorerPanels.getByText('Navigation', { exact: true })
+    ).toBeHidden();
+    await expect(detailsToggle).toHaveAttribute('aria-expanded', 'true');
+
+    const readingControls = layout.getByRole('group', {
+      name: 'Maximized reading controls',
+    });
+    await expect(
+      readingControls.getByText('Study notes', { exact: true })
+    ).toBeVisible();
+    await readingControls
+      .getByRole('button', { name: 'Hide reading controls' })
+      .click();
+    await expect(
+      readingControls.getByRole('button', { name: 'Toggle split' })
+    ).toBeHidden();
+    await readingControls
+      .getByRole('button', { name: 'Show reading controls' })
+      .press('Enter');
+    await expect(
+      readingControls.getByRole('button', { name: 'Toggle split' })
+    ).toBeVisible();
+
+    const suhufDivider = layout.getByRole('separator', {
+      name: 'Resize sample sidebar',
+    });
+    await suhufDivider.press('ArrowRight');
+    await expect(suhufDivider).toHaveAttribute('aria-valuenow', '55');
+    const sampleTabs = layout.getByRole('tablist', {
+      name: 'Sample sidebar tabs',
+    });
+    const references = sampleTabs.getByRole('tab', {
+      name: 'References',
+      exact: true,
+    });
+    await expect(
+      sampleTabs.getByRole('tab', { name: 'Book notes' })
+    ).toBeVisible();
+    if (await references.count()) {
+      await references.click();
+    } else {
+      await layout
+        .getByRole('button', { name: 'More sample sidebar tabs' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'More sample sidebar tabs' })
+        .getByRole('button', { name: 'References', exact: true })
+        .click();
+    }
+    await expect(layout.getByText('Sample references').first()).toBeVisible();
 
     await windows
       .getByRole('button', { name: 'Study references', exact: true })

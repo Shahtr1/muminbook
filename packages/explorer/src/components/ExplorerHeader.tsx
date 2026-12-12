@@ -46,6 +46,7 @@ export const ExplorerHeader = () => {
   const { pathname } = useLocation();
   const { state, surface } = useSemanticColors();
   const [favouritesSelected, setFavouritesSelected] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   return (
     <Flex
@@ -66,6 +67,7 @@ export const ExplorerHeader = () => {
         h="full"
         gap={{ base: 1, md: 5 }}
         flexShrink={0}
+        display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
       >
         {libraryViews.map(({ label, to: view, icon }) => {
           const to = explorerPath(view);
@@ -99,7 +101,12 @@ export const ExplorerHeader = () => {
           );
         })}
       </Flex>
-      <Flex align="center" gap={{ base: 1, md: 3 }} minW={0}>
+      <Flex
+        align="center"
+        gap={{ base: 1, md: 3 }}
+        minW={0}
+        w={{ base: searchOpen ? 'full' : 'auto', md: 'auto' }}
+      >
         <Flex
           as="button"
           flexShrink={0}
@@ -107,9 +114,7 @@ export const ExplorerHeader = () => {
           gap={{ base: 1, md: 2 }}
           px={{ base: 1.5, md: 3 }}
           h={libraryControlHeight}
-          borderWidth="1px"
-          borderColor="currentColor"
-          borderRadius="full"
+          display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
           fontSize={{ base: 'text12', md: 'sm' }}
           fontWeight="medium"
           aria-label="Favourites"
@@ -131,6 +136,8 @@ export const ExplorerHeader = () => {
         <ExplorerSearch
           height={libraryControlHeight}
           placeholder="Search books"
+          onFocusChange={setSearchOpen}
+          fullWidthOnMobile={searchOpen}
         />
       </Flex>
     </Flex>

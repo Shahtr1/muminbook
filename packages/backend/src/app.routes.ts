@@ -9,7 +9,18 @@ import {
 } from '@muminbook/suhuf-server';
 import authRoutes from './features/auth/routes/auth.route.js';
 import userRoutes from './features/account/routes/user.route.js';
-import adminRoutes from './features/admin/routes/admin.route.js';
+import { createAdminRouter } from '@muminbook/admin-server';
+import {
+  adminUsersQuerySchema,
+  getAdminUser,
+  listAdminUsers,
+} from './features/account/services/admin-users.service.js';
+import { performAdminSupportAction } from './features/account/services/admin-account-action.service.js';
+import { changeAdminAccountState } from './features/account/services/admin-account-state.service.js';
+import {
+  inviteAccount,
+  listAccountInvitations,
+} from './features/auth/services/account-invitation.service.js';
 import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
 import booksRoutes, {
   legacyJuzRoutes,
@@ -32,6 +43,7 @@ export function registerRoutes(app: Express) {
     res.status(OK).json({ status: 'healthy' });
   });
   app.use('/auth', authRoutes);
+  const resolveFeatureOwner = withRequestOwner(getUserId);
   app.use(
     '/admin',
     (_req, res, next) => {
@@ -39,13 +51,18 @@ export function registerRoutes(app: Express) {
       next();
     },
     authenticate(true),
-    adminRoutes
+    resolveFeatureOwner,
+    createAdminRouter({
+      listUsers: (query) => listAdminUsers(adminUsersQuerySchema.parse(query)),
+      getUser: getAdminUser,
+      performSupportAction: performAdminSupportAction,
+      changeAccountState: changeAdminAccountState,
+      listInvitations: listAccountInvitations,
+      inviteAccount,
+    })
   );
   app.use('/user', authenticate(), userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);
-
-  // Register the user lookup so route handlers can resolve the current user.
-  const resolveFeatureOwner = withRequestOwner(getUserId);
 
   app.use('/resources', authenticate(), resolveFeatureOwner, resourceRoutes);
   app.use(

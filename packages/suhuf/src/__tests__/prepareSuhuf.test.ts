@@ -74,7 +74,7 @@ it('prepares the visible reading and reuses the cached workspace and first page'
     })
   );
   expect(queryClient.getQueryData(['suhuf', 'notes'])).toEqual(session);
-  expect(queryClient.getQueryData(['readings'])).toEqual([]);
+  expect(queryClient.getQueryData(['books'])).toEqual([]);
   expect(queryClient.getQueryData(['juzList'])).toEqual([]);
   expect(queryClient.getQueryData(['surahs'])).toEqual([]);
   expect(queryClient.getQueryData(['quran-structure'])).toEqual([]);

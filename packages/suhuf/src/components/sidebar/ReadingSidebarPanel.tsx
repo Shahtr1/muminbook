@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -14,6 +14,7 @@ import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
+import { suhufWindowAppearance } from '../../suhufIdentity';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -29,14 +30,19 @@ const sidebarTabs = [
   },
 ];
 
-export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
+export const ReadingSidebarPanel = ({
+  panel,
+  paneWidth,
+}: {
+  panel: SuhufPanel;
+  paneWidth: number;
+}) => {
   const { border, icon, surface } = useSemanticColors();
 
   const {
     layout,
-    panels,
     updateLayout,
-    updatePanels,
+    selectDivision,
     surahs,
     juzList,
     manzils,
@@ -45,17 +51,23 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
   } = useSuhufWorkspaceContext();
 
   const { direction } = panel;
+  const contentId = useId();
   const readingLayouts = layout?.reading || [];
   const readingState = readingLayouts.find((r) => r.direction === direction);
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
+  const width = paneWidth
+    ? Math.max(
+        0,
+        Math.min(160, Math.floor(paneWidth - Math.min(72, paneWidth / 2 + 6)))
+      )
+    : 160;
 
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
   const bgColor = surface.base;
-  const bgContentColor = surface.content;
 
   const toggleTab = useCallback(
     (tabKey) => {
@@ -92,19 +104,6 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
     [readingLayouts, direction, updateLayout]
   );
 
-  const selectDivision = useCallback(
-    (division: QuranDivisionSelection) => {
-      updatePanels(
-        panels.map((pane) =>
-          pane.direction === direction
-            ? { ...pane, active: true, division }
-            : { ...pane, active: false }
-        )
-      );
-    },
-    [direction, panels, updatePanels]
-  );
-
   const renderListContent = () => {
     if (!isOpen) return null;
 
@@ -120,7 +119,9 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
               [QuranDivisionType.Ruku]: rukus,
             }}
             selection={panel.division}
-            onSelect={selectDivision}
+            onSelect={(division: QuranDivisionSelection) =>
+              selectDivision(direction, division)
+            }
             className={suhufScrollbarClassName}
           />
         );
@@ -134,21 +135,22 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
   };
 
   return (
-    <Flex m="3px" marginLeft={0} position="relative" zIndex={3}>
-      {/* Sidebar hider - workaround */}
-      <Flex w="3px" bgColor={bgContentColor} zIndex={2}></Flex>
-
-      {/* Icon bar */}
+    <Flex
+      m="3px"
+      ms={0}
+      ps="3px"
+      minW={0}
+      maxW="25%"
+      flexShrink={0}
+      position="relative"
+      zIndex={3}
+    >
       <Flex
-        w="30px"
-        bgColor={bgColor}
+        minW={0}
+        flex="0 1 30px"
         align="center"
         flexDir="column"
-        border="1px solid"
-        borderColor={border.default}
-        gap={2}
-        py={2}
-        zIndex={2}
+        css={suhufWindowAppearance.readerRail.surface}
       >
         {sidebarTabs.map((item) => (
           <Tooltip
@@ -163,16 +165,15 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
               type="button"
               aria-label={item.label}
               aria-pressed={activeTab === item.id && isOpen}
+              aria-controls={isOpen ? contentId : undefined}
               _hover={{ bg: iconHoverGray }}
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }
-              w="80%"
               display="flex"
+              alignItems="center"
               justifyContent="center"
-              p={1}
-              borderRadius="sm"
-              cursor="pointer"
+              css={suhufWindowAppearance.readerRail.button}
               onClick={() => toggleTab(item.id)}
             >
               <Icon
@@ -189,29 +190,35 @@ export const ReadingSidebarPanel = ({ panel }: { panel: SuhufPanel }) => {
         ))}
       </Flex>
 
-      {/* Sidebar content */}
-      <Flex
-        className={suhufScrollbarClassName}
-        position="absolute"
-        top={0}
-        left="30px"
-        h="100%"
-        w="160px"
-        bgColor={bgColor}
-        border="1px solid"
-        borderLeft="none"
-        borderColor={border.default}
-        borderTopRightRadius="sm"
-        borderBottomRightRadius="sm"
-        p={2}
-        flexDir="column"
-        overflowY="auto"
-        transition="transform 0.2s ease-in-out"
-        transform={isOpen ? 'translateX(0)' : 'translateX(-160px)'}
-        zIndex={1}
-      >
-        {renderListContent()}
-      </Flex>
+      {isOpen && (
+        <Flex
+          as="section"
+          id={contentId}
+          aria-label="Book sidebar"
+          position="absolute"
+          top={0}
+          insetInlineStart="100%"
+          h="100%"
+          w={`${width}px`}
+          minW={0}
+          bg={bgColor}
+          borderBlockWidth="1px"
+          borderInlineEndWidth="1px"
+          borderColor={border.default}
+        >
+          <Flex
+            className={suhufScrollbarClassName}
+            flex={1}
+            minW={0}
+            py={2}
+            px={activeTab === 'list' ? 0 : 2}
+            direction="column"
+            overflowY="auto"
+          >
+            {renderListContent()}
+          </Flex>
+        </Flex>
+      )}
     </Flex>
   );
 };

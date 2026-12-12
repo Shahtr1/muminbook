@@ -8,6 +8,7 @@ import { ReadingContentLoader } from './ReadingContentLoader';
 import { ReadingToolSidebar } from './ReadingToolSidebar';
 import { EnglishContent } from './content/EnglishContent';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
+import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
 
 export const ReadingViewPanel = ({
   source,
@@ -15,13 +16,15 @@ export const ReadingViewPanel = ({
   sidebar,
   surahs,
   scrollbarClassName,
+  initialPosition,
+  onPositionChange,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
   scrollbarClassName?: string;
-}) => {
+} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
 
@@ -39,6 +42,8 @@ export const ReadingViewPanel = ({
         key={`${source}:${divisionType}:${divisionNumber}`}
         {...params}
         className={scrollbarClassName}
+        initialPosition={initialPosition}
+        onPositionChange={onPositionChange}
         render={(data, viewport) =>
           category === 'quran' ? (
             <QuranContent data={data} surahs={surahs} {...viewport} />
@@ -51,7 +56,14 @@ export const ReadingViewPanel = ({
   };
 
   return (
-    <Flex height="100%" overflowY="auto" bgColor={bgContentColor} w="100%">
+    <Flex
+      flex={1}
+      minH={0}
+      minW={0}
+      overflow="hidden"
+      bgColor={bgContentColor}
+      w="100%"
+    >
       {sidebar}
       {renderContent()}
 

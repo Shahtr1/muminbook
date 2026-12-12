@@ -2,6 +2,7 @@ import { chakra, type SystemStyleObject } from '@chakra-ui/react';
 import { LuCheck, LuSquarePen, LuUndo2, LuX } from 'react-icons/lu';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import type { WindowTabActionAppearance, WindowTabActionName } from './types';
+import { windowTabActionStyles } from '@muminbook/web/ui/theme/WindowTabAppearance';
 
 const defaults = {
   rename: { icon: LuSquarePen, label: 'Rename window', size: 15 },
@@ -56,15 +57,7 @@ export function WindowTabAction({
         data-window-tab-action={action}
         css={[
           {
-            display: 'grid',
-            placeItems: 'center',
-            h: '32px',
-            w: { base: '36px', md: '32px' },
-            p: 0,
-            flexShrink: 0,
-            borderRadius: 'sm',
-            cursor: 'pointer',
-            focusVisibleRing: 'inside',
+            ...windowTabActionStyles,
             color,
             _hover: { bg: hoverBackground, color: hoverColor },
           },

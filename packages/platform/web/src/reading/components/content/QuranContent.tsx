@@ -1,7 +1,7 @@
 import { QURAN_TAWBAH_FIRST_AYAH } from '@muminbook/core';
 import spacings from '../../../ui/theme/spacings';
 import type { AyahContent, Surah } from '../../types';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useBreakpointValue } from '@chakra-ui/react';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
 import { AyahMarker } from './AyahMarker';
@@ -14,7 +14,7 @@ import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
-export function QuranContent({
+export const QuranContent = memo(function QuranContent({
   data,
   surahs,
   ...viewport
@@ -73,6 +73,7 @@ export function QuranContent({
     <VirtualReadingFlow
       items={items}
       mode="continuous"
+      selectWholeItems
       {...viewport}
       dir="rtl"
       lang="ar"
@@ -86,10 +87,10 @@ export function QuranContent({
           to bottom, transparent 0px, transparent ${lineHeight - 1}px,
           ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
         )`,
-        '& [data-reading-text]:hover': {
+        '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
         },
       }}
     />
   );
-}
+});

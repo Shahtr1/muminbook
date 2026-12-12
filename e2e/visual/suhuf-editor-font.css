@@ -1,0 +1,4 @@
+/* Playwright installs this font on Ubuntu. Monaco's default depends on the host. */
+.monaco-editor .view-lines {
+  font-family: 'Liberation Mono', monospace !important;
+}

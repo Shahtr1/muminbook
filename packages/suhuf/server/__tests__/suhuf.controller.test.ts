@@ -70,7 +70,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.layout.leftTab': 'notes',
@@ -118,7 +118,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.panels': mockRequest.body.panels,
@@ -163,7 +163,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.layout.isSplit': true,
@@ -191,7 +191,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       { $set: {} },
       { new: true }
     );
@@ -214,6 +214,156 @@ describe('configSuhufHandler', () => {
     expect(mockNext).toHaveBeenCalled();
   });
 
+  it('merges positions and layout fields on the authenticated owner’s workspace', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = {
+      layout: {
+        sidebarWidth: 240,
+        bottomPanelSize: 35,
+        bottomTab: 'code',
+        mobileSplitRatio: [38, 62],
+        fileTabs: [{ id: 'note', name: 'Notes.txt' }],
+        activeFileTab: null,
+      },
+      positions: { '6162': { id: 'verse-44', word: 2, offset: 4 } },
+    };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+    } as any);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: {
+          'config.layout.sidebarWidth': 240,
+          'config.layout.bottomPanelSize': 35,
+          'config.layout.bottomTab': 'code',
+          'config.layout.mobileSplitRatio': [38, 62],
+          'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
+          'config.layout.activeFileTab': null,
+          'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
+        },
+      },
+      { new: true }
+    );
+  });
+
+  it('saves ordered pane tabs, their selection and a book sidebar width in the same write', async () => {
+    const tabs = [
+      { id: 'book:uthmani', source: 'uthmani', fileType: FileType.Reading },
+      {
+        id: 'file:notes',
+        source: 'notes',
+        name: 'Notes.txt',
+        fileType: FileType.User,
+      },
+    ];
+    const panels = [
+      {
+        direction: Direction.Right,
+        active: true,
+        fileType: FileType.User,
+        source: 'notes',
+        activeTabId: 'file:notes',
+        tabs,
+      },
+    ];
+    const reading = [
+      {
+        direction: Direction.Right,
+        sidebar: 'list',
+        sidebarOpen: true,
+        sidebarWidth: 220,
+      },
+    ];
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { panels, layout: { isSplit: true, reading } };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+    } as any);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledExactlyOnceWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: {
+          'config.panels': panels,
+          'config.layout.isSplit': true,
+          'config.layout.reading': reading,
+        },
+      },
+      { new: true }
+    );
+  });
+
+  it.each([
+    { tabs: [{ id: 'book:missing', fileType: FileType.Reading }] },
+    { tabs: [{ id: 'none', fileType: FileType.None }] },
+    {
+      tabs: [
+        { id: 'same', fileType: FileType.User },
+        { id: 'same', fileType: FileType.User },
+      ],
+    },
+    {
+      tabs: Array.from({ length: 51 }, (_, id) => ({
+        id: String(id),
+        fileType: FileType.User,
+      })),
+    },
+  ])(
+    'rejects malformed, duplicate, or oversized pane tabs (%j)',
+    async ({ tabs }) => {
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = {
+        panels: [
+          {
+            direction: Direction.Left,
+            fileType: FileType.None,
+            active: true,
+            tabs,
+          },
+        ],
+      };
+      await configSuhufHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalled();
+      expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+    }
+  );
+  it.each([
+    { layout: { sidebarWidth: 481 } },
+    { layout: { bottomPanelSize: 14 } },
+    { layout: { mobileSplitRatio: [50] } },
+    { layout: { fileTabs: [{ id: '', name: 'Invalid' }] } },
+    { positions: { 'aa.$set': { id: 'verse', offset: 0 } } },
+    { positions: { aa: { id: 'verse', word: -1, offset: 0 } } },
+    { positions: { aa: { id: 'verse', offset: -1 } } },
+  ])(
+    'rejects invalid preferences or positions before touching storage (%j)',
+    async (body) => {
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = body;
+      await configSuhufHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalled();
+      expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+    }
+  );
+
   it('should validate invalid layout (splitRatio invalid)', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
 
@@ -229,6 +379,23 @@ describe('configSuhufHandler', () => {
       mockNext
     );
 
+    expect(mockNext).toHaveBeenCalled();
+    expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+  });
+
+  it('rejects two saved panels with the same direction', async () => {
+    const panel = {
+      direction: Direction.Left,
+      fileType: FileType.None,
+      active: true,
+    };
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { panels: [panel, { ...panel, active: false }] };
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
     expect(mockNext).toHaveBeenCalled();
     expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
   });

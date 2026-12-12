@@ -28,14 +28,14 @@ test('renders Suhuf controls in the app header and applies their actions', async
     await expect(button).toHaveAttribute('aria-pressed', String(pressed));
   }
 
-  await toggle('Toggle left tab', true);
-  await expect(page.getByText('Readings', { exact: true })).toBeVisible();
-  await toggle('Toggle left tab', false);
-  await expect(page.getByText('Readings', { exact: true })).toBeHidden();
+  await toggle('Toggle sidebar', true);
+  await expect(page.getByText('Books', { exact: true })).toBeVisible();
+  await toggle('Toggle sidebar', false);
+  await expect(page.getByText('Books', { exact: true })).toBeHidden();
 
-  await toggle('Toggle bottom tab', true);
+  await toggle('Toggle bottom panel', true);
   await expect(page.getByText('Line 1', { exact: true })).toBeVisible();
-  await toggle('Toggle bottom tab', false);
+  await toggle('Toggle bottom panel', false);
   await expect(page.getByText('Line 1', { exact: true })).toBeHidden();
 
   await toggle('Toggle split', true);

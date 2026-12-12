@@ -1,6 +1,6 @@
 # Using `useSemanticColors`
 
-`useSemanticColors()` is a frontend hook that picks colors by their job in the UI. For example, `surface.base` is the main background and `border.subtle` is a quiet divider. The same component can use those roles in light mode, dark mode, and pages displayed inside a window. [Hook source](../packages/platform/web/src/ui/theme/hooks/useSemanticColors.ts)
+`useSemanticColors()` is a frontend hook that picks colors by their job in the UI. For example, `surface.base` is the main background and `border.default` is the neutral gray outline. The shared `border` theme token uses the same gray as the neutral border roles and pane gutters in each mode. Use the focus, active, and error roles for borders that convey those states. [Hook source](../packages/platform/web/src/ui/theme/hooks/useSemanticColors.ts)
 
 ## Use it in a component
 

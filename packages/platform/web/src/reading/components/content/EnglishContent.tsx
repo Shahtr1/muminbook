@@ -1,15 +1,15 @@
 import type { AyahContent } from '../../types';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   VirtualReadingFlow,
   type ReadingFlowViewport,
 } from '../reader/VirtualReadingFlow';
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 
-export const EnglishContent = ({
+export const EnglishContent = memo(function EnglishContent({
   data,
   ...viewport
-}: { data: AyahContent[] } & ReadingFlowViewport) => {
+}: { data: AyahContent[] } & ReadingFlowViewport) {
   const items = useMemo(
     () =>
       data.map<ReadingFlowItem>((ayah) => ({
@@ -30,4 +30,4 @@ export const EnglishContent = ({
       fontSize="20px"
     />
   );
-};
+});

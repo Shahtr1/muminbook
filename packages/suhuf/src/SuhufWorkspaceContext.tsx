@@ -1,11 +1,41 @@
-import type { Juz, QuranDivision, Surah } from '@muminbook/web/reading/types';
 import type { QuranStructure } from '@muminbook/core';
-import type { Suhuf, SuhufLayout, SuhufPanel } from './types';
-import { createContext, useCallback, useContext, type ReactNode } from 'react';
-import { useUpdateSuhufConfig } from './hooks/useUpdateSuhufConfig';
-import { useOpenFile } from './hooks/useOpenFile';
 import type { Resource } from '@muminbook/web/files/types';
-import { useState } from 'react';
+import type {
+  Juz,
+  QuranDivision,
+  QuranDivisionSelection,
+  Surah,
+} from '@muminbook/web/reading/types';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
+import { useOpenFile } from './hooks/useOpenFile';
+import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
+import { panelPositionIdentity, positionKey } from './workspacePositionKey';
+import type {
+  Direction,
+  Suhuf,
+  SuhufLayout,
+  SuhufPanel,
+  SuhufPosition,
+  WorkspaceFocusMode,
+} from './types';
+import {
+  closePaneTab,
+  fileTabId,
+  focusPane,
+  getWorkspacePanels,
+  moveWorkspaceTab,
+  openWorkspaceTab,
+  selectPaneTab,
+} from './workspaceTabs';
 
 interface WorkspaceData {
   suhuf: Suhuf;
@@ -21,120 +51,182 @@ interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
   updateLayout: (layout: SuhufLayout) => void;
-  updatePanels: (panels: SuhufPanel[]) => void;
+  recordPosition: (key: string, position: SuhufPosition) => void;
+  getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
   openFile: ReturnType<typeof useOpenFile>;
-  personalFiles: Resource[];
   activePersonalFileId: string | undefined;
-  setActivePersonalFileId: (id: string | undefined) => void;
   openPersonalFile: (file: Resource) => void;
-  closePersonalFile: (id: string) => void;
+  focusPanel: (direction: Direction) => void;
+  selectTab: (direction: Direction, id: string) => void;
+  closeTab: (direction: Direction, id: string) => void;
+  selectDivision: (
+    direction: Direction,
+    division: QuranDivisionSelection
+  ) => void;
+  moveTab: (direction: Direction) => void;
+  focusMode: WorkspaceFocusMode;
+  setFocusMode: (mode: WorkspaceFocusMode) => void;
 }
 
 const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
 
-export const SuhufProvider = ({
-  suhuf,
+export function SuhufProvider({
   children,
-  surahs,
-  juzList,
-  manzils,
-  hizbs,
-  rukus,
-  quranStructure,
-}: WorkspaceData & { children: ReactNode }) => {
-  const { mutate: updateConfig } = useUpdateSuhufConfig(suhuf._id);
-  const openFile = useOpenFile(suhuf._id);
-  const [personalFiles, setPersonalFiles] = useState<Resource[]>([]);
-  const [activePersonalFileId, setActivePersonalFileId] = useState<string>();
-
-  const openPersonalFile = (file: Resource) => {
-    setPersonalFiles((files) =>
-      files.some(({ _id }) => _id === file._id)
-        ? files.map((entry) => (entry._id === file._id ? file : entry))
-        : [...files, file]
-    );
-    setActivePersonalFileId(file._id);
-  };
-
-  const closePersonalFile = (id: string) => {
-    setPersonalFiles((files) => files.filter(({ _id }) => _id !== id));
-    setActivePersonalFileId((activeId) =>
-      id === activeId ? undefined : activeId
-    );
-  };
-
-  const layout = suhuf?.config?.layout || {};
-  const panels = suhuf?.config?.panels || [];
-
-  // Send only partial layout
-  const updateLayout = useCallback(
-    (partial: SuhufLayout) => {
-      updateConfig({
-        layout: partial,
-      });
-    },
-    [updateConfig]
+  ...data
+}: WorkspaceData & { children: ReactNode }) {
+  const { suhuf } = data;
+  const {
+    saveConfig: updateConfig,
+    recordPosition,
+    getLocalPosition,
+  } = useWorkspaceConfig(suhuf._id);
+  const queryClient = useQueryClient();
+  const toast = useXToast();
+  const currentConfig = useCallback(
+    () =>
+      queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id])?.config ??
+      suhuf.config,
+    [queryClient, suhuf._id, suhuf.config]
   );
-
-  const updatePanels = useCallback(
-    (newPanels: SuhufPanel[]) => {
-      updateConfig({ panels: newPanels });
-    },
-    [updateConfig]
+  const subscribeToConfig = useCallback(
+    (onChange: () => void) =>
+      queryClient.getQueryCache().subscribe(({ query }) => {
+        if (query.queryKey[0] === 'suhuf' && query.queryKey[1] === suhuf._id)
+          onChange();
+      }),
+    [queryClient, suhuf._id]
   );
+  // Keep the optimistic cache update and the end of the drag preview in the same render.
+  const config = useSyncExternalStore(
+    subscribeToConfig,
+    currentConfig,
+    currentConfig
+  );
+  const layout = config?.layout ?? {};
+  const panels = getWorkspacePanels(config);
+  const activePanel = panels.find(({ active }) => active);
+  const [focusMode, setFocusMode] = useState<WorkspaceFocusMode>(null);
+  const openFile = useOpenFile(suhuf._id, updateConfig);
 
-  const toggleSplit = useCallback(() => {
-    const next = !layout.isSplit;
-
-    if (!next && panels.length) {
-      const resetPanels = panels.map((p, i) => ({
-        ...p,
-        active: i === 0,
-      }));
-
-      updateConfig({
-        layout: { isSplit: next },
-        panels: resetPanels,
+  function openPersonalFile(file: Resource) {
+    const result = openWorkspaceTab(currentConfig(), {
+      id: fileTabId(file._id),
+      fileType: 'user',
+      source: file._id,
+      name: file.name,
+    });
+    if (!result) {
+      toast.error({
+        message: 'Close a tab in this pane before opening another.',
       });
-
       return;
     }
+    if (result.patch) updateConfig(result.patch);
+  }
 
-    updateLayout({ isSplit: next });
-  }, [layout.isSplit, panels, updateLayout, updateConfig]);
+  function focusPanel(direction: Direction) {
+    const current = getWorkspacePanels(currentConfig());
+    if (current.some((panel) => panel.direction === direction && panel.active))
+      return;
+    updateConfig({ panels: focusPane(current, direction) });
+  }
 
-  const toggleLeftSidebar = useCallback(() => {
-    updateLayout({ isLeftTabOpen: !layout.isLeftTabOpen });
-  }, [layout.isLeftTabOpen, updateLayout]);
+  function editPanel(
+    direction: Direction,
+    edit: (panel: SuhufPanel) => SuhufPanel
+  ) {
+    const current = getWorkspacePanels(currentConfig());
+    const updated = current.map((panel) =>
+      panel.direction === direction ? edit(panel) : panel
+    );
+    updateConfig({ panels: focusPane(updated, direction) });
+  }
 
-  const toggleBottomPanel = useCallback(() => {
-    updateLayout({ isBottomTabOpen: !layout.isBottomTabOpen });
-  }, [layout.isBottomTabOpen, updateLayout]);
+  const updateLayout = useCallback(
+    (partial: SuhufLayout) => updateConfig({ layout: partial }),
+    [updateConfig]
+  );
 
-  const value = {
-    suhuf,
+  function toggleSplit() {
+    const current = currentConfig();
+    const isSplit = !current?.layout?.isSplit;
+    updateConfig({
+      layout: { isSplit },
+      ...(!isSplit && {
+        panels: focusPane(getWorkspacePanels(current), 'left'),
+      }),
+    });
+  }
+
+  const value: WorkspaceContext = {
+    ...data,
     layout,
     panels,
-    surahs,
-    juzList,
-    manzils,
-    hizbs,
-    rukus,
-    quranStructure,
     updateLayout,
-    updatePanels,
+    recordPosition,
+    getLocalPosition,
     toggleSplit,
-    toggleLeftSidebar,
-    toggleBottomPanel,
+    toggleLeftSidebar: () =>
+      updateLayout({ isLeftTabOpen: !currentConfig()?.layout?.isLeftTabOpen }),
+    toggleBottomPanel: () =>
+      updateLayout({
+        isBottomTabOpen: !currentConfig()?.layout?.isBottomTabOpen,
+      }),
     openFile,
-    personalFiles,
-    activePersonalFileId,
-    setActivePersonalFileId,
+    activePersonalFileId:
+      activePanel?.fileType === 'user' ? activePanel.source : undefined,
     openPersonalFile,
-    closePersonalFile,
+    focusPanel,
+    selectTab: (direction, id) => {
+      editPanel(direction, (panel) => selectPaneTab(panel, id));
+    },
+    closeTab: (direction, id) =>
+      editPanel(direction, (panel) => closePaneTab(panel, id)),
+    moveTab: (direction) => {
+      const config = currentConfig();
+      const move = moveWorkspaceTab(config, direction);
+      if (!move) {
+        toast.error({
+          message: 'Close a tab in the other pane before moving this one.',
+        });
+        return;
+      }
+      const source = getWorkspacePanels(config).find(
+        (panel) => panel.direction === direction
+      )!;
+      const personalFile =
+        move.tab.fileType === 'user' && move.tab.name && move.tab.source;
+      const identity = personalFile
+        ? [direction, 'file', personalFile]
+        : panelPositionIdentity(source);
+      const key = positionKey(identity);
+      const position = getLocalPosition(key) ?? config?.positions?.[key];
+      if (position)
+        recordPosition(
+          positionKey([move.direction, ...identity.slice(1)]),
+          position
+        );
+      updateConfig(move.patch);
+    },
+    focusMode,
+    setFocusMode,
+    selectDivision: (direction, division) =>
+      editPanel(direction, (panel) =>
+        selectPaneTab(
+          {
+            ...panel,
+            tabs: panel.tabs?.map((tab) =>
+              tab.id === panel.activeTabId
+                ? { ...tab, division, scrollPosition: undefined }
+                : tab
+            ),
+          },
+          panel.activeTabId ?? null
+        )
+      ),
   };
 
   return (
@@ -142,13 +234,13 @@ export const SuhufProvider = ({
       {children}
     </SuhufWorkspaceContext.Provider>
   );
-};
+}
 
-export const useSuhufWorkspaceContext = () => {
+export function useSuhufWorkspaceContext() {
   const ctx = useContext(SuhufWorkspaceContext);
   if (!ctx)
     throw new Error(
       'useSuhufWorkspaceContext must be used inside SuhufProvider'
     );
   return ctx;
-};
+}

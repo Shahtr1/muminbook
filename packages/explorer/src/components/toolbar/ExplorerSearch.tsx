@@ -8,10 +8,14 @@ export const ExplorerSearch = ({
   height,
   placeholder,
   fileView = false,
+  onFocusChange,
+  fullWidthOnMobile = false,
 }: {
   height: string;
   placeholder: string;
   fileView?: boolean;
+  onFocusChange?: (focused: boolean) => void;
+  fullWidthOnMobile?: boolean;
 }) => {
   const { surface } = useSemanticColors();
   const location = useLocation();
@@ -54,7 +58,9 @@ export const ExplorerSearch = ({
         fileView
           ? { base: 'clamp(106px, 32vw, 210px)', lg: 'min(26%, 350px)' }
           : {
-              base: 'clamp(112px, calc(100vw - 200px), 176px)',
+              base: fullWidthOnMobile
+                ? 'full'
+                : 'clamp(112px, calc(100vw - 200px), 176px)',
               md: '224px',
             }
       }
@@ -71,6 +77,8 @@ export const ExplorerSearch = ({
         onSearch={updateSearchQuery}
         onSubmit={updateSearchQuery}
         onClear={() => updateSearchQuery('')}
+        onFocusChange={onFocusChange}
+        closeOnMobile={Boolean(onFocusChange)}
       />
     </Box>
   );

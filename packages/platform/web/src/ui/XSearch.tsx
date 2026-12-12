@@ -16,6 +16,7 @@ import {
 import { CloseIcon, Search2Icon } from './icons/chakraIcons';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -49,6 +50,7 @@ interface SearchProps {
   placeholder?: string;
   showIcon?: boolean;
   showClearButton?: boolean;
+  closeOnMobile?: boolean;
   clearOnBlur?: boolean;
   dropdownContent?: ReactNode;
   inputTestId?: string;
@@ -79,6 +81,7 @@ export const XSearch = ({
   placeholder = 'Search',
   showIcon = true,
   showClearButton = true,
+  closeOnMobile = false,
   clearOnBlur = false,
   dropdownContent,
   inputTestId,
@@ -102,6 +105,7 @@ export const XSearch = ({
     typeof searchValue === 'string' ? searchValue : '';
   const shouldShowClearButton =
     showClearButton && normalizedSearchValue.length > 0;
+  const shouldShowMobileClose = closeOnMobile && isFocused;
   const clearButtonSize = size === 'xs' ? 'xs' : 'sm';
   const clearIconSize = size === 'xs' ? 2 : 2.5;
   const showShortcut =
@@ -120,14 +124,10 @@ export const XSearch = ({
     onClear?.();
   };
 
-  // Keep internal focus state in sync with controlled `focused` prop and focus the input after render.
-  useEffect(() => {
+  // The compact navbar reveals its input after the host updates its focus state.
+  useLayoutEffect(() => {
     setIsFocused(focused);
-    if (focused) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 0);
-    }
+    if (focused) searchInputRef.current?.focus();
   }, [focused]);
 
   useClickOutside([wrapperRef, dropdownRef], () => {
@@ -154,22 +154,32 @@ export const XSearch = ({
 
   useEffect(() => {
     if (variant !== 'dropdown' || !isNavSearch) return;
-    // Global shortcut for navbar dropdown search.
-    const handleGlobalKeydown = (e) => {
-      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
+    const handleGlobalKeydown = (event: globalThis.KeyboardEvent) => {
+      if (
+        !event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.isComposing ||
+        event.key.toLowerCase() !== 'k'
+      )
+        return;
+
+      // Reserve the shortcut before Monaco or another focused control handles it.
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat) return;
+      searchInputRef.current?.focus();
+      if (document.activeElement !== searchInputRef.current) {
         setIsFocused(true);
         onFocusChange?.(true);
-        setTimeout(() => {
-          searchInputRef.current?.focus();
-        }, 0);
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKeydown);
+    window.addEventListener('keydown', handleGlobalKeydown, true);
 
     return () => {
-      window.removeEventListener('keydown', handleGlobalKeydown);
+      window.removeEventListener('keydown', handleGlobalKeydown, true);
     };
   }, [variant, isNavSearch, onFocusChange]);
 
@@ -178,13 +188,17 @@ export const XSearch = ({
     onFocusChange?.(true);
   };
 
+  const closeSearch = () => {
+    setIsFocused(false);
+    clearSearch();
+    onFocusChange?.(false);
+    searchInputRef.current?.blur();
+  };
+
   const handleInputKeyDown = (e) => {
     // Support closing the search quickly with Escape while focused in the input.
     if (e.key === 'Escape') {
-      setIsFocused(false);
-      clearSearch();
-      onFocusChange?.(false);
-      searchInputRef.current?.blur();
+      closeSearch();
       return;
     }
 
@@ -253,6 +267,9 @@ export const XSearch = ({
         value={normalizedSearchValue}
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
+        aria-keyshortcuts={
+          isNavSearch && variant === 'dropdown' ? 'Control+K' : undefined
+        }
         size={size as 'xs' | 'sm' | 'md' | 'lg'}
         variant={inputVariant ?? windowInput?.variant}
         css={windowInput?.css}
@@ -265,7 +282,7 @@ export const XSearch = ({
         height={height}
         paddingInlineStart={showIcon ? (size === 'xs' ? 7 : 10) : undefined}
         paddingInlineEnd={
-          shouldShowClearButton
+          shouldShowClearButton || shouldShowMobileClose
             ? size === 'xs'
               ? 7
               : 10
@@ -280,6 +297,9 @@ export const XSearch = ({
           pr={1}
           pointerEvents="auto"
           w={size === 'xs' ? 7 : undefined}
+          display={
+            shouldShowMobileClose ? { base: 'none', md: 'flex' } : undefined
+          }
         >
           <IconButton
             data-testid={clearButtonTestId}
@@ -289,6 +309,26 @@ export const XSearch = ({
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={clearSearch}
+          >
+            <CloseIcon boxSize={clearIconSize} />
+          </IconButton>
+        </InputRightElement>
+      )}
+      {shouldShowMobileClose && (
+        <InputRightElement
+          height="100%"
+          pr={1}
+          pointerEvents="auto"
+          w={size === 'xs' ? 7 : undefined}
+          display={{ base: 'flex', md: 'none' }}
+        >
+          <IconButton
+            aria-label="Close search"
+            size={clearButtonSize}
+            variant="ghost"
+            minW={size === 'xs' ? 5 : undefined}
+            h={size === 'xs' ? 5 : undefined}
+            onClick={closeSearch}
           >
             <CloseIcon boxSize={clearIconSize} />
           </IconButton>

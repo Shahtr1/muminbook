@@ -8,6 +8,7 @@ export const readingLayoutSchema = z.object({
   direction: z.nativeEnum(Direction),
   sidebar: z.nativeEnum(SuhufSidebar),
   sidebarOpen: z.boolean().optional(),
+  sidebarWidth: z.number().int().min(80).max(400).optional(),
 });
 
 export const divisionSchema = z.object({
@@ -23,6 +24,19 @@ export const layoutSchema = z.object({
     isBottomTabOpen: z.boolean().optional(),
     isSplit: z.boolean().optional(),
     splitRatio: z.array(z.number().min(0).max(100)).length(2).optional(),
+    mobileSplitRatio: z.array(z.number().min(0).max(100)).length(2).optional(),
+    sidebarWidth: z.number().int().min(96).max(480).optional(),
+    bottomPanelSize: z.number().min(15).max(65).optional(),
+    fileTabs: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(128),
+          name: z.string().min(1).max(512),
+        })
+      )
+      .max(50)
+      .optional(),
+    activeFileTab: z.string().min(1).max(128).nullable().optional(),
     reading: z.array(readingLayoutSchema).optional(),
   }),
 });
@@ -34,9 +48,46 @@ const panelSchema = z.object({
   active: z.boolean(),
   direction: z.nativeEnum(Direction),
   division: divisionSchema.optional(),
+  tabs: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1).max(512),
+          fileType: z.enum([FileType.Reading, FileType.User]),
+          source: z.string().min(1).max(256).optional(),
+          name: z.string().min(1).max(512).optional(),
+          scrollPosition: z.number().min(0).optional(),
+          division: divisionSchema.optional(),
+        })
+        .refine(
+          (tab) => tab.fileType !== FileType.Reading || Boolean(tab.source)
+        )
+    )
+    .max(50)
+    .refine((tabs) => new Set(tabs.map(({ id }) => id)).size === tabs.length)
+    .optional(),
+  activeTabId: z.string().min(1).max(512).nullable().optional(),
 });
 
 export const suhufConfigSchema = z.object({
-  panels: z.array(panelSchema).optional(),
+  panels: z
+    .array(panelSchema)
+    .max(2)
+    .refine(
+      (panels) =>
+        new Set(panels.map(({ direction }) => direction)).size === panels.length
+    )
+    .optional(),
   layout: layoutSchema.shape.layout.optional(),
+  positions: z
+    .record(
+      z.string().regex(/^[a-f0-9]{2,1024}$/),
+      z.object({
+        id: z.string().min(1).max(128),
+        word: z.number().int().nonnegative().max(10_000_000).optional(),
+        offset: z.number().nonnegative().max(10_000_000),
+      })
+    )
+    .refine((positions) => Object.keys(positions).length <= 10)
+    .optional(),
 });

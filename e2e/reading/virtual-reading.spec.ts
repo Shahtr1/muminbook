@@ -20,6 +20,7 @@ async function openReading(
   split = false
 ) {
   const responses: Record<string, unknown> = {
+    '/auth/csrf': { csrfToken: 'reading-test-token' },
     '/user': {
       _id: 'reader',
       name: 'Reader',
@@ -64,7 +65,7 @@ async function openReading(
     }
   );
   await page.goto('/suhuf/reading-test');
-  return page.getByRole('region', { name: 'Reading text' });
+  return page.getByRole('region', { name: 'Book text' });
 }
 
 test('prefetches Quran text without moving the viewport and wraps across the fetch boundary', async ({
@@ -110,6 +111,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   expect(cursorRequests).toEqual([]);
 
   const nearEnd = before.height - before.viewport - 200;
+  const continuedScroll = nearEnd + 120;
   await reader.evaluate((element, top) => (element.scrollTop = top), nearEnd);
   await expect.poll(() => cursorRequests.slice()).toEqual(['40']);
   try {
@@ -118,6 +120,11 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
       40
     );
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+    await reader.hover();
+    await page.mouse.wheel(0, 120);
+    await expect
+      .poll(() => reader.evaluate((element) => element.scrollTop))
+      .toBe(continuedScroll);
   } finally {
     releasePage();
   }
@@ -126,7 +133,9 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
     .locator('[data-reading-line]')
     .filter({ hasText: 'نِهَايَةُ' });
   await expect(boundaryLine).toContainText('بِدَايَةُ');
-  expect(await reader.evaluate((element) => element.scrollTop)).toBe(nearEnd);
+  expect(await reader.evaluate((element) => element.scrollTop)).toBe(
+    continuedScroll
+  );
   expect(
     await reader.evaluate((element) => element.scrollHeight)
   ).toBeGreaterThan(before.height);
@@ -135,6 +144,92 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   await reader.evaluate((element) => (element.scrollTop = 0));
   await expect(initialVerse).toBeVisible();
 });
+
+for (const source of ['uthmani', 'sahih'] as const) {
+  test(`resumes ${source} scrolling during a position save without measuring visible lines again`, async ({
+    page,
+  }) => {
+    const configPath = 'http://localhost:4005/suhuf/reading-test/config';
+    const saveStarted = Promise.withResolvers<void>();
+    const releaseSave = Promise.withResolvers<void>();
+    await page.route(configPath, async (route) => {
+      saveStarted.resolve();
+      await releaseSave.promise;
+      await route.fulfill({
+        json: {
+          config: {
+            layout: { isSplit: false, splitRatio: [50, 50] },
+            panels: [
+              { active: true, direction: 'left', fileType: 'reading', source },
+            ],
+            positions: route.request().postDataJSON().positions,
+          },
+        },
+      });
+    });
+    const reader = await openReading(page, source, (route) =>
+      route.fulfill({
+        json: {
+          data: Array.from({ length: 120 }, (_, index) =>
+            verse(
+              index + 1,
+              (source === 'uthmani'
+                ? 'ٱلْحَمْدُ لِلَّهِ '
+                : 'Praise belongs to Allah. '
+              ).repeat(16)
+            )
+          ),
+          hasNext: false,
+        },
+      })
+    );
+    const first = reader.locator('[data-reading-line]').first();
+    await expect(first).toBeVisible();
+    const measurements = await reader.evaluateHandle((element) => {
+      const descriptor = Object.getOwnPropertyDescriptor(
+        HTMLElement.prototype,
+        'offsetWidth'
+      )!;
+      const reads = new Map<HTMLElement, number>();
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        ...descriptor,
+        get(this: HTMLElement) {
+          if (this.matches('[data-reading-run]'))
+            reads.set(this, (reads.get(this) ?? 0) + 1);
+          return descriptor.get!.call(this);
+        },
+      });
+      element.scrollTop = 200;
+      return reads;
+    });
+    await expect
+      .poll(() => measurements.evaluate((reads) => reads.size))
+      .toBeGreaterThan(0);
+    await reader.hover();
+    try {
+      // Wait for the idle save, then resume while the server is still holding it.
+      await saveStarted.promise;
+      await page.mouse.wheel(0, 4);
+      await expect
+        .poll(() => reader.evaluate((element) => element.scrollTop))
+        .toBe(204);
+      for (const delta of [5, 8, 45, 80]) await page.mouse.wheel(0, delta);
+      await expect
+        .poll(() => reader.evaluate((element) => element.scrollTop))
+        .toBe(342);
+    } finally {
+      releaseSave.resolve();
+    }
+    await page.mouse.wheel(0, 60);
+    await expect
+      .poll(() => reader.evaluate((element) => element.scrollTop))
+      .toBe(402);
+    expect(
+      await measurements.evaluate((reads) => Math.max(...reads.values()))
+    ).toBe(1);
+    await measurements.dispose();
+  });
+}
 
 test('keeps the visible text anchored when the Quran reader narrows', async ({
   page,
@@ -214,6 +309,138 @@ test('the English reading uses separate lines for separate verses', async ({
   ]);
 });
 
+test('a word wider than a narrow Arabic reader fits without a horizontal scrollbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  const word = 'الرَّحْمَٰنِ'.repeat(16);
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: { data: [verse(1, word, true)], hasNext: false },
+    })
+  );
+  const text = reader.locator('[data-reading-text]').filter({ hasText: word });
+  await expect(text).toBeVisible();
+  await expect(text).toHaveText(word);
+  await expect(reader).toHaveCSS('overflow-x', 'hidden');
+  await expect(reader).toHaveCSS('overflow-y', 'scroll');
+  const readerBox = (await reader.boundingBox())!;
+  const textBox = (await text.boundingBox())!;
+  expect(textBox.x).toBeGreaterThanOrEqual(readerBox.x - 1);
+  expect(textBox.x + textBox.width).toBeLessThanOrEqual(
+    readerBox.x + readerBox.width + 1
+  );
+});
+
+test('centers verse numbers and fits up to three digits inside the marker', async ({
+  page,
+}) => {
+  const numbers = [9, 99, 286];
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: {
+        data: numbers.map((number, index) => ({
+          ...verse(index + 1, 'الْحَمْدُ لِلَّهِ'),
+          ayahNumber: number,
+        })),
+        hasNext: false,
+      },
+    })
+  );
+  for (const width of [390, 1160]) {
+    await page.setViewportSize({ width, height: 650 });
+    const fontSizes: number[] = [];
+    for (const digits of ['٩', '٩٩', '٢٨٦']) {
+      const label = reader
+        .locator('svg text')
+        .filter({ hasText: new RegExp(`^${digits}$`) });
+      await expect(label).toBeVisible();
+      const { horizontalOffset, verticalOffset, widthRatio, fontSize } =
+        await label.evaluate(async (element: SVGTextElement) => {
+          const markerSize = element.ownerSVGElement!.viewBox.baseVal.width;
+          const { fontFamily, fontSize } = getComputedStyle(element);
+          if (element.textContent)
+            await document.fonts.load(
+              `${fontSize} ${fontFamily}`,
+              element.textContent
+            );
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.font = `${fontSize} ${fontFamily}`;
+          context.direction = 'ltr';
+          context.textAlign = 'center';
+          const glyphs = context.measureText(element.textContent!);
+          return {
+            horizontalOffset:
+              (glyphs.actualBoundingBoxRight - glyphs.actualBoundingBoxLeft) /
+              2,
+            verticalOffset:
+              element.getStartPositionOfChar(0).y -
+              markerSize / 2 +
+              (glyphs.actualBoundingBoxDescent -
+                glyphs.actualBoundingBoxAscent) /
+                2,
+            widthRatio:
+              (glyphs.actualBoundingBoxLeft + glyphs.actualBoundingBoxRight) /
+              markerSize,
+            fontSize: parseFloat(fontSize),
+          };
+        });
+      expect(Math.abs(horizontalOffset)).toBeLessThanOrEqual(1);
+      expect(Math.abs(verticalOffset)).toBeLessThanOrEqual(1);
+      expect(
+        widthRatio,
+        `${digits} at ${fontSize}px in a ${width}px viewport`
+      ).toBeLessThan(0.8);
+      fontSizes.push(fontSize);
+    }
+    expect(fontSizes[0]).toBeGreaterThan(fontSizes[1]);
+    expect(fontSizes[1]).toBeGreaterThan(fontSizes[2]);
+  }
+});
+
+test('highlights and selects the whole wrapped ayah without its number', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  const text = Array.from({ length: 8 }, () => 'قُلْ هُوَ اللَّهُ أَحَدٌ').join(' ');
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: { data: [verse(1, text), verse(2, 'اللَّهُ الصَّمَدُ')], hasNext: false },
+    })
+  );
+  const parts = reader.locator('[data-reading-ayah="1"]');
+  await expect.poll(() => parts.count()).toBeGreaterThan(1);
+  await parts.first().hover();
+  await expect
+    .poll(() =>
+      parts.evaluateAll((elements) =>
+        elements.every((element) => element.hasAttribute('data-highlighted'))
+      )
+    )
+    .toBe(true);
+  await expect(reader.locator('[data-reading-ayah="2"]')).not.toHaveAttribute(
+    'data-highlighted'
+  );
+  const marker = parts.last().locator('svg').locator('..');
+  await expect(marker).toHaveCSS('user-select', 'none');
+  await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(parts.last()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(parts.last().locator('[data-reading-text]')).not.toHaveCSS(
+    'background-color',
+    'rgba(0, 0, 0, 0)'
+  );
+  await parts.first().click();
+  const selection = await page.evaluate(() =>
+    window.getSelection()?.toString()
+  );
+  expect(selection?.replace(/\s+/g, ' ').trim()).toBe(text);
+  expect(
+    await marker.evaluate((element) =>
+      window.getSelection()?.containsNode(element, true)
+    )
+  ).toBe(false);
+});
+
 test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
   page,
 }) => {
@@ -237,10 +464,18 @@ test('split Suhuf panes scroll independently and share the themed scrollbar', as
   for (const reader of await readers.all()) {
     await expect(reader.locator('[data-reading-line]').first()).toBeVisible();
   }
+  const viewportSizes = () =>
+    readers.evaluateAll((panes) =>
+      panes.map(({ clientWidth, clientHeight }) => [clientWidth, clientHeight])
+    );
+  const beforeScroll = await viewportSizes();
+  for (const reader of await readers.all())
+    await expect(reader).toHaveCSS('--suhuf-scrollbar-active', '#27A69F');
   await readers.first().evaluate((element) => (element.scrollTop = 250));
   expect(
     await readers.evaluateAll((panes) => panes.map((pane) => pane.scrollTop))
   ).toEqual([250, 0]);
+  await expect.poll(viewportSizes).toEqual(beforeScroll);
 
   const scrollbarStyles = () =>
     readers.evaluateAll((panes) =>
