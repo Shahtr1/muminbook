@@ -237,6 +237,62 @@ test('a word wider than a narrow Arabic reader fits without a horizontal scrollb
   );
 });
 
+test('centers verse numbers and fits up to three digits inside the marker', async ({
+  page,
+}) => {
+  const numbers = [9, 99, 286];
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({
+      json: {
+        data: numbers.map((number) => ({
+          ...verse(number, 'الْحَمْدُ لِلَّهِ'),
+          ayahNumber: number,
+        })),
+        hasNext: false,
+      },
+    })
+  );
+  for (const width of [390, 1160]) {
+    await page.setViewportSize({ width, height: 650 });
+    const fontSizes: number[] = [];
+    for (const digits of ['٩', '٩٩', '٢٨٦']) {
+      const label = reader.getByText(digits, { exact: true });
+      await expect(label).toBeVisible();
+      const { horizontalOffset, verticalOffset, widthRatio, fontSize } =
+        await label.evaluate((element: SVGTextElement) => {
+          const markerSize = element.ownerSVGElement!.viewBox.baseVal.width;
+          const { font, fontSize } = getComputedStyle(element);
+          const context = document.createElement('canvas').getContext('2d')!;
+          context.font = font;
+          context.direction = 'ltr';
+          context.textAlign = 'center';
+          const glyphs = context.measureText(element.textContent!);
+          return {
+            horizontalOffset:
+              (glyphs.actualBoundingBoxRight - glyphs.actualBoundingBoxLeft) /
+              2,
+            verticalOffset:
+              element.getStartPositionOfChar(0).y -
+              markerSize / 2 +
+              (glyphs.actualBoundingBoxDescent -
+                glyphs.actualBoundingBoxAscent) /
+                2,
+            widthRatio:
+              (glyphs.actualBoundingBoxLeft + glyphs.actualBoundingBoxRight) /
+              markerSize,
+            fontSize: parseFloat(fontSize),
+          };
+        });
+      expect(Math.abs(horizontalOffset)).toBeLessThan(1);
+      expect(Math.abs(verticalOffset)).toBeLessThan(1);
+      expect(widthRatio).toBeLessThan(0.8);
+      fontSizes.push(fontSize);
+    }
+    expect(fontSizes[0]).toBeGreaterThan(fontSizes[1]);
+    expect(fontSizes[1]).toBeGreaterThan(fontSizes[2]);
+  }
+});
+
 test('hovers and selects the whole ayah across its wrapped lines', async ({
   page,
 }) => {
