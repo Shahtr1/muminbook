@@ -295,6 +295,8 @@ test('split Suhuf panes scroll independently and share the themed scrollbar', as
       panes.map(({ clientWidth, clientHeight }) => [clientWidth, clientHeight])
     );
   const beforeScroll = await viewportSizes();
+  for (const reader of await readers.all())
+    await expect(reader).toHaveCSS('--suhuf-scrollbar-active', '#27A69F');
   await readers.first().evaluate((element) => (element.scrollTop = 250));
   expect(
     await readers.evaluateAll((panes) => panes.map((pane) => pane.scrollTop))

@@ -1,10 +1,10 @@
 import { SuhufLogo } from './components/icons/SuhufLogo';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { suhufColors } from './suhufColors';
+import { suhufActiveAccent, suhufColors } from './suhufColors';
 import type { FileTreeAppearance } from '@muminbook/web/ui/file-tree/FileTree';
 
-export const suhufActiveAccent = 'brand.500';
+export { suhufActiveAccent };
 
 export const suhufFileTreeAppearance = {
   folderIconSize: '12px',

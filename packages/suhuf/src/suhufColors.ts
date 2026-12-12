@@ -1,3 +1,7 @@
+import system from '@muminbook/web/ui/theme/system';
+
+export const suhufActiveAccent = system.token('colors.brand.500');
+
 export const suhufColors = {
   frame: { light: '#e5e5e5', dark: '#181818' },
   content: { light: '#ffffff', dark: '#1f1f1f' },
@@ -7,5 +11,5 @@ export const suhufColors = {
   iconActive: { light: '#1f1f1f', dark: '#d7d7d7' },
   scrollbarThumb: { light: '#7e838a', dark: '#747980' },
   scrollbarHover: { light: '#646a71', dark: '#91969e' },
-  scrollbarActive: { light: '#4f565e', dark: '#b3b7bd' },
+  scrollbarActive: { light: suhufActiveAccent, dark: suhufActiveAccent },
 };
