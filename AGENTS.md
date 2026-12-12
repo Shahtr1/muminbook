@@ -106,7 +106,9 @@ Reuse production components, icons, recipes, and tokens in Studio previews. Keep
 
 # Window app presentation
 
-Every app owns the styling of its UI components. Define each component's app-specific appearance once in the owning workspace and reuse it across that app. Use the app's existing components and registered styles for popovers, menus, and other controls. When an app needs a new pattern, add a reusable component or register its appearance through a shared component. Shared components consume the foreground app's registered appearance through the public integration API. Keep Suhuf popovers borderless and use its shared overlay surface, spacing, and interaction styles.
+Every app owns the styling of its UI components. Define each component's app-specific appearance once in the owning workspace and reuse it across that app. Use the app's existing components and registered styles for popovers, menus, and other controls. When an app needs a new pattern, add a reusable component or register its appearance through a shared component. Shared components consume the foreground app's registered appearance through the public integration API. In Suhuf, use the shared overlay surface and interaction styles. Popovers default to borderless, and the tab overflow menu uses the registered neutral border.
+
+Apply DRY and keep a single source of truth for each UI pattern. Reuse a component for shared structure and behavior, or reuse a style, recipe, or token when only the appearance is shared. Make changes at that source so every instance stays consistent.
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
