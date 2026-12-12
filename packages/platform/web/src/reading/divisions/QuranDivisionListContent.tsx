@@ -21,14 +21,18 @@ import { NoMatchingResults } from '../../ui/NoMatchingResults';
 type QuranDivisionListProps = {
   divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
   selection?: QuranDivisionSelection;
+  filterType?: QuranDivisionType;
   onSelect: (selection: QuranDivisionSelection) => void;
+  onFilterChange?: (type: QuranDivisionType) => void;
   className?: string;
 };
 
 export const QuranDivisionListContent = ({
   divisions,
   selection,
+  filterType,
   onSelect,
+  onFilterChange,
   className,
 }: QuranDivisionListProps) => {
   // Wait until the scroll container has measured its viewport.
@@ -47,7 +51,8 @@ export const QuranDivisionListContent = ({
   const borderColor = border.default;
 
   const divisionNumber = selection?.divisionNumber ?? 1;
-  const divisionType = selection?.divisionType ?? QuranDivisionType.Surah;
+  const divisionType =
+    filterType ?? selection?.divisionType ?? QuranDivisionType.Surah;
   const selectedDivisionLabel = QURAN_DIVISION_LABELS[divisionType];
   const items = divisions[divisionType];
 
@@ -61,7 +66,8 @@ export const QuranDivisionListContent = ({
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleDivisionTypeChange = (divisionType: QuranDivisionType) => {
-    onSelect({ divisionType, divisionNumber: 1 });
+    if (onFilterChange) onFilterChange(divisionType);
+    else onSelect({ divisionType, divisionNumber: 1 });
     setIsFilterOpen(false);
     setSearchQuery('');
   };

@@ -1,4 +1,10 @@
-import { Alert, Flex, IconButton, Text } from '@chakra-ui/react';
+import {
+  Alert,
+  Flex,
+  IconButton,
+  Text,
+  type FlexProps,
+} from '@chakra-ui/react';
 import { RepeatIcon } from './icons/chakraIcons';
 import React from 'react';
 import { useSemanticColors } from './theme/hooks/useSemanticColors';
@@ -6,8 +12,9 @@ export const SomethingWentWrong = ({
   height = '100%',
   width = '100%',
   transparent = false,
+  onRetry,
   ...rest
-}) => {
+}: FlexProps & { transparent?: boolean; onRetry?: () => void }) => {
   const { text } = useSemanticColors();
   const handleRefresh = () => {
     window.location.reload();
@@ -39,16 +46,20 @@ export const SomethingWentWrong = ({
           </Text>
         </Alert.Title>
         <Alert.Description mb={4}>
-          <Text>Please try refreshing the page or check back later.</Text>
+          <Text>
+            {onRetry
+              ? 'Please try loading the text again.'
+              : 'Please try refreshing the page or check back later.'}
+          </Text>
         </Alert.Description>
 
         <IconButton
-          aria-label="Refresh Page"
+          aria-label={onRetry ? 'Retry loading text' : 'Refresh Page'}
           size="sm"
           variant="outline"
           color={iconColor}
           borderColor={iconColor}
-          onClick={handleRefresh}
+          onClick={onRetry ?? handleRefresh}
           _hover={{
             bg: 'transparent',
             color: iconColor,

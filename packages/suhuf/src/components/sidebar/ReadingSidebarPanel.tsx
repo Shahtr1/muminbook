@@ -13,7 +13,7 @@ import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranPassage } from '@muminbook/core';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 
 const sidebarTabs = [
@@ -33,16 +33,22 @@ const sidebarTabs = [
 export const ReadingSidebarPanel = ({
   panel,
   paneWidth,
+  passage,
+  filterType,
+  onSelectDivision,
 }: {
   panel: SuhufPanel;
   paneWidth: number;
+  passage?: QuranPassage;
+  filterType: QuranDivisionType;
+  onSelectDivision: (division: QuranDivisionSelection) => void;
 }) => {
   const { border, icon, surface } = useSemanticColors();
 
   const {
     layout,
     updateLayout,
-    selectDivision,
+    selectDivisionFilter,
     surahs,
     juzList,
     manzils,
@@ -118,10 +124,17 @@ export const ReadingSidebarPanel = ({
               [QuranDivisionType.Hizb]: hizbs,
               [QuranDivisionType.Ruku]: rukus,
             }}
-            selection={panel.division}
-            onSelect={(division: QuranDivisionSelection) =>
-              selectDivision(direction, division)
+            selection={
+              passage
+                ? {
+                    divisionType: filterType,
+                    divisionNumber: passage.divisions[filterType],
+                  }
+                : panel.division
             }
+            filterType={filterType}
+            onSelect={onSelectDivision}
+            onFilterChange={(type) => selectDivisionFilter(direction, type)}
             className={suhufScrollbarClassName}
           />
         );

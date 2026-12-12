@@ -1,4 +1,6 @@
 import { Box, type BoxProps } from '@chakra-ui/react';
+import type { QuranPassage } from '@muminbook/core';
+import { Tooltip } from '../../../ui/tooltip';
 import {
   Fragment,
   useEffect,
@@ -6,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react';
 import {
   layoutReadingLines,
@@ -17,10 +20,14 @@ import {
 
 export type ReadingFlowViewport = {
   viewport?: HTMLDivElement;
+  onNearStart?: () => boolean;
   onNearEnd?: () => void;
   prefetchDistance?: number;
   initialPosition?: ReadingScrollPosition;
+  initialUuid?: number;
+  recordInitialPosition?: boolean;
   onPositionChange?: (position: ReadingScrollPosition) => void;
+  onPassageChange?: (passage: QuranPassage) => void;
   hasMore?: boolean;
 };
 
@@ -36,6 +43,7 @@ const readingInlineInset = 4;
 
 export type ReadingScrollPosition = {
   id: string;
+  uuid?: number;
   word?: number;
   offset: number;
 };
@@ -68,13 +76,49 @@ function getScrollAnchor(
   const line = layout.lines[Math.floor(top / layout.lineHeight)];
   if (!line) return;
   const offset = top % layout.lineHeight;
-  if (line.kind === 'block') return { id: layout.items[line.item].id, offset };
-  const first = line.fragments[0];
+  const first = line.kind === 'text' ? line.fragments[0] : undefined;
+  const item = layout.items[line.kind === 'block' ? line.item : first!.item];
   return {
-    id: layout.items[first.item].id,
-    word: first.firstWord,
+    id: item.id,
+    ...(item.passage && { uuid: item.passage.uuid }),
+    ...(first && { word: first.firstWord }),
     offset,
   };
+}
+
+function DivisionOpening({
+  opening,
+  focusable,
+  children,
+}: {
+  opening: NonNullable<Extract<ReadingFlowItem, { kind: 'text' }>['opening']>;
+  focusable: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Tooltip
+      content={opening.label}
+      open={open}
+      closeOnClick={false}
+      onOpenChange={({ open }) => {
+        setOpen(open);
+      }}
+    >
+      <span
+        dir="rtl"
+        data-reading-text=""
+        data-reading-division={opening.label}
+        tabIndex={focusable ? 0 : undefined}
+        style={{ backgroundColor: opening.background }}
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') setOpen((value) => !value);
+        }}
+      >
+        {children}
+      </span>
+    </Tooltip>
+  );
 }
 
 function findAnchorLine(
@@ -100,9 +144,13 @@ export function VirtualReadingFlow({
   items,
   mode,
   viewport,
+  onNearStart,
   onNearEnd,
   initialPosition,
+  initialUuid,
+  recordInitialPosition,
   onPositionChange,
+  onPassageChange,
   hasMore,
   prefetchDistance = 0,
   selectWholeItems = false,
@@ -126,7 +174,19 @@ export function VirtualReadingFlow({
   const [firstVisibleLine, setFirstVisibleLine] = useState(0);
   const [hoveredAyah, setHoveredAyah] = useState<string>();
   const lastScrollTop = useRef(0);
-  const pendingRestore = useRef(initialPosition);
+  const [initialAnchor] = useState(() => {
+    if (initialPosition) return initialPosition;
+    if (initialUuid === undefined) return;
+    const item = items.find((item) => item.passage?.uuid === initialUuid);
+    if (item)
+      return {
+        id: item.id,
+        uuid: initialUuid,
+        offset: 0,
+        ...(item.kind === 'text' && { word: 0 }),
+      };
+  });
+  const pendingRestore = useRef(initialAnchor);
   const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
   const lastLayout = useRef<Layout>(undefined);
   const measuredRuns = useRef(
@@ -134,9 +194,30 @@ export function VirtualReadingFlow({
   );
   const laidOutViewport = useRef({ width: 0, height: 0 });
   const reportPosition = useRef(onPositionChange);
+  const reportPassage = useRef(onPassageChange);
+  const lastReportedPassage = useRef<number>(undefined);
+  const loadBefore = useRef(onNearStart);
+  const waitingForEarlierPage = useRef(false);
   useLayoutEffect(() => {
     reportPosition.current = onPositionChange;
-  }, [onPositionChange]);
+    reportPassage.current = onPassageChange;
+    loadBefore.current = onNearStart;
+  }, [onPositionChange, onPassageChange, onNearStart]);
+
+  function publishPassage(layout: Layout, anchor?: ReadingScrollPosition) {
+    if (
+      !anchor ||
+      anchor.uuid === undefined ||
+      anchor.uuid === lastReportedPassage.current
+    )
+      return;
+    const { uuid } = anchor;
+    const passage = layout.items.find((item) => item.id === anchor.id)?.passage;
+    if (passage) {
+      lastReportedPassage.current = uuid;
+      reportPassage.current?.(passage);
+    }
+  }
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
@@ -182,6 +263,7 @@ export function VirtualReadingFlow({
         return;
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
+        const previousTop = lastScrollTop.current;
         if (
           tailRef.current &&
           top + viewport.clientHeight <=
@@ -191,12 +273,17 @@ export function VirtualReadingFlow({
         }
         scrollAnchor.current =
           lastLayout.current && getScrollAnchor(lastLayout.current, top);
-        if (scrollAnchor.current)
+        if (scrollAnchor.current && lastLayout.current) {
           reportPosition.current?.(scrollAnchor.current);
+          publishPassage(lastLayout.current, scrollAnchor.current);
+        }
         const previousLine = Math.floor(lastScrollTop.current / lineHeight);
         lastScrollTop.current = top;
         const nextLine = Math.floor(top / lineHeight);
         if (previousLine !== nextLine) setFirstVisibleLine(nextLine);
+        if (top > prefetchDistance) waitingForEarlierPage.current = false;
+        else if (top < previousTop)
+          waitingForEarlierPage.current = loadBefore.current?.() === false;
       }
     };
     const observer = new ResizeObserver(readSize);
@@ -215,7 +302,12 @@ export function VirtualReadingFlow({
       viewport.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', readSize);
     };
-  }, [viewport, lineHeight]);
+  }, [viewport, lineHeight, prefetchDistance]);
+
+  useEffect(() => {
+    if (waitingForEarlierPage.current)
+      waitingForEarlierPage.current = onNearStart?.() === false;
+  }, [onNearStart]);
 
   const { width, height, font, wordSpacing } = size;
   const isMeasured = width > 0 || !viewport;
@@ -270,27 +362,46 @@ export function VirtualReadingFlow({
     const anchor =
       restoring ??
       (scrollAnchor.current ??= previous && getScrollAnchor(previous, top));
-    if (!anchor) return;
+    if (!anchor) {
+      publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
+      return;
+    }
     const legacy = anchor.id === 'legacy-offset';
+    const matchingAnchor =
+      restoring &&
+      anchor.uuid !== undefined &&
+      !layout.items.some(({ id }) => id === anchor.id)
+        ? layout.items.find((item) => item.passage?.uuid === anchor.uuid)
+        : undefined;
+    const resolvedAnchor = matchingAnchor
+      ? {
+          ...anchor,
+          id: matchingAnchor.id,
+          word: matchingAnchor.kind === 'text' ? 0 : undefined,
+        }
+      : anchor;
     const index = legacy
       ? -1
-      : findAnchorLine(layout, anchor, Math.floor(top / lineHeight));
+      : findAnchorLine(layout, resolvedAnchor, Math.floor(top / lineHeight));
     const nextTop = legacy
       ? anchor.offset
       : index * lineHeight + Math.min(anchor.offset, lineHeight - 1);
     const maxTop = layout.lines.length * lineHeight - height;
     if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
-      if (restoring && hasMore) {
+      if (restoring && index < 0 && hasMore) {
         onNearEnd?.();
         return;
       }
       if (!legacy && index < 0) {
         pendingRestore.current = undefined;
+        publishPassage(layout, getScrollAnchor(layout, viewport.scrollTop));
         return;
       }
     }
     pendingRestore.current = undefined;
-    scrollAnchor.current = legacy ? getScrollAnchor(layout, nextTop) : anchor;
+    scrollAnchor.current = legacy
+      ? getScrollAnchor(layout, nextTop)
+      : resolvedAnchor;
     // When a taller pane reaches the end of the text, leave room below the
     // final line so increasing the viewport cannot push the passage upward.
     if (tailRef.current && !legacy && nextTop > 0) {
@@ -298,8 +409,20 @@ export function VirtualReadingFlow({
     }
     if (nextTop !== viewport.scrollTop) viewport.scrollTop = nextTop;
     lastScrollTop.current = viewport.scrollTop;
+    publishPassage(layout, scrollAnchor.current);
+    if (restoring && recordInitialPosition && scrollAnchor.current)
+      reportPosition.current?.(scrollAnchor.current);
     setFirstVisibleLine(Math.floor(viewport.scrollTop / lineHeight));
-  }, [layout, lineHeight, viewport, width, height, hasMore, onNearEnd]);
+  }, [
+    layout,
+    lineHeight,
+    viewport,
+    width,
+    height,
+    hasMore,
+    onNearEnd,
+    recordInitialPosition,
+  ]);
 
   useEffect(() => {
     if (
@@ -469,7 +592,16 @@ export function VirtualReadingFlow({
                         ayah && ayah === hoveredAyah ? '' : undefined
                       }
                     >
-                      <span data-reading-text="">{fragment.text}</span>
+                      {item.kind === 'text' && item.opening ? (
+                        <DivisionOpening
+                          opening={item.opening}
+                          focusable={fragment.firstWord === 0}
+                        >
+                          {fragment.text}
+                        </DivisionOpening>
+                      ) : (
+                        <span data-reading-text="">{fragment.text}</span>
+                      )}
                       {fragment.endsItem &&
                         item.kind === 'text' &&
                         item.marker && (

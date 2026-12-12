@@ -51,6 +51,7 @@ async function openReading(
     '/books/quran-structure': {},
     '/books/surahs': [{ _id: 'surah', name: 'Surah fixture' }],
     '/books/juz': [],
+    '/suhuf/quran-reading-preferences': {},
     '/windows': [],
   };
   await page.route(

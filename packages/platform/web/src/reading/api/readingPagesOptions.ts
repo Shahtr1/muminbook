@@ -1,5 +1,5 @@
 import { infiniteQueryOptions } from '@tanstack/react-query';
-import { QuranDivisionType } from '@muminbook/core';
+import { QURAN_DIVISION_COUNTS, QuranDivisionType } from '@muminbook/core';
 import type { QuranDivisionSelection, ReadingParams } from '../types';
 import { getReading } from './reading.service';
 
@@ -14,12 +14,20 @@ export function getReadingPanelParams(
 ) {
   const category = source && readingCategories.get(source.toLowerCase());
   if (!source || !category) return undefined;
+  const divisionType = division?.divisionType ?? QuranDivisionType.Surah;
+  const divisionNumber = division?.divisionNumber ?? 1;
 
   return {
     source,
-    divisionType: division?.divisionType ?? QuranDivisionType.Surah,
-    divisionNumber: division?.divisionNumber ?? 1,
+    divisionType,
+    divisionNumber:
+      Number.isInteger(divisionNumber) &&
+      divisionNumber >= 1 &&
+      divisionNumber <= QURAN_DIVISION_COUNTS[divisionType]
+        ? divisionNumber
+        : 1,
     category,
+    context: 'true' as const,
   };
 }
 
@@ -28,11 +36,15 @@ export function readingPagesOptions({
   divisionType,
   divisionNumber,
   category,
+  context,
+  resumeUuid,
 }: {
   source: string;
   divisionType: string;
   divisionNumber: number;
   category: string;
+  context?: 'true';
+  resumeUuid?: number;
 }) {
   const limit = 40;
 
@@ -44,12 +56,16 @@ export function readingPagesOptions({
       divisionNumber,
       category,
       limit,
+      context,
+      resumeUuid,
     ],
-    initialPageParam: { divisionType, divisionNumber } as ReadingParams,
+    initialPageParam: (resumeUuid
+      ? { atUuid: resumeUuid }
+      : { divisionType, divisionNumber }) as ReadingParams,
     queryFn: async ({ pageParam, signal }) => {
       const page = await getReading(
         source,
-        { ...pageParam, category, limit },
+        { ...pageParam, category, limit, context },
         signal
       );
       const first = page.data[0]?.uuid;
@@ -58,6 +74,10 @@ export function readingPagesOptions({
         first === undefined ||
         (pageParam.afterUuid !== undefined &&
           first !== pageParam.afterUuid + 1) ||
+        (pageParam.beforeUuid !== undefined &&
+          last !== pageParam.beforeUuid - 1) ||
+        (page.anchorUuid !== undefined &&
+          (page.anchorUuid < first || page.anchorUuid > (last ?? 0))) ||
         !page.data.every(
           ({ uuid, content }, index) =>
             Number.isSafeInteger(uuid) &&
@@ -65,7 +85,8 @@ export function readingPagesOptions({
             typeof content?.text === 'string' &&
             content.text.trim().length > 0
         ) ||
-        (page.hasNext && page.nextCursor !== last)
+        (page.hasNext && page.nextCursor !== last) ||
+        (page.hasPrevious && page.prevCursor !== first)
       ) {
         throw new Error('Book text is incomplete');
       }
@@ -74,6 +95,10 @@ export function readingPagesOptions({
     getNextPageParam: (lastPage): ReadingParams | undefined =>
       lastPage.hasNext && lastPage.nextCursor !== null
         ? { afterUuid: lastPage.nextCursor }
+        : undefined,
+    getPreviousPageParam: (firstPage): ReadingParams | undefined =>
+      firstPage.hasPrevious && firstPage.prevCursor !== null
+        ? { beforeUuid: firstPage.prevCursor }
         : undefined,
     staleTime: Infinity,
   });

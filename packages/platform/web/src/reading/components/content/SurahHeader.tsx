@@ -1,39 +1,65 @@
-import spacings from '../../../ui/theme/spacings';
-import { Box, Image } from '@chakra-ui/react';
+import { Box, chakra } from '@chakra-ui/react';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
-import React from 'react';
+import { SurahTitleFrame } from '../../icons/SurahTitleFrame';
+import { AyahMarker } from './AyahMarker';
 
-export const SurahHeader = ({ name }: { name: string }) => {
-  const minHeightBase = spacings.space['ayat-base-height'];
-  const minHeightMd = spacings.space['ayat-md-height'];
-  const surahHeaderFrame = useColorModeValue(
-    '/images/frames/surah-dark.png',
-    '/images/frames/surah-light.png'
-  );
-  if (!name) {
-    console.error('No surah name passed to SurahHeader component');
-    return;
-  }
+export function SurahHeader({
+  name,
+  surah,
+  juz,
+}: {
+  name: string;
+  surah?: number;
+  juz?: number;
+}) {
+  const ink = useColorModeValue('black', 'white');
   return (
-    <Box position="relative" textAlign="center">
-      <Image
-        fit="fill"
-        src={surahHeaderFrame}
-        alt="Surah Header Frame"
-        mx="auto"
-        maxW={{ base: '210px', md: '230px' }}
-        minH={{ base: minHeightBase, md: minHeightMd }}
-      />
-      {name && (
+    <Box
+      position="relative"
+      w="min(100%, 328px)"
+      h="100%"
+      mx="auto"
+      color={ink}
+      css={{ containerType: 'inline-size' }}
+      dir="ltr"
+    >
+      <SurahTitleFrame />
+      <Box
+        position="absolute"
+        inset="50% 13% auto"
+        transform="translateY(-50%)"
+        display="grid"
+        gridTemplateColumns="1fr minmax(0, 3fr) 1fr"
+        placeItems="center"
+      >
         <Box
-          position="absolute"
-          top="50%"
-          left="50%"
-          transform="translate(-50%, -55%)"
+          role={surah === undefined ? undefined : 'img'}
+          aria-label={surah === undefined ? undefined : `Surah ${surah}`}
+          display="grid"
+        >
+          {surah !== undefined && (
+            <AyahMarker number={surah} size={25} inHeading />
+          )}
+        </Box>
+        <chakra.h2
+          dir="rtl"
+          lang="ar"
+          fontFamily="ArabicFont"
+          fontSize="clamp(17px, 10cqw, 31px)"
+          fontWeight="normal"
+          lineHeight="1"
+          textAlign="center"
         >
           {name}
+        </chakra.h2>
+        <Box
+          role={juz === undefined ? undefined : 'img'}
+          aria-label={juz === undefined ? undefined : `Juz ${juz}`}
+          display="grid"
+        >
+          {juz !== undefined && <AyahMarker number={juz} size={25} inHeading />}
         </Box>
-      )}
+      </Box>
     </Box>
   );
-};
+}

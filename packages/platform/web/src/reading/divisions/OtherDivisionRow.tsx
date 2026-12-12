@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Box, chakra, Flex, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '../../ui/tooltip';
 import { MdNumbers } from 'react-icons/md';
@@ -17,7 +17,10 @@ export const OtherDivisionRow = ({
   return (
     <div style={style} {...ariaAttributes}>
       <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
-        <Flex
+        <chakra.button
+          type="button"
+          aria-current={isSelected || undefined}
+          display="flex"
           cursor="pointer"
           w="100%"
           _hover={{ bgColor: hoverColor }}
@@ -47,7 +50,7 @@ export const OtherDivisionRow = ({
               </Text>
             </Flex>
           </Tooltip>
-        </Flex>
+        </chakra.button>
       </Flex>
     </div>
   );

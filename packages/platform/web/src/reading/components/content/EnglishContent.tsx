@@ -16,6 +16,7 @@ export const EnglishContent = memo(function EnglishContent({
         id: ayah._id,
         kind: 'text',
         text: ayah.content.text,
+        passage: ayah.passage,
       })),
     [data]
   );

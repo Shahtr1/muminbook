@@ -2,7 +2,15 @@ import { Box, chakra } from '@chakra-ui/react';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
 import { toArabicNumeral } from '../../toArabicNumeral';
 
-export function AyahMarker({ number, size }: { number: number; size: number }) {
+export function AyahMarker({
+  number,
+  size,
+  inHeading = false,
+}: {
+  number: number;
+  size: number;
+  inHeading?: boolean;
+}) {
   const frame = useColorModeValue('ayat-dark.svg', 'ayat-light.svg');
   const digits = toArabicNumeral(number);
   const fontScale =
@@ -13,13 +21,24 @@ export function AyahMarker({ number, size }: { number: number; size: number }) {
       as="span"
       display="inline-block"
       userSelect="none"
-      boxSize={`${size}px`}
-      backgroundImage={`url(/images/frames/${frame})`}
+      boxSize={inHeading ? `min(${size}px, 9cqw)` : `${size}px`}
+      backgroundImage={inHeading ? undefined : `url(/images/frames/${frame})`}
       backgroundSize="contain"
       backgroundRepeat="no-repeat"
       backgroundPosition="center"
-      transform="translateY(8px)"
+      transform={inHeading ? undefined : 'translateY(8px)'}
       position="relative"
+      _before={
+        inHeading
+          ? {
+              content: '""',
+              position: 'absolute',
+              inset: 0,
+              bg: 'currentColor',
+              mask: `url(/images/frames/${frame}) center / contain no-repeat`,
+            }
+          : undefined
+      }
     >
       <chakra.svg
         position="absolute"
@@ -27,6 +46,7 @@ export function AyahMarker({ number, size }: { number: number; size: number }) {
         boxSize="100%"
         viewBox={`0 0 ${size} ${size}`}
         fontFamily="ArabicFont"
+        aria-hidden={inHeading || undefined}
       >
         {/* The Quran font's numeral ink sits about 0.18em above its baseline. */}
         <text

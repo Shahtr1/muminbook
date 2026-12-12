@@ -1,7 +1,11 @@
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
+import { QuranDivisionType } from '@muminbook/core';
 import { expect, it, vi } from 'vitest';
 import type { AyahContent, ReadingPage } from '../../types';
-import { readingPagesOptions } from '../readingPagesOptions';
+import {
+  getReadingPanelParams,
+  readingPagesOptions,
+} from '../readingPagesOptions';
 import { getReading } from '../reading.service';
 
 vi.mock('../reading.service', () => ({ getReading: vi.fn() }));
@@ -80,3 +84,59 @@ it.each([
     client.clear();
   }
 );
+
+it('keeps the visible page and retries the same earlier cursor when text is missing', async () => {
+  vi.mocked(getReading)
+    .mockReset()
+    .mockResolvedValueOnce({ ...lastPage, anchorUuid: 3 })
+    .mockResolvedValueOnce({ ...firstPage, data: [entry(1)] })
+    .mockResolvedValueOnce(firstPage);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const observer = new InfiniteQueryObserver(
+    client,
+    readingPagesOptions({
+      source: 'uthmani',
+      divisionType: QuranDivisionType.Surah,
+      divisionNumber: 1,
+      category: 'quran',
+      context: 'true',
+      resumeUuid: 3,
+    })
+  );
+
+  await observer.refetch();
+  const failed = await observer.fetchPreviousPage();
+  expect(failed.isFetchPreviousPageError).toBe(true);
+  expect(failed.data?.pages).toEqual([{ ...lastPage, anchorUuid: 3 }]);
+
+  const retried = await observer.fetchPreviousPage();
+  expect(retried.hasPreviousPage).toBe(false);
+  expect(retried.hasNextPage).toBe(false);
+  expect(
+    retried.data?.pages.map(({ data }) => data.map(({ uuid }) => uuid))
+  ).toEqual([
+    [1, 2],
+    [3, 4],
+  ]);
+  expect(
+    vi
+      .mocked(getReading)
+      .mock.calls.map(([, { atUuid, beforeUuid }]) => [atUuid, beforeUuid])
+  ).toEqual([
+    [3, undefined],
+    [undefined, 3],
+    [undefined, 3],
+  ]);
+  client.clear();
+});
+
+it('falls back to the first real Ruku when an older workspace stored an unavailable Ruku', () => {
+  expect(
+    getReadingPanelParams('uthmani', {
+      divisionType: QuranDivisionType.Ruku,
+      divisionNumber: 558,
+    })
+  ).toMatchObject({ divisionType: QuranDivisionType.Ruku, divisionNumber: 1 });
+});

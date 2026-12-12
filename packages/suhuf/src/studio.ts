@@ -3,6 +3,7 @@ import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
+import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -47,6 +48,15 @@ export const suhufStudio = {
       usage:
         '<MaximizedReadingControls title={title} splitControl={splitControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf Quran reading',
+      variants: 'Light, dark, division colors',
+      description:
+        'The Surah heading shows the Surah and Juz numbers. Reading settings let readers choose each division color.',
+      usage: '<SurahHeader name={name} surah={surahNumber} juz={juzNumber} />',
+      Preview: QuranReadingPreview,
     },
     {
       category: 'patterns',

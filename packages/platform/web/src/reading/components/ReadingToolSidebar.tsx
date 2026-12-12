@@ -6,11 +6,14 @@ import { FaArrowPointer } from 'react-icons/fa6';
 import { useContext } from 'react';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
+import type { QuranPassage } from '@muminbook/core';
 
 export const ReadingToolSidebar = ({
   onToolSelect,
+  passage,
 }: {
   onToolSelect?: (id: string) => void;
+  passage?: QuranPassage;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -89,6 +92,28 @@ export const ReadingToolSidebar = ({
             </chakra.button>
           </Tooltip>
         ))}
+        {passage && (
+          <Tooltip
+            content={`Surah ${passage.divisions.surah}, Ayah ${passage.ayahNumber}`}
+            variant="inverted"
+            positioning={{ placement: 'left' }}
+          >
+            <chakra.span
+              tabIndex={0}
+              aria-label={`Surah ${passage.divisions.surah}, Ayah ${passage.ayahNumber}`}
+              color={iconColor}
+              textAlign="center"
+              fontSize="10px"
+              fontVariantNumeric="tabular-nums"
+              lineHeight="1.2"
+              py="1"
+              dir="ltr"
+            >
+              {passage.divisions.surah}:<wbr />
+              {passage.ayahNumber}
+            </chakra.span>
+          </Tooltip>
+        )}
       </Flex>
     </Box>
   );

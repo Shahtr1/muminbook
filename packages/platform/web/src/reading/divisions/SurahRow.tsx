@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Box, chakra, Flex, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '../../ui/tooltip';
 import { MdNumbers } from 'react-icons/md';
@@ -17,13 +17,16 @@ const SurahRow = ({
   return (
     <div style={style} {...ariaAttributes}>
       <Flex w="100%" borderBottom="1px solid" borderColor={borderColor} py={1}>
-        <Flex
+        <chakra.button
+          type="button"
+          aria-current={isSelected || undefined}
+          display="flex"
           cursor="pointer"
           w="100%"
           _hover={{ bgColor: hoverColor }}
           bgColor={isSelected ? hoverColor : 'transparent'}
           borderRadius="sm"
-          direction="column"
+          flexDirection="column"
           p={1}
           onClick={onClick}
         >
@@ -74,7 +77,7 @@ const SurahRow = ({
               </Flex>
             </Tooltip>
           </Flex>
-        </Flex>
+        </chakra.button>
       </Flex>
     </div>
   );

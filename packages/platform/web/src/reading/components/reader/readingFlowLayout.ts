@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react';
+import type { QuranPassage } from '@muminbook/core';
 
 export type ReadingFlowMode = 'continuous' | 'paragraphs';
 
-export type ReadingFlowItem =
+export type ReadingFlowItem = { passage?: QuranPassage } & (
   | { id: string; kind: 'block'; content: ReactNode }
   | {
       id: string;
       kind: 'text';
       text: string;
+      opening?: { label: string; background: string };
       centered?: boolean;
       marker?: { width: number; content: ReactNode };
-    };
+    }
+);
 
 type TextFragment = {
   item: number;

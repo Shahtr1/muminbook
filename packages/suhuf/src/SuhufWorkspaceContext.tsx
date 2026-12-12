@@ -1,4 +1,4 @@
-import type { QuranStructure } from '@muminbook/core';
+import type { QuranDivisionType, QuranStructure } from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -66,6 +66,7 @@ interface WorkspaceContext extends WorkspaceData {
     direction: Direction,
     division: QuranDivisionSelection
   ) => void;
+  selectDivisionFilter: (direction: Direction, type: QuranDivisionType) => void;
   moveTab: (direction: Direction) => void;
   focusMode: WorkspaceFocusMode;
   setFocusMode: (mode: WorkspaceFocusMode) => void;
@@ -220,8 +221,25 @@ export function SuhufProvider({
             ...panel,
             tabs: panel.tabs?.map((tab) =>
               tab.id === panel.activeTabId
-                ? { ...tab, division, scrollPosition: undefined }
+                ? {
+                    ...tab,
+                    division,
+                    divisionFilter: division.divisionType,
+                    scrollPosition: undefined,
+                  }
                 : tab
+            ),
+          },
+          panel.activeTabId ?? null
+        )
+      ),
+    selectDivisionFilter: (direction, divisionFilter) =>
+      editPanel(direction, (panel) =>
+        selectPaneTab(
+          {
+            ...panel,
+            tabs: panel.tabs?.map((tab) =>
+              tab.id === panel.activeTabId ? { ...tab, divisionFilter } : tab
             ),
           },
           panel.activeTabId ?? null

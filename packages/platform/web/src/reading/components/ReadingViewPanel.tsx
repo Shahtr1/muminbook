@@ -1,4 +1,9 @@
 import type { ReactNode } from 'react';
+import type {
+  QuranDivisionColors,
+  QuranDivisionType,
+  QuranPassage,
+} from '@muminbook/core';
 import type { QuranDivisionSelection, Surah } from '../types';
 import { Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
@@ -18,13 +23,25 @@ export const ReadingViewPanel = ({
   scrollbarClassName,
   initialPosition,
   onPositionChange,
+  onPassageChange,
+  filterType,
+  divisionColors,
+  passage,
+  navigationRevision = 0,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
   scrollbarClassName?: string;
-} & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
+  filterType?: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
+  passage?: QuranPassage;
+  navigationRevision?: number;
+} & Pick<
+  ReadingFlowViewport,
+  'initialPosition' | 'onPositionChange' | 'onPassageChange'
+>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
 
@@ -39,14 +56,22 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
-        key={`${source}:${divisionType}:${divisionNumber}`}
+        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}`}
         {...params}
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
+        onPassageChange={onPassageChange}
+        recordInitialPosition={navigationRevision > 0}
         render={(data, viewport) =>
           category === 'quran' ? (
-            <QuranContent data={data} surahs={surahs} {...viewport} />
+            <QuranContent
+              data={data}
+              surahs={surahs}
+              filterType={filterType}
+              divisionColors={divisionColors}
+              {...viewport}
+            />
           ) : (
             <EnglishContent data={data} {...viewport} />
           )
@@ -67,7 +92,9 @@ export const ReadingViewPanel = ({
       {sidebar}
       {renderContent()}
 
-      <ReadingToolSidebar />
+      <ReadingToolSidebar
+        passage={source === 'uthmani' ? passage : undefined}
+      />
     </Flex>
   );
 };
