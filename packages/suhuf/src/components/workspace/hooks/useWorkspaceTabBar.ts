@@ -14,7 +14,7 @@ export function useWorkspaceTabBar(): SystemStyleObject {
       flexShrink: 0,
       h: '36px',
       minH: '36px',
-      px: 2.5,
+      px: 'clamp(0px, calc((100cqw - 10px) / 2), 10px)',
       fontSize: 'xs',
       whiteSpace: 'nowrap',
       color: icon.default,

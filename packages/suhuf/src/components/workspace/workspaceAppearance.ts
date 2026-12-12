@@ -43,6 +43,7 @@ export const workspaceFrame = {
 export const workspaceTabList: SystemStyleObject = {
   alignItems: 'flex-end',
   justifyContent: 'flex-start',
+  containerType: 'inline-size',
   h: `${workspaceHeaderHeight}px`,
   minH: `${workspaceHeaderHeight}px`,
   overflow: 'clip',
