@@ -34,7 +34,7 @@ export function AyahMarker({ number, size }: { number: number; size: number }) {
           textAnchor="middle"
           direction="ltr"
           fill="currentColor"
-          fontSize={Math.round(size * fontScale)}
+          style={{ fontSize: Math.round(size * fontScale) }}
         >
           {digits}
         </text>
