@@ -822,8 +822,10 @@ for (const mode of ['light', 'dark'] as const) {
         '/resources': [],
       });
       let attempts = 0;
-      await page.route('http://localhost:4005/suhuf', (route) => {
+      const retryResponse = Promise.withResolvers<void>();
+      await page.route('http://localhost:4005/suhuf', async (route) => {
         attempts++;
+        if (attempts === 2) await retryResponse.promise;
         return route.fulfill({ status: 500, json: { message: 'Unavailable' } });
       });
       await page.goto('/library/books');
@@ -831,18 +833,27 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('menuitem', { name: 'Suhuf' }).click();
 
       const retryToast = page
-        .locator('[data-scope="toast"][data-part="root"][data-state="open"]')
+        .locator('[data-scope="toast"][data-part="root"]')
         .filter({ hasText: 'Failed to create suhuf' });
       const message = retryToast.getByText('Failed to create suhuf');
       const close = retryToast.getByRole('button', {
         name: 'Close retry notification',
       });
+      await expect(retryToast).toHaveCSS('opacity', '1');
       await expectRoomForCloseButton(message, close);
       await page.screenshot({ path: testInfo.outputPath('retry-toast.png') });
-      await retryToast
-        .getByRole('button', { name: 'Retry', exact: true })
-        .click();
-      await expect.poll(() => attempts).toBe(2);
+      try {
+        await retryToast
+          .getByRole('button', { name: 'Retry', exact: true })
+          .click();
+        await expect.poll(() => attempts).toBe(2);
+        await expect(message).toBeHidden();
+      } finally {
+        retryResponse.resolve();
+      }
+
+      // Playwright can consider the toast visible before its entrance transition.
+      await expect(retryToast).toHaveCSS('opacity', '1');
       await close.click();
       await expect(message).toBeHidden();
     });
