@@ -230,6 +230,48 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     });
   });
 
+  it('publishes successive pane and layout changes before a save resolves', async () => {
+    const suhufId = 'immediate';
+    const key = ['suhuf', suhufId];
+    testQueryClient.setQueryData(key, {
+      _id: suhufId,
+      config: { layout: { isSplit: true } },
+    });
+    let releaseFirst;
+    services.updateSuhufConfig
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseFirst = resolve;
+          })
+      )
+      .mockResolvedValue({});
+    const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
+      wrapper,
+    });
+
+    const panels = [
+      { direction: 'left', fileType: 'none', active: false },
+      { direction: 'right', fileType: 'none', active: true },
+    ] as const;
+    result.current.mutate({ panels: [...panels] });
+    expect(testQueryClient.getQueryData(key).config.panels).toEqual(panels);
+    result.current.mutate({ layout: { isBottomTabOpen: true } });
+    expect(testQueryClient.getQueryData(key).config).toEqual({
+      layout: { isSplit: true, isBottomTabOpen: true },
+      panels,
+    });
+
+    await waitFor(() =>
+      expect(services.updateSuhufConfig).toHaveBeenCalledTimes(1)
+    );
+    releaseFirst({ config: { layout: { isSplit: true }, panels } });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(
+      testQueryClient.getQueryData(key).config.layout.isBottomTabOpen
+    ).toBe(true);
+  });
+
   it('serializes writes across callers and preserves newer fields when an earlier write fails', async () => {
     const suhufId = 'concurrent';
     const key = ['suhuf', suhufId];

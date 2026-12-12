@@ -4,10 +4,11 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { updateSuhufConfig } from '../suhuf.service';
 import type { Suhuf, SuhufConfig } from '../types';
 
-type Save = { patch: SuhufConfig };
+type Save = { patch: SuhufConfig; workspace: WorkspaceSaves };
 type WorkspaceSaves = { confirmed: SuhufConfig | undefined; pending: Save[] };
 const savesByClient = new WeakMap<QueryClient, Map<string, WorkspaceSaves>>();
 
@@ -28,14 +29,11 @@ function applyPatch(
 export const useUpdateSuhufConfig = (suhufId: string) => {
   const toast = useXToast();
   const queryClient = useQueryClient();
-  const queryKey = ['suhuf', suhufId];
-
-  return useMutation({
-    scope: { id: `suhuf-config-${suhufId}` },
-    mutationFn: (patch: SuhufConfig) => updateSuhufConfig(suhufId, patch),
-    onMutate: (patch) => {
-      void queryClient.cancelQueries({ queryKey });
+  const enqueue = useCallback(
+    (patch: SuhufConfig) => {
+      const queryKey = ['suhuf', suhufId];
       const current = queryClient.getQueryData<Suhuf>(queryKey);
+      void queryClient.cancelQueries({ queryKey, exact: true });
       let workspaces = savesByClient.get(queryClient);
       if (!workspaces) {
         workspaces = new Map();
@@ -46,7 +44,7 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
         workspace = { confirmed: current?.config, pending: [] };
         workspaces.set(suhufId, workspace);
       }
-      const save = { patch };
+      const save = { patch, workspace };
       workspace.pending.push(save);
       if (current) {
         queryClient.setQueryData(queryKey, {
@@ -54,12 +52,21 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
           config: applyPatch(current.config, patch),
         });
       }
-      return { workspace, workspaces, save };
+      return save;
     },
-    onSettled: (response, error, patch, context) => {
+    [queryClient, suhufId]
+  );
+
+  const {
+    mutate: submit,
+    mutateAsync: submitAsync,
+    ...state
+  } = useMutation({
+    scope: { id: `suhuf-config-${suhufId}` },
+    mutationFn: ({ patch }: Save) => updateSuhufConfig(suhufId, patch),
+    onSettled: (response, error, save) => {
       if (error) toast.error(error);
-      if (!context) return;
-      const { workspace, workspaces, save } = context;
+      const { workspace, patch } = save;
       if (!error)
         workspace.confirmed =
           response?.config ?? applyPatch(workspace.confirmed, patch);
@@ -72,10 +79,24 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
         workspace.confirmed
       );
       queryClient.setQueryData<Suhuf>(
-        queryKey,
+        ['suhuf', suhufId],
         (current) => current && { ...current, config }
       );
-      if (!workspace.pending.length) workspaces.delete(suhufId);
+      if (!workspace.pending.length)
+        savesByClient.get(queryClient)?.delete(suhufId);
     },
   });
+
+  return {
+    ...state,
+    // Write before submitting so the next workspace action reads the edited config.
+    mutate: useCallback(
+      (patch: SuhufConfig) => submit(enqueue(patch)),
+      [enqueue, submit]
+    ),
+    mutateAsync: useCallback(
+      (patch: SuhufConfig) => submitAsync(enqueue(patch)),
+      [enqueue, submitAsync]
+    ),
+  };
 };

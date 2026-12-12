@@ -2890,6 +2890,28 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('separator', { name: 'Resize workspace split' })
       ).toHaveCount(1);
+
+      const pendingStart = saved;
+      delayed = new Promise<void>((resolve) => {
+        releaseSave = resolve;
+      });
+      try {
+        await leftList.getByRole('tab', { name: 'Arabic Quran' }).click();
+        await expect(left).toHaveAttribute('data-active-pane', '');
+        await rightList.getByRole('tab', { name: 'Shared notes.txt' }).click();
+        await expect(right).toHaveAttribute('data-active-pane', '');
+        await page.getByRole('button', { name: 'Toggle bottom panel' }).click();
+        await expect(
+          page.getByRole('separator', { name: 'Resize bottom panel' })
+        ).toBeVisible();
+        expect(saved).toBe(pendingStart);
+      } finally {
+        releaseSave?.();
+        delayed = undefined;
+      }
+      await expect.poll(() => saved).toBeGreaterThanOrEqual(pendingStart + 3);
+      await expect.poll(() => config.layout?.isBottomTabOpen).toBe(true);
+      expect(config.panels?.[1].active).toBe(true);
     });
 
     test('Suhuf editor uses the workspace palette', async ({ page }) => {
