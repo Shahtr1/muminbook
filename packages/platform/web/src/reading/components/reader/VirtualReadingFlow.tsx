@@ -33,6 +33,7 @@ export type ReadingFlowViewport = {
 
 type Layout = {
   items: ReadingFlowItem[];
+  itemIndexes: Map<string, number>;
   lines: ReadingLine[];
   metrics: ReadingLayoutMetrics;
   lineHeight: number;
@@ -40,6 +41,12 @@ type Layout = {
 };
 
 const readingInlineInset = 4;
+
+function renderWindowLine(top: number, height: number, lineHeight: number) {
+  // Move the window in half-viewport steps while the overscan covers both edges.
+  const step = Math.max(1, Math.floor(height / lineHeight / 2));
+  return Math.floor(Math.floor(top / lineHeight) / step) * step;
+}
 
 export type ReadingScrollPosition = {
   id: string;
@@ -122,11 +129,12 @@ function DivisionOpening({
 }
 
 function findAnchorLine(
-  { items, lines }: Layout,
+  { itemIndexes, lines }: Layout,
   anchor: ReadingScrollPosition,
   index: number
 ) {
-  const item = items.findIndex((entry) => entry.id === anchor.id);
+  const item = itemIndexes.get(anchor.id);
+  if (item === undefined) return -1;
   const { word } = anchor;
   const matches = (candidate: ReadingLine | undefined) =>
     candidate?.kind === 'block'
@@ -171,7 +179,7 @@ export function VirtualReadingFlow({
     font: '',
     wordSpacing: 0,
   });
-  const [firstVisibleLine, setFirstVisibleLine] = useState(0);
+  const [windowLine, setWindowLine] = useState(0);
   const [hoveredAyah, setHoveredAyah] = useState<string>();
   const lastScrollTop = useRef(0);
   const [initialAnchor] = useState(() => {
@@ -197,12 +205,14 @@ export function VirtualReadingFlow({
   const reportPassage = useRef(onPassageChange);
   const lastReportedPassage = useRef<number>(undefined);
   const loadBefore = useRef(onNearStart);
+  const loadAfter = useRef(onNearEnd);
   const waitingForEarlierPage = useRef(false);
   useLayoutEffect(() => {
     reportPosition.current = onPositionChange;
     reportPassage.current = onPassageChange;
     loadBefore.current = onNearStart;
-  }, [onPositionChange, onPassageChange, onNearStart]);
+    loadAfter.current = onNearEnd;
+  }, [onPositionChange, onPassageChange, onNearStart, onNearEnd]);
 
   function publishPassage(layout: Layout, anchor?: ReadingScrollPosition) {
     if (
@@ -211,10 +221,11 @@ export function VirtualReadingFlow({
       anchor.uuid === lastReportedPassage.current
     )
       return;
-    const { uuid } = anchor;
-    const passage = layout.items.find((item) => item.id === anchor.id)?.passage;
+    const index = layout.itemIndexes.get(anchor.id);
+    const passage =
+      index === undefined ? undefined : layout.items[index].passage;
     if (passage) {
-      lastReportedPassage.current = uuid;
+      lastReportedPassage.current = passage.uuid;
       reportPassage.current?.(passage);
     }
   }
@@ -255,21 +266,20 @@ export function VirtualReadingFlow({
     }
 
     const handleScroll = () => {
+      const { height } = laidOutViewport.current;
       if (
         pendingRestore.current ||
         flow.clientWidth !== laidOutViewport.current.width ||
-        viewport.clientHeight !== laidOutViewport.current.height
+        viewport.clientHeight !== height
       )
         return;
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
         const previousTop = lastScrollTop.current;
-        if (
-          tailRef.current &&
-          top + viewport.clientHeight <=
-            (lastLayout.current?.lines.length ?? 0) * lineHeight
-        ) {
-          tailRef.current.style.height = '0px';
+        const contentHeight =
+          (lastLayout.current?.lines.length ?? 0) * lineHeight;
+        if (tailRef.current?.style.height && top + height <= contentHeight) {
+          tailRef.current.style.height = '';
         }
         scrollAnchor.current =
           lastLayout.current && getScrollAnchor(lastLayout.current, top);
@@ -277,13 +287,22 @@ export function VirtualReadingFlow({
           reportPosition.current?.(scrollAnchor.current);
           publishPassage(lastLayout.current, scrollAnchor.current);
         }
-        const previousLine = Math.floor(lastScrollTop.current / lineHeight);
         lastScrollTop.current = top;
-        const nextLine = Math.floor(top / lineHeight);
-        if (previousLine !== nextLine) setFirstVisibleLine(nextLine);
-        if (top > prefetchDistance) waitingForEarlierPage.current = false;
-        else if (top < previousTop)
+        const nextWindowLine = renderWindowLine(top, height, lineHeight);
+        if (
+          nextWindowLine !== renderWindowLine(previousTop, height, lineHeight)
+        )
+          setWindowLine(nextWindowLine);
+
+        const distance = Math.max(prefetchDistance, height * 2);
+        if (top <= distance && top < previousTop) {
           waitingForEarlierPage.current = loadBefore.current?.() === false;
+        } else {
+          waitingForEarlierPage.current = false;
+        }
+        const loadAfterAt = contentHeight - height - distance;
+        if (top >= loadAfterAt && previousTop < loadAfterAt)
+          loadAfter.current?.();
       }
     };
     const observer = new ResizeObserver(readSize);
@@ -322,6 +341,10 @@ export function VirtualReadingFlow({
     }),
     [fontMetrics, width]
   );
+  const itemIndexes = useMemo(
+    () => new Map(items.map(({ id }, index) => [id, index])),
+    [items]
+  );
   const layout = useMemo(() => {
     const previous = lastLayout.current;
     const reusable = previous?.metrics === metrics && previous.mode === mode;
@@ -333,8 +356,8 @@ export function VirtualReadingFlow({
           reusable ? previous : undefined
         )
       : [];
-    return { items, lines, metrics, mode, lineHeight };
-  }, [isMeasured, items, metrics, mode, lineHeight]);
+    return { items, itemIndexes, lines, metrics, mode, lineHeight };
+  }, [isMeasured, items, itemIndexes, metrics, mode, lineHeight]);
 
   useLayoutEffect(() => {
     const previous = lastLayout.current;
@@ -370,7 +393,7 @@ export function VirtualReadingFlow({
     const matchingAnchor =
       restoring &&
       anchor.uuid !== undefined &&
-      !layout.items.some(({ id }) => id === anchor.id)
+      !layout.itemIndexes.has(anchor.id)
         ? layout.items.find((item) => item.passage?.uuid === anchor.uuid)
         : undefined;
     const resolvedAnchor = matchingAnchor
@@ -412,7 +435,7 @@ export function VirtualReadingFlow({
     publishPassage(layout, scrollAnchor.current);
     if (restoring && recordInitialPosition && scrollAnchor.current)
       reportPosition.current?.(scrollAnchor.current);
-    setFirstVisibleLine(Math.floor(viewport.scrollTop / lineHeight));
+    setWindowLine(renderWindowLine(viewport.scrollTop, height, lineHeight));
   }, [
     layout,
     lineHeight,
@@ -433,22 +456,14 @@ export function VirtualReadingFlow({
     ) {
       onNearEnd?.();
     }
-  }, [
-    isMeasured,
-    height,
-    layout,
-    lineHeight,
-    firstVisibleLine,
-    prefetchDistance,
-    onNearEnd,
-  ]);
+  }, [isMeasured, height, layout, lineHeight, prefetchDistance, onNearEnd]);
 
   const { lines } = layout;
   const overscan = Math.max(4, Math.ceil(height / lineHeight));
-  let start = Math.max(0, Math.min(lines.length, firstVisibleLine - overscan));
+  let start = Math.max(0, Math.min(lines.length, windowLine - overscan));
   let end = Math.min(
     lines.length,
-    firstVisibleLine + Math.ceil(height / lineHeight) + overscan + 1
+    windowLine + Math.ceil(height / lineHeight) + overscan + 1
   );
 
   if (selectWholeItems && start < end) {
@@ -546,7 +561,7 @@ export function VirtualReadingFlow({
       }
     >
       <div aria-hidden="true" style={{ height: start * lineHeight }} />
-      {lines.slice(start, end).map((line, offset) => {
+      {lines.slice(start, end).map((line) => {
         if (line.kind === 'block') {
           const item = items[line.item];
           return (
@@ -555,10 +570,11 @@ export function VirtualReadingFlow({
             </div>
           );
         }
+        const first = line.fragments[0];
         return (
           <div
             data-reading-line=""
-            key={start + offset}
+            key={`${items[first.item].id}:${first.firstWord}`}
             style={{
               height: lineHeight,
               display: 'flex',

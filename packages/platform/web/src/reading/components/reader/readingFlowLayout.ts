@@ -34,6 +34,24 @@ export type ReadingLayoutMetrics = {
   nonBreakingSpaceWidth: number;
 };
 
+function matchesLayoutItems(
+  previous: ReadingFlowItem[],
+  items: ReadingFlowItem[],
+  offset: number
+) {
+  return previous.every((old, index) => {
+    const next = items[offset + index];
+    if (old.id !== next.id || old.kind !== next.kind) return false;
+    return (
+      old.kind === 'block' ||
+      (next.kind === 'text' &&
+        old.text === next.text &&
+        old.centered === next.centered &&
+        old.marker?.width === next.marker?.width)
+    );
+  });
+}
+
 export function layoutReadingLines(
   items: ReadingFlowItem[],
   mode: ReadingFlowMode,
@@ -41,20 +59,9 @@ export function layoutReadingLines(
   previous?: { items: ReadingFlowItem[]; lines: ReadingLine[] }
 ) {
   const { width, measure, spaceWidth, nonBreakingSpaceWidth } = metrics;
+  const addedItems = items.length - (previous?.items.length ?? items.length);
   const canAppend =
-    previous &&
-    previous.items.length < items.length &&
-    previous.items.every((old, i) => {
-      const next = items[i];
-      if (old.id !== next.id || old.kind !== next.kind) return false;
-      return (
-        old.kind === 'block' ||
-        (next.kind === 'text' &&
-          old.text === next.text &&
-          old.centered === next.centered &&
-          old.marker?.width === next.marker?.width)
-      );
-    });
+    previous && addedItems > 0 && matchesLayoutItems(previous.items, items, 0);
 
   // Only the last line can change when new pages are appended.
   const previousLines = canAppend ? previous.lines : [];
@@ -64,6 +71,27 @@ export function layoutReadingLines(
   const lines = previousLines.slice(0, -1);
   const startItem =
     firstFragment?.item ?? (lastLine?.kind === 'block' ? lastLine.item : 0);
+
+  // A header, centered passage, or paragraph starts a fresh line. An earlier
+  // page can only change the wrapping before the first such boundary.
+  const canReuseSuffix =
+    previous &&
+    addedItems > 0 &&
+    !canAppend &&
+    matchesLayoutItems(previous.items, items, addedItems);
+  const suffixStart = canReuseSuffix
+    ? previous.lines.findIndex(
+        (line) =>
+          line.kind === 'block' ||
+          ((mode === 'paragraphs' || line.centered) &&
+            line.fragments[0].firstWord === 0)
+      )
+    : -1;
+  const boundary = previous?.lines[suffixStart];
+  const endItem = boundary
+    ? addedItems +
+      (boundary.kind === 'block' ? boundary.item : boundary.fragments[0].item)
+    : items.length;
   let fragments: TextFragment[] = [];
   let usedWidth = 0;
 
@@ -73,7 +101,7 @@ export function layoutReadingLines(
     usedWidth = 0;
   }
 
-  for (let itemIndex = startItem; itemIndex < items.length; itemIndex++) {
+  for (let itemIndex = startItem; itemIndex < endItem; itemIndex++) {
     const item = items[itemIndex];
     if (item.kind === 'block') {
       finishLine();
@@ -117,5 +145,22 @@ export function layoutReadingLines(
     if (separate) finishLine(!!item.centered);
   }
   finishLine();
+
+  if (previous && suffixStart >= 0) {
+    for (let index = suffixStart; index < previous.lines.length; index++) {
+      const line = previous.lines[index];
+      lines.push(
+        line.kind === 'block'
+          ? { ...line, item: line.item + addedItems }
+          : {
+              ...line,
+              fragments: line.fragments.map((fragment) => ({
+                ...fragment,
+                item: fragment.item + addedItems,
+              })),
+            }
+      );
+    }
+  }
   return lines;
 }

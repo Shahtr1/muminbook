@@ -62,3 +62,58 @@ it.each(['continuous', 'paragraphs'] as const)(
     }
   }
 );
+
+it.each(['continuous', 'paragraphs'] as const)(
+  'lays out prepended %s text exactly like a fresh layout at every split',
+  (mode) => {
+    const passages: ReadingFlowItem[] = [
+      ...items,
+      { id: 'centered', kind: 'text', text: 'قُلْ هُوَ ٱللَّهُ أَحَدٌ', centered: true },
+      { id: 'following', kind: 'text', text: 'ٱللَّهُ ٱلصَّمَدُ' },
+    ];
+    for (const width of [1, 12, 24, 100]) {
+      const metrics = {
+        width,
+        measure: (word: string) => word.length,
+        spaceWidth: 1,
+        nonBreakingSpaceWidth: 1,
+      };
+      const full = layoutReadingLines(passages, mode, metrics);
+      for (let split = 1; split < passages.length; split++) {
+        const suffix = passages.slice(split);
+        const previous = layoutReadingLines(suffix, mode, metrics);
+        expect(
+          layoutReadingLines(passages, mode, metrics, {
+            items: suffix,
+            lines: previous,
+          })
+        ).toEqual(full);
+      }
+    }
+  }
+);
+
+it('reuses wrapped words after a chapter heading when earlier ayahs arrive', () => {
+  const measured: string[] = [];
+  const metrics = {
+    width: 24,
+    measure(word: string) {
+      measured.push(word);
+      return word.length;
+    },
+    spaceWidth: 1,
+    nonBreakingSpaceWidth: 1,
+  };
+  const suffix = items.slice(1);
+  const previous = layoutReadingLines(suffix, 'continuous', metrics);
+  measured.length = 0;
+  layoutReadingLines(items, 'continuous', metrics, {
+    items: suffix,
+    lines: previous,
+  });
+  expect(measured).toEqual(
+    items
+      .slice(0, 2)
+      .flatMap((item) => (item.kind === 'text' ? item.text.split(' ') : []))
+  );
+});

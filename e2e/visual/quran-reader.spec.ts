@@ -80,6 +80,7 @@ for (const mode of ['light', 'dark'] as const) {
     };
     let colors: Partial<QuranDivisionColors> = {};
     let delayedJump: { anchor: number; release: Promise<void> } | undefined;
+    let earlierPage: Promise<void> | undefined;
     const requests: URLSearchParams[] = [];
     const fixtures: Record<string, unknown> = {
       '/auth/csrf': { csrfToken: 'visual-test-token' },
@@ -120,6 +121,7 @@ for (const mode of ['light', 'dark'] as const) {
       requests.push(searchParams);
       const before = Number(searchParams.get('beforeUuid'));
       const after = Number(searchParams.get('afterUuid'));
+      if (before && earlierPage) await earlierPage;
       const number = Number(searchParams.get('divisionNumber')) || 1;
       const type = (searchParams.get('divisionType') ??
         'surah') as QuranDivisionType;
@@ -258,22 +260,40 @@ for (const mode of ['light', 'dark'] as const) {
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(top);
     expect(requests).toHaveLength(requestsAtNas);
 
-    await reader.evaluate((element) => {
-      element.scrollTop = 0;
-    });
-    await expect
-      .poll(() =>
-        requests
-          .slice(requestsAtNas)
-          .some((query) => query.get('beforeUuid') === '6219')
-      )
-      .toBe(true);
+    const prepend = Promise.withResolvers<void>();
+    earlierPage = prepend.promise;
+    const earlierAyah = reader
+      .locator('[data-reading-ayah="6219"] [data-reading-text]')
+      .first();
+    let anchorY: number;
+    try {
+      await reader.evaluate((element) => {
+        element.scrollTop = 7;
+      });
+      await expect
+        .poll(() =>
+          requests
+            .slice(requestsAtNas)
+            .some((query) => query.get('beforeUuid') === '6219')
+        )
+        .toBe(true);
+      anchorY = (await earlierAyah.boundingBox())!.y;
+    } finally {
+      earlierPage = undefined;
+      prepend.resolve();
+    }
     expect(
       requests.slice(requestsAtNas).every((query) => !query.has('afterUuid'))
     ).toBe(true);
     await expect
       .poll(() => reader.evaluate((element) => element.scrollTop))
-      .toBeGreaterThan(0);
+      .toBeGreaterThan(7);
+    await expect
+      .poll(async () => (await earlierAyah.boundingBox())?.y)
+      .toBeCloseTo(anchorY, 0);
+    expect((await earlierAyah.textContent())?.split(' ')[0]).toBe(
+      ayahs[6218].ayah.trim().split(' ')[0]
+    );
 
     await search.fill('Juz 2');
     const juzLoad = Promise.withResolvers<void>();

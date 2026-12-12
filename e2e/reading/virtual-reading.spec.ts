@@ -186,7 +186,8 @@ for (const source of ['uthmani', 'sahih'] as const) {
     );
     const first = reader.locator('[data-reading-line]').first();
     await expect(first).toBeVisible();
-    const measurements = await reader.evaluateHandle((element) => {
+    const initialOffset = 1800;
+    const measurements = await reader.evaluateHandle((element, top) => {
       const descriptor = Object.getOwnPropertyDescriptor(
         HTMLElement.prototype,
         'offsetWidth'
@@ -200,9 +201,9 @@ for (const source of ['uthmani', 'sahih'] as const) {
           return descriptor.get!.call(this);
         },
       });
-      element.scrollTop = 200;
+      element.scrollTop = top;
       return reads;
-    });
+    }, initialOffset);
     await expect
       .poll(() => measurements.evaluate((reads) => reads.size))
       .toBeGreaterThan(0);
@@ -213,24 +214,75 @@ for (const source of ['uthmani', 'sahih'] as const) {
       await page.mouse.wheel(0, 4);
       await expect
         .poll(() => reader.evaluate((element) => element.scrollTop))
-        .toBe(204);
+        .toBe(initialOffset + 4);
       for (const delta of [5, 8, 45, 80]) await page.mouse.wheel(0, delta);
       await expect
         .poll(() => reader.evaluate((element) => element.scrollTop))
-        .toBe(342);
+        .toBe(initialOffset + 142);
     } finally {
       releaseSave.resolve();
     }
     await page.mouse.wheel(0, 60);
     await expect
       .poll(() => reader.evaluate((element) => element.scrollTop))
-      .toBe(402);
+      .toBe(initialOffset + 202);
     expect(
       await measurements.evaluate((reads) => Math.max(...reads.values()))
     ).toBe(1);
     await measurements.dispose();
   });
 }
+
+test('keeps nearby Quran lines mounted while the counter follows the scroll', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1060, height: 850 });
+  const text = 'قُلْ هُوَ ٱللَّهُ أَحَدٌ';
+  const data = Array.from({ length: 120 }, (_, index) => {
+    const uuid = index + 1;
+    return {
+      ...verse(uuid, text, uuid === 1),
+      passage: {
+        uuid,
+        ayahNumber: uuid,
+        divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+        starts: [],
+      },
+    };
+  });
+  const reader = await openReading(page, 'uthmani', (route) =>
+    route.fulfill({ json: { data, hasNext: false } })
+  );
+  const tools = page.getByRole('navigation', { name: 'Reading tools' });
+  await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
+  const first = reader.locator('[data-reading-ayah="1"] [data-reading-text]');
+  const second = reader.locator('[data-reading-ayah="2"] [data-reading-text]');
+  await expect(first).toHaveText(text);
+  await expect(second).toHaveText(text);
+
+  const lines = reader.locator('[data-reading-line]');
+  const initial = await lines.count();
+  const nextTop = await second.evaluate((element) => {
+    const line = element.closest('[data-reading-line]')!;
+    const viewport = line.closest('[aria-label="Book text"]')!;
+    return (
+      line.getBoundingClientRect().top -
+      viewport.getBoundingClientRect().top +
+      1
+    );
+  });
+  await reader.evaluate((element, top) => (element.scrollTop = top), nextTop);
+  await expect(tools.getByText('1:2', { exact: true })).toBeVisible();
+  await expect(lines).toHaveCount(initial);
+
+  const last = reader.locator('[data-reading-ayah="120"] [data-reading-text]');
+  await reader.evaluate(
+    (element) => (element.scrollTop = element.scrollHeight)
+  );
+  await expect(last).toBeInViewport();
+  await expect(last).toHaveText(text);
+  await expect.poll(() => lines.count()).toBeLessThan(60);
+});
 
 test('keeps the visible text anchored when the Quran reader narrows', async ({
   page,
