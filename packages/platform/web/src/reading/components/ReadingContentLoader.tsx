@@ -27,6 +27,8 @@ export function ReadingContentLoader({
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  // The keyed reader restores once. Later position saves should not re-render the text.
+  const [restoredPosition] = useState(initialPosition);
   const {
     data,
     isPending,
@@ -74,7 +76,7 @@ export function ReadingContentLoader({
           prefetchDistance,
           onNearEnd: loadMore,
           hasMore: hasNextPage,
-          initialPosition,
+          initialPosition: restoredPosition,
           onPositionChange,
         })}
       {isFetchNextPageError && (

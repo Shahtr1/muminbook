@@ -20,6 +20,7 @@ async function openReading(
   split = false
 ) {
   const responses: Record<string, unknown> = {
+    '/auth/csrf': { csrfToken: 'reading-test-token' },
     '/user': {
       _id: 'reader',
       name: 'Reader',
@@ -145,9 +146,27 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
 });
 
 for (const source of ['uthmani', 'sahih'] as const) {
-  test(`scrolls ${source} without measuring the same visible lines again`, async ({
+  test(`resumes ${source} scrolling during a position save without measuring visible lines again`, async ({
     page,
   }) => {
+    const configPath = 'http://localhost:4005/suhuf/reading-test/config';
+    const saveStarted = Promise.withResolvers<void>();
+    const releaseSave = Promise.withResolvers<void>();
+    await page.route(configPath, async (route) => {
+      saveStarted.resolve();
+      await releaseSave.promise;
+      await route.fulfill({
+        json: {
+          config: {
+            layout: { isSplit: false, splitRatio: [50, 50] },
+            panels: [
+              { active: true, direction: 'left', fileType: 'reading', source },
+            ],
+            positions: route.request().postDataJSON().positions,
+          },
+        },
+      });
+    });
     const reader = await openReading(page, source, (route) =>
       route.fulfill({
         json: {
@@ -187,7 +206,21 @@ for (const source of ['uthmani', 'sahih'] as const) {
       .poll(() => measurements.evaluate((reads) => reads.size))
       .toBeGreaterThan(0);
     await reader.hover();
-    for (const delta of [4, 5, 8, 45, 80, 60]) await page.mouse.wheel(0, delta);
+    try {
+      // Wait for the idle save, then resume while the server is still holding it.
+      await saveStarted.promise;
+      await page.mouse.wheel(0, 4);
+      await expect
+        .poll(() => reader.evaluate((element) => element.scrollTop))
+        .toBe(204);
+      for (const delta of [5, 8, 45, 80]) await page.mouse.wheel(0, delta);
+      await expect
+        .poll(() => reader.evaluate((element) => element.scrollTop))
+        .toBe(342);
+    } finally {
+      releaseSave.resolve();
+    }
+    await page.mouse.wheel(0, 60);
     await expect
       .poll(() => reader.evaluate((element) => element.scrollTop))
       .toBe(402);

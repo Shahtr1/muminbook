@@ -1,7 +1,7 @@
 import { QURAN_TAWBAH_FIRST_AYAH } from '@muminbook/core';
 import spacings from '../../../ui/theme/spacings';
 import type { AyahContent, Surah } from '../../types';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { useBreakpointValue } from '@chakra-ui/react';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
 import { AyahMarker } from './AyahMarker';
@@ -14,7 +14,7 @@ import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
-export function QuranContent({
+export const QuranContent = memo(function QuranContent({
   data,
   surahs,
   ...viewport
@@ -93,4 +93,4 @@ export function QuranContent({
       }}
     />
   );
-}
+});
