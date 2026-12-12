@@ -230,6 +230,59 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     });
   });
 
+  it('serializes writes across callers and preserves newer fields when an earlier write fails', async () => {
+    const suhufId = 'concurrent';
+    const key = ['suhuf', suhufId];
+    testQueryClient.setQueryData(key, {
+      _id: suhufId,
+      config: {
+        layout: { sidebarWidth: 150, splitRatio: [75, 25] },
+        positions: { aa: { id: 'verse-1', offset: 0 } },
+      },
+    });
+    let rejectFirst;
+    services.updateSuhufConfig
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirst = reject;
+          })
+      )
+      .mockResolvedValueOnce({});
+    const { result } = renderHook(
+      () => ({
+        first: useUpdateSuhufConfig(suhufId),
+        second: useUpdateSuhufConfig(suhufId),
+      }),
+      { wrapper }
+    );
+    result.current.first.mutate({
+      layout: { sidebarWidth: 220, splitRatio: [60, 40] },
+    });
+    const next = {
+      layout: { sidebarWidth: 300 },
+      positions: { bb: { id: 'verse-2', offset: 3 } },
+    };
+    result.current.second.mutate(next);
+    await waitFor(() => {
+      expect(testQueryClient.getQueryData(key).config.layout.sidebarWidth).toBe(
+        300
+      );
+      expect(services.updateSuhufConfig).toHaveBeenCalledTimes(1);
+    });
+    rejectFirst(new Error('Save failed'));
+    await waitFor(() =>
+      expect(services.updateSuhufConfig).toHaveBeenLastCalledWith(suhufId, next)
+    );
+    expect(testQueryClient.getQueryData(key).config).toEqual({
+      layout: { sidebarWidth: 300, splitRatio: [75, 25] },
+      positions: {
+        aa: { id: 'verse-1', offset: 0 },
+        bb: { id: 'verse-2', offset: 3 },
+      },
+    });
+  });
+
   /* ------------------------------------------------------------------ */
   /* STATE FLAGS */
   /* ------------------------------------------------------------------ */

@@ -20,6 +20,7 @@ export interface SuhufDocument extends mongoose.Document {
       active: boolean;
       direction: Direction;
     }[];
+    positions?: Record<string, { id: string; word?: number; offset: number }>;
     layout?: {
       leftTab?: string;
       isLeftTabOpen: boolean;
@@ -30,6 +31,11 @@ export interface SuhufDocument extends mongoose.Document {
       leftReadingTabOpen?: boolean;
       isSplit?: boolean;
       splitRatio: number[];
+      mobileSplitRatio?: number[];
+      sidebarWidth?: number;
+      bottomPanelSize?: number;
+      fileTabs?: { id: string; name: string }[];
+      activeFileTab?: string | null;
     };
   };
   createdAt: Date;

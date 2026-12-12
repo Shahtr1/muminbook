@@ -70,7 +70,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.layout.leftTab': 'notes',
@@ -118,7 +118,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.panels': mockRequest.body.panels,
@@ -163,7 +163,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       {
         $set: {
           'config.layout.isSplit': true,
@@ -191,7 +191,7 @@ describe('configSuhufHandler', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: mockSuhufId.toString(), userId: mockUserId },
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
       { $set: {} },
       { new: true }
     );
@@ -213,6 +213,65 @@ describe('configSuhufHandler', () => {
 
     expect(mockNext).toHaveBeenCalled();
   });
+
+  it('merges positions and layout fields on the authenticated owner’s workspace', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = {
+      layout: {
+        sidebarWidth: 240,
+        bottomPanelSize: 35,
+        mobileSplitRatio: [38, 62],
+        fileTabs: [{ id: 'note', name: 'Notes.txt' }],
+        activeFileTab: null,
+      },
+      positions: { '6162': { id: 'verse-44', word: 2, offset: 4 } },
+    };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+    } as any);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: {
+          'config.layout.sidebarWidth': 240,
+          'config.layout.bottomPanelSize': 35,
+          'config.layout.mobileSplitRatio': [38, 62],
+          'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
+          'config.layout.activeFileTab': null,
+          'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
+        },
+      },
+      { new: true }
+    );
+  });
+
+  it.each([
+    { layout: { sidebarWidth: 481 } },
+    { layout: { bottomPanelSize: 14 } },
+    { layout: { mobileSplitRatio: [50] } },
+    { layout: { fileTabs: [{ id: '', name: 'Invalid' }] } },
+    { positions: { 'aa.$set': { id: 'verse', offset: 0 } } },
+    { positions: { aa: { id: 'verse', word: -1, offset: 0 } } },
+    { positions: { aa: { id: 'verse', offset: -1 } } },
+  ])(
+    'rejects invalid preferences or positions before touching storage (%j)',
+    async (body) => {
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = body;
+      await configSuhufHandler(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalled();
+      expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+    }
+  );
 
   it('should validate invalid layout (splitRatio invalid)', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };

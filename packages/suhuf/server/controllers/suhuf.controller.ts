@@ -61,7 +61,7 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
   const id = req.params.id as string;
 
-  const { layout, panels } = suhufConfigSchema.parse(req.body);
+  const { layout, panels, positions } = suhufConfigSchema.parse(req.body);
 
   const update: any = {};
 
@@ -76,8 +76,12 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
     update['config.panels'] = panels;
   }
 
+  for (const [key, position] of Object.entries(positions ?? {})) {
+    update[`config.positions.${key}`] = position;
+  }
+
   const updated = await SuhufModel.findOneAndUpdate(
-    { _id: id, userId },
+    { _id: { $eq: id }, userId },
     { $set: update },
     { new: true }
   );

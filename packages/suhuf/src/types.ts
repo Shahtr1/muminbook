@@ -26,12 +26,24 @@ export interface SuhufLayout {
   isBottomTabOpen?: boolean;
   isSplit?: boolean;
   splitRatio?: number[];
+  mobileSplitRatio?: number[];
+  sidebarWidth?: number;
+  bottomPanelSize?: number;
+  fileTabs?: { id: string; name: string }[];
+  activeFileTab?: string | null;
   reading?: { direction: Direction; sidebar: string; sidebarOpen?: boolean }[];
+}
+
+export interface SuhufPosition {
+  id: string;
+  word?: number;
+  offset: number;
 }
 
 export interface SuhufConfig {
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
+  positions?: Record<string, SuhufPosition>;
 }
 
 export interface Suhuf {
