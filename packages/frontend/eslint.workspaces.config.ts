@@ -1,31 +1,15 @@
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import frontendConfig from './eslint.config';
+import { isAllowedPackageImport } from '../../scripts/workspace-boundaries.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const packagesDirectory = resolve(root, 'packages');
-const muminbookPackage = /^@muminbook\/([^/]+)(?:\/(.*))?$/;
-
-const allowedPackages: Record<string, string[]> = {
-  'frontend/src': ['core', 'explorer', 'suhuf', 'web'],
-  'backend/src': ['core', 'explorer-server', 'server', 'suhuf-server'],
-  'explorer/src': ['core', 'web'],
-  'explorer/server': ['core', 'server'],
-  'suhuf/src': ['core', 'web'],
-  'suhuf/server': ['core', 'server'],
-  'platform/web/src': ['core'],
-  'platform/server/src': ['core'],
-  'platform/core/src': [],
-};
-
 const workspaceImports = {
   create(context) {
     const filename = context.physicalFilename;
     const parts = relative(packagesDirectory, filename).split(/[\\/]/);
     const source = parts.slice(0, parts[0] === 'platform' ? 3 : 2).join('/');
-    const allowed = allowedPackages[source];
-    if (!allowed) return {};
-
     const scope = resolve(packagesDirectory, source);
     function check(specifier) {
       if (!specifier) return;
@@ -35,17 +19,10 @@ const workspaceImports = {
           ? specifier.quasis[0].value.cooked
           : specifier.value;
       if (typeof name !== 'string') return;
-      const dependency = name.match(muminbookPackage);
       let permitted = true;
 
-      if (dependency) {
-        const [, owner, entry] = dependency;
-        permitted =
-          allowed.includes(owner) &&
-          (!['explorer', 'explorer-server', 'suhuf', 'suhuf-server'].includes(
-            owner
-          ) ||
-            !entry);
+      if (name.startsWith('@muminbook/')) {
+        permitted = isAllowedPackageImport(source, name);
       } else if (name.startsWith('@/')) {
         permitted = source === 'frontend/src' || source === 'backend/src';
       } else if (name.startsWith('.') || isAbsolute(name)) {
@@ -90,7 +67,7 @@ export default [
     files: [
       'packages/{frontend,backend}/src/**/*.{ts,tsx}',
       'packages/platform/{web,server,core}/src/**/*.{ts,tsx}',
-      'packages/{explorer,suhuf}/{src,server}/**/*.{ts,tsx}',
+      'packages/{admin,explorer,suhuf}/{src,server}/**/*.{ts,tsx}',
     ],
     plugins: { workspace: { rules: { imports: workspaceImports } } },
     rules: { 'workspace/imports': 'error' },

@@ -7,6 +7,7 @@ on:
       [
         'packages/frontend/**',
         'packages/explorer/src/**',
+        'packages/admin/src/**',
         'packages/suhuf/src/**',
         'packages/platform/web/**',
         'packages/platform/core/**',
@@ -21,6 +22,7 @@ on:
       [
         'packages/frontend/**',
         'packages/explorer/src/**',
+        'packages/admin/src/**',
         'packages/suhuf/src/**',
         'packages/platform/web/**',
         'packages/platform/core/**',

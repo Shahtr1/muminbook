@@ -11,7 +11,7 @@ import {
   useBreakpointValue,
   Separator,
 } from '@chakra-ui/react';
-import { ProgressRing } from './ProgressRing';
+import { ProgressRing } from '@muminbook/web/ui/ProgressRing';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';

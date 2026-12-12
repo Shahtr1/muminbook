@@ -11,7 +11,7 @@ export default defineConfig({
       allowExternal: true,
       include: [
         'src/**/*.ts',
-        '../{platform/server/src,explorer/server,suhuf/server}/**/*.ts',
+        '../{platform/server/src,admin/server,explorer/server,suhuf/server}/**/*.ts',
       ],
       reporter: ['text', 'json', 'html', 'lcov'],
       exclude: [
@@ -25,7 +25,7 @@ export default defineConfig({
         'src/**/*.model.ts',
         'src/**/*.route.ts',
         '../explorer/server/trashCleanupJob.ts',
-        '../{explorer,suhuf}/server/**/*.{model,route}.ts',
+        '../{admin,explorer,suhuf}/server/**/*.{model,route}.ts',
         'src/constants/**',
         'src/config/**',
         'dist/**',
@@ -40,7 +40,7 @@ export default defineConfig({
     },
     include: [
       'src/**/*.{test,spec}.ts',
-      '../{explorer,suhuf}/server/**/*.{test,spec}.ts',
+      '../{admin,explorer,suhuf}/server/**/*.{test,spec}.ts',
     ],
     exclude: ['node_modules/', 'dist/'],
   },

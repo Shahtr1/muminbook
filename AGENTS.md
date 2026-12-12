@@ -12,7 +12,7 @@ Use the `feature/` prefix whenever you create or suggest a branch name, includin
 
 # Workspace ownership
 
-Keep Suhuf and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, and integration with those apps.
+Keep Admin, Suhuf, and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
 
 Reuse the platform workspace that matches the code's purpose.
 
@@ -22,7 +22,7 @@ Reuse the platform workspace that matches the code's purpose.
 
 Keep app-specific behavior with its owner. For example, reuse the platform file tree and supply each app's styling and selection actions from that app.
 
-Import across workspaces through their public package exports. Suhuf and Explorer depend on public platform packages. The hosts connect the apps to navigation, authentication, and other host services through their integration APIs. Follow the dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
+Import across workspaces through their public package exports. App workspaces depend on platform packages and receive host services through their public integration APIs. The hosts compose the apps and register navigation, authentication, and UI Studio contributions. Each app owns the previews, icons, and tokens that describe its design. UI Studio consumes registered contributions through its generic interface. Follow the import and dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
 
 # File placement
 
@@ -100,7 +100,7 @@ Preserve the wording, characters, and sequence of the supplied editions. Verify 
 
 # UI Studio maintenance
 
-Update [UI Studio](packages/frontend/src/features/admin/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
+Update [UI Studio](packages/admin/src/ui-studio) in the same change whenever you add, change, or remove a reusable UI component, icon, variant, interaction state, pattern, animation, or design token that belongs in the showroom. Add new examples to the appropriate category and keep existing previews, names, variants, and usage examples current. If the catalog already derives the entry from the source, verify that it reflects the change.
 
 Reuse production components, icons, recipes, and tokens in Studio previews. Keep examples interactive where applicable and use sample data for actions.
 

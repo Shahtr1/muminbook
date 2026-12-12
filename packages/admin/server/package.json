@@ -1,0 +1,27 @@
+{
+  "name": "@muminbook/admin-server",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "muminbook-server-source": "./index.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build:server": "tsc"
+  },
+  "dependencies": {
+    "@muminbook/server": "*",
+    "mongoose": "^9.13.4",
+    "zod": "^4.6.7",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

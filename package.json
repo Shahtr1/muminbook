@@ -7,6 +7,7 @@
   "workspaces": [
     "packages/*",
     "packages/platform/*",
+    "packages/admin/server",
     "packages/explorer/server",
     "packages/suhuf/server"
   ],
@@ -21,7 +22,7 @@
     "preview:frontend": "npm run preview --workspace=@muminbook/frontend",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present && npm run lint:boundaries",
-    "lint:boundaries": "eslint --config packages/frontend/eslint.workspaces.config.ts packages/frontend/src packages/backend/src packages/platform/web/src packages/platform/server/src packages/platform/core/src packages/explorer/src packages/explorer/server packages/suhuf/src packages/suhuf/server",
+    "lint:boundaries": "node --test scripts/workspace-boundaries.test.mjs && eslint --config packages/frontend/eslint.workspaces.config.ts packages/frontend/src packages/backend/src packages/platform/web/src packages/platform/server/src packages/platform/core/src packages/admin/src packages/admin/server packages/explorer/src packages/explorer/server packages/suhuf/src packages/suhuf/server",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,css,scss,md}\"",
     "format:check": "prettier --check \"**/*.{js,jsx,ts,tsx,css,scss,md}\"",
     "clean": "node scripts/clean.js",

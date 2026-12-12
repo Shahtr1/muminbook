@@ -13,7 +13,7 @@ export default defineConfig({
       allowExternal: true,
       include: [
         'src/**/*.{ts,tsx}',
-        '../{platform/web,suhuf,explorer}/src/**/*.{ts,tsx}',
+        '../{admin,platform/web,suhuf,explorer}/src/**/*.{ts,tsx}',
       ],
       reporter: ['text', 'json', 'html', 'lcov'],
       exclude: [
@@ -26,7 +26,7 @@ export default defineConfig({
         'src/app/navigation/{Navbar,NavItem,NavMenuItem}.tsx',
         'src/app/navigation/menus/**',
         'src/features/{account,dashboard,family-tree,legal}/**/*.tsx',
-        'src/features/admin/{Admin,AdminFamilyTree,Forbidden,SuperBoard}.tsx',
+        '../admin/src/{Admin,AdminFamilyTree,Forbidden,SuperBoard}.tsx',
         'src/features/auth/ResetPasswordForm.tsx',
         'src/features/reading/divisions/*.tsx',
         '../suhuf/src/{Suhuf,SuhufWorkspaceContext}.tsx',
@@ -52,7 +52,7 @@ export default defineConfig({
     },
     include: [
       'src/**/*.{test,spec}.{ts,tsx}',
-      '../{platform/web,suhuf,explorer}/src/**/*.{test,spec}.{ts,tsx}',
+      '../{admin,platform/web,suhuf,explorer}/src/**/*.{test,spec}.{ts,tsx}',
     ],
     exclude: ['node_modules/', 'dist/'],
   },

@@ -709,9 +709,9 @@ for (const mode of ['light', 'dark'] as const) {
       await featureMenu.click();
       await page
         .getByRole('menu')
-        .getByRole('button', { name: 'Readings' })
+        .getByRole('button', { name: 'Books' })
         .click();
-      await expect(nested.getByRole('status')).toHaveText('Readings view');
+      await expect(nested.getByRole('status')).toHaveText('Books view');
     }
     await page.keyboard.press('Escape');
 
