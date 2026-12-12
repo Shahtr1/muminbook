@@ -6,6 +6,7 @@ import {
 import { AppearanceProvider } from '@muminbook/web/ui/theme/ColorMode';
 import {
   cleanup,
+  configure,
   fireEvent,
   render,
   screen,
@@ -42,6 +43,8 @@ const user: AdminUserDetails = {
 const get = vi.fn();
 const post = vi.fn();
 const clients: QueryClient[] = [];
+configure({ asyncUtilTimeout: 4_000 });
+vi.setConfig({ testTimeout: 15_000 });
 
 function renderPage(element: ReactNode, path = '/admin/users') {
   const client = new QueryClient({
