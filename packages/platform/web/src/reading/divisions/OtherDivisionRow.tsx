@@ -12,6 +12,7 @@ export const OtherDivisionRow = ({
   onClick,
   borderColor,
   hoverColor,
+  activeColor,
   infoColor,
 }) => {
   return (
@@ -24,8 +25,8 @@ export const OtherDivisionRow = ({
           cursor="pointer"
           w="100%"
           minW={0}
-          _hover={{ bgColor: hoverColor }}
-          bgColor={isSelected ? hoverColor : 'transparent'}
+          _hover={{ bgColor: isSelected ? activeColor : hoverColor }}
+          bgColor={isSelected ? activeColor : 'transparent'}
           borderRadius="sm"
           p={1}
           onClick={onClick}

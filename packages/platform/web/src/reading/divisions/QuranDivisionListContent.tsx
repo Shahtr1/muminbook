@@ -23,6 +23,7 @@ type QuranDivisionListProps = {
   selection?: QuranDivisionSelection;
   filterType?: QuranDivisionType;
   divisionColors?: QuranDivisionColors;
+  hoverBackground?: string;
   onSelect: (selection: QuranDivisionSelection) => void;
   onFilterChange?: (type: QuranDivisionType) => void;
   className?: string;
@@ -33,6 +34,7 @@ export const QuranDivisionListContent = ({
   selection,
   filterType,
   divisionColors,
+  hoverBackground,
   onSelect,
   onFilterChange,
   className,
@@ -49,7 +51,8 @@ export const QuranDivisionListContent = ({
 
   const bgContentColor = surface.content;
   const infoColor = icon.default;
-  const hoverColor = icon.hover;
+  const hoverColor = hoverBackground ?? icon.hover;
+  const activeColor = icon.hover;
   const borderColor = border.default;
 
   const divisionNumber = selection?.divisionNumber ?? 1;
@@ -163,6 +166,7 @@ export const QuranDivisionListContent = ({
             onClick={handleClick}
             borderColor={borderColor}
             hoverColor={hoverColor}
+            activeColor={activeColor}
             infoColor={infoColor}
           />
         );
@@ -178,6 +182,7 @@ export const QuranDivisionListContent = ({
             onClick={handleClick}
             borderColor={borderColor}
             hoverColor={hoverColor}
+            activeColor={activeColor}
             infoColor={infoColor}
           />
         );
@@ -192,6 +197,7 @@ export const QuranDivisionListContent = ({
           onClick={handleClick}
           borderColor={borderColor}
           hoverColor={hoverColor}
+          activeColor={activeColor}
           infoColor={infoColor}
         />
       );
@@ -203,6 +209,7 @@ export const QuranDivisionListContent = ({
       onSelect,
       borderColor,
       hoverColor,
+      activeColor,
       infoColor,
     ]
   );
@@ -242,8 +249,8 @@ export const QuranDivisionListContent = ({
                 flexShrink={0}
                 borderRadius="sm"
                 color={icon.default}
-                _hover={{ bg: icon.hover, color: icon.active }}
-                _expanded={{ bg: icon.hover, color: icon.active }}
+                _hover={{ bg: hoverColor, color: icon.active }}
+                _expanded={{ bg: activeColor, color: icon.active }}
               >
                 <VscFilterFilled size={15} />
               </chakra.button>
@@ -264,6 +271,7 @@ export const QuranDivisionListContent = ({
                     value={divisionType}
                     onChange={handleDivisionTypeChange}
                     divisionColors={divisionColors}
+                    hoverBackground={hoverColor}
                   />
                 </XPopoverContent>
               </Popover.Positioner>

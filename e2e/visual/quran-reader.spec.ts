@@ -688,6 +688,18 @@ for (const { mode, synced, title } of scenarios) {
         name: new RegExp(`^${number + 1}\\. ${label} ${number + 1} `),
       });
       await expect(row).toHaveAttribute('aria-current', 'true');
+      if (info.project.name === 'desktop') {
+        await nextRow.hover();
+        await expect(nextRow).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+        );
+        await expect(row).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
+        );
+        await page.mouse.move(0, 0);
+      }
       const bounds = await row.evaluate((button) => {
         const title = button.firstElementChild!.getBoundingClientRect();
         const count = button.lastElementChild!.getBoundingClientRect();

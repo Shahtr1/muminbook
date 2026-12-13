@@ -12,10 +12,12 @@ export const QuranDivisionFilter = ({
   value,
   onChange,
   divisionColors,
+  hoverBackground,
 }: {
   value: QuranDivisionType;
   onChange: (type: QuranDivisionType) => void;
   divisionColors?: QuranDivisionColors;
+  hoverBackground?: string;
 }) => {
   const { surface, border, icon, brand } = useSemanticColors();
 
@@ -38,7 +40,7 @@ export const QuranDivisionFilter = ({
             gap={2}
             borderRadius="sm"
             cursor="pointer"
-            _hover={{ bg: icon.hover }}
+            _hover={{ bg: hoverBackground ?? icon.hover }}
           >
             <RadioGroup.ItemHiddenInput />
             <RadioGroup.ItemIndicator

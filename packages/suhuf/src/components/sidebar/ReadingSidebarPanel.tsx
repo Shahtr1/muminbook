@@ -12,10 +12,12 @@ import type { SuhufPanel } from '../../types';
 import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { suhufColors } from '../../suhufColors';
 import { readingFileKey } from '../../workspaceTabs';
 import type { SuhufReadingFileSettings } from '../../types';
 
@@ -84,6 +86,10 @@ export const ReadingSidebarPanel = ({
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
+  const sidebarHover = useColorModeValue(
+    suhufColors.sidebarHover.light,
+    suhufColors.sidebarHover.dark
+  );
   const bgColor = surface.base;
 
   function toggleTab(tabKey: NonNullable<SuhufReadingFileSettings['sidebar']>) {
@@ -115,6 +121,7 @@ export const ReadingSidebarPanel = ({
             }
             filterType={filterType}
             divisionColors={divisionColors}
+            hoverBackground={sidebarHover}
             onSelect={onSelectDivision}
             onFilterChange={(type) => selectDivisionFilter(direction, type)}
             className={suhufScrollbarClassName}
@@ -161,7 +168,12 @@ export const ReadingSidebarPanel = ({
               aria-label={item.label}
               aria-pressed={activeTab === item.id && isOpen}
               aria-controls={isOpen ? contentId : undefined}
-              _hover={{ bg: iconHoverGray }}
+              _hover={{
+                bg:
+                  activeTab === item.id && isOpen
+                    ? iconHoverGray
+                    : sidebarHover,
+              }}
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }
