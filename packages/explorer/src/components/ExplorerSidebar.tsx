@@ -3,6 +3,7 @@ import { useExplorerSidebarSections } from '../hooks/useExplorerSidebarSections'
 import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
 import { Box, Flex, Separator } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
@@ -106,15 +107,16 @@ export function ExplorerSidebar({
             </Box>
           </>
         )}
-        <Box
+        <ScrollFade
           as="section"
           aria-label="Folder tree"
-          className={explorerScrollbarClassName}
           flexShrink={0}
           maxH={sections.limits && `${sections.limits.folders}px`}
-          minH={0}
-          overflowY="auto"
-          overscrollBehaviorY="contain"
+          viewportProps={{
+            className: explorerScrollbarClassName,
+            overflowX: 'hidden',
+            overscrollBehaviorY: 'contain',
+          }}
         >
           <Box ref={sections.folders}>
             <FileTree
@@ -128,7 +130,7 @@ export function ExplorerSidebar({
               }}
             />
           </Box>
-        </Box>
+        </ScrollFade>
         <Box ref={sections.footer} flexShrink={0}>
           <Box py={2}>
             <Box borderTopWidth="1px" borderColor={border.light} />

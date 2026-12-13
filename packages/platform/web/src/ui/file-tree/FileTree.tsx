@@ -25,7 +25,7 @@ export interface FileTreeAppearance {
   tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
   nativeLabelTooltip?: boolean;
-  row?: Pick<FlexProps, 'p' | 'px' | 'bg' | 'borderRadius' | '_hover'>;
+  row?: Pick<FlexProps, 'p' | 'bg' | 'borderRadius' | '_hover'>;
   rowHeight?: number;
   activeColor?: string;
   activeBackground?: FlexProps['bg'];
@@ -121,7 +121,7 @@ function FolderNode<Entry extends TreeEntry>({
   appearance,
   FolderContents,
 }: FolderNodeProps<Entry>) {
-  const { text } = useSemanticColors();
+  const { border, text } = useSemanticColors();
   const isActive = activePath === path;
   const pathToExpand = revealPath ?? activePath;
   const containsActivePath =
@@ -148,59 +148,58 @@ function FolderNode<Entry extends TreeEntry>({
     fileIconSize = '15px',
     labelSize = 'text13',
     row,
-    rowHeight,
+    rowHeight = 28,
     activeColor = 'brand.500',
     activeBackground,
     loadingBackground,
     hoverColor = 'brand.600',
-    branchColor,
+    branchColor = border.default,
     outlineFolders,
     fileIndent,
   } = appearance ?? {};
   const activeLabel = activeBackground ? hoverColor : activeColor;
   const FileIcon = fileIcon ?? FileSVG;
   const guideInset = '12px';
-  const guideHeight = (rowHeight ?? 28) / 2;
+  const guideHeight = rowHeight / 2;
 
-  const branch = branchColor &&
-    !hideRoot && {
-      '& > [data-tree-branch]': {
-        position: 'relative',
-        ps: '15px',
-        _before: {
-          content: '""',
-          position: 'absolute',
-          top: 0,
-          insetInlineStart: guideInset,
-          w: '10px',
-          h: `${guideHeight}px`,
-          borderInlineStartWidth: '1px',
-          borderBottomWidth: '1px',
-          borderEndStartRadius: '7px',
-          borderColor: branchColor,
-          pointerEvents: 'none',
-        },
-        '&:not(:last-child)::after': {
-          content: '""',
-          position: 'absolute',
-          top: `${guideHeight - 1}px`,
-          bottom: 0,
-          insetInlineStart: guideInset,
-          borderInlineStartWidth: '1px',
-          borderColor: branchColor,
-          pointerEvents: 'none',
-        },
+  const branch = !hideRoot && {
+    '& > [data-tree-branch]': {
+      position: 'relative',
+      ps: '15px',
+      _before: {
+        content: '""',
+        position: 'absolute',
+        top: 0,
+        insetInlineStart: guideInset,
+        w: '10px',
+        h: `${guideHeight}px`,
+        borderInlineStartWidth: '1px',
+        borderBottomWidth: '1px',
+        borderEndStartRadius: '7px',
+        borderColor: branchColor,
+        pointerEvents: 'none',
       },
-    };
+      '&:not(:last-child)::after': {
+        content: '""',
+        position: 'absolute',
+        top: `${guideHeight - 1}px`,
+        bottom: 0,
+        insetInlineStart: guideInset,
+        borderInlineStartWidth: '1px',
+        borderColor: branchColor,
+        pointerEvents: 'none',
+      },
+    },
+  };
 
   return (
     <FolderContents path={shouldFetch ? path : null}>
       {({ resources, isPending, isError }) => (
-        <Box data-tree-branch="" ps={branchColor || hideRoot ? 0 : level * 2}>
+        <Box data-tree-branch="">
           {hideRoot && isPending && (
             <Skeleton
               data-testid="resource-tree-skeleton"
-              h={`${rowHeight ?? 26}px`}
+              h={`${rowHeight}px`}
               w="full"
               bg={loadingBackground}
               borderRadius={row?.borderRadius}
@@ -212,7 +211,7 @@ function FolderNode<Entry extends TreeEntry>({
               data-path={path}
               align="center"
               p={1}
-              minH={rowHeight === undefined ? undefined : `${rowHeight}px`}
+              minH={`${rowHeight}px`}
               position={
                 loadingBackground && shouldFetch && isPending
                   ? 'relative'
@@ -220,8 +219,9 @@ function FolderNode<Entry extends TreeEntry>({
               }
               borderRadius="sm"
               role="group"
-              className={branchColor ? 'group' : undefined}
+              className="group"
               {...row}
+              px="6px"
               bg={isActive ? (activeBackground ?? row?.bg) : row?.bg}
               _hover={
                 isActive && activeBackground
@@ -242,7 +242,7 @@ function FolderNode<Entry extends TreeEntry>({
                 type="button"
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${name}`}
                 aria-expanded={isExpanded}
-                mr={branchColor ? 1 : 2}
+                mr={1}
                 display="flex"
                 position={
                   loadingBackground && shouldFetch && isPending
@@ -348,7 +348,6 @@ function FolderNode<Entry extends TreeEntry>({
                     <Box
                       key={resource._id ?? resource.name}
                       data-tree-branch=""
-                      ps={branchColor || hideRoot ? 0 : (level + 1) * 2}
                     >
                       <chakra.button
                         as={onSelectFile ? 'button' : 'div'}
@@ -356,13 +355,11 @@ function FolderNode<Entry extends TreeEntry>({
                         aria-current={selected ? 'true' : undefined}
                         textAlign="start"
                         display="flex"
-                        w={branchColor ? 'full' : undefined}
+                        w="full"
                         minW={0}
                         alignItems="center"
                         p={1}
-                        minH={
-                          rowHeight === undefined ? undefined : `${rowHeight}px`
-                        }
+                        minH={`${rowHeight}px`}
                         cursor={onSelectFile ? 'pointer' : undefined}
                         gap="5px"
                         onClick={
@@ -374,6 +371,7 @@ function FolderNode<Entry extends TreeEntry>({
                         className="group"
                         {...controlStyles}
                         {...row}
+                        px="6px"
                         bg={selected ? (activeBackground ?? row?.bg) : row?.bg}
                         _hover={
                           selected && activeBackground

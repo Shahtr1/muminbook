@@ -1,4 +1,5 @@
 import { useExplorerFileTreeAppearance } from '@muminbook/explorer';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { suhufFileTreeAppearance } from '@muminbook/suhuf';
 import type { Resource } from '@muminbook/web/files/types';
 import {
@@ -75,13 +76,15 @@ export function FileTreePreview() {
     <Flex gap={6} wrap="wrap">
       <Stack gap={2} minW="9rem">
         <Text fontWeight="semibold">Explorer</Text>
-        <FileTree
-          FolderContents={SampleFolderContents}
-          activePath={activePath}
-          appearance={explorerAppearance}
-          showFiles={false}
-          onSelectFolder={setActivePath}
-        />
+        <ScrollFade maxH="104px">
+          <FileTree
+            FolderContents={SampleFolderContents}
+            activePath={activePath}
+            appearance={explorerAppearance}
+            showFiles={false}
+            onSelectFolder={setActivePath}
+          />
+        </ScrollFade>
       </Stack>
       <Stack gap={2} minW="9rem">
         <Text fontWeight="semibold">Suhuf</Text>

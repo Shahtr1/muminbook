@@ -1889,6 +1889,7 @@ for (const mode of ['light', 'dark'] as const) {
       await openFiles();
       await expect(sidebar.getByRole('separator')).toHaveCount(0);
       const tree = sidebar.getByRole('region', { name: 'Folder tree' });
+      const treeScroll = tree.locator('[data-scroll-fade]');
       const pinned = sidebar.getByRole('region', { name: 'Pinned folders' });
       const expandStudy = tree.getByRole('button', { name: 'Expand Study' });
       const books = sidebar.getByRole('link', { name: 'Books', exact: true });
@@ -1897,6 +1898,7 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
       );
       await expandStudy.click({ trial: true });
+      await expect(treeScroll).toHaveAttribute('data-scroll-fade', '');
       const shortBooks = (await books.boundingBox())!;
       await expandStudy.click();
       const lastFolder = sidebar.getByRole('button', {
@@ -1904,6 +1906,18 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await expect(lastFolder).toBeAttached();
+      await expect(treeScroll).toHaveAttribute('data-scroll-fade', 'bottom');
+      const firstBranch = tree
+        .getByTestId('resource-tree-node')
+        .filter({ hasText: 'Unit 1' })
+        .first()
+        .locator('..');
+      expect(
+        await firstBranch.evaluate(
+          (element) =>
+            getComputedStyle(element, '::before').borderBottomLeftRadius
+        )
+      ).toBe('7px');
       await books.click({ trial: true });
       await expect(lastFolder).not.toBeInViewport();
       await expect(books).toBeInViewport({ ratio: 1 });
@@ -1911,6 +1925,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect(booksPosition.y).toBeGreaterThan(shortBooks.y);
       await lastFolder.scrollIntoViewIfNeeded();
       await expect(lastFolder).toBeInViewport({ ratio: 1 });
+      await expect(treeScroll).toHaveAttribute('data-scroll-fade', 'top');
       await expect(books).toBeInViewport({ ratio: 1 });
       expect(await books.boundingBox()).toEqual(booksPosition);
       await page.mouse.move(0, 0);
@@ -1951,7 +1966,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(lastPin).toBeAttached();
       await books.click({ trial: true });
       await expectExplorerScrollbar(pinned, mode);
-      await expectExplorerScrollbar(tree, mode);
+      await expectExplorerScrollbar(treeScroll, mode);
       expect(
         Math.abs(
           (await pinned.boundingBox())!.height -
@@ -1965,7 +1980,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await lastPin.scrollIntoViewIfNeeded();
       await expect(lastPin).toBeInViewport({ ratio: 1 });
-      expect(await tree.evaluate((element) => element.scrollTop)).toBe(0);
+      expect(await treeScroll.evaluate((element) => element.scrollTop)).toBe(0);
       await lastFolder.scrollIntoViewIfNeeded();
       await expect(lastFolder).toBeInViewport({ ratio: 1 });
       await expect(lastPin).toBeInViewport({ ratio: 1 });

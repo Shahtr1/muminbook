@@ -29,7 +29,6 @@ export const suhufBookTreeAppearance = {
   hoverColor: { base: suhufColors.iconActive.light, _dark: 'active.dark' },
   rowHeight: 36,
   row: {
-    px: '6px',
     borderRadius: 'sm',
     _hover: { bg: suhufSidebarHover },
   },
