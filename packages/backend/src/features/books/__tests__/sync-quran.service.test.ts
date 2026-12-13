@@ -6,11 +6,13 @@ import {
   QuranSyncStateModel,
   SyncedQuranAyahModel,
 } from '../models/quran-sync.model.js';
-import initQuran from '../seed/initQuran.js';
+import initQuranCatalogs from '../seed/initQuranCatalogs.js';
 import { buildSyncedQuranDataset } from '../services/build-synced-quran-dataset.service.js';
 import { getActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
-import { getBundledQuranStructure } from '../services/quran-source.js';
+import { getBookPage } from '../services/get-book-page.service.js';
+import { quranAyat } from './fixtures/quran-ayat.js';
 import {
+  ensureQuranImported,
   syncQuran,
   verifyQuranDataset,
 } from '../services/sync-quran.service.js';
@@ -22,7 +24,7 @@ import {
 
 function coreRecords() {
   const chapters = new Map<number, number>();
-  const records = getBundledQuranStructure().flatMap((ayah) => {
+  const records = quranAyat.flatMap((ayah) => {
     chapters.set(ayah.surahId, ayah.sno);
     return [
       {
@@ -65,7 +67,7 @@ function coreRecords() {
 }
 
 it('preserves IndoPak words and markers and keeps audio when a timing is invalid', () => {
-  const { ayahs, invalidAudioSegments } = buildSyncedQuranDataset(
+  const { ayat, invalidAudioSegments } = buildSyncedQuranDataset(
     coreRecords(),
     [
       {
@@ -83,8 +85,8 @@ it('preserves IndoPak words and markers and keeps audio when a timing is invalid
     ]
   );
 
-  expect(ayahs).toHaveLength(6236);
-  expect(ayahs[0]).toMatchObject({
+  expect(ayat).toHaveLength(6236);
+  expect(ayat[0]).toMatchObject({
     uuid: 1,
     ayah: 'بِسْمِ ۝',
     sajda: null,
@@ -96,7 +98,7 @@ it('preserves IndoPak words and markers and keeps audio when a timing is invalid
     audioRecitationId: 7,
     audioSegments: [[0, 1, 10, 220]],
   });
-  expect(ayahs[1].audioUrl).toBeUndefined();
+  expect(ayat[1].audioUrl).toBeUndefined();
   expect(invalidAudioSegments).toBe(2);
 });
 
@@ -124,6 +126,40 @@ it('recognizes a withdrawal without requesting the removed snapshot', async () =
   expect(client.snapshot).not.toHaveBeenCalled();
 });
 
+function stubQuranDownload() {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ access_token: 'test-token' }))
+    .mockResolvedValueOnce(
+      Response.json({
+        sync: {
+          has_more: false,
+          next_page_url: null,
+          next_sync_token: 'first',
+          mutations: [],
+        },
+      })
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        resource_group: 'quran_core',
+        resource_id: 1,
+        records: coreRecords(),
+      })
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        resource_group: 'recitations',
+        resource_id: 7,
+        records: [],
+      })
+    );
+  vi.stubEnv('QF_CLIENT_ID', 'test-id');
+  vi.stubEnv('QF_CLIENT_SECRET', 'test-secret');
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
 
 describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
@@ -131,7 +167,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
 
   beforeAll(async () => {
     await mongoose.connect(mongoUri!, { dbName });
-    await initQuran();
+    await initQuranCatalogs();
   });
 
   afterAll(async () => {
@@ -140,15 +176,10 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     await mongoose.disconnect();
   });
 
-  it('publishes complete ayahs with their checkpoint and preserves them on failure', async () => {
+  it('publishes complete ayat with their checkpoint and preserves them on failure', async () => {
     const client = {
       sync: vi
         .fn<Parameters<typeof syncQuran>[0]['sync']>()
-        .mockResolvedValueOnce({
-          mutations: [],
-          syncToken: 'first',
-          bootstrap: true,
-        })
         .mockResolvedValueOnce({
           mutations: [],
           syncToken: 'next',
@@ -168,23 +199,39 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
         }),
       snapshot: vi
         .fn<Parameters<typeof syncQuran>[0]['snapshot']>()
-        .mockResolvedValueOnce(coreRecords())
         .mockResolvedValue([]),
     };
 
     await expect(getActiveQuranDataset()).resolves.toBeUndefined();
-    await expect(syncQuran(client)).resolves.toMatchObject({ ayahs: 6236 });
+    await expect(getBookPage('uthmani', { limit: 1 })).rejects.toMatchObject({
+      statusCode: 503,
+    });
+    const fetch = stubQuranDownload();
+    try {
+      await ensureQuranImported();
+      await ensureQuranImported();
+      expect(fetch).toHaveBeenCalledTimes(4);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
     const state =
       await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
     expect(state?.syncToken).toBe('first');
+    expect(await SyncedQuranAyahModel.countDocuments()).toBe(6236);
+    await expect(getBookPage('uthmani', { limit: 1 })).resolves.toMatchObject({
+      data: [{ uuid: 1, content: { script: 'indopak-nastaleeq' } }],
+      nextCursor: 1,
+    });
     const active = await getActiveQuranDataset();
-    expect(active?.structure.ayahs).toHaveLength(6236);
+    expect(active?.structure.ayat).toHaveLength(6236);
     expect(active?.counts.juz).toHaveLength(30);
     await expect(getActiveQuranDataset()).resolves.toBe(active);
 
     await expect(syncQuran(client)).resolves.toMatchObject({ changed: false });
     expect(client.sync).toHaveBeenLastCalledWith('first');
-    expect(client.snapshot).toHaveBeenCalledTimes(2);
+    expect(client.snapshot).not.toHaveBeenCalled();
+    expect(await SyncedQuranAyahModel.countDocuments()).toBe(6236);
 
     await expect(syncQuran(client)).rejects.toThrow('incomplete Quran');
     const next = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
@@ -273,7 +320,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
           due: true,
           running: false,
           lastResult: 'verified',
-          verification: { ayahs: 6236, invalidAudioSegments: 0 },
+          verification: { ayat: 6236, invalidAudioSegments: 0 },
         });
       });
       await expect(
@@ -294,4 +341,22 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it('reimports when the saved checkpoint points to a missing dataset', async () => {
+    await QuranSyncStateModel.updateOne(
+      { _id: QURAN_SYNC_STATE_ID },
+      { $set: { generation: 'missing', syncToken: 'old-checkpoint' } }
+    );
+    const fetch = stubQuranDownload();
+    try {
+      await ensureQuranImported();
+      const syncUrl = new URL(String(fetch.mock.calls[1][0]));
+      expect(syncUrl.searchParams.has('sync_token')).toBe(false);
+      const active = await getActiveQuranDataset();
+      expect(active?.structure.ayat).toHaveLength(6236);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  }, 30_000);
 });

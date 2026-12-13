@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
+import { QURAN_AYAH_COUNT } from '@muminbook/core';
 import { log } from '../../../utils/log.js';
 import {
   QURAN_SYNC_STATE_ID,
@@ -22,6 +23,34 @@ export async function fetchQuranDataset(client: QuranFoundationClient) {
     client.snapshot('recitations', QURAN_RECITATION_ID),
   ]);
   return buildSyncedQuranDataset(core, recitation);
+}
+
+export async function ensureQuranImported() {
+  const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
+  if (state) {
+    // A checkpoint without a generation records an upstream withdrawal.
+    if (!state.generation) return;
+    const count = await SyncedQuranAyahModel.countDocuments({
+      generation: { $eq: state.generation },
+    });
+    if (count === QURAN_AYAH_COUNT) return;
+  }
+
+  const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
+  if (!QF_CLIENT_ID || !QF_CLIENT_SECRET) {
+    log.info(
+      'Set Quran Foundation credentials to import the Quran on startup.'
+    );
+    return;
+  }
+
+  const client = await createQuranFoundationClient(
+    QF_CLIENT_ID,
+    QF_CLIENT_SECRET,
+    QF_SCOPE
+  );
+  const result = await syncQuran(client, state?.generation);
+  if (result.ayat) log.success(`Imported ${result.ayat} Quran ayat.`);
 }
 
 async function readQuranChanges(
@@ -50,19 +79,28 @@ export async function verifyQuranDataset(
   const { withdrawn } = await readQuranChanges(client, previousToken);
   if (withdrawn) return { withdrawn: true } as const;
 
-  const { ayahs, invalidAudioSegments } = await fetchQuranDataset(client);
+  const { ayat, invalidAudioSegments } = await fetchQuranDataset(client);
   return {
     withdrawn: false,
-    ayahs: ayahs.length,
+    ayat: ayat.length,
     invalidAudioSegments,
   } as const;
 }
 
-export async function syncQuran(client: QuranFoundationClient) {
+export async function syncQuran(
+  client: QuranFoundationClient,
+  incompleteGeneration?: string
+) {
   const previous =
     await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
+  const replaceIncomplete =
+    incompleteGeneration !== undefined &&
+    incompleteGeneration === previous?.generation;
   const { mutations, syncToken, bootstrap, coreResourceChanged, withdrawn } =
-    await readQuranChanges(client, previous?.syncToken);
+    await readQuranChanges(
+      client,
+      replaceIncomplete ? undefined : previous?.syncToken
+    );
   // Refresh a whole validated generation when tracked resources change. The
   // checkpoint still skips snapshot downloads on ordinary no-change runs.
   const changed =
@@ -78,7 +116,7 @@ export async function syncQuran(client: QuranFoundationClient) {
     generation = randomUUID();
     try {
       await SyncedQuranAyahModel.insertMany(
-        downloaded.ayahs.map((ayah) => ({ ...ayah, generation }))
+        downloaded.ayat.map((ayah) => ({ ...ayah, generation }))
       );
     } catch (error) {
       await SyncedQuranAyahModel.deleteMany({ generation });
@@ -130,7 +168,7 @@ export async function syncQuran(client: QuranFoundationClient) {
   return {
     changed,
     withdrawn,
-    ayahs: downloaded?.ayahs.length,
+    ayat: downloaded?.ayat.length,
     invalidAudioSegments: downloaded?.invalidAudioSegments ?? 0,
   };
 }

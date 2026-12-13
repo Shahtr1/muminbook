@@ -22,10 +22,7 @@ import {
   listAccountInvitations,
 } from './features/auth/services/account-invitation.service.js';
 import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
-import booksRoutes, {
-  legacyJuzRoutes,
-  legacySurahRoutes,
-} from './features/books/routes/books.route.js';
+import booksRoutes from './features/books/routes/books.route.js';
 import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
 import quranSyncAdminRoutes from './features/books/routes/quran-sync.route.js';
 import WindowModel from './features/windows/models/window.model.js';
@@ -87,7 +84,5 @@ export function registerRoutes(app: Express) {
   );
 
   // Released clients continue to use the former catalog and division paths.
-  app.use(['/books', '/readings'], authenticate(), booksRoutes);
-  app.use('/surahs', authenticate(), legacySurahRoutes);
-  app.use('/juz', authenticate(), legacyJuzRoutes);
+  app.use('/books', authenticate(), booksRoutes);
 }

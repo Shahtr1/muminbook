@@ -29,7 +29,7 @@ type QuranSyncStatus = {
   running: boolean;
   activeOperation: Operation | null;
   lastResult: keyof typeof resultMessage | null;
-  verification: { ayahs: number; invalidAudioSegments: number } | null;
+  verification: { ayat: number; invalidAudioSegments: number } | null;
 };
 
 const syncPath = '/admin/quran-sync';
@@ -50,7 +50,7 @@ const resultMessage = {
   current: { status: 'success', title: 'The Quran dataset is current.' },
   withdrawn: {
     status: 'info',
-    title: 'The reader is now using the bundled Quran.',
+    title: 'The Quran is unavailable in the reader.',
   },
   failed: {
     status: 'error',
@@ -133,7 +133,7 @@ export function AdminQuranSync() {
             Active edition
           </Text>
           <Text as="dd" fontWeight="semibold">
-            {hasActiveEdition ? 'IndoPak Nastaleeq' : 'Bundled Quran'}
+            {hasActiveEdition ? 'IndoPak Nastaleeq' : 'Unavailable'}
           </Text>
         </Box>
         <Box>
@@ -194,8 +194,8 @@ export function AdminQuranSync() {
               <Alert.Title>{result.title}</Alert.Title>
               {readyToWithdraw && (
                 <Alert.Description>
-                  Applying the withdrawal switches the reader to the bundled
-                  Quran.
+                  Applying the withdrawal makes the Quran unavailable until a
+                  new edition is published.
                 </Alert.Description>
               )}
             </Alert.Content>
@@ -213,10 +213,10 @@ export function AdminQuranSync() {
           >
             <Box>
               <Text as="dt" color={text.secondary} fontSize="sm">
-                Ayahs verified
+                Ayat verified
               </Text>
               <Text as="dd" fontSize="2xl" fontWeight="semibold">
-                {count.format(verification.ayahs)}
+                {count.format(verification.ayat)}
               </Text>
             </Box>
             <Box>

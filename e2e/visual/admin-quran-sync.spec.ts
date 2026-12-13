@@ -74,7 +74,7 @@ for (const colorMode of ['light', 'dark']) {
             json: {
               ...initialStatus,
               lastResult: 'verified',
-              verification: { ayahs: 6236, invalidAudioSegments: 12 },
+              verification: { ayat: 6236, invalidAudioSegments: 12 },
             },
           });
         }
@@ -106,6 +106,7 @@ for (const colorMode of ['light', 'dark']) {
     ).toBeDisabled();
     checking = false;
     await expect(sync).toBeEnabled();
+    await expect(main.getByText('Ayat verified')).toBeVisible();
     await expect(main.getByText('6,236', { exact: true })).toBeVisible();
     await expect(main.getByText('12', { exact: true })).toBeVisible();
     await expect(main.getByText('Audio timing segments skipped')).toBeVisible();

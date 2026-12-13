@@ -30,7 +30,7 @@ async function main() {
       log.info('Quran Foundation withdrew the Quran dataset.');
     } else {
       log.info(
-        `Verified ${verification.ayahs} Quran ayahs. Skipped ${verification.invalidAudioSegments} invalid audio timing segments.`
+        `Verified ${verification.ayat} Quran ayat. Skipped ${verification.invalidAudioSegments} invalid audio timing segments.`
       );
     }
     return;
@@ -44,7 +44,7 @@ async function main() {
       log.info('Quran Foundation withdrew the Quran dataset.');
     else if (result.changed) {
       log.success(
-        `Published ${result.ayahs} Quran ayahs. Skipped ${result.invalidAudioSegments} invalid audio timing segments.`
+        `Published ${result.ayat} Quran ayat. Skipped ${result.invalidAudioSegments} invalid audio timing segments.`
       );
     } else log.info('Quran data is current.');
   } finally {

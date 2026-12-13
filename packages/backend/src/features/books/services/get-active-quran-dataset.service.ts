@@ -3,7 +3,10 @@ import {
   type QuranPassage,
   type QuranStructure,
 } from '@muminbook/core';
+import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
+import appAssert from '@muminbook/server/utils/appAssert';
 import JuzModel from '../models/juz.model.js';
+import SurahModel from '../models/surah.model.js';
 import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
@@ -35,20 +38,31 @@ function countDivisions(passages: QuranPassage[]): QuranStructure {
 }
 
 async function loadDataset(generation: string) {
-  const [ayahs, juz] = await Promise.all([
+  const [ayat, surahs, juz] = await Promise.all([
     SyncedQuranAyahModel.find({ generation })
       .sort({ uuid: 1 })
       .select('-_id -generation -expiresAt -__v')
       .lean<SyncedQuranAyah[]>(),
+    SurahModel.find().select('uuid').lean(),
     JuzModel.find().select('uuid').lean(),
   ]);
-  const structure = indexQuranStructure(ayahs);
+  const structure = indexQuranStructure(ayat);
+  const surahIds = new Map(surahs.map(({ uuid, _id }) => [uuid, _id]));
   const juzIds = new Map(juz.map(({ uuid, _id }) => [uuid, _id]));
-  if (ayahs.some(({ juzId }) => !juzIds.has(juzId))) {
-    throw new Error('A synced Quran juz is missing from the local catalog.');
+  if (
+    ayat.some(
+      ({ surahId, juzId }) => !surahIds.has(surahId) || !juzIds.has(juzId)
+    )
+  ) {
+    throw new Error('A Quran division is missing from the local catalog.');
   }
 
-  return { structure, juzIds, counts: countDivisions(structure.passages) };
+  return {
+    structure,
+    surahIds,
+    juzIds,
+    counts: countDivisions(structure.passages),
+  };
 }
 
 let cached:
@@ -72,4 +86,10 @@ export async function getActiveQuranDataset() {
     });
   }
   return cached.dataset;
+}
+
+export async function requireActiveQuranDataset() {
+  const active = await getActiveQuranDataset();
+  appAssert(active, SERVICE_UNAVAILABLE, 'Quran text is unavailable');
+  return active;
 }

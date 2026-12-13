@@ -8,7 +8,6 @@ import {
   QURAN_RECITATION_ID,
   resolveQuranAudioUrl,
 } from './quran-foundation.client.js';
-import { getBundledQuranStructure } from './quran-source.js';
 
 const positiveInt = z.number().int().positive();
 const chapterSchema = z.object({
@@ -91,17 +90,14 @@ export function buildSyncedQuranDataset(
   }
   verses.sort((first, second) => first.id - second.id);
 
-  const bundled = getBundledQuranStructure();
   let chapterId = 1;
   let verseNumber = 1;
   let invalidAudioSegments = 0;
-  const ayahs = verses.map((verse, index): SyncedQuranAyah => {
+  const ayat = verses.map((verse, index): SyncedQuranAyah => {
     if (
       verse.id !== index + 1 ||
       verse.chapter_id !== chapterId ||
       verse.verse_number !== verseNumber ||
-      bundled[index].surahId !== chapterId ||
-      bundled[index].sno !== verseNumber ||
       verse.verse_key !== `${chapterId}:${verseNumber}`
     )
       throw new Error(
@@ -168,5 +164,5 @@ export function buildSyncedQuranDataset(
   });
   if (chapterId !== 115)
     throw new Error('Quran Foundation did not supply every complete surah.');
-  return { ayahs, invalidAudioSegments };
+  return { ayat, invalidAudioSegments };
 }

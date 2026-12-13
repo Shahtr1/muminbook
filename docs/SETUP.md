@@ -231,11 +231,15 @@ openssl rand -hex 64
 
 ## Sync Quran content
 
-Start the backend once with the target database so it seeds the Surah and Juz
-catalogs, the bundled Quran, and Sahih International. Set `QF_CLIENT_ID` and
-`QF_CLIENT_SECRET` in `packages/backend/.env` or in the environment that runs the
-sync. The default scope is `content`. If your Developer Console assigns a
-different content scope, set `QF_SCOPE` to that value.
+Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` in `packages/backend/.env` or in the
+backend environment. The default scope is `content`. If your Developer Console
+assigns a different content scope, set `QF_SCOPE` to that value.
+
+Start the backend. It seeds the Surah and Juz catalogs and Sahih International.
+If MongoDB has no complete Quran Foundation import, startup downloads and
+validates all 6,236 ayat before publishing the edition. Later starts reuse the
+saved edition. If the first import fails, Quran reading is unavailable and the
+backend can retry on its next start.
 
 From the repository root, verify the live data without writing to MongoDB, then
 publish it to the database configured by `MONGO_URI`.
@@ -245,18 +249,17 @@ npm run quran:sync -w @muminbook/backend -- --check
 npm run quran:sync -w @muminbook/backend
 ```
 
-The sync validates all 6,236 ayahs before publishing the private MongoDB copy.
-The reader switches to IndoPak Nastaleeq when you reload it and keeps the
-existing ayah IDs for Sahih International. A failed refresh leaves the last
-complete edition available. The bundled `json/quran` files supply the initial
-edition before the first successful sync.
+The reader uses IndoPak Nastaleeq from the published `quran_synced_ayat`
+collection. A failed refresh leaves the last complete edition available. If
+Quran Foundation withdraws its edition and the withdrawal is applied, the reader
+returns an unavailable state until a new edition is published.
 
 Rerun the same publish command for refreshes. It checks the saved Content Sync
 token and downloads fresh snapshots when the tracked data changes. Run it at
 least every seven days where Quran Foundation Content is served. Keep snapshots
 and credentials out of source control. An administrator can also select
 **Quran sync** in Admin or follow the Profile notice once a check is due. Select
-**Check dataset** to verify the ayahs and see how many audio timing segments
+**Check dataset** to verify the ayat and see how many audio timing segments
 were skipped. Then select **Sync now** to apply the available changes to the
 reader. The Admin workflow uses the running backend's database and its
 `QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.

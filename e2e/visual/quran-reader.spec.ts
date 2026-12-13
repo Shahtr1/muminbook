@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import {
+  QURAN_AYAH_COUNT,
   QuranDivisionType,
   type QuranDivisionColors,
 } from '../../packages/platform/core/src/quran';
@@ -19,13 +20,10 @@ type BundledAyah = {
   ayah: string;
 };
 
-const folder = new URL('../../packages/backend/json/quran/', import.meta.url);
-const ayahs = readdirSync(folder)
-  .sort()
-  .flatMap(
-    (file) =>
-      JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as BundledAyah[]
-  );
+const { excerpts, divisionTotals } = JSON.parse(
+  readFileSync(new URL('./fixtures/quran-reader.json', import.meta.url), 'utf8')
+) as { excerpts: BundledAyah[]; divisionTotals: Record<string, unknown> };
+const ayatByUuid = new Map(excerpts.map((ayah) => [ayah.uuid, ayah]));
 const surahs = [
   { uuid: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', transliteration: 'Al-Fatiha', totalAyat: 7 },
   {
@@ -50,18 +48,6 @@ function divisions(ayah: BundledAyah) {
     hizb: Math.ceil(ayah.hizbQuarter / 4),
     ruku: ayah.ruku,
   };
-}
-
-function divisionTotals(type: 'manzil' | 'ruku' | 'hizb') {
-  const totals = new Map<number, number>();
-  for (const ayah of ayahs) {
-    const number = divisions(ayah)[type];
-    totals.set(number, (totals.get(number) ?? 0) + 1);
-  }
-  return Array.from(totals, ([number, totalAyat]) => ({
-    [type]: number,
-    totalAyat,
-  }));
 }
 
 const scenarios = (['light', 'dark'] as const).flatMap((mode) => [
@@ -125,11 +111,7 @@ for (const { mode, synced, title } of scenarios) {
         { uuid: 'uthmani', label: 'Quran' },
         { uuid: 'sahih', label: 'Sahih International' },
       ],
-      '/books/quran-structure': {
-        manzil: divisionTotals('manzil'),
-        ruku: divisionTotals('ruku'),
-        hizb: divisionTotals('hizb'),
-      },
+      '/books/quran-structure': divisionTotals,
       '/books/surahs': surahs,
       '/books/juz': juz,
       [path]: workspace,
@@ -198,7 +180,7 @@ for (const { mode, synced, title } of scenarios) {
         before || after
           ? undefined
           : Number(searchParams.get('atUuid')) ||
-            ayahs.find((ayah) => divisions(ayah)[type] === number)!.uuid;
+            excerpts.find((ayah) => divisions(ayah)[type] === number)!.uuid;
       if (delayedJump && anchor === delayedJump.anchor)
         await delayedJump.release;
       const start = before
@@ -207,12 +189,15 @@ for (const { mode, synced, title } of scenarios) {
           ? Math.max(1, anchor - 12)
           : after + 1;
       const end = Math.min(
-        ayahs.length,
+        QURAN_AYAH_COUNT,
         before ? before - 1 : (anchor ?? start) + 39
       );
-      const data = ayahs.slice(start - 1, end).map((ayah) => {
+      const data = Array.from({ length: end - start + 1 }, (_, index) => {
+        const ayah = ayatByUuid.get(start + index);
+        if (!ayah)
+          throw new Error(`Missing reader fixture ayah ${start + index}`);
         const membership = divisions(ayah);
-        const previous = ayahs[ayah.uuid - 2];
+        const previous = ayatByUuid.get(ayah.uuid - 1);
         const firstIndopakAyah = synced && !translation && ayah.uuid === 1;
         return {
           _id: String(ayah.uuid),
@@ -254,7 +239,7 @@ for (const { mode, synced, title } of scenarios) {
           prevCursor: start,
           nextCursor: end,
           hasPrevious: start > 1,
-          hasNext: end < ayahs.length,
+          hasNext: end < QURAN_AYAH_COUNT,
         },
       });
     });
@@ -539,7 +524,7 @@ for (const { mode, synced, title } of scenarios) {
       .poll(async () => (await earlierAyah.boundingBox())?.y)
       .toBeCloseTo(anchorY, 0);
     expect((await earlierAyah.textContent())?.split(' ')[0]).toBe(
-      ayahs[6218].ayah.trim().split(' ')[0]
+      ayatByUuid.get(6219)!.ayah.trim().split(' ')[0]
     );
 
     await search.fill('Juz 2');
@@ -660,7 +645,7 @@ for (const { mode, synced, title } of scenarios) {
       ['hizb', 'Hizb'],
     ] as const) {
       await changeFilter(label);
-      const number = divisions(ayahs[148])[type];
+      const number = divisions(ayatByUuid.get(149)!)[type];
       const row = list.getByRole('button', {
         name: new RegExp(`^${number}\\. ${label} ${number} `),
       });

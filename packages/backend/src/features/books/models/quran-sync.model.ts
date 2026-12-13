@@ -61,7 +61,7 @@ ayahSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 export const SyncedQuranAyahModel = mongoose.model<StoredQuranAyah>(
   'SyncedQuranAyah',
   ayahSchema,
-  'quran_synced_ayahs'
+  'quran_synced_ayat'
 );
 
 interface QuranSyncState {
@@ -107,7 +107,7 @@ interface QuranSyncRun {
   runningUntil?: Date;
   operation?: QuranSyncOperation;
   result?: QuranSyncResult;
-  verification?: { ayahs: number; invalidAudioSegments: number };
+  verification?: { ayat: number; invalidAudioSegments: number };
 }
 
 const runSchema = new Schema<QuranSyncRun>({
@@ -119,7 +119,7 @@ const runSchema = new Schema<QuranSyncRun>({
   result: { type: String, enum: quranSyncResults },
   verification: {
     type: new Schema(
-      { ayahs: Number, invalidAudioSegments: Number },
+      { ayat: Number, invalidAudioSegments: Number },
       { _id: false }
     ),
   },

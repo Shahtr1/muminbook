@@ -10,19 +10,26 @@ import initDefaultRBAC from './features/auth/seed/initDefaultRBAC.js';
 import initFamilyTree from './features/family-tree/seed/initFamilyTree.js';
 import initBooks from './features/books/seed/initBooks.js';
 import initContentLayer from './features/books/seed/initContentLayer.js';
-import initQuran from './features/books/seed/initQuran.js';
+import initQuranCatalogs from './features/books/seed/initQuranCatalogs.js';
+import { ensureQuranImported } from './features/books/services/sync-quran.service.js';
 import { bundledReadingEditions } from './features/books/services/quran-source.js';
 import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
 
 const initServer = async () => {
   await connectToDatabase();
-  startAccountDeletionCleanup();
-  await initBooks();
 
-  await initQuran();
+  startAccountDeletionCleanup();
+
+  await initBooks();
+  await initQuranCatalogs();
+
   await Promise.all(
     bundledReadingEditions.map((edition) => initContentLayer(edition))
   );
+
+  await ensureQuranImported().catch((error: unknown) => {
+    log.error('Initial Quran Foundation import failed.', error);
+  });
 
   app.listen(Number(PORT), '0.0.0.0', async (error) => {
     if (error) throw error;

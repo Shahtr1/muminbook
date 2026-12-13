@@ -1,22 +1,22 @@
+﻿import type { Document, Model } from 'mongoose';
 import { log } from '../../../utils/log.js';
-import { UuidMap } from '@muminbook/server/constants/ids';
 
-export const initCollection = async (
-  Model: any,
-  data: any[],
+export const initCollection = async <T extends Document & { uuid: number }>(
+  model: Model<T>,
+  data: readonly Partial<T>[],
   label: string
-): Promise<UuidMap> => {
-  const existingDocs = await Model.find({}, { _id: 1, uuid: 1 }).lean();
-
-  if (existingDocs.length === 0) {
-    const inserted = await Model.insertMany(data);
-    log.success(`${label} initialized successfully.`);
-    return new Map(inserted.map((doc: any) => [doc.uuid, doc._id]));
-  }
-
-  log.info(
-    `${label} already initialized (${existingDocs.length} entries found).`
+): Promise<void> => {
+  await model.init();
+  const now = new Date();
+  await model.bulkWrite(
+    data.map((entry) => ({
+      updateOne: {
+        filter: { uuid: entry.uuid },
+        update: { $setOnInsert: { ...entry, createdAt: now, updatedAt: now } },
+        upsert: true,
+        timestamps: false,
+      },
+    }))
   );
-
-  return new Map(existingDocs.map((doc: any) => [doc.uuid, doc._id]));
+  log.info(`${label} initialized (${data.length} entries).`);
 };

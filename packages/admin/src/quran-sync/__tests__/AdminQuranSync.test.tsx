@@ -26,7 +26,7 @@ it('checks the dataset first and clears the Profile notice after syncing', async
       get.mockResolvedValue({
         ...overdue,
         lastResult: 'verified',
-        verification: { ayahs: 6236, invalidAudioSegments: 3 },
+        verification: { ayat: 6236, invalidAudioSegments: 3 },
       });
       return;
     }
