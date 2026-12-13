@@ -8,6 +8,7 @@ import type { AyahContent, Surah } from '../../types';
 import { memo, useMemo } from 'react';
 import { useBreakpointValue } from '@chakra-ui/react';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
+import { useColorModeValue } from '../../../ui/theme/ColorMode';
 import { AyahMarker } from './AyahMarker';
 import { SurahHeader } from './SurahHeader';
 import {
@@ -38,6 +39,7 @@ export const QuranContent = memo(function QuranContent({
   textScale?: number;
 } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
+  const selectionBackground = useColorModeValue('brand.100', 'brand.800');
   const typography = useBreakpointValue({
     base: { fontSize: 32, lineHeight: 55 },
     md: { fontSize: 35, lineHeight: 60 },
@@ -143,6 +145,10 @@ export const QuranContent = memo(function QuranContent({
         wordSpacing: '3px',
         '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
+        },
+        '& [data-reading-text]::selection': {
+          backgroundColor: selectionBackground,
+          color: 'currentColor',
         },
         '& [data-reading-ayah-marker]::selection, & [data-reading-ayah-marker] *::selection':
           { backgroundColor: 'transparent', color: 'currentColor' },

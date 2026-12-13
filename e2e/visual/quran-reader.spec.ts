@@ -286,6 +286,19 @@ for (const { mode, synced, title } of scenarios) {
         const selection = await page.evaluate(() => getSelection()?.toString());
         expect(selection).toContain('الرَّحِیْمِ');
         expect(selection).not.toContain(firstAyahMarker);
+        const selectionStyle = await text.evaluate((element) => {
+          const selected = getComputedStyle(element, '::selection');
+          return {
+            background: selected.backgroundColor,
+            preservesTextColor:
+              selected.color === getComputedStyle(element).color,
+          };
+        });
+        expect(selectionStyle).toEqual({
+          background:
+            mode === 'light' ? 'rgb(193, 247, 244)' : 'rgb(14, 68, 67)',
+          preservesTextColor: true,
+        });
         await page.evaluate(() => getSelection()?.removeAllRanges());
         expect(
           await markerIcon
