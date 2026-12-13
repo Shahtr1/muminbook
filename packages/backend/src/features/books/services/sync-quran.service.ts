@@ -24,24 +24,50 @@ export async function fetchQuranDataset(client: QuranFoundationClient) {
   return buildSyncedQuranDataset(core, recitation);
 }
 
-export async function syncQuran(client: QuranFoundationClient) {
-  const previous =
-    await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
-  const { mutations, syncToken, bootstrap } = await client.sync(
-    previous?.syncToken
-  );
-  const [lastCoreResourceChange] = mutations
+async function readQuranChanges(
+  client: QuranFoundationClient,
+  previousToken?: string
+) {
+  const changes = await client.sync(previousToken);
+  const [lastCoreResourceChange] = changes.mutations
     .filter(
       ({ resource_group, type }) =>
         resource_group === 'quran_core' && type.startsWith('RESOURCE_')
     )
     .slice(-1);
-  const withdrawn = lastCoreResourceChange?.type === 'RESOURCE_DELETE';
+
+  return {
+    ...changes,
+    coreResourceChanged: Boolean(lastCoreResourceChange),
+    withdrawn: lastCoreResourceChange?.type === 'RESOURCE_DELETE',
+  };
+}
+
+export async function verifyQuranDataset(
+  client: QuranFoundationClient,
+  previousToken?: string
+) {
+  const { withdrawn } = await readQuranChanges(client, previousToken);
+  if (withdrawn) return { withdrawn: true } as const;
+
+  const { ayahs, invalidAudioSegments } = await fetchQuranDataset(client);
+  return {
+    withdrawn: false,
+    ayahs: ayahs.length,
+    invalidAudioSegments,
+  } as const;
+}
+
+export async function syncQuran(client: QuranFoundationClient) {
+  const previous =
+    await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
+  const { mutations, syncToken, bootstrap, coreResourceChanged, withdrawn } =
+    await readQuranChanges(client, previous?.syncToken);
   // Refresh a whole validated generation when tracked resources change. The
   // checkpoint still skips snapshot downloads on ordinary no-change runs.
   const changed =
     bootstrap ||
-    Boolean(lastCoreResourceChange) ||
+    coreResourceChanged ||
     (Boolean(previous?.generation) && mutations.length > 0);
   let generation = previous?.generation;
   let downloaded;

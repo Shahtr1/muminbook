@@ -3,24 +3,37 @@ import { createQuranFoundationClient } from '../services/quran-foundation.client
 
 const tokenResponse = () =>
   Response.json({ access_token: 'test-access-token' });
-const syncPage = (nextToken: string | null, nextPage: string | null = null) =>
+const syncPage = (
+  nextToken: string | null,
+  nextPage: string | null = null,
+  mutations: { type: string; resource_group: string }[] = []
+) =>
   Response.json({
     sync: {
       has_more: Boolean(nextPage),
       next_page_url: nextPage,
       next_sync_token: nextToken,
-      mutations: [],
+      mutations,
     },
   });
 
 afterEach(() => vi.unstubAllGlobals());
 
 it('authenticates and reads pagination through the final checkpoint', async () => {
+  const coreChange = { type: 'RESOURCE_UPSERT', resource_group: 'quran_core' };
+  const recitationChange = {
+    type: 'ROW_UPSERT',
+    resource_group: 'recitations',
+  };
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockResolvedValueOnce(tokenResponse())
-    .mockResolvedValueOnce(syncPage(null, '/api/v4/resources/sync?cursor=next'))
-    .mockResolvedValueOnce(syncPage('checkpoint'));
+    .mockResolvedValueOnce(
+      syncPage('intermediate', '/api/v4/resources/sync?cursor=next', [
+        coreChange,
+      ])
+    )
+    .mockResolvedValueOnce(syncPage('checkpoint', null, [recitationChange]));
   vi.stubGlobal('fetch', fetch);
   const client = await createQuranFoundationClient(
     'test-id',
@@ -30,7 +43,7 @@ it('authenticates and reads pagination through the final checkpoint', async () =
   await expect(client.sync()).resolves.toEqual({
     bootstrap: true,
     syncToken: 'checkpoint',
-    mutations: [],
+    mutations: [coreChange, recitationChange],
   });
 
   const [oauthUrl, oauth] = fetch.mock.calls[0];
@@ -72,13 +85,18 @@ it('restarts a sync with an expired checkpoint and accepts unavailable recitatio
   await expect(client.snapshot('recitations', 7)).resolves.toEqual([]);
 });
 
-it('rejects a pagination URL on another host without forwarding credentials', async () => {
+it.each([
+  ['on another host', 'https://example.test/content/api/v4/resources/sync'],
+  ['for a different endpoint', '/content/api/v4/chapters'],
+  [
+    'that repeats a visited page',
+    '/content/api/v4/resources/sync?resources=quran_core%3A1%3Brecitations%3A7&bootstrap=true',
+  ],
+])('rejects a pagination URL %s before requesting it', async (_, link) => {
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockResolvedValueOnce(tokenResponse())
-    .mockResolvedValueOnce(
-      syncPage(null, 'https://example.test/content/api/v4/resources/sync')
-    );
+    .mockResolvedValueOnce(syncPage(null, link));
   vi.stubGlobal('fetch', fetch);
   const client = await createQuranFoundationClient(
     'test-id',
@@ -87,4 +105,18 @@ it('rejects a pagination URL on another host without forwarding credentials', as
   );
   await expect(client.sync()).rejects.toThrow('invalid sync page URL');
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+it('requires a checkpoint on the final sync page', async () => {
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(tokenResponse())
+    .mockResolvedValueOnce(syncPage(null));
+  vi.stubGlobal('fetch', fetch);
+  const client = await createQuranFoundationClient(
+    'test-id',
+    'test-secret',
+    'content'
+  );
+  await expect(client.sync()).rejects.toThrow('incomplete sync response');
 });

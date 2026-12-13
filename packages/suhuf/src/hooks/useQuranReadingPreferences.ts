@@ -8,12 +8,11 @@ import { defaultQuranDivisionColors } from '../quranDivisionColors';
 
 const queryKey = ['suhuf', 'quran-reading-preferences'];
 
-export function useQuranReadingPreferences(enabled: boolean) {
+export function useQuranReadingPreferences() {
   const client = useQueryClient();
   const query = useQuery({
     queryKey,
     queryFn: getQuranReadingPreferences,
-    enabled,
     retry: false,
     staleTime: 60_000,
   });

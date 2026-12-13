@@ -2,7 +2,10 @@ import '../../config/loadEnv.js';
 import mongoose from 'mongoose';
 import { log } from '../../utils/log.js';
 import { createQuranFoundationClient } from './services/quran-foundation.client.js';
-import { fetchQuranDataset, syncQuran } from './services/sync-quran.service.js';
+import {
+  syncQuran,
+  verifyQuranDataset,
+} from './services/sync-quran.service.js';
 
 async function main() {
   const {
@@ -22,11 +25,14 @@ async function main() {
   );
 
   if (checkOnly) {
-    await client.sync();
-    const { ayahs, invalidAudioSegments } = await fetchQuranDataset(client);
-    log.info(
-      `Verified ${ayahs.length} Quran ayahs. Skipped ${invalidAudioSegments} invalid audio timing segments.`
-    );
+    const verification = await verifyQuranDataset(client);
+    if (verification.withdrawn) {
+      log.info('Quran Foundation withdrew the Quran dataset.');
+    } else {
+      log.info(
+        `Verified ${verification.ayahs} Quran ayahs. Skipped ${verification.invalidAudioSegments} invalid audio timing segments.`
+      );
+    }
     return;
   }
 

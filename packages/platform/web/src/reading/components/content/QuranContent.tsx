@@ -15,11 +15,12 @@ import {
   type ReadingFlowViewport,
 } from '../reader/VirtualReadingFlow';
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
-import { QURAN_DIVISION_LABELS } from '../../divisions/quranDivisionLabels';
-import { useColorModeValue } from '../../../ui/theme/ColorMode';
+import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const indopakBismalah = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
+const ayahMarkerSize = 40;
+const indopakMarkerFontSize = 44;
 
 export const QuranContent = memo(function QuranContent({
   data,
@@ -37,26 +38,19 @@ export const QuranContent = memo(function QuranContent({
   textScale?: number;
 } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
-  const tintInk = useColorModeValue('black', 'white');
-  const tintStrength = useColorModeValue('23%', '30%');
-  const selectedColor =
-    filterType === QuranDivisionType.Surah
-      ? undefined
-      : divisionColors?.[filterType];
   const typography = useBreakpointValue({
-    base: { fontSize: 32, lineHeight: 55, markerSize: 28 },
-    md: { fontSize: 35, lineHeight: 60, markerSize: 36 },
-  }) ?? { fontSize: 32, lineHeight: 55, markerSize: 28 };
+    base: { fontSize: 32, lineHeight: 55 },
+    md: { fontSize: 35, lineHeight: 60 },
+  }) ?? { fontSize: 32, lineHeight: 55 };
   const scale = textScale / 100;
   const fontSize = typography.fontSize * scale;
-  const markerSize = Math.round(typography.markerSize * scale);
   const usesIndopak = data.some(
     ({ content }) => content.script === 'indopak-nastaleeq'
   );
   // The IndoPak font reserves 4175 vertical units for every 2048 units per em.
   const lineHeight = usesIndopak
-    ? Math.ceil((fontSize * 4175) / 2048 + 8)
-    : Math.ceil(typography.lineHeight * scale);
+    ? Math.max(60, Math.ceil((fontSize * 4175) / 2048 + 8))
+    : Math.max(ayahMarkerSize + 10, Math.ceil(typography.lineHeight * scale));
   const items = useMemo(() => {
     const names = new Map(surahs.map((surah) => [surah._id, surah]));
     const items: ReadingFlowItem[] = [];
@@ -94,38 +88,37 @@ export const QuranContent = memo(function QuranContent({
           passage,
         });
       }
+      const end = ayah.words?.at(-1);
+      const sourceMarker =
+        ayah.content.script === 'indopak-nastaleeq' &&
+        end?.char_type_name === 'end' &&
+        ayah.content.text.endsWith(` ${end.text}`)
+          ? end.text
+          : undefined;
       items.push({
         id: ayah._id,
         kind: 'text',
-        text: ayah.content.text,
+        text: sourceMarker
+          ? ayah.content.text.slice(0, -sourceMarker.length - 1)
+          : ayah.content.text,
         selectable: true,
         passage,
-        opening:
-          selectedColor && passage?.starts.includes(filterType)
+        opening: getDivisionOpening(passage, filterType, divisionColors),
+        centered: ayah.surahStart && ayah.uuid === 1,
+        marker: sourceMarker
+          ? { text: sourceMarker, fontSize: indopakMarkerFontSize }
+          : ayah.content.script !== 'indopak-nastaleeq'
             ? {
-                label: `Start of ${QURAN_DIVISION_LABELS[filterType]} ${passage.divisions[filterType]}`,
-                background: `color-mix(in oklab, color-mix(in oklab, ${selectedColor} 80%, ${tintInk}) ${tintStrength}, transparent)`,
+                width: ayahMarkerSize,
+                content: (
+                  <AyahMarker number={ayah.ayahNumber} size={ayahMarkerSize} />
+                ),
               }
             : undefined,
-        centered: ayah.surahStart && ayah.uuid === 1,
-        ...(ayah.content.script !== 'indopak-nastaleeq' && {
-          marker: {
-            width: markerSize,
-            content: <AyahMarker number={ayah.ayahNumber} size={markerSize} />,
-          },
-        }),
       });
     }
     return items;
-  }, [
-    data,
-    surahs,
-    markerSize,
-    filterType,
-    selectedColor,
-    tintInk,
-    tintStrength,
-  ]);
+  }, [data, surahs, filterType, divisionColors]);
 
   return (
     <VirtualReadingFlow

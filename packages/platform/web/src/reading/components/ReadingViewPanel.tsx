@@ -80,7 +80,13 @@ export const ReadingViewPanel = ({
               {...viewport}
             />
           ) : (
-            <EnglishContent data={data} textScale={textScale} {...viewport} />
+            <EnglishContent
+              data={data}
+              textScale={textScale}
+              filterType={filterType}
+              divisionColors={divisionColors}
+              {...viewport}
+            />
           )
         }
       />

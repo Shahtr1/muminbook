@@ -87,12 +87,27 @@ export const QuranSyncStateModel = mongoose.model<QuranSyncState>(
   'quran_sync_state'
 );
 
+const quranSyncResults = [
+  'verified',
+  'withdrawal-ready',
+  'check-failed',
+  'updated',
+  'current',
+  'withdrawn',
+  'failed',
+] as const;
+
+export type QuranSyncOperation = 'check' | 'sync';
+export type QuranSyncResult = (typeof quranSyncResults)[number];
+
 interface QuranSyncRun {
   _id: string;
   runId: string;
   startedAt: Date;
   runningUntil?: Date;
-  result?: 'updated' | 'current' | 'withdrawn' | 'failed';
+  operation?: QuranSyncOperation;
+  result?: QuranSyncResult;
+  verification?: { ayahs: number; invalidAudioSegments: number };
 }
 
 const runSchema = new Schema<QuranSyncRun>({
@@ -100,7 +115,14 @@ const runSchema = new Schema<QuranSyncRun>({
   runId: { type: String, required: true },
   startedAt: { type: Date, required: true },
   runningUntil: Date,
-  result: { type: String, enum: ['updated', 'current', 'withdrawn', 'failed'] },
+  operation: { type: String, enum: ['check', 'sync'] },
+  result: { type: String, enum: quranSyncResults },
+  verification: {
+    type: new Schema(
+      { ayahs: Number, invalidAudioSegments: Number },
+      { _id: false }
+    ),
+  },
 });
 
 export const QuranSyncRunModel = mongoose.model<QuranSyncRun>(

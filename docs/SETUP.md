@@ -255,8 +255,10 @@ Rerun the same publish command for refreshes. It checks the saved Content Sync
 token and downloads fresh snapshots when the tracked data changes. Run it at
 least every seven days where Quran Foundation Content is served. Keep snapshots
 and credentials out of source control. An administrator can also select
-**Quran sync** in Admin or follow the Profile notice once a check is due.
-The Admin action uses the running backend's database and its
+**Quran sync** in Admin or follow the Profile notice once a check is due. Select
+**Check dataset** to verify the ayahs and see how many audio timing segments
+were skipped. Then select **Sync now** to apply the available changes to the
+reader. The Admin workflow uses the running backend's database and its
 `QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.
 The app bundles the compatible font.
 The sync stores the Quran Foundation CDN recording URLs and timing data for

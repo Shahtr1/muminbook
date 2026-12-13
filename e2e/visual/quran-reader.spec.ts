@@ -81,6 +81,9 @@ for (const { mode, synced, title } of scenarios) {
       mode
     );
     const path = '/suhuf/quran-visual';
+    const translationPath = '/suhuf/translation-visual';
+    const firstAyahText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
+    const firstAyahMarker = '۟';
     const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
@@ -130,6 +133,24 @@ for (const { mode, synced, title } of scenarios) {
       '/books/surahs': surahs,
       '/books/juz': juz,
       [path]: workspace,
+      [translationPath]: {
+        _id: 'translation-visual',
+        title: 'Translation workspace',
+        config: {
+          panels: [
+            {
+              direction: 'left',
+              active: true,
+              fileType: 'reading',
+              source: 'sahih',
+              division: {
+                divisionType: QuranDivisionType.Juz,
+                divisionNumber: 1,
+              },
+            },
+          ],
+        },
+      } satisfies Suhuf,
     };
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
@@ -138,6 +159,8 @@ for (const { mode, synced, title } of scenarios) {
           colors = { ...colors, ...route.request().postDataJSON() };
         return route.fulfill({ json: colors });
       }
+      if (pathname === `${translationPath}/config`)
+        return route.fulfill({ json: fixtures[translationPath] });
       if (pathname === `${path}/config`) {
         const { panels, positions, layout, readingFiles } = route
           .request()
@@ -190,6 +213,7 @@ for (const { mode, synced, title } of scenarios) {
       const data = ayahs.slice(start - 1, end).map((ayah) => {
         const membership = divisions(ayah);
         const previous = ayahs[ayah.uuid - 2];
+        const firstIndopakAyah = synced && !translation && ayah.uuid === 1;
         return {
           _id: String(ayah.uuid),
           uuid: ayah.uuid,
@@ -205,12 +229,19 @@ for (const { mode, synced, title } of scenarios) {
                 !previous || divisions(previous)[type] !== membership[type]
             ),
           },
+          ...(firstIndopakAyah && {
+            words: [
+              { position: 1, char_type_name: 'word', text: firstAyahText },
+              { position: 2, char_type_name: 'end', text: firstAyahMarker },
+            ],
+          }),
           content: translation
             ? { text: `Translation of ayah ${ayah.uuid}.` }
             : synced
               ? {
-                  text:
-                    ayah.uuid === 1 ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟' : ayah.ayah,
+                  text: firstIndopakAyah
+                    ? `${firstAyahText} ${firstAyahMarker}`
+                    : ayah.ayah,
                   script: 'indopak-nastaleeq',
                 }
               : { text: ayah.ayah },
@@ -232,10 +263,14 @@ for (const { mode, synced, title } of scenarios) {
     const reader = page.getByRole('region', { name: 'Book text' });
     if (synced) {
       const ayah = reader.locator('[data-reading-ayah="1"]');
+      const marker = ayah.locator('[data-reading-ayah-marker]');
       await expect(ayah.first()).toBeVisible();
       await expect
-        .poll(async () => (await ayah.allTextContents()).join(' '))
-        .toBe('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟');
+        .poll(async () =>
+          (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
+        )
+        .toBe(`${firstAyahText} ${firstAyahMarker}`);
+      await expect(marker).toHaveCSS('font-size', '44px');
       await expect(ayah.first()).toHaveCSS('font-family', 'IndoPakNastaleeq');
       expect(
         await ayah.first().evaluate(async () => {
@@ -244,11 +279,16 @@ for (const { mode, synced, title } of scenarios) {
         })
       ).toBe(true);
       if (info.project.name === 'desktop') {
+        await ayah.first().hover();
+        await expect(ayah.first()).toHaveAttribute('data-highlighted', '');
+        await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await ayah.first().click();
-        expect(await page.evaluate(() => getSelection()?.toString())).toContain(
-          'الرَّحِیْمِ'
-        );
+        const selection = await page.evaluate(() => getSelection()?.toString());
+        expect(selection).toContain('الرَّحِیْمِ');
+        expect(selection).not.toContain(firstAyahMarker);
         await page.evaluate(() => getSelection()?.removeAllRanges());
+        await marker.hover();
+        await expect(ayah.first()).not.toHaveAttribute('data-highlighted');
         await page.mouse.move(0, 0);
       }
       const header = reader.locator('[data-reading-header]').first();
@@ -267,6 +307,7 @@ for (const { mode, synced, title } of scenarios) {
         .poll(async () => (await line.boundingBox())?.height)
         .toBeGreaterThan(originalHeight);
       expect((await header.boundingBox())!.height).toBe(headerHeight);
+      await expect(marker).toHaveCSS('font-size', '44px');
       await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -282,6 +323,17 @@ for (const { mode, synced, title } of scenarios) {
         'font-size',
         '20px'
       );
+      if (info.project.name === 'desktop' && mode === 'light') {
+        await page
+          .getByRole('button', { name: 'Quran reading settings' })
+          .click();
+        const preferences = page.getByRole('dialog', {
+          name: 'Division colors',
+        });
+        await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
+        await preferences.getByRole('button', { name: 'Save colors' }).click();
+        await expect(preferences).toBeHidden();
+      }
       await page.getByRole('tab', { name: 'Quran' }).click();
       await expect(
         page.getByRole('region', { name: 'Book sidebar' })
@@ -335,6 +387,19 @@ for (const { mode, synced, title } of scenarios) {
           .getByRole('navigation', { name: 'Reading tools' })
           .getByText('1:1', { exact: true })
       ).toBeVisible();
+      if (info.project.name === 'desktop' && mode === 'light') {
+        await page.goto(translationPath);
+        const translationOpening = reader.locator(
+          '[data-reading-division="Start of Juz 1"]'
+        );
+        await expect(translationOpening).toHaveText('Translation of ayah 1.');
+        await expect(translationOpening).toHaveCSS('color', 'rgb(22, 92, 150)');
+        await expect(translationOpening).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(translationOpening).toHaveCSS('direction', 'ltr');
+      }
       return;
     }
     const tools = page.getByRole('navigation', { name: 'Reading tools' });
@@ -521,6 +586,12 @@ for (const { mode, synced, title } of scenarios) {
     await preferences.getByRole('button', { name: 'Save colors' }).click();
     await expect(preferences).toBeHidden();
     expect(colors.juz).toBe('#165c96');
+    await expect(opening).toHaveCSS('color', 'rgb(22, 92, 150)');
+    expect(
+      await opening.evaluate(
+        (element: HTMLElement) => element.style.backgroundColor
+      )
+    ).toBe('');
 
     await listToggle.click();
     const topAtJuz = await reader.evaluate((element) => element.scrollTop);

@@ -111,10 +111,12 @@ function getScrollAnchor(
 function DivisionOpening({
   opening,
   focusable,
+  direction,
   children,
 }: {
   opening: NonNullable<Extract<ReadingFlowItem, { kind: 'text' }>['opening']>;
   focusable: boolean;
+  direction: BoxProps['dir'];
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -128,11 +130,11 @@ function DivisionOpening({
       }}
     >
       <span
-        dir="rtl"
+        dir={direction}
         data-reading-text=""
         data-reading-division={opening.label}
         tabIndex={focusable ? 0 : undefined}
-        style={{ backgroundColor: opening.background }}
+        style={{ color: opening.color }}
         onPointerUp={(event) => {
           if (event.pointerType === 'touch') setOpen((value) => !value);
         }}
@@ -198,6 +200,7 @@ export function VirtualReadingFlow({
     width: 0,
     height: 0,
     font: '',
+    fontSizePx: 0,
     wordSpacing: 0,
   });
   const [windowLine, setWindowLine] = useState(0);
@@ -275,7 +278,13 @@ export function VirtualReadingFlow({
           previous.font === font &&
           previous.wordSpacing === spacing
             ? previous
-            : { width, height, font, wordSpacing: spacing }
+            : {
+                width,
+                height,
+                font,
+                fontSizePx: Number.parseFloat(fontSize),
+                wordSpacing: spacing,
+              }
         );
       };
       const fonts = document.fonts;
@@ -350,7 +359,7 @@ export function VirtualReadingFlow({
       waitingForEarlierPage.current = onNearStart?.() === false;
   }, [onNearStart]);
 
-  const { width, height, font, wordSpacing } = size;
+  const { width, height, font, fontSizePx, wordSpacing } = size;
   const isMeasured = width > 0 || !viewport;
   const fontMetrics = useMemo(
     () => getFontMetrics(font, wordSpacing),
@@ -359,9 +368,10 @@ export function VirtualReadingFlow({
   const metrics = useMemo(
     () => ({
       ...fontMetrics,
+      fontSize: fontSizePx,
       width: width ? Math.max(1, width - readingInlineInset * 2 - 1) : Infinity,
     }),
-    [fontMetrics, width]
+    [fontMetrics, fontSizePx, width]
   );
   const itemIndexes = useMemo(
     () => new Map(items.map(({ id }, index) => [id, index])),
@@ -552,9 +562,13 @@ export function VirtualReadingFlow({
   }, [layout, width, start, end]);
 
   function ayahFromTarget(target: EventTarget | null) {
-    return target instanceof Element
-      ? target.closest<HTMLElement>('[data-reading-ayah]')?.dataset.readingAyah
-      : undefined;
+    if (
+      !(target instanceof Element) ||
+      target.closest('[data-reading-ayah-marker]')
+    )
+      return;
+    return target.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+      .readingAyah;
   }
 
   return (
@@ -655,6 +669,7 @@ export function VirtualReadingFlow({
                         <DivisionOpening
                           opening={item.opening}
                           focusable={fragment.firstWord === 0}
+                          direction={styles.dir}
                         >
                           {fragment.text}
                         </DivisionOpening>
@@ -666,7 +681,25 @@ export function VirtualReadingFlow({
                         item.marker && (
                           <>
                             {'\u00a0'}
-                            {item.marker.content}
+                            {'text' in item.marker ? (
+                              <span
+                                data-reading-ayah-marker=""
+                                style={{
+                                  fontSize: item.marker.fontSize,
+                                  lineHeight: 1,
+                                  userSelect: 'none',
+                                }}
+                              >
+                                {item.marker.text}
+                              </span>
+                            ) : (
+                              <span
+                                data-reading-ayah-marker=""
+                                style={{ userSelect: 'none' }}
+                              >
+                                {item.marker.content}
+                              </span>
+                            )}
                           </>
                         )}
                     </span>

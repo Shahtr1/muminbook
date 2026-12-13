@@ -74,6 +74,7 @@ export function QuranReadingSettings({
             <Popover.Body>
               <VStack align="stretch" gap={2}>
                 <Popover.Title>Division colors</Popover.Title>
+                <Text fontSize="xs">Applies to all your Suhuf workspaces.</Text>
                 {QURAN_COLORED_DIVISIONS.map((type) => (
                   <Flex
                     key={type}

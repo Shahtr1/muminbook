@@ -10,10 +10,14 @@ import initQuran from '../seed/initQuran.js';
 import { buildSyncedQuranDataset } from '../services/build-synced-quran-dataset.service.js';
 import { getActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
 import { getBundledQuranStructure } from '../services/quran-source.js';
-import { syncQuran } from '../services/sync-quran.service.js';
+import {
+  syncQuran,
+  verifyQuranDataset,
+} from '../services/sync-quran.service.js';
 import {
   getQuranSyncStatus,
   startQuranSync,
+  startQuranSyncCheck,
 } from '../services/manage-quran-sync.service.js';
 
 function coreRecords() {
@@ -103,6 +107,23 @@ it('rejects the dataset when an IndoPak word is missing', () => {
   );
 });
 
+it('recognizes a withdrawal without requesting the removed snapshot', async () => {
+  const client = {
+    sync: vi
+      .fn<Parameters<typeof verifyQuranDataset>[0]['sync']>()
+      .mockResolvedValue({
+        mutations: [{ type: 'RESOURCE_DELETE', resource_group: 'quran_core' }],
+        bootstrap: false,
+        syncToken: 'next',
+      }),
+    snapshot: vi.fn(),
+  };
+  await expect(verifyQuranDataset(client, 'previous')).resolves.toEqual({
+    withdrawn: true,
+  });
+  expect(client.snapshot).not.toHaveBeenCalled();
+});
+
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
 
 describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
@@ -181,7 +202,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     ).toBe(6236);
   }, 30_000);
 
-  it('marks an overdue check and permits one manual refresh at a time', async () => {
+  it('verifies an overdue dataset before letting one manual sync publish it', async () => {
     await QuranSyncStateModel.updateOne(
       { _id: QURAN_SYNC_STATE_ID },
       {
@@ -196,6 +217,16 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     vi.stubEnv('QF_CLIENT_ID', 'test-id');
     vi.stubEnv('QF_CLIENT_SECRET', 'test-secret');
     let completeTokenRequest!: (response: Response) => void;
+    const feed = (token: string) =>
+      Response.json({
+        sync: {
+          has_more: false,
+          next_page_url: null,
+          next_sync_token: token,
+          mutations: [],
+        },
+      });
+    const accessToken = () => Response.json({ access_token: 'test-token' });
     vi.stubGlobal(
       'fetch',
       vi
@@ -206,30 +237,56 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
               completeTokenRequest = resolve;
             })
         )
+        .mockResolvedValueOnce(feed('checked'))
         .mockResolvedValueOnce(
           Response.json({
-            sync: {
-              has_more: false,
-              next_page_url: null,
-              next_sync_token: 'refreshed',
-              mutations: [],
-            },
+            resource_group: 'quran_core',
+            resource_id: 1,
+            records: coreRecords(),
           })
         )
+        .mockResolvedValueOnce(
+          Response.json({
+            resource_group: 'recitations',
+            resource_id: 7,
+            records: [],
+          })
+        )
+        .mockResolvedValueOnce(accessToken())
+        .mockResolvedValueOnce(feed('refreshed'))
     );
     try {
       await expect(getQuranSyncStatus()).resolves.toMatchObject({ due: true });
-      await startQuranSync();
+      await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
+      await startQuranSyncCheck();
       await expect(getQuranSyncStatus()).resolves.toMatchObject({
         running: true,
+        activeOperation: 'check',
+      });
+      await expect(startQuranSyncCheck()).rejects.toMatchObject({
+        statusCode: 409,
       });
       await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
-      completeTokenRequest(Response.json({ access_token: 'test-token' }));
+      completeTokenRequest(accessToken());
+      await vi.waitFor(async () => {
+        await expect(getQuranSyncStatus()).resolves.toMatchObject({
+          due: true,
+          running: false,
+          lastResult: 'verified',
+          verification: { ayahs: 6236, invalidAudioSegments: 0 },
+        });
+      });
+      await expect(
+        QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean()
+      ).resolves.toMatchObject({ syncToken: 'previous' });
+      await startQuranSync();
+      await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
       await vi.waitFor(async () => {
         await expect(getQuranSyncStatus()).resolves.toMatchObject({
           due: false,
           running: false,
           lastResult: 'current',
+          verification: null,
         });
       });
     } finally {

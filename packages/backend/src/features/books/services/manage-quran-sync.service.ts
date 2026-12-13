@@ -10,9 +10,11 @@ import {
   QURAN_SYNC_STATE_ID,
   QuranSyncRunModel,
   QuranSyncStateModel,
+  type QuranSyncOperation,
+  type QuranSyncResult,
 } from '../models/quran-sync.model.js';
 import { createQuranFoundationClient } from './quran-foundation.client.js';
-import { syncQuran } from './sync-quran.service.js';
+import { syncQuran, verifyQuranDataset } from './sync-quran.service.js';
 
 const refreshInterval = 7 * 24 * 60 * 60_000;
 const runTimeout = 10 * 60_000;
@@ -36,11 +38,19 @@ export async function getQuranSyncStatus() {
     lastCheckedAt: state?.syncedAt ?? null,
     due: !state?.syncedAt || now >= state.syncedAt.getTime() + refreshInterval,
     running,
-    lastResult: run?.result ?? (run && !running ? 'failed' : null),
+    activeOperation: running ? (run?.operation ?? 'sync') : null,
+    lastResult:
+      run?.result ??
+      (run && !running ? failedResult(run.operation ?? 'sync') : null),
+    verification: run?.verification ?? null,
   };
 }
 
-export async function startQuranSync() {
+function failedResult(operation: QuranSyncOperation): QuranSyncResult {
+  return operation === 'check' ? 'check-failed' : 'failed';
+}
+
+async function startQuranSyncRun(operation: QuranSyncOperation) {
   const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
   appAssert(
     QF_CLIENT_ID && QF_CLIENT_SECRET,
@@ -56,16 +66,21 @@ export async function startQuranSync() {
         { runningUntil: { $exists: false } },
         { runningUntil: { $lte: startedAt } },
       ],
+      // A publish run consumes the successful check under the same lease.
+      ...(operation === 'sync' && {
+        result: { $in: ['verified', 'withdrawal-ready'] },
+      }),
     },
     {
       $set: {
         runId,
+        operation,
         startedAt,
         runningUntil: new Date(startedAt.getTime() + runTimeout),
       },
-      $unset: { result: 1 },
+      $unset: { result: 1, verification: 1 },
     },
-    { upsert: true }
+    { upsert: operation === 'check' }
   ).catch((error: unknown) => {
     if (
       error instanceof mongoose.mongo.MongoServerError &&
@@ -78,34 +93,63 @@ export async function startQuranSync() {
   appAssert(
     lease?.matchedCount || lease?.upsertedCount,
     CONFLICT,
-    'A Quran sync is already running.'
+    operation === 'check'
+      ? 'A Quran check or sync is already running.'
+      : 'Complete a Quran check before syncing and wait for any running job to finish.'
   );
 
   async function run() {
-    let result: 'updated' | 'current' | 'withdrawn' | 'failed';
+    let result: QuranSyncResult;
+    let verification:
+      { ayahs: number; invalidAudioSegments: number } | undefined;
     try {
       const client = await createQuranFoundationClient(
         QF_CLIENT_ID!,
         QF_CLIENT_SECRET!,
         QF_SCOPE
       );
-      const sync = await syncQuran(client);
-      result = sync.withdrawn
-        ? 'withdrawn'
-        : sync.changed
-          ? 'updated'
-          : 'current';
+      if (operation === 'check') {
+        const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
+          .select('syncToken')
+          .lean();
+        const check = await verifyQuranDataset(client, state?.syncToken);
+        if (check.withdrawn) {
+          result = 'withdrawal-ready';
+        } else {
+          const { ayahs, invalidAudioSegments } = check;
+          verification = { ayahs, invalidAudioSegments };
+          result = 'verified';
+        }
+      } else {
+        const sync = await syncQuran(client);
+        result = sync.withdrawn
+          ? 'withdrawn'
+          : sync.changed
+            ? 'updated'
+            : 'current';
+      }
     } catch {
-      result = 'failed';
-      log.error('The manual Quran Foundation sync failed.');
+      result = failedResult(operation);
+      log.error(`The manual Quran Foundation ${operation} failed.`);
     }
     await QuranSyncRunModel.updateOne(
       { _id: QURAN_SYNC_STATE_ID, runId },
-      { $set: { result }, $unset: { runningUntil: 1 } }
+      {
+        $set: { result, ...(verification && { verification }) },
+        $unset: { runningUntil: 1 },
+      }
     );
   }
 
   void run().catch(() =>
-    log.error('Could not save the manual Quran sync result.')
+    log.error(`Could not save the manual Quran ${operation} result.`)
   );
+}
+
+export function startQuranSyncCheck() {
+  return startQuranSyncRun('check');
+}
+
+export function startQuranSync() {
+  return startQuranSyncRun('sync');
 }

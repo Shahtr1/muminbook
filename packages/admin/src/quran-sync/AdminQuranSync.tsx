@@ -1,4 +1,12 @@
-import { Alert, Button, Heading, Stack, Text } from '@chakra-ui/react';
+import {
+  Alert,
+  Box,
+  Button,
+  Heading,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import {
   queryOptions,
   useMutation,
@@ -9,6 +17,9 @@ import { Link } from 'react-router-dom';
 import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+
+type Operation = 'check' | 'sync';
 
 type QuranSyncStatus = {
   configured: boolean;
@@ -16,22 +27,48 @@ type QuranSyncStatus = {
   lastCheckedAt: string | null;
   due: boolean;
   running: boolean;
-  lastResult: 'updated' | 'current' | 'withdrawn' | 'failed' | null;
+  activeOperation: Operation | null;
+  lastResult: keyof typeof resultMessage | null;
+  verification: { ayahs: number; invalidAudioSegments: number } | null;
 };
 
+const syncPath = '/admin/quran-sync';
 const statusQuery = queryOptions({
   queryKey: ['admin', 'quran-sync'],
-  queryFn: ({ signal }) =>
-    API.get<QuranSyncStatus>('/admin/quran-sync', { signal }),
+  queryFn: ({ signal }) => API.get<QuranSyncStatus>(syncPath, { signal }),
   retry: false,
 });
 
 const resultMessage = {
-  updated: 'Published the latest Quran dataset.',
-  current: 'The Quran dataset is current.',
-  withdrawn: 'Quran Foundation withdrew the synced edition.',
-  failed: 'The sync failed. You can run it again.',
-};
+  verified: { status: 'success', title: 'Dataset verified' },
+  'withdrawal-ready': {
+    status: 'warning',
+    title: 'Quran Foundation withdrew the synced edition',
+  },
+  'check-failed': { status: 'error', title: 'The dataset check failed.' },
+  updated: { status: 'success', title: 'Published the latest Quran dataset.' },
+  current: { status: 'success', title: 'The Quran dataset is current.' },
+  withdrawn: {
+    status: 'info',
+    title: 'The reader is now using the bundled Quran.',
+  },
+  failed: {
+    status: 'error',
+    title: 'The sync failed. Check the dataset again.',
+  },
+} as const;
+
+const loadingText = {
+  check: 'Checking dataset…',
+  sync: 'Syncing dataset…',
+} as const;
+
+const syncDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+const count = new Intl.NumberFormat();
 
 export function QuranSyncNotice() {
   const { data } = useQuery(statusQuery);
@@ -42,7 +79,7 @@ export function QuranSyncNotice() {
       <Alert.Content>
         <Alert.Title>Quran sync is due</Alert.Title>
         <Button asChild alignSelf="start" variant="plain" size="sm" px={0}>
-          <Link to="/admin/quran-sync">Open Quran sync</Link>
+          <Link to={syncPath}>Open Quran sync</Link>
         </Button>
       </Alert.Content>
     </Alert.Root>
@@ -50,13 +87,15 @@ export function QuranSyncNotice() {
 }
 
 export function AdminQuranSync() {
+  const { border, surface, text } = useSemanticColors();
   const queryClient = useQueryClient();
   const status = useQuery({
     ...statusQuery,
     refetchInterval: ({ state }) => (state.data?.running ? 2_000 : false),
   });
-  const sync = useMutation({
-    mutationFn: () => API.post('/admin/quran-sync', {}),
+  const run = useMutation({
+    mutationFn: (operation: Operation) =>
+      API.post(operation === 'check' ? `${syncPath}/check` : syncPath, {}),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: statusQuery.queryKey }),
   });
@@ -72,50 +111,147 @@ export function AdminQuranSync() {
     running,
     hasActiveEdition,
     lastResult,
+    activeOperation,
+    verification,
   } = status.data;
+  const readyToWithdraw = lastResult === 'withdrawal-ready';
+  const operation =
+    lastResult === 'verified' || readyToWithdraw ? 'sync' : 'check';
+  const pendingOperation =
+    activeOperation ?? (run.isPending ? run.variables : null);
+  const busy = running || run.isPending;
+  const result = lastResult && resultMessage[lastResult];
+
   return (
-    <Stack as="main" aria-label="Quran sync" gap={4} maxW="48rem" mx="auto">
+    <Stack as="main" aria-label="Quran sync" gap={5} maxW="48rem" mx="auto">
       <Heading as="h1" size="2xl">
         Quran sync
       </Heading>
-      <Text>
-        {lastCheckedAt
-          ? `Last successful check was ${new Date(lastCheckedAt).toLocaleString()}.`
-          : 'The first sync is due.'}
-      </Text>
-      <Text>
-        Active edition{' '}
-        {hasActiveEdition ? 'IndoPak Nastaleeq' : 'bundled Quran'}.
-      </Text>
-      {due && !running && (
-        <Alert.Root status="warning">
-          <Alert.Indicator />
-          <Alert.Title>Quran sync is due</Alert.Title>
-        </Alert.Root>
-      )}
-      {!configured && (
-        <Text>
-          Set QF_CLIENT_ID and QF_CLIENT_SECRET on the backend to enable manual
-          sync.
-        </Text>
-      )}
-      {sync.isError && <Text role="alert">{sync.error.message}</Text>}
-      <Text role="status">
-        {running
-          ? 'Checking Quran Foundation…'
-          : lastResult
-            ? resultMessage[lastResult]
-            : ''}
-      </Text>
-      <Button
-        type="button"
-        alignSelf="start"
-        disabled={!configured || running}
-        loading={sync.isPending}
-        onClick={() => sync.mutate()}
+      <SimpleGrid as="dl" columns={{ base: 1, sm: 2 }} gap={4} m={0}>
+        <Box>
+          <Text as="dt" fontSize="sm" color={text.secondary}>
+            Active edition
+          </Text>
+          <Text as="dd" fontWeight="semibold">
+            {hasActiveEdition ? 'IndoPak Nastaleeq' : 'Bundled Quran'}
+          </Text>
+        </Box>
+        <Box>
+          <Text as="dt" fontSize="sm" color={text.secondary}>
+            Last successful sync
+          </Text>
+          <Text as="dd" fontWeight="semibold">
+            {lastCheckedAt
+              ? syncDate.format(new Date(lastCheckedAt))
+              : 'No sync yet'}
+          </Text>
+        </Box>
+      </SimpleGrid>
+      <Stack
+        as="section"
+        aria-labelledby="quran-foundation-dataset"
+        gap={4}
+        p={{ base: 4, md: 6 }}
+        borderWidth="1px"
+        borderColor={border.subtle}
+        borderRadius="xl"
+        bg={surface.elevated}
       >
-        Sync now
-      </Button>
+        <Box>
+          <Heading as="h2" id="quran-foundation-dataset" size="lg">
+            Quran Foundation dataset
+          </Heading>
+          <Text mt={1} color={text.secondary}>
+            Verify the source data before applying changes to the Quran reader.
+          </Text>
+        </Box>
+        {due && !busy && operation === 'check' && (
+          <Alert.Root status="warning" role="status">
+            <Alert.Indicator />
+            <Alert.Title>Quran sync is due</Alert.Title>
+          </Alert.Root>
+        )}
+        {!configured && (
+          <Alert.Root status="warning">
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>
+                Quran Foundation credentials are missing
+              </Alert.Title>
+              <Alert.Description>
+                Set QF_CLIENT_ID and QF_CLIENT_SECRET on the backend.
+              </Alert.Description>
+            </Alert.Content>
+          </Alert.Root>
+        )}
+        {result && !busy && (
+          <Alert.Root
+            status={result.status}
+            role={result.status === 'error' ? 'alert' : 'status'}
+          >
+            <Alert.Indicator />
+            <Alert.Content>
+              <Alert.Title>{result.title}</Alert.Title>
+              {readyToWithdraw && (
+                <Alert.Description>
+                  Applying the withdrawal switches the reader to the bundled
+                  Quran.
+                </Alert.Description>
+              )}
+            </Alert.Content>
+          </Alert.Root>
+        )}
+        {verification && !busy && (
+          <SimpleGrid
+            as="dl"
+            columns={{ base: 1, sm: 2 }}
+            gap={4}
+            m={0}
+            p={4}
+            bg={surface.base}
+            borderRadius="lg"
+          >
+            <Box>
+              <Text as="dt" color={text.secondary} fontSize="sm">
+                Ayahs verified
+              </Text>
+              <Text as="dd" fontSize="2xl" fontWeight="semibold">
+                {count.format(verification.ayahs)}
+              </Text>
+            </Box>
+            <Box>
+              <Text as="dt" color={text.secondary} fontSize="sm">
+                Audio timing segments skipped
+              </Text>
+              <Text as="dd" fontSize="2xl" fontWeight="semibold">
+                {count.format(verification.invalidAudioSegments)}
+              </Text>
+            </Box>
+          </SimpleGrid>
+        )}
+        {run.isError && <Text role="alert">{run.error.message}</Text>}
+        {pendingOperation && (
+          <Text role="status" srOnly>
+            {loadingText[pendingOperation]}
+          </Text>
+        )}
+        <Button
+          type="button"
+          alignSelf={{ base: 'stretch', sm: 'start' }}
+          disabled={!configured || busy}
+          loading={busy}
+          loadingText={
+            pendingOperation ? loadingText[pendingOperation] : undefined
+          }
+          onClick={() => run.mutate(operation)}
+        >
+          {readyToWithdraw
+            ? 'Apply withdrawal'
+            : operation === 'sync'
+              ? 'Sync now'
+              : 'Check dataset'}
+        </Button>
+      </Stack>
     </Stack>
   );
 }

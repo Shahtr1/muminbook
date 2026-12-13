@@ -6,9 +6,12 @@ const AUDIO_ORIGIN = 'https://verses.quran.foundation';
 const TOKEN_URL = 'https://oauth2.quran.foundation/oauth2/token';
 const CONTENT_PATH = '/content/api/v4';
 const RESOURCE_PATH = CONTENT_PATH + '/resources/';
+const SYNC_PATH = RESOURCE_PATH + 'sync';
 
 export const QURAN_RESOURCE_FILTER = 'quran_core:1;recitations:7';
 export const QURAN_RECITATION_ID = 7;
+
+const resourceGroupSchema = z.enum(['quran_core', 'recitations']);
 
 const syncPageSchema = z.object({
   sync: z.object({
@@ -18,11 +21,14 @@ const syncPageSchema = z.object({
     mutations: z.array(
       z.object({
         type: z.string(),
-        resource_group: z.enum(['quran_core', 'recitations']),
+        resource_group: resourceGroupSchema,
       })
     ),
   }),
 });
+
+type ResourceGroup = z.infer<typeof resourceGroupSchema>;
+type SyncMutations = z.infer<typeof syncPageSchema>['sync']['mutations'];
 
 const snapshotSchema = z.object({
   resource_group: z.string(),
@@ -90,104 +96,138 @@ export function resolveQuranAudioUrl(raw: string) {
   return url.href;
 }
 
-export async function createQuranFoundationClient(
+async function requestAccessToken(
   clientId: string,
   clientSecret: string,
   scope: string
 ) {
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-  const token = z.object({ access_token: z.string().min(1) }).parse(
+  const { access_token } = z.object({ access_token: z.string().min(1) }).parse(
     await request(TOKEN_URL, 'token request', {
       method: 'POST',
       headers: { Authorization: `Basic ${basic}` },
       body: new URLSearchParams({ grant_type: 'client_credentials', scope }),
     })
   );
-  const headers = {
-    'x-client-id': clientId,
-    'x-auth-token': token.access_token,
-  };
+  return access_token;
+}
 
-  async function readChanges(token?: string) {
-    let url = new URL(RESOURCE_PATH + 'sync', API_ORIGIN);
-    url.searchParams.set('resources', QURAN_RESOURCE_FILTER);
-    if (token) url.searchParams.set('sync_token', token);
-    else url.searchParams.set('bootstrap', 'true');
+function createFirstSyncPageUrl(syncToken?: string) {
+  const url = new URL(SYNC_PATH, API_ORIGIN);
+  url.searchParams.set('resources', QURAN_RESOURCE_FILTER);
 
-    const seen = new Set<string>();
-    const mutations: z.infer<typeof syncPageSchema>['sync']['mutations'] = [];
-    for (;;) {
-      if (
-        url.origin !== API_ORIGIN ||
-        url.pathname !== RESOURCE_PATH + 'sync' ||
-        seen.has(url.href)
-      ) {
-        throw new Error('Quran Foundation returned an invalid sync page URL.');
-      }
-      seen.add(url.href);
-      const { sync } = syncPageSchema.parse(
-        await request(url, 'content sync', { headers })
-      );
-      mutations.push(...sync.mutations);
-      if (!sync.has_more && sync.next_sync_token) {
-        return { mutations, syncToken: sync.next_sync_token };
-      }
-      if (!sync.has_more || !sync.next_page_url) {
-        throw new Error(
-          'Quran Foundation returned an incomplete sync response.'
-        );
-      }
-      // The API returns pagination links relative to the content service.
-      const next = sync.next_page_url;
-      url = new URL(
-        next.startsWith('/api/v4/') ? '/content' + next : next,
-        API_ORIGIN
+  // Resume from the saved checkpoint or request a baseline on the first sync.
+  if (syncToken) {
+    url.searchParams.set('sync_token', syncToken);
+  } else {
+    url.searchParams.set('bootstrap', 'true');
+  }
+  return url;
+}
+
+function resolveNextSyncPageUrl(
+  link: string,
+  visitedPages: ReadonlySet<string>
+) {
+  // Some pagination links are relative to the content service and omit /content.
+  const path = link.startsWith('/api/v4/') ? `/content${link}` : link;
+  const url = new URL(path, API_ORIGIN);
+
+  // Keep authenticated requests on the sync endpoint and stop pagination loops.
+  if (
+    url.origin !== API_ORIGIN ||
+    url.pathname !== SYNC_PATH ||
+    visitedPages.has(url.href)
+  ) {
+    throw new Error('Quran Foundation returned an invalid sync page URL.');
+  }
+  return url;
+}
+
+async function readChanges(headers: HeadersInit, syncToken?: string) {
+  let pageUrl = createFirstSyncPageUrl(syncToken);
+  const visitedPages = new Set<string>();
+  const mutations: SyncMutations = [];
+
+  while (true) {
+    visitedPages.add(pageUrl.href);
+    const { sync: page } = syncPageSchema.parse(
+      await request(pageUrl, 'content sync', { headers })
+    );
+    mutations.push(...page.mutations);
+
+    // Use the new checkpoint only after collecting all pages.
+    if (!page.has_more && page.next_sync_token) {
+      return { mutations, syncToken: page.next_sync_token };
+    }
+    if (!page.has_more || !page.next_page_url) {
+      throw new Error('Quran Foundation returned an incomplete sync response.');
+    }
+    pageUrl = resolveNextSyncPageUrl(page.next_page_url, visitedPages);
+  }
+}
+
+async function syncResources(headers: HeadersInit, previousToken?: string) {
+  try {
+    const changes = await readChanges(headers, previousToken);
+    return { ...changes, bootstrap: !previousToken };
+  } catch (error) {
+    // A 410 means the saved checkpoint expired. Start over with a fresh baseline.
+    if (
+      previousToken &&
+      error instanceof QuranFoundationError &&
+      error.status === 410
+    ) {
+      const changes = await readChanges(headers);
+      return { ...changes, bootstrap: true };
+    }
+    throw error;
+  }
+}
+
+async function readSnapshot(
+  headers: HeadersInit,
+  group: ResourceGroup,
+  id: number
+) {
+  const url = new URL(`${RESOURCE_PATH}snapshots/${group}/${id}`, API_ORIGIN);
+  try {
+    const snapshot = snapshotSchema.parse(
+      await request(url, `${group} snapshot`, { headers })
+    );
+    if (snapshot.resource_group !== group || snapshot.resource_id !== id) {
+      throw new Error(
+        'Quran Foundation returned a different snapshot resource.'
       );
     }
+    return snapshot.records;
+  } catch (error) {
+    // A missing recitation still lets us publish the Quran text.
+    if (
+      group === 'recitations' &&
+      error instanceof QuranFoundationError &&
+      error.status === 404
+    ) {
+      return [];
+    }
+    throw error;
   }
+}
+
+export async function createQuranFoundationClient(
+  clientId: string,
+  clientSecret: string,
+  scope: string
+) {
+  const accessToken = await requestAccessToken(clientId, clientSecret, scope);
+  const headers = {
+    'x-client-id': clientId,
+    'x-auth-token': accessToken,
+  };
 
   return {
-    async sync(previousToken?: string) {
-      try {
-        return {
-          ...(await readChanges(previousToken)),
-          bootstrap: !previousToken,
-        };
-      } catch (error) {
-        if (
-          !(error instanceof QuranFoundationError) ||
-          error.status !== 410 ||
-          !previousToken
-        )
-          throw error;
-        return { ...(await readChanges()), bootstrap: true };
-      }
-    },
-    async snapshot(group: 'quran_core' | 'recitations', id: number) {
-      const url = new URL(
-        `${RESOURCE_PATH}snapshots/${group}/${id}`,
-        API_ORIGIN
-      );
-      try {
-        const snapshot = snapshotSchema.parse(
-          await request(url, `${group} snapshot`, { headers })
-        );
-        if (snapshot.resource_group !== group || snapshot.resource_id !== id) {
-          throw new Error(
-            'Quran Foundation returned a different snapshot resource.'
-          );
-        }
-        return snapshot.records;
-      } catch (error) {
-        if (
-          group === 'recitations' &&
-          error instanceof QuranFoundationError &&
-          error.status === 404
-        ) {
-          return [];
-        }
-        throw error;
-      }
-    },
+    sync: (previousToken?: string) => syncResources(headers, previousToken),
+    snapshot: (group: ResourceGroup, id: number) =>
+      readSnapshot(headers, group, id),
   };
 }

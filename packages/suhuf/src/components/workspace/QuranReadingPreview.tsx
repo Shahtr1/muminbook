@@ -1,5 +1,9 @@
 import { Box, Flex } from '@chakra-ui/react';
-import { READING_TEXT_SCALE, type QuranDivisionColors } from '@muminbook/core';
+import {
+  QuranDivisionType,
+  READING_TEXT_SCALE,
+  type QuranDivisionColors,
+} from '@muminbook/core';
 import { QuranContent } from '@muminbook/web/reading/components/content/QuranContent';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import type { AyahContent } from '@muminbook/web/reading/types';
@@ -16,6 +20,12 @@ const previewAyahs: AyahContent[] = [
     surahId: 'preview-surah',
     surahStart: true,
     ayahNumber: 1,
+    passage: {
+      uuid: 1,
+      ayahNumber: 1,
+      divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+      starts: [QuranDivisionType.Juz],
+    },
     content: { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
   },
 ];
@@ -36,6 +46,8 @@ export function QuranReadingPreview() {
             data={previewAyahs}
             surahs={previewSurahs}
             textScale={textScale}
+            filterType={QuranDivisionType.Juz}
+            divisionColors={colors}
           />
         </Box>
         <ReadingToolSidebar

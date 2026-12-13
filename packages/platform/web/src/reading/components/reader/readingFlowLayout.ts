@@ -3,16 +3,19 @@ import type { QuranPassage } from '@muminbook/core';
 
 export type ReadingFlowMode = 'continuous' | 'paragraphs';
 
+type ReadingMarker =
+  { width: number; content: ReactNode } | { text: string; fontSize: number };
+
 export type ReadingFlowItem = { passage?: QuranPassage } & (
   | { id: string; kind: 'block'; content: ReactNode }
   | {
       id: string;
       kind: 'text';
       text: string;
-      opening?: { label: string; background: string };
+      opening?: { label: string; color: string };
       centered?: boolean;
       selectable?: boolean;
-      marker?: { width: number; content: ReactNode };
+      marker?: ReadingMarker;
     }
 );
 
@@ -33,7 +36,19 @@ export type ReadingLayoutMetrics = {
   measure: (word: string) => number;
   spaceWidth: number;
   nonBreakingSpaceWidth: number;
+  fontSize?: number;
 };
+
+function sameMarkerWidth(first?: ReadingMarker, second?: ReadingMarker) {
+  if (!first || !second) return first === second;
+  if ('width' in first)
+    return 'width' in second && first.width === second.width;
+  return (
+    'fontSize' in second &&
+    first.fontSize === second.fontSize &&
+    first.text === second.text
+  );
+}
 
 function matchesLayoutItems(
   previous: ReadingFlowItem[],
@@ -48,7 +63,7 @@ function matchesLayoutItems(
       (next.kind === 'text' &&
         old.text === next.text &&
         old.centered === next.centered &&
-        old.marker?.width === next.marker?.width)
+        sameMarkerWidth(old.marker, next.marker))
     );
   });
 }
@@ -59,7 +74,8 @@ export function layoutReadingLines(
   metrics: ReadingLayoutMetrics,
   previous?: { items: ReadingFlowItem[]; lines: ReadingLine[] }
 ) {
-  const { width, measure, spaceWidth, nonBreakingSpaceWidth } = metrics;
+  const { width, measure, spaceWidth, nonBreakingSpaceWidth, fontSize } =
+    metrics;
   const addedItems = items.length - (previous?.items.length ?? items.length);
   const canAppend =
     previous && addedItems > 0 && matchesLayoutItems(previous.items, items, 0);
@@ -114,14 +130,23 @@ export function layoutReadingLines(
     if (separate) finishLine();
 
     const words = item.text.split(/[ \t\r\n\f]+/u).filter(Boolean);
+    const marker = item.marker;
+    const inlineMarker = marker && 'text' in marker ? marker : undefined;
+    const markerWidth = marker
+      ? nonBreakingSpaceWidth +
+        ('width' in marker
+          ? marker.width
+          : measure(marker.text) *
+            (marker.fontSize / (fontSize || marker.fontSize)))
+      : 0;
     const startWord =
       itemIndex === startItem ? (firstFragment?.firstWord ?? 0) : 0;
     for (let wordIndex = startWord; wordIndex < words.length; wordIndex++) {
       const word = words[wordIndex];
       const endsItem = wordIndex === words.length - 1;
-      const markerWidth =
-        endsItem && item.marker ? nonBreakingSpaceWidth + item.marker.width : 0;
-      const wordWidth = measure(word) + markerWidth;
+      const wordWidth = measure(word) + (endsItem ? markerWidth : 0);
+      // Older reading positions could point to the marker as the last word.
+      const lastWord = endsItem && inlineMarker ? wordIndex + 1 : wordIndex;
       if (fragments.length && usedWidth + spaceWidth + wordWidth > width) {
         finishLine(!!item.centered);
       }
@@ -131,13 +156,13 @@ export function layoutReadingLines(
       const fragment = fragments[fragments.length - 1];
       if (fragment?.item === itemIndex) {
         fragment.text += ` ${word}`;
-        fragment.lastWord = wordIndex;
+        fragment.lastWord = lastWord;
         fragment.endsItem = endsItem;
       } else {
         fragments.push({
           item: itemIndex,
           firstWord: wordIndex,
-          lastWord: wordIndex,
+          lastWord,
           text: word,
           endsItem,
         });

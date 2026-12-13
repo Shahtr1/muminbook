@@ -143,16 +143,17 @@ function WorkspacePane({
   panel,
   id,
   basis,
+  preferences,
 }: {
   panel: SuhufPanel;
   id?: string;
   basis?: string;
+  preferences: ReturnType<typeof useQuranReadingPreferences>;
 }) {
   const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const isQuran = panel.fileType === 'reading' && panel.source === 'uthmani';
-  const { colors, save, loading } = useQuranReadingPreferences(isQuran);
+  const { colors, save, loading } = preferences;
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -183,7 +184,7 @@ function WorkspacePane({
       <PaneTabs
         panel={panel}
         readingSettings={
-          isQuran ? (
+          panel.active ? (
             <QuranReadingSettings
               key={panel.activeTabId}
               colors={colors}
@@ -197,7 +198,7 @@ function WorkspacePane({
           key={panel.activeTabId}
           panel={panel}
           width={width}
-          divisionColors={isQuran ? colors : undefined}
+          divisionColors={colors}
         />
       </PaneTabs>
     </Flex>
@@ -213,6 +214,7 @@ export function WorkspaceSplitView({
 }) {
   const { layout, panels, updateLayout, focusMode } =
     useSuhufWorkspaceContext();
+  const preferences = useQuranReadingPreferences();
   const [split, { width, height }] = useWorkspacePaneSize();
   const [draft, setDraft] = useState<number>();
   const primaryId = useId();
@@ -245,6 +247,7 @@ export function WorkspaceSplitView({
     >
       <WorkspacePane
         panel={panels[0]}
+        preferences={preferences}
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
@@ -261,7 +264,9 @@ export function WorkspaceSplitView({
           onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
         />
       )}
-      {secondPanel && <WorkspacePane panel={secondPanel} />}
+      {secondPanel && (
+        <WorkspacePane panel={secondPanel} preferences={preferences} />
+      )}
     </Flex>
   );
 }
