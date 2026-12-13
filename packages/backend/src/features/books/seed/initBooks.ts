@@ -3,18 +3,24 @@ import BookModel from '../models/book.model.js';
 import { booksCatalog } from './booksCatalog.js';
 import { log } from '../../../utils/log.js';
 
+async function removeRetiredBooks() {
+  const catalogSources = booksCatalog.map(({ uuid }) => uuid);
+  // A book is retired if its UUID is still in the database but absent from the current catalog.
+  const retiredSources = await BookModel.distinct('uuid', {
+    uuid: { $nin: catalogSources },
+  });
+  if (!retiredSources.length) return;
+
+  // Clear saved Suhuf reading references before deleting the books they point to.
+  await Promise.all(
+    retiredSources.map((source) => detachReadingSource(source))
+  );
+  await BookModel.deleteMany({ uuid: { $in: retiredSources } });
+}
+
 const initBooks = async () => {
   try {
-    const catalogSources = booksCatalog.map(({ uuid }) => uuid);
-    const retiredSources = await BookModel.distinct('uuid', {
-      uuid: { $nin: catalogSources },
-    });
-    if (retiredSources.length) {
-      await Promise.all(
-        retiredSources.map((source) => detachReadingSource(source))
-      );
-      await BookModel.deleteMany({ uuid: { $in: retiredSources } });
-    }
+    await removeRetiredBooks();
 
     const existing = await BookModel.countDocuments();
     if (existing === 0) {
