@@ -1,5 +1,5 @@
 import { RadioGroup, Stack } from '@chakra-ui/react';
-import type { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 
 import {
   QURAN_DIVISION_LABELS,
@@ -11,9 +11,11 @@ import system from '../../ui/theme/system';
 export const QuranDivisionFilter = ({
   value,
   onChange,
+  divisionColors,
 }: {
   value: QuranDivisionType;
   onChange: (type: QuranDivisionType) => void;
+  divisionColors?: QuranDivisionColors;
 }) => {
   const { surface, border, icon, brand } = useSemanticColors();
 
@@ -51,7 +53,14 @@ export const QuranDivisionFilter = ({
                 ),
               }}
             />
-            <RadioGroup.ItemText>
+            <RadioGroup.ItemText
+              style={{
+                color:
+                  type === QuranDivisionType.Surah
+                    ? undefined
+                    : divisionColors?.[type],
+              }}
+            >
               {QURAN_DIVISION_LABELS[type]}
             </RadioGroup.ItemText>
           </RadioGroup.Item>

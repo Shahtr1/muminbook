@@ -68,7 +68,7 @@ export const suhufStudio = {
       name: 'Suhuf Quran reading',
       variants: 'Light, dark, text size, division colors',
       description:
-        'Adjust the text size from the right toolbar. Surah frames and ayah markers keep their sizes. Division colors apply to the opening text.',
+        'Adjust text size from the right toolbar. The division filter shows your saved colors, and the selected division uses its color on opening text.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

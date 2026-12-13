@@ -1,4 +1,4 @@
-import { Box, Flex } from '@chakra-ui/react';
+import { Box, Flex, Stack } from '@chakra-ui/react';
 import {
   QuranDivisionType,
   READING_TEXT_SCALE,
@@ -6,6 +6,7 @@ import {
 } from '@muminbook/core';
 import { QuranContent } from '@muminbook/web/reading/components/content/QuranContent';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
+import { QuranDivisionFilter } from '@muminbook/web/reading/divisions/QuranDivisionFilter';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ const previewAyat: AyahContent[] = [
       uuid: 1,
       ayahNumber: 1,
       divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
-      starts: [QuranDivisionType.Juz],
+      starts: Object.values(QuranDivisionType),
     },
     content: {
       text: `${previewText} ${previewMarker}`,
@@ -48,36 +49,44 @@ export function QuranReadingPreview() {
   const [textScale, setTextScale] = useState<number>(
     READING_TEXT_SCALE.default
   );
+  const [filterType, setFilterType] = useState(QuranDivisionType.Juz);
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
-      <Flex align="start" gap={2} w="100%">
-        <Box flex="1" minW={0}>
-          <QuranContent
-            data={previewAyat}
-            surahs={previewSurahs}
+      <Stack align="start" gap={2} w="100%">
+        <Flex align="start" gap={2} w="100%">
+          <Box flex="1" minW={0}>
+            <QuranContent
+              data={previewAyat}
+              surahs={previewSurahs}
+              textScale={textScale}
+              filterType={filterType}
+              divisionColors={colors}
+            />
+          </Box>
+          <ReadingToolSidebar
             textScale={textScale}
-            filterType={QuranDivisionType.Juz}
-            divisionColors={colors}
-          />
-        </Box>
-        <ReadingToolSidebar
-          textScale={textScale}
-          onTextScaleChange={(change) =>
-            setTextScale((current) =>
-              Math.max(
-                READING_TEXT_SCALE.min,
-                Math.min(READING_TEXT_SCALE.max, current + change)
+            onTextScaleChange={(change) =>
+              setTextScale((current) =>
+                Math.max(
+                  READING_TEXT_SCALE.min,
+                  Math.min(READING_TEXT_SCALE.max, current + change)
+                )
               )
-            )
-          }
+            }
+          />
+          <QuranReadingSettings
+            colors={colors}
+            onSave={async (patch) =>
+              setColors((current) => ({ ...current, ...patch }))
+            }
+          />
+        </Flex>
+        <QuranDivisionFilter
+          value={filterType}
+          onChange={setFilterType}
+          divisionColors={colors}
         />
-        <QuranReadingSettings
-          colors={colors}
-          onSave={async (patch) =>
-            setColors((current) => ({ ...current, ...patch }))
-          }
-        />
-      </Flex>
+      </Stack>
     </WindowAppearanceContext.Provider>
   );
 }

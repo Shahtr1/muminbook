@@ -8,7 +8,7 @@ import { VscFilterFilled } from 'react-icons/vsc';
 import { XSearch } from '../../ui/XSearch';
 import { XPopoverContent } from '../../ui/XPopoverContent';
 import type { QuranDivision, QuranDivisionSelection } from '../types';
-import { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import { QURAN_DIVISION_LABELS } from './quranDivisionLabels';
 import { QuranDivisionFilter } from './QuranDivisionFilter';
 import JuzRow from './JuzRow';
@@ -22,6 +22,7 @@ type QuranDivisionListProps = {
   divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
   selection?: QuranDivisionSelection;
   filterType?: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
   onSelect: (selection: QuranDivisionSelection) => void;
   onFilterChange?: (type: QuranDivisionType) => void;
   className?: string;
@@ -31,6 +32,7 @@ export const QuranDivisionListContent = ({
   divisions,
   selection,
   filterType,
+  divisionColors,
   onSelect,
   onFilterChange,
   className,
@@ -261,6 +263,7 @@ export const QuranDivisionListContent = ({
                   <QuranDivisionFilter
                     value={divisionType}
                     onChange={handleDivisionTypeChange}
+                    divisionColors={divisionColors}
                   />
                 </XPopoverContent>
               </Popover.Positioner>

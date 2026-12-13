@@ -13,7 +13,7 @@ import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { readingFileKey } from '../../workspaceTabs';
@@ -38,12 +38,14 @@ export const ReadingSidebarPanel = ({
   paneWidth,
   passageStore,
   filterType,
+  divisionColors,
   onSelectDivision,
 }: {
   panel: SuhufPanel;
   paneWidth: number;
   passageStore: ReadingPassageStore;
   filterType: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
   onSelectDivision: (division: QuranDivisionSelection) => void;
 }) => {
   const { border, icon, surface } = useSemanticColors();
@@ -112,6 +114,7 @@ export const ReadingSidebarPanel = ({
                 : panel.division
             }
             filterType={filterType}
+            divisionColors={divisionColors}
             onSelect={onSelectDivision}
             onFilterChange={(type) => selectDivisionFilter(direction, type)}
             className={suhufScrollbarClassName}

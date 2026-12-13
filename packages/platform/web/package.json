@@ -14,6 +14,7 @@
     "./reading/components/content/QuranContent": "./src/reading/components/content/QuranContent.tsx",
     "./reading/components/content/SurahHeader": "./src/reading/components/content/SurahHeader.tsx",
     "./reading/components/BooksTree": "./src/reading/components/BooksTree.tsx",
+    "./reading/divisions/QuranDivisionFilter": "./src/reading/divisions/QuranDivisionFilter.tsx",
     "./reading/divisions/QuranDivisionListContent": "./src/reading/divisions/QuranDivisionListContent.tsx",
     "./reading/hooks/useJuz": "./src/reading/hooks/useJuz.ts",
     "./reading/hooks/useQuranStructure": "./src/reading/hooks/useQuranStructure.ts",

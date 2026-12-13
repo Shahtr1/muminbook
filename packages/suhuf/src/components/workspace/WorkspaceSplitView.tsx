@@ -107,6 +107,7 @@ function PanelContent({
             paneWidth={width}
             passageStore={passageStore}
             filterType={filterType}
+            divisionColors={divisionColors}
             onSelectDivision={jumpToDivision}
           />
         }

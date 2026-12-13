@@ -592,6 +592,7 @@ for (const { mode, synced, title } of scenarios) {
       name: 'Division colors',
     });
     await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
+    await preferences.getByLabel('Hizb', { exact: true }).fill('#7841a2');
     await preferences.getByRole('button', { name: 'Save colors' }).click();
     await expect(preferences).toBeHidden();
     expect(colors.juz).toBe('#165c96');
@@ -604,16 +605,26 @@ for (const { mode, synced, title } of scenarios) {
 
     await listToggle.click();
     const topAtJuz = await reader.evaluate((element) => element.scrollTop);
-    await changeFilter('Hizb');
+    await list.getByRole('button', { name: 'Filter Quran divisions' }).click();
+    const filter = page.getByRole('dialog', { name: 'Filter Quran divisions' });
+    await expect(filter.getByText('Juz', { exact: true })).toHaveCSS(
+      'color',
+      'rgb(22, 92, 150)'
+    );
+    const hizbLabel = filter.getByText('Hizb', { exact: true });
+    await expect(hizbLabel).toHaveCSS('color', 'rgb(120, 65, 162)');
+    await hizbLabel.click();
     await expect(
       list.getByRole('button', { name: /^3\. Hizb 3/ })
     ).toHaveAttribute('aria-current', 'true');
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(
       topAtJuz
     );
-    await expect(
-      reader.locator('[data-reading-division="Start of Hizb 3"]').first()
-    ).toBeInViewport();
+    const hizbOpening = reader
+      .locator('[data-reading-division="Start of Hizb 3"]')
+      .first();
+    await expect(hizbOpening).toBeInViewport();
+    await expect(hizbOpening).toHaveCSS('color', 'rgb(120, 65, 162)');
     await expect(opening).toHaveCount(0);
     await expect
       .poll(
