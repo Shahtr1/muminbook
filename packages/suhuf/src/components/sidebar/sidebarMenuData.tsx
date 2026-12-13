@@ -32,6 +32,6 @@ export const sidebarMenuData = [
     icon: BsSearch,
     component: SearchSidebarContent,
     description:
-      'Quickly search through your files, ayahs, or notes to find what you need.',
+      'Quickly search through your files, ayat, or notes to find what you need.',
   },
 ] as const;

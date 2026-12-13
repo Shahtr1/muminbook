@@ -2284,6 +2284,11 @@ for (const mode of ['light', 'dark'] as const) {
 
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       const welcome = page.getByRole('region', { name: 'Suhuf welcome' });
+      await expect(
+        welcome.getByText(
+          'Quickly search through your files, ayat, or notes to find what you need.'
+        )
+      ).toBeVisible();
       await expect(welcome.locator('img')).toHaveAttribute(
         'src',
         /^data:image\/svg\+xml/

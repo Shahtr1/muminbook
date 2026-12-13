@@ -93,7 +93,7 @@ it.each(['continuous', 'paragraphs'] as const)(
   }
 );
 
-it('reuses wrapped words after a chapter heading when earlier ayahs arrive', () => {
+it('reuses wrapped words after a chapter heading when earlier ayat arrive', () => {
   const measured: string[] = [];
   const metrics = {
     width: 24,

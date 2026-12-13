@@ -96,6 +96,8 @@ Run the relevant workspace coverage suites and meet the configured thresholds. C
 
 # Reading text integrity
 
+Use `ayah` for one Quran verse and `ayat` for multiple verses in copy, documentation, and identifiers. Preserve existing storage and external API keys where compatibility requires their original spelling.
+
 Preserve the wording, characters, and sequence of the supplied editions. Verify complete, ordered pages and surface missing text as a loading error that can be retried from the same cursor. Keep chapter decorations separate from the source text. In the Arabic Quran reader, never insert a Bismillah before At-Tawbah or duplicate the opening ayah of Al-Fatiha.
 
 # UI Studio maintenance

@@ -275,7 +275,7 @@
                 }
               ]
             },
-            "description": "Fetch all ayahs for one surah."
+            "description": "Fetch all ayat for one surah."
           }
         },
         {
@@ -313,7 +313,7 @@
                 "indopak_nastaleeq"
               ]
             },
-            "description": "Fetch all 6,236 ayahs with the production API."
+            "description": "Fetch all 6,236 ayat with the production API."
           }
         },
         {

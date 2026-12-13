@@ -13,7 +13,7 @@ import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
-const previewAyahs: AyahContent[] = [
+const previewAyat: AyahContent[] = [
   {
     _id: 'preview-1',
     uuid: 1,
@@ -43,7 +43,7 @@ export function QuranReadingPreview() {
       <Flex align="start" gap={2} w="100%">
         <Box flex="1" minW={0}>
           <QuranContent
-            data={previewAyahs}
+            data={previewAyat}
             surahs={previewSurahs}
             textScale={textScale}
             filterType={QuranDivisionType.Juz}

@@ -28,9 +28,9 @@ async function generate() {
       throw new Error(`Invalid response for surah ${surah}`);
     }
 
-    const ayahs = data.result;
+    const ayat = data.result;
 
-    const formatted = ayahs.map((ayah) => {
+    const formatted = ayat.map((ayah) => {
       return {
         uuid: globalUuid++,
         ayah: ayah.translation,
@@ -47,7 +47,7 @@ async function generate() {
   }
 
   console.log('All surahs generated successfully.');
-  console.log(`Total ayahs processed: ${globalUuid - 1}`);
+  console.log(`Total ayat processed: ${globalUuid - 1}`);
 }
 
 generate().catch((err) => {
