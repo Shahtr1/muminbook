@@ -66,6 +66,25 @@ function appearanceToggle(page: Page) {
     .getByRole('button', { name: 'Toggle Dark Mode' });
 }
 
+test('UI Studio scroll fade follows overflow in both directions', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath);
+  await page.getByPlaceholder('Search the studio').fill('Scroll fade');
+  const viewport = page.getByLabel('Scrollable study schedule');
+  await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom right');
+  await viewport.evaluate((element) => {
+    element.scrollTo(element.scrollWidth, element.scrollHeight);
+  });
+  await expect(viewport).toHaveAttribute('data-scroll-fade', 'top left');
+  await expect(viewport).toHaveCSS('mask-composite', /intersect/);
+  await viewport.evaluate((element) => {
+    element.scrollTo(0, 0);
+  });
+  await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom right');
+});
+
 test('UI Studio previews the Android prayer tile', async ({ page }) => {
   await mockSession(page, ['admin']);
   await page.goto(studioPath, { waitUntil: 'domcontentloaded' });

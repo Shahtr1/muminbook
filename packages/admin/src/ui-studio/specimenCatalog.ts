@@ -7,6 +7,7 @@ import { FormPattern, Inputs, SelectionControls } from './Forms';
 import {
   NestedSidebarPreview,
   ResponsiveGridPreview,
+  ScrollFadePreview,
   SidebarPreview,
   TabsPreview,
 } from './Layouts';
@@ -85,6 +86,14 @@ const specimens: Specimen[] = [
     usage:
       '<Sidebar label="Admin" items={[{ label: "Features", items: featureItems }]} />',
     Preview: NestedSidebarPreview,
+  },
+  {
+    category: 'layout',
+    name: 'Scroll fade',
+    variants: 'Top, bottom, left, right',
+    description: 'Scroll the schedule to see which edges have more content.',
+    usage: '<ScrollFade h="132px" edges={["top", "bottom"]}>…</ScrollFade>',
+    Preview: ScrollFadePreview,
   },
   {
     category: 'layout',
