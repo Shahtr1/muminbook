@@ -2252,7 +2252,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('Suhuf fades the hidden edges of both sidebar trees', async ({
       page,
-    }) => {
+    }, testInfo) => {
       const config: SuhufConfig = {
         layout: { leftTab: 'library', isLeftTabOpen: true },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
@@ -2271,6 +2271,7 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': rows.map((id) => ({ uuid: id, label: `Book ${id}` })),
       });
       const filesLoaded = Promise.withResolvers<void>();
+      const sidebarSaved = Promise.withResolvers<void>();
       await page.route(
         'http://localhost:4005/resources?path=my-files',
         async (route) => {
@@ -2288,6 +2289,7 @@ for (const mode of ['light', 'dark'] as const) {
         'http://localhost:4005/suhuf/tree-fade-test/config',
         async (route) => {
           const patch: SuhufConfig = route.request().postDataJSON();
+          await sidebarSaved.promise;
           Object.assign(config.layout!, patch.layout);
           await route.fulfill({ json: workspace });
         }
@@ -2315,9 +2317,22 @@ for (const mode of ['light', 'dark'] as const) {
             filesLoaded.resolve();
           }
         }
-        await expect(
-          region.getByRole('button', { name: firstRow, exact: true })
-        ).toBeVisible();
+        const first = region.getByRole('button', {
+          name: firstRow,
+          exact: true,
+        });
+        try {
+          await expect(first).toBeVisible();
+          if (testInfo.project.name === 'desktop') {
+            await first.hover();
+            await expect(first).toHaveCSS(
+              'background-color',
+              mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+            );
+          }
+        } finally {
+          if (name === 'My Files') sidebarSaved.resolve();
+        }
         const viewport = region.locator('[data-scroll-fade]');
         await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom');
         await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);

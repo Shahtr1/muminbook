@@ -7,6 +7,7 @@ import {
   Skeleton,
   Text,
   type FlexProps,
+  type TextProps,
 } from '@chakra-ui/react';
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Tooltip } from '../tooltip';
@@ -23,6 +24,7 @@ export interface FileTreeAppearance {
   labelSize?: string;
   tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
+  nativeLabelTooltip?: boolean;
   row?: Pick<FlexProps, 'p' | 'px' | 'bg' | 'borderRadius' | '_hover'>;
   rowHeight?: number;
   activeColor?: string;
@@ -75,6 +77,35 @@ const controlStyles = {
   _focusVisible: { outline: '2px solid', outlineColor: 'brand.500' },
 } as const;
 
+function TreeLabel({
+  name,
+  appearance,
+  ...props
+}: TextProps & { name: string; appearance?: FileTreeAppearance }) {
+  const label = (
+    <Text
+      as="span"
+      truncate
+      title={appearance?.nativeLabelTooltip ? name : undefined}
+      {...props}
+    >
+      {name}
+    </Text>
+  );
+  if (appearance?.nativeLabelTooltip) return label;
+
+  return (
+    <Tooltip
+      content={name}
+      showArrow={appearance?.showTooltipArrow ?? true}
+      variant={appearance?.tooltipVariant}
+      positioning={{ placement: 'right-end' }}
+    >
+      {label}
+    </Tooltip>
+  );
+}
+
 function FolderNode<Entry extends TreeEntry>({
   path,
   name,
@@ -116,8 +147,6 @@ function FolderNode<Entry extends TreeEntry>({
     folderIconSize = '15px',
     fileIconSize = '15px',
     labelSize = 'text13',
-    showTooltipArrow = true,
-    tooltipVariant,
     row,
     rowHeight,
     activeColor = 'brand.500',
@@ -262,27 +291,18 @@ function FolderNode<Entry extends TreeEntry>({
                       outline={outlineFolders}
                     />
                   </Box>
-                  <Tooltip
-                    content={name}
-                    showArrow={showTooltipArrow}
-                    variant={tooltipVariant}
-                    positioning={{ placement: 'right-end' }}
-                  >
-                    <Text
-                      as="span"
-                      truncate
-                      fontSize={labelSize}
-                      fontWeight={
-                        isActive && activeBackground ? 'medium' : undefined
-                      }
-                      _groupHover={{
-                        color: isActive ? activeLabel : hoverColor,
-                      }}
-                      color={isActive ? activeLabel : text.primary}
-                    >
-                      {name}
-                    </Text>
-                  </Tooltip>
+                  <TreeLabel
+                    name={name}
+                    appearance={appearance}
+                    fontSize={labelSize}
+                    fontWeight={
+                      isActive && activeBackground ? 'medium' : undefined
+                    }
+                    _groupHover={{
+                      color: isActive ? activeLabel : hoverColor,
+                    }}
+                    color={isActive ? activeLabel : text.primary}
+                  />
                 </chakra.button>
               )}
             </Flex>
@@ -368,29 +388,18 @@ function FolderNode<Entry extends TreeEntry>({
                             activeColor={activeColor}
                           />
                         </Box>
-                        <Tooltip
-                          content={resource.name}
-                          showArrow={showTooltipArrow}
-                          variant={tooltipVariant}
-                          positioning={{ placement: 'right-end' }}
-                        >
-                          <Text
-                            as="span"
-                            fontSize={labelSize}
-                            fontWeight={
-                              selected && activeBackground
-                                ? 'medium'
-                                : undefined
-                            }
-                            truncate
-                            color={selected ? activeLabel : undefined}
-                            _groupHover={{
-                              color: selected ? activeLabel : hoverColor,
-                            }}
-                          >
-                            {resource.name}
-                          </Text>
-                        </Tooltip>
+                        <TreeLabel
+                          name={resource.name}
+                          appearance={appearance}
+                          fontSize={labelSize}
+                          fontWeight={
+                            selected && activeBackground ? 'medium' : undefined
+                          }
+                          color={selected ? activeLabel : undefined}
+                          _groupHover={{
+                            color: selected ? activeLabel : hoverColor,
+                          }}
+                        />
                       </chakra.button>
                     </Box>
                   );
