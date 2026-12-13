@@ -6,6 +6,20 @@ Use the official motto verbatim in Muminbook copy when the motto is called for.
 
 Reuse the [app motto constant](packages/frontend/src/app/brand.ts) in frontend code.
 
+# Suhuf product design
+
+Build Suhuf for people growing in their understanding of Islam, from everyday readers to students, teachers, and scholars. Support a study workflow that starts with reading and grows into comparing sources, preparing questions for a teacher, teaching, and writing work with verifiable citations. Help users distinguish the text of a source, a scholar's interpretation, and their own reflections.
+
+Make the default workspace easy to use with one book open and clear ways to find a passage and take a note. Reveal translations, tafsir, related sources, and advanced research tools as the user needs them. Keep mobile reading to one active view, and preserve the reading position when the user opens a note or follows a source. Remove placeholder tools and combine overlapping controls around a task the user can complete.
+
+Use Explorer's existing files and folders for user documents. Let users write freely and add links to selected text when they choose. Let them use a passage or selection from an open book or file, or pick another source at any time. Open the chosen source in the other upper pane so they can inspect it and keep writing in the original file. Use each book's own navigation and passage types. Keep notes private by default, and enforce file access from either end of a link.
+
+Use the bottom panel for read-only connections. Following a link opens its specific book or file and jumps to the saved location. Selecting a passage in a reader shows its connections. Preserve the upper panes and keep the destination scrollable with paging and virtualization for long sources. Let users choose which additional books or files to keep open below.
+
+Use stable passage and file identities for references. Preserve the source, edition, location, and exact wording of quotations. Keep editorial references and personal links distinguishable. Make source links verifiable and surface links that need repair after an edit. Plan for portable notes and cited drafts so users can review, teach, and publish work they create in Suhuf.
+
+Use the [Suhuf workspace design](docs/implementation/suhuf/WORKSPACE.md) for the proposed file types, tool priorities, and study workflows.
+
 # Branch naming
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
