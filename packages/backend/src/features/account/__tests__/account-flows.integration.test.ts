@@ -75,7 +75,7 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
       error: null,
       headers: null,
     });
-  });
+  }, 45_000);
 
   afterAll(async () => {
     if (
@@ -256,6 +256,80 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
       'Start email recovery again'
     );
   }, 15_000);
+
+  it('limits recovery attempts and allows a fresh code after the cooldown', async () => {
+    const user = await UserModel.create({
+      ...accountDetails,
+      email: 'recovery-limits@example.test',
+      backupEmail: 'recovery-limits-backup@example.test',
+      verified: true,
+    });
+    const mail = vi.mocked(sendMail);
+    const mailCount = mail.mock.calls.length;
+    await startEmailRecovery('recovery-missing@example.test');
+    expect(mail).toHaveBeenCalledTimes(mailCount);
+    await startEmailRecovery(user.email);
+    const code = sentCode();
+    expect(code).toMatch(/^\d{6}$/);
+    await startEmailRecovery(user.email);
+    expect(mail).toHaveBeenCalledTimes(mailCount + 1);
+
+    const wrongCode = code === '000000' ? '000001' : '000000';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await expect(
+        confirmBackupForRecovery(user.email, wrongCode)
+      ).rejects.toMatchObject({ statusCode: 400 });
+    }
+    await expect(
+      confirmBackupForRecovery(user.email, code)
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    await AccountChallengeModel.updateOne(
+      { userId: user._id, purpose: 'recover-account' },
+      { $set: { retryAt: new Date(0) } }
+    );
+    await startEmailRecovery(user.email);
+    expect(mail).toHaveBeenCalledTimes(mailCount + 2);
+    await expect(
+      confirmBackupForRecovery(user.email, sentCode())
+    ).resolves.toEqual(expect.any(String));
+  });
+
+  it('invalidates an invitation after failed delivery and allows a retry', async () => {
+    const actor = await UserModel.create({
+      ...accountDetails,
+      email: 'invite-retry-actor@example.test',
+    });
+    const email = 'invite-retry@example.test';
+    const mail = vi.mocked(sendMail);
+    const lastToken = () =>
+      mail.mock.lastCall?.[0].text.match(/invite=([a-f0-9]{64})/)?.[1] ?? '';
+
+    mail.mockRejectedValueOnce(new Error('Email provider unavailable'));
+    await expect(inviteAccount(actor._id, email)).rejects.toThrow(
+      'Email provider unavailable'
+    );
+    const expiredToken = lastToken();
+    expect(expiredToken).toMatch(/^[a-f0-9]{64}$/);
+    await expect(
+      getSignupInvitation(email, expiredToken)
+    ).rejects.toMatchObject({
+      statusCode: 400,
+    });
+
+    await inviteAccount(actor._id, email);
+    const token = lastToken();
+    expect(token).not.toBe(expiredToken);
+    await expect(getSignupInvitation(email, token)).resolves.toMatchObject({
+      email,
+    });
+    await expect(inviteAccount(actor._id, email)).rejects.toMatchObject({
+      statusCode: 409,
+    });
+    await expect(getSignupInvitation(email, token)).resolves.toMatchObject({
+      email,
+    });
+  });
 
   it('suspends access, records the admin decision, and restores the prior state', async () => {
     const actor = await UserModel.create({

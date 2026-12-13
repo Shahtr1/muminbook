@@ -109,6 +109,29 @@ it('rejects the dataset when an IndoPak word is missing', () => {
   );
 });
 
+it('rejects an ayah assigned to the wrong position even when the total count matches', () => {
+  const [first, ...remaining] = coreRecords();
+  const records = [{ ...first, verse_key: '1:2' }, ...remaining];
+
+  expect(() => buildSyncedQuranDataset(records, [])).toThrow(
+    'Unexpected Quran ayah 1:2 at ID 1.'
+  );
+});
+
+it('rejects audio assigned to a different ayah', () => {
+  expect(() =>
+    buildSyncedQuranDataset(coreRecords(), [
+      {
+        record_type: 'audio_file',
+        verse_id: 1,
+        verse_key: '1:2',
+        recitation_id: 7,
+        url: 'Alafasy/mp3/001001.mp3',
+      },
+    ])
+  ).toThrow('Mismatched recitation audio for 1:1.');
+});
+
 it('recognizes a withdrawal without requesting the removed snapshot', async () => {
   const client = {
     sync: vi

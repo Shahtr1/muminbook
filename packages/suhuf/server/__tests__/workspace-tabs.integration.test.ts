@@ -64,6 +64,33 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects workspace reads and config updates from a different owner', async () => {
+    const { _id } = await SuhufModel.create({
+      userId: new mongoose.Types.ObjectId(),
+      config: { layout: { isSplit: true } },
+    });
+    const request = {
+      params: { id: String(_id) },
+      body: { layout: { isSplit: false } },
+    } as Request;
+    const status = vi.fn();
+    const response = { status } as unknown as Response;
+    const owner = new mongoose.Types.ObjectId();
+    withRequestOwner(async () => owner)(request, response, vi.fn());
+
+    for (const handler of [getSuhufHandler, configSuhufHandler]) {
+      const next = vi.fn();
+      await handler(request, response, next);
+      expect(next).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 404 })
+      );
+    }
+    expect(status).not.toHaveBeenCalled();
+    expect((await SuhufModel.findById(_id).lean())?.config.layout).toEqual({
+      isSplit: true,
+    });
+  });
+
   it('clears old active readings and removes retired book tabs while preserving personal files', async () => {
     const book = {
       id: 'book:retired',
