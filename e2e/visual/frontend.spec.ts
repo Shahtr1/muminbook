@@ -2470,6 +2470,22 @@ for (const mode of ['light', 'dark'] as const) {
       await files
         .getByRole('button', { name: 'Study notes', exact: true })
         .press('Enter');
+      const folderArrow = files
+        .getByRole('button', { name: 'Collapse Study notes' })
+        .locator('svg');
+      const arrow = (await folderArrow.boundingBox())!;
+      const branch = files
+        .getByRole('button', { name: 'Notes.txt' })
+        .locator('..');
+      const guideX = await branch.evaluate((element) => {
+        const guide = getComputedStyle(element, '::before');
+        return (
+          element.getBoundingClientRect().left +
+          parseFloat(guide.left) +
+          parseFloat(guide.borderLeftWidth) / 2
+        );
+      });
+      expect(Math.abs(guideX - (arrow.x + arrow.width / 2))).toBeLessThan(1);
       await files
         .getByRole('button', { name: 'Notes.txt', exact: true })
         .click();

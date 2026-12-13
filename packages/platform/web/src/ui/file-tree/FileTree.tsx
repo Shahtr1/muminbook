@@ -121,6 +121,7 @@ function FolderNode<Entry extends TreeEntry>({
     fileIndent,
   } = appearance ?? {};
   const activeLabel = activeBackground ? hoverColor : activeColor;
+  const guideInset = '12px';
 
   const branch = branchColor &&
     !hideRoot && {
@@ -131,8 +132,8 @@ function FolderNode<Entry extends TreeEntry>({
           content: '""',
           position: 'absolute',
           top: 0,
-          insetInlineStart: '5px',
-          w: '9px',
+          insetInlineStart: guideInset,
+          w: '10px',
           h: '14px',
           borderInlineStartWidth: '1px',
           borderBottomWidth: '1px',
@@ -145,7 +146,7 @@ function FolderNode<Entry extends TreeEntry>({
           position: 'absolute',
           top: '13px',
           bottom: 0,
-          insetInlineStart: '5px',
+          insetInlineStart: guideInset,
           borderInlineStartWidth: '1px',
           borderColor: branchColor,
           pointerEvents: 'none',
