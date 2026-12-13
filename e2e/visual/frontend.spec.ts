@@ -2523,6 +2523,28 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Collapse bottom panel' })
         .click();
       await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+
+      const clickEmptyTabBar = async () => {
+        const { width, height } = (await bottomTabs.boundingBox())!;
+        const position = { x: width - 6, y: height / 2 };
+        expect(
+          await bottomTabs.evaluate((element, { x, y }) => {
+            const rect = element.getBoundingClientRect();
+            return (
+              document.elementFromPoint(rect.x + x, rect.y + y) === element
+            );
+          }, position)
+        ).toBe(true);
+        await bottomTabs.click({ position });
+      };
+      await clickEmptyTabBar();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await clickEmptyTabBar();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await panelHeader
+        .getByRole('button', { name: 'Collapse bottom panel' })
+        .click();
+      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
       await panelHeader
         .getByRole('button', { name: 'Expand bottom panel' })
         .click();
