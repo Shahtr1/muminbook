@@ -60,6 +60,8 @@ npm run test:coverage
 
 ### Backend Tests Only
 
+Set `MUMINBOOK_ACCOUNT_TEST_MONGO_URI` to a local MongoDB server to include the account, Quran import, and Suhuf workspace integration suites. Each suite creates and drops its own test database. CI supplies this setting for backend coverage.
+
 ```bash
 # Run backend tests once
 npm run test:backend
