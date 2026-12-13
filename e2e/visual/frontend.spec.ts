@@ -227,6 +227,30 @@ async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
   expect(styles.track).toBe('rgba(0, 0, 0, 0)');
 }
 
+async function expectFullTreeLabel(viewport: Locator, label: Locator) {
+  await expect(label).toHaveCSS('white-space', 'nowrap');
+  await expect(viewport).toHaveCSS('overflow-x', 'auto');
+  await expect
+    .poll(() =>
+      viewport.evaluate((element) => element.scrollWidth - element.clientWidth)
+    )
+    .toBeGreaterThan(0);
+  const viewportBox = (await viewport.boundingBox())!;
+  const labelRight = async () => {
+    const box = (await label.boundingBox())!;
+    return box.x + box.width;
+  };
+  const viewportRight = viewportBox.x + viewportBox.width;
+  expect(await labelRight()).toBeGreaterThan(viewportRight);
+  await viewport.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await expect.poll(labelRight).toBeLessThanOrEqual(viewportRight + 1);
+  await viewport.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+}
+
 async function expectRoomForCloseButton(message: Locator, close: Locator) {
   await expect(message).toBeVisible();
   await expect(close).toBeInViewport({ ratio: 1 });
@@ -1868,12 +1892,25 @@ for (const mode of ['light', 'dark'] as const) {
         type: 'folder',
         empty: true,
       }));
+      const longFolderName = 'Study notes and references for the reading group';
       await page.route(
         /^http:\/\/localhost:4005\/resources\?path=/,
         (route) => {
           const { searchParams } = new URL(route.request().url());
           return route.fulfill({
-            json: searchParams.get('path') === 'my-files' ? [branch] : folders,
+            json:
+              searchParams.get('path') === 'my-files'
+                ? [branch]
+                : pinCount === 30
+                  ? [
+                      {
+                        _id: 'long-folder',
+                        name: longFolderName,
+                        type: 'folder',
+                      },
+                      ...folders,
+                    ]
+                  : folders,
           });
         }
       );
@@ -1892,7 +1929,10 @@ for (const mode of ['light', 'dark'] as const) {
       const treeScroll = tree.locator('[data-scroll-fade]');
       const pinned = sidebar.getByRole('region', { name: 'Pinned folders' });
       const pinnedScroll = pinned.locator('[data-scroll-fade]');
-      const expandStudy = tree.getByRole('button', { name: 'Expand Study' });
+      const expandStudy = tree.getByRole('button', {
+        name: 'Expand Study',
+        exact: true,
+      });
       const books = sidebar.getByRole('link', { name: 'Books', exact: true });
       await expect(books.locator('svg path').first()).toHaveCSS(
         'fill',
@@ -1959,6 +1999,9 @@ for (const mode of ['light', 'dark'] as const) {
 
       pinCount = 30;
       await openFiles();
+      await expect(
+        pinned.getByRole('link', { name: 'Pinned 1', exact: true })
+      ).toBeVisible();
       await expandStudy.click();
       await expect(lastFolder).toBeAttached();
       const lastPin = pinned.getByRole('link', {
@@ -1996,8 +2039,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(lastPin).toBeInViewport({ ratio: 1 });
       await expect(pinnedScroll).toHaveAttribute('data-scroll-fade', 'top');
       expect(await treeScroll.evaluate((element) => element.scrollTop)).toBe(0);
-      await lastFolder.scrollIntoViewIfNeeded();
-      await expect(lastFolder).toBeInViewport({ ratio: 1 });
+      const lastFolderLabel = lastFolder.getByText('Unit 30', { exact: true });
+      await lastFolderLabel.scrollIntoViewIfNeeded();
+      await expect(lastFolderLabel).toBeInViewport({ ratio: 1 });
       await expect(lastPin).toBeInViewport({ ratio: 1 });
       expect(await books.boundingBox()).toEqual(booksPosition);
       expect(
@@ -2007,6 +2051,10 @@ for (const mode of ['light', 'dark'] as const) {
           )
         )
       ).toEqual(topLinks);
+      await expectFullTreeLabel(
+        treeScroll,
+        tree.getByText(longFolderName, { exact: true })
+      );
       await books.click();
       await expect(page).toHaveURL('/library/books');
     });
@@ -2389,6 +2437,7 @@ for (const mode of ['light', 'dark'] as const) {
       const study = '111111111111111111111111';
       const drafts = '222222222222222222222222';
       const archive = '333333333333333333333333';
+      const noteName = 'Outline and references for the next Quran study.txt';
       const config: SuhufConfig = {
         layout: { leftTab: 'files', isLeftTabOpen: true },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
@@ -2434,7 +2483,7 @@ for (const mode of ['light', 'dark'] as const) {
               { _id: drafts, type: 'folder', name: 'Drafts' },
             ],
             [`my-files/${studyName}/Drafts`]: [
-              { _id: 'note', type: 'file', name: 'Outline.txt' },
+              { _id: 'note', type: 'file', name: noteName },
             ],
           };
           return route.fulfill({ json: resources[folder ?? ''] ?? [] });
@@ -2458,13 +2507,32 @@ for (const mode of ['light', 'dark'] as const) {
       const files = page.getByRole('region', { name: 'My Files sidebar' });
       const folderButton = (name: string) =>
         files.getByRole('button', { name });
-      const outline = folderButton('Outline.txt');
+      const outline = folderButton(noteName);
+      const treeScroll = files.locator('[data-scroll-fade]');
       try {
+        await expect
+          .poll(() =>
+            treeScroll.evaluate(
+              (element) => element.scrollWidth - element.clientWidth
+            )
+          )
+          .toBe(0);
         await folderButton('Expand Study').click();
         await folderButton('Expand Drafts').click();
         await expect(outline).toBeVisible();
+        await expectFullTreeLabel(
+          treeScroll,
+          outline.getByText(noteName, { exact: true })
+        );
         await folderButton('Collapse Study').click();
         await expect(outline).toBeHidden();
+        await expect
+          .poll(() =>
+            treeScroll.evaluate(
+              (element) => element.scrollWidth - element.clientWidth
+            )
+          )
+          .toBe(0);
         await page.getByRole('button', { name: 'Close window' }).click();
         await expect(page).toHaveURL('/dashboard');
       } finally {

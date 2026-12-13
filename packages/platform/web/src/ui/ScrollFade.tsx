@@ -27,6 +27,7 @@ export function ScrollFade({
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [hiddenEdges, setHiddenEdges] = useState('');
+  const [horizontalScrollbarHeight, setHorizontalScrollbarHeight] = useState(0);
 
   useLayoutEffect(() => {
     const scroller =
@@ -34,6 +35,7 @@ export function ScrollFade({
     const inner = content.current;
     if (!scroller) {
       setHiddenEdges('');
+      setHorizontalScrollbarHeight(0);
       return;
     }
 
@@ -46,7 +48,8 @@ export function ScrollFade({
         clientWidth,
       } = scroller;
       const horizontalRange = scrollWidth - clientWidth;
-      const rtl = getComputedStyle(scroller).direction === 'rtl';
+      const style = getComputedStyle(scroller);
+      const rtl = style.direction === 'rtl';
       const left = rtl
         ? horizontalRange + scroller.scrollLeft
         : scroller.scrollLeft;
@@ -57,6 +60,17 @@ export function ScrollFade({
         horizontalRange - left > 1 && 'right',
       ].filter(Boolean);
       setHiddenEdges(hidden.join(' '));
+      setHorizontalScrollbarHeight(
+        scrollElement === undefined && horizontalRange > 1
+          ? Math.max(
+              0,
+              scroller.offsetHeight -
+                clientHeight -
+                parseFloat(style.borderTopWidth) -
+                parseFloat(style.borderBottomWidth)
+            )
+          : 0
+      );
     };
 
     measure();
@@ -93,7 +107,13 @@ export function ScrollFade({
           : fadeSize;
       return `min(${typeof length === 'number' ? `${length}px` : length}, 50%)`;
     };
-    return `linear-gradient(to ${end}, ${hasStart ? 'transparent' : 'black'}, black ${hasStart ? size(start) : '0%'}, black calc(100% - ${hasEnd ? size(end) : '0%'}), ${hasEnd ? 'transparent' : 'black'})`;
+    const startStops = `${hasStart ? 'transparent' : 'black'}, black ${hasStart ? size(start) : '0%'}`;
+    if (end === 'bottom' && hasEnd && horizontalScrollbarHeight > 0) {
+      // Fade the content down to the scrollbar, then keep the track visible.
+      const trackStart = `calc(100% - ${horizontalScrollbarHeight}px)`;
+      return `linear-gradient(to bottom, ${startStops}, black calc(${trackStart} - ${size(end)}), transparent ${trackStart}, black ${trackStart})`;
+    }
+    return `linear-gradient(to ${end}, ${startStops}, black calc(100% - ${hasEnd ? size(end) : '0%'}), ${hasEnd ? 'transparent' : 'black'})`;
   };
   const mask = [gradient('top', 'bottom'), gradient('left', 'right')]
     .filter(Boolean)

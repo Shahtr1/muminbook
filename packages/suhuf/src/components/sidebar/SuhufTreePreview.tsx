@@ -15,6 +15,7 @@ import {
 } from '../../suhufIdentity';
 import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
 import { SidebarBookIcon } from '../icons/SidebarBookIcon';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 type PreviewEntry = { _id: string; name: string; type: 'file' | 'folder' };
 
@@ -25,7 +26,11 @@ const folders: Record<string, PreviewEntry[]> = {
     { _id: 'questions', name: 'Questions for my teacher.txt', type: 'file' },
   ],
   'my-files/Quran%20study': [
-    { _id: 'patience', name: 'Ayat about patience.txt', type: 'file' },
+    {
+      _id: 'patience',
+      name: 'Ayat about patience and the questions for our next study session.txt',
+      type: 'file',
+    },
     { _id: 'sources', name: 'Sources.txt', type: 'file' },
   ],
   books: [
@@ -48,7 +53,8 @@ export function SuhufTreePreview() {
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Flex wrap="wrap" align="start" gap={3}>
         <Box
-          maxW="210px"
+          w="210px"
+          maxW="full"
           p={2}
           bg={{
             base: suhufColors.frame.light,
@@ -59,7 +65,10 @@ export function SuhufTreePreview() {
             title="My Files"
             icon={<FolderSVG dimensions="13px" outline />}
           />
-          <ScrollFade maxH="118px">
+          <ScrollFade
+            maxH="118px"
+            viewportProps={{ className: suhufScrollbarClassName }}
+          >
             <FileTree
               showRoot={false}
               appearance={suhufFileTreeAppearance}

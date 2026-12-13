@@ -83,7 +83,7 @@ export const WorkspaceSidebar = ({
         flex="1"
         viewportProps={{
           className: suhufScrollbarClassName,
-          overflowX: 'hidden',
+          overflowX: activeTab.key === 'files' ? 'auto' : 'hidden',
           overscrollBehaviorY: 'contain',
           pe: 1,
         }}

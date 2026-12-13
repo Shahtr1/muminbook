@@ -96,7 +96,8 @@ function TreeLabel({
   const label = (
     <Text
       as="span"
-      truncate
+      whiteSpace="nowrap"
+      flexShrink={0}
       title={appearance?.nativeLabelTooltip ? name : undefined}
       {...props}
     >
@@ -304,7 +305,6 @@ function FolderNode<Entry extends TreeEntry>({
                   display="flex"
                   alignItems="center"
                   gap="5px"
-                  overflow="hidden"
                   cursor="pointer"
                   aria-current={isActive ? 'location' : undefined}
                   aria-expanded={!onSelectFolder ? isExpanded : undefined}
@@ -446,14 +446,16 @@ export function FileTree<Entry extends TreeEntry = Resource>({
   ...props
 }: FileTreeProps<Entry>) {
   return (
-    <FolderNode
-      key={rootPath}
-      path={rootPath}
-      name={rootLabel}
-      level={0}
-      showFiles={showFiles}
-      showRoot={showRoot}
-      {...props}
-    />
+    <Box w="max-content" minW="full">
+      <FolderNode
+        key={rootPath}
+        path={rootPath}
+        name={rootLabel}
+        level={0}
+        showFiles={showFiles}
+        showRoot={showRoot}
+        {...props}
+      />
+    </Box>
   );
 }

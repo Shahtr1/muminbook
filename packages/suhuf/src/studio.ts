@@ -59,7 +59,7 @@ export const suhufStudio = {
       name: 'Suhuf file and book trees',
       variants: 'Nested folders, open and closed books, scroll fades',
       description:
-        'Expand a folder, select a file, or open a book in the Suhuf sidebar.',
+        'Expand Quran study and scroll sideways to read the full file name. Select a file or open a book in the Suhuf sidebar.',
       usage:
         '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
       Preview: SuhufTreePreview,

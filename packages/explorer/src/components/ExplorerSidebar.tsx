@@ -16,7 +16,6 @@ import { ResourcesTrash } from './ResourcesTrash';
 
 const sidebarScrollViewport = {
   className: explorerScrollbarClassName,
-  overflowX: 'hidden',
   overscrollBehaviorY: 'contain',
 } as const;
 
@@ -95,7 +94,7 @@ export function ExplorerSidebar({
               aria-label="Pinned folders"
               flexShrink={0}
               maxH={sections.limits && `${sections.limits.pinned}px`}
-              viewportProps={sidebarScrollViewport}
+              viewportProps={{ ...sidebarScrollViewport, overflowX: 'hidden' }}
             >
               <Box ref={sections.pinned}>
                 <ResourcesOverview
