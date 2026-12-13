@@ -27,6 +27,7 @@ export interface FileTreeAppearance {
   rowHeight?: number;
   activeColor?: string;
   activeBackground?: FlexProps['bg'];
+  loadingBackground?: FlexProps['bg'];
   hoverColor?: FlexProps['color'];
   branchColor?: string;
   outlineFolders?: boolean;
@@ -121,6 +122,7 @@ function FolderNode<Entry extends TreeEntry>({
     rowHeight,
     activeColor = 'brand.500',
     activeBackground,
+    loadingBackground,
     hoverColor = 'brand.600',
     branchColor,
     outlineFolders,
@@ -167,7 +169,13 @@ function FolderNode<Entry extends TreeEntry>({
       {({ resources, isPending, isError }) => (
         <Box data-tree-branch="" ps={branchColor || hideRoot ? 0 : level * 2}>
           {hideRoot && isPending && (
-            <Skeleton h={`${rowHeight ?? 26}px`} w="full" />
+            <Skeleton
+              data-testid="resource-tree-skeleton"
+              h={`${rowHeight ?? 26}px`}
+              w="full"
+              bg={loadingBackground}
+              borderRadius={row?.borderRadius}
+            />
           )}
           {!hideRoot && (
             <Flex
@@ -176,6 +184,11 @@ function FolderNode<Entry extends TreeEntry>({
               align="center"
               p={1}
               minH={rowHeight === undefined ? undefined : `${rowHeight}px`}
+              position={
+                loadingBackground && shouldFetch && isPending
+                  ? 'relative'
+                  : undefined
+              }
               borderRadius="sm"
               role="group"
               className={branchColor ? 'group' : undefined}
@@ -187,12 +200,26 @@ function FolderNode<Entry extends TreeEntry>({
                   : row?._hover
               }
             >
+              {loadingBackground && shouldFetch && isPending && (
+                <Skeleton
+                  data-testid="resource-tree-skeleton"
+                  position="absolute"
+                  inset={0}
+                  bg={loadingBackground}
+                  borderRadius={row?.borderRadius}
+                />
+              )}
               <chakra.button
                 type="button"
                 aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${name}`}
                 aria-expanded={isExpanded}
                 mr={branchColor ? 1 : 2}
                 display="flex"
+                position={
+                  loadingBackground && shouldFetch && isPending
+                    ? 'relative'
+                    : undefined
+                }
                 cursor="pointer"
                 {...controlStyles}
                 onClick={toggle}
@@ -204,14 +231,16 @@ function FolderNode<Entry extends TreeEntry>({
                 />
               </chakra.button>
               {shouldFetch && isPending ? (
-                <Skeleton
-                  height="16px"
-                  width="100%"
-                  css={{
-                    '--start-color': 'gray.300',
-                    '--end-color': 'gray.100',
-                  }}
-                />
+                !loadingBackground && (
+                  <Skeleton
+                    height="16px"
+                    width="100%"
+                    css={{
+                      '--start-color': 'gray.300',
+                      '--end-color': 'gray.100',
+                    }}
+                  />
+                )
               ) : (
                 <chakra.button
                   type="button"

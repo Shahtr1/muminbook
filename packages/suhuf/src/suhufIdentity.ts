@@ -26,6 +26,7 @@ export const suhufBookTreeAppearance = {
   branchColor: 'border',
   activeColor: 'currentColor',
   activeBackground: sidebarRowBackground,
+  loadingBackground: suhufSidebarHover,
   hoverColor: { base: suhufColors.iconActive.light, _dark: 'active.dark' },
   rowHeight: 36,
   row: {

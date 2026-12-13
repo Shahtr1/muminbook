@@ -2269,12 +2269,21 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/surahs': [],
         '/books/juz': [],
         '/books': rows.map((id) => ({ uuid: id, label: `Book ${id}` })),
-        '/resources': rows.map((id) => ({
-          _id: id,
-          name: `Note ${id}`,
-          type: 'file',
-        })),
       });
+      const filesLoaded = Promise.withResolvers<void>();
+      await page.route(
+        'http://localhost:4005/resources?path=my-files',
+        async (route) => {
+          await filesLoaded.promise;
+          await route.fulfill({
+            json: rows.map((id) => ({
+              _id: id,
+              name: `Note ${id}`,
+              type: 'file',
+            })),
+          });
+        }
+      );
       await page.route(
         'http://localhost:4005/suhuf/tree-fade-test/config',
         async (route) => {
@@ -2295,6 +2304,16 @@ for (const mode of ['light', 'dark'] as const) {
             .getByRole('navigation', { name: 'Suhuf sidebar' })
             .getByRole('button', { name })
             .click();
+          try {
+            const skeleton = region.getByTestId('resource-tree-skeleton');
+            await expect(skeleton).toHaveCSS('height', '36px');
+            await expect(skeleton).toHaveCSS(
+              'background-color',
+              mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+            );
+          } finally {
+            filesLoaded.resolve();
+          }
         }
         await expect(
           region.getByRole('button', { name: firstRow, exact: true })
