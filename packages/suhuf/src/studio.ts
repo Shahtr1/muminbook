@@ -8,6 +8,7 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
+import { SuhufTreePreview } from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -53,6 +54,15 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'layout',
+      name: 'Suhuf file tree',
+      variants: 'Nested folders, active row, scroll fades',
+      description: 'Expand a folder or select a file in the Suhuf sidebar.',
+      usage:
+        '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
+      Preview: SuhufTreePreview,
+    },
     {
       category: 'layout',
       name: 'Suhuf maximized reading controls',

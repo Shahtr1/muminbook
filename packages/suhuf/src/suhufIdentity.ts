@@ -6,13 +6,48 @@ import type { FileTreeAppearance } from '@muminbook/web/ui/file-tree/FileTree';
 
 export { suhufActiveAccent };
 
-export const suhufFileTreeAppearance = {
+const sidebarRowBackground = {
+  base: suhufColors.iconHover.light,
+  _dark: suhufColors.iconHover.dark,
+};
+
+export const suhufSidebarHover = {
+  base: suhufColors.sidebarHover.light,
+  _dark: suhufColors.sidebarHover.dark,
+};
+
+export const suhufBookTreeAppearance = {
   folderIconSize: '12px',
   fileIconSize: '13px',
-  labelSize: 'text12',
+  labelSize: 'text13',
   tooltipVariant: 'inverted',
   showTooltipArrow: false,
+  outlineFolders: true,
+  branchColor: 'border',
+  activeColor: 'currentColor',
+  activeBackground: sidebarRowBackground,
+  hoverColor: { base: suhufColors.iconActive.light, _dark: 'active.dark' },
+  row: {
+    minH: '28px',
+    px: '6px',
+    borderRadius: 'sm',
+    _hover: { bg: suhufSidebarHover },
+  },
 } satisfies FileTreeAppearance;
+
+export const suhufFileTreeAppearance = {
+  ...suhufBookTreeAppearance,
+  fileIndent: '16px',
+} satisfies FileTreeAppearance;
+
+export const suhufSidebarHeading = {
+  fontSize: 'xs',
+  fontWeight: 'semibold',
+  px: 2,
+  py: 1,
+  mb: 1,
+  flexShrink: 0,
+} as const;
 
 export const suhufIdentity = {
   name: 'Suhuf',

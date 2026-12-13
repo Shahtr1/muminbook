@@ -2250,9 +2250,76 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
-    test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
+    test('Suhuf fades the hidden edges of both sidebar trees', async ({
       page,
     }) => {
+      const config: SuhufConfig = {
+        layout: { leftTab: 'library', isLeftTabOpen: true },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = {
+        _id: 'tree-fade-test',
+        title: 'Tree fade test',
+        config,
+      };
+      const rows = Array.from({ length: 85 }, (_, index) => String(index + 1));
+      await mockAccount(page, {
+        '/suhuf/tree-fade-test': workspace,
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/books': rows.map((id) => ({ uuid: id, label: `Book ${id}` })),
+        '/resources': rows.map((id) => ({
+          _id: id,
+          name: `Note ${id}`,
+          type: 'file',
+        })),
+      });
+      await page.route(
+        'http://localhost:4005/suhuf/tree-fade-test/config',
+        async (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          Object.assign(config.layout!, patch.layout);
+          await route.fulfill({ json: workspace });
+        }
+      );
+      await page.goto('/suhuf/tree-fade-test');
+
+      for (const [name, firstRow] of [
+        ['Library', 'Book 1'],
+        ['My Files', 'Note 1'],
+      ]) {
+        const region = page.getByRole('region', { name: `${name} sidebar` });
+        if (name === 'My Files') {
+          await page
+            .getByRole('navigation', { name: 'Suhuf sidebar' })
+            .getByRole('button', { name })
+            .click();
+        }
+        await expect(
+          region.getByRole('button', { name: firstRow, exact: true })
+        ).toBeVisible();
+        const viewport = region.locator('[data-scroll-fade]');
+        await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom');
+        await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
+        await viewport.evaluate((element) => {
+          element.scrollTop = 100;
+        });
+        await expect(viewport).toHaveAttribute(
+          'data-scroll-fade',
+          'top bottom'
+        );
+        await viewport.evaluate((element) => {
+          element.scrollTop = element.scrollHeight;
+        });
+        await expect(viewport).toHaveAttribute('data-scroll-fade', 'top');
+        await expect(region.getByText(name, { exact: true })).toBeInViewport();
+      }
+    });
+
+    test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
+      page,
+    }, testInfo) => {
       test.setTimeout(60_000);
       const config: SuhufConfig = {
         layout: { leftTab: 'explorer', isLeftTabOpen: true },
@@ -2308,9 +2375,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         rail.getByRole('button', { name: 'Library' })
       ).toHaveAttribute('aria-pressed', 'true');
+      await expect(library.getByRole('button', { name: 'Books' })).toHaveCount(
+        0
+      );
       await expect(
-        library.getByRole('button', { name: 'Books' })
+        library.getByRole('button', { name: 'Sample Quran translation' })
       ).toBeVisible();
+      await expect(library.locator('[data-scroll-fade]')).toHaveAttribute(
+        'data-scroll-fade',
+        ''
+      );
       await expect(files).toHaveCount(0);
       await expect(folderButton.locator('svg path')).toHaveAttribute(
         'fill',
@@ -2320,23 +2394,37 @@ for (const mode of ['light', 'dark'] as const) {
       await welcome.getByRole('button', { name: 'My Files' }).click();
       await expect(folderButton).toHaveAttribute('aria-pressed', 'true');
       await expect(library).toHaveCount(0);
-      const rootFolder = files
-        .getByTestId('resource-tree-node')
-        .filter({ hasText: 'My Files' });
-      await rootFolder.click();
+      await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
+        0
+      );
       await expect(
         files.getByText('Study notes', { exact: true })
       ).toBeVisible();
+      if (testInfo.project.name === 'desktop') {
+        const folderRow = files.getByTestId('resource-tree-node');
+        await folderRow.hover();
+        await expect(folderRow).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+        );
+        await expect(folderRow.getByText('Study notes')).toHaveCSS(
+          'color',
+          mode === 'light' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
+        );
+      }
       await page.mouse.move(0, 0);
-      await screenshot(page, `suhuf-sidebar-${mode}.png`);
+      await page.evaluate(() => document.fonts.ready);
+      await expect.soft(page).toHaveScreenshot(`suhuf-sidebar-${mode}.png`);
 
       await folderButton.click();
       await expect(files).toHaveCount(0);
       await welcome.getByRole('button', { name: 'Library' }).click();
-      await library.getByRole('button', { name: 'Books' }).click();
       await library
         .getByText('Sample Quran translation', { exact: true })
         .click();
+      await expect(
+        library.getByRole('button', { name: 'Sample Quran translation' })
+      ).toHaveAttribute('aria-current', 'true');
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });
@@ -2379,7 +2467,6 @@ for (const mode of ['light', 'dark'] as const) {
         })
       );
       await folderButton.click();
-      await files.getByRole('button', { name: 'Expand My Files' }).click();
       await files
         .getByRole('button', { name: 'Study notes', exact: true })
         .press('Enter');
@@ -2389,6 +2476,13 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('tab', { name: 'Notes.txt' })
       ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        files.getByRole('button', { name: 'Notes.txt' })
+      ).toHaveAttribute('aria-current', 'true');
+      await expect(files.getByRole('button', { name: 'Notes.txt' })).toHaveCSS(
+        'background-color',
+        mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
+      );
       await expect(page.getByText('Notes from today.')).toBeVisible({
         timeout: 15_000,
       });
@@ -2400,11 +2494,14 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
-      await screenshot(
-        page,
-        `suhuf-personal-files-${mode}.png`,
-        fileURLToPath(new URL('./suhuf-editor-font.css', import.meta.url))
-      );
+      await page.evaluate(() => document.fonts.ready);
+      await expect
+        .soft(page)
+        .toHaveScreenshot(`suhuf-personal-files-${mode}.png`, {
+          stylePath: fileURLToPath(
+            new URL('./suhuf-editor-font.css', import.meta.url)
+          ),
+        });
       const leftPane = page.getByRole('region', {
         name: 'Left pane',
         exact: true,
@@ -3150,7 +3247,6 @@ for (const mode of ['light', 'dark'] as const) {
           .toBeGreaterThan(0);
       }
       const fileTree = page.getByRole('region', { name: 'My Files sidebar' });
-      await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
       await rightList.getByRole('tab', { name: rightTabs[0].name }).click();
       await expect(right).toHaveAttribute('data-active-pane', '');
       await expect.poll(() => config.panels?.[1].active).toBe(true);
@@ -3192,7 +3288,6 @@ for (const mode of ['light', 'dark'] as const) {
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       await rail.getByRole('button', { name: 'Library' }).click();
       const library = page.getByRole('region', { name: 'Library sidebar' });
-      await library.getByRole('button', { name: 'Books' }).click();
       await selectSuhufTab(page, left, 'Quran translation');
       await library.getByText('Arabic Quran', { exact: true }).click();
       await expect(
@@ -3219,7 +3314,6 @@ for (const mode of ['light', 'dark'] as const) {
         initialTab.y - initialBar.y
       );
       await rail.getByRole('button', { name: 'My Files' }).click();
-      await fileTree.getByRole('button', { name: 'Expand My Files' }).click();
       await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
       await expect(right).toHaveAttribute('data-active-pane', '');
       await expect

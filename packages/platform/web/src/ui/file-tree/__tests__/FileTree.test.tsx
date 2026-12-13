@@ -56,6 +56,32 @@ afterEach(() => {
 });
 
 describe('shared file tree', () => {
+  it('shows root entries immediately when the root row is hidden', async () => {
+    const select = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          onSelectFile={select}
+        />
+      </App>
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'My Files' })
+    ).not.toBeInTheDocument();
+    expect(tracked).not.toHaveBeenCalledWith(folderPath);
+    fireEvent.click(screen.getByRole('button', { name: 'Study notes.txt' }));
+    expect(select).toHaveBeenCalledWith(notes);
+    fireEvent.click(
+      screen.getByRole('button', { name: `Expand ${folderName}` })
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Outline.txt' })
+    ).toBeVisible();
+  });
+
   it('fetches nested folders after expanding and restores the selected file on reopening', async () => {
     const select = vi.fn();
     const tree = render(

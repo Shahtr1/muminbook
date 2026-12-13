@@ -8,6 +8,7 @@ export function PersonalFilesSidebar() {
 
   return (
     <FileTree
+      showRoot={false}
       FolderContents={ResourceFolderContents}
       appearance={suhufFileTreeAppearance}
       activeFileId={activePersonalFileId}

@@ -14,6 +14,7 @@ import type { Resource } from '../../files/types';
 import { ChevronDownIcon, ChevronRightIcon } from '../icons/chakraIcons';
 import { FileSVG } from '../icons/FileSVG';
 import { FolderSVG } from '../icons/FolderSVG';
+import type { IconProps } from '../icons/SVG';
 import { useSemanticColors } from '../theme/hooks/useSemanticColors';
 
 export interface FileTreeAppearance {
@@ -22,32 +23,46 @@ export interface FileTreeAppearance {
   labelSize?: string;
   tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
-  row?: Pick<FlexProps, 'p' | 'bg' | 'borderRadius' | '_hover'>;
+  row?: Pick<FlexProps, 'p' | 'px' | 'bg' | 'borderRadius' | 'minH' | '_hover'>;
   activeColor?: string;
-  hoverColor?: string;
+  activeBackground?: FlexProps['bg'];
+  hoverColor?: FlexProps['color'];
+  branchColor?: string;
+  outlineFolders?: boolean;
+  fileIndent?: FlexProps['ms'];
 }
 
-interface FileTreeProps {
+type TreeEntry = Pick<Resource, '_id' | 'name' | 'type' | 'empty'>;
+
+interface FileTreeProps<Entry extends TreeEntry> {
   rootPath?: string;
+  rootLabel?: string;
+  showRoot?: boolean;
   activePath?: string;
   activeFileId?: string;
   onSelectFolder?: (path: string) => void;
-  onSelectFile?: (file: Resource) => void;
+  onSelectFile?: (file: Entry) => void;
   showFiles?: boolean;
+  fileIcon?: ComponentType<IconProps>;
   appearance?: FileTreeAppearance;
-  FolderContents: ComponentType<FileTreeFolderContentsProps>;
+  FolderContents: ComponentType<FileTreeFolderContentsProps<Entry>>;
 }
 
-export interface FileTreeFolderContentsProps {
+export interface FileTreeFolderContentsProps<
+  Entry extends TreeEntry = Resource,
+> {
   path: string | null;
   children: (state: {
-    resources: Resource[];
+    resources: Entry[];
     isPending?: boolean;
     isError?: boolean;
   }) => ReactNode;
 }
 
-interface FolderNodeProps extends Omit<FileTreeProps, 'rootPath'> {
+interface FolderNodeProps<Entry extends TreeEntry> extends Omit<
+  FileTreeProps<Entry>,
+  'rootPath' | 'rootLabel'
+> {
   path: string;
   name: string;
   level: number;
@@ -57,7 +72,7 @@ const controlStyles = {
   _focusVisible: { outline: '2px solid', outlineColor: 'brand.500' },
 } as const;
 
-function FolderNode({
+function FolderNode<Entry extends TreeEntry>({
   path,
   name,
   level,
@@ -66,15 +81,18 @@ function FolderNode({
   onSelectFolder,
   onSelectFile,
   showFiles,
+  showRoot,
+  fileIcon: FileIcon = FileSVG,
   appearance,
   FolderContents,
-}: FolderNodeProps) {
+}: FolderNodeProps<Entry>) {
   const { text } = useSemanticColors();
   const isActive = activePath === path;
   const containsActivePath = isActive || activePath?.startsWith(`${path}/`);
   const [isExpanded, setIsExpanded] = useState(Boolean(containsActivePath));
   const [hasExpanded, setHasExpanded] = useState(false);
   const shouldFetch = level === 0 || hasExpanded || isExpanded;
+  const hideRoot = !showRoot && level === 0;
 
   useEffect(() => {
     if (containsActivePath) {
@@ -96,88 +114,144 @@ function FolderNode({
     tooltipVariant,
     row,
     activeColor = 'brand.500',
+    activeBackground,
     hoverColor = 'brand.600',
+    branchColor,
+    outlineFolders,
+    fileIndent,
   } = appearance ?? {};
+  const activeLabel = activeBackground ? hoverColor : activeColor;
+
+  const branch = branchColor &&
+    !hideRoot && {
+      '& > [data-tree-branch]': {
+        position: 'relative',
+        ps: '15px',
+        _before: {
+          content: '""',
+          position: 'absolute',
+          top: 0,
+          insetInlineStart: '5px',
+          w: '9px',
+          h: '14px',
+          borderInlineStartWidth: '1px',
+          borderBottomWidth: '1px',
+          borderEndStartRadius: '7px',
+          borderColor: branchColor,
+          pointerEvents: 'none',
+        },
+        '&:not(:last-child)::after': {
+          content: '""',
+          position: 'absolute',
+          top: '13px',
+          bottom: 0,
+          insetInlineStart: '5px',
+          borderInlineStartWidth: '1px',
+          borderColor: branchColor,
+          pointerEvents: 'none',
+        },
+      },
+    };
 
   return (
     <FolderContents path={shouldFetch ? path : null}>
       {({ resources, isPending, isError }) => (
-        <Box pl={level * 2}>
-          <Flex
-            data-testid="resource-tree-node"
-            data-path={path}
-            align="center"
-            p={1}
-            borderRadius="sm"
-            role="group"
-            {...row}
-          >
-            <chakra.button
-              type="button"
-              aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${name}`}
-              aria-expanded={isExpanded}
-              mr={2}
-              display="flex"
-              cursor="pointer"
-              {...controlStyles}
-              onClick={toggle}
+        <Box data-tree-branch="" ps={branchColor || hideRoot ? 0 : level * 2}>
+          {hideRoot && isPending && <Skeleton h="26px" w="full" />}
+          {!hideRoot && (
+            <Flex
+              data-testid="resource-tree-node"
+              data-path={path}
+              align="center"
+              p={1}
+              borderRadius="sm"
+              role="group"
+              className={branchColor ? 'group' : undefined}
+              {...row}
+              bg={isActive ? (activeBackground ?? row?.bg) : row?.bg}
+              _hover={
+                isActive && activeBackground
+                  ? { bg: activeBackground }
+                  : row?._hover
+              }
             >
-              <Icon
-                fontSize="text12"
-                color={text.primary}
-                as={isExpanded ? ChevronDownIcon : ChevronRightIcon}
-              />
-            </chakra.button>
-            {shouldFetch && isPending ? (
-              <Skeleton
-                height="16px"
-                width="100%"
-                css={{
-                  '--start-color': 'gray.300',
-                  '--end-color': 'gray.100',
-                }}
-              />
-            ) : (
               <chakra.button
                 type="button"
-                textAlign="start"
-                flex="1"
+                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${name}`}
+                aria-expanded={isExpanded}
+                mr={branchColor ? 1 : 2}
                 display="flex"
-                alignItems="center"
-                gap="5px"
-                overflow="hidden"
                 cursor="pointer"
-                aria-current={isActive ? 'location' : undefined}
-                aria-expanded={!onSelectFolder ? isExpanded : undefined}
                 {...controlStyles}
-                onClick={onSelectFolder ? () => onSelectFolder(path) : toggle}
+                onClick={toggle}
               >
-                <FolderSVG dimensions={folderIconSize} />
-                <Tooltip
-                  content={name}
-                  showArrow={showTooltipArrow}
-                  variant={tooltipVariant}
-                  positioning={{ placement: 'right-end' }}
-                >
-                  <Text
-                    as="span"
-                    whiteSpace="nowrap"
-                    fontSize={labelSize}
-                    _groupHover={{ color: isActive ? activeColor : hoverColor }}
-                    color={isActive ? activeColor : text.primary}
-                  >
-                    {name}
-                  </Text>
-                </Tooltip>
+                <Icon
+                  fontSize="text12"
+                  color={text.primary}
+                  as={isExpanded ? ChevronDownIcon : ChevronRightIcon}
+                />
               </chakra.button>
-            )}
-          </Flex>
+              {shouldFetch && isPending ? (
+                <Skeleton
+                  height="16px"
+                  width="100%"
+                  css={{
+                    '--start-color': 'gray.300',
+                    '--end-color': 'gray.100',
+                  }}
+                />
+              ) : (
+                <chakra.button
+                  type="button"
+                  textAlign="start"
+                  flex="1"
+                  display="flex"
+                  alignItems="center"
+                  gap="5px"
+                  overflow="hidden"
+                  cursor="pointer"
+                  aria-current={isActive ? 'location' : undefined}
+                  aria-expanded={!onSelectFolder ? isExpanded : undefined}
+                  {...controlStyles}
+                  onClick={onSelectFolder ? () => onSelectFolder(path) : toggle}
+                >
+                  <Box as="span" flexShrink={0} color={text.secondary}>
+                    <FolderSVG
+                      dimensions={folderIconSize}
+                      outline={outlineFolders}
+                    />
+                  </Box>
+                  <Tooltip
+                    content={name}
+                    showArrow={showTooltipArrow}
+                    variant={tooltipVariant}
+                    positioning={{ placement: 'right-end' }}
+                  >
+                    <Text
+                      as="span"
+                      truncate
+                      fontSize={labelSize}
+                      fontWeight={
+                        isActive && activeBackground ? 'medium' : undefined
+                      }
+                      _groupHover={{
+                        color: isActive ? activeLabel : hoverColor,
+                      }}
+                      color={isActive ? activeLabel : text.primary}
+                    >
+                      {name}
+                    </Text>
+                  </Tooltip>
+                </chakra.button>
+              )}
+            </Flex>
+          )}
 
-          <Collapsible.Root open={isExpanded}>
-            <Collapsible.Content>
+          <Collapsible.Root open={hideRoot || isExpanded}>
+            <Collapsible.Content css={branch || undefined}>
               {isError && (
                 <Text role="status" pl={(level + 1) * 2} fontSize={labelSize}>
-                  Couldn’t load this folder.
+                  Couldn’t load {hideRoot ? name : 'this folder'}.
                 </Text>
               )}
               {!isPending &&
@@ -197,6 +271,8 @@ function FolderNode({
                         onSelectFolder={onSelectFolder}
                         onSelectFile={onSelectFile}
                         showFiles={showFiles}
+                        showRoot={showRoot}
+                        fileIcon={FileIcon}
                         appearance={appearance}
                         FolderContents={FolderContents}
                       />
@@ -209,7 +285,8 @@ function FolderNode({
                   return (
                     <Box
                       key={resource._id ?? resource.name}
-                      pl={(level + 1) * 2}
+                      data-tree-branch=""
+                      ps={branchColor || hideRoot ? 0 : (level + 1) * 2}
                     >
                       <chakra.button
                         as={onSelectFile ? 'button' : 'div'}
@@ -217,6 +294,8 @@ function FolderNode({
                         aria-current={selected ? 'true' : undefined}
                         textAlign="start"
                         display="flex"
+                        w={branchColor ? 'full' : undefined}
+                        minW={0}
                         alignItems="center"
                         p={1}
                         cursor={onSelectFile ? 'pointer' : undefined}
@@ -230,11 +309,19 @@ function FolderNode({
                         className="group"
                         {...controlStyles}
                         {...row}
+                        bg={selected ? (activeBackground ?? row?.bg) : row?.bg}
+                        _hover={
+                          selected && activeBackground
+                            ? { bg: activeBackground }
+                            : row?._hover
+                        }
                       >
-                        <FileSVG
-                          dimensions={fileIconSize}
-                          activeColor={activeColor}
-                        />
+                        <Box as="span" flexShrink={0} ms={fileIndent}>
+                          <FileIcon
+                            dimensions={fileIconSize}
+                            activeColor={activeColor}
+                          />
+                        </Box>
                         <Tooltip
                           content={resource.name}
                           showArrow={showTooltipArrow}
@@ -244,10 +331,15 @@ function FolderNode({
                           <Text
                             as="span"
                             fontSize={labelSize}
-                            whiteSpace="nowrap"
-                            color={selected ? activeColor : undefined}
+                            fontWeight={
+                              selected && activeBackground
+                                ? 'medium'
+                                : undefined
+                            }
+                            truncate
+                            color={selected ? activeLabel : undefined}
                             _groupHover={{
-                              color: selected ? activeColor : hoverColor,
+                              color: selected ? activeLabel : hoverColor,
                             }}
                           >
                             {resource.name}
@@ -265,18 +357,21 @@ function FolderNode({
   );
 }
 
-export function FileTree({
+export function FileTree<Entry extends TreeEntry = Resource>({
   rootPath = 'my-files',
+  rootLabel = 'My Files',
+  showRoot = true,
   showFiles = true,
   ...props
-}: FileTreeProps) {
+}: FileTreeProps<Entry>) {
   return (
     <FolderNode
       key={rootPath}
       path={rootPath}
-      name="My Files"
+      name={rootLabel}
       level={0}
       showFiles={showFiles}
+      showRoot={showRoot}
       {...props}
     />
   );

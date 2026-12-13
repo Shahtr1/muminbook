@@ -12,8 +12,7 @@ test(
     await welcome.getByRole('button', { name: 'Library' }).click();
 
     const library = page.getByRole('region', { name: 'Library sidebar' });
-    await library.getByRole('button', { name: 'Books' }).click();
-    await page.getByText('Sahih International', { exact: true }).click();
+    await library.getByRole('button', { name: 'Sahih International' }).click();
 
     const reader = page.getByRole('region', { name: 'Book text' });
     await expect(reader.getByText(/In the name of Allāh/)).toBeVisible({
