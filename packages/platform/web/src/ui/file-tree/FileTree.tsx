@@ -23,7 +23,8 @@ export interface FileTreeAppearance {
   labelSize?: string;
   tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
-  row?: Pick<FlexProps, 'p' | 'px' | 'bg' | 'borderRadius' | 'minH' | '_hover'>;
+  row?: Pick<FlexProps, 'p' | 'px' | 'bg' | 'borderRadius' | '_hover'>;
+  rowHeight?: number;
   activeColor?: string;
   activeBackground?: FlexProps['bg'];
   hoverColor?: FlexProps['color'];
@@ -113,6 +114,7 @@ function FolderNode<Entry extends TreeEntry>({
     showTooltipArrow = true,
     tooltipVariant,
     row,
+    rowHeight,
     activeColor = 'brand.500',
     activeBackground,
     hoverColor = 'brand.600',
@@ -123,6 +125,7 @@ function FolderNode<Entry extends TreeEntry>({
   const activeLabel = activeBackground ? hoverColor : activeColor;
   const FileIcon = fileIcon ?? FileSVG;
   const guideInset = '12px';
+  const guideHeight = (rowHeight ?? 28) / 2;
 
   const branch = branchColor &&
     !hideRoot && {
@@ -135,7 +138,7 @@ function FolderNode<Entry extends TreeEntry>({
           top: 0,
           insetInlineStart: guideInset,
           w: '10px',
-          h: '14px',
+          h: `${guideHeight}px`,
           borderInlineStartWidth: '1px',
           borderBottomWidth: '1px',
           borderEndStartRadius: '7px',
@@ -145,7 +148,7 @@ function FolderNode<Entry extends TreeEntry>({
         '&:not(:last-child)::after': {
           content: '""',
           position: 'absolute',
-          top: '13px',
+          top: `${guideHeight - 1}px`,
           bottom: 0,
           insetInlineStart: guideInset,
           borderInlineStartWidth: '1px',
@@ -159,13 +162,16 @@ function FolderNode<Entry extends TreeEntry>({
     <FolderContents path={shouldFetch ? path : null}>
       {({ resources, isPending, isError }) => (
         <Box data-tree-branch="" ps={branchColor || hideRoot ? 0 : level * 2}>
-          {hideRoot && isPending && <Skeleton h="26px" w="full" />}
+          {hideRoot && isPending && (
+            <Skeleton h={`${rowHeight ?? 26}px`} w="full" />
+          )}
           {!hideRoot && (
             <Flex
               data-testid="resource-tree-node"
               data-path={path}
               align="center"
               p={1}
+              minH={rowHeight === undefined ? undefined : `${rowHeight}px`}
               borderRadius="sm"
               role="group"
               className={branchColor ? 'group' : undefined}
@@ -300,6 +306,9 @@ function FolderNode<Entry extends TreeEntry>({
                         minW={0}
                         alignItems="center"
                         p={1}
+                        minH={
+                          rowHeight === undefined ? undefined : `${rowHeight}px`
+                        }
                         cursor={onSelectFile ? 'pointer' : undefined}
                         gap="5px"
                         onClick={

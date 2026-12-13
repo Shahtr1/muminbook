@@ -17,8 +17,8 @@ export const suhufSidebarHover = {
 };
 
 export const suhufBookTreeAppearance = {
-  folderIconSize: '12px',
-  fileIconSize: '13px',
+  folderIconSize: '14px',
+  fileIconSize: '15px',
   labelSize: 'text13',
   tooltipVariant: 'inverted',
   showTooltipArrow: false,
@@ -27,8 +27,8 @@ export const suhufBookTreeAppearance = {
   activeColor: 'currentColor',
   activeBackground: sidebarRowBackground,
   hoverColor: { base: suhufColors.iconActive.light, _dark: 'active.dark' },
+  rowHeight: 36,
   row: {
-    minH: '28px',
     px: '6px',
     borderRadius: 'sm',
     _hover: { bg: suhufSidebarHover },
@@ -39,15 +39,6 @@ export const suhufFileTreeAppearance = {
   ...suhufBookTreeAppearance,
   fileIndent: '16px',
 } satisfies FileTreeAppearance;
-
-export const suhufSidebarHeading = {
-  fontSize: 'xs',
-  fontWeight: 'semibold',
-  px: 2,
-  py: 1,
-  mb: 1,
-  flexShrink: 0,
-} as const;
 
 export const suhufIdentity = {
   name: 'Suhuf',

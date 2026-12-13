@@ -2381,6 +2381,18 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         library.getByRole('button', { name: 'Sample Quran translation' })
       ).toBeVisible();
+      const book = library.getByRole('button', {
+        name: 'Sample Quran translation',
+      });
+      await expect(library.getByRole('heading', { name: 'Library' })).toHaveCSS(
+        'font-size',
+        '14px'
+      );
+      await expect(book.locator('[data-book-state]')).toHaveAttribute(
+        'data-book-state',
+        'closed'
+      );
+      await expect(book).toHaveCSS('min-height', '36px');
       await expect(library.locator('[data-scroll-fade]')).toHaveAttribute(
         'data-scroll-fade',
         ''
@@ -2396,6 +2408,14 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(library).toHaveCount(0);
       await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
         0
+      );
+      await expect(files.getByRole('heading', { name: 'My Files' })).toHaveCSS(
+        'font-size',
+        '14px'
+      );
+      await expect(files.getByRole('heading', { name: 'My Files' })).toHaveCSS(
+        'color',
+        await folderButton.evaluate((button) => getComputedStyle(button).color)
       );
       await expect(
         files.getByText('Study notes', { exact: true })
@@ -2425,6 +2445,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         library.getByRole('button', { name: 'Sample Quran translation' })
       ).toHaveAttribute('aria-current', 'true');
+      await expect(book.locator('[data-book-state]')).toHaveAttribute(
+        'data-book-state',
+        'open'
+      );
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });

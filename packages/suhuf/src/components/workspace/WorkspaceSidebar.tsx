@@ -1,19 +1,17 @@
-import { chakra, Flex, Text, VStack } from '@chakra-ui/react';
+import { chakra, Flex, VStack } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { sidebarMenuData } from '../sidebar/sidebarMenuData';
+import { WorkspaceSidebarHeading } from '../sidebar/WorkspaceSidebarHeading';
+import { SidebarBookIcon } from '../icons/SidebarBookIcon';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
-import {
-  suhufActiveAccent,
-  suhufSidebarHeading,
-  suhufSidebarHover,
-} from '../../suhufIdentity';
+import { suhufActiveAccent, suhufSidebarHover } from '../../suhufIdentity';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { workspaceDividerSize, workspaceFrame } from './workspaceAppearance';
 
@@ -56,6 +54,7 @@ export const WorkspaceSidebar = ({
   );
 
   const ActiveComponent = activeTab.component;
+  const ActiveIcon = activeTab.icon;
 
   const activeContent = isOpen ? (
     <Flex
@@ -66,7 +65,16 @@ export const WorkspaceSidebar = ({
       h="100%"
       minH={0}
     >
-      <Text {...suhufSidebarHeading}>{activeTab.label}</Text>
+      <WorkspaceSidebarHeading
+        title={activeTab.label}
+        icon={
+          activeTab.key === 'library' ? (
+            <SidebarBookIcon dimensions="13px" />
+          ) : (
+            <ActiveIcon size="13px" />
+          )
+        }
+      />
       <ScrollFade
         flex="1"
         viewportProps={{

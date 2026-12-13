@@ -56,9 +56,10 @@ export const suhufStudio = {
   specimens: [
     {
       category: 'layout',
-      name: 'Suhuf file tree',
-      variants: 'Nested folders, active row, scroll fades',
-      description: 'Expand a folder or select a file in the Suhuf sidebar.',
+      name: 'Suhuf file and book trees',
+      variants: 'Nested folders, open and closed books, scroll fades',
+      description:
+        'Expand a folder, select a file, or open a book in the Suhuf sidebar.',
       usage:
         '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
       Preview: SuhufTreePreview,
