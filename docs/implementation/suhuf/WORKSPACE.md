@@ -1,6 +1,6 @@
 # Suhuf workspace design
 
-[Implementation plan](README.md) · [Books and admin](BOOKS-AND-ADMIN.md)
+[Implementation plan](README.md) · [Books and admin](BOOKS-AND-ADMIN.md) · [Database and connection flows](DATA-AND-FLOWS.md)
 
 ## Product direction
 
@@ -8,11 +8,11 @@ Suhuf should support steady learning in Islam and grow with a reader into seriou
 
 Muminbook gives people a clear way to resume study. Suhuf is where they read, compare, and write. Explorer is where they organize the same files they work on in Suhuf. A study workspace can gather the books and files for a project and reopen them together.
 
-Let users start with a book or with a file. A file is a free-form document. Users can write anything and turn a few selected words into a link when they want to connect that thought to a source or another file. The upper workspace is where users read and write. The bottom panel is a read-only place to follow those links and explore what connects to the selected passage.
+Let users start with a book or with a file. A file is a free-form document. Users can write anything and turn a few selected words into a link when they want to connect that thought to a source or another file. They read and write in the work panes. The Connections panel is a read-only place to follow those links and explore what connects to the selected passage.
 
 ```mermaid
 flowchart LR
-  A[Write a note in My Files] --> B[Inspect a source in the other upper pane]
+  A[Write a note in one pane] --> B[Inspect the source in the other pane]
   B --> G[Link selected words to a reference]
   G --> C[Click the saved link in the note]
   D[Select a passage in an open book] --> E[See connections in the bottom panel]
@@ -43,12 +43,12 @@ Give headings and paragraphs stable IDs so links can land there after edits, whe
 
 Restore the last reading or editing position. Users can start in Library with a book or in My Files with a document. The book's **Contents** is still available for browsing. A link in a file provides a second way to reach the same location in a book, with the linked passage ready to read when the bottom panel opens. On a phone, give that panel enough space to read and provide a clear way back to the same passage or editing position.
 
-| Decision                            | Tool or surface                                                                                                                                                                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Keep**                            | Library, My Files, Contents, the last reading position, font size, and recitation where available. Keep split view as an action when the user wants it.                                                                           |
-| **Bring together**                  | Show source references and links back to notes in the bottom panel for the selected destination. A highlight can stand on its own or point to a note.                                                                             |
-| **Reveal when needed**              | Put **Add link** on an editor selection and **Copy citation** on an open source. Start the bottom panel with a small set of books the user can add to or pin.                                                                     |
-| **Remove from the study interface** | Replace the Debug, Terminal, and Code sample tabs with the connections panel. Skip a separate Comments tab until there is a defined collaboration workflow. Hide editor line numbers and the minimap in the default writing view. |
+| Decision                 | Tool or surface                                                                                                                                                                                                |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Keep**                 | Library, My Files, Contents, the last reading position, font size, and recitation where available. Keep split view as an action when the user wants it.                                                        |
+| **Bring together**       | Show source references and links back to notes in the bottom panel for the selected destination. In the reader, let a highlight stand on its own or carry a comment.                                           |
+| **Reveal when needed**   | Put **Add link** on an editor selection and **Copy citation** on an open source. Start the bottom panel with a small set of books the user can add to or pin.                                                  |
+| **Replace placeholders** | Use the Debug, Terminal, and Code tab area for book and file tabs. Build reading annotations in place of the label-only Comments and Highlights views. Give the Search entry a working source and note search. |
 
 Identify whether a result is an aligned translation, commentary covering a range, an editorial cross-reference with a citation, or a personal link. Show links to the selected reference in the results, including ones whose books or files are closed. Load more results as the user browses.
 
@@ -62,7 +62,7 @@ The first delivery should prove the loop from a free-form file to a book and bac
 
 ## Panes and linked book tabs
 
-The upper workspace has one pane or a single split with two panes. Desktop shows the panes side by side and mobile stacks them. Each pane keeps its selected tab and as many complete tabs as will fit, aligned to the left. Extra tabs appear in the pane's overflow menu. The bottom panel uses the same pattern. A new document opens in the selected pane. Opening a document that is already open focuses and selects it. Move a document to the other pane from its header, or maximize the reading area or bottom panel and restore the previous layout afterward. The book toolbars and split divider stay usable in the maximized reading area, and the workspace keeps that split size on restore.
+The workspace has two work panes when split. While writing with a reference, keep the note in one pane and the source in the other. On desktop they sit left and right. On mobile they stack top and bottom. Either position can hold the note. Each pane keeps its selected tab and as many complete tabs as will fit, aligned to the left. Extra tabs appear in the pane's overflow menu. The Connections panel uses the same tab pattern. A new document opens in the selected pane. Opening a document that is already open focuses and selects it. Move a document to the other pane from its header, or maximize the reading area or Connections panel and restore the previous layout afterward. The book toolbars and split divider stay usable in the maximized reading area, and the workspace keeps that split size on restore.
 
 The centered chevron hides or reveals the workspace name and the split and restore actions. When collapsed, the chevron floats over the top edge of the reading area.
 
@@ -70,16 +70,16 @@ Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selectio
 
 ### Read-only connections panel
 
-| Action above                                              | What opens below                                                                                                                                  |
+| Action                                                    | What opens in Connections                                                                                                                         |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Click an ayah, hadith, or another reference in the reader | Show its published connections and visible links from files. Keep the books the user has chosen available.                                        |
 | Click a book link in a note                               | Open or reuse that specific book, jump to the saved location, and show the connections for that reference. This works for a book that was closed. |
-| Click a link to another file                              | Open or reuse that file as a read-only tab and jump to the linked heading or paragraph. Show a way to open it for editing in an upper pane.       |
+| Click a link to another file                              | Open or reuse that file as a read-only tab and jump to the linked heading or paragraph. Offer to edit it in a work pane.                          |
 | Choose **Add source** in the panel                        | Let the user select and keep an additional book or file for comparison or review.                                                                 |
 
-The panel starts with a small set of one or two books at most and preserves the user's chosen tabs. Other matches appear as connection results. A specific link can open its own destination directly. Files from the result list open after a deliberate click or through **Add source**. Following a link in the bottom panel keeps the upper reading and editing positions in place. Typing, selecting text to write, and scrolling should leave the current connection view steady.
+A new workspace starts with one or two default book tabs in the panel. Each source tab represents an open book or file. Users can close a default tab, add it again, or add other books and files. Reopening the workspace restores their chosen tabs, including an empty set if they closed them all. Other matches appear as connection results. A specific link can open its destination directly. Following a link in the Connections panel keeps the reading and editing positions of both work panes in place. Typing, selecting text to write, and scrolling should leave the current connection view steady.
 
-Keep **Connections** available when a destination is open so the user can return to the results for the selected reference. A narrow panel can switch between the list and the reader. Each opened target remains read-only, with an explicit action to open a file in an editor above.
+Keep **Connections** available when a destination is open so the user can return to the results for the selected reference. A narrow panel can switch between the list and the reader. Each opened target remains read-only, with an explicit action to edit a file in a work pane.
 
 A book tab should show a full scrollable reader. Jump directly to the saved location, load nearby text, and paginate in both directions. Use virtualization so long sources render the visible area and nearby material. Preserve the visible position when earlier pages load and retry a failed page from its cursor. The existing Quran reader already supports jumping to an ayah and paging around it. [Quran reading pages](../../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
 
@@ -89,13 +89,17 @@ Use the stable section identity as the link target for a Surah, Juz, or chapter.
 
 The open book supplies its **Contents**. Quran editions can share Surah and Juz navigation. Tafsir can use Surahs where its source follows that structure. Bukhari can show books and chapters with navigation to individual hadith. Suhuf exposes source-specific actions where they are useful, such as playing recitation for an edition with audio.
 
-Store a highlight with its passage identity, edition, and text range so it can reopen at the correct words. A note on a whole ayah or division follows the stable passage identity. Scope the annotations visible in a pane to the source, the selected passage, and the user's access.
+When users read in a work pane, let them select words and choose **Highlight** or **Add comment**. A comment can attach to a highlight or to a whole passage, such as an ayah or hadith. Selecting the highlight or comment marker takes the user back to the marked text and shows their comment. Preserve the source text and render the mark over it. Keep these annotations private by default.
+
+Store the edition, stable passage, and text range when an annotation points to specific words. A comment on a whole ayah or other passage follows that passage's identity. Keep an annotation tied to the reader independently of the user's optional links to longer files. Apply the source and annotation access rules when showing either kind of connection.
+
+The Suhuf Search entry currently displays a label only. Its planned job is to find text across accessible Library sources and personal files and open the result at its location. The existing Contents filter still finds a Surah, Juz, or other division within the Quran. [Search view](../../../packages/suhuf/src/components/sidebar/SearchSidebarContent.tsx) · [Reading sidebar](../../../packages/suhuf/src/components/sidebar/ReadingSidebarPanel.tsx)
 
 ## Creating and saving a link
 
 1. Select words in an Explorer file and choose **Add link**. The selected words become the link label. A whole-file link can also be attached from the file's menu.
-2. Let the user use a source that is already open or pick any accessible book or file. If the other upper pane has a source open, suggest its current passage or selection. Keep the picker available whichever source is open.
-3. Open a newly chosen book or file in the other upper pane and preserve the original note, its selected words, and any existing tabs. Let the user scroll, navigate, and inspect the source while continuing to write. On a narrow screen, keep both tabs available so they can switch between the source and the note without losing either position.
+2. Let the user use a source that is already open or pick any accessible book or file. If the other pane has a source open, suggest its current passage or selection. Keep the picker available whichever source is open.
+3. Open a newly chosen book or file in the other pane and preserve the original note, its selected words, and any existing tabs. Let the user scroll, navigate, and inspect the source while continuing to write. On mobile, keep both stacked panes available and preserve each position.
 4. Let the user confirm a destination from the source. A Quran reference can be an ayah, Surah, or Juz. A hadith collection can offer a hadith, chapter, or larger division. Tafsir can offer its own entry and section structure. For a file, offer the whole file or a location inside it. Save the link with the note and keep the source open alongside it. Following that saved link later opens its destination in the read-only bottom panel.
 
 Store connections independently of the workspace that displayed them. Use a stable link ID in the note and a lookup from the target back to its authorized source files. Keep those records consistent with the saved document revision so editing or deleting a link is reflected in both directions. Check file access when showing a connection result and when opening its destination.
