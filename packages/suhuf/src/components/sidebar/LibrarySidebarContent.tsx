@@ -1,6 +1,7 @@
 import { BooksTree } from '@muminbook/web/reading/components/BooksTree';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { suhufBookTreeAppearance } from '../../suhufIdentity';
+import { SidebarBookIcon } from '../icons/SidebarBookIcon';
 
 export const LibrarySidebarContent = () => {
   const { openFile, panels } = useSuhufWorkspaceContext();
@@ -10,6 +11,7 @@ export const LibrarySidebarContent = () => {
     <BooksTree
       showRoot={false}
       appearance={suhufBookTreeAppearance}
+      bookIcon={SidebarBookIcon}
       activeBookId={
         activePanel?.fileType === 'reading' ? activePanel.source : undefined
       }

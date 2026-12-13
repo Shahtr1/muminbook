@@ -4,6 +4,8 @@ import {
   type FileTreeFolderContentsProps,
 } from '../../ui/file-tree/FileTree';
 import { ReadingSVG } from '../../ui/icons/ReadingSVG';
+import type { IconProps } from '../../ui/icons/SVG';
+import type { ComponentType } from 'react';
 import { useBooks } from '../hooks/useBooks';
 
 type BookEntry = { _id: string; name: string; type: 'file' };
@@ -26,11 +28,13 @@ export function BooksTree({
   activeBookId,
   showRoot = true,
   appearance,
+  bookIcon = ReadingSVG,
 }: {
   onSelect?: (source: string) => void;
   activeBookId?: string;
   showRoot?: boolean;
   appearance?: FileTreeAppearance;
+  bookIcon?: ComponentType<IconProps>;
 }) {
   return (
     <FileTree<BookEntry>
@@ -39,7 +43,7 @@ export function BooksTree({
       showRoot={showRoot}
       appearance={appearance}
       FolderContents={BookContents}
-      fileIcon={ReadingSVG}
+      fileIcon={bookIcon}
       activeFileId={activeBookId}
       onSelectFile={onSelect && ((book) => onSelect(book._id))}
     />

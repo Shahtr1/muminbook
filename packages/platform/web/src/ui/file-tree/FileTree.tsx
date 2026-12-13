@@ -82,7 +82,7 @@ function FolderNode<Entry extends TreeEntry>({
   onSelectFile,
   showFiles,
   showRoot,
-  fileIcon: FileIcon = FileSVG,
+  fileIcon,
   appearance,
   FolderContents,
 }: FolderNodeProps<Entry>) {
@@ -121,6 +121,7 @@ function FolderNode<Entry extends TreeEntry>({
     fileIndent,
   } = appearance ?? {};
   const activeLabel = activeBackground ? hoverColor : activeColor;
+  const FileIcon = fileIcon ?? FileSVG;
   const guideInset = '12px';
 
   const branch = branchColor &&
@@ -273,7 +274,7 @@ function FolderNode<Entry extends TreeEntry>({
                         onSelectFile={onSelectFile}
                         showFiles={showFiles}
                         showRoot={showRoot}
-                        fileIcon={FileIcon}
+                        fileIcon={fileIcon}
                         appearance={appearance}
                         FolderContents={FolderContents}
                       />
@@ -319,6 +320,7 @@ function FolderNode<Entry extends TreeEntry>({
                       >
                         <Box as="span" flexShrink={0} ms={fileIndent}>
                           <FileIcon
+                            active={fileIcon ? selected : undefined}
                             dimensions={fileIconSize}
                             activeColor={activeColor}
                           />
