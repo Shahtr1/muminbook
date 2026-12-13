@@ -2477,6 +2477,7 @@ for (const mode of ['light', 'dark'] as const) {
           route.fulfill({
             json: {
               contentType: 'text/plain',
+              path: `my-files/Study notes/${route.request().url().endsWith('/notes') ? 'Notes.txt' : 'Outline.txt'}`,
               fileUrl: `https://files.example.test/${route.request().url().split('/').at(-1)}.txt`,
             },
           })
@@ -2501,15 +2502,19 @@ for (const mode of ['light', 'dark'] as const) {
       const branch = files
         .getByRole('button', { name: 'Notes.txt' })
         .locator('..');
-      const guideX = await branch.evaluate((element) => {
-        const guide = getComputedStyle(element, '::before');
-        return (
-          element.getBoundingClientRect().left +
-          parseFloat(guide.left) +
-          parseFloat(guide.borderLeftWidth) / 2
-        );
-      });
-      expect(Math.abs(guideX - (arrow.x + arrow.width / 2))).toBeLessThan(1);
+      await expect
+        .poll(async () => {
+          const guideX = await branch.evaluate((element) => {
+            const guide = getComputedStyle(element, '::before');
+            return (
+              element.getBoundingClientRect().left +
+              parseFloat(guide.left) +
+              parseFloat(guide.borderLeftWidth) / 2
+            );
+          });
+          return Math.abs(guideX - (arrow.x + arrow.width / 2));
+        })
+        .toBeLessThan(1);
       await files
         .getByRole('button', { name: 'Notes.txt', exact: true })
         .click();
@@ -2546,7 +2551,16 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Left pane',
         exact: true,
       });
+      await folderButton.click();
+      await expect(files).toHaveCount(0);
+      await folderButton.click();
+      await expect(
+        files.getByRole('button', { name: 'Outline.txt' })
+      ).toHaveAttribute('aria-current', 'true');
       await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await expect(
+        files.getByRole('button', { name: 'Notes.txt' })
+      ).toHaveAttribute('aria-current', 'true');
       await expect(page.getByText('Notes from today.')).toBeVisible();
       await page.getByRole('button', { name: 'Close file' }).click();
       await expect(page.getByRole('tab', { name: 'Notes.txt' })).toHaveCount(0);
@@ -2554,6 +2568,21 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('tab', { name: 'Outline.txt' })
       ).toBeVisible();
       await selectSuhufTab(page, leftPane, 'Sample Quran translation');
+      await expect(files).toHaveCount(0);
+      await expect(book).toHaveAttribute('aria-current', 'true');
+      await selectSuhufTab(page, leftPane, 'Outline.txt');
+      await expect(
+        files.getByRole('button', { name: 'Outline.txt' })
+      ).toHaveAttribute('aria-current', 'true');
+      await folderButton.click();
+      await selectSuhufTab(page, leftPane, 'Sample Quran translation');
+      const libraryButton = rail.getByRole('button', { name: 'Library' });
+      await expect(library).toHaveCount(0);
+      await expect(files).toHaveCount(0);
+      await expect(libraryButton).toHaveAttribute('data-current-section', '');
+      await expect(libraryButton).toHaveAttribute('aria-pressed', 'false');
+      await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+      await expect(book).toHaveAttribute('aria-current', 'true');
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });
@@ -3287,10 +3316,14 @@ for (const mode of ['light', 'dark'] as const) {
           .toBeGreaterThan(0);
       }
       const fileTree = page.getByRole('region', { name: 'My Files sidebar' });
+      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      const library = page.getByRole('region', { name: 'Library sidebar' });
       await rightList.getByRole('tab', { name: rightTabs[0].name }).click();
       await expect(right).toHaveAttribute('data-active-pane', '');
       await expect.poll(() => config.panels?.[1].active).toBe(true);
+      await expect(fileTree).toBeVisible();
 
+      await expect.poll(() => config.layout?.leftTab).toBe('files');
       const firstSaveCount = saved;
       delayed = new Promise<void>((resolve) => {
         releaseSave = resolve;
@@ -3316,6 +3349,10 @@ for (const mode of ['light', 'dark'] as const) {
       ).toHaveAttribute('aria-selected', 'true');
 
       await selectSuhufTab(page, left, 'Quran translation');
+      await expect(
+        library.getByRole('button', { name: 'Quran translation' })
+      ).toHaveAttribute('aria-current', 'true');
+      await rail.getByRole('button', { name: 'My Files' }).click();
       await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
       await expect(right).toHaveAttribute('data-active-pane', '');
       await expect(
@@ -3325,15 +3362,17 @@ for (const mode of ['light', 'dark'] as const) {
         page.getByRole('tab', { name: 'Shared notes.txt' })
       ).toHaveCount(1);
 
-      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       await rail.getByRole('button', { name: 'Library' }).click();
-      const library = page.getByRole('region', { name: 'Library sidebar' });
       await selectSuhufTab(page, left, 'Quran translation');
       await library.getByText('Arabic Quran', { exact: true }).click();
       await expect(
         leftList.getByRole('tab', { name: 'Arabic Quran' })
       ).toHaveAttribute('aria-selected', 'true');
       await rightList.getByRole('tab', { name: 'Shared notes.txt' }).click();
+      await expect(
+        fileTree.getByRole('button', { name: 'Shared notes.txt' })
+      ).toHaveAttribute('aria-current', 'true');
+      await rail.getByRole('button', { name: 'Library' }).click();
       await library.getByText('Arabic Quran', { exact: true }).click();
       await expect(left).toHaveAttribute('data-active-pane', '');
       await expect(

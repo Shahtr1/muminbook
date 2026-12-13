@@ -5,6 +5,7 @@ import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { sidebarMenuData } from '../sidebar/sidebarMenuData';
 import { WorkspaceSidebarHeading } from '../sidebar/WorkspaceSidebarHeading';
 import { SidebarBookIcon } from '../icons/SidebarBookIcon';
+import { sidebarForPanel } from '../../workspaceTabs';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
@@ -24,7 +25,7 @@ export const WorkspaceSidebar = ({
 }) => {
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
-  const { layout, updateLayout } = useSuhufWorkspaceContext();
+  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
   const [draft, setDraft] = useState<number>();
   const sidebarId = useId();
 
@@ -55,6 +56,9 @@ export const WorkspaceSidebar = ({
 
   const ActiveComponent = activeTab.component;
   const ActiveIcon = activeTab.icon;
+  const selectedRailKey = isOpen
+    ? activeTab.key
+    : sidebarForPanel(panels.find(({ active }) => active));
 
   const activeContent = isOpen ? (
     <Flex
@@ -124,6 +128,7 @@ export const WorkspaceSidebar = ({
                 type="button"
                 aria-label={label}
                 aria-pressed={activeTab.key === key && isOpen}
+                data-current-section={selectedRailKey === key ? '' : undefined}
                 display="grid"
                 placeItems="center"
                 w="100%"
@@ -137,9 +142,7 @@ export const WorkspaceSidebar = ({
                       ? suhufActiveAccent
                       : 'transparent',
                 }}
-                color={
-                  activeTab.key === key && isOpen ? iconActiveColor : iconColor
-                }
+                color={selectedRailKey === key ? iconActiveColor : iconColor}
                 bg={activeTab.key === key && isOpen ? icon.hover : undefined}
                 _hover={{
                   color: iconActiveColor,

@@ -38,12 +38,14 @@ import {
   closePaneTab,
   fileTabId,
   focusPane,
+  followWorkspaceSelection,
   getWorkspacePanels,
   legacyReadingFiles,
   moveWorkspaceTab,
   openWorkspaceTab,
   readingFileKey,
   selectPaneTab,
+  sidebarForPanel,
 } from './workspaceTabs';
 
 interface WorkspaceData {
@@ -75,7 +77,7 @@ interface WorkspaceContext extends WorkspaceData {
   openFile: ReturnType<typeof useOpenFile>;
   activePersonalFileId: string | undefined;
   openPersonalFile: (file: Resource) => void;
-  focusPanel: (direction: Direction) => void;
+  focusPanel: (direction: Direction, followSelection?: boolean) => void;
   selectTab: (direction: Direction, id: string) => void;
   closeTab: (direction: Direction, id: string) => void;
   selectDivision: (
@@ -111,8 +113,9 @@ export function SuhufProvider({
     [queryClient, suhuf._id, suhuf.config]
   );
   const updateConfig = useCallback(
-    (patch: SuhufConfig) => {
+    (change: SuhufConfig) => {
       const current = currentConfig();
+      const patch = followWorkspaceSelection(current, change);
       const migrated = legacyReadingFiles(current);
       const additions = Object.entries(migrated);
       const legacySidebar = current?.layout?.reading?.length;
@@ -185,10 +188,22 @@ export function SuhufProvider({
     if (result.patch) updateConfig(result.patch);
   }
 
-  function focusPanel(direction: Direction) {
-    const current = getWorkspacePanels(currentConfig());
-    if (current.some((panel) => panel.direction === direction && panel.active))
+  function focusPanel(direction: Direction, followSelection = false) {
+    const config = currentConfig();
+    const current = getWorkspacePanels(config);
+    if (
+      current.some((panel) => panel.direction === direction && panel.active)
+    ) {
+      if (followSelection) {
+        const { layout } = followWorkspaceSelection(
+          config,
+          { panels: current },
+          true
+        );
+        if (layout) updateConfig({ layout });
+      }
       return;
+    }
     updateConfig({ panels: focusPane(current, direction) });
   }
 
@@ -229,8 +244,17 @@ export function SuhufProvider({
     recordPosition,
     getLocalPosition,
     toggleSplit,
-    toggleLeftSidebar: () =>
-      updateLayout({ isLeftTabOpen: !currentConfig()?.layout?.isLeftTabOpen }),
+    toggleLeftSidebar: () => {
+      const current = currentConfig();
+      const isLeftTabOpen = !current?.layout?.isLeftTabOpen;
+      const leftTab = sidebarForPanel(
+        getWorkspacePanels(current).find(({ active }) => active)
+      );
+      updateLayout({
+        isLeftTabOpen,
+        ...(isLeftTabOpen && leftTab && { leftTab }),
+      });
+    },
     toggleBottomPanel: () =>
       updateLayout({
         isBottomTabOpen: !currentConfig()?.layout?.isBottomTabOpen,

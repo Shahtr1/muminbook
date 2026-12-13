@@ -1,10 +1,10 @@
-import { getFileDetails } from '@muminbook/web/files/resources';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Link, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
+import { usePersonalFileDetails } from '../../hooks/usePersonalFileDetails';
 import type { Direction } from '../../types';
 import { legacyPanePositions } from '../../workspacePositionKey';
 
@@ -42,11 +42,7 @@ export function FilePreview({
     undefined,
     legacyPanePositions(direction, identity)
   );
-  const details = useQuery({
-    queryKey: ['resource-file', id],
-    queryFn: ({ signal }) => getFileDetails(id, signal),
-    retry: false,
-  });
+  const details = usePersonalFileDetails(id);
   const source = details.data?.fileUrl;
   const url = source && URL.canParse(source) ? new URL(source) : undefined;
   const fileUrl =

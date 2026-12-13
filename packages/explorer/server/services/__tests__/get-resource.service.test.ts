@@ -12,12 +12,13 @@ const oid = () => new mongoose.Types.ObjectId();
 describe('getFileDetails', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('looks up a live file by its ID and owner, and returns only preview metadata', async () => {
+  it('returns the preview metadata and path of a live file owned by the requester', async () => {
     const fileId = oid();
     const userId = oid();
     const details = {
       fileUrl: 'https://files.example.test/notes.txt',
       contentType: 'text/plain',
+      path: 'my-files/Study notes/notes.txt',
     };
     const find = vi
       .spyOn(ResourceModel, 'findOne')

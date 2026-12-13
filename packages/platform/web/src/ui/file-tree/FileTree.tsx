@@ -40,6 +40,7 @@ interface FileTreeProps<Entry extends TreeEntry> {
   rootLabel?: string;
   showRoot?: boolean;
   activePath?: string;
+  revealPath?: string;
   activeFileId?: string;
   onSelectFolder?: (path: string) => void;
   onSelectFile?: (file: Entry) => void;
@@ -78,6 +79,7 @@ function FolderNode<Entry extends TreeEntry>({
   name,
   level,
   activePath,
+  revealPath,
   activeFileId,
   onSelectFolder,
   onSelectFile,
@@ -89,7 +91,9 @@ function FolderNode<Entry extends TreeEntry>({
 }: FolderNodeProps<Entry>) {
   const { text } = useSemanticColors();
   const isActive = activePath === path;
-  const containsActivePath = isActive || activePath?.startsWith(`${path}/`);
+  const pathToExpand = revealPath ?? activePath;
+  const containsActivePath =
+    pathToExpand === path || pathToExpand?.startsWith(`${path}/`);
   const [isExpanded, setIsExpanded] = useState(Boolean(containsActivePath));
   const [hasExpanded, setHasExpanded] = useState(false);
   const shouldFetch = level === 0 || hasExpanded || isExpanded;
@@ -100,7 +104,7 @@ function FolderNode<Entry extends TreeEntry>({
       setIsExpanded(true);
       setHasExpanded(true);
     }
-  }, [activePath, containsActivePath]);
+  }, [pathToExpand, containsActivePath]);
 
   const toggle = () => {
     setIsExpanded(!isExpanded);
@@ -275,6 +279,7 @@ function FolderNode<Entry extends TreeEntry>({
                         name={resource.name}
                         level={level + 1}
                         activePath={activePath}
+                        revealPath={revealPath}
                         activeFileId={activeFileId}
                         onSelectFolder={onSelectFolder}
                         onSelectFile={onSelectFile}

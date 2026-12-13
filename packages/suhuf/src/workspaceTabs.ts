@@ -145,6 +145,38 @@ export function focusPane(panels: SuhufPanel[], direction: Direction) {
   }));
 }
 
+export function sidebarForPanel(panel?: SuhufPanel) {
+  if (panel?.source) return panel.fileType === 'reading' ? 'library' : 'files';
+}
+
+export function followWorkspaceSelection(
+  current: SuhufConfig | undefined,
+  patch: SuhufConfig,
+  reselected = false
+): SuhufConfig {
+  if (!patch.panels || !current?.layout?.isLeftTabOpen) return patch;
+
+  const previous = getWorkspacePanels(current).find(({ active }) => active);
+  const layout = { ...current.layout, ...patch.layout };
+  const next = getWorkspacePanels({
+    ...current,
+    panels: patch.panels,
+    layout,
+  }).find(({ active }) => active);
+  const leftTab = sidebarForPanel(next);
+  if (!layout.isLeftTabOpen || !leftTab || !next) return patch;
+  if (
+    !reselected &&
+    next.direction === previous?.direction &&
+    next.activeTabId === previous.activeTabId
+  )
+    return patch;
+
+  return layout.leftTab === leftTab
+    ? patch
+    : { ...patch, layout: { ...patch.layout, leftTab } };
+}
+
 export function openPaneTab(panel: SuhufPanel, tab: SuhufTab) {
   const tabs = panel.tabs ?? [];
   const existing = tabs.find(({ id }) => id === tab.id);

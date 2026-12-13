@@ -5,6 +5,8 @@ import {
   bookTabId,
   closePaneTab,
   fileTabId,
+  focusPane,
+  followWorkspaceSelection,
   getWorkspacePanels,
   legacyReadingFiles,
   maxPaneTabs,
@@ -26,6 +28,49 @@ const file = (source: string): SuhufTab => ({
 });
 const left = [book('sahih'), file('left.txt')];
 const right = [book('uthmani'), file('right.txt')];
+
+it('switches an open sidebar to the selected pane document and respects a closed sidebar', () => {
+  const config: SuhufConfig = {
+    layout: { isLeftTabOpen: true, leftTab: 'files', isSplit: true },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'user',
+        tabs: left,
+        activeTabId: left[1].id,
+      },
+      {
+        direction: 'right',
+        active: false,
+        fileType: 'reading',
+        tabs: right,
+        activeTabId: right[0].id,
+      },
+    ],
+  };
+  const patch = { panels: focusPane(getWorkspacePanels(config), 'right') };
+  expect(followWorkspaceSelection(config, patch)).toEqual({
+    ...patch,
+    layout: { leftTab: 'library' },
+  });
+  expect(
+    followWorkspaceSelection(
+      { ...config, layout: { ...config.layout, isLeftTabOpen: false } },
+      patch
+    )
+  ).toBe(patch);
+
+  const browsing = {
+    ...config,
+    layout: { ...config.layout, leftTab: 'library' },
+  };
+  const unchangedPane = { panels: getWorkspacePanels(browsing) };
+  expect(followWorkspaceSelection(browsing, unchangedPane)).toBe(unchangedPane);
+  expect(
+    followWorkspaceSelection(browsing, unchangedPane, true).layout
+  ).toEqual({ leftTab: 'files' });
+});
 
 it('gives the legacy sidebar to the active file and restores saved navigation after moving it', () => {
   const config: SuhufConfig = {

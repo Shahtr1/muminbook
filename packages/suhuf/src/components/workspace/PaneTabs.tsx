@@ -85,7 +85,7 @@ export function PaneTabs({
           overflowLabel={`More ${direction} pane tabs`}
           onSelect={(id) => selectTab(direction, id)}
           onTabClick={(id) => {
-            if (id === selectedId) focusPanel(direction);
+            if (id === selectedId) focusPanel(direction, true);
           }}
         />
         <Flex align="center" alignSelf="center" flexShrink={0} h="32px" pe={1}>
