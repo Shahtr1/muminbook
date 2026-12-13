@@ -249,13 +249,20 @@ for (const { mode, synced, title } of scenarios) {
     if (synced) {
       const ayah = reader.locator('[data-reading-ayah="1"]');
       const marker = ayah.locator('[data-reading-ayah-marker]');
+      const markerIcon = marker.locator(':scope > span');
       await expect(ayah.first()).toBeVisible();
       await expect
         .poll(async () =>
           (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
         )
         .toBe(`${firstAyahText} ${firstAyahMarker}`);
-      await expect(marker).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-family', 'IndoPakNastaleeq');
+      const markerSize = () =>
+        markerIcon.evaluate((element) => {
+          const { width, height } = element.getBoundingClientRect();
+          return { width, height };
+        });
       await expect(ayah.first()).toHaveCSS('font-family', 'IndoPakNastaleeq');
       expect(
         await ayah.first().evaluate(async () => {
@@ -263,15 +270,31 @@ for (const { mode, synced, title } of scenarios) {
           return faces.some(({ status }) => status === 'loaded');
         })
       ).toBe(true);
+      await expect.poll(async () => (await markerSize()).height).toBe(34);
+      const originalMarkerSize = await markerSize();
+      expect(originalMarkerSize.width).toBeGreaterThanOrEqual(34);
       if (info.project.name === 'desktop') {
-        await ayah.first().hover();
+        const text = ayah.first().locator('[data-reading-text]');
+        await text.hover();
         await expect(ayah.first()).toHaveAttribute('data-highlighted', '');
+        await expect(text).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
         await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-        await ayah.first().click();
+        await text.click();
         const selection = await page.evaluate(() => getSelection()?.toString());
         expect(selection).toContain('الرَّحِیْمِ');
         expect(selection).not.toContain(firstAyahMarker);
         await page.evaluate(() => getSelection()?.removeAllRanges());
+        expect(
+          await markerIcon
+            .locator('span')
+            .evaluate(
+              (element) =>
+                getComputedStyle(element, '::selection').backgroundColor
+            )
+        ).toBe('rgba(0, 0, 0, 0)');
         await marker.hover();
         await expect(ayah.first()).not.toHaveAttribute('data-highlighted');
         await page.mouse.move(0, 0);
@@ -292,7 +315,8 @@ for (const { mode, synced, title } of scenarios) {
         .poll(async () => (await line.boundingBox())?.height)
         .toBeGreaterThan(originalHeight);
       expect((await header.boundingBox())!.height).toBe(headerHeight);
-      await expect(marker).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect.poll(markerSize).toEqual(originalMarkerSize);
       await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'List', exact: true }).click();

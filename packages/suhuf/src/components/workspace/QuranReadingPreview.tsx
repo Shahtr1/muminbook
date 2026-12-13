@@ -13,6 +13,9 @@ import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
+const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
+const previewMarker = '۟';
+
 const previewAyat: AyahContent[] = [
   {
     _id: 'preview-1',
@@ -26,7 +29,14 @@ const previewAyat: AyahContent[] = [
       divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
       starts: [QuranDivisionType.Juz],
     },
-    content: { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+    content: {
+      text: `${previewText} ${previewMarker}`,
+      script: 'indopak-nastaleeq',
+    },
+    words: [
+      { position: 1, text: previewText, char_type_name: 'word' },
+      { position: 2, text: previewMarker, char_type_name: 'end' },
+    ],
   },
 ];
 const previewSurahs = [{ _id: 'preview-surah', name: 'سُورَةُ الْفَاتِحَةِ', uuid: 1 }];

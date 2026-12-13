@@ -57,6 +57,12 @@ export interface AyahContent {
   audioSegments?: number[][];
 }
 
+export type SourceAyahMarker = {
+  text: string;
+  fontSize: number;
+  inlinePadding: number;
+};
+
 export interface ReadingParams {
   divisionType?: string;
   divisionNumber?: number;

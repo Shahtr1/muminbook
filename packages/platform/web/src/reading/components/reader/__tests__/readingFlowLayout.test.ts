@@ -26,6 +26,36 @@ function fragments(lines: ReadingLine[]) {
   return lines.flatMap((line) => (line.kind === 'text' ? line.fragments : []));
 }
 
+it('reserves room for wider source markers and retains their saved positions', () => {
+  const lines = layoutReadingLines(
+    [
+      {
+        id: '1',
+        kind: 'text',
+        text: 'one two',
+        marker: {
+          width: 40,
+          content: 'marker',
+          source: { text: 'marker', fontSize: 48, inlinePadding: 3 },
+        },
+      },
+    ],
+    'continuous',
+    {
+      width: 50,
+      fontSize: 6,
+      measure: (word) => word.length,
+      spaceWidth: 1,
+      nonBreakingSpaceWidth: 1,
+    }
+  );
+
+  expect(fragments(lines)).toMatchObject([
+    { text: 'one', firstWord: 0, lastWord: 0, endsItem: false },
+    { text: 'two', firstWord: 1, lastWord: 2, endsItem: true },
+  ]);
+});
+
 it.each(['continuous', 'paragraphs'] as const)(
   'preserves every word and every ayah boundary when %s text wraps or a page appends',
   (mode) => {

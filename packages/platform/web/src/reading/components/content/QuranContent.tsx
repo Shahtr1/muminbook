@@ -20,7 +20,7 @@ import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const indopakBismalah = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
 const ayahMarkerSize = 40;
-const indopakMarkerFontSize = 44;
+const sourceAyahMarkerSize = 34;
 
 export const QuranContent = memo(function QuranContent({
   data,
@@ -93,25 +93,30 @@ export const QuranContent = memo(function QuranContent({
         ayah.content.script === 'indopak-nastaleeq' &&
         end?.char_type_name === 'end' &&
         ayah.content.text.endsWith(` ${end.text}`)
-          ? end.text
+          ? { text: end.text, fontSize: 44, inlinePadding: 3 }
           : undefined;
+      const markerSize = sourceMarker ? sourceAyahMarkerSize : ayahMarkerSize;
       items.push({
         id: ayah._id,
         kind: 'text',
         text: sourceMarker
-          ? ayah.content.text.slice(0, -sourceMarker.length - 1)
+          ? ayah.content.text.slice(0, -sourceMarker.text.length - 1)
           : ayah.content.text,
         selectable: true,
         passage,
         opening: getDivisionOpening(passage, filterType, divisionColors),
         centered: ayah.surahStart && ayah.uuid === 1,
-        marker: sourceMarker
-          ? { text: sourceMarker, fontSize: indopakMarkerFontSize }
-          : ayah.content.script !== 'indopak-nastaleeq'
+        marker:
+          sourceMarker || ayah.content.script !== 'indopak-nastaleeq'
             ? {
-                width: ayahMarkerSize,
+                width: markerSize,
+                source: sourceMarker,
                 content: (
-                  <AyahMarker number={ayah.ayahNumber} size={ayahMarkerSize} />
+                  <AyahMarker
+                    number={ayah.ayahNumber}
+                    size={markerSize}
+                    source={sourceMarker}
+                  />
                 ),
               }
             : undefined,
@@ -139,6 +144,8 @@ export const QuranContent = memo(function QuranContent({
         '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
         },
+        '& [data-reading-ayah-marker]::selection, & [data-reading-ayah-marker] *::selection':
+          { backgroundColor: 'transparent', color: 'currentColor' },
       }}
     />
   );

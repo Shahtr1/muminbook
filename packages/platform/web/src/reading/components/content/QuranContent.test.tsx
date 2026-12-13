@@ -86,7 +86,8 @@ describe('QuranContent', () => {
       },
     ]);
     expect(screen.getByText(word)).toBeVisible();
-    expect(screen.getByText(marker)).toHaveStyle({ fontSize: '44px' });
+    const markerText = screen.getByText(marker);
+    expect(markerText.closest('[data-reading-ayah-marker]')).not.toBeNull();
     expect(screen.getByText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')).toBeVisible();
     expect(screen.queryByText('١')).not.toBeInTheDocument();
   });

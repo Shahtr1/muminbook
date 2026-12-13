@@ -681,25 +681,12 @@ export function VirtualReadingFlow({
                         item.marker && (
                           <>
                             {'\u00a0'}
-                            {'text' in item.marker ? (
-                              <span
-                                data-reading-ayah-marker=""
-                                style={{
-                                  fontSize: item.marker.fontSize,
-                                  lineHeight: 1,
-                                  userSelect: 'none',
-                                }}
-                              >
-                                {item.marker.text}
-                              </span>
-                            ) : (
-                              <span
-                                data-reading-ayah-marker=""
-                                style={{ userSelect: 'none' }}
-                              >
-                                {item.marker.content}
-                              </span>
-                            )}
+                            <span
+                              data-reading-ayah-marker=""
+                              style={{ userSelect: 'none' }}
+                            >
+                              {item.marker.content}
+                            </span>
                           </>
                         )}
                     </span>

@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
 import type { QuranPassage } from '@muminbook/core';
+import type { SourceAyahMarker } from '../../types';
 
 export type ReadingFlowMode = 'continuous' | 'paragraphs';
 
-type ReadingMarker =
-  { width: number; content: ReactNode } | { text: string; fontSize: number };
+type ReadingMarker = {
+  width: number;
+  content: ReactNode;
+  source?: SourceAyahMarker;
+};
 
 export type ReadingFlowItem = { passage?: QuranPassage } & (
   | { id: string; kind: 'block'; content: ReactNode }
@@ -41,12 +45,11 @@ export type ReadingLayoutMetrics = {
 
 function sameMarkerWidth(first?: ReadingMarker, second?: ReadingMarker) {
   if (!first || !second) return first === second;
-  if ('width' in first)
-    return 'width' in second && first.width === second.width;
   return (
-    'fontSize' in second &&
-    first.fontSize === second.fontSize &&
-    first.text === second.text
+    first.width === second.width &&
+    first.source?.text === second.source?.text &&
+    first.source?.fontSize === second.source?.fontSize &&
+    first.source?.inlinePadding === second.source?.inlinePadding
   );
 }
 
@@ -131,13 +134,14 @@ export function layoutReadingLines(
 
     const words = item.text.split(/[ \t\r\n\f]+/u).filter(Boolean);
     const marker = item.marker;
-    const inlineMarker = marker && 'text' in marker ? marker : undefined;
+    const source = marker?.source;
+    const sourceWidth = source
+      ? (measure(source.text) * source.fontSize) /
+          (fontSize || source.fontSize) +
+        2 * source.inlinePadding
+      : 0;
     const markerWidth = marker
-      ? nonBreakingSpaceWidth +
-        ('width' in marker
-          ? marker.width
-          : measure(marker.text) *
-            (marker.fontSize / (fontSize || marker.fontSize)))
+      ? nonBreakingSpaceWidth + Math.max(marker.width, sourceWidth)
       : 0;
     const startWord =
       itemIndex === startItem ? (firstFragment?.firstWord ?? 0) : 0;
@@ -146,7 +150,7 @@ export function layoutReadingLines(
       const endsItem = wordIndex === words.length - 1;
       const wordWidth = measure(word) + (endsItem ? markerWidth : 0);
       // Older reading positions could point to the marker as the last word.
-      const lastWord = endsItem && inlineMarker ? wordIndex + 1 : wordIndex;
+      const lastWord = endsItem && source ? wordIndex + 1 : wordIndex;
       if (fragments.length && usedWidth + spaceWidth + wordWidth > width) {
         finishLine(!!item.centered);
       }
