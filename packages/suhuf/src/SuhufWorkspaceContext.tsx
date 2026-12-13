@@ -76,6 +76,8 @@ interface WorkspaceContext extends WorkspaceData {
   toggleReadingToolbars: () => void;
   openFile: ReturnType<typeof useOpenFile>;
   activePersonalFileId: string | undefined;
+  fileTreeFolders: SuhufConfig['fileTreeFolders'];
+  setFileTreeFolderExpanded: (id: string, expanded: boolean) => void;
   openPersonalFile: (file: Resource) => void;
   focusPanel: (direction: Direction, followSelection?: boolean) => void;
   selectTab: (direction: Direction, id: string) => void;
@@ -267,6 +269,12 @@ export function SuhufProvider({
           : current
       ),
     openFile,
+    fileTreeFolders: config?.fileTreeFolders,
+    setFileTreeFolderExpanded: (id, expanded) => {
+      if (currentConfig()?.fileTreeFolders?.[id] !== expanded) {
+        saveConfig({ fileTreeFolders: { [id]: expanded } });
+      }
+    },
     activePersonalFileId:
       activePanel?.fileType === 'user' ? activePanel.source : undefined,
     openPersonalFile,

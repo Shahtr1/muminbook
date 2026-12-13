@@ -20,6 +20,9 @@ function applyPatch(
     ...base,
     ...(patch.layout && { layout: { ...base?.layout, ...patch.layout } }),
     ...(patch.panels && { panels: patch.panels }),
+    ...(patch.fileTreeFolders && {
+      fileTreeFolders: { ...base?.fileTreeFolders, ...patch.fileTreeFolders },
+    }),
     ...(patch.positions && {
       positions: { ...base?.positions, ...patch.positions },
     }),

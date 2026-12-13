@@ -2366,6 +2366,121 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test('Suhuf restores nested folder expansion after closing its window', async ({
+      page,
+    }) => {
+      test.setTimeout(90_000);
+      const path = '/suhuf/tree-restore';
+      const study = '111111111111111111111111';
+      const drafts = '222222222222222222222222';
+      const archive = '333333333333333333333333';
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = { _id: 'tree-restore', title: 'Tree restore', config };
+      const windows = [
+        {
+          _id: 'tree-restore-window',
+          type: 'Suhuf',
+          typeId: { _id: workspace._id, title: workspace.title },
+        },
+      ];
+      let studyName = 'Study';
+      await mockAccount(page, {
+        [path]: workspace,
+        '/windows': windows,
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/books': [],
+      });
+      await page.route(
+        'http://localhost:4005/windows/tree-restore-window',
+        (route) => {
+          expect(route.request().method()).toBe('DELETE');
+          windows.pop();
+          return route.fulfill({ json: {} });
+        }
+      );
+      await page.route(
+        /^http:\/\/localhost:4005\/resources\?path=/,
+        (route) => {
+          const folder = new URL(route.request().url()).searchParams.get(
+            'path'
+          );
+          const resources: Record<string, object[]> = {
+            'my-files': [
+              { _id: study, type: 'folder', name: studyName },
+              { _id: archive, type: 'folder', name: 'Archive' },
+            ],
+            [`my-files/${studyName}`]: [
+              { _id: drafts, type: 'folder', name: 'Drafts' },
+            ],
+            [`my-files/${studyName}/Drafts`]: [
+              { _id: 'note', type: 'file', name: 'Outline.txt' },
+            ],
+          };
+          return route.fulfill({ json: resources[folder ?? ''] ?? [] });
+        }
+      );
+      const firstSave = Promise.withResolvers<void>();
+      await page.route(`http://localhost:4005${path}/config`, async (route) => {
+        const patch: SuhufConfig = route.request().postDataJSON();
+        await firstSave.promise;
+        if (patch.layout) Object.assign(config.layout!, patch.layout);
+        if (patch.fileTreeFolders) {
+          config.fileTreeFolders = {
+            ...config.fileTreeFolders,
+            ...patch.fileTreeFolders,
+          };
+        }
+        await route.fulfill({ json: workspace });
+      });
+      await page.goto(path);
+
+      const files = page.getByRole('region', { name: 'My Files sidebar' });
+      const folderButton = (name: string) =>
+        files.getByRole('button', { name });
+      const outline = folderButton('Outline.txt');
+      try {
+        await folderButton('Expand Study').click();
+        await folderButton('Expand Drafts').click();
+        await expect(outline).toBeVisible();
+        await folderButton('Collapse Study').click();
+        await expect(outline).toBeHidden();
+        await page.getByRole('button', { name: 'Close window' }).click();
+        await expect(page).toHaveURL('/dashboard');
+      } finally {
+        firstSave.resolve();
+      }
+      await expect
+        .poll(() => config.fileTreeFolders)
+        .toEqual({
+          [study]: false,
+          [drafts]: true,
+        });
+      studyName = 'Research';
+      await page.goto(path);
+      await expect(folderButton('Expand Research')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+      await expect(folderButton('Expand Archive')).toHaveAttribute(
+        'aria-expanded',
+        'false'
+      );
+      await expect(outline).toBeHidden();
+      await folderButton('Expand Research').click();
+      await expect(folderButton('Collapse Drafts')).toHaveAttribute(
+        'aria-expanded',
+        'true'
+      );
+      await expect(outline).toBeVisible();
+      await expect.poll(() => config.fileTreeFolders?.[study]).toBe(true);
+    });
+
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
       page,
     }, testInfo) => {

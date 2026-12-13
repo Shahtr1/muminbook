@@ -15,6 +15,7 @@ export interface SuhufDocument extends mongoose.Document {
   userId: PrimaryId;
   title: string;
   config: {
+    fileTreeFolders?: Record<string, boolean>;
     panels: {
       fileId?: string;
       fileType: FileType;

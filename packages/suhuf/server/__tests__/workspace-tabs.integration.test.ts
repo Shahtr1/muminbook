@@ -91,6 +91,37 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     });
   });
 
+  it('stores folder changes independently and restores closed and open states on read', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const { _id } = await SuhufModel.create({ userId });
+    const parent = new mongoose.Types.ObjectId().toHexString();
+    const child = new mongoose.Types.ObjectId().toHexString();
+    const request = { params: { id: String(_id) } } as Request;
+    const json = vi.fn();
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json,
+    } as unknown as Response;
+    const next = vi.fn();
+    withRequestOwner(async () => userId)(request, response, next);
+
+    for (const fileTreeFolders of [
+      { [parent]: true },
+      { [child]: true },
+      { [parent]: false },
+    ]) {
+      request.body = { fileTreeFolders };
+      await configSuhufHandler(request, response, next);
+    }
+    await getSuhufHandler(request, response, next);
+    expect(json).toHaveBeenCalledTimes(4);
+    expect(json.mock.lastCall?.[0].config.fileTreeFolders).toEqual({
+      [parent]: false,
+      [child]: true,
+    });
+    expect(json.mock.lastCall?.[0].config.panels).toHaveLength(2);
+  });
+
   it('clears old active readings and removes retired book tabs while preserving personal files', async () => {
     const book = {
       id: 'book:retired',

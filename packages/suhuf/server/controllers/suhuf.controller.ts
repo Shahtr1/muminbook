@@ -66,9 +66,8 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
   const id = req.params.id as string;
 
-  const { layout, panels, positions, readingFiles } = suhufConfigSchema.parse(
-    req.body
-  );
+  const { layout, panels, positions, readingFiles, fileTreeFolders } =
+    suhufConfigSchema.parse(req.body);
 
   const update: Record<string, unknown> = {};
 
@@ -81,6 +80,10 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
 
   if (panels) {
     update['config.panels'] = panels;
+  }
+
+  for (const [folderId, expanded] of Object.entries(fileTreeFolders ?? {})) {
+    update[`config.fileTreeFolders.${folderId}`] = expanded;
   }
 
   for (const [key, position] of Object.entries(positions ?? {})) {

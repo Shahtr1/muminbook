@@ -5,7 +5,12 @@ import { suhufFileTreeAppearance } from '../../suhufIdentity';
 import { usePersonalFileDetails } from '../../hooks/usePersonalFileDetails';
 
 export function PersonalFilesSidebar() {
-  const { activePersonalFileId, openPersonalFile } = useSuhufWorkspaceContext();
+  const {
+    activePersonalFileId,
+    openPersonalFile,
+    fileTreeFolders,
+    setFileTreeFolderExpanded,
+  } = useSuhufWorkspaceContext();
   const { data } = usePersonalFileDetails(activePersonalFileId);
   const folderPath = data?.path
     ?.split('/')
@@ -19,6 +24,10 @@ export function PersonalFilesSidebar() {
       FolderContents={ResourceFolderContents}
       appearance={suhufFileTreeAppearance}
       activeFileId={activePersonalFileId}
+      folderExpansion={{
+        states: fileTreeFolders,
+        onChange: setFileTreeFolderExpanded,
+      }}
       revealPath={folderPath}
       onSelectFile={openPersonalFile}
     />

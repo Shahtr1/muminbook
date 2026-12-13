@@ -9,7 +9,13 @@ import {
   type FlexProps,
   type TextProps,
 } from '@chakra-ui/react';
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import { Tooltip } from '../tooltip';
 import type { Resource } from '../../files/types';
 import { ChevronDownIcon, ChevronRightIcon } from '../icons/chakraIcons';
@@ -45,6 +51,10 @@ interface FileTreeProps<Entry extends TreeEntry> {
   activePath?: string;
   revealPath?: string;
   activeFileId?: string;
+  folderExpansion?: {
+    states?: Readonly<Record<string, boolean>>;
+    onChange: (id: string, expanded: boolean) => void;
+  };
   onSelectFolder?: (path: string) => void;
   onSelectFile?: (file: Entry) => void;
   showFiles?: boolean;
@@ -69,6 +79,7 @@ interface FolderNodeProps<Entry extends TreeEntry> extends Omit<
   'rootPath' | 'rootLabel'
 > {
   path: string;
+  folderId?: string;
   name: string;
   level: number;
 }
@@ -108,11 +119,13 @@ function TreeLabel({
 
 function FolderNode<Entry extends TreeEntry>({
   path,
+  folderId,
   name,
   level,
   activePath,
   revealPath,
   activeFileId,
+  folderExpansion,
   onSelectFolder,
   onSelectFile,
   showFiles,
@@ -126,20 +139,33 @@ function FolderNode<Entry extends TreeEntry>({
   const pathToExpand = revealPath ?? activePath;
   const containsActivePath =
     pathToExpand === path || pathToExpand?.startsWith(`${path}/`);
-  const [isExpanded, setIsExpanded] = useState(Boolean(containsActivePath));
+  const [localExpanded, setLocalExpanded] = useState(
+    Boolean(containsActivePath)
+  );
+  const savedExpansion = folderId
+    ? folderExpansion?.states?.[folderId]
+    : undefined;
+  const isExpanded = savedExpansion ?? localExpanded;
   const [hasExpanded, setHasExpanded] = useState(false);
   const shouldFetch = level === 0 || hasExpanded || isExpanded;
   const hideRoot = !showRoot && level === 0;
 
+  const revealFolder = useEffectEvent(() => {
+    if (savedExpansion !== undefined) return;
+    setLocalExpanded(true);
+    setHasExpanded(true);
+    if (folderId) folderExpansion?.onChange(folderId, true);
+  });
   useEffect(() => {
-    if (containsActivePath) {
-      setIsExpanded(true);
-      setHasExpanded(true);
-    }
+    if (containsActivePath) revealFolder();
   }, [pathToExpand, containsActivePath]);
 
   const toggle = () => {
-    setIsExpanded(!isExpanded);
+    if (folderId && folderExpansion) {
+      folderExpansion.onChange(folderId, !isExpanded);
+    } else {
+      setLocalExpanded(!isExpanded);
+    }
     if (!isExpanded) setHasExpanded(true);
   };
 
@@ -325,11 +351,13 @@ function FolderNode<Entry extends TreeEntry>({
                       <FolderNode
                         key={resource._id ?? childPath}
                         path={childPath}
+                        folderId={resource._id}
                         name={resource.name}
                         level={level + 1}
                         activePath={activePath}
                         revealPath={revealPath}
                         activeFileId={activeFileId}
+                        folderExpansion={folderExpansion}
                         onSelectFolder={onSelectFolder}
                         onSelectFile={onSelectFile}
                         showFiles={showFiles}

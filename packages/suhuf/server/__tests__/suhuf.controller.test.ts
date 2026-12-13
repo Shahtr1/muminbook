@@ -383,6 +383,8 @@ describe('workspace configuration', () => {
     { layout: { bottomPanelSize: 14 } },
     { layout: { mobileSplitRatio: [50] } },
     { layout: { fileTabs: [{ id: '', name: 'Invalid' }] } },
+    { fileTreeFolders: { 'aa.$set': true } },
+    { fileTreeFolders: { '0123456789abcdef01234567': 'false' } },
     { positions: { 'aa.$set': { id: 'verse', offset: 0 } } },
     { positions: { aa: { id: 'verse', word: -1, offset: 0 } } },
     { positions: { aa: { id: 'verse', offset: -1 } } },

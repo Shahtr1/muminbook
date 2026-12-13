@@ -71,6 +71,7 @@ export interface SuhufReadingFileSettings {
 }
 
 export interface SuhufConfig {
+  fileTreeFolders?: Record<string, boolean>;
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;

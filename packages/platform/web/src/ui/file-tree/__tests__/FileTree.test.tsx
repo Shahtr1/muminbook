@@ -142,6 +142,47 @@ describe('shared file tree', () => {
     expect(screen.queryByText('Study notes.txt')).not.toBeInTheDocument();
   });
 
+  it('keeps saved folders collapsed even if they contain the selected file', () => {
+    const onChange = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          activeFileId="outline"
+          revealPath={folderPath}
+          folderExpansion={{ states: { folder: false }, onChange }}
+        />
+      </App>
+    );
+    expect(
+      screen.getByRole('button', { name: `Expand ${folderName}` })
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(tracked).not.toHaveBeenCalledWith(folderPath);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('saves an automatically revealed folder when there is no saved state', () => {
+    const onChange = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          activeFileId="outline"
+          revealPath={folderPath}
+          folderExpansion={{ onChange }}
+          onSelectFile={vi.fn()}
+        />
+      </App>
+    );
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('folder', true);
+    expect(screen.getByRole('button', { name: 'Outline.txt' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
+  });
+
   it('shows a folder loading error while keeping file selection optional', () => {
     function OfflineFolder({ children }: FileTreeFolderContentsProps) {
       return children({ resources: [notes], isError: true });

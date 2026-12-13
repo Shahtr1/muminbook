@@ -85,6 +85,10 @@ export const suhufConfigSchema = z.object({
     )
     .optional(),
   layout: layoutSchema.shape.layout.optional(),
+  fileTreeFolders: z
+    .record(z.string().regex(/^[a-f0-9]{24}$/), z.boolean())
+    .refine((folders) => Object.keys(folders).length <= 100)
+    .optional(),
   readingFiles: z
     .record(
       z.string().regex(/^[a-f0-9]{2,1024}$/),
