@@ -140,3 +140,16 @@ it('falls back to the first real Ruku when an older workspace stored an unavaila
     })
   ).toMatchObject({ divisionType: QuranDivisionType.Ruku, divisionNumber: 1 });
 });
+
+it('opens Ruku 558 when it exists in the current Quran dataset', () => {
+  expect(
+    getReadingPanelParams(
+      'uthmani',
+      { divisionType: QuranDivisionType.Ruku, divisionNumber: 558 },
+      { ruku: [{ ruku: 558, totalAyat: 6 }] }
+    )
+  ).toMatchObject({
+    divisionType: QuranDivisionType.Ruku,
+    divisionNumber: 558,
+  });
+});

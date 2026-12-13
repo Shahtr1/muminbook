@@ -3,9 +3,24 @@ import { OK } from '@muminbook/server/constants/http';
 import BookModel from '../models/book.model.js';
 import { getBookPage } from '../services/get-book-page.service.js';
 import { bookPageSchema } from '../schemas/book-page.schema.js';
+import {
+  QURAN_SYNC_STATE_ID,
+  QuranSyncStateModel,
+} from '../models/quran-sync.model.js';
 
 export const getBooksHandler = catchErrors(async (_req, res) => {
-  const books = await BookModel.find().sort({ order: 1 });
+  const [books, synced] = await Promise.all([
+    BookModel.find().sort({ order: 1 }).lean(),
+    QuranSyncStateModel.exists({
+      _id: QURAN_SYNC_STATE_ID,
+      generation: { $exists: true },
+    }),
+  ]);
+  const quran = synced && books.find(({ uuid }) => uuid === 'uthmani');
+  if (quran) {
+    quran.description +=
+      ' IndoPak Nastaleeq text and font provided by Quran Foundation. Recitation by Mishary Rashid Alafasy.';
+  }
   return res.status(OK).json(books);
 });
 

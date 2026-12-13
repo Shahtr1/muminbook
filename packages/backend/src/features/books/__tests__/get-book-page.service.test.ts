@@ -2,9 +2,17 @@ import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { getBookPage } from '../services/get-book-page.service.js';
 import QuranModel from '../models/quran.model.js';
-import { readBundledText } from '../services/quran-source.js';
+import { getActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
+import {
+  getBundledQuranStructure,
+  indexQuranStructure,
+  readBundledText,
+} from '../services/quran-source.js';
 
 vi.mock('../models/quran.model', () => ({ default: { aggregate: vi.fn() } }));
+vi.mock('../services/get-active-quran-dataset.service', () => ({
+  getActiveQuranDataset: vi.fn(),
+}));
 
 const aggregate = vi.mocked(QuranModel.aggregate);
 const edition = readBundledText('json/quran');
@@ -13,7 +21,55 @@ const ayah = (uuid: number) => ({
   content: { text: edition.get(uuid)?.ayah },
 });
 
-beforeEach(() => aggregate.mockReset());
+beforeEach(() => {
+  aggregate.mockReset();
+  vi.mocked(getActiveQuranDataset).mockReset();
+});
+
+it('replaces the Arabic reading and its navigation with the published dataset', async () => {
+  aggregate.mockResolvedValue([ayah(1), ayah(2)]);
+  const words = [{ position: 1, text: 'بِسْمِ', char_type_name: 'word' as const }];
+  const source = getBundledQuranStructure().map((row) => ({
+    ...row,
+    sajda: null,
+    ruku: row.uuid === 1 ? 8 : row.ruku,
+    ayah: 'بِسْمِ',
+    words,
+    audioUrl: 'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
+    audioRecitationId: 7,
+    audioSegments: [[0, 1, 5, 50]],
+  }));
+  vi.mocked(getActiveQuranDataset).mockResolvedValue({
+    structure: indexQuranStructure(source),
+    juzIds: new Map(),
+    counts: { surah: [], juz: [], manzil: [], hizb: [], ruku: [] },
+  });
+
+  const page = await getBookPage('uthmani', { limit: 2, context: 'true' });
+  expect(page.data[0]).toMatchObject({
+    content: { text: 'بِسْمِ', script: 'indopak-nastaleeq' },
+    passage: { divisions: { ruku: 8 } },
+    words,
+    audioSegments: [[0, 1, 5, 50]],
+    audioRecitationId: 7,
+    sajda: null,
+  });
+
+  const translation = readBundledText('json/sahih-international');
+  const translatedAyah = (uuid: number) => ({
+    uuid,
+    content: { text: translation.get(uuid)?.ayah },
+  });
+  aggregate.mockResolvedValue([translatedAyah(1), translatedAyah(2)]);
+  await expect(
+    getBookPage('sahih', { limit: 2, context: 'true' })
+  ).resolves.toMatchObject({
+    data: [
+      { ...translatedAyah(1), passage: { divisions: { ruku: 8 } } },
+      translatedAyah(2),
+    ],
+  });
+});
 
 it.each([
   {

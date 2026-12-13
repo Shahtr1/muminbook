@@ -66,10 +66,11 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Quran reading',
-      variants: 'Light, dark, division colors',
+      variants: 'Light, dark, text size, division colors',
       description:
-        'Hover over, focus, or tap a heading badge to identify the Surah or Juz number. Reading settings let readers choose each division color.',
-      usage: '<SurahHeader name={name} surah={surahNumber} juz={juzNumber} />',
+        'Adjust the text size from the right toolbar. The surah frame keeps its height. Reading settings let readers choose each division color.',
+      usage:
+        '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,
     },
     {

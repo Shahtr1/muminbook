@@ -138,7 +138,7 @@ const specimens: Specimen[] = [
     category: 'typography',
     name: 'Headings & text',
     variants:
-      'Nunito Sans · Quattrocento · ArabicFont · IndoPakQuranWBW · italic · bold',
+      'Nunito Sans · Quattrocento · ArabicFont · IndoPakQuranWBW · IndoPakNastaleeq · italic · bold',
     description:
       'Compare application and reading fonts, heading styles, and emphasis.',
     usage: '<Heading as="h2" size="lg">Study journal</Heading>',

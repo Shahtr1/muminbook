@@ -1,5 +1,9 @@
 import { Flex } from '@chakra-ui/react';
-import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
+import {
+  QuranDivisionType,
+  READING_TEXT_SCALE,
+  type QuranDivisionColors,
+} from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
@@ -17,8 +21,11 @@ import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
-import { getActivePaneTab } from '../../workspaceTabs';
-import { panelPositionIdentity } from '../../workspacePositionKey';
+import { getActivePaneTab, readingFileKey } from '../../workspaceTabs';
+import {
+  legacyPanePositions,
+  panelPositionIdentity,
+} from '../../workspacePositionKey';
 import {
   workspaceFrame,
   workspacePaneBasis,
@@ -44,16 +51,28 @@ function PanelContent({
   width: number;
   divisionColors?: QuranDivisionColors;
 }) {
-  const { showReadingToolbars, surahs, selectDivision } =
-    useSuhufWorkspaceContext();
+  const {
+    showReadingToolbars,
+    surahs,
+    quranStructure,
+    selectDivision,
+    readingFiles,
+    updateReadingFile,
+  } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
-    panelPositionIdentity(panel),
-    panel.scrollPosition
+    identity,
+    panel.scrollPosition,
+    legacyPanePositions(panel.direction, identity)
   );
 
   if (panel.fileType === 'reading' && panel.source) {
+    const source = panel.source;
+    const textScale =
+      readingFiles[readingFileKey(source)]?.textScale ??
+      READING_TEXT_SCALE.default;
     const filterType =
       panel.divisionFilter ??
       panel.division?.divisionType ??
@@ -65,10 +84,23 @@ function PanelContent({
     };
     return (
       <ReadingViewPanel
-        source={panel.source}
+        source={source}
+        textScale={textScale}
+        onTextScaleChange={(change) =>
+          updateReadingFile(source, (settings) => ({
+            textScale: Math.min(
+              READING_TEXT_SCALE.max,
+              Math.max(
+                READING_TEXT_SCALE.min,
+                (settings.textScale ?? READING_TEXT_SCALE.default) + change
+              )
+            ),
+          }))
+        }
         showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
+        quranStructure={quranStructure}
         sidebar={
           <ReadingSidebarPanel
             panel={panel}

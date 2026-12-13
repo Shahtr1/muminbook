@@ -62,10 +62,19 @@ export interface SuhufPosition {
   offset: number;
 }
 
+export interface SuhufReadingFileSettings {
+  textScale?: number;
+  sidebar?: 'list' | 'comments' | 'highlights';
+  sidebarOpen?: boolean;
+  division?: QuranDivisionSelection;
+  divisionFilter?: QuranDivisionType;
+}
+
 export interface SuhufConfig {
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;
+  readingFiles?: Record<string, SuhufReadingFileSettings>;
 }
 
 export interface Suhuf {

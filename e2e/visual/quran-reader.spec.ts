@@ -5,6 +5,7 @@ import {
   type QuranDivisionColors,
 } from '../../packages/platform/core/src/quran';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
+import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 
 type BundledAyah = {
   uuid: number;
@@ -63,10 +64,17 @@ function divisionTotals(type: 'manzil' | 'ruku' | 'hizb') {
   }));
 }
 
-for (const mode of ['light', 'dark'] as const) {
-  test(`Quran jumps, division colors and approved frame in ${mode}`, async ({
-    page,
-  }, info) => {
+const scenarios = (['light', 'dark'] as const).flatMap((mode) => [
+  {
+    mode,
+    synced: false,
+    title: 'Quran jumps, division colors and approved frame',
+  },
+  { mode, synced: true, title: 'Quran IndoPak Nastaleeq edition' },
+]);
+
+for (const { mode, synced, title } of scenarios) {
+  test(`${title} in ${mode}`, async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -80,7 +88,9 @@ for (const mode of ['light', 'dark'] as const) {
       config: {
         layout: {
           ...legacyLayout,
-          reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
+          reading: [
+            { direction: 'left', sidebar: 'list', sidebarOpen: !synced },
+          ],
         },
         panels: [
           {
@@ -88,6 +98,13 @@ for (const mode of ['light', 'dark'] as const) {
             direction: 'left',
             fileType: 'reading',
             source: 'uthmani',
+            ...(synced && {
+              activeTabId: 'book:uthmani',
+              tabs: [
+                { id: 'book:uthmani', fileType: 'reading', source: 'uthmani' },
+                { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
+              ],
+            }),
           },
         ],
       },
@@ -101,7 +118,10 @@ for (const mode of ['light', 'dark'] as const) {
       '/auth/csrf': { csrfToken: 'visual-test-token' },
       '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
       '/windows': [],
-      '/books': [{ uuid: 'uthmani', label: 'Quran' }],
+      '/books': [
+        { uuid: 'uthmani', label: 'Quran' },
+        { uuid: 'sahih', label: 'Sahih International' },
+      ],
       '/books/quran-structure': {
         manzil: divisionTotals('manzil'),
         ruku: divisionTotals('ruku'),
@@ -119,7 +139,7 @@ for (const mode of ['light', 'dark'] as const) {
         return route.fulfill({ json: colors });
       }
       if (pathname === `${path}/config`) {
-        const { panels, positions, layout } = route
+        const { panels, positions, layout, readingFiles } = route
           .request()
           .postDataJSON() as SuhufConfig;
         if (layout && 'showReadingToolbars' in layout) toolbarConfigWrites++;
@@ -131,9 +151,15 @@ for (const mode of ['light', 'dark'] as const) {
           };
         if (layout)
           workspace.config!.layout = { ...workspace.config!.layout, ...layout };
+        if (readingFiles) {
+          const saved = (workspace.config!.readingFiles ??= {});
+          for (const [key, patch] of Object.entries(readingFiles))
+            saved[key] = { ...saved[key], ...patch };
+        }
         return route.fulfill({ json: workspace });
       }
-      if (pathname !== '/books/uthmani') {
+      const translation = pathname === '/books/sahih';
+      if (pathname !== '/books/uthmani' && !translation) {
         return Object.hasOwn(fixtures, pathname)
           ? route.fulfill({ json: fixtures[pathname] })
           : route.fallback();
@@ -179,7 +205,15 @@ for (const mode of ['light', 'dark'] as const) {
                 !previous || divisions(previous)[type] !== membership[type]
             ),
           },
-          content: { text: ayah.ayah },
+          content: translation
+            ? { text: `Translation of ayah ${ayah.uuid}.` }
+            : synced
+              ? {
+                  text:
+                    ayah.uuid === 1 ? 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟' : ayah.ayah,
+                  script: 'indopak-nastaleeq',
+                }
+              : { text: ayah.ayah },
         };
       });
       return route.fulfill({
@@ -196,6 +230,113 @@ for (const mode of ['light', 'dark'] as const) {
 
     await page.goto(path);
     const reader = page.getByRole('region', { name: 'Book text' });
+    if (synced) {
+      const ayah = reader.locator('[data-reading-ayah="1"]');
+      await expect(ayah.first()).toBeVisible();
+      await expect
+        .poll(async () => (await ayah.allTextContents()).join(' '))
+        .toBe('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟');
+      await expect(ayah.first()).toHaveCSS('font-family', 'IndoPakNastaleeq');
+      expect(
+        await ayah.first().evaluate(async () => {
+          const faces = await document.fonts.load('32px IndoPakNastaleeq');
+          return faces.some(({ status }) => status === 'loaded');
+        })
+      ).toBe(true);
+      if (info.project.name === 'desktop') {
+        await ayah.first().click();
+        expect(await page.evaluate(() => getSelection()?.toString())).toContain(
+          'الرَّحِیْمِ'
+        );
+        await page.evaluate(() => getSelection()?.removeAllRanges());
+        await page.mouse.move(0, 0);
+      }
+      const header = reader.locator('[data-reading-header]').first();
+      const line = reader.locator('[data-reading-line]').first();
+      const tools = page.getByRole('navigation', { name: 'Reading tools' });
+      const textSize = (element: Element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize);
+      const originalSize = await line.evaluate(textSize);
+      const originalHeight = (await line.boundingBox())!.height;
+      const headerHeight = (await header.boundingBox())!.height;
+      await tools.getByRole('button', { name: 'Increase text size' }).click();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await expect
+        .poll(async () => (await line.boundingBox())?.height)
+        .toBeGreaterThan(originalHeight);
+      expect((await header.boundingBox())!.height).toBe(headerHeight);
+      await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await page.getByRole('tab', { name: 'Sahih International' }).click();
+      await expect(reader.getByText('Translation of ayah 1.')).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toHaveCount(0);
+      await expect(reader.locator('[data-reading-line]').first()).toHaveCSS(
+        'font-size',
+        '20px'
+      );
+      await page.getByRole('tab', { name: 'Quran' }).click();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await expect
+        .poll(() =>
+          Object.values(workspace.config!.readingFiles ?? {}).some(
+            (file) => file.textScale === 110 && file.sidebarOpen
+          )
+        )
+        .toBe(true);
+      await page.reload();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await tools.getByRole('button', { name: 'Decrease text size' }).click();
+      await expect.poll(() => line.evaluate(textSize)).toBe(originalSize);
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      const screenshot = info.outputPath('quran-indopak.png');
+      await reader.screenshot({ path: screenshot });
+      await info.attach(`quran-indopak-${mode}`, {
+        path: screenshot,
+        contentType: 'image/png',
+      });
+      await tools.getByRole('button', { name: 'Increase text size' }).click();
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      const leftPane = page.getByRole('region', { name: 'Left pane' });
+      await leftPane
+        .getByRole('button', { name: 'Move to other pane' })
+        .click();
+      const rightPane = page.getByRole('region', { name: 'Right pane' });
+      await expect(
+        rightPane.getByRole('tab', { name: 'Quran' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        rightPane.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          rightPane.locator('[data-reading-line]').first().evaluate(textSize)
+        )
+        .toBeGreaterThan(originalSize);
+      await expect(
+        rightPane
+          .getByRole('navigation', { name: 'Reading tools' })
+          .getByText('1:1', { exact: true })
+      ).toBeVisible();
+      return;
+    }
     const tools = page.getByRole('navigation', { name: 'Reading tools' });
     const toolbarsToggle = page.getByRole('button', {
       name: 'Reading toolbars',
@@ -222,7 +363,7 @@ for (const mode of ['light', 'dark'] as const) {
       ),
     }));
     expect(dimensions.frame).toBeCloseTo(dimensions.row);
-    expect(dimensions.title).toBeGreaterThanOrEqual(24);
+    expect(dimensions.title).toBeLessThanOrEqual(24);
     const left = frame.getByRole('img', { name: 'Surah 1', exact: true });
     const right = frame.getByRole('img', { name: 'Juz 1', exact: true });
     expect((await left.boundingBox())!.x).toBeLessThan(
@@ -395,7 +536,11 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBeInViewport();
     await expect(opening).toHaveCount(0);
     await expect
-      .poll(() => workspace.config?.panels?.[0].divisionFilter)
+      .poll(
+        () =>
+          workspace.config?.readingFiles?.[readingFileKey('uthmani')]
+            ?.divisionFilter
+      )
       .toBe(QuranDivisionType.Hizb);
     await expect
       .poll(() =>

@@ -8,6 +8,7 @@ This guide will help you set up Muminbook for local development.
 - [Installation](#installation)
 - [Database Setup](#database-setup)
 - [Environment Configuration](#environment-configuration)
+- [Sync Quran content](#sync-quran-content)
 - [Email Service Setup](#email-service-setup)
 - [Running the Application](#running-the-application)
 - [Verification](#verification)
@@ -227,6 +228,45 @@ openssl rand -hex 64
    VITE_APP_NAME=Muminbook
    VITE_APP_VERSION=1.0.0
    ```
+
+## Sync Quran content
+
+Start the backend once with the target database so it seeds the Surah and Juz
+catalogs, the bundled Quran, and Sahih International. Set `QF_CLIENT_ID` and
+`QF_CLIENT_SECRET` in `packages/backend/.env` or in the environment that runs the
+sync. The default scope is `content`. If your Developer Console assigns a
+different content scope, set `QF_SCOPE` to that value.
+
+From the repository root, verify the live data without writing to MongoDB, then
+publish it to the database configured by `MONGO_URI`.
+
+```bash
+npm run quran:sync -w @muminbook/backend -- --check
+npm run quran:sync -w @muminbook/backend
+```
+
+The sync validates all 6,236 ayahs before publishing the private MongoDB copy.
+The reader switches to IndoPak Nastaleeq when you reload it and keeps the
+existing ayah IDs for Sahih International. A failed refresh leaves the last
+complete edition available. The bundled `json/quran` files supply the initial
+edition before the first successful sync.
+
+Rerun the same publish command for refreshes. It checks the saved Content Sync
+token and downloads fresh snapshots when the tracked data changes. Run it at
+least every seven days where Quran Foundation Content is served. Keep snapshots
+and credentials out of source control. An administrator can also select
+**Quran sync** in Admin or follow the Profile notice once a check is due.
+The Admin action uses the running backend's database and its
+`QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.
+The app bundles the compatible font.
+The sync stores the Quran Foundation CDN recording URLs and timing data for
+playback and future word highlighting.
+
+Quran data and the IndoPak Nastaleeq font are provided by Quran Foundation, with
+recitation by Mishary Rashid Alafasy.
+[Content Sync documentation](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/),
+[font rendering guide](https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/),
+and [Developer Terms](https://api-docs.quran.foundation/legal/developer-terms/).
 
 ## 📧 Email Service Setup
 

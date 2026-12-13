@@ -12,6 +12,7 @@ import {
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
 } from '@muminbook/server/constants/http';
+import { getActiveQuranDataset } from './get-active-quran-dataset.service.js';
 
 export const getBookPage = async (source: string, query: BookPageQuery) => {
   const {
@@ -24,6 +25,11 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     context,
     atUuid,
   } = query;
+  const activeArabic = source === 'uthmani' && category === 'quran';
+  const active =
+    activeArabic || (source === 'sahih' && category === 'translation')
+      ? await getActiveQuranDataset()
+      : undefined;
 
   let startUuid = 1;
   let endUuid = QURAN_AYAH_COUNT;
@@ -42,7 +48,12 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     afterUuid === undefined &&
     beforeUuid === undefined
   ) {
-    anchorUuid = getQuranDivisionStart(divisionType, divisionNumber, !!context);
+    anchorUuid = getQuranDivisionStart(
+      divisionType,
+      divisionNumber,
+      !!context,
+      active?.structure
+    );
     appAssert(anchorUuid, NOT_FOUND, 'Reading division not found');
   }
   if (anchorUuid !== undefined) {
@@ -106,7 +117,41 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     },
   ];
 
-  const results = await QuranModel.aggregate(pipeline);
+  const rows = await QuranModel.aggregate(pipeline);
+  const results = active
+    ? rows.map((row) => {
+        const ayah = active.structure.ayahs[row.uuid - 1];
+        if (!ayah) return row;
+        const {
+          ayah: text,
+          audioUrl,
+          audioRecitationId,
+          audioSegments,
+          words,
+          manzil,
+          ruku,
+          hizbQuarter,
+          sajda,
+        } = ayah;
+        return {
+          ...row,
+          juzId: active.juzIds.get(ayah.juzId),
+          manzil,
+          ruku,
+          hizbQuarter,
+          sajda,
+          ...(activeArabic && {
+            content: {
+              ...row.content,
+              text,
+              script: 'indopak-nastaleeq',
+            },
+            words,
+            ...(audioUrl && { audioUrl, audioRecitationId, audioSegments }),
+          }),
+        };
+      })
+    : rows;
 
   if (sortDirection === -1) {
     results.reverse();
@@ -119,7 +164,8 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
   const edition = bundledReadingEditions.find(
     (entry) => entry.source === source && entry.category === category
   );
-  const bundledText = edition && readBundledText(edition.folder);
+  const bundledText =
+    edition && !(active && activeArabic) && readBundledText(edition.folder);
 
   appAssert(
     results.length === expectedCount &&
@@ -151,7 +197,9 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     data: context
       ? results.map((ayah) => ({
           ...ayah,
-          passage: getQuranPassage(ayah.uuid),
+          passage: active
+            ? active.structure.passages[ayah.uuid - 1]
+            : getQuranPassage(ayah.uuid),
         }))
       : results,
     ...(context && anchorUuid !== undefined && { anchorUuid }),

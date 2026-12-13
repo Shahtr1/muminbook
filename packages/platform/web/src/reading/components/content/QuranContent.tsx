@@ -1,9 +1,9 @@
 import {
   QURAN_TAWBAH_FIRST_AYAH,
   QuranDivisionType,
+  READING_TEXT_SCALE,
   type QuranDivisionColors,
 } from '@muminbook/core';
-import spacings from '../../../ui/theme/spacings';
 import type { AyahContent, Surah } from '../../types';
 import { memo, useMemo } from 'react';
 import { useBreakpointValue } from '@chakra-ui/react';
@@ -19,12 +19,14 @@ import { QURAN_DIVISION_LABELS } from '../../divisions/quranDivisionLabels';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+const indopakBismalah = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
 
 export const QuranContent = memo(function QuranContent({
   data,
   surahs,
   filterType = QuranDivisionType.Surah,
   divisionColors,
+  textScale = READING_TEXT_SCALE.default,
   ...viewport
 }: {
   data: AyahContent[];
@@ -32,6 +34,7 @@ export const QuranContent = memo(function QuranContent({
     Partial<Pick<Surah, 'uuid'>>)[];
   filterType?: QuranDivisionType;
   divisionColors?: QuranDivisionColors;
+  textScale?: number;
 } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
   const tintInk = useColorModeValue('black', 'white');
@@ -40,13 +43,20 @@ export const QuranContent = memo(function QuranContent({
     filterType === QuranDivisionType.Surah
       ? undefined
       : divisionColors?.[filterType];
-  const lineHeight = parseInt(
-    useBreakpointValue<string>({
-      base: spacings.space['ayat-base-height'],
-      md: spacings.space['ayat-md-height'],
-    }) ?? spacings.space['ayat-base-height']
+  const typography = useBreakpointValue({
+    base: { fontSize: 32, lineHeight: 55, markerSize: 28 },
+    md: { fontSize: 35, lineHeight: 60, markerSize: 36 },
+  }) ?? { fontSize: 32, lineHeight: 55, markerSize: 28 };
+  const scale = textScale / 100;
+  const fontSize = typography.fontSize * scale;
+  const markerSize = Math.round(typography.markerSize * scale);
+  const usesIndopak = data.some(
+    ({ content }) => content.script === 'indopak-nastaleeq'
   );
-  const markerSize = useBreakpointValue({ base: 28, md: 36 }) ?? 28;
+  // The IndoPak font reserves 4175 vertical units for every 2048 units per em.
+  const lineHeight = usesIndopak
+    ? Math.ceil((fontSize * 4175) / 2048 + 8)
+    : Math.ceil(typography.lineHeight * scale);
   const items = useMemo(() => {
     const names = new Map(surahs.map((surah) => [surah._id, surah]));
     const items: ReadingFlowItem[] = [];
@@ -76,7 +86,10 @@ export const QuranContent = memo(function QuranContent({
         items.push({
           id: `${ayah._id}-bismalah`,
           kind: 'text',
-          text: bismalah,
+          text:
+            ayah.content.script === 'indopak-nastaleeq'
+              ? indopakBismalah
+              : bismalah,
           centered: true,
           passage,
         });
@@ -85,6 +98,7 @@ export const QuranContent = memo(function QuranContent({
         id: ayah._id,
         kind: 'text',
         text: ayah.content.text,
+        selectable: true,
         passage,
         opening:
           selectedColor && passage?.starts.includes(filterType)
@@ -94,10 +108,12 @@ export const QuranContent = memo(function QuranContent({
               }
             : undefined,
         centered: ayah.surahStart && ayah.uuid === 1,
-        marker: {
-          width: markerSize,
-          content: <AyahMarker number={ayah.ayahNumber} size={markerSize} />,
-        },
+        ...(ayah.content.script !== 'indopak-nastaleeq' && {
+          marker: {
+            width: markerSize,
+            content: <AyahMarker number={ayah.ayahNumber} size={markerSize} />,
+          },
+        }),
       });
     }
     return items;
@@ -119,16 +135,14 @@ export const QuranContent = memo(function QuranContent({
       {...viewport}
       dir="rtl"
       lang="ar"
-      fontFamily="ArabicFont"
+      fontFamily={usesIndopak ? 'IndoPakNastaleeq' : 'ArabicFont'}
       textAlign="right"
       lineHeight={lineHeight}
-      fontSize={{ base: '32px', md: '35px' }}
+      blockHeight={56}
+      rowDividerColor={overlay.strong}
+      fontSize={`${fontSize}px`}
       css={{
         wordSpacing: '3px',
-        backgroundImage: `repeating-linear-gradient(
-          to bottom, transparent 0px, transparent ${lineHeight - 1}px,
-          ${overlay.strong} ${lineHeight - 1}px, ${overlay.strong} ${lineHeight}px
-        )`,
         '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
         },

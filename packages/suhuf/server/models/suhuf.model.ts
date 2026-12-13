@@ -36,6 +36,16 @@ export interface SuhufDocument extends mongoose.Document {
       string,
       { id: string; uuid?: number; word?: number; offset: number }
     >;
+    readingFiles?: Record<
+      string,
+      {
+        textScale?: number;
+        sidebar?: 'list' | 'comments' | 'highlights';
+        sidebarOpen?: boolean;
+        division?: { divisionType: QuranDivisionType; divisionNumber: number };
+        divisionFilter?: QuranDivisionType;
+      }
+    >;
     layout?: {
       leftTab?: string;
       isLeftTabOpen: boolean;

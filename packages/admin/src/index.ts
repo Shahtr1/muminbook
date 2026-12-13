@@ -5,3 +5,4 @@ export { SuperBoard } from './SuperBoard';
 export { AdminInvitationsPage } from './users/AdminInvitationsPage';
 export { AdminUserDetailsPage } from './users/AdminUserDetailsPage';
 export { AdminUsers } from './users/AdminUsers';
+export { AdminQuranSync, QuranSyncNotice } from './quran-sync/AdminQuranSync';

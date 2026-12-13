@@ -31,6 +31,7 @@ import {
   AdminFamilyTree,
   AdminUsers,
   AdminInvitationsPage,
+  AdminQuranSync,
   AdminUserDetailsPage,
   Forbidden,
 } from '@muminbook/admin';
@@ -135,6 +136,7 @@ export function AppRoutes() {
             <Route path="superboard" element={<SuperBoard />}></Route>
             <Route path="users" element={<AdminUsers />} />
             <Route path="invitations" element={<AdminInvitationsPage />} />
+            <Route path="quran-sync" element={<AdminQuranSync />} />
             <Route path="users/:id" element={<AdminUserDetailsPage />} />
             <Route
               path="ui-studio"

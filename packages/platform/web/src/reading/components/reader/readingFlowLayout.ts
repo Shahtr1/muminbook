@@ -11,6 +11,7 @@ export type ReadingFlowItem = { passage?: QuranPassage } & (
       text: string;
       opening?: { label: string; background: string };
       centered?: boolean;
+      selectable?: boolean;
       marker?: { width: number; content: ReactNode };
     }
 );

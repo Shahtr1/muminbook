@@ -1,5 +1,9 @@
 import type { ReactNode } from 'react';
-import type { QuranDivisionColors, QuranDivisionType } from '@muminbook/core';
+import type {
+  QuranDivisionColors,
+  QuranDivisionType,
+  QuranStructure,
+} from '@muminbook/core';
 import type { ReadingPassageStore } from '../readingPassageStore';
 import type { QuranDivisionSelection, Surah } from '../types';
 import { Box, Flex } from '@chakra-ui/react';
@@ -11,6 +15,7 @@ import { ReadingToolSidebar } from './ReadingToolSidebar';
 import { EnglishContent } from './content/EnglishContent';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
+import { READING_TEXT_SCALE } from '@muminbook/core';
 
 export const ReadingViewPanel = ({
   source,
@@ -18,6 +23,7 @@ export const ReadingViewPanel = ({
   sidebar,
   showToolbars = true,
   surahs,
+  quranStructure,
   scrollbarClassName,
   initialPosition,
   onPositionChange,
@@ -25,23 +31,28 @@ export const ReadingViewPanel = ({
   divisionColors,
   passageStore,
   navigationRevision = 0,
+  textScale = READING_TEXT_SCALE.default,
+  onTextScaleChange,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   showToolbars?: boolean;
   surahs: readonly Pick<Surah, '_id' | 'name'>[];
+  quranStructure?: QuranStructure;
   scrollbarClassName?: string;
   filterType?: QuranDivisionType;
   divisionColors?: QuranDivisionColors;
   passageStore: ReadingPassageStore;
   navigationRevision?: number;
+  textScale?: number;
+  onTextScaleChange?: (change: number) => void;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
 
   const renderContent = () => {
-    const params = getReadingPanelParams(source, division);
+    const params = getReadingPanelParams(source, division, quranStructure);
     if (!params) {
       console.error('config not present');
       return <SomethingWentWrong />;
@@ -65,10 +76,11 @@ export const ReadingViewPanel = ({
               surahs={surahs}
               filterType={filterType}
               divisionColors={divisionColors}
+              textScale={textScale}
               {...viewport}
             />
           ) : (
-            <EnglishContent data={data} {...viewport} />
+            <EnglishContent data={data} textScale={textScale} {...viewport} />
           )
         }
       />
@@ -92,6 +104,8 @@ export const ReadingViewPanel = ({
       {showToolbars && (
         <ReadingToolSidebar
           passageStore={source === 'uthmani' ? passageStore : undefined}
+          textScale={textScale}
+          onTextScaleChange={onTextScaleChange}
         />
       )}
     </Flex>

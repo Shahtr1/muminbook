@@ -23,6 +23,17 @@ function applyPatch(
     ...(patch.positions && {
       positions: { ...base?.positions, ...patch.positions },
     }),
+    ...(patch.readingFiles && {
+      readingFiles: {
+        ...base?.readingFiles,
+        ...Object.fromEntries(
+          Object.entries(patch.readingFiles).map(([key, fields]) => [
+            key,
+            { ...base?.readingFiles?.[key], ...fields },
+          ])
+        ),
+      },
+    }),
   };
 }
 

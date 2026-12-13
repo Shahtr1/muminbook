@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { Direction } from '../../types';
+import { legacyPanePositions } from '../../workspacePositionKey';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -35,10 +36,11 @@ export function FilePreview({
   name: string;
   direction: Direction;
 }) {
+  const identity = ['file', id];
   const { position, savePosition } = useWorkspacePosition(
-    [direction, 'file', id],
+    identity,
     undefined,
-    direction === 'left' ? ['file', id] : undefined
+    legacyPanePositions(direction, identity)
   );
   const details = useQuery({
     queryKey: ['resource-file', id],

@@ -27,6 +27,7 @@ import booksRoutes, {
   legacySurahRoutes,
 } from './features/books/routes/books.route.js';
 import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
+import quranSyncAdminRoutes from './features/books/routes/quran-sync.route.js';
 import WindowModel from './features/windows/models/window.model.js';
 import { createWindowRouter } from './features/windows/routes/window.route.js';
 import authenticate from './middleware/authenticate.js';
@@ -59,7 +60,8 @@ export function registerRoutes(app: Express) {
       changeAccountState: changeAdminAccountState,
       listInvitations: listAccountInvitations,
       inviteAccount,
-    })
+    }),
+    quranSyncAdminRoutes
   );
   app.use('/user', authenticate(), userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);

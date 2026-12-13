@@ -1,7 +1,11 @@
 import type { QuranStructure } from '@muminbook/core';
 import QuranModel from '../models/quran.model.js';
+import { getActiveQuranDataset } from './get-active-quran-dataset.service.js';
 
 export const getQuranStructureCounts = async (): Promise<QuranStructure> => {
+  const active = await getActiveQuranDataset();
+  if (active) return active.counts;
+
   const result = await QuranModel.aggregate([
     {
       $facet: {

@@ -1,8 +1,16 @@
-import type { Direction, SuhufConfig, SuhufPanel, SuhufTab } from './types';
+import { positionKey } from './workspacePositionKey';
+import type {
+  Direction,
+  SuhufConfig,
+  SuhufPanel,
+  SuhufReadingFileSettings,
+  SuhufTab,
+} from './types';
 
 export const maxPaneTabs = 50;
 export const bookTabId = (source: string) => `book:${source}`;
 export const fileTabId = (id: string) => `file:${id}`;
+export const readingFileKey = (source: string) => positionKey(['book', source]);
 
 export function getActivePaneTab(panel: SuhufPanel) {
   return panel.tabs?.find(({ id }) => id === panel.activeTabId);
@@ -51,7 +59,7 @@ export function getWorkspacePanels(config?: SuhufConfig) {
     !config.panels?.some(
       ({ direction, active }) => direction === 'right' && active
     );
-  return (['left', 'right'] as const).map((direction) => {
+  const panels = (['left', 'right'] as const).map((direction) => {
     const stored = config?.panels?.find(
       (panel) => panel.direction === direction
     );
@@ -87,8 +95,49 @@ export function getWorkspacePanels(config?: SuhufConfig) {
     );
     return selectPaneTab({ ...panel, tabs }, activeTabId);
   });
+  return panels.map((panel) => {
+    if (panel.fileType !== 'reading' || !panel.source) return panel;
+    const settings = config?.readingFiles?.[readingFileKey(panel.source)];
+    if (!settings) return panel;
+    return {
+      ...panel,
+      division: settings.division ?? panel.division,
+      divisionFilter: settings.divisionFilter ?? panel.divisionFilter,
+    };
+  });
 }
 
+export function legacyReadingFiles(config?: SuhufConfig) {
+  const migrated: Record<string, SuhufReadingFileSettings> = {};
+  for (const panel of getWorkspacePanels(config)) {
+    const layout = config?.layout?.reading?.find(
+      ({ direction }) => direction === panel.direction
+    );
+    for (const tab of panel.tabs ?? []) {
+      if (tab.fileType !== 'reading' || !tab.source) continue;
+      const key = readingFileKey(tab.source);
+      const saved = config?.readingFiles?.[key];
+      const settings: SuhufReadingFileSettings = {};
+      if (!saved?.division && tab.division) settings.division = tab.division;
+      if (!saved?.divisionFilter && tab.divisionFilter)
+        settings.divisionFilter = tab.divisionFilter;
+      // The pane-wide sidebar belonged to the file that was active when saved.
+      if (tab.id === panel.activeTabId && !saved?.sidebar && layout) {
+        const { sidebar, sidebarOpen } = layout;
+        if (
+          sidebar === 'list' ||
+          sidebar === 'comments' ||
+          sidebar === 'highlights'
+        ) {
+          settings.sidebar = sidebar;
+          settings.sidebarOpen = sidebarOpen ?? false;
+        }
+      }
+      if (Object.keys(settings).length) migrated[key] = settings;
+    }
+  }
+  return migrated;
+}
 export function focusPane(panels: SuhufPanel[], direction: Direction) {
   return panels.map((panel) => ({
     ...panel,

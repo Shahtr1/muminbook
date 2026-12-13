@@ -18,13 +18,20 @@ import {
 } from 'react';
 import { useOpenFile } from './hooks/useOpenFile';
 import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
-import { panelPositionIdentity, positionKey } from './workspacePositionKey';
+import {
+  findSavedPosition,
+  legacyPanePositions,
+  panelPositionIdentity,
+  positionKey,
+} from './workspacePositionKey';
 import type {
   Direction,
   Suhuf,
+  SuhufConfig,
   SuhufLayout,
   SuhufPanel,
   SuhufPosition,
+  SuhufReadingFileSettings,
   WorkspaceFocusMode,
 } from './types';
 import {
@@ -32,8 +39,10 @@ import {
   fileTabId,
   focusPane,
   getWorkspacePanels,
+  legacyReadingFiles,
   moveWorkspaceTab,
   openWorkspaceTab,
+  readingFileKey,
   selectPaneTab,
 } from './workspaceTabs';
 
@@ -51,6 +60,11 @@ interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
   updateLayout: (layout: SuhufLayout) => void;
+  readingFiles: Record<string, SuhufReadingFileSettings>;
+  updateReadingFile: (
+    source: string,
+    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
+  ) => void;
   recordPosition: (key: string, position: SuhufPosition) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
@@ -85,11 +99,9 @@ export function SuhufProvider({
   ...data
 }: WorkspaceData & { children: ReactNode }) {
   const { suhuf } = data;
-  const {
-    saveConfig: updateConfig,
-    recordPosition,
-    getLocalPosition,
-  } = useWorkspaceConfig(suhuf._id);
+  const { saveConfig, recordPosition, getLocalPosition } = useWorkspaceConfig(
+    suhuf._id
+  );
   const queryClient = useQueryClient();
   const toast = useXToast();
   const currentConfig = useCallback(
@@ -97,6 +109,28 @@ export function SuhufProvider({
       queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id])?.config ??
       suhuf.config,
     [queryClient, suhuf._id, suhuf.config]
+  );
+  const updateConfig = useCallback(
+    (patch: SuhufConfig) => {
+      const current = currentConfig();
+      const migrated = legacyReadingFiles(current);
+      const additions = Object.entries(migrated);
+      const legacySidebar = current?.layout?.reading?.length;
+      if (!additions.length && !legacySidebar) {
+        saveConfig(patch);
+        return;
+      }
+      const readingFiles = { ...patch.readingFiles };
+      for (const [key, fields] of additions) {
+        readingFiles[key] = { ...fields, ...readingFiles[key] };
+      }
+      saveConfig({
+        ...patch,
+        ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
+        readingFiles,
+      });
+    },
+    [currentConfig, saveConfig]
   );
   const subscribeToConfig = useCallback(
     (onChange: () => void) =>
@@ -115,8 +149,25 @@ export function SuhufProvider({
   const layout = config?.layout ?? {};
   const panels = getWorkspacePanels(config);
   const activePanel = panels.find(({ active }) => active);
+  const readingFiles = { ...config?.readingFiles };
+  for (const [key, migrated] of Object.entries(legacyReadingFiles(config))) {
+    readingFiles[key] = { ...migrated, ...readingFiles[key] };
+  }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
   const openFile = useOpenFile(suhuf._id, updateConfig);
+
+  function updateReadingFile(
+    source: string,
+    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
+  ) {
+    const current = currentConfig();
+    const key = readingFileKey(source);
+    const settings = {
+      ...legacyReadingFiles(current)[key],
+      ...current?.readingFiles?.[key],
+    };
+    updateConfig({ readingFiles: { [key]: edit(settings) } });
+  }
 
   function openPersonalFile(file: Resource) {
     const result = openWorkspaceTab(currentConfig(), {
@@ -173,6 +224,8 @@ export function SuhufProvider({
     layout,
     panels,
     updateLayout,
+    readingFiles,
+    updateReadingFile,
     recordPosition,
     getLocalPosition,
     toggleSplit,
@@ -214,15 +267,15 @@ export function SuhufProvider({
       const personalFile =
         move.tab.fileType === 'user' && move.tab.name && move.tab.source;
       const identity = personalFile
-        ? [direction, 'file', personalFile]
+        ? ['file', personalFile]
         : panelPositionIdentity(source);
       const key = positionKey(identity);
-      const position = getLocalPosition(key) ?? config?.positions?.[key];
-      if (position)
-        recordPosition(
-          positionKey([move.direction, ...identity.slice(1)]),
-          position
-        );
+      const position = findSavedPosition(
+        config?.positions,
+        identity,
+        legacyPanePositions(direction, identity)
+      );
+      if (position && !getLocalPosition(key)) recordPosition(key, position);
       updateConfig(move.patch);
     },
     focusMode: focus.mode,
@@ -231,37 +284,22 @@ export function SuhufProvider({
         if (current.mode === mode) return current;
         return mode === 'reader' ? { mode, showToolbars: true } : { mode };
       }),
-    selectDivision: (direction, division) =>
-      editPanel(direction, (panel) =>
-        selectPaneTab(
-          {
-            ...panel,
-            tabs: panel.tabs?.map((tab) =>
-              tab.id === panel.activeTabId
-                ? {
-                    ...tab,
-                    division,
-                    divisionFilter: division.divisionType,
-                    scrollPosition: undefined,
-                  }
-                : tab
-            ),
-          },
-          panel.activeTabId ?? null
-        )
-      ),
-    selectDivisionFilter: (direction, divisionFilter) =>
-      editPanel(direction, (panel) =>
-        selectPaneTab(
-          {
-            ...panel,
-            tabs: panel.tabs?.map((tab) =>
-              tab.id === panel.activeTabId ? { ...tab, divisionFilter } : tab
-            ),
-          },
-          panel.activeTabId ?? null
-        )
-      ),
+    selectDivision: (direction, division) => {
+      const source = getWorkspacePanels(currentConfig()).find(
+        (panel) => panel.direction === direction
+      )?.source;
+      if (source)
+        updateReadingFile(source, () => ({
+          division,
+          divisionFilter: division.divisionType,
+        }));
+    },
+    selectDivisionFilter: (direction, divisionFilter) => {
+      const source = getWorkspacePanels(currentConfig()).find(
+        (panel) => panel.direction === direction
+      )?.source;
+      if (source) updateReadingFile(source, () => ({ divisionFilter }));
+    },
   };
 
   return (

@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import { QuranDivisionType } from '@muminbook/core';
 import {
   getReadingPanelParams,
   readingPagesOptions,
@@ -9,10 +10,15 @@ import { bookCatalogOptions } from '@muminbook/web/reading/hooks/useBooks';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { suhufOptions } from './hooks/useSuhuf';
 import { getWorkspacePanels } from './workspaceTabs';
-import { panelPositionIdentity, positionKey } from './workspacePositionKey';
+import {
+  findSavedPosition,
+  legacyPanePositions,
+  panelPositionIdentity,
+} from './workspacePositionKey';
 
 /** Load the workspace and the initial content in its visible panels. */
 export async function prepareSuhuf(queryClient: QueryClient, id: string) {
+  const structure = queryClient.ensureQueryData(quranStructureOptions);
   const visiblePanels = queryClient
     .ensureQueryData(suhufOptions(id))
     .then(({ config }) => {
@@ -20,22 +26,31 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
       return Promise.all(
         getWorkspacePanels(config)
           .slice(0, panelCount)
-          .map((panel) => {
+          .map(async (panel) => {
             if (panel.fileType === 'user')
               return import('./components/panels/EditorViewPanel');
             if (panel.fileType !== 'reading') return;
 
-            const params = getReadingPanelParams(panel.source, panel.division);
-            if (params)
+            const params = getReadingPanelParams(
+              panel.source,
+              panel.division,
+              panel.division?.divisionType === QuranDivisionType.Ruku
+                ? await structure
+                : undefined
+            );
+            if (params) {
+              const identity = panelPositionIdentity(panel);
               return queryClient.ensureInfiniteQueryData(
                 readingPagesOptions({
                   ...params,
-                  resumeUuid:
-                    config?.positions?.[
-                      positionKey(panelPositionIdentity(panel))
-                    ]?.uuid,
+                  resumeUuid: findSavedPosition(
+                    config?.positions,
+                    identity,
+                    legacyPanePositions(panel.direction, identity)
+                  )?.uuid,
                 })
               );
+            }
           })
       );
     });
@@ -43,7 +58,7 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
   await Promise.all([
     visiblePanels,
     queryClient.ensureQueryData(bookCatalogOptions),
-    queryClient.ensureQueryData(quranStructureOptions),
+    structure,
     queryClient.ensureQueryData(surahsOptions),
     queryClient.ensureQueryData(juzOptions),
   ]);

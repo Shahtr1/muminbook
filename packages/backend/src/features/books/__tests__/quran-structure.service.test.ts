@@ -11,6 +11,9 @@ vi.mock('../models/quran.model', () => ({
     aggregate: vi.fn(),
   },
 }));
+vi.mock('../services/get-active-quran-dataset.service', () => ({
+  getActiveQuranDataset: vi.fn(),
+}));
 
 describe('Quran Structure Service - getQuranStructureCounts', () => {
   beforeEach(() => {

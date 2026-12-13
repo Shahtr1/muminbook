@@ -1,24 +1,54 @@
-import { Flex } from '@chakra-ui/react';
-import type { QuranDivisionColors } from '@muminbook/core';
-import { SurahHeader } from '@muminbook/web/reading/components/content/SurahHeader';
+import { Box, Flex } from '@chakra-ui/react';
+import { READING_TEXT_SCALE, type QuranDivisionColors } from '@muminbook/core';
+import { QuranContent } from '@muminbook/web/reading/components/content/QuranContent';
+import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
+import type { AyahContent } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
+const previewAyahs: AyahContent[] = [
+  {
+    _id: 'preview-1',
+    uuid: 1,
+    surahId: 'preview-surah',
+    surahStart: true,
+    ayahNumber: 1,
+    content: { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+  },
+];
+const previewSurahs = [{ _id: 'preview-surah', name: 'سُورَةُ الْفَاتِحَةِ', uuid: 1 }];
+
 export function QuranReadingPreview() {
   const [colors, setColors] = useState<QuranDivisionColors>(
     defaultQuranDivisionColors
   );
+  const [textScale, setTextScale] = useState<number>(
+    READING_TEXT_SCALE.default
+  );
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
-      <Flex
-        align="center"
-        gap={2}
-        h={{ base: 'ayat-base-height', md: 'ayat-md-height' }}
-      >
-        <SurahHeader name="سُورَةُ البَقَرَةِ" surah={2} juz={1} />
+      <Flex align="start" gap={2} w="100%">
+        <Box flex="1" minW={0}>
+          <QuranContent
+            data={previewAyahs}
+            surahs={previewSurahs}
+            textScale={textScale}
+          />
+        </Box>
+        <ReadingToolSidebar
+          textScale={textScale}
+          onTextScaleChange={(change) =>
+            setTextScale((current) =>
+              Math.max(
+                READING_TEXT_SCALE.min,
+                Math.min(READING_TEXT_SCALE.max, current + change)
+              )
+            )
+          }
+        />
         <QuranReadingSettings
           colors={colors}
           onSave={async (patch) =>

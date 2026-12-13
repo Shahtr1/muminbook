@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback, useId, useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -16,6 +16,8 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { readingFileKey } from '../../workspaceTabs';
+import type { SuhufReadingFileSettings } from '../../types';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -29,7 +31,7 @@ const sidebarTabs = [
     id: 'highlights',
     icon: BsHighlights,
   },
-];
+] as const;
 
 export const ReadingSidebarPanel = ({
   panel,
@@ -47,8 +49,8 @@ export const ReadingSidebarPanel = ({
   const { border, icon, surface } = useSemanticColors();
 
   const {
-    layout,
-    updateLayout,
+    readingFiles,
+    updateReadingFile,
     selectDivisionFilter,
     surahs,
     juzList,
@@ -59,8 +61,9 @@ export const ReadingSidebarPanel = ({
 
   const { direction } = panel;
   const contentId = useId();
-  const readingLayouts = layout?.reading || [];
-  const readingState = readingLayouts.find((r) => r.direction === direction);
+  const readingState = panel.source
+    ? readingFiles[readingFileKey(panel.source)]
+    : undefined;
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
@@ -81,40 +84,13 @@ export const ReadingSidebarPanel = ({
   const iconHoverGray = icon.hover;
   const bgColor = surface.base;
 
-  const toggleTab = useCallback(
-    (tabKey) => {
-      const entry = readingLayouts.find((r) => r.direction === direction);
-
-      let newReadingLayouts;
-
-      if (!entry) {
-        newReadingLayouts = [
-          ...readingLayouts,
-          {
-            direction,
-            sidebar: tabKey,
-            sidebarOpen: true,
-          },
-        ];
-      } else {
-        const newSidebarOpen =
-          entry.sidebar === tabKey ? !entry.sidebarOpen : true;
-
-        newReadingLayouts = readingLayouts.map((r) =>
-          r.direction === direction
-            ? {
-                ...r,
-                sidebar: tabKey,
-                sidebarOpen: newSidebarOpen,
-              }
-            : r
-        );
-      }
-
-      updateLayout({ reading: newReadingLayouts });
-    },
-    [readingLayouts, direction, updateLayout]
-  );
+  function toggleTab(tabKey: NonNullable<SuhufReadingFileSettings['sidebar']>) {
+    if (!panel.source) return;
+    updateReadingFile(panel.source, (settings) => ({
+      sidebar: tabKey,
+      sidebarOpen: settings.sidebar !== tabKey || !settings.sidebarOpen,
+    }));
+  }
 
   const renderListContent = () => {
     if (!isOpen) return null;

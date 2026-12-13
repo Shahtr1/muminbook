@@ -10,6 +10,8 @@
     "./reading/api/readingPagesOptions": "./src/reading/api/readingPagesOptions.ts",
     "./reading/catalog": "./src/reading/catalog.ts",
     "./reading/components/ReadingViewPanel": "./src/reading/components/ReadingViewPanel.tsx",
+    "./reading/components/ReadingToolSidebar": "./src/reading/components/ReadingToolSidebar.tsx",
+    "./reading/components/content/QuranContent": "./src/reading/components/content/QuranContent.tsx",
     "./reading/components/content/SurahHeader": "./src/reading/components/content/SurahHeader.tsx",
     "./reading/components/BooksTree": "./src/reading/components/BooksTree.tsx",
     "./reading/divisions/QuranDivisionListContent": "./src/reading/divisions/QuranDivisionListContent.tsx",

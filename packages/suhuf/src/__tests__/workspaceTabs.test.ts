@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { QuranDivisionType } from '@muminbook/core';
 import type { SuhufConfig, SuhufTab } from '../types';
 import {
   bookTabId,
   closePaneTab,
   fileTabId,
   getWorkspacePanels,
+  legacyReadingFiles,
   maxPaneTabs,
   moveWorkspaceTab,
   openWorkspaceTab,
+  readingFileKey,
 } from '../workspaceTabs';
 
 const book = (source: string): SuhufTab => ({
@@ -23,6 +26,36 @@ const file = (source: string): SuhufTab => ({
 });
 const left = [book('sahih'), file('left.txt')];
 const right = [book('uthmani'), file('right.txt')];
+
+it('gives the legacy sidebar to the active file and restores saved navigation after moving it', () => {
+  const config: SuhufConfig = {
+    layout: {
+      reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
+    },
+    panels: [
+      {
+        fileType: 'reading',
+        active: true,
+        direction: 'left',
+        tabs: [book('uthmani'), book('sahih')],
+        activeTabId: bookTabId('uthmani'),
+      },
+    ],
+  };
+  const key = readingFileKey('uthmani');
+  expect(legacyReadingFiles(config)).toEqual({
+    [key]: { sidebar: 'list', sidebarOpen: true },
+  });
+  const division = { divisionType: QuranDivisionType.Juz, divisionNumber: 2 };
+  const saved = {
+    ...config,
+    readingFiles: { [key]: { textScale: 120, division } },
+  };
+  const moved = moveWorkspaceTab(saved, 'left')!;
+  expect(getWorkspacePanels({ ...saved, ...moved.patch })[1].division).toEqual(
+    division
+  );
+});
 
 const split: SuhufConfig = {
   layout: { isSplit: true },

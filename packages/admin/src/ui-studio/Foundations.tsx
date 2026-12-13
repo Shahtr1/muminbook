@@ -290,6 +290,9 @@ export function TypeSamples() {
         <Text fontFamily="IndoPakQuranWBW" fontSize="2xl" lang="ar" dir="rtl">
           بِسْمِ اللَّهِ
         </Text>
+        <Text fontFamily="IndoPakNastaleeq" fontSize="2xl" lang="ar" dir="rtl">
+          بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟
+        </Text>
       </Flex>
     </Stack>
   );
