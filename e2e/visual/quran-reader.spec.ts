@@ -513,6 +513,19 @@ for (const { mode, synced, title } of scenarios) {
     await expect(
       list.getByRole('button', { name: '30. Juz 30' })
     ).toHaveAttribute('aria-current', 'true');
+    const divisionFade = list.locator('[data-scroll-fade]');
+    const divisionScroller = divisionFade.getByRole('list');
+    await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'top');
+    const juzListEnd = await divisionScroller.evaluate((element) => {
+      const end = element.scrollTop;
+      element.scrollTop = 0;
+      return end;
+    });
+    await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'bottom');
+    await expect(divisionFade.getByPlaceholder('Search')).toHaveCount(0);
+    await divisionScroller.evaluate((element, top) => {
+      element.scrollTop = top;
+    }, juzListEnd);
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(top);
     expect(requests).toHaveLength(requestsAtNas);
 

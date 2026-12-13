@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { chakra, Flex, Popover, Portal } from '@chakra-ui/react';
 
-import { List, useListRef, type RowComponentProps } from 'react-window';
+import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
 import { VscFilterFilled } from 'react-icons/vsc';
 
 import { XSearch } from '../../ui/XSearch';
@@ -17,6 +17,7 @@ import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '../../ui/theme/hooks/useWindowInputAppearance';
 import { OtherDivisionRow } from './OtherDivisionRow';
 import { NoMatchingResults } from '../../ui/NoMatchingResults';
+import { ScrollFade } from '../../ui/ScrollFade';
 
 type QuranDivisionListProps = {
   divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
@@ -66,7 +67,7 @@ export const QuranDivisionListContent = ({
       ? 50
       : 36;
 
-  const listRef = useListRef(null);
+  const [list, setList] = useListCallbackRef(null);
 
   /* =========================================================
      FILTER STATE
@@ -121,7 +122,7 @@ export const QuranDivisionListContent = ({
    * Guards prevent premature scrolling.
    */
   useEffect(() => {
-    if (!listRef.current) return; // List not mounted yet
+    if (!list) return; // List not mounted yet
     if (!filteredItems.length) return; // No data yet
     if (!listHeight) return; // Height not measured yet
 
@@ -130,9 +131,9 @@ export const QuranDivisionListContent = ({
     );
 
     if (index >= 0) {
-      listRef.current.scrollToRow({ index, align: 'smart' });
+      list.scrollToRow({ index, align: 'smart' });
     }
-  }, [divisionNumber, divisionType, filteredItems, listHeight]);
+  }, [divisionNumber, divisionType, filteredItems, listHeight, list]);
 
   /* =========================================================
      ROW RENDERER (Virtualized)
@@ -280,7 +281,12 @@ export const QuranDivisionListContent = ({
         </Flex>
 
         {/* Virtualized List */}
-        <Flex flex={1} minH={0} ps={2}>
+        <ScrollFade
+          flex={1}
+          ps={2}
+          scrollElement={list?.element ?? null}
+          fadeSize={10}
+        >
           {filteredItems.length === 0 && searchQuery.trim() ? (
             <NoMatchingResults
               height="100%"
@@ -290,7 +296,7 @@ export const QuranDivisionListContent = ({
             />
           ) : (
             <List
-              listRef={listRef}
+              listRef={setList}
               className={className}
               style={{ height: '100%', width: '100%' }}
               onResize={({ height }) => setListHeight(height)}
@@ -301,7 +307,7 @@ export const QuranDivisionListContent = ({
               overscanCount={2}
             />
           )}
-        </Flex>
+        </ScrollFade>
       </Flex>
     </>
   );

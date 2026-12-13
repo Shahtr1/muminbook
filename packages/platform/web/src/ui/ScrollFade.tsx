@@ -9,6 +9,7 @@ export type ScrollFadeProps = BoxProps & {
   fadeSize?: FadeLength | Partial<Record<ScrollEdge, FadeLength>>;
   viewportProps?: BoxProps;
   contentProps?: BoxProps;
+  scrollElement?: HTMLElement | null;
 };
 
 const defaultEdges: readonly ScrollEdge[] = ['top', 'bottom'];
@@ -20,6 +21,7 @@ export function ScrollFade({
   fadeSize = defaultSize,
   viewportProps,
   contentProps,
+  scrollElement,
   ...props
 }: ScrollFadeProps) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -27,9 +29,13 @@ export function ScrollFade({
   const [hiddenEdges, setHiddenEdges] = useState('');
 
   useLayoutEffect(() => {
-    const scroller = viewport.current;
+    const scroller =
+      scrollElement === undefined ? viewport.current : scrollElement;
     const inner = content.current;
-    if (!scroller || !inner) return;
+    if (!scroller) {
+      setHiddenEdges('');
+      return;
+    }
 
     const measure = () => {
       const {
@@ -57,12 +63,20 @@ export function ScrollFade({
     scroller.addEventListener('scroll', measure, { passive: true });
     const observer = new ResizeObserver(measure);
     observer.observe(scroller);
-    observer.observe(inner);
+    if (inner) observer.observe(inner);
+    const mutations = scrollElement && new MutationObserver(measure);
+    mutations?.observe(scroller, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style'],
+    });
     return () => {
+      mutations?.disconnect();
       observer.disconnect();
       scroller.removeEventListener('scroll', measure);
     };
-  }, []);
+  }, [scrollElement]);
 
   const fadedEdges = edges.filter((edge) =>
     hiddenEdges.split(' ').includes(edge)
@@ -92,22 +106,26 @@ export function ScrollFade({
         flex="1"
         minW={0}
         minH={0}
-        overflow="auto"
+        overflow={scrollElement === undefined ? 'auto' : 'hidden'}
         {...viewportProps}
         ref={viewport}
         data-scroll-fade={fadedEdges.join(' ')}
         maskImage={mask || undefined}
         maskComposite="intersect"
       >
-        <Box
-          display="flow-root"
-          w={horizontal ? 'max-content' : '100%'}
-          minW="100%"
-          {...contentProps}
-          ref={content}
-        >
-          {children}
-        </Box>
+        {scrollElement !== undefined ? (
+          children
+        ) : (
+          <Box
+            display="flow-root"
+            w={horizontal ? 'max-content' : '100%'}
+            minW="100%"
+            {...contentProps}
+            ref={content}
+          >
+            {children}
+          </Box>
+        )}
       </Box>
     </Box>
   );
