@@ -473,6 +473,8 @@ npm run test:e2e:smoke
 
 The Explorer command runs the file and folder regression suite. The smoke command runs the signed-in dashboard, Explorer file create/trash/restore, and opening a Quran translation from the Suhuf Explorer. Both commands use the standard authentication setup.
 
+When Playwright starts the test backend, it seeds a Quran fixture in the local `muminbook_test` database if there is no existing Quran sync state. The browser suites can exercise reading and pagination without Quran Foundation credentials.
+
 3. Running E2E in CI
    GitHub Actions starts Mongo as a service container:
 

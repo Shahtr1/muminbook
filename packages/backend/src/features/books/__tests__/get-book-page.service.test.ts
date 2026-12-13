@@ -62,6 +62,7 @@ it('serves Arabic words and audio directly from the synced dataset', async () =>
   });
   const page = await getBookPage('uthmani', { limit: 1, context: 'true' });
   expect(page.data[0]).toMatchObject({
+    _id: '1',
     content: { text: 'بِسْمِ', script: 'indopak-nastaleeq' },
     words,
     audioRecitationId: 7,
@@ -79,6 +80,7 @@ it.each([
 ])('returns the ordered window for %j', async (cursor, expected) => {
   const page = await getBookPage('uthmani', { limit: 2, ...cursor });
   expect(page.data.map(({ uuid }) => uuid)).toEqual(expected);
+  expect(page.data.map(({ _id }) => _id)).toEqual(expected.map(String));
   expect(page.prevCursor).toBe(expected[0] ?? null);
   const last = expected[expected.length - 1];
   expect(page.nextCursor).toBe(last ?? null);

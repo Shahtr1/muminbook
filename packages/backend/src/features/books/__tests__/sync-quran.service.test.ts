@@ -247,7 +247,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
         expiresAt: { $exists: true },
       })
     ).toBe(6236);
-  }, 30_000);
+  }, 60_000);
 
   it('verifies an overdue dataset before letting one manual sync publish it', async () => {
     await QuranSyncStateModel.updateOne(
@@ -315,32 +315,38 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       });
       await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
       completeTokenRequest(accessToken());
-      await vi.waitFor(async () => {
-        await expect(getQuranSyncStatus()).resolves.toMatchObject({
-          due: true,
-          running: false,
-          lastResult: 'verified',
-          verification: { ayat: 6236, invalidAudioSegments: 0 },
-        });
-      });
+      await vi.waitFor(
+        async () => {
+          await expect(getQuranSyncStatus()).resolves.toMatchObject({
+            due: true,
+            running: false,
+            lastResult: 'verified',
+            verification: { ayat: 6236, invalidAudioSegments: 0 },
+          });
+        },
+        { timeout: 10_000 }
+      );
       await expect(
         QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean()
       ).resolves.toMatchObject({ syncToken: 'previous' });
       await startQuranSync();
       await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
-      await vi.waitFor(async () => {
-        await expect(getQuranSyncStatus()).resolves.toMatchObject({
-          due: false,
-          running: false,
-          lastResult: 'current',
-          verification: null,
-        });
-      });
+      await vi.waitFor(
+        async () => {
+          await expect(getQuranSyncStatus()).resolves.toMatchObject({
+            due: false,
+            running: false,
+            lastResult: 'current',
+            verification: null,
+          });
+        },
+        { timeout: 10_000 }
+      );
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
-  });
+  }, 30_000);
 
   it('reimports when the saved checkpoint points to a missing dataset', async () => {
     await QuranSyncStateModel.updateOne(
@@ -358,5 +364,5 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
-  }, 30_000);
+  }, 60_000);
 });

@@ -116,6 +116,7 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     );
 
     return {
+      _id: String(uuid),
       uuid,
       ayahNumber: sno,
       surahId: surahIds.get(surahId),

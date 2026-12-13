@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
+import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 
 const date = '2026-12-08T12:00:00Z';
 const suhufMark =
@@ -820,6 +822,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
         '/resources': [],
+        '/books': [],
       });
       let attempts = 0;
       const retryResponse = Promise.withResolvers<void>();
@@ -2251,16 +2254,13 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }) => {
       test.setTimeout(60_000);
+      const config: SuhufConfig = {
+        layout: { leftTab: 'explorer', isLeftTabOpen: true },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = { _id: 'sidebar-test', title: 'Sidebar test', config };
       await mockAccount(page, {
-        '/suhuf/sidebar-test': {
-          _id: 'sidebar-test',
-          title: 'Sidebar test',
-          config: {
-            layout: { leftTab: 'explorer', isLeftTabOpen: true },
-            panels: [{ active: true, direction: 'left', fileType: 'none' }],
-          },
-        },
-        '/suhuf/sidebar-test/config': {},
+        '/suhuf/sidebar-test': workspace,
         '/books/quran-structure': {},
         '/books': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
         '/books/sahih': {
@@ -2280,6 +2280,15 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/juz': [],
         '/resources': [{ name: 'Study notes', type: 'folder', empty: true }],
       });
+      await page.route(
+        'http://localhost:4005/suhuf/sidebar-test/config',
+        async (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          if (patch.layout) Object.assign(config.layout!, patch.layout);
+          if (patch.panels) config.panels = patch.panels;
+          await route.fulfill({ json: workspace });
+        }
+      );
       await page.goto('/suhuf/sidebar-test');
 
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
@@ -2551,8 +2560,12 @@ for (const mode of ['light', 'dark'] as const) {
           {
             direction: 'right',
             active: false,
-            source: 'sahih',
+            source: 'uthmani',
             fileType: 'reading',
+            division: {
+              divisionType: QuranDivisionType.Surah,
+              divisionNumber: 2,
+            },
           },
         ],
       };
@@ -2560,7 +2573,10 @@ for (const mode of ['light', 'dark'] as const) {
       const workspace = { _id: 'resizable', title: 'Study workspace', config };
       await mockAccount(page, {
         [path]: workspace,
-        '/books': [{ uuid: 'sahih', label: 'Sample reading' }],
+        '/books': [
+          { uuid: 'sahih', label: 'Sample reading' },
+          { uuid: 'uthmani', label: 'Sample Quran' },
+        ],
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
@@ -2577,31 +2593,63 @@ for (const mode of ['light', 'dark'] as const) {
         if (patch.panels) config.panels = patch.panels;
         if (patch.positions)
           config.positions = { ...config.positions, ...patch.positions };
+        if (patch.readingFiles)
+          config.readingFiles = {
+            ...config.readingFiles,
+            ...patch.readingFiles,
+          };
         await route.fulfill({ json: workspace });
       });
-      await page.route('http://localhost:4005/books/sahih?*', async (route) => {
-        const after = Number(
-          new URL(route.request().url()).searchParams.get('afterUuid')
-        );
-        const end = after + 40;
-        await route.fulfill({
-          json: {
-            data: Array.from({ length: 40 }, (_, index) => {
-              const uuid = after + index + 1;
-              const text = `Passage-${String(uuid).padStart(3, '0')}`;
-              return {
-                _id: `p${uuid}`,
-                uuid,
-                ayahNumber: uuid,
-                surahId: 'surah',
-                content: { text: Array(6).fill(text).join(' ') },
-              };
-            }),
-            hasNext: end < 160,
-            nextCursor: end,
-          },
-        });
-      });
+      await page.route(
+        /^http:\/\/localhost:4005\/books\/(sahih|uthmani)\?/,
+        async (route) => {
+          const params = new URL(route.request().url()).searchParams;
+          const after = Number(params.get('afterUuid'));
+          const before = Number(params.get('beforeUuid'));
+          const anchor =
+            Number(params.get('atUuid')) ||
+            (params.get('divisionNumber') === '2' ? 8 : 1);
+          const start = after
+            ? after + 1
+            : Math.max(1, before ? before - 40 : anchor - 12);
+          const end = Math.min(
+            160,
+            before ? before - 1 : (after ? after : anchor - 1) + 40
+          );
+          await route.fulfill({
+            json: {
+              data: Array.from({ length: end - start + 1 }, (_, index) => {
+                const uuid = start + index;
+                const text = `Passage-${String(uuid).padStart(3, '0')}`;
+                return {
+                  _id: `p${uuid}`,
+                  uuid,
+                  ayahNumber: uuid,
+                  surahId: 'surah',
+                  passage: {
+                    uuid,
+                    ayahNumber: uuid,
+                    divisions: {
+                      surah: uuid < 8 ? 1 : 2,
+                      juz: 1,
+                      manzil: 1,
+                      ruku: 1,
+                      hizb: 1,
+                    },
+                    starts: [],
+                  },
+                  content: { text: Array(6).fill(text).join(' ') },
+                };
+              }),
+              ...(!after && !before && { anchorUuid: anchor }),
+              hasPrevious: start > 1,
+              prevCursor: start,
+              hasNext: end < 160,
+              nextCursor: end,
+            },
+          });
+        }
+      );
       await page.route('https://files.example.test/long-notes.txt', (route) =>
         route.fulfill({
           contentType: 'text/plain',
@@ -2883,12 +2931,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(bookSidebar).toBeVisible();
       await expect(bookSidebar.getByRole('separator')).toHaveCount(0);
       await expect
-        .poll(
-          () =>
-            config.layout?.reading?.find(
-              ({ direction }) => direction === 'left'
-            )?.sidebarOpen
-        )
+        .poll(() => config.readingFiles?.[readingFileKey('sahih')]?.sidebarOpen)
         .toBe(true);
       expect(
         await first.evaluate((reader) => ({
@@ -3266,6 +3309,11 @@ for (const mode of ['light', 'dark'] as const) {
           const patch: SuhufConfig = route.request().postDataJSON();
           if (patch.layout) Object.assign(config.layout!, patch.layout);
           if (patch.panels) config.panels = patch.panels;
+          if (patch.readingFiles)
+            config.readingFiles = {
+              ...config.readingFiles,
+              ...patch.readingFiles,
+            };
           await route.fulfill({ json: workspace });
         }
       );
@@ -3418,11 +3466,13 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(splitToggle).toBeHidden();
       await expect(toolbarsToggle).toBeHidden();
       await expect(restore).toBeHidden();
+      const readingTools = left.getByRole('navigation', {
+        name: 'Reading tools',
+      });
+      await expect(readingTools.getByRole('button')).toHaveCount(5);
       await expect(
-        left
-          .getByRole('navigation', { name: 'Reading tools' })
-          .getByRole('button')
-      ).toHaveCount(3);
+        readingTools.getByRole('button', { name: 'Select text' })
+      ).toBeVisible();
       const chapterList = left.getByRole('button', {
         name: 'List',
         exact: true,
@@ -3751,10 +3801,11 @@ for (const mode of ['light', 'dark'] as const) {
       const toolRail = quranPane.getByRole('navigation', {
         name: 'Reading tools',
       });
-      const toolButtons = toolRail.getByRole('button');
-      await expect(toolButtons).toHaveCount(3);
+      await expect(toolRail.getByRole('button')).toHaveCount(5);
+      const selectText = toolRail.getByRole('button', { name: 'Select text' });
+      await expect(selectText).toBeVisible();
       const toolRailBox = (await toolRail.boundingBox())!;
-      const toolButtonBox = (await toolButtons.first().boundingBox())!;
+      const toolButtonBox = (await selectText.boundingBox())!;
       const chapterButtonBox = (await chapterButton.boundingBox())!;
       expect(toolRailBox.width).toBeCloseTo(railBox.width);
       expect(toolRailBox.y).toBeCloseTo(railBox.y);
