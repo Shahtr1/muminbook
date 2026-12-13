@@ -14,6 +14,12 @@ import type { Resource } from '../types';
 import { ResourcesOverview } from './ResourcesOverview';
 import { ResourcesTrash } from './ResourcesTrash';
 
+const sidebarScrollViewport = {
+  className: explorerScrollbarClassName,
+  overflowX: 'hidden',
+  overscrollBehaviorY: 'contain',
+} as const;
+
 export function ExplorerSidebar({
   desktopOpen,
   mobileOpen,
@@ -84,15 +90,12 @@ export function ExplorerSidebar({
       <Flex ref={sections.area} direction="column" flex="1" minH={0}>
         {hasPinned && (
           <>
-            <Box
+            <ScrollFade
               as="section"
               aria-label="Pinned folders"
-              className={explorerScrollbarClassName}
               flexShrink={0}
               maxH={sections.limits && `${sections.limits.pinned}px`}
-              minH={0}
-              overflowY="auto"
-              overscrollBehaviorY="contain"
+              viewportProps={sidebarScrollViewport}
             >
               <Box ref={sections.pinned}>
                 <ResourcesOverview
@@ -101,7 +104,7 @@ export function ExplorerSidebar({
                   onNavigate={onNavigate}
                 />
               </Box>
-            </Box>
+            </ScrollFade>
             <Box ref={sections.divider} py={1} flexShrink={0}>
               <Separator borderColor={border.light} />
             </Box>
@@ -112,11 +115,7 @@ export function ExplorerSidebar({
           aria-label="Folder tree"
           flexShrink={0}
           maxH={sections.limits && `${sections.limits.folders}px`}
-          viewportProps={{
-            className: explorerScrollbarClassName,
-            overflowX: 'hidden',
-            overscrollBehaviorY: 'contain',
-          }}
+          viewportProps={sidebarScrollViewport}
         >
           <Box ref={sections.folders}>
             <FileTree

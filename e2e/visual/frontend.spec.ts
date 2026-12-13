@@ -1891,6 +1891,7 @@ for (const mode of ['light', 'dark'] as const) {
       const tree = sidebar.getByRole('region', { name: 'Folder tree' });
       const treeScroll = tree.locator('[data-scroll-fade]');
       const pinned = sidebar.getByRole('region', { name: 'Pinned folders' });
+      const pinnedScroll = pinned.locator('[data-scroll-fade]');
       const expandStudy = tree.getByRole('button', { name: 'Expand Study' });
       const books = sidebar.getByRole('link', { name: 'Books', exact: true });
       await expect(books.locator('svg path').first()).toHaveCSS(
@@ -1938,6 +1939,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         pinned.getByRole('link', { name: 'Pinned 1' })
       ).toBeVisible();
+      await expect(pinnedScroll).toHaveAttribute('data-scroll-fade', '');
       await expandStudy.click();
       await expect(lastFolder).toBeAttached();
       await books.click({ trial: true });
@@ -1965,8 +1967,9 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(lastPin).toBeAttached();
       await books.click({ trial: true });
-      await expectExplorerScrollbar(pinned, mode);
+      await expectExplorerScrollbar(pinnedScroll, mode);
       await expectExplorerScrollbar(treeScroll, mode);
+      await expect(pinnedScroll).toHaveAttribute('data-scroll-fade', 'bottom');
       expect(
         Math.abs(
           (await pinned.boundingBox())!.height -
@@ -1978,8 +1981,20 @@ for (const mode of ['light', 'dark'] as const) {
           sidebar.getByRole('link', { name, exact: true }).boundingBox()
         )
       );
+      await pinnedScroll.evaluate((element) => {
+        element.scrollTop = (element.scrollHeight - element.clientHeight) / 2;
+      });
+      await expect(pinnedScroll).toHaveAttribute(
+        'data-scroll-fade',
+        'top bottom'
+      );
+      await page.mouse.move(0, 0);
+      await expect(pinned).toHaveScreenshot(
+        `explorer-scroll-pinned-${mode}.png`
+      );
       await lastPin.scrollIntoViewIfNeeded();
       await expect(lastPin).toBeInViewport({ ratio: 1 });
+      await expect(pinnedScroll).toHaveAttribute('data-scroll-fade', 'top');
       expect(await treeScroll.evaluate((element) => element.scrollTop)).toBe(0);
       await lastFolder.scrollIntoViewIfNeeded();
       await expect(lastFolder).toBeInViewport({ ratio: 1 });
