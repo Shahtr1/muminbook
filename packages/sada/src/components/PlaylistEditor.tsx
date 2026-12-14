@@ -1,10 +1,16 @@
 ﻿import { Dialog, Portal } from '@chakra-ui/react';
-import { useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent,
+} from 'react';
 import { recitations } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';
-import { LuArrowDown, LuArrowUp, LuGripVertical } from '../icons/SadaIcons';
+import { LuGripVertical } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 
@@ -31,6 +37,7 @@ export function PlaylistEditor({
   const [error, setError] = useState('');
   const submission = useRef<SadaPlaylist>(undefined);
   const nameInput = useRef<HTMLInputElement>(null);
+  const reorderFocus = useRef<HTMLButtonElement>(undefined);
   const [dropIndex, setDropIndex] = useState<number>();
   const query = search.trim().toLowerCase();
   const matches = recitations.filter(({ title, reciter, arabic, surah }) =>
@@ -40,9 +47,15 @@ export function PlaylistEditor({
     recitations.find((track) => track.id === id)!
   );
 
-  function move(from: number, to: number) {
+  useLayoutEffect(() => {
+    reorderFocus.current?.focus({ preventScroll: true });
+    reorderFocus.current = undefined;
+  }, [trackIds]);
+
+  function move(from: number, to: number, focus?: HTMLButtonElement) {
     if (to < 0 || to >= trackIds.length || from === to) return;
     submission.current = undefined;
+    reorderFocus.current = focus;
     const ordered = [...trackIds];
     const [id] = ordered.splice(from, 1);
     ordered.splice(to, 0, id);
@@ -139,28 +152,23 @@ export function PlaylistEditor({
                   className="sada-playlist-tracks"
                   label="Recitations to add"
                   renderTrack={(track) => {
-                    const index = trackIds.indexOf(track.id);
+                    const checked = trackIds.includes(track.id);
                     return (
                       <label className="sada-track">
                         <input
                           type="checkbox"
-                          checked={index !== -1}
+                          checked={checked}
                           disabled={busy}
                           onChange={() => {
                             submission.current = undefined;
                             setTrackIds((ids) =>
-                              index === -1
-                                ? [...ids, track.id]
-                                : ids.filter((id) => id !== track.id)
+                              checked
+                                ? ids.filter((id) => id !== track.id)
+                                : [...ids, track.id]
                             );
                           }}
                         />
                         <RecitationDetails track={track} />
-                        {index !== -1 && (
-                          <span aria-label={`Position ${index + 1}`}>
-                            {index + 1}
-                          </span>
-                        )}
                       </label>
                     );
                   }}
@@ -182,6 +190,20 @@ export function PlaylistEditor({
                         label={`Drag ${track.title}`}
                         className="sada-playlist-grip"
                         disabled={busy}
+                        aria-keyshortcuts="ArrowUp ArrowDown"
+                        onKeyDown={(event) => {
+                          if (
+                            event.key !== 'ArrowUp' &&
+                            event.key !== 'ArrowDown'
+                          )
+                            return;
+                          event.preventDefault();
+                          move(
+                            index,
+                            index + (event.key === 'ArrowUp' ? -1 : 1),
+                            event.currentTarget
+                          );
+                        }}
                         onPointerDown={(event) => {
                           if (event.button === 0 && event.isPrimary)
                             event.currentTarget.setPointerCapture(
@@ -206,20 +228,6 @@ export function PlaylistEditor({
                         <LuGripVertical />
                       </SadaAction>
                       <RecitationDetails track={track} />
-                      <SadaAction
-                        label={`Move ${track.title} up`}
-                        disabled={busy || index === 0}
-                        onClick={() => move(index, index - 1)}
-                      >
-                        <LuArrowUp />
-                      </SadaAction>
-                      <SadaAction
-                        label={`Move ${track.title} down`}
-                        disabled={busy || index === selected.length - 1}
-                        onClick={() => move(index, index + 1)}
-                      >
-                        <LuArrowDown />
-                      </SadaAction>
                     </li>
                   ))}
                 </ol>

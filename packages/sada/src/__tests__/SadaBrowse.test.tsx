@@ -71,14 +71,12 @@ it('clears the playlist filter after saving and plays the edited order', async (
   const editDialog = within(
     screen.getByRole('dialog', { name: 'Edit playlist' })
   );
-  expect(
-    editDialog.getByRole('button', { name: 'Move Al-Kahf up' })
-  ).toBeDisabled();
-  fireEvent.click(
-    editDialog.getByRole('button', { name: 'Move Al-Kahf down' })
-  );
-  fireEvent.click(editDialog.getByRole('button', { name: 'Move Al-Kahf up' }));
-  fireEvent.click(editDialog.getByRole('button', { name: 'Move Al-Mulk up' }));
+  const kahfHandle = editDialog.getByRole('button', { name: 'Drag Al-Kahf' });
+  const mulkHandle = editDialog.getByRole('button', { name: 'Drag Al-Mulk' });
+  fireEvent.keyDown(kahfHandle, { key: 'ArrowUp' });
+  fireEvent.keyDown(kahfHandle, { key: 'ArrowDown' });
+  fireEvent.keyDown(kahfHandle, { key: 'ArrowUp' });
+  fireEvent.keyDown(mulkHandle, { key: 'ArrowUp' });
   fireEvent.click(editDialog.getByRole('button', { name: 'Save playlist' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

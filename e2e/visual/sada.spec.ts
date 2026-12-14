@@ -1060,6 +1060,8 @@ test('creates a playlist in the chosen order and plays it after reload', async (
 
   const order = dialog.getByRole('list', { name: 'Playlist order' });
   const rows = order.getByRole('listitem');
+  await expect(dialog.getByLabel(/^Position \d+$/)).toHaveCount(0);
+  await expect(order.getByRole('button')).toHaveCount(2);
   await expect(rows).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
   if (info.project.name === 'desktop') {
     await order
@@ -1107,7 +1109,11 @@ test('creates a playlist in the chosen order and plays it after reload', async (
   await expect(
     edit.getByRole('list', { name: 'Playlist order' }).getByRole('listitem')
   ).toHaveText([/Al-Ikhlas/, /Al-Fatihah/]);
-  await edit.getByRole('button', { name: 'Move Al-Fatihah up' }).click();
+  const handle = edit.getByRole('button', { name: 'Drag Al-Fatihah' });
+  await handle.press('ArrowUp');
+  await handle.press('ArrowDown');
+  await expect(handle).toBeFocused();
+  await handle.press('ArrowUp');
   await edit.getByRole('button', { name: 'Save playlist' }).click();
   await expect(edit).toBeHidden();
   await page.reload({ waitUntil: 'domcontentloaded' });

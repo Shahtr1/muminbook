@@ -55,7 +55,7 @@ export const sadaStudio = {
       variants:
         'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Search a reciter’s recordings, then open Up next in Now Playing to see whose recitations are queued.',
+        'Open Up next to see whose recitations are queued, or create a playlist and drag its recitations into order.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },
