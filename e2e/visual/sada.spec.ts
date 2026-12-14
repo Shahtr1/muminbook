@@ -132,7 +132,7 @@ for (const mode of ['light', 'dark'] as const) {
     }
     const browse = sada.getByRole('region', { name: 'Browse recitations' });
     const now = sada.getByRole('region', { name: 'Now Playing' });
-    const search = browse.getByPlaceholder('Search recitations');
+    const search = browse.getByPlaceholder('Search by surah or reciter');
     const recordings = browse.getByRole('list', { name: 'Recordings' });
     const viewSwitcher = sada.getByRole('group', { name: 'Sada view' });
     await expect(sada.getByText('Simulated playback')).toHaveCount(0);
@@ -671,7 +671,9 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
     .getByRole('button', { name: 'Maher Al-Muaiqly', exact: true })
     .click();
   const recordings = browse.getByRole('list', { name: 'Recordings' });
-  await browse.getByPlaceholder('Search recordings').fill('Al-Fatihah');
+  await browse
+    .getByPlaceholder('Search by surah', { exact: true })
+    .fill('Al-Fatihah');
   const first = recordings.getByRole('button', {
     name: /Al-Fatihah.*Maher Al-Muaiqly/,
   });
@@ -914,7 +916,7 @@ test('Sada restores one saved workspace from both entry points', async ({
 
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const sada = page.getByRole('main', { name: 'Sada' });
-  const filter = browse.getByPlaceholder('Search recordings');
+  const filter = browse.getByPlaceholder('Search by surah', { exact: true });
   await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
@@ -1016,7 +1018,9 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
     .click();
-  const recordingSearch = browse.getByPlaceholder('Search recordings');
+  const recordingSearch = browse.getByPlaceholder('Search by surah', {
+    exact: true,
+  });
   await expect(recordingSearch).toHaveValue('');
   await capture(page, info, 'reciter-recordings');
   await recordingSearch.fill('Al-Baqarah');
@@ -1053,6 +1057,10 @@ test('creates a playlist in the chosen order and plays it after reload', async (
     .getByRole('textbox', { name: 'Playlist name' })
     .fill('Study recitations');
   const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
+  await expect(search).toHaveAttribute(
+    'placeholder',
+    'Search by surah or reciter'
+  );
   await search.fill('Al-Fatihah');
   await dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ }).check();
   await search.fill('Al-Ikhlas');

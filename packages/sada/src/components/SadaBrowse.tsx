@@ -145,12 +145,12 @@ export function SadaBrowse({
     <XSearch
       placeholder={
         selectedReciter
-          ? 'Search recordings'
+          ? 'Search by surah'
           : showReciters
             ? 'Search reciters'
             : category === 'Playlists'
               ? 'Search playlists'
-              : 'Search recitations'
+              : 'Search by surah or reciter'
       }
       value={query}
       onChange={(value) => updateWorkspace({ search: value.slice(0, 200) })}

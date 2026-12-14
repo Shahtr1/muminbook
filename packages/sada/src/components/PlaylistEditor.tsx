@@ -137,7 +137,7 @@ export function PlaylistEditor({
                 Find recitations
                 <input
                   type="search"
-                  placeholder="Search recitations to add"
+                  placeholder="Search by surah or reciter"
                   value={search}
                   onChange={(event) => setSearch(event.currentTarget.value)}
                 />
