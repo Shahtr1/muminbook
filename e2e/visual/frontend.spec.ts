@@ -1118,7 +1118,10 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Test window',
         exact: true,
       });
-      await expect(open.locator('img')).toBeVisible();
+      await expect(open.locator('[data-window-tab-icon] > span')).toHaveCSS(
+        'mask-image',
+        `url("${suhufMark}")`
+      );
       for (const action of [open, rename, remove]) {
         await expect(action).toHaveCSS('cursor', 'pointer');
         await expect(action).toBeInViewport({ ratio: 1 });
