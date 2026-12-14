@@ -305,7 +305,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expectStudioFits(page);
     await page.getByRole('link', { name: 'UI Studio' }).blur();
     await page.evaluate(() => document.fonts.ready);
-    const modesPreview = page.locator('.player-modes-preview');
+    const modesPreview = page.locator('.sada-modes-preview');
     await expect(modesPreview).toBeVisible();
     await expect
       .poll(() =>

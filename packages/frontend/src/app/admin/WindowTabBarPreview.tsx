@@ -2,10 +2,10 @@ import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import {
-  playerIdentity,
-  playerTabAppearance,
-  playerWindowAppearance,
-} from '@muminbook/player';
+  sadaIdentity,
+  sadaTabAppearance,
+  sadaWindowAppearance,
+} from '@muminbook/sada';
 import {
   suhufIdentity,
   suhufTabAppearance,
@@ -18,7 +18,7 @@ import { useState } from 'react';
 const sampleWindows = [
   { id: 'reading', title: 'Reading notes', app: 'Suhuf' },
   { id: 'reference', title: 'Study references', app: 'Suhuf' },
-  { id: 'player', title: playerIdentity.name, app: 'Player' },
+  { id: 'sada', title: sadaIdentity.name, app: 'Sada' },
 ] as const;
 
 const apps = {
@@ -27,10 +27,10 @@ const apps = {
     window: suhufWindowAppearance,
     tabs: suhufTabAppearance,
   },
-  Player: {
-    identity: playerIdentity,
-    window: playerWindowAppearance,
-    tabs: playerTabAppearance,
+  Sada: {
+    identity: sadaIdentity,
+    window: sadaWindowAppearance,
+    tabs: sadaTabAppearance,
   },
 };
 

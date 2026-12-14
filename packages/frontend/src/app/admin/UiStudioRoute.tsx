@@ -1,8 +1,8 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
 import { suhufStudio } from '@muminbook/suhuf/studio';
-import { playerStudio } from '@muminbook/player/studio';
-import { playerName } from '@muminbook/player';
+import { sadaStudio } from '@muminbook/sada/studio';
+import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
@@ -14,7 +14,7 @@ import {
 import { WindowTabBarPreview } from './WindowTabBarPreview';
 
 const contributions = {
-  tokens: [...suhufStudio.tokens, ...playerStudio.tokens],
+  tokens: [...suhufStudio.tokens, ...sadaStudio.tokens],
   icons: [
     {
       name: 'Muminbook mark',
@@ -28,13 +28,13 @@ const contributions = {
       searchTerms: 'prayer adhan azan crescent dashboard',
     },
     ...suhufStudio.icons,
-    ...playerStudio.icons,
+    ...sadaStudio.icons,
   ],
   specimens: [
     {
       category: 'patterns',
       name: 'Dashboard app tile',
-      variants: `Muminbook brand ${playerName} mark in light and dark mode`,
+      variants: `Muminbook brand ${sadaName} mark in light and dark mode`,
       description: 'Open a window from the dashboard using the tile.',
       usage:
         '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
@@ -62,8 +62,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: `Suhuf · ${playerName} · Active · inactive · opening · rename · delete`,
-      description: `Switch between Suhuf and ${playerName} to compare their headers. Scroll the tab bar to see the active window stay visible, or try renaming and closing tabs.`,
+      variants: `Suhuf · ${sadaName} · Active · inactive · opening · rename · delete`,
+      description: `Switch between Suhuf and ${sadaName} to compare their headers. Scroll the tab bar to see the active window stay visible, or try renaming and closing tabs.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
@@ -79,7 +79,7 @@ const contributions = {
     },
     ...suhufStudio.specimens,
     ...explorerStudio.specimens,
-    ...playerStudio.specimens,
+    ...sadaStudio.specimens,
   ],
 } satisfies StudioContributions;
 

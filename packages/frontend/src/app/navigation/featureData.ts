@@ -1,12 +1,12 @@
 import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
 import { suhufIdentity, SuhufNavigationIcon } from '@muminbook/suhuf';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
-import { playerIdentity } from '@muminbook/player';
-import { useOpenPlayer } from '../player/hooks/useOpenPlayer';
+import { sadaIdentity } from '@muminbook/sada';
+import { useOpenSada } from '../sada/hooks/useOpenSada';
 
 export const featureData = ({ sidebar = false } = {}) => {
   const openSuhuf = useOpenSuhuf();
-  const openPlayer = useOpenPlayer();
+  const openSada = useOpenSada();
   return [
     {
       id: 'family-tree',
@@ -21,11 +21,11 @@ export const featureData = ({ sidebar = false } = {}) => {
       action: openSuhuf,
     },
     {
-      id: 'player',
-      label: playerIdentity.name,
-      icon: playerIdentity.icon,
-      windowMenuIcon: playerIdentity.icon,
-      action: openPlayer,
+      id: 'sada',
+      label: sadaIdentity.name,
+      icon: sadaIdentity.icon,
+      windowMenuIcon: sadaIdentity.icon,
+      action: openSada,
     },
   ];
 };

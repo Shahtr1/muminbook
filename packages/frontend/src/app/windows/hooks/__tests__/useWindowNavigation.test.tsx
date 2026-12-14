@@ -87,22 +87,22 @@ it('marks a singleton shell tab busy while its pathname prepares, including save
   useWindows.mockReturnValue({ windows: [primaryWindow] });
   const close = vi.fn();
   const { result } = renderNavigation(
-    '/player?view=now-playing',
+    '/sada?view=now-playing',
     {
       ...windowApps,
-      Player: {
-        identity: { name: 'Player', icon: () => null },
-        route: '/player',
-        singleton: { open: false, path: '/player?view=now-playing', close },
+      Sada: {
+        identity: { name: 'Sada', icon: () => null },
+        route: '/sada',
+        singleton: { open: false, path: '/sada?view=now-playing', close },
       },
     },
-    '/player'
+    '/sada'
   );
 
   const { tabs, activeWindowId, isActiveWindowBusy, closeActiveWindow } =
     result.current.navigation;
   expect(tabs.map(({ pending }) => pending)).toEqual([undefined, 'opening']);
-  expect(activeWindowId).toBe('/player');
+  expect(activeWindowId).toBe('/sada');
   expect(isActiveWindowBusy).toBe(true);
   act(() => closeActiveWindow());
   expect(close).not.toHaveBeenCalled();

@@ -19,8 +19,8 @@ import { useIsMyFilesEmpty } from '@muminbook/explorer';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 import { suhufLogoSrc } from '@muminbook/suhuf';
-import { playerIdentity } from '@muminbook/player';
-import { useOpenPlayer } from '@/app/player/hooks/useOpenPlayer';
+import { sadaIdentity } from '@muminbook/sada';
+import { useOpenSada } from '@/app/sada/hooks/useOpenSada';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -222,7 +222,7 @@ const AndroidPrayerTile = () => {
 export const Dashboard = () => {
   const { surface, text, border, brand } = useSemanticColors();
   const openSuhuf = useOpenSuhuf();
-  const openPlayer = useOpenPlayer();
+  const openSada = useOpenSada();
 
   const { emptyMyFiles, isPending: isMyFilesEmptyPending } =
     useIsMyFilesEmpty();
@@ -359,8 +359,8 @@ export const Dashboard = () => {
             />
           )}
         </DashboardAppTile>
-        <DashboardAppTile title={playerIdentity.name} onOpen={openPlayer}>
-          <playerIdentity.icon
+        <DashboardAppTile title={sadaIdentity.name} onOpen={openSada}>
+          <sadaIdentity.icon
             dimensions={dimensions}
             activeColor={brand.primary}
           />

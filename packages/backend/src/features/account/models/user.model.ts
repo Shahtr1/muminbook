@@ -3,9 +3,9 @@ import { compareValue, hashValue } from '../../auth/bcrypt.js';
 import GenderType from '../genderType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import type {
-  PlayerWindowConfig,
-  PlayerPlaylist,
-} from '../../windows/schemas/player-window.schema.js';
+  SadaWindowConfig,
+  SadaPlaylist,
+} from '../../windows/schemas/sada-window.schema.js';
 
 export interface UserDocument extends mongoose.Document<PrimaryId> {
   firstname: string;
@@ -22,7 +22,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   deletionRequestedAt?: Date;
   backupEmail?: string;
   lastSignInAt?: Date;
-  playerWindow?: Partial<PlayerWindowConfig> & { playlists?: PlayerPlaylist[] };
+  sadaWindow?: Partial<SadaWindowConfig> & { playlists?: SadaPlaylist[] };
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
@@ -57,7 +57,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
     deletionRequestedAt: { type: Date },
     backupEmail: { type: String },
     lastSignInAt: { type: Date },
-    playerWindow: {
+    sadaWindow: {
       type: new mongoose.Schema(
         {
           open: Boolean,
@@ -100,7 +100,7 @@ userSchema.methods.omitPassword = function () {
   delete user.sessionVersion;
   delete user.statusBeforeSuspension;
   delete user.deletionRequestedAt;
-  delete user.playerWindow;
+  delete user.sadaWindow;
   return user;
 };
 

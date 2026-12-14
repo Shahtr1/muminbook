@@ -15,24 +15,23 @@ import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';
 import {
-  playerIdentity,
-  playerTabAppearance,
-  playerWindowAppearance,
-} from '@muminbook/player';
-import { playerRoute, playerWindowPath } from '../player/playerPaths';
+  sadaIdentity,
+  sadaTabAppearance,
+  sadaWindowAppearance,
+} from '@muminbook/sada';
+import { sadaRoute, sadaWindowPath } from '../sada/sadaPaths';
 import {
-  playerWorkspaceOptions,
-  usePlayerWorkspace,
-} from '../player/hooks/usePlayerWorkspace';
+  sadaWorkspaceOptions,
+  useSadaWorkspace,
+} from '../sada/hooks/useSadaWorkspace';
 
 export function useWindowApps() {
-  const player = usePlayerWorkspace();
+  const sada = useSadaWorkspace();
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const userId = user?._id;
-  const preparePlayerWindow = useCallback(async () => {
-    if (userId)
-      await queryClient.ensureQueryData(playerWorkspaceOptions(userId));
+  const prepareSadaWindow = useCallback(async () => {
+    if (userId) await queryClient.ensureQueryData(sadaWorkspaceOptions(userId));
   }, [queryClient, userId]);
   const prepareSuhufWindow = useCallback(
     async (pathname: string) => {
@@ -53,16 +52,16 @@ export function useWindowApps() {
     select: ({ state }) => state.variables as { title?: string } | undefined,
   });
   const windowApps = {
-    Player: {
-      identity: playerIdentity,
-      appearance: playerWindowAppearance,
-      tabAppearance: playerTabAppearance,
-      route: playerRoute,
-      prepare: preparePlayerWindow,
+    Sada: {
+      identity: sadaIdentity,
+      appearance: sadaWindowAppearance,
+      tabAppearance: sadaTabAppearance,
+      route: sadaRoute,
+      prepare: prepareSadaWindow,
       singleton: {
-        open: player.config.open,
-        path: playerWindowPath(player.config.view),
-        close: () => player.save({ open: false }),
+        open: sada.config.open,
+        path: sadaWindowPath(sada.config.view),
+        close: () => sada.save({ open: false }),
       },
     },
     Suhuf: {

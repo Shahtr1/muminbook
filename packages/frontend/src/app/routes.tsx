@@ -51,15 +51,15 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { PlayerPlaybackProvider } from '@muminbook/player';
-import { PlayerRoute } from './player/PlayerRoute';
-import { legacyPlayerRoute, playerRoute } from './player/playerPaths';
+import { SadaPlaybackProvider } from '@muminbook/sada';
+import { SadaRoute } from './sada/SadaRoute';
+import { sadaRoute } from './sada/sadaPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
 
 export function AppRoutes() {
-  const { pathname, search, hash, state } = useLocation();
+  const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
   const { location, animateWindow, preparingPath } =
     usePresentedWindowLocation(windowApps);
@@ -81,16 +81,6 @@ export function AppRoutes() {
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
       )}
       <Route
-        path={legacyPlayerRoute}
-        element={
-          <Navigate
-            to={{ pathname: playerRoute, search, hash }}
-            state={state}
-            replace
-          />
-        }
-      />
-      <Route
         path="/"
         element={
           <WindowAppearanceContext.Provider
@@ -104,7 +94,7 @@ export function AppRoutes() {
             }
           >
             <RequireSession>
-              <PlayerPlaybackProvider>
+              <SadaPlaybackProvider>
                 <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
                   <AppContainer
                     windowApps={windowApps}
@@ -112,7 +102,7 @@ export function AppRoutes() {
                     preparingPath={preparingPath}
                   />
                 </ExplorerRoutesProvider>
-              </PlayerPlaybackProvider>
+              </SadaPlaybackProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }
@@ -141,7 +131,7 @@ export function AppRoutes() {
           path={suhufRoute}
           element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
         />
-        <Route path={playerRoute} element={<PlayerRoute />} />
+        <Route path={sadaRoute} element={<SadaRoute />} />
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />
           <Route path="family-tree" element={<FamilyTree />}></Route>

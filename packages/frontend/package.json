@@ -27,7 +27,7 @@
     "@chakra-ui/react": "^3.38.0",
     "@emotion/react": "^11.14.0",
     "@muminbook/explorer": "*",
-    "@muminbook/player": "*",
+    "@muminbook/sada": "*",
     "@muminbook/core": "*",
     "@muminbook/suhuf": "*",
     "@muminbook/web": "*",

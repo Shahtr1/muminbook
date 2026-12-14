@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
-import { playerIdentity } from '@muminbook/player';
+import { sadaIdentity } from '@muminbook/sada';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function DashboardAppTilePreview() {
@@ -27,10 +27,10 @@ export function DashboardAppTilePreview() {
               {mode === 'light' ? 'Light mode' : 'Dark mode'}
             </Text>
             <DashboardAppTile
-              title={playerIdentity.name}
+              title={sadaIdentity.name}
               onOpen={() => setOpened(true)}
             >
-              <playerIdentity.icon
+              <sadaIdentity.icon
                 dimensions="100px"
                 mode={mode}
                 activeColor={mode === 'light' ? light : dark}
@@ -40,9 +40,7 @@ export function DashboardAppTilePreview() {
         ))}
       </Flex>
       {opened && (
-        <Text role="status">
-          Opened the sample {playerIdentity.name} window.
-        </Text>
+        <Text role="status">Opened the sample {sadaIdentity.name} window.</Text>
       )}
     </Stack>
   );
