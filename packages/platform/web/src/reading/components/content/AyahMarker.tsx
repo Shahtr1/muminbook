@@ -7,11 +7,13 @@ export function AyahMarker({
   number,
   size,
   inHeading = false,
+  compact = false,
   source,
 }: {
   number: number;
   size: number;
   inHeading?: boolean;
+  compact?: boolean;
   source?: SourceAyahMarker;
 }) {
   const frame = useColorModeValue('ayat-dark.svg', 'ayat-light.svg');
@@ -23,15 +25,14 @@ export function AyahMarker({
         minW={`${size}px`}
         h={`${size}px`}
         px={`${source.inlinePadding}px`}
-        verticalAlign="middle"
+        verticalAlign={compact ? 'baseline' : 'middle'}
         textAlign="center"
         fontFamily="IndoPakNastaleeq"
         fontSize={`${source.fontSize}px`}
         lineHeight={`${size}px`}
         userSelect="none"
       >
-        {/* Offset the font baseline to center ordinary markers without clipping taller signs. */}
-        <chakra.span position="relative" top="-7px">
+        <chakra.span position="relative" top={compact ? undefined : '-7px'}>
           {source.text}
         </chakra.span>
       </Box>
@@ -53,7 +54,8 @@ export function AyahMarker({
       backgroundSize="contain"
       backgroundRepeat="no-repeat"
       backgroundPosition="center"
-      transform={inHeading ? undefined : 'translateY(8px)'}
+      verticalAlign={compact ? 'middle' : undefined}
+      transform={inHeading || compact ? undefined : 'translateY(8px)'}
       position="relative"
       _before={
         inHeading

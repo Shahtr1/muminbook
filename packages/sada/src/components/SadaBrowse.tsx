@@ -1,0 +1,343 @@
+import { useRef, useState } from 'react';
+import { Spinner } from '@chakra-ui/react';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import {
+  formatTime,
+  playlists,
+  recitations,
+  reciters,
+  type Recitation,
+} from '../catalog';
+import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import { RecitationDetails } from './RecitationDetails';
+import { LuAudioLines, LuPencil } from '../icons/SadaIcons';
+import { ReciterBackIcon } from '../icons/ReciterBackIcon';
+import { playbackFeedback, type PlaybackStatus } from '../playback';
+import {
+  defaultSadaWorkspace,
+  sadaBrowseCategories,
+  type SadaPlaylist,
+  type SadaWorkspace,
+  type SadaWorkspaceConfig,
+} from '../sadaWorkspace';
+import { PlaylistEditor } from './PlaylistEditor';
+import { SadaAction } from './SadaAction';
+import { RecitationList } from './RecitationList';
+
+const recordingsById = new Map(recitations.map((track) => [track.id, track]));
+
+export function TrackRow({
+  track,
+  onSelect,
+  status,
+}: {
+  track: Recitation;
+  onSelect: () => void;
+  status?: PlaybackStatus;
+}) {
+  const buffering = status === 'buffering';
+  return (
+    <button
+      type="button"
+      className="sada-track"
+      aria-current={status ? 'true' : undefined}
+      aria-busy={buffering || undefined}
+      onClick={onSelect}
+    >
+      <span className="sada-track-number" aria-hidden="true">
+        {buffering ? (
+          <Spinner
+            as="span"
+            data-sada-track-loading=""
+            boxSize="18px"
+            borderWidth="2px"
+            color="currentColor"
+            _motionReduce={{ animation: 'none' }}
+          />
+        ) : status ? (
+          <LuAudioLines />
+        ) : (
+          String(track.surah).padStart(3, '0')
+        )}
+      </span>
+      <RecitationDetails track={track} />
+      {status === 'failed' && (
+        <span className="sada-track-status">{playbackFeedback.failed}</span>
+      )}
+      <span className="sada-duration">{formatTime(track.duration)}</span>
+    </button>
+  );
+}
+
+export function SadaBrowse({
+  hidden,
+  workspace,
+  onWorkspaceChange,
+  onSavePlaylist,
+}: {
+  hidden: boolean;
+  workspace?: SadaWorkspace;
+  onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
+  onSavePlaylist?: (
+    playlist: SadaPlaylist,
+    editing: boolean
+  ) => Promise<unknown>;
+}) {
+  const { track, state, dispatch } = useSadaPlayback();
+  const [sample, setSample] = useState(defaultSadaWorkspace);
+  const reciterSearch = useRef('');
+  const [editor, setEditor] = useState<{
+    trigger: HTMLButtonElement;
+    playlist?: SadaPlaylist;
+  }>();
+  const { category, reciter, search: query } = workspace ?? sample;
+  const updateWorkspace = (patch: Partial<SadaWorkspaceConfig>) =>
+    onWorkspaceChange
+      ? onWorkspaceChange(patch)
+      : setSample((current) => ({ ...current, ...patch }));
+  const search = query.trim().toLowerCase();
+  const matches = (value: string) => value.toLowerCase().includes(search);
+  const selectedReciter = category === 'Reciters' ? reciter : '';
+  const showReciters = category === 'Reciters' && !selectedReciter;
+  const showRecordings = category === 'Surahs' || Boolean(selectedReciter);
+  const listed = recitations.filter(
+    (item) =>
+      (!selectedReciter || item.reciter === selectedReciter) &&
+      matches(
+        `${item.surah} ${item.title} ${item.arabic} ${selectedReciter ? '' : item.reciter}`
+      )
+  );
+  const personalPlaylists = (
+    workspace?.playlists ??
+    sample.playlists ??
+    []
+  ).map((list) => ({
+    playlist: list,
+    id: list.id,
+    title: list.title,
+    mark: list.title.slice(0, 2).toUpperCase(),
+    tracks: list.trackIds.flatMap((id) => {
+      const recording = recordingsById.get(id);
+      return recording ? [recording] : [];
+    }),
+  }));
+  const visiblePlaylists = [
+    ...personalPlaylists,
+    ...playlists.map((list) => ({
+      ...list,
+      id: list.title,
+      playlist: undefined,
+    })),
+  ].filter((list) => matches(list.title));
+  const visibleReciters = reciters.filter(matches);
+  const heading = showReciters
+    ? 'Reciters'
+    : category === 'Playlists'
+      ? 'Playlists'
+      : 'Recordings';
+  const count =
+    category === 'Playlists'
+      ? visiblePlaylists.length
+      : showReciters
+        ? visibleReciters.length
+        : listed.length;
+  const searchInput = (
+    <XSearch
+      placeholder={
+        selectedReciter
+          ? 'Search by surah'
+          : showReciters
+            ? 'Search reciters'
+            : category === 'Playlists'
+              ? 'Search playlists'
+              : 'Search by surah or reciter'
+      }
+      value={query}
+      onChange={(value) => updateWorkspace({ search: value.slice(0, 200) })}
+    />
+  );
+
+  return (
+    <section
+      className="sada-browse"
+      aria-label="Browse recitations"
+      hidden={hidden}
+    >
+      <div className="sada-browse-header">
+        <h1>Quran recitations</h1>
+        {!selectedReciter && searchInput}
+        <div className="sada-toggle" role="group" aria-label="Browse by">
+          {sadaBrowseCategories.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={category === item}
+              onClick={() =>
+                updateWorkspace({
+                  category: item,
+                  reciter: '',
+                  ...(selectedReciter && {
+                    search: item === 'Reciters' ? reciterSearch.current : '',
+                  }),
+                })
+              }
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div
+        className="sada-library"
+        data-browse-category={category}
+        data-recordings={showRecordings || undefined}
+      >
+        {selectedReciter && (
+          <div className="sada-reciter-header">
+            <div className="sada-reciter-heading">
+              <SadaAction
+                label="Back to reciters"
+                onClick={() =>
+                  updateWorkspace({
+                    reciter: '',
+                    search: reciterSearch.current,
+                  })
+                }
+              >
+                <ReciterBackIcon />
+              </SadaAction>
+              <h2>{selectedReciter}</h2>
+            </div>
+            {searchInput}
+          </div>
+        )}
+        <header>
+          <h2>{heading}</h2>
+          {category === 'Playlists' ? (
+            <button
+              type="button"
+              className="sada-playlist-button"
+              onClick={(event) => setEditor({ trigger: event.currentTarget })}
+            >
+              Create playlist
+            </button>
+          ) : (
+            <span>{count}</span>
+          )}
+        </header>
+        {count === 0 ? (
+          <p className="sada-empty">No matching {heading.toLowerCase()}.</p>
+        ) : showRecordings ? (
+          <RecitationList
+            key={`${category}:${selectedReciter}:${search}`}
+            className="sada-library-scroll"
+            label="Recordings"
+            tracks={listed}
+            renderTrack={(item) => {
+              const active = track?.id === item.id;
+              return (
+                <TrackRow
+                  track={item}
+                  status={active ? state.status : undefined}
+                  onSelect={() => {
+                    if (active && state.queueReciter === item.reciter) {
+                      dispatch({ type: 'toggle' });
+                      return;
+                    }
+                    const queue = recitations.filter(
+                      ({ reciter }) => reciter === item.reciter
+                    );
+                    dispatch({
+                      type: 'start',
+                      queue,
+                      index: queue.indexOf(item),
+                      queueReciter: item.reciter,
+                    });
+                  }}
+                />
+              );
+            }}
+          />
+        ) : (
+          <div className="sada-library-scroll sada-library-items sada-scroll">
+            {category === 'Playlists'
+              ? visiblePlaylists.map((list) => (
+                  <div className="sada-playlist" key={list.id}>
+                    <button
+                      type="button"
+                      className="sada-playlist-play"
+                      disabled={!list.tracks.length}
+                      onClick={() =>
+                        dispatch({
+                          type: 'start',
+                          queue: list.tracks,
+                          index: 0,
+                        })
+                      }
+                    >
+                      <span className="sada-mark" aria-hidden="true">
+                        {list.mark}
+                      </span>
+                      <span className="sada-details">
+                        <strong>{list.title}</strong>
+                        <span>{list.tracks.length} recitations</span>
+                      </span>
+                    </button>
+                    {list.playlist && (
+                      <SadaAction
+                        label={`Edit ${list.title}`}
+                        onClick={(event) =>
+                          setEditor({
+                            trigger: event.currentTarget,
+                            playlist: list.playlist,
+                          })
+                        }
+                      >
+                        <LuPencil />
+                      </SadaAction>
+                    )}
+                  </div>
+                ))
+              : visibleReciters.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="sada-track"
+                    onClick={() => {
+                      reciterSearch.current = query;
+                      updateWorkspace({ reciter: name, search: '' });
+                    }}
+                  >
+                    <span className="sada-details">
+                      <strong>{name}</strong>
+                    </span>
+                  </button>
+                ))}
+          </div>
+        )}
+      </div>
+      {editor && (
+        <PlaylistEditor
+          trigger={editor.trigger}
+          playlist={editor.playlist}
+          onClose={() => setEditor(undefined)}
+          onSave={async (playlist) => {
+            if (onSavePlaylist)
+              await onSavePlaylist(playlist, Boolean(editor.playlist));
+            else
+              setSample((current) => ({
+                ...current,
+                playlists: editor.playlist
+                  ? current.playlists?.map((item) =>
+                      item.id === playlist.id ? playlist : item
+                    )
+                  : [...(current.playlists ?? []), playlist],
+              }));
+            if (query && !matches(playlist.title))
+              updateWorkspace({ search: '' });
+          }}
+        />
+      )}
+    </section>
+  );
+}

@@ -1,19 +1,49 @@
 import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
-import { suhufIdentity } from '@muminbook/suhuf';
-import { Box } from '@chakra-ui/react';
+import { WindowCloseConfirmation } from '@/app/windows/WindowCloseConfirmation';
+import { WindowNavbar } from '@/app/navigation/WindowNavbar';
+import {
+  sadaIdentity,
+  sadaTabAppearance,
+  sadaWindowAppearance,
+} from '@muminbook/sada';
+import {
+  suhufIdentity,
+  suhufTabAppearance,
+  suhufWindowAppearance,
+} from '@muminbook/suhuf';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { Box, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 
 const sampleWindows = [
-  { id: 'reading', title: 'Reading notes' },
-  { id: 'reference', title: 'Study references' },
-];
+  { id: 'reading', title: 'Reading notes', app: 'Suhuf' },
+  { id: 'reference', title: 'Study references', app: 'Suhuf' },
+  { id: 'sada', title: sadaIdentity.name, app: 'Sada' },
+] as const;
+
+const apps = {
+  Suhuf: {
+    identity: suhufIdentity,
+    window: suhufWindowAppearance,
+    tabs: suhufTabAppearance,
+  },
+  Sada: {
+    identity: sadaIdentity,
+    window: sadaWindowAppearance,
+    tabs: sadaTabAppearance,
+  },
+};
+
+type SampleWindow = { id: string; title: string; app: keyof typeof apps };
 
 export function WindowTabBarPreview() {
-  const [windows, setWindows] = useState(sampleWindows);
+  const [windows, setWindows] = useState<SampleWindow[]>([...sampleWindows]);
   const [activeId, setActiveId] = useState<string | undefined>(
     sampleWindows[0].id
   );
+  const [sampleAction, setSampleAction] = useState('');
+  const [pendingCloseId, setPendingCloseId] = useState<string>();
 
   function close(id: string) {
     const remaining = windows.filter((window) => window.id !== id);
@@ -21,23 +51,28 @@ export function WindowTabBarPreview() {
     if (id === activeId) setActiveId(undefined);
   }
 
+  const activeWindow = windows.find((window) => window.id === activeId);
+  const foreground = activeWindow && apps[activeWindow.app];
   const tabs: WindowTab[] = windows.map((window) => ({
     ...window,
-    identity: suhufIdentity,
+    identity: apps[window.app].identity,
+    local: window.app === 'Sada',
     path: '',
-    rename: (title) => {
-      setWindows((current) =>
-        current.map((item) =>
-          item.id === window.id ? { ...item, title } : item
-        )
-      );
-    },
+    ...(window.app === 'Suhuf' && {
+      rename: (title: string) => {
+        setWindows((current) =>
+          current.map((item) =>
+            item.id === window.id ? { ...item, title } : item
+          )
+        );
+      },
+    }),
     delete: () => close(window.id),
   }));
   tabs.push({
     id: 'opening-sample',
     title: 'Opening a sample window',
-    identity: suhufIdentity,
+    identity: foreground?.identity ?? suhufIdentity,
     path: '',
     pending: 'opening',
     rename: () => {},
@@ -45,15 +80,38 @@ export function WindowTabBarPreview() {
   });
 
   return (
-    <Box h="window-tab-bar-height" minW={0}>
-      <WindowTabBar
-        label="Sample window tab bar"
-        tabs={tabs}
-        tabAppearance={{ showDeleteOnActiveTab: true }}
-        activeWindowId={activeId}
-        onOpen={(tab) => setActiveId(tab.id)}
-        onClose={close}
-      />
-    </Box>
+    <WindowAppearanceContext.Provider value={foreground?.window}>
+      <Box as="section" aria-label="Window shell preview" minW={0}>
+        {activeWindow && (
+          <WindowNavbar
+            title={activeWindow.title}
+            contentRef={null}
+            onMinimize={() => setActiveId(undefined)}
+            onClose={() => setPendingCloseId(activeWindow.id)}
+            onSampleAction={setSampleAction}
+          />
+        )}
+        <Box h="window-tab-bar-height" minW={0}>
+          <WindowTabBar
+            label="Sample window tab bar"
+            tabs={tabs}
+            tabAppearance={{
+              ...foreground?.tabs,
+              showDeleteOnActiveTab: activeWindow?.app === 'Suhuf',
+            }}
+            accent={foreground?.identity.accent}
+            activeWindowId={activeId}
+            onOpen={(tab) => setActiveId(tab.id)}
+            onClose={setPendingCloseId}
+          />
+        </Box>
+        <WindowCloseConfirmation
+          tab={tabs.find((tab) => tab.id === pendingCloseId)}
+          onCancel={() => setPendingCloseId(undefined)}
+          onConfirm={close}
+        />
+        {sampleAction && <Text role="status">Selected {sampleAction}</Text>}
+      </Box>
+    </WindowAppearanceContext.Provider>
   );
 }

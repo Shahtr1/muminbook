@@ -8,7 +8,10 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
-import { SuhufTreePreview } from './components/sidebar/SuhufTreePreview';
+import {
+  SuhufSidebarRailPreview,
+  SuhufTreePreview,
+} from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -56,6 +59,16 @@ export const suhufStudio = {
   specimens: [
     {
       category: 'layout',
+      name: 'Suhuf sidebar buttons',
+      variants: 'Hover, selected, keyboard focus',
+      description:
+        'Select Library, My Files, or Search to see the sidebar highlight.',
+      usage:
+        '<WorkspaceSidebarRail openSection={openSection} selectedSection={selectedSection} onSelect={onSelect} />',
+      Preview: SuhufSidebarRailPreview,
+    },
+    {
+      category: 'layout',
       name: 'Suhuf file and book trees',
       variants: 'Nested folders, open and closed books, scroll fades',
       description:
@@ -67,9 +80,9 @@ export const suhufStudio = {
     {
       category: 'layout',
       name: 'Suhuf maximized reading controls',
-      variants: 'Expanded and collapsed, reading toolbars visible and hidden',
+      variants: 'Expanded, collapsed, restored, and layout toggles',
       description:
-        'Open the centered controls to split the workspace, show or hide both reading toolbars, or restore the workspace.',
+        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles.',
       usage:
         '<MaximizedReadingControls title={title} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,
@@ -77,7 +90,7 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Quran reading',
-      variants: 'Light, dark, text size, division colors',
+      variants: 'Light, dark, text size, division colors, compact ayah markers',
       description:
         'Adjust text size from the right toolbar. The division filter shows your saved colors, and the selected division uses its color on opening text.',
       usage:

@@ -15,6 +15,7 @@ import {
 
 import { CloseIcon, Search2Icon } from './icons/chakraIcons';
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -25,6 +26,7 @@ import {
 import { useClickOutside } from './hooks/useClickOutside';
 import { useSemanticColors } from './theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from './theme/hooks/useWindowInputAppearance';
+import { WindowAppearanceContext } from './theme/WindowAppearanceContext';
 
 interface SearchProps {
   focused?: boolean;
@@ -47,7 +49,7 @@ interface SearchProps {
   isNavSearch?: boolean;
   showShortcutHint?: boolean;
   debounceDelay?: number;
-  placeholder?: string;
+  placeholder: string;
   showIcon?: boolean;
   showClearButton?: boolean;
   closeOnMobile?: boolean;
@@ -78,7 +80,7 @@ export const XSearch = ({
   isNavSearch = false,
   showShortcutHint = true,
   debounceDelay = 300,
-  placeholder = 'Search',
+  placeholder,
   showIcon = true,
   showClearButton = true,
   closeOnMobile = false,
@@ -89,7 +91,9 @@ export const XSearch = ({
 }: SearchProps) => {
   const { state, border, isWin: windowMode } = useSemanticColors();
   const windowInput = useWindowInputAppearance();
-  const xColor = color || state.default;
+  const { searchAdornmentColor: adornmentColor, searchActionStyles } =
+    useContext(WindowAppearanceContext) ?? {};
+  const xColor = color || adornmentColor || state.default;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -214,7 +218,11 @@ export const XSearch = ({
       direction="column"
       // Use fixed positioning for nav search so the dropdown anchors below the navbar.
       pos={isNavSearch ? 'fixed' : 'unset'}
-      top={windowMode ? '30px' : `${spacings.sizes['navbar-height']}`}
+      top={
+        windowMode
+          ? 'var(--window-header-height, 30px)'
+          : `${spacings.sizes['navbar-height']}`
+      }
       left={isNavSearch ? '50%' : 'unset'}
       transform={isNavSearch ? 'translateX(-50%)' : 'unset'}
       w={isNavSearch ? '99vw' : 'auto'}
@@ -306,6 +314,7 @@ export const XSearch = ({
             aria-label="Clear search"
             size={clearButtonSize}
             variant="ghost"
+            css={searchActionStyles}
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={clearSearch}
@@ -326,6 +335,7 @@ export const XSearch = ({
             aria-label="Close search"
             size={clearButtonSize}
             variant="ghost"
+            css={searchActionStyles}
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={closeSearch}
@@ -340,7 +350,12 @@ export const XSearch = ({
           pr={3}
           display={{ base: 'none', sm: 'flex' }}
         >
-          <Text fontSize="xs" fontWeight="thin" whiteSpace="nowrap">
+          <Text
+            fontSize="xs"
+            fontWeight="thin"
+            whiteSpace="nowrap"
+            color={adornmentColor}
+          >
             Ctrl + k
           </Text>
         </InputRightElement>

@@ -305,6 +305,21 @@ for (const mode of ['light', 'dark'] as const) {
     await expectStudioFits(page);
     await page.getByRole('link', { name: 'UI Studio' }).blur();
     await page.evaluate(() => document.fonts.ready);
+    const modesPreview = page.locator('.sada-modes-preview');
+    await expect(modesPreview).toBeVisible();
+    await expect
+      .poll(() =>
+        modesPreview.evaluate((element) => {
+          const panel = element.getBoundingClientRect();
+          return Array.from(element.querySelectorAll('button, input')).every(
+            (control) => {
+              const bounds = control.getBoundingClientRect();
+              return bounds.left >= panel.left && bounds.right <= panel.right;
+            }
+          );
+        })
+      )
+      .toBe(true);
     await expect(page).toHaveScreenshot(`ui-studio-${mode}.png`);
 
     await page.getByRole('tab', { name: 'Forms', exact: true }).click();
@@ -862,6 +877,13 @@ for (const mode of ['light', 'dark'] as const) {
     }
     await expect(layout.getByText('Sample references').first()).toBeVisible();
 
+    const sadaTab = windows.getByRole('button', { name: 'Sada', exact: true });
+    await sadaTab.click();
+    await expect(sadaTab).toHaveAttribute('aria-current', 'page');
+    await expect(windows.locator('[data-window-tab][data-active]')).toHaveCSS(
+      'padding-inline-end',
+      '0px'
+    );
     await windows
       .getByRole('button', { name: 'Study references', exact: true })
       .click();
@@ -879,7 +901,7 @@ for (const mode of ['light', 'dark'] as const) {
     await activeWindow.getByRole('button', { name: 'Delete window' }).click();
     const confirmation = page
       .getByRole('dialog')
-      .filter({ hasText: 'Delete Shared references?' });
+      .filter({ hasText: 'Delete Shared references and its saved workspace?' });
     await confirmation.getByRole('button', { name: 'Yes' }).click();
     await expect(
       windows.getByRole('button', { name: 'Shared references' })
@@ -888,6 +910,15 @@ for (const mode of ['light', 'dark'] as const) {
       windows.getByRole('button', { name: 'Reading notes' })
     ).toBeVisible();
     await expect(activeWindow).toHaveCount(0);
+    const suhufSidebar = layout.getByRole('navigation', {
+      name: 'Suhuf sidebar',
+    });
+    const myFiles = suhufSidebar.getByRole('button', { name: 'My Files' });
+    await myFiles.click();
+    await expect(myFiles).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      suhufSidebar.getByRole('button', { name: 'Library' })
+    ).toHaveAttribute('aria-pressed', 'false');
     await expect(page).toHaveURL(studioPath);
   });
 }

@@ -1,5 +1,5 @@
 import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { useNavigate } from 'react-router-dom';
 import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
@@ -8,64 +8,97 @@ import { WindowMenu } from './WindowMenu';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowHeaderProps } from '@/app/windows/types';
-
-const fullNavigationMinWidth = 520;
+import { muminbookSearchPlaceholder } from '@/app/brand';
 
 export const WindowNavbar = ({
   contentRef,
   onClose,
   onMinimize,
   isWindowBusy,
-}: WindowHeaderProps) => {
+  onSampleAction,
+}: WindowHeaderProps & { onSampleAction?: (label: string) => void }) => {
   const { surface, icon, invert, border } = useSemanticColors();
+  const appearance = useContext(WindowAppearanceContext)?.header;
+  const HomeMark = appearance?.homeMark;
   const bgColor = surface.base;
   const iconActiveColor = icon.active;
   const invertedIconActiveColor = invert(icon.active);
   const iconHoverGray = icon.hover;
   const navigate = useNavigate();
   const [navigationRef, navigationWidth] = useParentWidth();
-  const compactNavigation = navigationWidth < fullNavigationMinWidth;
+  const compactNavigation =
+    navigationWidth < (appearance?.fullNavigationMinWidth ?? 560);
   const [searchOpen, setSearchOpen] = useState(false);
+  const goHome = () =>
+    onSampleAction ? onSampleAction('Dashboard') : navigate('/');
 
   return (
     <Flex
       as="header"
+      data-window-header=""
+      css={[{ pl: 2, borderBottomColor: border.default }, appearance?.styles]}
       bgColor={bgColor}
       align="center"
-      pl={2}
       zIndex={2}
-      borderBottom="1px solid"
-      borderColor={border.default}
+      borderBottomWidth="1px"
+      borderBottomStyle="solid"
     >
       <Flex
         ref={navigationRef}
-        flex={{ base: searchOpen ? '1' : '0 1 560px', md: '0 1 560px' }}
+        data-window-header-navigation=""
+        flex={{ base: searchOpen ? '1' : '0 1 600px', md: '0 1 600px' }}
         minW={0}
         gap={2}
         py="2px"
         align="center"
         pr={2}
       >
-        <MuminbookMark
-          fit="fill"
-          w={25}
-          flexShrink={0}
-          display={{ base: searchOpen ? 'none' : 'block', md: 'block' }}
-          cursor="pointer"
-          onClick={() => navigate('/')}
-        />
+        {HomeMark ? (
+          <chakra.button
+            type="button"
+            aria-label="Go to dashboard"
+            data-window-header-home=""
+            display={{
+              base: searchOpen ? 'none' : 'inline-flex',
+              md: 'inline-flex',
+            }}
+            flexShrink={0}
+            cursor="pointer"
+            borderRadius="md"
+            focusVisibleRing="inside"
+            onClick={goHome}
+          >
+            <HomeMark />
+          </chakra.button>
+        ) : (
+          <MuminbookMark
+            fit="fill"
+            w={25}
+            flexShrink={0}
+            display={{ base: searchOpen ? 'none' : 'block', md: 'block' }}
+            cursor="pointer"
+            onClick={goHome}
+          />
+        )}
 
         <Box
+          data-window-header-menu=""
+          data-search-open={searchOpen ? '' : undefined}
           display={{ base: searchOpen ? 'none' : 'contents', md: 'contents' }}
         >
-          <WindowMenu compact={compactNavigation} />
+          <WindowMenu
+            compact={compactNavigation}
+            onSampleAction={onSampleAction}
+          />
         </Box>
         <XSearch
+          placeholder={muminbookSearchPlaceholder}
           size="xs"
           width="100%"
           variant="dropdown"
-          isNavSearch
+          isNavSearch={!onSampleAction}
           showShortcutHint={!compactNavigation}
           onFocusChange={setSearchOpen}
           closeOnMobile
@@ -79,6 +112,7 @@ export const WindowNavbar = ({
 
       <Flex
         h="100%"
+        data-window-header-actions=""
         flexShrink={0}
         display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
       >

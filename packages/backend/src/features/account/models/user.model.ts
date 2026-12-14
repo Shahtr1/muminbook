@@ -2,6 +2,10 @@ import mongoose from 'mongoose';
 import { compareValue, hashValue } from '../../auth/bcrypt.js';
 import GenderType from '../genderType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
+import type {
+  SadaWindowConfig,
+  SadaPlaylist,
+} from '../../windows/schemas/sada-window.schema.js';
 
 export interface UserDocument extends mongoose.Document<PrimaryId> {
   firstname: string;
@@ -18,6 +22,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   deletionRequestedAt?: Date;
   backupEmail?: string;
   lastSignInAt?: Date;
+  sadaWindow?: Partial<SadaWindowConfig> & { playlists?: SadaPlaylist[] };
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
@@ -52,6 +57,28 @@ const userSchema = new mongoose.Schema<UserDocument>(
     deletionRequestedAt: { type: Date },
     backupEmail: { type: String },
     lastSignInAt: { type: Date },
+    sadaWindow: {
+      type: new mongoose.Schema(
+        {
+          open: Boolean,
+          view: String,
+          category: String,
+          reciter: String,
+          search: String,
+          playlists: {
+            type: [
+              new mongoose.Schema(
+                { id: String, title: String, trackIds: [String] },
+                { _id: false }
+              ),
+            ],
+            default: undefined,
+          },
+        },
+        { _id: false }
+      ),
+      select: false,
+    },
   },
   { timestamps: true }
 );
@@ -73,6 +100,7 @@ userSchema.methods.omitPassword = function () {
   delete user.sessionVersion;
   delete user.statusBeforeSuspension;
   delete user.deletionRequestedAt;
+  delete user.sadaWindow;
   return user;
 };
 

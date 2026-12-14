@@ -1,6 +1,7 @@
 import { useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { matchPath } from 'react-router-dom';
+import useAuth from '@/features/auth/useAuth';
 import {
   createSuhufMutationKey,
   prepareSuhuf,
@@ -13,9 +14,26 @@ import {
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';
+import {
+  sadaIdentity,
+  sadaTabAppearance,
+  sadaWindowAppearance,
+} from '@muminbook/sada';
+import { sadaRoute, sadaWindowPath } from '../sada/sadaPaths';
+import {
+  sadaWorkspaceOptions,
+  useSadaWorkspace,
+} from '../sada/hooks/useSadaWorkspace';
 
 export function useWindowApps() {
+  const sada = useSadaWorkspace();
   const queryClient = useQueryClient();
+  // RequireSession loads the account. Route registration also runs on public pages.
+  const { user } = useAuth({ enabled: false });
+  const userId = user?._id;
+  const prepareSadaWindow = useCallback(async () => {
+    if (userId) await queryClient.ensureQueryData(sadaWorkspaceOptions(userId));
+  }, [queryClient, userId]);
   const prepareSuhufWindow = useCallback(
     async (pathname: string) => {
       const id = matchPath(suhufRoute, pathname)?.params.id;
@@ -35,6 +53,18 @@ export function useWindowApps() {
     select: ({ state }) => state.variables as { title?: string } | undefined,
   });
   const windowApps = {
+    Sada: {
+      identity: sadaIdentity,
+      appearance: sadaWindowAppearance,
+      tabAppearance: sadaTabAppearance,
+      route: sadaRoute,
+      prepare: prepareSadaWindow,
+      singleton: {
+        open: sada.config.open,
+        path: sadaWindowPath(sada.config.view),
+        close: () => sada.save({ open: false }),
+      },
+    },
     Suhuf: {
       identity: suhufIdentity,
       appearance: suhufWindowAppearance,

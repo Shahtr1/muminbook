@@ -1,0 +1,1153 @@
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+
+async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
+  const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
+    [];
+  let sadaWindow = {
+    open: false,
+    view: 'browse',
+    category: 'Surahs',
+    reciter: '',
+    search: '',
+  };
+  const apiOrigin = 'http://localhost:4005';
+  const responses: Record<string, unknown> = {
+    '/user': {
+      _id: 'reader',
+      firstname: 'Quran',
+      lastname: 'Reader',
+      roles: ['admin'],
+    },
+    '/auth/csrf': { csrfToken: 'sada-test-token' },
+    '/windows': [],
+    '/resources/is-my-files-empty': true,
+    '/resources/is-trash-empty': true,
+    '/resources/overview': { pinned: [], quickAccess: [] },
+    '/books': [],
+    ...fixtures,
+  };
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.route('https://api.aladhan.com/v1/gToH?**', (route) =>
+    route.fulfill({
+      json: {
+        data: { hijri: { day: '5', month: { en: 'Rajab' }, year: '1448' } },
+      },
+    })
+  );
+  await page.route(
+    'https://api.alquran.cloud/v1/ayah/random/en.asad',
+    (route) => route.fulfill({ json: { data: null } })
+  );
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })
+  );
+  await page.route(`${apiOrigin}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/windows/sada/playlists') {
+      const playlist = route.request().postDataJSON();
+      const index = personalPlaylists.findIndex(({ id }) => id === playlist.id);
+      if (index === -1) personalPlaylists.push(playlist);
+      else personalPlaylists[index] = playlist;
+      return route.fulfill({ status: 201, json: playlist });
+    }
+    if (path === '/windows/sada') {
+      if (route.request().method() === 'PATCH')
+        sadaWindow = { ...sadaWindow, ...route.request().postDataJSON() };
+      return route.fulfill({
+        json: { ...sadaWindow, playlists: personalPlaylists },
+      });
+    }
+    return Object.hasOwn(responses, path)
+      ? route.fulfill({ json: responses[path] })
+      : route.fallback();
+  });
+  return () => sadaWindow;
+}
+
+async function capture(page: Page | Locator, info: TestInfo, name: string) {
+  const path = info.outputPath(`${name}.png`);
+  await page.screenshot({ path });
+  await info.attach(name, { path, contentType: 'image/png' });
+}
+
+async function expectNoOverflow(page: Page) {
+  const sada = page.getByRole('main', { name: 'Sada' });
+  expect(
+    await sada.evaluate(
+      (element) =>
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= element.clientHeight
+    )
+  ).toBe(true);
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`Sada layouts and playback in ${mode} mode`, async ({ page }, info) => {
+    const mobile = info.project.name === 'mobile';
+    const light = mode === 'light';
+    await sadaSession(page);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${mode}\\b`));
+
+    const sada = page.getByRole('main', { name: 'Sada' });
+    const header = page.getByRole('banner');
+    const headerSearch = header.getByPlaceholder('Search Muminbook');
+    const focusBorder = light ? 'rgb(73, 106, 49)' : 'rgb(154, 185, 119)';
+    await expect(header).toHaveCSS('background-image', /linear-gradient/);
+    await expect(headerSearch).toHaveCSS('height', '36px');
+    await expect(
+      header.getByRole('button', { name: 'Go to dashboard' })
+    ).toBeInViewport();
+    if (mobile) {
+      await expect(
+        header.getByRole('button', { name: 'Window navigation' })
+      ).toBeVisible();
+      await headerSearch.tap();
+      await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
+      await expect(
+        header.getByRole('button', { name: 'Minimize window' })
+      ).toBeHidden();
+      await header.getByRole('button', { name: 'Close search' }).tap();
+      await expect(
+        header.getByRole('button', { name: 'Minimize window' })
+      ).toBeInViewport();
+    } else {
+      await expect(
+        header.getByRole('button', { name: 'Features' })
+      ).toBeInViewport();
+      await expect(header.getByText('Ctrl + k')).toBeVisible();
+      await headerSearch.click();
+      await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
+      await headerSearch.press('Escape');
+    }
+    const browse = sada.getByRole('region', { name: 'Browse recitations' });
+    const now = sada.getByRole('region', { name: 'Now Playing' });
+    const search = browse.getByPlaceholder('Search by surah or reciter');
+    const recordings = browse.getByRole('list', { name: 'Recordings' });
+    const viewSwitcher = sada.getByRole('group', { name: 'Sada view' });
+    await expect(sada.getByText('Simulated playback')).toHaveCount(0);
+    if (mobile) {
+      await expect(viewSwitcher).toBeHidden();
+      expect((await browse.boundingBox())?.y).toBe(
+        (await sada.boundingBox())?.y
+      );
+    } else {
+      await expect(viewSwitcher).toBeVisible();
+    }
+    await expect(recordings).toHaveCSS('scrollbar-width', 'thin');
+    await expect(recordings).toHaveCSS(
+      'scrollbar-color',
+      light
+        ? 'rgb(132, 146, 125) rgba(0, 0, 0, 0)'
+        : 'rgb(104, 116, 102) rgba(0, 0, 0, 0)'
+    );
+    await expect(browse.locator('.sada-library')).toHaveCSS(
+      'border-bottom-width',
+      '0px'
+    );
+    await expect(search).toBeVisible();
+    await expect(sada).toHaveCSS(
+      'background-color',
+      light ? 'rgb(247, 248, 245)' : 'rgb(16, 17, 18)'
+    );
+    await expect(search).toHaveCSS(
+      'background-color',
+      light ? 'rgb(255, 255, 255)' : 'rgb(27, 29, 31)'
+    );
+    await search.click();
+    await expect(search).toHaveCSS('border-top-color', focusBorder);
+    await search.press('Escape');
+    await expectNoOverflow(page);
+    await capture(page, info, 'browse');
+
+    await search.fill('alafasy');
+    const row = browse.getByRole('button', { name: /Al-Fatihah/ });
+    await row.click();
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    await expect(
+      sada.getByRole('button', { name: 'Pause', exact: true })
+    ).toBeVisible();
+    await expect(row).not.toContainText(/Playing|Paused/);
+    if (mobile) {
+      const mini = sada.getByRole('button', {
+        name: /Open Now Playing, Al-Fatihah/,
+      });
+      await expect(mini).toBeInViewport();
+      await sada.getByRole('button', { name: 'Pause', exact: true }).tap();
+      await expect(
+        sada.getByRole('button', { name: 'Play', exact: true })
+      ).toBeVisible();
+      await expect(row).not.toContainText('Paused');
+      await expect(browse).toBeVisible();
+      await capture(page, info, 'mini-controls');
+      await mini.tap();
+    } else {
+      await sada
+        .getByRole('group', { name: 'Sada view' })
+        .getByRole('button', { name: 'Now Playing' })
+        .click();
+    }
+    await expect(now).toBeVisible();
+    await expect(now).toHaveCSS(
+      'background-color',
+      light ? 'rgb(250, 251, 248)' : 'rgb(19, 20, 21)'
+    );
+    await expect(now.getByText('Al-Fatihah')).toBeVisible();
+    await expect(now.getByText(/^(Paused|Playing)$/)).toHaveCount(0);
+    const seek = sada.getByRole('slider', { name: 'Playback position' });
+    await seek.press('ArrowRight');
+    await expect(seek).not.toHaveValue('0');
+    await expectNoOverflow(page);
+    await capture(page, info, 'now-playing');
+
+    const queue = sada.getByRole('button', { name: 'Up next', exact: true });
+    await expect(queue).toBeInViewport();
+    await expect(queue).toHaveText('');
+    const repeatOff = sada.getByRole('button', { name: 'No repeat' });
+    await expect(repeatOff).toHaveText('');
+    await expect(repeatOff.locator('[data-crossed-out]')).toBeVisible();
+    if (!mobile) {
+      await repeatOff.hover();
+      await expect(
+        page.getByRole('tooltip', { name: 'No repeat' })
+      ).toBeVisible();
+    }
+    await queue.press('Enter');
+    const sheet = page.getByRole('dialog', { name: 'Queue' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveCSS('background-image', /linear-gradient/);
+    await expect(sheet).toHaveCSS(
+      'color',
+      light ? 'rgb(32, 39, 30)' : 'rgb(245, 245, 239)'
+    );
+    await expect(
+      sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
+    ).toBeInViewport();
+    const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
+    await expect(sheet).toHaveAccessibleDescription('Mishary Rashid Alafasy');
+    await expect(
+      sheet.getByText('Mishary Rashid Alafasy', { exact: true }).first()
+    ).toBeInViewport();
+    await expect(upcoming.getByRole('listitem').first()).toHaveAttribute(
+      'aria-setsize',
+      '114'
+    );
+    expect(await upcoming.getByRole('listitem').count()).toBeLessThan(30);
+    await expect(sheet.getByRole('heading', { name: 'Queue' })).toHaveCSS(
+      'position',
+      'absolute'
+    );
+    await sheet.getByRole('button', { name: 'No repeat' }).press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Repeat all' })).toHaveText(
+      ''
+    );
+    await sheet.getByRole('button', { name: 'Shuffle off' }).press('Enter');
+    await expect(
+      sheet.getByRole('button', { name: 'Shuffle on' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await capture(page, info, 'queue');
+
+    if (mobile) await page.goBack();
+    else
+      await sheet.getByRole('button', { name: 'Close queue' }).press('Escape');
+    await expect(sheet).toBeHidden();
+    await expect(now).toBeVisible();
+    await expect(queue).toBeFocused();
+    if (!mobile) await expect(queue).toHaveCSS('outline-style', 'solid');
+
+    if (mobile) await queue.tap();
+    else await queue.click();
+    await expect(sheet).toBeVisible();
+    const closeQueue = sheet.getByRole('button', { name: 'Close queue' });
+    if (mobile) await closeQueue.tap();
+    else await closeQueue.click();
+    await expect(sheet).toBeHidden();
+    await expect(queue).toBeFocused();
+    await expect(queue).not.toHaveCSS('outline-style', 'solid');
+
+    await sada.getByRole('button', { name: 'Repeat all' }).click();
+    await expect(sada.getByRole('button', { name: 'Repeat one' })).toHaveText(
+      ''
+    );
+    await sada.getByRole('button', { name: 'Repeat one' }).click();
+    await expect(repeatOff.locator('[data-crossed-out]')).toBeVisible();
+    await sada.getByRole('button', { name: 'Shuffle on' }).click();
+    await expect(
+      sada
+        .getByRole('button', { name: 'Shuffle off' })
+        .locator('[data-crossed-out]')
+    ).toBeVisible();
+    if (mobile) {
+      await now.getByRole('button', { name: 'Browse' }).tap();
+    } else {
+      await sada
+        .getByRole('group', { name: 'Sada view' })
+        .getByRole('button', { name: 'Browse' })
+        .click();
+    }
+    await expect(search).toHaveValue('alafasy');
+    const lastRow = browse.getByRole('button', { name: /^An-Nas\s/ });
+    await recordings.evaluate((element) =>
+      element.scrollTo(0, element.scrollHeight)
+    );
+    await expect(lastRow).toBeInViewport();
+    await expect(search).toBeInViewport();
+    expect(await browse.evaluate((element) => element.scrollTop)).toBe(0);
+    const dockTop = await sada
+      .locator('footer')
+      .evaluate((element) => element.getBoundingClientRect().top);
+    const lastRowBottom = await lastRow.evaluate(
+      (element) => element.getBoundingClientRect().bottom
+    );
+    expect(lastRowBottom).toBeLessThanOrEqual(dockTop + 1);
+
+    const scroll = await recordings.evaluate((element) => element.scrollTop);
+    await sada
+      .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
+      .click();
+    await expect(now).toBeVisible();
+    await page.goBack();
+    await expect(browse).toBeVisible();
+    expect(await recordings.evaluate((element) => element.scrollTop)).toBe(
+      scroll
+    );
+
+    await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
+    await expect(sada).toHaveCSS(
+      'background-color',
+      light ? 'rgb(16, 17, 18)' : 'rgb(247, 248, 245)'
+    );
+    await expect(search).toHaveValue('alafasy');
+    await recordings.evaluate((element) => element.scrollTo(0, 0));
+    await expect(row).toHaveAttribute('aria-current', 'true');
+  });
+}
+
+test('a buffering recording shows a spinner in its icon position', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.name === 'mobile' ? 'light' : 'dark'
+  );
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
+  await expect(row).toBeVisible();
+
+  const now = new Date();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
+  await row.press('Enter');
+
+  const icon = row.locator('.sada-track-number');
+  const spinner = icon.locator('[data-sada-track-loading]');
+  await expect(row).toHaveAttribute('aria-busy', 'true');
+  await expect(spinner).toBeVisible();
+  await expect(icon.locator('svg')).toHaveCount(0);
+  await expect(row).not.toContainText('Loading');
+  await capture(page, info, 'buffering-recording');
+
+  await page.clock.runFor(350);
+  await expect(row).not.toHaveAttribute('aria-busy');
+  await expect(spinner).toHaveCount(0);
+  await expect(icon.locator('svg')).toBeVisible();
+  await expect(row).toHaveAttribute('aria-current', 'true');
+});
+
+test('the window bar scrolls to the selected tab without pinning it', async ({
+  page,
+}, info) => {
+  await sadaSession(page, {
+    '/windows': Array.from({ length: 9 }, (_, index) => ({
+      _id: `window-${index}`,
+      type: 'Suhuf',
+      typeId: { _id: `study-${index}`, title: `Study ${index}` },
+    })),
+    '/suhuf/study-0': {
+      _id: 'study-0',
+      title: 'Study 0',
+      config: {
+        panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      },
+    },
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const tabs = bar.locator('[data-window-tab]');
+  const active = bar.locator('[data-window-tab][data-active]');
+  const sada = bar.getByRole('button', { name: 'Sada', exact: true });
+  const study = bar.getByRole('button', { name: 'Study 0', exact: true });
+  await expect(tabs).toHaveCount(10);
+  await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(study).not.toBeInViewport();
+
+  await bar.evaluate((element) => element.scrollTo(0, 0));
+  await expect(sada).not.toBeInViewport();
+  await expect(study).toBeInViewport({ ratio: 1 });
+  await study.click();
+  await expect(page).toHaveURL('/suhuf/study-0');
+  await expect(study).toHaveAttribute('aria-current', 'page');
+
+  await page.goBack();
+  await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(study).not.toBeInViewport();
+  await capture(bar, info, 'selected-sada-tab');
+
+  await page.goForward();
+  await expect(study).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(sada).not.toBeInViewport();
+  await capture(bar, info, 'selected-suhuf-tab');
+});
+
+test('window close confirmations use the foreground app from the header and tab bar', async ({
+  page,
+}, info) => {
+  const dark = info.project.name === 'mobile';
+  const windows = [
+    {
+      _id: 'study-window',
+      type: 'Suhuf',
+      typeId: { _id: 'study', title: 'Study notes' },
+    },
+  ];
+  const saved = await sadaSession(page, {
+    '/windows': windows,
+    '/suhuf/study': {
+      ...windows[0].typeId,
+      config: {
+        panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      },
+    },
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  await page.route('http://localhost:4005/windows/study-window', (route) => {
+    expect(route.request().method()).toBe('DELETE');
+    windows.pop();
+    return route.fulfill({ json: { message: 'Window deleted' } });
+  });
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    dark ? 'dark' : 'light'
+  );
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Sada', exact: true }).click();
+  await expect(page).toHaveURL('/sada');
+
+  const headerClose = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Close window' });
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const study = bar.getByRole('button', { name: 'Study notes' });
+  const sada = bar.getByRole('button', { name: 'Sada', exact: true });
+  const dialog = page.getByRole('dialog');
+
+  await headerClose.click();
+  await expect(dialog.getByText('Close Sada?', { exact: true })).toBeVisible();
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await capture(dialog, info, 'sada-close-confirmation');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL('/sada');
+
+  await bar.getByRole('button', { name: 'Delete window' }).click();
+  await expect(
+    dialog.getByText('Delete Study notes and its saved workspace?')
+  ).toBeVisible();
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await dialog.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(windows).toHaveLength(1);
+  await expect(dialog).toBeHidden();
+
+  await study.click();
+  await expect(study).toHaveAttribute('aria-current', 'page');
+  await bar.getByRole('button', { name: 'Close window' }).click();
+  await expect(dialog.getByText('Close Sada?', { exact: true })).toBeVisible();
+  const suhufSurface = dark ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)';
+  await expect(dialog).toHaveCSS('background-color', suhufSurface);
+  await expect(dialog).toHaveCSS('background-image', 'none');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(sada).toHaveCount(0);
+  await expect.poll(saved).toMatchObject({ open: false });
+  await expect(page).toHaveURL('/suhuf/study');
+
+  await headerClose.click();
+  await expect(
+    dialog.getByText('Delete window?', { exact: true })
+  ).toBeVisible();
+  await expect(dialog).toHaveCSS('background-color', suhufSurface);
+  await capture(dialog, info, 'suhuf-close-confirmation');
+  await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(study).toHaveCount(0);
+});
+
+test('Sada minimizes to the previous page and can reopen the active session', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'desktop');
+  await sadaSession(page);
+  await page.goto('/dashboard?from=sada#previous', {
+    waitUntil: 'domcontentloaded',
+  });
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Features' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
+  await row.click();
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Minimize window' }).click();
+  await expect(page).toHaveURL('/dashboard?from=sada#previous');
+  const tab = page
+    .getByRole('navigation', { name: 'Open windows' })
+    .getByRole('button', { name: 'Sada', exact: true });
+  await expect(tab).not.toHaveAttribute('aria-current', 'page');
+  await tab.click();
+  await expect(page).toHaveURL('/sada');
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close window', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await expect(page).toHaveURL('/dashboard?from=sada#previous');
+  await expect(tab).toHaveCount(0);
+});
+
+test('Sada opens its shared window and tab while restoring a saved view', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  const dark = info.project.name === 'mobile';
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    dark ? 'dark' : 'light'
+  );
+  const workspace = Promise.withResolvers<void>();
+  let initialRead = true;
+  await page.route('http://localhost:4005/windows/sada', async (route) => {
+    if (!initialRead || route.request().method() !== 'GET')
+      return route.fallback();
+    initialRead = false;
+    await workspace.promise;
+    await route.fulfill({
+      json: {
+        open: false,
+        view: 'now-playing',
+        category: 'Surahs',
+        reciter: '',
+        search: '',
+      },
+    });
+  });
+
+  try {
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Sada', exact: true }).click();
+    await expect(page).toHaveURL('/sada');
+    const bar = page.getByRole('navigation', { name: 'Open windows' });
+    const tab = bar.locator('[data-window-tab]');
+    const trigger = tab.getByRole('button', { name: 'Sada', exact: true });
+    await expect(trigger).toHaveAttribute('aria-current', 'page');
+    await expect(trigger).toBeDisabled();
+    await expect(tab).toHaveAttribute('data-window-pending', 'opening');
+    await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
+
+    const loader = page.getByRole('status', { name: 'Loading Sada' });
+    const frame = page.locator('[data-window-frame]');
+    await expect(loader).toBeVisible();
+    await expect(loader.locator('svg[data-sada-loading-wave]')).toHaveCSS(
+      'color',
+      dark ? 'rgb(245, 245, 239)' : 'rgb(32, 39, 30)'
+    );
+    await expect(loader.locator('[data-sada-mark]')).toHaveCount(0);
+    const frameBox = (await frame.boundingBox())!;
+    const headerBox = (await frame.getByRole('banner').boundingBox())!;
+    const loaderBox = (await loader.boundingBox())!;
+    expect(Math.abs(loaderBox.x - frameBox.x)).toBeLessThan(1);
+    expect(Math.abs(loaderBox.y - headerBox.y - headerBox.height)).toBeLessThan(
+      1
+    );
+    expect(Math.abs(loaderBox.width - frameBox.width)).toBeLessThan(1);
+    expect(
+      Math.abs(loaderBox.y + loaderBox.height - frameBox.y - frameBox.height)
+    ).toBeLessThan(1);
+    await capture(page, info, 'opening-sada');
+
+    workspace.resolve();
+    await expect(page).toHaveURL('/sada?view=now-playing');
+    await expect(
+      page.getByRole('region', { name: 'Now Playing' })
+    ).toBeVisible();
+    await expect(trigger).toBeEnabled();
+    await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
+    await expect(loader).toHaveCount(0);
+  } finally {
+    workspace.resolve();
+  }
+});
+
+test('UI Studio widgets share their sample session', async ({ page }, info) => {
+  await sadaSession(page);
+  await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Sada widgets');
+  const vertical = page.getByRole('region', {
+    name: 'vertical playback widget',
+  });
+  const horizontal = page.getByRole('region', {
+    name: 'horizontal playback widget',
+  });
+  const card = page.getByRole('region', { name: 'card playback widget' });
+  const widgets = page.getByRole('group', { name: 'Sada widget previews' });
+  for (const widget of [vertical, horizontal, card]) {
+    await expect(widget).toHaveCSS('color', 'rgb(32, 39, 30)');
+    await expect(widget).toHaveCSS('background-image', /linear-gradient/);
+  }
+  await capture(widgets, info, 'white-widgets');
+  await vertical.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(
+    horizontal.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await expect(
+    card.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await card.getByRole('button', { name: 'Pause', exact: true }).click();
+  await horizontal
+    .getByRole('slider', { name: 'Playback position' })
+    .press('ArrowRight');
+  await expect(
+    vertical.getByRole('slider', { name: 'Playback position' })
+  ).toHaveValue('9');
+  await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
+  for (const widget of [vertical, horizontal, card]) {
+    await expect(widget).toHaveCSS('color', 'rgb(245, 245, 239)');
+    await expect(widget).toHaveCSS('background-image', /linear-gradient/);
+    await expect(
+      widget.getByRole('slider', { name: 'Playback position' })
+    ).toHaveValue('9');
+  }
+  await capture(widgets, info, 'black-widgets');
+  await card.getByRole('button', { name: 'Open Sada' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Now Playing' }).getByText('Al-Ikhlas')
+  ).toBeVisible();
+});
+test('Up next follows the selected reciter and keeps playlist order', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
+  await browse
+    .getByRole('button', { name: 'Maher Al-Muaiqly', exact: true })
+    .click();
+  const recordings = browse.getByRole('list', { name: 'Recordings' });
+  await browse
+    .getByPlaceholder('Search by surah', { exact: true })
+    .fill('Al-Fatihah');
+  const first = recordings.getByRole('button', {
+    name: /Al-Fatihah.*Maher Al-Muaiqly/,
+  });
+  await expect(recordings.getByRole('button')).toHaveCount(1);
+  await first.click();
+  await page
+    .getByRole('button', { name: 'Open Now Playing, Al-Fatihah' })
+    .click();
+  const now = page.getByRole('region', { name: 'Now Playing' });
+  await expect(now).toBeVisible();
+  const upNext = page.getByRole('button', { name: 'Up next', exact: true });
+  await upNext.click();
+  const sheet = page.getByRole('dialog', { name: 'Queue' });
+  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
+  await expect(
+    sheet.getByText('Maher Al-Muaiqly', { exact: true }).first()
+  ).toBeInViewport();
+  const queue = sheet.getByRole('list', { name: 'Upcoming recitations' });
+  await expect(queue.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '114'
+  );
+  const next = queue.getByRole('button', {
+    name: /Al-Baqarah.*Maher Al-Muaiqly/,
+  });
+  await next.click();
+  await expect(next).toHaveAttribute('aria-current', 'true');
+  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
+  await capture(sheet, info, 'reciter-up-next');
+  await sheet.getByRole('button', { name: 'Close queue' }).click();
+  await expect(now.getByText('Al-Baqarah')).toBeVisible();
+  if (info.project.name === 'mobile') {
+    await now.getByRole('button', { name: 'Browse', exact: true }).click();
+  } else {
+    await page
+      .getByRole('group', { name: 'Sada view' })
+      .getByRole('button', { name: 'Browse', exact: true })
+      .click();
+  }
+  await browse.getByRole('button', { name: 'Playlists', exact: true }).click();
+  await capture(page, info, 'playlists');
+  await browse.getByRole('button', { name: /The last three Surahs/ }).click();
+  await page
+    .getByRole('button', { name: 'Open Now Playing, Al-Ikhlas' })
+    .click();
+  await upNext.click();
+  await expect(sheet).toHaveAccessibleDescription('');
+  const rows = sheet.locator('.sada-track');
+  await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Falaq/, /An-Nas/]);
+});
+
+test('UI Studio can retry a simulated unavailable recitation', async ({
+  page,
+}) => {
+  await sadaSession(page);
+  await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Sada window');
+  await page.getByLabel('Playback sample').selectOption('failed');
+  const sada = page.getByRole('main', { name: 'Sada' });
+  await expect(sada.getByRole('status')).toHaveText('Unavailable');
+  await expect(
+    sada.getByRole('slider', { name: 'Playback position' })
+  ).toHaveCount(0);
+  await sada.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(
+    sada.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await expect(sada.getByRole('status')).toHaveCount(0);
+  await expect(
+    sada.getByRole('slider', { name: 'Playback position' })
+  ).toHaveValue('8');
+});
+async function expectSadaMark(container: Locator, color: string) {
+  const mark = container.locator('svg[data-sada-mark]');
+  await expect(mark).toBeInViewport();
+  await expect(mark).toHaveCSS('color', color);
+  await expect(mark.locator('path[fill^="url("]')).toHaveCount(4);
+  await expect(mark.locator('stop[stop-opacity="0.37"]')).toHaveCSS(
+    'stop-color',
+    color
+  );
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`the Sada SVG keeps its gradients in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page);
+    const mobile = info.project.name === 'mobile';
+    const dark = mode === 'dark';
+    const brand = 'rgb(39, 166, 159)';
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+
+    const tile = page.getByRole('button', { name: 'Sada', exact: true });
+    await tile.scrollIntoViewIfNeeded();
+    await expectSadaMark(tile, dark ? 'rgb(106, 226, 217)' : brand);
+    await capture(tile, info, 'dashboard-tile');
+
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: 'Features' })
+      .click();
+    const menuSada = page.getByRole('menuitem', { name: 'Sada', exact: true });
+    await expectSadaMark(menuSada, brand);
+    await capture(menuSada, info, 'features-menu-item');
+    await page.keyboard.press('Escape');
+
+    if (mobile) await tile.tap();
+    else await tile.press('Enter');
+    await expect(page).toHaveURL('/sada');
+    await expect(
+      page.getByRole('region', { name: 'Browse recitations' })
+    ).toBeVisible();
+    const header = page.getByRole('banner');
+    const headerMark = header.getByRole('button', { name: 'Go to dashboard' });
+    const monochrome = dark ? 'rgb(245, 245, 239)' : 'rgb(27, 29, 31)';
+    await expectSadaMark(headerMark, monochrome);
+    await expectSadaMark(
+      page
+        .getByRole('navigation', { name: 'Open windows' })
+        .getByRole('button', { name: 'Sada', exact: true }),
+      monochrome
+    );
+    await capture(header, info, 'sada-window-header');
+
+    if (!mobile) {
+      await header.getByRole('button', { name: 'Features' }).click();
+      await expectSadaMark(menuSada, dark ? monochrome : 'rgb(32, 39, 30)');
+    }
+  });
+}
+
+test('all open tabs inherit the foreground window appearance', async ({
+  page,
+}, info) => {
+  const dark = info.project.name === 'desktop';
+  const notes = [
+    { _id: 'quran', title: 'Quran studies' },
+    { _id: 'study', title: 'Untitled Suhuf' },
+  ];
+  await sadaSession(page, {
+    '/windows': notes.map((note) => ({
+      _id: `window-${note._id}`,
+      type: 'Suhuf',
+      typeId: note,
+    })),
+    '/suhuf/quran': {
+      ...notes[0],
+      config: {
+        panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      },
+    },
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    dark ? 'dark' : 'light'
+  );
+  await page.goto('/dashboard?from=tabs', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Features' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const sada = bar.getByRole('button', { name: 'Sada', exact: true });
+  const suhuf = bar.getByRole('button', { name: 'Quran studies', exact: true });
+  const glyphs = bar.locator('[data-window-tab-icon]');
+  const tabs = bar.locator('[data-window-tab]');
+  const sadaTab = tabs.filter({
+    has: page.getByRole('button', { name: 'Sada', exact: true }),
+  });
+  const suhufTab = tabs.filter({
+    has: page.getByRole('button', { name: 'Quran studies', exact: true }),
+  });
+  await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(sadaTab.locator('[data-window-tab-action]')).toHaveCount(0);
+  await expect(sadaTab).toHaveCSS('padding-inline-end', '0px');
+  await expect(suhufTab).toHaveCSS('padding-inline-end', '4px');
+  expect(
+    await sada.evaluate(
+      (button) => button.parentElement!.clientWidth - button.clientWidth
+    )
+  ).toBe(0);
+  if (info.project.name === 'desktop') await sada.hover();
+  await expect(page.getByRole('banner')).toHaveCSS(
+    'background-image',
+    /linear-gradient/
+  );
+  await expect(glyphs).toHaveCount(3);
+  const sadaColor = dark ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)';
+  const sadaInk = dark ? 'rgb(245, 245, 239)' : 'rgb(32, 39, 30)';
+  for (const glyph of await glyphs.all()) {
+    await expect(glyph).toHaveCSS('color', sadaColor);
+    await expect(glyph).toHaveCSS('background-image', /linear-gradient/);
+  }
+  for (const tab of await tabs.all()) {
+    await expect(tab.locator('[data-window-tab-open]')).toHaveCSS(
+      'color',
+      sadaInk
+    );
+  }
+  await expect(suhuf.locator('[data-window-tab-icon] > span')).toHaveCSS(
+    'mask-image',
+    /^url\(/
+  );
+  await expect(sada.locator('[data-window-tab-icon] svg')).toBeVisible();
+  await capture(bar, info, 'foreground-sada-tabs');
+
+  await suhuf.click();
+  await expect(page).toHaveURL('/suhuf/quran');
+  await expect(suhuf).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('banner')).toHaveCSS('background-image', 'none');
+  for (const glyph of await glyphs.all()) {
+    await expect(glyph).toHaveCSS('color', 'rgb(39, 166, 159)');
+    await expect(glyph).toHaveCSS('background-image', 'none');
+  }
+  await expect(
+    sadaTab.locator('[data-window-tab-action="delete"]')
+  ).toHaveCount(1);
+  await expect(sadaTab).toHaveCSS('padding-inline-end', '4px');
+  await expect(suhufTab).toHaveCSS('padding-inline-end', '4px');
+  await expect(sadaTab).toHaveCSS(
+    'background-color',
+    dark ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+  );
+  await capture(bar, info, 'foreground-suhuf-tabs');
+
+  await page.getByRole('button', { name: 'Minimize window' }).click();
+  await expect(page).toHaveURL('/dashboard?from=tabs');
+  await expect(sada).not.toHaveAttribute('aria-current', 'page');
+  for (const glyph of await glyphs.all()) {
+    await expect(glyph).toHaveCSS('color', 'rgb(39, 166, 159)');
+    await expect(glyph).toHaveCSS('background-image', 'none');
+  }
+});
+
+test('Sada restores one saved workspace from both entry points', async ({
+  page,
+}, info) => {
+  const saved = await sadaSession(page);
+  const mobile = info.project.name === 'mobile';
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  const launchTile = page.getByRole('button', { name: 'Sada', exact: true });
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const sadaTab = bar.getByRole('button', { name: 'Sada', exact: true });
+  await launchTile.click();
+  await expect(page).toHaveURL('/sada');
+
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const sada = page.getByRole('main', { name: 'Sada' });
+  const filter = browse.getByPlaceholder('Search by surah', { exact: true });
+  await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
+  await browse
+    .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
+    .click();
+  await filter.fill('Al-Kahf');
+  await browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ }).click();
+  await sada.getByRole('button', { name: /Open Now Playing, Al-Kahf/ }).click();
+  await expect(page).toHaveURL('/sada?view=now-playing');
+  await expect.poll(saved).toMatchObject({
+    open: true,
+    view: 'now-playing',
+    category: 'Reciters',
+    reciter: 'Mishary Rashid Alafasy',
+    search: 'Al-Kahf',
+  });
+
+  await page.getByRole('button', { name: 'Minimize window' }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(sadaTab).toHaveCount(1);
+  await page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Features' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  await expect(page).toHaveURL('/sada?view=now-playing');
+  await expect(sadaTab).toHaveCount(1);
+
+  if (mobile) {
+    await sada
+      .getByRole('region', { name: 'Now Playing' })
+      .getByRole('button', { name: 'Browse' })
+      .tap();
+  } else {
+    await sada
+      .getByRole('group', { name: 'Sada view' })
+      .getByRole('button', { name: 'Browse' })
+      .click();
+  }
+  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(
+    browse.getByRole('button', { name: 'Reciters', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ })
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Close window', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect.poll(saved).toMatchObject({ open: false, search: 'Al-Kahf' });
+  await expect(sadaTab).toHaveCount(0);
+  await launchTile.click();
+  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(sadaTab).toHaveCount(1);
+});
+
+test('virtualizes the catalog and reaches the last surah for each reciter', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const recordings = browse.getByRole('list', { name: 'Recordings' });
+  const rows = recordings.getByRole('listitem');
+  await expect(rows.first()).toHaveAttribute('aria-setsize', '570');
+  await expect(
+    browse.getByRole('button', { name: /^An-Nas\s.*Alafasy/ })
+  ).toHaveCount(0);
+
+  await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
+  for (const reciter of [
+    'Mishary Rashid Alafasy',
+    'Abdul Basit Abdus Samad',
+    'Mahmoud Khalil Al-Husary',
+    'Muhammad Siddiq Al-Minshawi',
+    'Maher Al-Muaiqly',
+  ]) {
+    await browse.getByRole('button', { name: reciter, exact: true }).click();
+    await expect(rows.first()).toHaveAttribute('aria-setsize', '114');
+    await expect(rows.first()).toContainText('Al-Fatihah');
+    await expect(rows.nth(1)).toContainText('Al-Baqarah');
+    await recordings.evaluate(
+      (element) => (element.scrollTop = element.scrollHeight)
+    );
+    await expect(rows.last()).toHaveAttribute('aria-posinset', '114');
+    await expect(rows.last()).toContainText('An-Nas');
+    await expect(rows.last()).toContainText(reciter);
+    await expect(rows.last()).toBeInViewport();
+    expect(await rows.count()).toBeLessThan(30);
+    await browse.getByRole('button', { name: 'Back to reciters' }).click();
+  }
+
+  const reciterSearch = browse.getByPlaceholder('Search reciters');
+  await reciterSearch.fill('alafasy');
+  await browse
+    .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
+    .click();
+  const recordingSearch = browse.getByPlaceholder('Search by surah', {
+    exact: true,
+  });
+  await expect(recordingSearch).toHaveValue('');
+  await capture(page, info, 'reciter-recordings');
+  await recordingSearch.fill('Al-Baqarah');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Al-Baqarah');
+  await expect(rows.first()).toContainText('Mishary Rashid Alafasy');
+  await recordingSearch.fill('not a recording');
+  await expect(browse.getByText('No matching recordings.')).toBeVisible();
+  await browse.getByRole('button', { name: 'Back to reciters' }).click();
+  await expect(reciterSearch).toHaveValue('alafasy');
+});
+
+test('creates a playlist in the chosen order and plays it after reload', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.name === 'mobile' ? 'dark' : 'light'
+  );
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  const create = page.getByRole('button', {
+    name: 'Create playlist',
+    exact: true,
+  });
+  await create.click();
+  const dialog = page.getByRole('dialog', { name: 'Create playlist' });
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await expect(
+    dialog.getByRole('button', { name: 'Save playlist' })
+  ).toBeDisabled();
+  await dialog
+    .getByRole('textbox', { name: 'Playlist name' })
+    .fill('Study recitations');
+  const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
+  await expect(search).toHaveAttribute(
+    'placeholder',
+    'Search by surah or reciter'
+  );
+  await search.fill('Al-Fatihah');
+  await dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ }).check();
+  await search.fill('Al-Ikhlas');
+  await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Alafasy/ }).check();
+
+  const order = dialog.getByRole('list', { name: 'Playlist order' });
+  const rows = order.getByRole('listitem');
+  await expect(dialog.getByLabel(/^Position \d+$/)).toHaveCount(0);
+  await expect(order.getByRole('button')).toHaveCount(2);
+  await expect(rows).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
+  if (info.project.name === 'desktop') {
+    await order
+      .getByRole('button', { name: 'Drag Al-Ikhlas' })
+      .dragTo(rows.first());
+  } else {
+    const handle = order.getByRole('button', { name: 'Drag Al-Ikhlas' });
+    await handle.scrollIntoViewIfNeeded();
+    const from = (await handle.boundingBox())!;
+    const to = (await rows.first().boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const x = from.x + from.width / 2;
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: from.y + from.height / 2 }],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: to.y + to.height / 2 }],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await session.detach();
+  }
+  await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Fatihah/]);
+  await capture(page, info, 'create-playlist');
+
+  await dialog.getByRole('button', { name: 'Save playlist' }).click();
+  const playlist = page.getByRole('button', {
+    name: /Study recitations.*2 recitations/,
+  });
+  await expect(dialog).toBeHidden();
+  await expect(playlist).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Edit Study recitations' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit playlist' });
+  const available = edit.getByRole('list', { name: 'Recitations to add' });
+  await expect(available.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '570'
+  );
+  expect(await available.getByRole('listitem').count()).toBeLessThan(30);
+  await expect(
+    edit.getByRole('list', { name: 'Playlist order' }).getByRole('listitem')
+  ).toHaveText([/Al-Ikhlas/, /Al-Fatihah/]);
+  const handle = edit.getByRole('button', { name: 'Drag Al-Fatihah' });
+  await handle.press('ArrowUp');
+  await handle.press('ArrowDown');
+  await expect(handle).toBeFocused();
+  await handle.press('ArrowUp');
+  await edit.getByRole('button', { name: 'Save playlist' }).click();
+  await expect(edit).toBeHidden();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await playlist.click();
+  const sada = page.getByRole('main', { name: 'Sada' });
+  await sada
+    .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
+    .click();
+  await sada.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Queue' }).locator('.sada-track')
+  ).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
+});

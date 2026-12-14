@@ -1,14 +1,20 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
 import { suhufStudio } from '@muminbook/suhuf/studio';
+import { sadaStudio } from '@muminbook/sada/studio';
+import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
-import { FileTreePreview, PrayerShortcutPreview } from './StudioPatterns';
+import {
+  DashboardAppTilePreview,
+  FileTreePreview,
+  PrayerShortcutPreview,
+} from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
 
 const contributions = {
-  tokens: suhufStudio.tokens,
+  tokens: [...suhufStudio.tokens, ...sadaStudio.tokens],
   icons: [
     {
       name: 'Muminbook mark',
@@ -22,8 +28,18 @@ const contributions = {
       searchTerms: 'prayer adhan azan crescent dashboard',
     },
     ...suhufStudio.icons,
+    ...sadaStudio.icons,
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Dashboard app tile',
+      variants: `Muminbook brand ${sadaName} mark in light and dark mode`,
+      description: 'Open a window from the dashboard using the tile.',
+      usage:
+        '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
+      Preview: DashboardAppTilePreview,
+    },
     {
       category: 'patterns',
       name: 'Adhan Time',
@@ -46,9 +62,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: 'Active · inactive · rename · delete',
-      description:
-        'Switch, rename, or close sample windows. The opening tab previews the spinner and disabled controls.',
+      variants: `Suhuf · ${sadaName} · Active · inactive · opening · rename · delete`,
+      description: `Switch between Suhuf and ${sadaName} to compare their tabs, action spacing, and close dialogs. Try renaming a Suhuf tab or closing a sample window.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
@@ -64,6 +79,7 @@ const contributions = {
     },
     ...suhufStudio.specimens,
     ...explorerStudio.specimens,
+    ...sadaStudio.specimens,
   ],
 } satisfies StudioContributions;
 

@@ -18,7 +18,7 @@ const outlineInput = {
     },
   },
   _focus: {
-    borderColor: 'brand.500',
+    borderColor: 'var(--window-input-focus-border, {colors.brand.500})',
     boxShadow: 'none',
   },
 };
@@ -376,8 +376,8 @@ export const slotRecipes = {
       content: {
         borderRadius: 'sm',
         bg: {
-          base: 'white',
-          _dark: 'gray.800',
+          base: 'var(--dialog-background, {colors.white})',
+          _dark: 'var(--dialog-background, {colors.gray.800})',
         },
         border: '1px solid',
         borderColor: 'border',

@@ -51,6 +51,9 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { SadaPlaybackProvider } from '@muminbook/sada';
+import { SadaRoute } from './sada/SadaRoute';
+import { sadaRoute } from './sada/sadaPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
@@ -85,19 +88,23 @@ export function AppRoutes() {
               windowApp
                 ? {
                     ...windowApp.appearance,
-                    loadingIcon: windowApp.identity.icon,
+                    loadingIcon:
+                      windowApp.appearance?.loadingIcon ??
+                      windowApp.identity.icon,
                   }
                 : undefined
             }
           >
             <RequireSession>
-              <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
-                <AppContainer
-                  windowApps={windowApps}
-                  animateWindow={animateWindow}
-                  preparingPath={preparingPath}
-                />
-              </ExplorerRoutesProvider>
+              <SadaPlaybackProvider>
+                <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                  <AppContainer
+                    windowApps={windowApps}
+                    animateWindow={animateWindow}
+                    preparingPath={preparingPath}
+                  />
+                </ExplorerRoutesProvider>
+              </SadaPlaybackProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }
@@ -126,6 +133,7 @@ export function AppRoutes() {
           path={suhufRoute}
           element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
         />
+        <Route path={sadaRoute} element={<SadaRoute />} />
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />
           <Route path="family-tree" element={<FamilyTree />}></Route>

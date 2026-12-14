@@ -16,6 +16,10 @@ import {
 import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
 import { SidebarBookIcon } from '../icons/SidebarBookIcon';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import {
+  WorkspaceSidebarRail,
+  type WorkspaceSidebarSection,
+} from './WorkspaceSidebarRail';
 
 type PreviewEntry = { _id: string; name: string; type: 'file' | 'folder' };
 
@@ -44,6 +48,28 @@ function PreviewContents({
   children,
 }: FileTreeFolderContentsProps<PreviewEntry>) {
   return children({ resources: path ? (folders[path] ?? []) : [] });
+}
+
+export function SuhufSidebarRailPreview() {
+  const [openSection, setOpenSection] = useState<
+    WorkspaceSidebarSection | undefined
+  >('library');
+
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <Flex h="164px">
+        <WorkspaceSidebarRail
+          openSection={openSection}
+          selectedSection={openSection}
+          onSelect={(section) =>
+            setOpenSection((current) =>
+              current === section ? undefined : section
+            )
+          }
+        />
+      </Flex>
+    </WindowAppearanceContext.Provider>
+  );
 }
 
 export function SuhufTreePreview() {

@@ -6,6 +6,12 @@ Use the official motto verbatim in Muminbook copy when the motto is called for.
 
 Reuse the [app motto constant](packages/frontend/src/app/brand.ts) in frontend code.
 
+# Shariah compliance
+
+Follow Shariah across the entire Muminbook website, including its content, features, window apps, and widgets. Keep music out of Muminbook and limit the Sada catalog to Quran recitations.
+
+If a requested addition conflicts with Shariah or this policy, tell the requester what conflicts and do not implement that addition.
+
 # Suhuf product design
 
 Build Suhuf for people growing in their understanding of Islam, from everyday readers to students, teachers, and scholars. Support a study workflow that starts with reading and grows into comparing sources, preparing questions for a teacher, teaching, and writing work with verifiable citations. Help users distinguish the text of a source, a scholar's interpretation, and their own reflections.
@@ -42,7 +48,7 @@ Import across workspaces through their public package exports. App workspaces de
 
 # File placement
 
-Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and all SVG assets in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
+Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and SVG UI icons in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
 
 For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
 
@@ -84,17 +90,15 @@ Place standalone React hooks in the owning feature or module's `hooks/` folder. 
 
 Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).
 
-# Frontend image loading
+# Image-free interfaces
 
-Use [`ProgressiveImage`](packages/platform/web/src/ui/ProgressiveImage.tsx) for book covers and other large images that need a stable loading state. Reserve the final dimensions and supply a background color or small preview that suits the artwork. Reveal the image after decoding.
+Keep the entire Muminbook website image-free, including public and signed-in pages, all window apps, and embedded widgets. Use typography, CSS surfaces, and functional UI icons in place of photos, illustrations, cover art, thumbnails, and background images. Use text or CSS placeholders for all logos.
 
-Keep each app's image URLs and preloading decisions in the owning workspace. Start fetching priority images when the route or window opens, in parallel with its data. Use the same URLs when rendering so the browser can reuse the requests. In large collections, prioritize visible and nearby images.
-
-Bundle small logos and loading marks with the shell or app identity that owns them so they appear on the first render. Reuse each window app's registered icon in its tabs, menus, and loader.
+Reuse each window app's registered UI icon in its tabs, menus, and loader.
 
 # Frontend loading and error states
 
-Center page, route, window, and panel loading and error states horizontally and vertically in the full width and height available to their content. Reuse the shared [`Loader`](packages/platform/web/src/ui/Loader.tsx) and [`SomethingWentWrong`](packages/platform/web/src/ui/SomethingWentWrong.tsx) at their default size, including for `Suspense` fallbacks. Give the surrounding layout a measurable content area that accounts for headers, sidebars, and tab bars. Use fixed dimensions only for embedded states such as an image placeholder or a UI Studio preview.
+Center page, route, window, and panel loading and error states horizontally and vertically in the full width and height available to their content. Reuse the shared [`Loader`](packages/platform/web/src/ui/Loader.tsx) and [`SomethingWentWrong`](packages/platform/web/src/ui/SomethingWentWrong.tsx) at their default size, including for `Suspense` fallbacks. Give the surrounding layout a measurable content area that accounts for headers, sidebars, and tab bars. Use fixed dimensions only for embedded states such as a logo placeholder or a UI Studio preview.
 
 When changing a fallback or its layout, exercise the pending or error state directly in Playwright and check that it fills its content area on desktop and mobile.
 
@@ -134,7 +138,7 @@ Keep the shared tab bar transparent and borderless by default. On narrow screens
 
 Collapse the shared window navigation according to the space left beside the active app's header controls. Reserve room for search adornments at full width and hide the shortcut hint in the compact layout.
 
-Render each app logo with its original colors and transparent background across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
+Use each app's logo placeholder consistently across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
 
 When the foreground window closes or minimizes, return to the last regular Muminbook page, including its query string and hash. Use the dashboard if no regular page was visited. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
 
