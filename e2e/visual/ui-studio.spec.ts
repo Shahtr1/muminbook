@@ -877,6 +877,13 @@ for (const mode of ['light', 'dark'] as const) {
     }
     await expect(layout.getByText('Sample references').first()).toBeVisible();
 
+    const sadaTab = windows.getByRole('button', { name: 'Sada', exact: true });
+    await sadaTab.click();
+    await expect(sadaTab).toHaveAttribute('aria-current', 'page');
+    await expect(windows.locator('[data-window-tab][data-active]')).toHaveCSS(
+      'padding-inline-end',
+      '0px'
+    );
     await windows
       .getByRole('button', { name: 'Study references', exact: true })
       .click();

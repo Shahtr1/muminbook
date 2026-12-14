@@ -74,6 +74,7 @@ export const WindowTabBar = ({
         const isActive = index === activeTabIndex;
         const busy = Boolean(tab.pending);
         const isEditing = !busy && editing?.id === id;
+        const showClose = !isActive || appearance?.showDeleteOnActiveTab;
 
         return (
           <Flex
@@ -98,7 +99,7 @@ export const WindowTabBar = ({
                 borderRadius: 'md',
                 h: { base: '40px', md: '38px' },
                 w: { base: 'min(240px, 75%)', md: '244px' },
-                pe: 1,
+                pe: isEditing || tab.rename || showClose ? 1 : 0,
               },
               appearance?.styles,
               isActive ? appearance?.activeStyles : undefined,
@@ -224,7 +225,7 @@ export const WindowTabBar = ({
                     onClick={() => setEditing({ id, title })}
                   />
                 )}
-                {(!isActive || appearance?.showDeleteOnActiveTab) && (
+                {showClose && (
                   <WindowTabAction
                     action="delete"
                     disabled={busy}

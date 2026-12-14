@@ -850,7 +850,22 @@ test('all open tabs inherit the foreground window appearance', async ({
   const suhuf = bar.getByRole('button', { name: 'Quran studies', exact: true });
   const glyphs = bar.locator('[data-window-tab-icon]');
   const tabs = bar.locator('[data-window-tab]');
+  const sadaTab = tabs.filter({
+    has: page.getByRole('button', { name: 'Sada', exact: true }),
+  });
+  const suhufTab = tabs.filter({
+    has: page.getByRole('button', { name: 'Quran studies', exact: true }),
+  });
   await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(sadaTab.locator('[data-window-tab-action]')).toHaveCount(0);
+  await expect(sadaTab).toHaveCSS('padding-inline-end', '0px');
+  await expect(suhufTab).toHaveCSS('padding-inline-end', '4px');
+  expect(
+    await sada.evaluate(
+      (button) => button.parentElement!.clientWidth - button.clientWidth
+    )
+  ).toBe(0);
+  if (info.project.name === 'desktop') await sada.hover();
   await expect(page.getByRole('banner')).toHaveCSS(
     'background-image',
     /linear-gradient/
@@ -884,10 +899,11 @@ test('all open tabs inherit the foreground window appearance', async ({
     await expect(glyph).toHaveCSS('background-image', 'none');
   }
   await expect(
-    tabs.filter({
-      has: page.getByRole('button', { name: 'Sada', exact: true }),
-    })
-  ).toHaveCSS(
+    sadaTab.locator('[data-window-tab-action="delete"]')
+  ).toHaveCount(1);
+  await expect(sadaTab).toHaveCSS('padding-inline-end', '4px');
+  await expect(suhufTab).toHaveCSS('padding-inline-end', '4px');
+  await expect(sadaTab).toHaveCSS(
     'background-color',
     dark ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
   );

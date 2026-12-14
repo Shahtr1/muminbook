@@ -58,13 +58,15 @@ export function WindowTabBarPreview() {
     identity: apps[window.app].identity,
     local: window.app === 'Sada',
     path: '',
-    rename: (title) => {
-      setWindows((current) =>
-        current.map((item) =>
-          item.id === window.id ? { ...item, title } : item
-        )
-      );
-    },
+    ...(window.app === 'Suhuf' && {
+      rename: (title: string) => {
+        setWindows((current) =>
+          current.map((item) =>
+            item.id === window.id ? { ...item, title } : item
+          )
+        );
+      },
+    }),
     delete: () => close(window.id),
   }));
   tabs.push({
@@ -93,7 +95,10 @@ export function WindowTabBarPreview() {
           <WindowTabBar
             label="Sample window tab bar"
             tabs={tabs}
-            tabAppearance={{ ...foreground?.tabs, showDeleteOnActiveTab: true }}
+            tabAppearance={{
+              ...foreground?.tabs,
+              showDeleteOnActiveTab: activeWindow?.app === 'Suhuf',
+            }}
             accent={foreground?.identity.accent}
             activeWindowId={activeId}
             onOpen={(tab) => setActiveId(tab.id)}

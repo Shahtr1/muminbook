@@ -63,7 +63,7 @@ const contributions = {
       category: 'layout',
       name: 'WindowTabBar',
       variants: `Suhuf · ${sadaName} · Active · inactive · opening · rename · delete`,
-      description: `Switch between Suhuf and ${sadaName} to compare their headers and close dialogs. Select a window to scroll its tab into view, or try renaming and closing sample windows.`,
+      description: `Switch between Suhuf and ${sadaName} to compare their tabs, action spacing, and close dialogs. Try renaming a Suhuf tab or closing a sample window.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
