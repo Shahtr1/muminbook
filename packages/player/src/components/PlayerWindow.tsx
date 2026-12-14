@@ -202,12 +202,7 @@ export function PlayerWindow({
                   renderTrack={(item, offset) => (
                     <TrackRow
                       track={item}
-                      active={offset === 0}
-                      status={
-                        offset === 0
-                          ? playbackFeedback[state.status]
-                          : undefined
-                      }
+                      status={offset === 0 ? state.status : undefined}
                       onSelect={() =>
                         dispatch(
                           offset === 0

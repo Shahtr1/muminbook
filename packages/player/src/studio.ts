@@ -48,7 +48,7 @@ export const playerStudio = {
       variants:
         'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Switch UI Studio’s appearance to preview white and black glass. Open a reciter to search their recordings or scroll the results with the Player scrollbar.',
+        'Switch between white and black glass, search a reciter’s recordings, and select a recording to see its buffering icon.',
       usage: '<PlayerWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: PlayerWindowPreview,
     },

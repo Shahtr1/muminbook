@@ -326,6 +326,39 @@ for (const mode of ['light', 'dark'] as const) {
   });
 }
 
+test('a buffering recording shows a spinner in its icon position', async ({
+  page,
+}, info) => {
+  await playerSession(page);
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.name === 'mobile' ? 'light' : 'dark'
+  );
+  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
+  await expect(row).toBeVisible();
+
+  const now = new Date();
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
+  await row.press('Enter');
+
+  const icon = row.locator('.player-track-number');
+  const spinner = icon.locator('[data-player-track-loading]');
+  await expect(row).toHaveAttribute('aria-busy', 'true');
+  await expect(spinner).toBeVisible();
+  await expect(icon.locator('svg')).toHaveCount(0);
+  await expect(row).not.toContainText('Loading');
+  await capture(page, info, 'buffering-recording');
+
+  await page.clock.runFor(350);
+  await expect(row).not.toHaveAttribute('aria-busy');
+  await expect(spinner).toHaveCount(0);
+  await expect(icon.locator('svg')).toBeVisible();
+  await expect(row).toHaveAttribute('aria-current', 'true');
+});
+
 test('Player minimizes to the previous page and can reopen the active session', async ({
   page,
 }, info) => {

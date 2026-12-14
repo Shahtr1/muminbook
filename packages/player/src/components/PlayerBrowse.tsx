@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   formatTime,
@@ -11,7 +12,7 @@ import { usePlayerPlayback } from '../hooks/usePlayerPlayback';
 import { RecitationDetails } from './RecitationDetails';
 import { LuAudioLines, LuPencil } from '../icons/PlayerIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
-import { playbackFeedback } from '../playback';
+import { playbackFeedback, type PlaybackStatus } from '../playback';
 import {
   defaultPlayerWorkspace,
   playerBrowseCategories,
@@ -28,26 +29,41 @@ const recordingsById = new Map(recitations.map((track) => [track.id, track]));
 export function TrackRow({
   track,
   onSelect,
-  active,
   status,
 }: {
   track: Recitation;
   onSelect: () => void;
-  active?: boolean;
-  status?: string;
+  status?: PlaybackStatus;
 }) {
+  const buffering = status === 'buffering';
   return (
     <button
       type="button"
       className="player-track"
-      aria-current={active ? 'true' : undefined}
+      aria-current={status ? 'true' : undefined}
+      aria-busy={buffering || undefined}
       onClick={onSelect}
     >
       <span className="player-track-number" aria-hidden="true">
-        {active ? <LuAudioLines /> : String(track.surah).padStart(3, '0')}
+        {buffering ? (
+          <Spinner
+            as="span"
+            data-player-track-loading=""
+            boxSize="18px"
+            borderWidth="2px"
+            color="currentColor"
+            _motionReduce={{ animation: 'none' }}
+          />
+        ) : status ? (
+          <LuAudioLines />
+        ) : (
+          String(track.surah).padStart(3, '0')
+        )}
       </span>
       <RecitationDetails track={track} />
-      {status && <span className="player-track-status">{status}</span>}
+      {status === 'failed' && (
+        <span className="player-track-status">{playbackFeedback.failed}</span>
+      )}
       <span className="player-duration">{formatTime(track.duration)}</span>
     </button>
   );
@@ -214,8 +230,7 @@ export function PlayerBrowse({
               return (
                 <TrackRow
                   track={item}
-                  active={active}
-                  status={active ? playbackFeedback[state.status] : undefined}
+                  status={active ? state.status : undefined}
                   onSelect={() =>
                     dispatch(
                       active

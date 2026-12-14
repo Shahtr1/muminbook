@@ -296,6 +296,8 @@
 }
 
 .player-track-number {
+  display: flex;
+  align-items: center;
   min-width: 3ch;
   font-variant-numeric: tabular-nums;
   font-size: 12px;
