@@ -10,6 +10,13 @@ import type { IconProps } from '../icons/SVG';
 export interface WindowAppearance {
   loadingIcon?: LoadingIcon;
   input?: Pick<InputProps, 'variant' | 'css'>;
+  searchAdornmentColor?: TextProps['color'];
+  header?: {
+    appearanceToggleColor?: TextProps['color'];
+    homeMark?: ComponentType;
+    styles?: SystemStyleObject;
+    fullNavigationMinWidth?: number;
+  };
   popover?: SystemStyleObject;
   readerRail?: {
     surface: SystemStyleObject;

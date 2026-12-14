@@ -1,19 +1,47 @@
 import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
-import { suhufIdentity } from '@muminbook/suhuf';
-import { Box } from '@chakra-ui/react';
+import { WindowNavbar } from '@/app/navigation/WindowNavbar';
+import {
+  playerIdentity,
+  playerTabAppearance,
+  playerWindowAppearance,
+} from '@muminbook/player';
+import {
+  suhufIdentity,
+  suhufTabAppearance,
+  suhufWindowAppearance,
+} from '@muminbook/suhuf';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { Box, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 
 const sampleWindows = [
-  { id: 'reading', title: 'Reading notes' },
-  { id: 'reference', title: 'Study references' },
-];
+  { id: 'reading', title: 'Reading notes', app: 'Suhuf' },
+  { id: 'reference', title: 'Study references', app: 'Suhuf' },
+  { id: 'player', title: 'Player', app: 'Player' },
+] as const;
+
+const apps = {
+  Suhuf: {
+    identity: suhufIdentity,
+    window: suhufWindowAppearance,
+    tabs: suhufTabAppearance,
+  },
+  Player: {
+    identity: playerIdentity,
+    window: playerWindowAppearance,
+    tabs: playerTabAppearance,
+  },
+};
+
+type SampleWindow = { id: string; title: string; app: keyof typeof apps };
 
 export function WindowTabBarPreview() {
-  const [windows, setWindows] = useState(sampleWindows);
+  const [windows, setWindows] = useState<SampleWindow[]>([...sampleWindows]);
   const [activeId, setActiveId] = useState<string | undefined>(
     sampleWindows[0].id
   );
+  const [sampleAction, setSampleAction] = useState('');
 
   function close(id: string) {
     const remaining = windows.filter((window) => window.id !== id);
@@ -23,7 +51,7 @@ export function WindowTabBarPreview() {
 
   const tabs: WindowTab[] = windows.map((window) => ({
     ...window,
-    identity: suhufIdentity,
+    identity: apps[window.app].identity,
     path: '',
     rename: (title) => {
       setWindows((current) =>
@@ -44,16 +72,34 @@ export function WindowTabBarPreview() {
     delete: () => {},
   });
 
+  const activeWindow = windows.find((window) => window.id === activeId);
+  const foreground = activeWindow && apps[activeWindow.app];
+
   return (
-    <Box h="window-tab-bar-height" minW={0}>
-      <WindowTabBar
-        label="Sample window tab bar"
-        tabs={tabs}
-        tabAppearance={{ showDeleteOnActiveTab: true }}
-        activeWindowId={activeId}
-        onOpen={(tab) => setActiveId(tab.id)}
-        onClose={close}
-      />
-    </Box>
+    <WindowAppearanceContext.Provider value={foreground?.window}>
+      <Box as="section" aria-label="Window shell preview" minW={0}>
+        {activeWindow && (
+          <WindowNavbar
+            title={activeWindow.title}
+            contentRef={null}
+            onMinimize={() => setActiveId(undefined)}
+            onClose={() => close(activeWindow.id)}
+            onSampleAction={setSampleAction}
+          />
+        )}
+        <Box h="window-tab-bar-height" minW={0}>
+          <WindowTabBar
+            label="Sample window tab bar"
+            tabs={tabs}
+            tabAppearance={{ ...foreground?.tabs, showDeleteOnActiveTab: true }}
+            accent={foreground?.identity.accent}
+            activeWindowId={activeId}
+            onOpen={(tab) => setActiveId(tab.id)}
+            onClose={close}
+          />
+        </Box>
+        {sampleAction && <Text role="status">Selected {sampleAction}</Text>}
+      </Box>
+    </WindowAppearanceContext.Provider>
   );
 }

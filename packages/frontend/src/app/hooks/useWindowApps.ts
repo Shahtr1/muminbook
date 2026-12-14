@@ -13,8 +13,16 @@ import {
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';
+import {
+  playerIdentity,
+  playerTabAppearance,
+  playerWindowAppearance,
+} from '@muminbook/player';
+import { playerRoute, playerWindowPath } from '../player/playerPaths';
+import { usePlayerWorkspace } from '../player/hooks/usePlayerWorkspace';
 
 export function useWindowApps() {
+  const player = usePlayerWorkspace();
   const queryClient = useQueryClient();
   const prepareSuhufWindow = useCallback(
     async (pathname: string) => {
@@ -35,6 +43,17 @@ export function useWindowApps() {
     select: ({ state }) => state.variables as { title?: string } | undefined,
   });
   const windowApps = {
+    Player: {
+      identity: playerIdentity,
+      appearance: playerWindowAppearance,
+      tabAppearance: playerTabAppearance,
+      route: playerRoute,
+      singleton: {
+        open: player.config.open,
+        path: playerWindowPath(player.config.view),
+        close: () => player.save({ open: false }),
+      },
+    },
     Suhuf: {
       identity: suhufIdentity,
       appearance: suhufWindowAppearance,

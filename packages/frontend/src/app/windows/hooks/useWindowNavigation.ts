@@ -48,7 +48,7 @@ export function useWindowNavigation(
   const isWindowRoute = Boolean(windowApp);
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
-    if (!app || !typeId) return [];
+    if (!app || app.singleton || !typeId) return [];
 
     const contentQueryKey = app.contentQueryKey(typeId._id);
     const path = generatePath(app.route, { id: typeId._id });
@@ -76,6 +76,16 @@ export function useWindowNavigation(
       },
     ];
   });
+  for (const app of Object.values(windowApps)) {
+    if (!app?.singleton || (!app.singleton.open && windowApp !== app)) continue;
+    tabs.push({
+      id: app.route,
+      path: app.singleton.path,
+      local: true,
+      identity: app.identity,
+      delete: app.singleton.close,
+    });
+  }
   for (const [type, app] of Object.entries(windowApps)) {
     if (!app?.creatingTitle) continue;
     tabs.push({
@@ -88,7 +98,9 @@ export function useWindowNavigation(
       delete: () => {},
     });
   }
-  const activeWindow = tabs.find((tab) => tab.path === pathname);
+  const activeWindow = tabs.find((tab) =>
+    tab.local ? tab.id === windowApp?.route : tab.path === pathname
+  );
   const activeWindowId = activeWindow?.id;
 
   useLayoutEffect(() => {
@@ -98,7 +110,7 @@ export function useWindowNavigation(
   const openWindow = (tab: WindowTab) => {
     if (
       tab.pending ||
-      tab.path === pathname ||
+      tab.id === activeWindowId ||
       tabMutations.current.has(tab.id)
     )
       return;

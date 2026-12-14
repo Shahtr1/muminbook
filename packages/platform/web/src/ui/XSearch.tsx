@@ -15,6 +15,7 @@ import {
 
 import { CloseIcon, Search2Icon } from './icons/chakraIcons';
 import {
+  useContext,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -25,6 +26,7 @@ import {
 import { useClickOutside } from './hooks/useClickOutside';
 import { useSemanticColors } from './theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from './theme/hooks/useWindowInputAppearance';
+import { WindowAppearanceContext } from './theme/WindowAppearanceContext';
 
 interface SearchProps {
   focused?: boolean;
@@ -89,7 +91,10 @@ export const XSearch = ({
 }: SearchProps) => {
   const { state, border, isWin: windowMode } = useSemanticColors();
   const windowInput = useWindowInputAppearance();
-  const xColor = color || state.default;
+  const adornmentColor = useContext(
+    WindowAppearanceContext
+  )?.searchAdornmentColor;
+  const xColor = color || adornmentColor || state.default;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -214,7 +219,11 @@ export const XSearch = ({
       direction="column"
       // Use fixed positioning for nav search so the dropdown anchors below the navbar.
       pos={isNavSearch ? 'fixed' : 'unset'}
-      top={windowMode ? '30px' : `${spacings.sizes['navbar-height']}`}
+      top={
+        windowMode
+          ? 'var(--window-header-height, 30px)'
+          : `${spacings.sizes['navbar-height']}`
+      }
       left={isNavSearch ? '50%' : 'unset'}
       transform={isNavSearch ? 'translateX(-50%)' : 'unset'}
       w={isNavSearch ? '99vw' : 'auto'}
@@ -340,7 +349,12 @@ export const XSearch = ({
           pr={3}
           display={{ base: 'none', sm: 'flex' }}
         >
-          <Text fontSize="xs" fontWeight="thin" whiteSpace="nowrap">
+          <Text
+            fontSize="xs"
+            fontWeight="thin"
+            whiteSpace="nowrap"
+            color={adornmentColor}
+          >
             Ctrl + k
           </Text>
         </InputRightElement>

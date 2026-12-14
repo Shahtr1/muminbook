@@ -38,7 +38,7 @@ export const WindowTabBar = ({
 
   const saveTitle = (tab: WindowTab) => {
     const title = editing?.title.trim();
-    if (title && title !== tab.title) tab.rename(title);
+    if (title && title !== tab.title) tab.rename?.(title);
     setEditing(null);
   };
 
@@ -72,7 +72,7 @@ export const WindowTabBar = ({
       >
         {tabs.map((tab) => {
           const { id, identity } = tab;
-          const AppIcon = identity.icon;
+          const AppIcon = identity.tabIcon ?? identity.icon;
           const title = tab.title?.trim() || identity.name;
           const isActive = id === activeWindowId;
           const busy = Boolean(tab.pending);
@@ -196,6 +196,7 @@ export const WindowTabBar = ({
                         justify="center"
                         boxSize="24px"
                         flexShrink={0}
+                        css={[{ color: brand.solid }, appearance?.iconStyles]}
                       >
                         {busy ? (
                           <Spinner
@@ -205,7 +206,9 @@ export const WindowTabBar = ({
                             _motionReduce={{ animation: 'none' }}
                           />
                         ) : (
-                          <AppIcon dimensions="22px" />
+                          <AppIcon
+                            dimensions={appearance?.iconSize ?? '22px'}
+                          />
                         )}
                       </Flex>
                       <Box as="span" data-window-tab-title="" truncate>
@@ -213,17 +216,19 @@ export const WindowTabBar = ({
                       </Box>
                     </chakra.button>
                   </Tooltip>
-                  <WindowTabAction
-                    action="rename"
-                    disabled={busy}
-                    appearance={appearance?.actions?.rename}
-                    tooltipStyles={appearance?.tooltipStyles}
-                    windowTitle={title}
-                    color={icon.default}
-                    hoverBackground={icon.hover}
-                    hoverColor={text.primary}
-                    onClick={() => setEditing({ id, title })}
-                  />
+                  {tab.rename && (
+                    <WindowTabAction
+                      action="rename"
+                      disabled={busy}
+                      appearance={appearance?.actions?.rename}
+                      tooltipStyles={appearance?.tooltipStyles}
+                      windowTitle={title}
+                      color={icon.default}
+                      hoverBackground={icon.hover}
+                      hoverColor={text.primary}
+                      onClick={() => setEditing({ id, title })}
+                    />
+                  )}
                   {(!isActive || appearance?.showDeleteOnActiveTab) && (
                     <WindowTabAction
                       action="delete"
@@ -234,7 +239,9 @@ export const WindowTabBar = ({
                       color={icon.default}
                       hoverBackground={icon.hover}
                       hoverColor={border.error}
-                      onClick={() => setPendingClose(tab)}
+                      onClick={() =>
+                        tab.local ? onClose(tab.id) : setPendingClose(tab)
+                      }
                     />
                   )}
                 </>

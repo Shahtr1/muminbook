@@ -1153,7 +1153,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(renamed).toBeVisible();
     });
 
-    test('Suhuf tabs use the foreground palette and keep their original logo', async ({
+    test('Suhuf tabs use the foreground palette and preserve their mark', async ({
       page,
       hasTouch,
     }) => {
@@ -1217,8 +1217,10 @@ for (const mode of ['light', 'dark'] as const) {
         has: page.getByRole('button', { name: 'Suhuf notes', exact: true }),
       });
       const activeTab = bar.locator('[data-window-tab][data-active]');
-      const suhufLogo = suhuf.locator('img');
-      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
+      const suhufLogo = suhuf.locator(
+        '[data-window-tab-icon] > span:not([data-window-tab-loading])'
+      );
+      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -1251,7 +1253,7 @@ for (const mode of ['light', 'dark'] as const) {
         suhufResponse.resolve();
       }
       await expect(suhuf).toBeEnabled();
-      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
+      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
       await expect(suhuf).toHaveAttribute('aria-current', 'page');
       await expect(activeTab).toHaveCSS(
         'background-color',
@@ -1360,7 +1362,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(familyTree).toBeVisible();
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
-      ).toHaveText(['Family Tree', 'Suhuf']);
+      ).toHaveText(['Family Tree', 'Suhuf', 'Player']);
       await selectSubmenu('Notifications');
       const notification = page.getByRole('menuitem', {
         name: 'Notification 1',

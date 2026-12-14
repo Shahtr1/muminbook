@@ -13,7 +13,7 @@ export default defineConfig({
       allowExternal: true,
       include: [
         'src/**/*.{ts,tsx}',
-        '../{admin,platform/web,suhuf,explorer}/src/**/*.{ts,tsx}',
+        '../{admin,platform/web,suhuf,explorer,player}/src/**/*.{ts,tsx}',
       ],
       reporter: ['text', 'json', 'html', 'lcov'],
       exclude: [
@@ -52,7 +52,7 @@ export default defineConfig({
     },
     include: [
       'src/**/*.{test,spec}.{ts,tsx}',
-      '../{admin,platform/web,suhuf,explorer}/src/**/*.{test,spec}.{ts,tsx}',
+      '../{admin,platform/web,suhuf,explorer,player}/src/**/*.{test,spec}.{ts,tsx}',
     ],
     exclude: ['node_modules/', 'dist/'],
   },

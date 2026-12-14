@@ -33,7 +33,13 @@ const menuRow = {
   whiteSpace: 'nowrap',
 } as const;
 
-export const WindowMenu = ({ compact }: { compact: boolean }) => {
+export const WindowMenu = ({
+  compact,
+  onSampleAction,
+}: {
+  compact: boolean;
+  onSampleAction?: (label: string) => void;
+}) => {
   const { icon, border } = useSemanticColors();
   const menuAppearance = useContext(WindowAppearanceContext)?.menu;
   const iconActiveColor = icon.active;
@@ -55,7 +61,8 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
   const separatorColor = border.subtle;
 
   const handleActionClick = (item) => {
-    if (item.action) item.action();
+    if (onSampleAction) onSampleAction(item.label);
+    else if (item.action) item.action();
     else if (item.link) navigate(item.link);
   };
 
@@ -193,17 +200,25 @@ export const WindowMenu = ({ compact }: { compact: boolean }) => {
                       }
                       value={String(it.id)}
                     >
-                      <Text
-                        fontSize="text12"
-                        color={
-                          it.id === 'logout'
-                            ? 'red.500'
-                            : menuAppearance?.labelColor
-                        }
-                        fontWeight={it.id === 'logout' ? 'medium' : undefined}
-                      >
-                        {it.label}
-                      </Text>
+                      <Flex as="span" align="center" gap={2}>
+                        {it.windowMenuIcon && (
+                          <it.windowMenuIcon
+                            dimensions="18px"
+                            activeColor={iconActiveColor}
+                          />
+                        )}
+                        <Text
+                          fontSize="text12"
+                          color={
+                            it.id === 'logout'
+                              ? 'red.500'
+                              : menuAppearance?.labelColor
+                          }
+                          fontWeight={it.id === 'logout' ? 'medium' : undefined}
+                        >
+                          {it.label}
+                        </Text>
+                      </Flex>
                       {it.id === 'profile' && needsSecurityAttention(user) && (
                         <Badge colorPalette="orange">Attention</Badge>
                       )}

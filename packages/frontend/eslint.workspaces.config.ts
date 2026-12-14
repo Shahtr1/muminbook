@@ -68,6 +68,7 @@ export default [
       'packages/{frontend,backend}/src/**/*.{ts,tsx}',
       'packages/platform/{web,server,core}/src/**/*.{ts,tsx}',
       'packages/{admin,explorer,suhuf}/{src,server}/**/*.{ts,tsx}',
+      'packages/player/src/**/*.{ts,tsx}',
     ],
     plugins: { workspace: { rules: { imports: workspaceImports } } },
     rules: { 'workspace/imports': 'error' },

@@ -1,14 +1,19 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
 import { suhufStudio } from '@muminbook/suhuf/studio';
+import { playerStudio } from '@muminbook/player/studio';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
-import { FileTreePreview, PrayerShortcutPreview } from './StudioPatterns';
+import {
+  DashboardAppTilePreview,
+  FileTreePreview,
+  PrayerShortcutPreview,
+} from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
 
 const contributions = {
-  tokens: suhufStudio.tokens,
+  tokens: [...suhufStudio.tokens, ...playerStudio.tokens],
   icons: [
     {
       name: 'Muminbook mark',
@@ -22,8 +27,18 @@ const contributions = {
       searchTerms: 'prayer adhan azan crescent dashboard',
     },
     ...suhufStudio.icons,
+    ...playerStudio.icons,
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Dashboard app tile',
+      variants: 'Muminbook brand Player mark in light and dark mode',
+      description: 'Open a window from the dashboard using the tile.',
+      usage:
+        '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
+      Preview: DashboardAppTilePreview,
+    },
     {
       category: 'patterns',
       name: 'Adhan Time',
@@ -46,9 +61,9 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: 'Active · inactive · rename · delete',
+      variants: 'Suhuf · Player · Active · inactive · rename · delete',
       description:
-        'Switch, rename, or close sample windows. The opening tab previews the spinner and disabled controls.',
+        'Switch between Suhuf and Player to compare their headers and the appearance of every tab. Rename or close sample windows and preview the loading state.',
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
@@ -64,6 +79,7 @@ const contributions = {
     },
     ...suhufStudio.specimens,
     ...explorerStudio.specimens,
+    ...playerStudio.specimens,
   ],
 } satisfies StudioContributions;
 

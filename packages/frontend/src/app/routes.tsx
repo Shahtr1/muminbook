@@ -51,6 +51,9 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { PlayerPlaybackProvider } from '@muminbook/player';
+import { PlayerRoute } from './player/PlayerRoute';
+import { playerRoute } from './player/playerPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
@@ -91,13 +94,15 @@ export function AppRoutes() {
             }
           >
             <RequireSession>
-              <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
-                <AppContainer
-                  windowApps={windowApps}
-                  animateWindow={animateWindow}
-                  preparingPath={preparingPath}
-                />
-              </ExplorerRoutesProvider>
+              <PlayerPlaybackProvider>
+                <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                  <AppContainer
+                    windowApps={windowApps}
+                    animateWindow={animateWindow}
+                    preparingPath={preparingPath}
+                  />
+                </ExplorerRoutesProvider>
+              </PlayerPlaybackProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }
@@ -126,6 +131,7 @@ export function AppRoutes() {
           path={suhufRoute}
           element={<SuhufRoute onSuhufRenamed={refreshWindows} />}
         />
+        <Route path={playerRoute} element={<PlayerRoute />} />
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />
           <Route path="family-tree" element={<FamilyTree />}></Route>

@@ -10,6 +10,7 @@ import {
 import { getDeactivatedAccount } from './account-lifecycle.controller.js';
 import { getLifecycleAccount } from '../services/account-lifecycle.service.js';
 import type { UserDocument } from '../models/user.model.js';
+import { getPlayerWindow } from '../../windows/services/player-window.service.js';
 
 async function* asJson(items: AsyncIterable<unknown>) {
   yield '[';
@@ -45,7 +46,8 @@ async function* exportAccountData(user: UserDocument) {
   } finally {
     await suhuf.close();
   }
-  yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}}`;
+  yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}`;
+  yield `,"playerWindow":${JSON.stringify(await getPlayerWindow(user._id))}}`;
 }
 
 async function sendExport(res: Response, user: UserDocument) {

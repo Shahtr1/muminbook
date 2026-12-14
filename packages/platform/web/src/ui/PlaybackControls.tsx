@@ -1,0 +1,114 @@
+import {
+  LuLoaderCircle,
+  LuPause,
+  LuPlay,
+  LuRotateCw,
+  LuSkipBack,
+  LuSkipForward,
+} from './icons/PlaybackIcons';
+import './playbackControls.css';
+
+type Status = 'paused' | 'playing' | 'buffering' | 'failed';
+
+export function PlaybackButton({
+  status,
+  onClick,
+  disabled,
+}: {
+  status: Status;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  const { label, Icon } = {
+    paused: { label: 'Play', Icon: LuPlay },
+    playing: { label: 'Pause', Icon: LuPause },
+    buffering: { label: 'Cancel loading', Icon: LuLoaderCircle },
+    failed: { label: 'Retry', Icon: LuRotateCw },
+  }[status];
+
+  return (
+    <button
+      type="button"
+      className="playback-primary"
+      aria-label={label}
+      title={label}
+      data-playback-status={status}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      <Icon aria-hidden="true" />
+    </button>
+  );
+}
+
+export interface PlaybackSeekProps {
+  position: number;
+  duration: number;
+  onChange: (position: number) => void;
+  formatTime: (seconds: number) => string;
+}
+
+export function PlaybackSeek({
+  position,
+  duration,
+  onChange,
+  formatTime,
+}: PlaybackSeekProps) {
+  return (
+    <div className="playback-seek">
+      <input
+        aria-label="Playback position"
+        type="range"
+        min={0}
+        max={duration}
+        value={position}
+        aria-valuetext={`${formatTime(position)} of ${formatTime(duration)}`}
+        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+      />
+      <span>{formatTime(position)}</span>
+      <span>{formatTime(duration)}</span>
+    </div>
+  );
+}
+
+export function PlaybackTransport({
+  status,
+  toggle,
+  previous,
+  next,
+  disabled,
+}: {
+  status: Status;
+  toggle: () => void;
+  previous?: () => void;
+  next?: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div
+      className="playback-transport"
+      role="group"
+      aria-label="Playback controls"
+    >
+      <button
+        type="button"
+        aria-label="Previous recitation"
+        title="Previous recitation"
+        onClick={previous}
+        disabled={!previous}
+      >
+        <LuSkipBack aria-hidden="true" />
+      </button>
+      <PlaybackButton status={status} onClick={toggle} disabled={disabled} />
+      <button
+        type="button"
+        aria-label="Next recitation"
+        title="Next recitation"
+        onClick={next}
+        disabled={!next}
+      >
+        <LuSkipForward aria-hidden="true" />
+      </button>
+    </div>
+  );
+}

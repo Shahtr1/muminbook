@@ -1,4 +1,5 @@
 import { SuhufLogo } from './components/icons/SuhufLogo';
+import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufActiveAccent, suhufColors } from './suhufColors';
@@ -42,6 +43,7 @@ export const suhufFileTreeAppearance = {
 export const suhufIdentity = {
   name: 'Suhuf',
   icon: SuhufLogo,
+  tabIcon: SuhufNavigationIcon,
   accent: { light: 'brand.700', dark: 'brand.200' },
 };
 
