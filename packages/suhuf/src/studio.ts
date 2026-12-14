@@ -8,7 +8,10 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
-import { SuhufTreePreview } from './components/sidebar/SuhufTreePreview';
+import {
+  SuhufSidebarRailPreview,
+  SuhufTreePreview,
+} from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -54,6 +57,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'layout',
+      name: 'Suhuf sidebar buttons',
+      variants: 'Hover, selected, keyboard focus',
+      description:
+        'Select Library, My Files, or Search to see the sidebar highlight.',
+      usage:
+        '<WorkspaceSidebarRail openSection={openSection} selectedSection={selectedSection} onSelect={onSelect} />',
+      Preview: SuhufSidebarRailPreview,
+    },
     {
       category: 'layout',
       name: 'Suhuf file and book trees',

@@ -903,6 +903,15 @@ for (const mode of ['light', 'dark'] as const) {
       windows.getByRole('button', { name: 'Reading notes' })
     ).toBeVisible();
     await expect(activeWindow).toHaveCount(0);
+    const suhufSidebar = layout.getByRole('navigation', {
+      name: 'Suhuf sidebar',
+    });
+    const myFiles = suhufSidebar.getByRole('button', { name: 'My Files' });
+    await myFiles.click();
+    await expect(myFiles).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      suhufSidebar.getByRole('button', { name: 'Library' })
+    ).toHaveAttribute('aria-pressed', 'false');
     await expect(page).toHaveURL(studioPath);
   });
 }

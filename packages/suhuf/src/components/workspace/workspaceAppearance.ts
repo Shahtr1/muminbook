@@ -1,6 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
 
 export const workspaceDividerSize = 8;
+export const workspaceSidebarRailWidth = { base: 40, sm: 48 };
 export const workspaceTabMaxWidth = 180;
 const workspaceHeaderHeight = 40;
 export const workspacePaneMinHeight = workspaceHeaderHeight + 3;

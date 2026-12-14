@@ -2947,9 +2947,50 @@ for (const mode of ['light', 'dark'] as const) {
       const library = page.getByRole('region', { name: 'Library sidebar' });
       const files = page.getByRole('region', { name: 'My Files sidebar' });
       const folderButton = rail.getByRole('button', { name: 'My Files' });
-      await expect(
-        rail.getByRole('button', { name: 'Library' })
-      ).toHaveAttribute('aria-pressed', 'true');
+      const libraryButton = rail.getByRole('button', { name: 'Library' });
+      const highlight = (button: Locator) =>
+        button.locator(':scope > span[aria-hidden="true"]');
+      const mobile = testInfo.project.name === 'mobile';
+      const selectedBackground =
+        mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)';
+      await expect(libraryButton).toHaveAttribute('aria-pressed', 'true');
+      await expect(highlight(libraryButton)).toHaveCSS(
+        'background-color',
+        selectedBackground
+      );
+      for (const button of [
+        libraryButton,
+        folderButton,
+        rail.getByRole('button', { name: 'Search' }),
+      ]) {
+        const square = highlight(button);
+        await expect(square).toHaveCSS('width', mobile ? '32px' : '38px');
+        await expect(square).toHaveCSS('height', mobile ? '32px' : '38px');
+        const inset = await square.evaluate((element) => {
+          const outer = element.closest('button')!.getBoundingClientRect();
+          const inner = element.getBoundingClientRect();
+          return [
+            inner.left - outer.left,
+            outer.right - inner.right,
+            inner.top - outer.top,
+            outer.bottom - inner.bottom,
+          ];
+        });
+        expect(Math.min(...inset)).toBeGreaterThanOrEqual(3);
+        expect(inset[0]).toBeCloseTo(inset[1]);
+        expect(inset[2]).toBeCloseTo(inset[3]);
+      }
+      if (!mobile) {
+        await folderButton.hover();
+        await expect(highlight(folderButton)).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+        );
+        await expect(folderButton).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+      }
       await expect(library.getByRole('button', { name: 'Books' })).toHaveCount(
         0
       );
@@ -2980,6 +3021,10 @@ for (const mode of ['light', 'dark'] as const) {
 
       await welcome.getByRole('button', { name: 'My Files' }).click();
       await expect(folderButton).toHaveAttribute('aria-pressed', 'true');
+      await expect(highlight(folderButton)).toHaveCSS(
+        'background-color',
+        selectedBackground
+      );
       await expect(library).toHaveCount(0);
       await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
         0
@@ -3009,6 +3054,9 @@ for (const mode of ['light', 'dark'] as const) {
       }
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
+      await expect
+        .soft(rail)
+        .toHaveScreenshot(`suhuf-sidebar-rail-${mode}.png`);
       await expect.soft(page).toHaveScreenshot(`suhuf-sidebar-${mode}.png`);
 
       await folderButton.click();
@@ -3151,7 +3199,6 @@ for (const mode of ['light', 'dark'] as const) {
       ).toHaveAttribute('aria-current', 'true');
       await folderButton.click();
       await selectSuhufTab(page, leftPane, 'Sample Quran translation');
-      const libraryButton = rail.getByRole('button', { name: 'Library' });
       await expect(library).toHaveCount(0);
       await expect(files).toHaveCount(0);
       await expect(libraryButton).toHaveAttribute('data-current-section', '');
