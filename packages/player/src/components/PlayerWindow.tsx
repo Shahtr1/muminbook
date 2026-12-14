@@ -9,7 +9,7 @@ import { formatTime } from '../catalog';
 import { usePlayerPalette } from '../hooks/usePlayerPalette';
 import { usePlayerPlayback } from '../hooks/usePlayerPlayback';
 import { LuChevronDown, LuListOrdered, LuX } from '../icons/PlayerIcons';
-import { playbackLabels } from '../playback';
+import { playbackFeedback } from '../playback';
 import type {
   PlayerPlaylist,
   PlayerWorkspace,
@@ -46,6 +46,9 @@ export function PlayerWindow({
   onQueueChange: (open: boolean) => void;
 }) {
   const { state, track, controls, dispatch } = usePlayerPlayback();
+  const feedback = track
+    ? playbackFeedback[state.status]
+    : 'Choose a recording in Browse';
   const palette = usePlayerPalette();
   const queueId = useId();
   const queueTrigger = useRef<HTMLButtonElement>(null);
@@ -70,7 +73,7 @@ export function PlayerWindow({
         <div className="player-main">
           <div className="player-viewbar">
             <div
-              className="player-toggle player-desktop-views"
+              className="player-toggle"
               role="group"
               aria-label="Player view"
             >
@@ -89,7 +92,6 @@ export function PlayerWindow({
                 Now Playing
               </button>
             </div>
-            <span className="player-demo">Simulated playback</span>
           </div>
           <PlayerBrowse
             hidden={nowPlaying}
@@ -98,7 +100,7 @@ export function PlayerWindow({
             onSavePlaylist={onSavePlaylist}
           />
           <section
-            className="player-now"
+            className="player-now player-scroll"
             aria-label="Now Playing"
             hidden={!nowPlaying}
           >
@@ -117,11 +119,11 @@ export function PlayerWindow({
             <div className="player-hero">
               <RecitationMark track={track} />
               <RecitationDetails track={track} />
-              <span className="player-now-status" role="status">
-                {track
-                  ? playbackLabels[state.status]
-                  : 'Choose a recording in Browse'}
-              </span>
+              {feedback && (
+                <span className="player-now-status" role="status">
+                  {feedback}
+                </span>
+              )}
             </div>
           </section>
         </div>
@@ -200,8 +202,11 @@ export function PlayerWindow({
                   renderTrack={(item, offset) => (
                     <TrackRow
                       track={item}
+                      active={offset === 0}
                       status={
-                        offset === 0 ? playbackLabels[state.status] : undefined
+                        offset === 0
+                          ? playbackFeedback[state.status]
+                          : undefined
                       }
                       onSelect={() =>
                         dispatch(

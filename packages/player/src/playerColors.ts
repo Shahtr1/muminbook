@@ -14,6 +14,7 @@
   libraryTint: { light: 'rgb(255 255 255 / 85%)', dark: 'rgb(51 54 52 / 58%)' },
   libraryBase: { light: 'rgb(255 255 255 / 96%)', dark: 'rgb(26 28 29 / 90%)' },
   rowDivider: { light: 'rgb(32 39 30 / 8%)', dark: 'rgb(255 255 255 / 5%)' },
+  scrollbarThumb: { light: '#84927d', dark: '#687466' },
   nowGlow: { light: '#e2ecdb', dark: '#2a2d2b' },
   nowBase: { light: '#fafbf8', dark: '#131415' },
   markTop: { light: '#edf5e4', dark: '#383e34' },

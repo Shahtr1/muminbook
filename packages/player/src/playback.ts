@@ -1,12 +1,10 @@
 import type { Recitation } from './catalog';
 
 export type PlaybackStatus = 'paused' | 'playing' | 'buffering' | 'failed';
-export const playbackLabels = {
-  paused: 'Paused',
-  playing: 'Playing',
+export const playbackFeedback: Partial<Record<PlaybackStatus, string>> = {
   buffering: 'Loading',
   failed: 'Unavailable',
-} satisfies Record<PlaybackStatus, string>;
+};
 export const repeats = ['off', 'all', 'current'] as const;
 export type RepeatMode = (typeof repeats)[number];
 export const repeatLabels: Record<RepeatMode, string> = {

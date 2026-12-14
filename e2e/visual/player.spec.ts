@@ -133,6 +133,28 @@ for (const mode of ['light', 'dark'] as const) {
     const browse = player.getByRole('region', { name: 'Browse recitations' });
     const now = player.getByRole('region', { name: 'Now Playing' });
     const search = browse.getByPlaceholder('Search recitations');
+    const recordings = browse.getByRole('list', { name: 'Recordings' });
+    const viewSwitcher = player.getByRole('group', { name: 'Player view' });
+    await expect(player.getByText('Simulated playback')).toHaveCount(0);
+    if (mobile) {
+      await expect(viewSwitcher).toBeHidden();
+      expect((await browse.boundingBox())?.y).toBe(
+        (await player.boundingBox())?.y
+      );
+    } else {
+      await expect(viewSwitcher).toBeVisible();
+    }
+    await expect(recordings).toHaveCSS('scrollbar-width', 'thin');
+    await expect(recordings).toHaveCSS(
+      'scrollbar-color',
+      light
+        ? 'rgb(132, 146, 125) rgba(0, 0, 0, 0)'
+        : 'rgb(104, 116, 102) rgba(0, 0, 0, 0)'
+    );
+    await expect(browse.locator('.player-library')).toHaveCSS(
+      'border-bottom-width',
+      '0px'
+    );
     await expect(search).toBeVisible();
     await expect(player).toHaveCSS(
       'background-color',
@@ -149,14 +171,20 @@ for (const mode of ['light', 'dark'] as const) {
     const row = browse.getByRole('button', { name: /Al-Fatihah/ });
     await row.click();
     await expect(row).toHaveAttribute('aria-current', 'true');
-    await expect(row).toContainText('Playing');
+    await expect(
+      player.getByRole('button', { name: 'Pause', exact: true })
+    ).toBeVisible();
+    await expect(row).not.toContainText(/Playing|Paused/);
     if (mobile) {
       const mini = player.getByRole('button', {
         name: /Open Now Playing, Al-Fatihah/,
       });
       await expect(mini).toBeInViewport();
       await player.getByRole('button', { name: 'Pause', exact: true }).tap();
-      await expect(row).toContainText('Paused');
+      await expect(
+        player.getByRole('button', { name: 'Play', exact: true })
+      ).toBeVisible();
+      await expect(row).not.toContainText('Paused');
       await expect(browse).toBeVisible();
       await capture(page, info, 'mini-player');
       await mini.tap();
@@ -172,6 +200,7 @@ for (const mode of ['light', 'dark'] as const) {
       light ? 'rgb(250, 251, 248)' : 'rgb(19, 20, 21)'
     );
     await expect(now.getByText('Al-Fatihah')).toBeVisible();
+    await expect(now.getByText(/^(Paused|Playing)$/)).toHaveCount(0);
     const seek = player.getByRole('slider', { name: 'Playback position' });
     await seek.press('ArrowRight');
     await expect(seek).not.toHaveValue('0');
@@ -261,10 +290,12 @@ for (const mode of ['light', 'dark'] as const) {
     }
     await expect(search).toHaveValue('alafasy');
     const lastRow = browse.getByRole('button', { name: /^An-Nas\s/ });
-    await browse.evaluate((element) =>
+    await recordings.evaluate((element) =>
       element.scrollTo(0, element.scrollHeight)
     );
     await expect(lastRow).toBeInViewport();
+    await expect(search).toBeInViewport();
+    expect(await browse.evaluate((element) => element.scrollTop)).toBe(0);
     const dockTop = await player
       .locator('footer')
       .evaluate((element) => element.getBoundingClientRect().top);
@@ -273,14 +304,16 @@ for (const mode of ['light', 'dark'] as const) {
     );
     expect(lastRowBottom).toBeLessThanOrEqual(dockTop + 1);
 
-    const scroll = await browse.evaluate((element) => element.scrollTop);
+    const scroll = await recordings.evaluate((element) => element.scrollTop);
     await player
       .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
       .click();
     await expect(now).toBeVisible();
     await page.goBack();
     await expect(browse).toBeVisible();
-    expect(await browse.evaluate((element) => element.scrollTop)).toBe(scroll);
+    expect(await recordings.evaluate((element) => element.scrollTop)).toBe(
+      scroll
+    );
 
     await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
     await expect(player).toHaveCSS(
@@ -288,7 +321,7 @@ for (const mode of ['light', 'dark'] as const) {
       light ? 'rgb(16, 17, 18)' : 'rgb(247, 248, 245)'
     );
     await expect(search).toHaveValue('alafasy');
-    await browse.evaluate((element) => element.scrollTo(0, 0));
+    await recordings.evaluate((element) => element.scrollTo(0, 0));
     await expect(row).toHaveAttribute('aria-current', 'true');
   });
 }
@@ -309,15 +342,22 @@ test('Player minimizes to the previous page and can reopen the active session', 
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   await row.click();
-  await expect(row).toContainText('Playing');
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL('/dashboard?from=player#previous');
   const tab = page
     .getByRole('navigation', { name: 'Open windows' })
     .getByRole('button', { name: 'Player', exact: true });
+  await expect(tab).not.toHaveAttribute('aria-current', 'page');
   await tab.click();
+  await expect(page).toHaveURL('/player');
   await expect(tab).toHaveAttribute('aria-current', 'page');
-  await expect(row).toContainText('Playing');
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
   await expect(page).toHaveURL('/dashboard?from=player#previous');
   await expect(tab).toHaveCount(0);
@@ -405,7 +445,10 @@ test('UI Studio can retry a simulated unavailable recitation', async ({
     player.getByRole('slider', { name: 'Playback position' })
   ).toHaveCount(0);
   await player.getByRole('button', { name: 'Retry', exact: true }).click();
-  await expect(player.getByRole('status')).toHaveText('Playing');
+  await expect(
+    player.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
+  await expect(player.getByRole('status')).toHaveCount(0);
   await expect(
     player.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('8');
@@ -570,7 +613,7 @@ test('Player restores one saved workspace from both entry points', async ({
 
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const player = page.getByRole('main', { name: 'Quran Player' });
-  const filter = browse.getByPlaceholder('Search recitations');
+  const filter = browse.getByPlaceholder('Search recordings');
   await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
@@ -631,7 +674,7 @@ test('Player restores one saved workspace from both entry points', async ({
 
 test('virtualizes the catalog and reaches the last surah for each reciter', async ({
   page,
-}) => {
+}, info) => {
   await playerSession(page);
   await page.goto('/player', { waitUntil: 'domcontentloaded' });
   const browse = page.getByRole('region', { name: 'Browse recitations' });
@@ -654,7 +697,7 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
     await expect(rows.first()).toHaveAttribute('aria-setsize', '114');
     await expect(rows.first()).toContainText('Al-Fatihah');
     await expect(rows.nth(1)).toContainText('Al-Baqarah');
-    await browse.evaluate(
+    await recordings.evaluate(
       (element) => (element.scrollTop = element.scrollHeight)
     );
     await expect(rows.last()).toHaveAttribute('aria-posinset', '114');
@@ -662,8 +705,25 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
     await expect(rows.last()).toContainText(reciter);
     await expect(rows.last()).toBeInViewport();
     expect(await rows.count()).toBeLessThan(30);
-    await browse.getByRole('button', { name: /All reciters/ }).click();
+    await browse.getByRole('button', { name: 'Back to reciters' }).click();
   }
+
+  const reciterSearch = browse.getByPlaceholder('Search recitations');
+  await reciterSearch.fill('alafasy');
+  await browse
+    .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
+    .click();
+  const recordingSearch = browse.getByPlaceholder('Search recordings');
+  await expect(recordingSearch).toHaveValue('');
+  await capture(page, info, 'reciter-recordings');
+  await recordingSearch.fill('Al-Baqarah');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Al-Baqarah');
+  await expect(rows.first()).toContainText('Mishary Rashid Alafasy');
+  await recordingSearch.fill('not a recording');
+  await expect(browse.getByText('No matching recordings.')).toBeVisible();
+  await browse.getByRole('button', { name: 'Back to reciters' }).click();
+  await expect(reciterSearch).toHaveValue('alafasy');
 });
 
 test('creates a playlist in the chosen order and plays it after reload', async ({

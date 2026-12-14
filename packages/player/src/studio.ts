@@ -5,6 +5,7 @@ import {
 } from './components/PlayerPreviews';
 import { playerIdentity } from './playerIdentity';
 import { playerPalette } from './playerColors';
+import { ReciterBackIcon } from './icons/ReciterBackIcon';
 
 export const playerStudio = {
   tokens: Object.entries(playerPalette).map(
@@ -26,6 +27,10 @@ export const playerStudio = {
       useOriginalColors: true,
       searchTerms: 'Quran recitation audio headphones window',
     },
+    {
+      name: 'Back to reciters',
+      app: ReciterBackIcon,
+    },
   ],
   specimens: [
     {
@@ -41,9 +46,9 @@ export const playerStudio = {
       category: 'layout',
       name: 'Quran Player window',
       variants:
-        'White glass · Black glass · Browse · Playlists · Now Playing · Queue',
+        'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Switch UI Studio’s appearance to preview white and black glass. Browse sample recitations and use the playback dock or mobile mini-player.',
+        'Switch UI Studio’s appearance to preview white and black glass. Open a reciter to search their recordings or scroll the results with the Player scrollbar.',
       usage: '<PlayerWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: PlayerWindowPreview,
     },

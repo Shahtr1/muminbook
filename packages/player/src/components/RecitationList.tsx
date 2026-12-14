@@ -28,11 +28,9 @@ export function RecitationList({
   renderTrack,
   label,
   className,
-  scrollElement,
 }: RecitationRowProps & {
   label: string;
   className?: string;
-  scrollElement?: HTMLElement | null;
 }) {
   const rowKey = useCallback(
     (index: number, { tracks }: RecitationRowProps) => tracks[index].id,
@@ -42,11 +40,9 @@ export function RecitationList({
   return (
     <List
       aria-label={label}
-      className={
-        className
-          ? `player-recitation-list ${className}`
-          : 'player-recitation-list'
-      }
+      className={['player-recitation-list', 'player-scroll', className]
+        .filter(Boolean)
+        .join(' ')}
       tabIndex={0}
       defaultHeight={rowHeight * 8}
       rowComponent={RecitationRow}
@@ -54,7 +50,6 @@ export function RecitationList({
       rowHeight={rowHeight}
       rowKey={rowKey}
       rowProps={{ tracks, renderTrack }}
-      scrollElement={scrollElement}
       style={
         {
           '--player-list-height': `${tracks.length * rowHeight}px`,

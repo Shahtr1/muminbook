@@ -99,7 +99,7 @@ export function PlaylistEditor({
         <Dialog.Backdrop className="player-queue-backdrop" style={palette} />
         <Dialog.Positioner className="player-playlist-positioner">
           <Dialog.Content
-            className="player-ui player-playlist-dialog"
+            className="player-ui player-playlist-dialog player-scroll"
             style={palette}
           >
             <Dialog.Title>
@@ -167,7 +167,7 @@ export function PlaylistEditor({
               )}
               {selected.length > 0 && (
                 <ol
-                  className="player-playlist-order"
+                  className="player-playlist-order player-scroll"
                   aria-label="Playlist order"
                 >
                   {selected.map((track, index) => (
