@@ -155,6 +155,22 @@ describe('apiClient', () => {
   });
 
   describe('Token Refresh Flow', () => {
+    it('preserves the intended destination when refresh fails on the sign-in page', async () => {
+      history.replaceState({ redirectUrl: '/sada' }, '', '/login');
+      const { navigate } = await import('@/app/navigation/navigation.service');
+      vi.mocked(navigate).mockClear();
+      mockAxiosInstance.post.mockRejectedValueOnce(new Error('Refresh failed'));
+
+      await expect(
+        responseErrorHandler({
+          config: { url: '/user' },
+          response: { status: 401, data: { errorCode: 'InvalidAccessToken' } },
+        })
+      ).rejects.toMatchObject({ status: 401 });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it('preserves the web session if token refresh is waiting for Render and times out', async () => {
       const { BackendStartupError } = await import('../backendConnection');
       const queryClient = (await import('../queryClient')).default;

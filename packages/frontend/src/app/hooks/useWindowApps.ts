@@ -28,7 +28,8 @@ import {
 export function useWindowApps() {
   const sada = useSadaWorkspace();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  // RequireSession loads the account. Route registration also runs on public pages.
+  const { user } = useAuth({ enabled: false });
   const userId = user?._id;
   const prepareSadaWindow = useCallback(async () => {
     if (userId) await queryClient.ensureQueryData(sadaWorkspaceOptions(userId));

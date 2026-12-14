@@ -27,7 +27,7 @@ export function sadaWorkspaceOptions(userId?: string) {
 }
 
 export function useSadaWorkspace() {
-  const { user } = useAuth();
+  const { user } = useAuth({ enabled: false });
   const client = useQueryClient();
   const toast = useXToast();
   const options = sadaWorkspaceOptions(user?._id);

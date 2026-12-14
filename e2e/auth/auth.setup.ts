@@ -8,13 +8,18 @@ setup('authenticate admin', async ({ page }) => {
   await page.getByPlaceholder('Password').fill('E2ETestPassword123!');
 
   const [response] = await Promise.all([
-    page.waitForResponse((resp) => resp.url().includes('/auth/login')),
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/auth/login'
+    ),
     page.getByRole('button', { name: /sign in/i }).click(),
   ]);
 
   expect(response.status()).toBe(200);
 
-  await page.waitForURL('/');
+  await expect(page).toHaveURL('/dashboard');
+  await expect(page.getByText('Current Time', { exact: true })).toBeVisible();
 
   await page.context().storageState({
     path: 'e2e/.auth/admin.json',
