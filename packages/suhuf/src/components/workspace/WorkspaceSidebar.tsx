@@ -9,6 +9,7 @@ import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
+import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
@@ -27,7 +28,16 @@ export const WorkspaceSidebar = ({
 }) => {
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { surface } = useSemanticColors();
-  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
+  const { layout, panels, updateLayout, suhuf } = useSuhufWorkspaceContext();
+  const player = useSuhufRecitationPlayer();
+  const playback =
+    player &&
+    !player.finished &&
+    panels.some(({ tabs }) =>
+      tabs?.some((tab) => player.origin === `${suhuf._id}:${tab.id}`)
+    )
+      ? player.widget
+      : undefined;
   const sidebarId = useId();
 
   const bgColor = surface.base;
@@ -97,6 +107,7 @@ export const WorkspaceSidebar = ({
         openSection={isOpen ? activeTab.key : undefined}
         selectedSection={selectedRailKey}
         onSelect={toggleTab}
+        playback={playback}
       />
 
       {/* Sidebar content */}

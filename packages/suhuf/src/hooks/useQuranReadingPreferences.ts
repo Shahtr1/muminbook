@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { defaultQuranRecordingSetId } from '@muminbook/core';
 import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
@@ -21,9 +22,17 @@ export function useQuranReadingPreferences() {
     mutationFn: saveQuranReadingPreferences,
     onSuccess: (colors) => client.setQueryData(queryKey, colors),
   });
-  const colors = useMemo(
-    () => ({ ...defaultQuranDivisionColors, ...query.data }),
-    [query.data]
-  );
-  return { colors, save, loading: query.isPending && query.isFetching };
+  const colors = useMemo(() => {
+    const { juz, manzil, hizb, ruku } = {
+      ...defaultQuranDivisionColors,
+      ...query.data,
+    };
+    return { juz, manzil, hizb, ruku };
+  }, [query.data]);
+  return {
+    colors,
+    recordingSetId: query.data?.recordingSetId ?? defaultQuranRecordingSetId,
+    save,
+    loading: query.isPending && query.isFetching,
+  };
 }

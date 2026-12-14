@@ -13,8 +13,9 @@ import {
   QURAN_RECITATION_ID,
 } from './quran-foundation.client.js';
 
-type QuranFoundationClient = Awaited<
-  ReturnType<typeof createQuranFoundationClient>
+type QuranFoundationClient = Pick<
+  Awaited<ReturnType<typeof createQuranFoundationClient>>,
+  'sync' | 'snapshot'
 >;
 
 export async function fetchQuranDataset(client: QuranFoundationClient) {

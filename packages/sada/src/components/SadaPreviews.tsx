@@ -95,23 +95,35 @@ export function SadaWindowPreview() {
   );
 }
 
-export function SadaWidgetPreview() {
+export function SadaWidgetPreview({ rail = false }: { rail?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
     <SadaPlaybackProvider initial={previewState}>
       <Stack gap="4">
         <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
-          <Box maxW="220px">
-            <SadaWidget variant="vertical" onOpenSada={openNowPlaying} />
-          </Box>
-          <SadaWidget variant="horizontal" onOpenSada={openNowPlaying} />
-          <Box maxW="360px">
-            <SadaWidget variant="card" onOpenSada={openNowPlaying} />
-          </Box>
+          {rail ? (
+            <Box w="40px">
+              <SadaWidget variant="rail" onOpenSada={openNowPlaying} />
+            </Box>
+          ) : (
+            <>
+              <Box maxW="220px">
+                <SadaWidget variant="vertical" onOpenSada={openNowPlaying} />
+              </Box>
+              <SadaWidget variant="horizontal" onOpenSada={openNowPlaying} />
+              <Box maxW="360px">
+                <SadaWidget variant="card" onOpenSada={openNowPlaying} />
+              </Box>
+            </>
+          )}
         </Stack>
         {open && <WindowPreview now={open} onViewChange={setOpen} />}
       </Stack>
     </SadaPlaybackProvider>
   );
+}
+
+export function SadaRailWidgetPreview() {
+  return <SadaWidgetPreview rail />;
 }

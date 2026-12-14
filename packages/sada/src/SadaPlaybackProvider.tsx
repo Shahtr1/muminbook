@@ -1,5 +1,6 @@
 import { useEffect, useReducer, type ReactNode } from 'react';
 import { SadaPlaybackContext } from './hooks/useSadaPlayback';
+import { StreamedRecitation } from './components/StreamedRecitation';
 import {
   initialPlayback,
   playbackReducer,
@@ -15,7 +16,13 @@ export function SadaPlaybackProvider({
 }) {
   const [state, dispatch] = useReducer(playbackReducer, initial);
   const track = state.queue[state.index];
+  const nextTrack = state.queue[state.index + 1];
+  const streamPlaying = Boolean(track?.loadAudio && state.status === 'playing');
   useEffect(() => {
+    if (streamPlaying) void nextTrack?.loadAudio?.().catch(() => undefined);
+  }, [nextTrack, streamPlaying]);
+  useEffect(() => {
+    if (track?.loadAudio) return;
     if (state.status === 'buffering') {
       const timer = window.setTimeout(() => dispatch({ type: 'ready' }), 350);
       return () => window.clearTimeout(timer);
@@ -28,6 +35,14 @@ export function SadaPlaybackProvider({
 
   return (
     <SadaPlaybackContext.Provider value={{ state, dispatch }}>
+      {track?.loadAudio && (
+        <StreamedRecitation
+          key={`${track.id}:${state.mediaRevision}`}
+          loadAudio={track.loadAudio}
+          state={state}
+          dispatch={dispatch}
+        />
+      )}
       {children}
     </SadaPlaybackContext.Provider>
   );

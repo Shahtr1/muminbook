@@ -1,16 +1,27 @@
-import { Flex } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
+import { AyahPlaybackButton } from './AyahPlaybackButton';
 import {
   QuranDivisionType,
   READING_TEXT_SCALE,
   type QuranDivisionColors,
 } from '@muminbook/core';
-import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
+import type {
+  AyahContent,
+  QuranDivisionSelection,
+} from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { lazy, Suspense, useId, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useId,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -35,6 +46,7 @@ import {
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
+import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -61,6 +73,22 @@ function PanelContent({
   } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const recitation = useQuranRecitation(
+    panel.source === 'uthmani' ? panel.activeTabId : undefined
+  );
+  const { play, pending } = recitation;
+  const wrapMarker = useCallback(
+    (ayah: AyahContent, marker: ReactNode) => (
+      <AyahPlaybackButton
+        ayah={ayah.ayahNumber}
+        disabled={pending}
+        onPlay={() => void play?.(ayah)}
+      >
+        {marker}
+      </AyahPlaybackButton>
+    ),
+    [pending, play]
+  );
   const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
     identity,
@@ -83,42 +111,58 @@ function PanelContent({
       selectDivision(panel.direction, division);
     };
     return (
-      <ReadingViewPanel
-        source={source}
-        textScale={textScale}
-        onTextScaleChange={(change) =>
-          updateReadingFile(source, (settings) => ({
-            textScale: Math.min(
-              READING_TEXT_SCALE.max,
-              Math.max(
-                READING_TEXT_SCALE.min,
-                (settings.textScale ?? READING_TEXT_SCALE.default) + change
-              )
-            ),
-          }))
-        }
-        showToolbars={showReadingToolbars}
-        division={panel.division}
-        surahs={surahs}
-        quranStructure={quranStructure}
-        sidebar={
-          <ReadingSidebarPanel
-            panel={panel}
-            paneWidth={width}
-            passageStore={passageStore}
-            filterType={filterType}
-            divisionColors={divisionColors}
-            onSelectDivision={jumpToDivision}
-          />
-        }
-        scrollbarClassName={suhufScrollbarClassName}
-        initialPosition={navigationRevision === 0 ? position : undefined}
-        onPositionChange={savePosition}
-        navigationRevision={navigationRevision}
-        passageStore={passageStore}
-        filterType={filterType}
-        divisionColors={divisionColors}
-      />
+      <>
+        {recitation.error && (
+          <Text role="alert" px="2" fontSize="sm">
+            {recitation.error}
+          </Text>
+        )}
+        <ReadingViewPanel
+          source={source}
+          textScale={textScale}
+          onTextScaleChange={(change) =>
+            updateReadingFile(source, (settings) => ({
+              textScale: Math.min(
+                READING_TEXT_SCALE.max,
+                Math.max(
+                  READING_TEXT_SCALE.min,
+                  (settings.textScale ?? READING_TEXT_SCALE.default) + change
+                )
+              ),
+            }))
+          }
+          showToolbars={showReadingToolbars}
+          division={panel.division}
+          surahs={surahs}
+          quranStructure={quranStructure}
+          sidebar={
+            <ReadingSidebarPanel
+              panel={panel}
+              paneWidth={width}
+              passageStore={passageStore}
+              filterType={filterType}
+              divisionColors={divisionColors}
+              onSelectDivision={jumpToDivision}
+            />
+          }
+          scrollbarClassName={suhufScrollbarClassName}
+          initialPosition={navigationRevision === 0 ? position : undefined}
+          onPositionChange={savePosition}
+          navigationRevision={navigationRevision}
+          passageStore={passageStore}
+          filterType={filterType}
+          divisionColors={divisionColors}
+          quranInteraction={
+            play
+              ? {
+                  active: recitation.active,
+                  highlightColor: suhufActiveAccent,
+                  wrapMarker,
+                }
+              : undefined
+          }
+        />
+      </>
     );
   }
   if (panel.fileType === 'user') {
@@ -154,7 +198,7 @@ function WorkspacePane({
   const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const { colors, save, loading } = preferences;
+  const { colors, save, loading, recordingSetId } = preferences;
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -189,6 +233,7 @@ function WorkspacePane({
             <QuranReadingSettings
               key={panel.activeTabId}
               colors={colors}
+              recordingSetId={recordingSetId}
               loading={loading}
               onSave={save.mutateAsync}
             />

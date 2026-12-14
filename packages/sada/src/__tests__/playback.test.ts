@@ -150,3 +150,47 @@ describe('simulated Quran playback', () => {
     );
   });
 });
+
+describe('streamed recitations', () => {
+  const queue = sampleQueue.map((track) => ({
+    ...track,
+    loadAudio: async () => 'https://audio.example.test/recitation.mp3',
+  }));
+
+  it('resumes a failed track from its last position and advances on the media end event', () => {
+    const started = playbackReducer(initialPlayback, {
+      type: 'start',
+      queue,
+      index: 0,
+      origin: 'suhuf-file',
+      position: 12,
+    });
+    expect(started).toMatchObject({ startAt: 12, status: 'buffering' });
+    const progress = playbackReducer(started, {
+      type: 'mediaTime',
+      value: 15.5,
+    });
+    const failed = playbackReducer(progress, { type: 'failed' });
+    const retry = playbackReducer(failed, { type: 'toggle' });
+    expect(retry).toMatchObject({
+      index: 0,
+      startAt: 15.5,
+      status: 'buffering',
+    });
+    const next = playbackReducer(retry, { type: 'ended' });
+    expect(next).toMatchObject({
+      index: 1,
+      position: 0,
+      status: 'buffering',
+      origin: 'suhuf-file',
+    });
+    const last = playbackReducer(next, {
+      type: 'select',
+      value: queue.length - 1,
+    });
+    expect(playbackReducer(last, { type: 'ended' })).toMatchObject({
+      status: 'paused',
+      finished: true,
+    });
+  });
+});

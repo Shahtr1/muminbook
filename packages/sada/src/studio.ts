@@ -1,5 +1,6 @@
 import {
   SadaPlaybackModesPreview,
+  SadaRailWidgetPreview,
   SadaWidgetPreview,
   SadaWindowPreview,
 } from './components/SadaPreviews';
@@ -67,6 +68,14 @@ export const sadaStudio = {
         'Play, pause, or seek from any variant and see the same session update in all three.',
       usage: '<SadaWidget variant="vertical" onOpenSada={openNowPlaying} />',
       Preview: SadaWidgetPreview,
+    },
+    {
+      category: 'patterns',
+      name: `${sadaName} sidebar rail widget`,
+      variants: 'Inline controls for a narrow sidebar rail',
+      description: 'Play, pause, seek, or open the current recitation in Sada.',
+      usage: '<SadaWidget variant="rail" onOpenSada={openNowPlaying} />',
+      Preview: SadaRailWidgetPreview,
     },
   ],
 } as const;

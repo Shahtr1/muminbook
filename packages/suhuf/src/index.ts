@@ -1,4 +1,5 @@
 export { Suhuf } from './Suhuf';
+export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
 export { createSuhufMutationKey, useCreateSuhuf } from './hooks/useCreateSuhuf';

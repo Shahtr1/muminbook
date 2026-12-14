@@ -9,26 +9,31 @@ import {
 } from '@chakra-ui/react';
 import {
   QURAN_COLORED_DIVISIONS,
+  quranRecordingSets,
   type QuranDivisionColors,
+  type QuranRecordingSetId,
 } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { LuSettings } from 'react-icons/lu';
 import { useState } from 'react';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import type { QuranReadingPreferences } from '../../suhuf.service';
 
 const labels = { juz: 'Juz', manzil: 'Manzil', hizb: 'Hizb', ruku: 'Ruku' };
 
 export function QuranReadingSettings({
   colors,
+  recordingSetId,
   loading = false,
   onSave,
 }: {
   colors: QuranDivisionColors;
+  recordingSetId?: QuranRecordingSetId;
   loading?: boolean;
-  onSave: (patch: Partial<QuranDivisionColors>) => Promise<unknown>;
+  onSave: (patch: QuranReadingPreferences) => Promise<unknown>;
 }) {
   const styles = useWorkspaceActionStyles();
-  const [draft, setDraft] = useState<Partial<QuranDivisionColors>>({});
+  const [draft, setDraft] = useState<QuranReadingPreferences>({});
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -96,9 +101,39 @@ export function QuranReadingSettings({
                     />
                   </Flex>
                 ))}
+                {recordingSetId && (
+                  <chakra.label display="grid" gap="1" fontSize="sm">
+                    Reciter
+                    <chakra.select
+                      aria-label="Reciter"
+                      w="100%"
+                      minW="0"
+                      value={draft.recordingSetId ?? recordingSetId}
+                      borderWidth="1px"
+                      borderRadius="sm"
+                      p="1"
+                      disabled={loading || pending}
+                      onChange={(event) =>
+                        setDraft({
+                          ...draft,
+                          recordingSetId: event.target
+                            .value as QuranRecordingSetId,
+                        })
+                      }
+                    >
+                      {Object.entries(quranRecordingSets).map(
+                        ([id, { name }]) => (
+                          <option key={id} value={id}>
+                            {name}
+                          </option>
+                        )
+                      )}
+                    </chakra.select>
+                  </chakra.label>
+                )}
                 {failed && (
                   <Text role="alert" fontSize="xs">
-                    Couldn’t save colors. Please try again.
+                    Couldn’t save reading settings. Please try again.
                   </Text>
                 )}
                 <Button
@@ -108,7 +143,7 @@ export function QuranReadingSettings({
                   disabled={loading || !Object.keys(draft).length}
                   onClick={() => void save()}
                 >
-                  Save colors
+                  {draft.recordingSetId ? 'Save settings' : 'Save colors'}
                 </Button>
               </VStack>
             </Popover.Body>

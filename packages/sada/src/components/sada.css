@@ -650,6 +650,50 @@
   gap: 4px;
 }
 
+.sada-widget[data-sada-widget='rail'] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  flex-shrink: 0;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.sada-widget[data-sada-widget='rail']
+  :is(.sada-details, [role='status'], .playback-seek span) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-transport {
+  flex-direction: column;
+}
+
+.sada-widget[data-sada-widget='rail'] button {
+  min-inline-size: 34px;
+  min-block-size: 36px;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-seek {
+  display: flex;
+  justify-content: center;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-seek input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  inline-size: 48px;
+  block-size: 26px;
+}
+
 @container sada (max-width: 900px) {
   .sada-secondary-controls .sada-volume input {
     display: none;

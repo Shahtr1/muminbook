@@ -5,6 +5,8 @@ export interface Recitation {
   arabic: string;
   reciter: string;
   duration: number;
+  loadAudio?: () => Promise<string>;
+  recordingSetId?: string;
 }
 
 export const reciters = [
@@ -53,6 +55,7 @@ export const playlists = [
 export const sampleQueue = playlists[0].tracks;
 
 export function formatTime(seconds: number) {
+  seconds = Math.floor(seconds);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 import { sampleSurahs } from './sampleSurahs';

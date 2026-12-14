@@ -90,9 +90,10 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Quran reading',
-      variants: 'Light, dark, text size, division colors, compact ayah markers',
+      variants:
+        'Light, dark, text size, division colors, recitation word highlight',
       description:
-        'Adjust text size from the right toolbar. The division filter shows your saved colors, and the selected division uses its color on opening text.',
+        'Adjust text size from the right toolbar. Use the ayah marker to step through the sample word highlights.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

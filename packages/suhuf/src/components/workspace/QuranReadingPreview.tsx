@@ -2,6 +2,8 @@ import { Box, Flex, Stack } from '@chakra-ui/react';
 import {
   QuranDivisionType,
   READING_TEXT_SCALE,
+  defaultQuranRecordingSetId,
+  type QuranRecordingSetId,
   type QuranDivisionColors,
 } from '@muminbook/core';
 import { QuranContent } from '@muminbook/web/reading/components/content/QuranContent';
@@ -11,7 +13,8 @@ import type { AyahContent } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
-import { suhufWindowAppearance } from '../../suhufIdentity';
+import { suhufActiveAccent, suhufWindowAppearance } from '../../suhufIdentity';
+import { AyahPlaybackButton } from './AyahPlaybackButton';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
@@ -35,8 +38,12 @@ const previewAyat: AyahContent[] = [
       script: 'indopak-nastaleeq',
     },
     words: [
-      { position: 1, text: previewText, char_type_name: 'word' },
-      { position: 2, text: previewMarker, char_type_name: 'end' },
+      ...previewText.split(' ').map((text, index) => ({
+        position: index + 1,
+        text,
+        char_type_name: 'word' as const,
+      })),
+      { position: 5, text: previewMarker, char_type_name: 'end' },
     ],
   },
 ];
@@ -50,6 +57,10 @@ export function QuranReadingPreview() {
     READING_TEXT_SCALE.default
   );
   const [filterType, setFilterType] = useState(QuranDivisionType.Juz);
+  const [word, setWord] = useState(0);
+  const [recordingSetId, setRecordingSetId] = useState<QuranRecordingSetId>(
+    defaultQuranRecordingSetId
+  );
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack align="start" gap={2} w="100%">
@@ -61,6 +72,20 @@ export function QuranReadingPreview() {
               textScale={textScale}
               filterType={filterType}
               divisionColors={colors}
+              interaction={{
+                highlightColor: suhufActiveAccent,
+                active: word
+                  ? { surahId: 'preview-surah', ayah: 1, word, wordCount: 4 }
+                  : undefined,
+                wrapMarker: (ayah, marker) => (
+                  <AyahPlaybackButton
+                    ayah={ayah.ayahNumber}
+                    onPlay={() => setWord((current) => (current % 4) + 1)}
+                  >
+                    {marker}
+                  </AyahPlaybackButton>
+                ),
+              }}
             />
           </Box>
           <ReadingToolSidebar
@@ -76,9 +101,11 @@ export function QuranReadingPreview() {
           />
           <QuranReadingSettings
             colors={colors}
-            onSave={async (patch) =>
-              setColors((current) => ({ ...current, ...patch }))
-            }
+            recordingSetId={recordingSetId}
+            onSave={async ({ recordingSetId, ...patch }) => {
+              setColors((current) => ({ ...current, ...patch }));
+              if (recordingSetId) setRecordingSetId(recordingSetId);
+            }}
           />
         </Flex>
         <QuranDivisionFilter

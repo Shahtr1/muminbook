@@ -14,6 +14,7 @@ import {
 import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
 import { getWorkspacePanels } from './workspaceTabs';
+import { SuhufRecitationContext } from './SuhufRecitationContext';
 
 export const Suhuf = ({
   suhufId,
@@ -22,6 +23,7 @@ export const Suhuf = ({
   onOpenNewSuhuf,
   onSuhufRenamed,
   onFocusModeChange,
+  recitationPlayer,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
   const {
     data: suhuf,
@@ -74,13 +76,15 @@ export const Suhuf = ({
       rukus={rukus}
       quranStructure={quranStructure}
     >
-      <SuhufContent
-        renderHeader={renderHeader}
-        workspaceHeight={workspaceHeight}
-        onOpenNewSuhuf={onOpenNewSuhuf}
-        onSuhufRenamed={onSuhufRenamed}
-        onFocusModeChange={onFocusModeChange}
-      />
+      <SuhufRecitationContext.Provider value={recitationPlayer}>
+        <SuhufContent
+          renderHeader={renderHeader}
+          workspaceHeight={workspaceHeight}
+          onOpenNewSuhuf={onOpenNewSuhuf}
+          onSuhufRenamed={onSuhufRenamed}
+          onFocusModeChange={onFocusModeChange}
+        />
+      </SuhufRecitationContext.Provider>
     </SuhufProvider>
   );
 };

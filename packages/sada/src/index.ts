@@ -1,4 +1,5 @@
 export { SadaPlaybackProvider } from './SadaPlaybackProvider';
+export { useSadaPlayback } from './hooks/useSadaPlayback';
 export { SadaWindow } from './components/SadaWindow';
 export {
   defaultSadaWorkspace,

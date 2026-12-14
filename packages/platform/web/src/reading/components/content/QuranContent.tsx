@@ -17,6 +17,18 @@ import {
 } from '../reader/VirtualReadingFlow';
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
+import type { ReactNode } from 'react';
+
+export interface QuranReaderInteraction {
+  wrapMarker?: (ayah: AyahContent, marker: ReactNode) => ReactNode;
+  active?: {
+    surahId?: string;
+    ayah: number;
+    word?: number;
+    wordCount?: number;
+  };
+  highlightColor?: string;
+}
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const indopakBismalah = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
@@ -27,6 +39,7 @@ export const QuranContent = memo(function QuranContent({
   filterType = QuranDivisionType.Surah,
   divisionColors,
   textScale = READING_TEXT_SCALE.default,
+  interaction,
   ...viewport
 }: {
   data: AyahContent[];
@@ -35,6 +48,7 @@ export const QuranContent = memo(function QuranContent({
   filterType?: QuranDivisionType;
   divisionColors?: QuranDivisionColors;
   textScale?: number;
+  interaction?: QuranReaderInteraction;
 } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
   const selectionBackground = useColorModeValue('brand.100', 'brand.800');
@@ -50,6 +64,7 @@ export const QuranContent = memo(function QuranContent({
   const lineHeight = usesIndopak
     ? Math.max(60, Math.ceil((fontSize * 4175) / 2048 + 8))
     : Math.max(ayahMarkerSize + 10, Math.ceil((compact ? 55 : 60) * scale));
+  const wrapMarker = interaction?.wrapMarker;
   const items = useMemo(() => {
     const names = new Map(surahs.map((surah) => [surah._id, surah]));
     const items: ReadingFlowItem[] = [];
@@ -114,7 +129,8 @@ export const QuranContent = memo(function QuranContent({
             ? {
                 width: markerSize,
                 source: sourceMarker,
-                content: (
+                content: (wrapMarker ?? ((_ayah, marker) => marker))(
+                  ayah,
                   <AyahMarker
                     number={ayah.ayahNumber}
                     size={markerSize}
@@ -135,11 +151,35 @@ export const QuranContent = memo(function QuranContent({
     compact,
     ayahMarkerSize,
     sourceAyahMarkerSize,
+    wrapMarker,
   ]);
+  const active = interaction?.active;
+  const activeAyah =
+    active &&
+    data.find(
+      (ayah) =>
+        ayah.surahId === active.surahId && ayah.ayahNumber === active.ayah
+    );
+  const words =
+    activeAyah &&
+    activeAyah.words?.filter(({ char_type_name }) => char_type_name === 'word');
+  const matchedWords = Boolean(
+    words?.length &&
+    words.length === active?.wordCount &&
+    words.every(({ text }) => !/\s/u.test(text))
+  );
 
   return (
     <VirtualReadingFlow
       items={items}
+      activeText={
+        activeAyah && active && (!matchedWords || active.word !== undefined)
+          ? {
+              id: activeAyah._id,
+              word: matchedWords ? active.word! - 1 : undefined,
+            }
+          : undefined
+      }
       mode="continuous"
       selectWholeItems
       {...viewport}
@@ -153,6 +193,9 @@ export const QuranContent = memo(function QuranContent({
       fontSize={`${fontSize}px`}
       css={{
         wordSpacing: '3px',
+        '& [data-reading-active-text]': {
+          color: interaction?.highlightColor,
+        },
         '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
           backgroundColor: icon.hover,
         },

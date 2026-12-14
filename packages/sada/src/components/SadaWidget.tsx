@@ -11,7 +11,7 @@ import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
 
-export type SadaWidgetVariant = 'vertical' | 'horizontal' | 'card';
+export type SadaWidgetVariant = 'vertical' | 'horizontal' | 'card' | 'rail';
 
 export function SadaWidget({
   variant,
@@ -32,7 +32,9 @@ export function SadaWidget({
       style={palette}
     >
       <div className="sada-widget-heading">
-        {variant !== 'vertical' && <RecitationMark track={track} />}
+        {(variant === 'horizontal' || variant === 'card') && (
+          <RecitationMark track={track} />
+        )}
         <RecitationDetails track={track} />
         <SadaAction label={`Open ${sadaName}`} onClick={onOpenSada}>
           <LuArrowUpRight />

@@ -4428,6 +4428,174 @@ for (const mode of ['light', 'dark'] as const) {
       );
     });
 
+    test('Suhuf recitation highlights words and plays the next Surah', async ({
+      page,
+    }, testInfo) => {
+      testInfo.setTimeout(75_000);
+      const surahs = [
+        {
+          _id: 'opening',
+          uuid: 1,
+          name: 'Al-Fatihah',
+          transliteration: 'Al-Fatihah',
+        },
+        {
+          _id: 'cow',
+          uuid: 2,
+          name: 'Al-Baqarah',
+          transliteration: 'Al-Baqarah',
+        },
+      ];
+      const text = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+      const nextAyah = 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ';
+      const words = text.split(' ').map((text, index) => ({
+        position: index + 1,
+        text,
+        char_type_name: 'word',
+      }));
+      const url = (surah: number) => `https://audio.example.test/${surah}.wav`;
+      const recordings = Object.fromEntries(
+        surahs.map(({ uuid }) => [
+          `/suhuf/quran-recitations/alafasy-murattal/${uuid}`,
+          {
+            audioUrl: url(uuid),
+            timings: [
+              {
+                ayah: 1,
+                startMs: 1000,
+                endMs: 10000,
+                words: [
+                  [1, 1000, 4000],
+                  [2, 4000, 6000],
+                  [3, 6000, 8000],
+                  [4, 8000, 10000],
+                ],
+              },
+              { ayah: 2, startMs: 10000, endMs: 30000 },
+            ],
+          },
+        ])
+      );
+      await mockAccount(page, {
+        '/suhuf/recitation-test': {
+          _id: 'recitation-test',
+          title: 'Recitation test',
+          createdAt: date,
+          config: {
+            panels: [
+              {
+                active: true,
+                direction: 'left',
+                fileType: 'reading',
+                source: 'uthmani',
+              },
+            ],
+          },
+        },
+        '/suhuf/recitation-test/config': {},
+        '/windows/sada': {
+          open: true,
+          view: 'now-playing',
+          category: 'Surahs',
+          reciter: '',
+          search: '',
+        },
+        '/books': [{ uuid: 'uthmani', label: 'The Quran' }],
+        '/books/quran-structure': {},
+        '/books/surahs': surahs,
+        '/books/juz': [],
+        '/books/uthmani': {
+          anchorUuid: 1,
+          data: [1, 2].map((ayah) => ({
+            _id: String(ayah),
+            uuid: ayah,
+            surahId: 'opening',
+            surahStart: ayah === 1,
+            ayahNumber: ayah,
+            content: { text: ayah === 1 ? text : nextAyah },
+            words: ayah === 1 ? words : undefined,
+          })),
+          hasNext: false,
+        },
+        ...recordings,
+      });
+      const sampleCount = 30 * 8000;
+      const audio = Buffer.alloc(44 + sampleCount, 128);
+      audio.write('RIFF');
+      audio.writeUInt32LE(audio.length - 8, 4);
+      audio.write('WAVEfmt ', 8);
+      audio.writeUInt32LE(16, 16);
+      audio.writeUInt16LE(1, 20);
+      audio.writeUInt16LE(1, 22);
+      audio.writeUInt32LE(8000, 24);
+      audio.writeUInt32LE(8000, 28);
+      audio.writeUInt16LE(1, 32);
+      audio.writeUInt16LE(8, 34);
+      audio.write('data', 36);
+      audio.writeUInt32LE(sampleCount, 40);
+      await page.route('https://audio.example.test/**', (route) => {
+        const range = /^bytes=(\d+)-(\d*)$/.exec(
+          route.request().headers().range ?? ''
+        );
+        if (!range)
+          return route.fulfill({ contentType: 'audio/wav', body: audio });
+        const start = Number(range[1]);
+        const end = range[2] ? Number(range[2]) : audio.length - 1;
+        return route.fulfill({
+          status: 206,
+          contentType: 'audio/wav',
+          headers: {
+            'content-range': `bytes ${start}-${end}/${audio.length}`,
+            'accept-ranges': 'bytes',
+          },
+          body: audio.subarray(start, end + 1),
+        });
+      });
+      await page.goto('/suhuf/recitation-test', {
+        waitUntil: 'domcontentloaded',
+      });
+      await page.getByRole('button', { name: 'Play from ayah 1' }).click();
+      const active = page.locator('[data-reading-active-text]');
+      await expect(active).toHaveText(words[0].text);
+      await expect(active).toHaveCSS('color', 'rgb(39, 166, 159)');
+      await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      const search = rail.getByRole('button', { name: 'Search' });
+      const widget = rail.getByRole('region', { name: 'rail playback widget' });
+      await expect(
+        widget.getByRole('button', { name: 'Pause', exact: true })
+      ).toBeVisible();
+      const searchBox = (await search.boundingBox())!;
+      const widgetBox = (await widget.boundingBox())!;
+      const railBox = (await rail.boundingBox())!;
+      expect(widgetBox.y).toBeGreaterThanOrEqual(
+        searchBox.y + searchBox.height
+      );
+      expect(widgetBox.x + widgetBox.width).toBeLessThanOrEqual(
+        railBox.x + railBox.width
+      );
+      await expect(
+        widget.getByRole('slider', { name: 'Playback position' })
+      ).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('recitation-controls.png'),
+      });
+      const media = page.locator('audio');
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await expect(
+        page.locator('[data-reading-ayah="2"] [data-reading-active-text]')
+      ).toHaveText(nextAyah);
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = element.duration - 0.05;
+      });
+      await expect(media).toHaveAttribute('src', url(2));
+      await page.getByRole('button', { name: 'Open Sada' }).click();
+      await expect(page).toHaveURL(/\/sada\?view=now-playing$/);
+      await expect(media).toHaveAttribute('src', url(2));
+    });
+
     test('Suhuf Quran and translation', async ({ page }) => {
       const panels = [
         {

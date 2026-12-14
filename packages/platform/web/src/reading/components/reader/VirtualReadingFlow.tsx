@@ -167,6 +167,7 @@ function findAnchorLine(
 }
 export function VirtualReadingFlow({
   items,
+  activeText,
   mode,
   viewport,
   onNearStart,
@@ -193,6 +194,7 @@ export function VirtualReadingFlow({
     blockHeight?: number;
     rowDividerColor?: string;
     selectWholeItems?: boolean;
+    activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
@@ -502,6 +504,24 @@ export function VirtualReadingFlow({
   }, [isMeasured, height, layout, prefetchDistance, onNearEnd]);
 
   const { lines, offsets } = layout;
+  const activeTextId = activeText?.id;
+  useEffect(() => {
+    if (!viewport || !activeTextId) return;
+    const item = layout.itemIndexes.get(activeTextId);
+    if (item === undefined) return;
+    const index = lines.findIndex(
+      (line) =>
+        line.kind === 'text' &&
+        line.fragments.some((fragment) => fragment.item === item)
+    );
+    if (index < 0) return;
+    const top = offsets[index];
+    if (
+      top < viewport.scrollTop ||
+      offsets[index + 1] > viewport.scrollTop + viewport.clientHeight
+    )
+      viewport.scrollTop = top;
+  }, [activeTextId, layout.itemIndexes, lines, offsets, viewport]);
   const overscan = Math.max(height, 4 * Math.max(lineHeight, blockHeight));
   const windowTop = offsets[Math.min(windowLine, lines.length)];
   let start = lineAt(offsets, windowTop - overscan);
@@ -652,6 +672,28 @@ export function VirtualReadingFlow({
             >
               {line.fragments.map((fragment, index) => {
                 const item = items[fragment.item];
+                const active =
+                  activeText?.id === item.id ? activeText : undefined;
+                const word = active?.word;
+                const text =
+                  active && word === undefined ? (
+                    <span data-reading-active-text="">{fragment.text}</span>
+                  ) : word !== undefined &&
+                    word >= fragment.firstWord &&
+                    word <= fragment.lastWord ? (
+                    fragment.text.split(' ').map((part, offset) => (
+                      <Fragment key={offset}>
+                        {offset > 0 && ' '}
+                        {offset + fragment.firstWord === word ? (
+                          <span data-reading-active-text="">{part}</span>
+                        ) : (
+                          part
+                        )}
+                      </Fragment>
+                    ))
+                  ) : (
+                    fragment.text
+                  );
                 const ayah =
                   selectWholeItems && item.kind === 'text' && item.selectable
                     ? item.id
@@ -671,10 +713,10 @@ export function VirtualReadingFlow({
                           focusable={fragment.firstWord === 0}
                           direction={styles.dir}
                         >
-                          {fragment.text}
+                          {text}
                         </DivisionOpening>
                       ) : (
-                        <span data-reading-text="">{fragment.text}</span>
+                        <span data-reading-text="">{text}</span>
                       )}
                       {fragment.endsItem &&
                         item.kind === 'text' &&

@@ -1,23 +1,28 @@
 import {
   QURAN_COLORED_DIVISIONS,
   type QuranDivisionColors,
+  type QuranRecordingSetId,
 } from '@muminbook/core';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { QuranReadingPreferencesModel } from '../models/quran-reading-preferences.model.js';
 
 export async function getQuranReadingPreferences(userId: PrimaryId) {
-  return (
-    (
-      await QuranReadingPreferencesModel.findOne({
-        _id: { $eq: userId },
-      }).lean()
-    )?.colors ?? {}
-  );
+  const preferences = await QuranReadingPreferencesModel.findOne({
+    _id: { $eq: userId },
+  }).lean();
+  return {
+    ...preferences?.colors,
+    ...(preferences?.recordingSetId && {
+      recordingSetId: preferences.recordingSetId,
+    }),
+  };
 }
 
 export async function saveQuranReadingPreferences(
   userId: PrimaryId,
-  colors: Partial<QuranDivisionColors>
+  colors: Partial<QuranDivisionColors> & {
+    recordingSetId?: QuranRecordingSetId;
+  }
 ) {
   const changes = Object.fromEntries(
     QURAN_COLORED_DIVISIONS.flatMap((type) => {
@@ -25,6 +30,7 @@ export async function saveQuranReadingPreferences(
       return color ? [[`colors.${type}`, color]] : [];
     })
   );
+  if (colors.recordingSetId) changes.recordingSetId = colors.recordingSetId;
   if (!Object.keys(changes).length) return getQuranReadingPreferences(userId);
   const preferences = await QuranReadingPreferencesModel.findOneAndUpdate(
     { _id: { $eq: userId } },
@@ -33,5 +39,10 @@ export async function saveQuranReadingPreferences(
   )
     .lean()
     .orFail();
-  return preferences.colors;
+  return {
+    ...preferences.colors,
+    ...(preferences.recordingSetId && {
+      recordingSetId: preferences.recordingSetId,
+    }),
+  };
 }

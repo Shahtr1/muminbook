@@ -9,7 +9,10 @@ import type { QuranDivisionSelection, Surah } from '../types';
 import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
 import { getReadingPanelParams } from '../api/readingPagesOptions';
-import { QuranContent } from './content/QuranContent';
+import {
+  QuranContent,
+  type QuranReaderInteraction,
+} from './content/QuranContent';
 import { ReadingContentLoader } from './ReadingContentLoader';
 import { ReadingToolSidebar } from './ReadingToolSidebar';
 import { EnglishContent } from './content/EnglishContent';
@@ -33,6 +36,7 @@ export const ReadingViewPanel = ({
   navigationRevision = 0,
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
+  quranInteraction,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -47,6 +51,7 @@ export const ReadingViewPanel = ({
   navigationRevision?: number;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
+  quranInteraction?: QuranReaderInteraction;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
@@ -77,6 +82,7 @@ export const ReadingViewPanel = ({
               filterType={filterType}
               divisionColors={divisionColors}
               textScale={textScale}
+              interaction={quranInteraction}
               {...viewport}
             />
           ) : (

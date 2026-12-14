@@ -12,6 +12,7 @@ export function useSadaPlayback() {
   if (!playback) throw new Error('SadaPlaybackProvider is required');
   const { state, dispatch } = playback;
   const track = state.queue[state.index];
+  const duration = state.mediaDuration ?? track?.duration;
 
   return {
     state,
@@ -27,10 +28,10 @@ export function useSadaPlayback() {
           ? () => dispatch({ type: 'next' })
           : undefined,
       seek:
-        track && state.status !== 'failed'
+        duration && state.status !== 'failed'
           ? {
               position: state.position,
-              duration: track.duration,
+              duration,
               onChange: (value: number) => dispatch({ type: 'seek', value }),
             }
           : undefined,
