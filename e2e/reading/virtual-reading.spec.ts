@@ -53,6 +53,13 @@ async function openReading(
     '/books/juz': [],
     '/suhuf/quran-reading-preferences': {},
     '/windows': [],
+    '/windows/sada': {
+      open: false,
+      view: 'browse',
+      category: 'Surahs',
+      reciter: '',
+      search: '',
+    },
   };
   await page.route(
     (url) =>

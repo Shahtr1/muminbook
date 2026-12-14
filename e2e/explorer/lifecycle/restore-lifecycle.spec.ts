@@ -8,6 +8,16 @@ test.describe('Hierarchy Restore Semantics', () => {
 
   const API_BASE = 'http://localhost:4005';
 
+  test.beforeEach(async ({ page }) => {
+    // Direct API requests use the page's cookies without the app's refresh logic.
+    const response = await apiMutation(
+      page.request,
+      'POST',
+      `${API_BASE}/auth/refresh`
+    );
+    await expect(response).toBeOK();
+  });
+
   const openFolder = async (page: Page, ...segments: string[]) => {
     const encoded = segments.map((s) => encodeURIComponent(s)).join('/');
     await page.goto(`/library/my-files/${encoded}`);
@@ -39,7 +49,7 @@ test.describe('Hierarchy Restore Semantics', () => {
     const res = await page.request.get(
       `${API_BASE}/resources?path=${encodeURIComponent(path)}`
     );
-    expect(res.ok()).toBeTruthy();
+    await expect(res).toBeOK();
     return res.json();
   };
 
