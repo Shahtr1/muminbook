@@ -28,6 +28,7 @@ export function ScrollFade({
   const content = useRef<HTMLDivElement>(null);
   const [hiddenEdges, setHiddenEdges] = useState('');
   const [horizontalScrollbarHeight, setHorizontalScrollbarHeight] = useState(0);
+  const horizontal = edges.includes('left') || edges.includes('right');
 
   useLayoutEffect(() => {
     const scroller =
@@ -48,37 +49,45 @@ export function ScrollFade({
         clientWidth,
       } = scroller;
       const horizontalRange = scrollWidth - clientWidth;
-      const style = getComputedStyle(scroller);
-      const rtl = style.direction === 'rtl';
+      const rtl = horizontal && getComputedStyle(scroller).direction === 'rtl';
       const left = rtl
         ? horizontalRange + scroller.scrollLeft
         : scroller.scrollLeft;
       const hidden = [
         scrollTop > 1 && 'top',
         scrollHeight - clientHeight - scrollTop > 1 && 'bottom',
-        left > 1 && 'left',
-        horizontalRange - left > 1 && 'right',
+        horizontal && left > 1 && 'left',
+        horizontal && horizontalRange - left > 1 && 'right',
       ].filter(Boolean);
       setHiddenEdges(hidden.join(' '));
+    };
+    const measureSize = () => {
+      measure();
+      if (
+        scrollElement !== undefined ||
+        scroller.scrollWidth <= scroller.clientWidth + 1
+      ) {
+        setHorizontalScrollbarHeight(0);
+        return;
+      }
+      const style = getComputedStyle(scroller);
       setHorizontalScrollbarHeight(
-        scrollElement === undefined && horizontalRange > 1
-          ? Math.max(
-              0,
-              scroller.offsetHeight -
-                clientHeight -
-                parseFloat(style.borderTopWidth) -
-                parseFloat(style.borderBottomWidth)
-            )
-          : 0
+        Math.max(
+          0,
+          scroller.offsetHeight -
+            scroller.clientHeight -
+            parseFloat(style.borderTopWidth) -
+            parseFloat(style.borderBottomWidth)
+        )
       );
     };
 
-    measure();
+    measureSize();
     scroller.addEventListener('scroll', measure, { passive: true });
-    const observer = new ResizeObserver(measure);
+    const observer = new ResizeObserver(measureSize);
     observer.observe(scroller);
     if (inner) observer.observe(inner);
-    const mutations = scrollElement && new MutationObserver(measure);
+    const mutations = scrollElement && new MutationObserver(measureSize);
     mutations?.observe(scroller, {
       childList: true,
       subtree: true,
@@ -90,7 +99,7 @@ export function ScrollFade({
       observer.disconnect();
       scroller.removeEventListener('scroll', measure);
     };
-  }, [scrollElement]);
+  }, [horizontal, scrollElement]);
 
   const fadedEdges = edges.filter((edge) =>
     hiddenEdges.split(' ').includes(edge)
@@ -118,7 +127,6 @@ export function ScrollFade({
   const mask = [gradient('top', 'bottom'), gradient('left', 'right')]
     .filter(Boolean)
     .join(', ');
-  const horizontal = edges.includes('left') || edges.includes('right');
 
   return (
     <Box display="flex" minW={0} minH={0} {...props}>

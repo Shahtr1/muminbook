@@ -116,9 +116,24 @@ async function dragSuhufDivider(
     divider.evaluate(
       (element) => getComputedStyle(element, '::before').backgroundColor
     );
+  const paneSize = () =>
+    divider.evaluate((element) => {
+      const pane = document.getElementById(
+        element.getAttribute('aria-controls')!
+      );
+      const bounds = pane!.getBoundingClientRect();
+      return element.getAttribute('aria-orientation') === 'vertical'
+        ? bounds.width
+        : bounds.height;
+    });
+  const initialPaneSize = await paneSize();
   const releaseWithoutJump = async (release: () => Promise<unknown>) => {
     // Chromium can acknowledge a touch move before delivering its preview.
     await expect(divider).toHaveAttribute('aria-valuenow', endValue);
+    await expect
+      .poll(async () => Math.abs((await paneSize()) - initialPaneSize))
+      .toBeGreaterThan(0.5);
+    const sizeBeforeRelease = await paneSize();
     const beforeRelease = await divider.evaluateHandle((element) => {
       const responsiveValue = element.getAttribute('aria-valuenow');
       const values: (string | null)[] = [];
@@ -148,6 +163,9 @@ async function dragSuhufDivider(
     await beforeRelease.dispose();
     expect(values.every((value) => value === responsiveValue)).toBe(true);
     await expect(divider).toHaveAttribute('aria-valuenow', responsiveValue!);
+    await expect
+      .poll(async () => Math.abs((await paneSize()) - sizeBeforeRelease))
+      .toBeLessThanOrEqual(1);
   };
   expect(Math.min(box.width, box.height)).toBe(8);
   expect(

@@ -38,10 +38,15 @@ export const EditorViewPanel = ({
     let anchor = position;
     let layingOut = false;
     let lastTop = 0;
+    let lastWidth = 0;
+    let lastHeight = 0;
     function layout() {
       const width = element.clientWidth;
       const height = element.clientHeight;
-      if (!width || !height) return;
+      if (!width || !height || (width === lastWidth && height === lastHeight))
+        return;
+      lastWidth = width;
+      lastHeight = height;
       layingOut = true;
       editor.layout({ width, height });
       const model = editor.getModel();

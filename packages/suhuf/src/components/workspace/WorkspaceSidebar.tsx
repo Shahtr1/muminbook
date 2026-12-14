@@ -9,7 +9,7 @@ import { sidebarForPanel } from '../../workspaceTabs';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent, suhufSidebarHover } from '../../suhufIdentity';
@@ -26,7 +26,6 @@ export const WorkspaceSidebar = ({
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
   const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
-  const [draft, setDraft] = useState<number>();
   const sidebarId = useId();
 
   const iconActiveColor = icon.active;
@@ -49,10 +48,7 @@ export const WorkspaceSidebar = ({
         )
       )
     : 480;
-  const width = Math.max(
-    96,
-    Math.min(maxWidth, draft ?? layout.sidebarWidth ?? 150)
-  );
+  const width = Math.max(96, Math.min(maxWidth, layout.sidebarWidth ?? 150));
 
   const ActiveComponent = activeTab.component;
   const ActiveIcon = activeTab.icon;
@@ -173,7 +169,7 @@ export const WorkspaceSidebar = ({
         <>
           <Flex
             id={sidebarId}
-            w={`${width}px`}
+            w={`var(--suhuf-resize-preview, ${width}px)`}
             minW={0}
             bg={bgColor}
             py={2}
@@ -196,7 +192,6 @@ export const WorkspaceSidebar = ({
             value={width}
             min={96}
             max={maxWidth}
-            onPreview={setDraft}
             onCommit={(sidebarWidth) => updateLayout({ sidebarWidth })}
           />
         </>

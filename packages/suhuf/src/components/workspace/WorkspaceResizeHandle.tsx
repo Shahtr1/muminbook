@@ -1,6 +1,6 @@
 import { chakra, type SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { workspaceDividerSize } from './workspaceAppearance';
 
@@ -13,7 +13,6 @@ export function WorkspaceResizeHandle({
   max,
   pixels = false,
   reverse = false,
-  onPreview,
   onCommit,
 }: {
   label: string;
@@ -24,7 +23,6 @@ export function WorkspaceResizeHandle({
   max: number;
   pixels?: boolean;
   reverse?: boolean;
-  onPreview: (value: number | undefined) => void;
   onCommit: (value: number) => void;
 }) {
   const { icon } = useSemanticColors();
@@ -33,9 +31,25 @@ export function WorkspaceResizeHandle({
     start: number;
     value: number;
     scale: number;
+    extent: number;
+    next: number;
+    frame?: number;
   }>(undefined);
-  const [dragging, setDragging] = useState(false);
+  const target = useRef<HTMLElement | null>(null);
+  const [preview, setPreview] = useState<number>();
   const [pointerFocused, setPointerFocused] = useState(false);
+  useLayoutEffect(() => {
+    if (preview === undefined)
+      target.current?.style.removeProperty('--suhuf-resize-preview');
+  }, [preview]);
+  useLayoutEffect(
+    () => () => {
+      if (drag.current?.frame !== undefined)
+        cancelAnimationFrame(drag.current.frame);
+      target.current?.style.removeProperty('--suhuf-resize-preview');
+    },
+    []
+  );
   const highlight: SystemStyleObject = {
     '&::before': { bg: suhufActiveAccent },
     '& > span': { visibility: 'hidden' },
@@ -43,9 +57,10 @@ export function WorkspaceResizeHandle({
   const clamp = (next: number) =>
     Math.round(Math.max(min, Math.min(max, next)));
   const finish = () => {
+    if (drag.current?.frame !== undefined)
+      cancelAnimationFrame(drag.current.frame);
     drag.current = undefined;
-    onPreview(undefined);
-    setDragging(false);
+    setPreview(undefined);
   };
 
   return (
@@ -56,13 +71,15 @@ export function WorkspaceResizeHandle({
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={value}
-      aria-valuetext={pixels ? `${value} pixels` : `${value}%`}
+      aria-valuenow={preview ?? value}
+      aria-valuetext={
+        pixels ? `${preview ?? value} pixels` : `${preview ?? value}%`
+      }
       tabIndex={0}
       position="relative"
       zIndex={4}
       flex={`0 0 ${workspaceDividerSize}px`}
-      data-dragging={dragging ? '' : undefined}
+      data-dragging={preview !== undefined ? '' : undefined}
       data-pointer-focused={pointerFocused ? '' : undefined}
       touchAction="none"
       cursor={vertical ? 'col-resize' : 'row-resize'}
@@ -98,21 +115,39 @@ export function WorkspaceResizeHandle({
         setPointerFocused(true);
         event.currentTarget.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture(event.pointerId);
+        target.current = handle.ownerDocument.getElementById(controls);
         drag.current = {
           id: event.pointerId,
           start: vertical ? event.clientX : event.clientY,
           value,
           scale: (reverse ? -1 : 1) * (pixels ? 1 : 100 / extent),
+          extent,
+          next: value,
         };
-        setDragging(true);
+        setPreview(value);
       }}
       onPointerMove={(event) => {
         const active = drag.current;
         if (active?.id !== event.pointerId) return;
         const coordinate = vertical ? event.clientX : event.clientY;
-        onPreview(
-          clamp(active.value + (coordinate - active.start) * active.scale)
+        const next = clamp(
+          active.value + (coordinate - active.start) * active.scale
         );
+        if (next === active.next) return;
+        active.next = next;
+        // Let high-frequency pointer events share one live layout per frame.
+        active.frame ??= requestAnimationFrame(() => {
+          active.frame = undefined;
+          // Resize the actual pane without rendering the workspace on every drag step.
+          const widthOrHeight = pixels
+            ? active.next
+            : (active.next * active.extent) / 100;
+          target.current?.style.setProperty(
+            '--suhuf-resize-preview',
+            `${widthOrHeight}px`
+          );
+          setPreview(active.next);
+        });
       }}
       onPointerUp={(event) => {
         const active = drag.current;
@@ -133,9 +168,11 @@ export function WorkspaceResizeHandle({
       onBlur={() => setPointerFocused(false)}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && drag.current) {
+          event.preventDefault();
           finish();
           return;
         }
+        if (drag.current) return;
         const increase = vertical ? 'ArrowRight' : 'ArrowDown';
         const decrease = vertical ? 'ArrowLeft' : 'ArrowUp';
         const step = (pixels ? 16 : 5) * (reverse ? -1 : 1);

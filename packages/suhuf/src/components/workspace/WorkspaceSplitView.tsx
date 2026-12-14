@@ -216,8 +216,9 @@ export function WorkspaceSplitView({
   const { layout, panels, updateLayout, focusMode } =
     useSuhufWorkspaceContext();
   const preferences = useQuranReadingPreferences();
-  const [split, { width, height }] = useWorkspacePaneSize();
-  const [draft, setDraft] = useState<number>();
+  const [split, { width, height }] = useWorkspacePaneSize(
+    stacked ? 'height' : 'width'
+  );
   const primaryId = useId();
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
   const [first, second] = layout[ratioKey] ?? [];
@@ -233,7 +234,7 @@ export function WorkspaceSplitView({
     minimum,
     minimum
   );
-  const size = Math.max(min, Math.min(max, draft ?? saved));
+  const size = Math.max(min, Math.min(max, saved));
   const secondPanel = layout.isSplit ? panels[1] : undefined;
 
   return (
@@ -261,7 +262,6 @@ export function WorkspaceSplitView({
           value={size}
           min={min}
           max={max}
-          onPreview={setDraft}
           onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
         />
       )}

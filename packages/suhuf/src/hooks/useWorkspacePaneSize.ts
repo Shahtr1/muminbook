@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-export function useWorkspacePaneSize() {
+export function useWorkspacePaneSize(axis?: 'width' | 'height') {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
 
@@ -8,7 +8,8 @@ export function useWorkspacePaneSize() {
     const element = ref.current;
     if (!element) return;
     const measure = () => {
-      const { clientWidth: width, clientHeight: height } = element;
+      const width = axis === 'height' ? 0 : element.clientWidth;
+      const height = axis === 'width' ? 0 : element.clientHeight;
       setSize((current) =>
         current.width === width && current.height === height
           ? current
@@ -19,7 +20,7 @@ export function useWorkspacePaneSize() {
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [axis]);
 
   return [ref, size] as const;
 }

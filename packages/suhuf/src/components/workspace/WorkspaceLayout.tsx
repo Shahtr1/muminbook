@@ -2,7 +2,7 @@ import { Flex } from '@chakra-ui/react';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { BottomPanelWithHeader } from './BottomPanelWithHeader';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
@@ -23,7 +23,6 @@ export function WorkspaceLayout() {
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
   const [panes, paneSize] = useWorkspacePaneSize();
-  const [draft, setDraft] = useState<number>();
   const bottomId = useId();
   const open = Boolean(layout.isBottomTabOpen);
   const narrowScreen =
@@ -50,10 +49,7 @@ export function WorkspaceLayout() {
     upperMinimum,
     65
   );
-  const size = Math.max(
-    min,
-    Math.min(max, draft ?? layout.bottomPanelSize ?? 25)
-  );
+  const size = Math.max(min, Math.min(max, layout.bottomPanelSize ?? 25));
 
   return (
     <Flex
@@ -89,7 +85,6 @@ export function WorkspaceLayout() {
               value={size}
               min={min}
               max={max}
-              onPreview={setDraft}
               onCommit={(bottomPanelSize) => updateLayout({ bottomPanelSize })}
             />
           )}

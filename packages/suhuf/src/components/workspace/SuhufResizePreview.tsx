@@ -19,11 +19,9 @@ const previewTabs = [
 
 function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const [saved, setSaved] = useState(50);
-  const [draft, setDraft] = useState<number>();
   const [selected, setSelected] = useState('Book notes');
   const { surface } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
-  const size = draft ?? saved;
   const id = useId();
   return (
     <Flex
@@ -34,7 +32,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
     >
       <Flex
         id={id}
-        flex={workspacePaneBasis(size)}
+        flex={workspacePaneBasis(saved)}
         align="center"
         justify="center"
         bg={surface.content}
@@ -47,10 +45,9 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         label={vertical ? 'Resize sample sidebar' : 'Resize sample book pane'}
         controls={id}
         vertical={vertical}
-        value={size}
+        value={saved}
         min={15}
         max={85}
-        onPreview={setDraft}
         onCommit={setSaved}
       />
       <Tabs.Root

@@ -43,6 +43,11 @@ export type ReadingLayoutMetrics = {
   fontSize?: number;
 };
 
+const wordsByItem = new WeakMap<
+  ReadingFlowItem,
+  { text: string; words: string[] }
+>();
+
 function sameMarkerWidth(first?: ReadingMarker, second?: ReadingMarker) {
   if (!first || !second) return first === second;
   return (
@@ -132,7 +137,15 @@ export function layoutReadingLines(
     const separate = mode === 'paragraphs' || !!item.centered;
     if (separate) finishLine();
 
-    const words = item.text.split(/[ \t\r\n\f]+/u).filter(Boolean);
+    let cached = wordsByItem.get(item);
+    if (!cached || cached.text !== item.text) {
+      cached = {
+        text: item.text,
+        words: item.text.split(/[ \t\r\n\f]+/u).filter(Boolean),
+      };
+      wordsByItem.set(item, cached);
+    }
+    const { words } = cached;
     const marker = item.marker;
     const source = marker?.source;
     const sourceWidth = source

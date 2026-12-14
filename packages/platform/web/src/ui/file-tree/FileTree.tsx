@@ -80,6 +80,7 @@ interface FolderNodeProps<Entry extends TreeEntry> extends Omit<
 > {
   path: string;
   folderId?: string;
+  colors: Pick<ReturnType<typeof useSemanticColors>, 'border' | 'text'>;
   name: string;
   level: number;
 }
@@ -121,6 +122,7 @@ function TreeLabel({
 function FolderNode<Entry extends TreeEntry>({
   path,
   folderId,
+  colors: { border, text },
   name,
   level,
   activePath,
@@ -135,7 +137,6 @@ function FolderNode<Entry extends TreeEntry>({
   appearance,
   FolderContents,
 }: FolderNodeProps<Entry>) {
-  const { border, text } = useSemanticColors();
   const isActive = activePath === path;
   const pathToExpand = revealPath ?? activePath;
   const containsActivePath =
@@ -352,6 +353,7 @@ function FolderNode<Entry extends TreeEntry>({
                         key={resource._id ?? childPath}
                         path={childPath}
                         folderId={resource._id}
+                        colors={{ border, text }}
                         name={resource.name}
                         level={level + 1}
                         activePath={activePath}
@@ -445,10 +447,12 @@ export function FileTree<Entry extends TreeEntry = Resource>({
   showFiles = true,
   ...props
 }: FileTreeProps<Entry>) {
+  const colors = useSemanticColors();
   return (
     <Box w="max-content" minW="full">
       <FolderNode
         key={rootPath}
+        colors={colors}
         path={rootPath}
         name={rootLabel}
         level={0}
