@@ -29,7 +29,7 @@ export default defineConfig({
 
   webServer: [
     {
-      command: 'npm run backend',
+      command: 'node --import tsx e2e/seed-quran.ts && npm run backend',
       env: {
         NODE_ENV: 'test',
       },

@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import {
+  QURAN_AYAH_COUNT,
   QuranDivisionType,
   type QuranDivisionColors,
 } from '../../packages/platform/core/src/quran';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
+import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 type BundledAyah = {
   uuid: number;
@@ -18,13 +21,10 @@ type BundledAyah = {
   ayah: string;
 };
 
-const folder = new URL('../../packages/backend/json/quran/', import.meta.url);
-const ayahs = readdirSync(folder)
-  .sort()
-  .flatMap(
-    (file) =>
-      JSON.parse(readFileSync(new URL(file, folder), 'utf8')) as BundledAyah[]
-  );
+const { excerpts, divisionTotals } = JSON.parse(
+  readFileSync(new URL('./fixtures/quran-reader.json', import.meta.url), 'utf8')
+) as { excerpts: BundledAyah[]; divisionTotals: Record<string, unknown> };
+const ayatByUuid = new Map(excerpts.map((ayah) => [ayah.uuid, ayah]));
 const surahs = [
   { uuid: 1, name: 'سُورَةُ ٱلْفَاتِحَةِ', transliteration: 'Al-Fatiha', totalAyat: 7 },
   {
@@ -51,28 +51,27 @@ function divisions(ayah: BundledAyah) {
   };
 }
 
-function divisionTotals(type: 'manzil' | 'ruku' | 'hizb') {
-  const totals = new Map<number, number>();
-  for (const ayah of ayahs) {
-    const number = divisions(ayah)[type];
-    totals.set(number, (totals.get(number) ?? 0) + 1);
-  }
-  return Array.from(totals, ([number, totalAyat]) => ({
-    [type]: number,
-    totalAyat,
-  }));
-}
+const scenarios = (['light', 'dark'] as const).flatMap((mode) => [
+  {
+    mode,
+    synced: false,
+    title: 'Quran jumps, division colors and approved frame',
+  },
+  { mode, synced: true, title: 'Quran IndoPak Nastaleeq edition' },
+]);
 
-for (const mode of ['light', 'dark'] as const) {
-  test(`Quran jumps, division colors and approved frame in ${mode}`, async ({
-    page,
-  }, info) => {
+for (const { mode, synced, title } of scenarios) {
+  test(`${title} in ${mode}`, async ({ page }, info) => {
     test.setTimeout(90_000);
+    await mockNunitoSans(page);
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
     );
     const path = '/suhuf/quran-visual';
+    const translationPath = '/suhuf/translation-visual';
+    const firstAyahText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
+    const firstAyahMarker = '۟';
     const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
@@ -80,7 +79,9 @@ for (const mode of ['light', 'dark'] as const) {
       config: {
         layout: {
           ...legacyLayout,
-          reading: [{ direction: 'left', sidebar: 'list', sidebarOpen: true }],
+          reading: [
+            { direction: 'left', sidebar: 'list', sidebarOpen: !synced },
+          ],
         },
         panels: [
           {
@@ -88,6 +89,13 @@ for (const mode of ['light', 'dark'] as const) {
             direction: 'left',
             fileType: 'reading',
             source: 'uthmani',
+            ...(synced && {
+              activeTabId: 'book:uthmani',
+              tabs: [
+                { id: 'book:uthmani', fileType: 'reading', source: 'uthmani' },
+                { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
+              ],
+            }),
           },
         ],
       },
@@ -101,15 +109,32 @@ for (const mode of ['light', 'dark'] as const) {
       '/auth/csrf': { csrfToken: 'visual-test-token' },
       '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
       '/windows': [],
-      '/books': [{ uuid: 'uthmani', label: 'Quran' }],
-      '/books/quran-structure': {
-        manzil: divisionTotals('manzil'),
-        ruku: divisionTotals('ruku'),
-        hizb: divisionTotals('hizb'),
-      },
+      '/books': [
+        { uuid: 'uthmani', label: 'Quran' },
+        { uuid: 'sahih', label: 'Sahih International' },
+      ],
+      '/books/quran-structure': divisionTotals,
       '/books/surahs': surahs,
       '/books/juz': juz,
       [path]: workspace,
+      [translationPath]: {
+        _id: 'translation-visual',
+        title: 'Translation workspace',
+        config: {
+          panels: [
+            {
+              direction: 'left',
+              active: true,
+              fileType: 'reading',
+              source: 'sahih',
+              division: {
+                divisionType: QuranDivisionType.Juz,
+                divisionNumber: 1,
+              },
+            },
+          ],
+        },
+      } satisfies Suhuf,
     };
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
@@ -118,8 +143,10 @@ for (const mode of ['light', 'dark'] as const) {
           colors = { ...colors, ...route.request().postDataJSON() };
         return route.fulfill({ json: colors });
       }
+      if (pathname === `${translationPath}/config`)
+        return route.fulfill({ json: fixtures[translationPath] });
       if (pathname === `${path}/config`) {
-        const { panels, positions, layout } = route
+        const { panels, positions, layout, readingFiles } = route
           .request()
           .postDataJSON() as SuhufConfig;
         if (layout && 'showReadingToolbars' in layout) toolbarConfigWrites++;
@@ -131,9 +158,15 @@ for (const mode of ['light', 'dark'] as const) {
           };
         if (layout)
           workspace.config!.layout = { ...workspace.config!.layout, ...layout };
+        if (readingFiles) {
+          const saved = (workspace.config!.readingFiles ??= {});
+          for (const [key, patch] of Object.entries(readingFiles))
+            saved[key] = { ...saved[key], ...patch };
+        }
         return route.fulfill({ json: workspace });
       }
-      if (pathname !== '/books/uthmani') {
+      const translation = pathname === '/books/sahih';
+      if (pathname !== '/books/uthmani' && !translation) {
         return Object.hasOwn(fixtures, pathname)
           ? route.fulfill({ json: fixtures[pathname] })
           : route.fallback();
@@ -149,7 +182,7 @@ for (const mode of ['light', 'dark'] as const) {
         before || after
           ? undefined
           : Number(searchParams.get('atUuid')) ||
-            ayahs.find((ayah) => divisions(ayah)[type] === number)!.uuid;
+            excerpts.find((ayah) => divisions(ayah)[type] === number)!.uuid;
       if (delayedJump && anchor === delayedJump.anchor)
         await delayedJump.release;
       const start = before
@@ -158,12 +191,16 @@ for (const mode of ['light', 'dark'] as const) {
           ? Math.max(1, anchor - 12)
           : after + 1;
       const end = Math.min(
-        ayahs.length,
+        QURAN_AYAH_COUNT,
         before ? before - 1 : (anchor ?? start) + 39
       );
-      const data = ayahs.slice(start - 1, end).map((ayah) => {
+      const data = Array.from({ length: end - start + 1 }, (_, index) => {
+        const ayah = ayatByUuid.get(start + index);
+        if (!ayah)
+          throw new Error(`Missing reader fixture ayah ${start + index}`);
         const membership = divisions(ayah);
-        const previous = ayahs[ayah.uuid - 2];
+        const previous = ayatByUuid.get(ayah.uuid - 1);
+        const firstIndopakAyah = synced && !translation && ayah.uuid === 1;
         return {
           _id: String(ayah.uuid),
           uuid: ayah.uuid,
@@ -179,7 +216,22 @@ for (const mode of ['light', 'dark'] as const) {
                 !previous || divisions(previous)[type] !== membership[type]
             ),
           },
-          content: { text: ayah.ayah },
+          ...(firstIndopakAyah && {
+            words: [
+              { position: 1, char_type_name: 'word', text: firstAyahText },
+              { position: 2, char_type_name: 'end', text: firstAyahMarker },
+            ],
+          }),
+          content: translation
+            ? { text: `Translation of ayah ${ayah.uuid}.` }
+            : synced
+              ? {
+                  text: firstIndopakAyah
+                    ? `${firstAyahText} ${firstAyahMarker}`
+                    : ayah.ayah,
+                  script: 'indopak-nastaleeq',
+                }
+              : { text: ayah.ayah },
         };
       });
       return route.fulfill({
@@ -189,13 +241,191 @@ for (const mode of ['light', 'dark'] as const) {
           prevCursor: start,
           nextCursor: end,
           hasPrevious: start > 1,
-          hasNext: end < ayahs.length,
+          hasNext: end < QURAN_AYAH_COUNT,
         },
       });
     });
 
     await page.goto(path);
     const reader = page.getByRole('region', { name: 'Book text' });
+    if (synced) {
+      const ayah = reader.locator('[data-reading-ayah="1"]');
+      const marker = ayah.locator('[data-reading-ayah-marker]');
+      const markerIcon = marker.locator(':scope > span');
+      await expect(ayah.first()).toBeVisible();
+      await expect
+        .poll(async () =>
+          (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
+        )
+        .toBe(`${firstAyahText} ${firstAyahMarker}`);
+      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-family', 'IndoPakNastaleeq');
+      const markerSize = () =>
+        markerIcon.evaluate((element) => {
+          const { width, height } = element.getBoundingClientRect();
+          return { width, height };
+        });
+      await expect(ayah.first()).toHaveCSS('font-family', 'IndoPakNastaleeq');
+      expect(
+        await ayah.first().evaluate(async () => {
+          const faces = await document.fonts.load('32px IndoPakNastaleeq');
+          return faces.some(({ status }) => status === 'loaded');
+        })
+      ).toBe(true);
+      await expect.poll(async () => (await markerSize()).height).toBe(34);
+      const originalMarkerSize = await markerSize();
+      expect(originalMarkerSize.width).toBeGreaterThanOrEqual(34);
+      if (info.project.name === 'desktop') {
+        const text = ayah.first().locator('[data-reading-text]');
+        await text.hover();
+        await expect(ayah.first()).toHaveAttribute('data-highlighted', '');
+        await expect(text).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+        await text.click();
+        const selection = await page.evaluate(() => getSelection()?.toString());
+        expect(selection).toContain('الرَّحِیْمِ');
+        expect(selection).not.toContain(firstAyahMarker);
+        const selectionStyle = await text.evaluate((element) => {
+          const selected = getComputedStyle(element, '::selection');
+          return {
+            background: selected.backgroundColor,
+            preservesTextColor:
+              selected.color === getComputedStyle(element).color,
+          };
+        });
+        expect(selectionStyle).toEqual({
+          background:
+            mode === 'light' ? 'rgb(193, 247, 244)' : 'rgb(14, 68, 67)',
+          preservesTextColor: true,
+        });
+        await page.evaluate(() => getSelection()?.removeAllRanges());
+        expect(
+          await markerIcon
+            .locator('span')
+            .evaluate(
+              (element) =>
+                getComputedStyle(element, '::selection').backgroundColor
+            )
+        ).toBe('rgba(0, 0, 0, 0)');
+        await marker.hover();
+        await expect(ayah.first()).not.toHaveAttribute('data-highlighted');
+        await page.mouse.move(0, 0);
+      }
+      const header = reader.locator('[data-reading-header]').first();
+      const line = reader.locator('[data-reading-line]').first();
+      const tools = page.getByRole('navigation', { name: 'Reading tools' });
+      const textSize = (element: Element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize);
+      const originalSize = await line.evaluate(textSize);
+      const originalHeight = (await line.boundingBox())!.height;
+      const headerHeight = (await header.boundingBox())!.height;
+      await tools.getByRole('button', { name: 'Increase text size' }).click();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await expect
+        .poll(async () => (await line.boundingBox())?.height)
+        .toBeGreaterThan(originalHeight);
+      expect((await header.boundingBox())!.height).toBe(headerHeight);
+      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect.poll(markerSize).toEqual(originalMarkerSize);
+      await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
+
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await page.getByRole('tab', { name: 'Sahih International' }).click();
+      await expect(reader.getByText('Translation of ayah 1.')).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toHaveCount(0);
+      await expect(reader.locator('[data-reading-line]').first()).toHaveCSS(
+        'font-size',
+        '20px'
+      );
+      if (info.project.name === 'desktop' && mode === 'light') {
+        await page
+          .getByRole('button', { name: 'Quran reading settings' })
+          .click();
+        const preferences = page.getByRole('dialog', {
+          name: 'Division colors',
+        });
+        await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
+        await preferences.getByRole('button', { name: 'Save colors' }).click();
+        await expect(preferences).toBeHidden();
+      }
+      await page.getByRole('tab', { name: 'Quran' }).click();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await expect
+        .poll(() =>
+          Object.values(workspace.config!.readingFiles ?? {}).some(
+            (file) => file.textScale === 110 && file.sidebarOpen
+          )
+        )
+        .toBe(true);
+      await page.reload();
+      await expect(
+        page.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() => line.evaluate(textSize))
+        .toBeGreaterThan(originalSize);
+      await tools.getByRole('button', { name: 'Decrease text size' }).click();
+      await expect.poll(() => line.evaluate(textSize)).toBe(originalSize);
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      const screenshot = info.outputPath('quran-indopak.png');
+      await reader.screenshot({ path: screenshot });
+      await info.attach(`quran-indopak-${mode}`, {
+        path: screenshot,
+        contentType: 'image/png',
+      });
+      await tools.getByRole('button', { name: 'Increase text size' }).click();
+      await page.getByRole('button', { name: 'List', exact: true }).click();
+      const leftPane = page.getByRole('region', { name: 'Left pane' });
+      await leftPane
+        .getByRole('button', { name: 'Move to other pane' })
+        .click();
+      const rightPane = page.getByRole('region', { name: 'Right pane' });
+      await expect(
+        rightPane.getByRole('tab', { name: 'Quran' })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        rightPane.getByRole('region', { name: 'Book sidebar' })
+      ).toBeVisible();
+      await expect
+        .poll(() =>
+          rightPane.locator('[data-reading-line]').first().evaluate(textSize)
+        )
+        .toBeGreaterThan(originalSize);
+      await expect(
+        rightPane
+          .getByRole('navigation', { name: 'Reading tools' })
+          .getByText('1:1', { exact: true })
+      ).toBeVisible();
+      if (info.project.name === 'desktop' && mode === 'light') {
+        await page.goto(translationPath);
+        const translationOpening = reader.locator(
+          '[data-reading-division="Start of Juz 1"]'
+        );
+        await expect(translationOpening).toHaveText('Translation of ayah 1.');
+        await expect(translationOpening).toHaveCSS('color', 'rgb(22, 92, 150)');
+        await expect(translationOpening).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(translationOpening).toHaveCSS('direction', 'ltr');
+      }
+      return;
+    }
     const tools = page.getByRole('navigation', { name: 'Reading tools' });
     const toolbarsToggle = page.getByRole('button', {
       name: 'Reading toolbars',
@@ -222,7 +452,7 @@ for (const mode of ['light', 'dark'] as const) {
       ),
     }));
     expect(dimensions.frame).toBeCloseTo(dimensions.row);
-    expect(dimensions.title).toBeGreaterThanOrEqual(24);
+    expect(dimensions.title).toBeLessThanOrEqual(24);
     const left = frame.getByRole('img', { name: 'Surah 1', exact: true });
     const right = frame.getByRole('img', { name: 'Juz 1', exact: true });
     expect((await left.boundingBox())!.x).toBeLessThan(
@@ -298,6 +528,19 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       list.getByRole('button', { name: '30. Juz 30' })
     ).toHaveAttribute('aria-current', 'true');
+    const divisionFade = list.locator('[data-scroll-fade]');
+    const divisionScroller = divisionFade.getByRole('list');
+    await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'top');
+    const juzListEnd = await divisionScroller.evaluate((element) => {
+      const end = element.scrollTop;
+      element.scrollTop = 0;
+      return end;
+    });
+    await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'bottom');
+    await expect(divisionFade.getByPlaceholder('Search')).toHaveCount(0);
+    await divisionScroller.evaluate((element, top) => {
+      element.scrollTop = top;
+    }, juzListEnd);
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(top);
     expect(requests).toHaveLength(requestsAtNas);
 
@@ -333,7 +576,7 @@ for (const mode of ['light', 'dark'] as const) {
       .poll(async () => (await earlierAyah.boundingBox())?.y)
       .toBeCloseTo(anchorY, 0);
     expect((await earlierAyah.textContent())?.split(' ')[0]).toBe(
-      ayahs[6218].ayah.trim().split(' ')[0]
+      ayatByUuid.get(6219)!.ayah.trim().split(' ')[0]
     );
 
     await search.fill('Juz 2');
@@ -377,25 +620,46 @@ for (const mode of ['light', 'dark'] as const) {
       name: 'Division colors',
     });
     await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
+    await preferences.getByLabel('Hizb', { exact: true }).fill('#7841a2');
     await preferences.getByRole('button', { name: 'Save colors' }).click();
     await expect(preferences).toBeHidden();
     expect(colors.juz).toBe('#165c96');
+    await expect(opening).toHaveCSS('color', 'rgb(22, 92, 150)');
+    expect(
+      await opening.evaluate(
+        (element: HTMLElement) => element.style.backgroundColor
+      )
+    ).toBe('');
 
     await listToggle.click();
     const topAtJuz = await reader.evaluate((element) => element.scrollTop);
-    await changeFilter('Hizb');
+    await list.getByRole('button', { name: 'Filter Quran divisions' }).click();
+    const filter = page.getByRole('dialog', { name: 'Filter Quran divisions' });
+    await expect(filter.getByText('Juz', { exact: true })).toHaveCSS(
+      'color',
+      'rgb(22, 92, 150)'
+    );
+    const hizbLabel = filter.getByText('Hizb', { exact: true });
+    await expect(hizbLabel).toHaveCSS('color', 'rgb(120, 65, 162)');
+    await hizbLabel.click();
     await expect(
       list.getByRole('button', { name: /^3\. Hizb 3/ })
     ).toHaveAttribute('aria-current', 'true');
     expect(await reader.evaluate((element) => element.scrollTop)).toBe(
       topAtJuz
     );
-    await expect(
-      reader.locator('[data-reading-division="Start of Hizb 3"]').first()
-    ).toBeInViewport();
+    const hizbOpening = reader
+      .locator('[data-reading-division="Start of Hizb 3"]')
+      .first();
+    await expect(hizbOpening).toBeInViewport();
+    await expect(hizbOpening).toHaveCSS('color', 'rgb(120, 65, 162)');
     await expect(opening).toHaveCount(0);
     await expect
-      .poll(() => workspace.config?.panels?.[0].divisionFilter)
+      .poll(
+        () =>
+          workspace.config?.readingFiles?.[readingFileKey('uthmani')]
+            ?.divisionFilter
+      )
       .toBe(QuranDivisionType.Hizb);
     await expect
       .poll(() =>
@@ -444,7 +708,7 @@ for (const mode of ['light', 'dark'] as const) {
       ['hizb', 'Hizb'],
     ] as const) {
       await changeFilter(label);
-      const number = divisions(ayahs[148])[type];
+      const number = divisions(ayatByUuid.get(149)!)[type];
       const row = list.getByRole('button', {
         name: new RegExp(`^${number}\\. ${label} ${number} `),
       });
@@ -452,6 +716,18 @@ for (const mode of ['light', 'dark'] as const) {
         name: new RegExp(`^${number + 1}\\. ${label} ${number + 1} `),
       });
       await expect(row).toHaveAttribute('aria-current', 'true');
+      if (info.project.name === 'desktop') {
+        await nextRow.hover();
+        await expect(nextRow).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+        );
+        await expect(row).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
+        );
+        await page.mouse.move(0, 0);
+      }
       const bounds = await row.evaluate((button) => {
         const title = button.firstElementChild!.getBoundingClientRect();
         const count = button.lastElementChild!.getBoundingClientRect();

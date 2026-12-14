@@ -6,6 +6,22 @@ Use the official motto verbatim in Muminbook copy when the motto is called for.
 
 Reuse the [app motto constant](packages/frontend/src/app/brand.ts) in frontend code.
 
+# Suhuf product design
+
+Build Suhuf for people growing in their understanding of Islam, from everyday readers to students, teachers, and scholars. Support a study workflow that starts with reading and grows into comparing sources, preparing questions for a teacher, teaching, and writing work with verifiable citations. Help users distinguish the text of a source, a scholar's interpretation, and their own reflections.
+
+Make the default workspace easy to use with one book open and clear ways to find a passage and take a note. Reveal translations, tafsir, related sources, and advanced research tools as the user needs them. Keep mobile reading to one active view, and preserve the reading position when the user opens a note or follows a source. Replace placeholder views with working tools and combine overlapping controls around a task the user can complete.
+
+Use Explorer's existing files and folders for user documents. Let users write freely and add links to selected text when they choose. Let them use a passage or selection from an open book or file, or pick another source at any time. Keep the note in one work pane and open the chosen source in the other. The two panes sit left and right on desktop and stack top and bottom on mobile. Either position can hold the note. Use each book's own navigation and passage types. Keep notes private by default, and enforce file access from either end of a link.
+
+Use the bottom panel for read-only connections. Its source tabs represent books and files. Start a new workspace with a small set of book tabs. Let users close, re-add, or add more books and files, and restore the tabs they chose. Following a link opens its specific book or file and jumps to the saved location. Selecting a passage in a reader shows its connections. Preserve both work panes and keep the destination scrollable with paging and virtualization for long sources.
+
+Keep highlights and comments as personal reading annotations. Let readers highlight source text and attach a comment to an ayah, another passage, or selected words. Reopen each annotation at its edition and passage. Keep the source text intact and keep annotations private by default.
+
+Use stable passage and file identities for references. Preserve the source, edition, location, and exact wording of quotations. Keep editorial references and personal links distinguishable. Make source links verifiable and surface links that need repair after an edit. Plan for portable notes and cited drafts so users can review, teach, and publish work they create in Suhuf.
+
+Use the [Suhuf workspace design](docs/implementation/suhuf/WORKSPACE.md) for the proposed file types, tool priorities, and study workflows.
+
 # Branch naming
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
@@ -95,6 +111,8 @@ Review coverage for important behavior whenever you add or change it. Prioritize
 Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
 
 # Reading text integrity
+
+Use `ayah` for one Quran verse and `ayat` for multiple verses in copy, documentation, and identifiers. Preserve existing storage and external API keys where compatibility requires their original spelling.
 
 Preserve the wording, characters, and sequence of the supplied editions. Verify complete, ordered pages and surface missing text as a loading error that can be retried from the same cursor. Keep chapter decorations separate from the source text. In the Arabic Quran reader, never insert a Bismillah before At-Tawbah or duplicate the opening ayah of Al-Fatiha.
 

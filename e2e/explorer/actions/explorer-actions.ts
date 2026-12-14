@@ -52,11 +52,8 @@ async function gotoWithRetry(page: Page, url: string) {
 
 const navigation = {
   async openMyFiles(page: Page) {
-    await gotoWithRetry(page, '/library/books');
-    await page
-      .getByRole('navigation', { name: 'Library views' })
-      .getByRole('link', { name: 'My Files' })
-      .click();
+    await gotoWithRetry(page, '/library/my-files');
+    await expect(page).toHaveURL('/library/my-files');
   },
 
   async goToTrash(page: Page) {
@@ -88,11 +85,7 @@ const locators = {
   },
 
   searchInput(page: Page): Locator {
-    return page
-      .locator(
-        '[data-testid="explorer-search-input"], input[placeholder="Search"]'
-      )
-      .last();
+    return page.getByTestId('explorer-search-input');
   },
 };
 
@@ -272,7 +265,10 @@ const expectors = {
       await expect(locators.folder(page, name)).toBeVisible();
     } catch {
       await expect(
-        page.getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
+        page
+          .getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
+          .filter({ visible: true })
+          .first()
       ).toBeVisible();
     }
   },

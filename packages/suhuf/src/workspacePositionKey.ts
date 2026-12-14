@@ -1,4 +1,4 @@
-import type { SuhufPanel } from './types';
+import type { Direction, SuhufPanel, SuhufPosition } from './types';
 
 export type PositionIdentity = (string | number | undefined)[];
 
@@ -12,10 +12,30 @@ export function positionKey(identity: PositionIdentity) {
 
 export function panelPositionIdentity(panel: SuhufPanel): PositionIdentity {
   return [
-    panel.direction,
     panel.fileType,
     panel.source,
     panel.division?.divisionType ?? 'surah',
     panel.division?.divisionNumber ?? 1,
   ];
+}
+
+export function legacyPanePositions(
+  direction: Direction,
+  identity: PositionIdentity
+): PositionIdentity[] {
+  return [
+    [direction, ...identity],
+    [direction === 'left' ? 'right' : 'left', ...identity],
+  ];
+}
+
+export function findSavedPosition(
+  positions: Record<string, SuhufPosition> | undefined,
+  identity: PositionIdentity,
+  legacy: PositionIdentity[] = []
+) {
+  for (const candidate of [identity, ...legacy]) {
+    const saved = positions?.[positionKey(candidate)];
+    if (saved) return saved;
+  }
 }

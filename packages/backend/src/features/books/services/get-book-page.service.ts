@@ -1,17 +1,13 @@
-import QuranModel from '../models/quran.model.js';
-import { BookPageQuery } from '../schemas/book-page.schema.js';
-import { QURAN_AYAH_COUNT } from '@muminbook/core';
-import {
-  bundledReadingEditions,
-  getQuranDivisionStart,
-  getQuranPassage,
-  readBundledText,
-} from './quran-source.js';
-import appAssert from '@muminbook/server/utils/appAssert';
+﻿import { QURAN_AYAH_COUNT } from '@muminbook/core';
 import {
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
 } from '@muminbook/server/constants/http';
+import appAssert from '@muminbook/server/utils/appAssert';
+import QuranContentModel from '../models/quran-content.model.js';
+import type { BookPageQuery } from '../schemas/book-page.schema.js';
+import { requireActiveQuranDataset } from './get-active-quran-dataset.service.js';
+import { bundledReadingEditions, readBundledText } from './quran-source.js';
 
 export const getBookPage = async (source: string, query: BookPageQuery) => {
   const {
@@ -24,117 +20,33 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     context,
     atUuid,
   } = query;
+  const { structure, surahIds, juzIds } = await requireActiveQuranDataset();
 
-  let startUuid = 1;
-  let endUuid = QURAN_AYAH_COUNT;
-  let uuidCondition: Record<string, unknown> = {};
-  let sortDirection: 1 | -1 = 1;
-  let pageLimit = limit;
   let anchorUuid = atUuid;
-
-  // -------------------------------------------------
-  // DIVISION ANCHOR → resolve start UUID
-  // -------------------------------------------------
-
-  if (
-    divisionNumber !== undefined &&
-    divisionType &&
-    afterUuid === undefined &&
-    beforeUuid === undefined
-  ) {
-    anchorUuid = getQuranDivisionStart(divisionType, divisionNumber, !!context);
+  if (divisionType && divisionNumber !== undefined) {
+    anchorUuid = structure.divisionStarts.get(
+      `${divisionType}:${divisionNumber}`
+    );
     appAssert(anchorUuid, NOT_FOUND, 'Reading division not found');
   }
-  if (anchorUuid !== undefined) {
-    startUuid = context ? Math.max(1, anchorUuid - 12) : anchorUuid;
-    pageLimit += anchorUuid - startUuid;
-    uuidCondition = { uuid: { $gte: startUuid } };
-  }
 
-  // -------------------------------------------------
-  // CURSOR
-  // -------------------------------------------------
-
+  let startUuid = 1;
+  let endUuid = limit;
   if (afterUuid !== undefined) {
-    uuidCondition = { uuid: { $gt: afterUuid } };
     startUuid = Math.max(1, afterUuid + 1);
+    endUuid = startUuid + limit - 1;
+  } else if (beforeUuid !== undefined) {
+    endUuid = beforeUuid - 1;
+    startUuid = Math.max(1, Math.min(endUuid, QURAN_AYAH_COUNT) - limit + 1);
+  } else if (anchorUuid !== undefined) {
+    startUuid = context ? Math.max(1, anchorUuid - 12) : anchorUuid;
+    endUuid = anchorUuid + limit - 1;
   }
+  endUuid = Math.min(endUuid, QURAN_AYAH_COUNT);
 
-  if (beforeUuid !== undefined) {
-    uuidCondition = { uuid: { $lt: beforeUuid } };
-    sortDirection = -1;
-    endUuid = Math.min(beforeUuid - 1, QURAN_AYAH_COUNT);
-    startUuid = Math.max(1, endUuid - limit + 1);
-  }
-
-  // -------------------------------------------------
-  // AGGREGATION PIPELINE
-  // -------------------------------------------------
-
-  const pipeline: any[] = [
-    { $match: uuidCondition },
-
-    { $sort: { uuid: sortDirection } },
-
-    { $limit: pageLimit },
-
-    {
-      $lookup: {
-        from: 'quran_content',
-        let: { localUuid: '$uuid' },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $and: [
-                  { $eq: ['$uuid', '$$localUuid'] },
-                  { $eq: ['$category', category] },
-                  { $eq: ['$source', source] },
-                ],
-              },
-            },
-          },
-        ],
-        as: 'content',
-      },
-    },
-
-    {
-      $addFields: {
-        content: { $arrayElemAt: ['$content', 0] },
-      },
-    },
-  ];
-
-  const results = await QuranModel.aggregate(pipeline);
-
-  if (sortDirection === -1) {
-    results.reverse();
-  }
-
-  const expectedCount = Math.max(
-    0,
-    Math.min(pageLimit, endUuid - startUuid + 1)
-  );
-  const edition = bundledReadingEditions.find(
-    (entry) => entry.source === source && entry.category === category
-  );
-  const bundledText = edition && readBundledText(edition.folder);
-
-  appAssert(
-    results.length === expectedCount &&
-      results.every(
-        ({ uuid, content }, index) =>
-          uuid === startUuid + index &&
-          typeof content?.text === 'string' &&
-          content.text.trim().length > 0 &&
-          (!bundledText || content.text === bundledText.get(uuid)?.ayah)
-      ),
-    INTERNAL_SERVER_ERROR,
-    'Book text is incomplete'
-  );
-
-  if (results.length === 0) {
+  const ayat =
+    startUuid <= endUuid ? structure.ayat.slice(startUuid - 1, endUuid) : [];
+  if (!ayat.length) {
     return {
       data: [],
       nextCursor: null,
@@ -144,20 +56,91 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     };
   }
 
-  const first = results[0];
-  const last = results[results.length - 1];
+  const isArabicQuran = source === 'uthmani' && category === 'quran';
+  const storedContent = isArabicQuran
+    ? []
+    : await QuranContentModel.find({
+        uuid: { $gte: startUuid, $lte: endUuid },
+        source: { $eq: source },
+        category: { $eq: category },
+      })
+        .sort({ uuid: 1 })
+        .lean({ flattenMaps: true });
+  const edition = bundledReadingEditions.find(
+    (entry) => entry.source === source && entry.category === category
+  );
+  const bundledText = edition && readBundledText(edition.folder);
+
+  appAssert(
+    ayat.length === endUuid - startUuid + 1 &&
+      (isArabicQuran || storedContent.length === ayat.length),
+    INTERNAL_SERVER_ERROR,
+    'Book text is incomplete'
+  );
+
+  const data = ayat.map((ayah, index) => {
+    const {
+      uuid,
+      sno,
+      surahId,
+      juzId,
+      manzil,
+      ruku,
+      hizbQuarter,
+      surahStart,
+      sajda,
+      ayah: text,
+      words,
+      audioUrl,
+      audioRecitationId,
+      audioSegments,
+    } = ayah;
+    const content = isArabicQuran
+      ? {
+          uuid,
+          category,
+          source,
+          locale: 'ar',
+          text,
+          script: 'indopak-nastaleeq',
+        }
+      : storedContent[index];
+    appAssert(
+      uuid === startUuid + index &&
+        content?.uuid === uuid &&
+        typeof content.text === 'string' &&
+        content.text.trim().length > 0 &&
+        (!bundledText || content.text === bundledText.get(uuid)?.ayah),
+      INTERNAL_SERVER_ERROR,
+      'Book text is incomplete'
+    );
+
+    return {
+      _id: String(uuid),
+      uuid,
+      ayahNumber: sno,
+      surahId: surahIds.get(surahId),
+      juzId: juzIds.get(juzId),
+      manzil,
+      ruku,
+      hizbQuarter,
+      surahStart,
+      sajda,
+      content,
+      ...(isArabicQuran && {
+        words,
+        ...(audioUrl && { audioUrl, audioRecitationId, audioSegments }),
+      }),
+      ...(context && { passage: structure.passages[uuid - 1] }),
+    };
+  });
 
   return {
-    data: context
-      ? results.map((ayah) => ({
-          ...ayah,
-          passage: getQuranPassage(ayah.uuid),
-        }))
-      : results,
+    data,
     ...(context && anchorUuid !== undefined && { anchorUuid }),
-    nextCursor: last.uuid,
-    prevCursor: first.uuid,
-    hasNext: last.uuid < QURAN_AYAH_COUNT,
-    hasPrevious: first.uuid > 1,
+    nextCursor: endUuid,
+    prevCursor: startUuid,
+    hasNext: endUuid < QURAN_AYAH_COUNT,
+    hasPrevious: startUuid > 1,
   };
 };

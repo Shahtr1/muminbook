@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { chakra, Flex, Popover, Portal } from '@chakra-ui/react';
 
-import { List, useListRef, type RowComponentProps } from 'react-window';
+import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
 import { VscFilterFilled } from 'react-icons/vsc';
 
 import { XSearch } from '../../ui/XSearch';
 import { XPopoverContent } from '../../ui/XPopoverContent';
 import type { QuranDivision, QuranDivisionSelection } from '../types';
-import { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import { QURAN_DIVISION_LABELS } from './quranDivisionLabels';
 import { QuranDivisionFilter } from './QuranDivisionFilter';
 import JuzRow from './JuzRow';
@@ -17,11 +17,14 @@ import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '../../ui/theme/hooks/useWindowInputAppearance';
 import { OtherDivisionRow } from './OtherDivisionRow';
 import { NoMatchingResults } from '../../ui/NoMatchingResults';
+import { ScrollFade } from '../../ui/ScrollFade';
 
 type QuranDivisionListProps = {
   divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
   selection?: QuranDivisionSelection;
   filterType?: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
+  hoverBackground?: string;
   onSelect: (selection: QuranDivisionSelection) => void;
   onFilterChange?: (type: QuranDivisionType) => void;
   className?: string;
@@ -31,6 +34,8 @@ export const QuranDivisionListContent = ({
   divisions,
   selection,
   filterType,
+  divisionColors,
+  hoverBackground,
   onSelect,
   onFilterChange,
   className,
@@ -47,7 +52,8 @@ export const QuranDivisionListContent = ({
 
   const bgContentColor = surface.content;
   const infoColor = icon.default;
-  const hoverColor = icon.hover;
+  const hoverColor = hoverBackground ?? icon.hover;
+  const activeColor = icon.hover;
   const borderColor = border.default;
 
   const divisionNumber = selection?.divisionNumber ?? 1;
@@ -61,7 +67,7 @@ export const QuranDivisionListContent = ({
       ? 50
       : 36;
 
-  const listRef = useListRef(null);
+  const [list, setList] = useListCallbackRef(null);
 
   /* =========================================================
      FILTER STATE
@@ -116,7 +122,7 @@ export const QuranDivisionListContent = ({
    * Guards prevent premature scrolling.
    */
   useEffect(() => {
-    if (!listRef.current) return; // List not mounted yet
+    if (!list) return; // List not mounted yet
     if (!filteredItems.length) return; // No data yet
     if (!listHeight) return; // Height not measured yet
 
@@ -125,9 +131,9 @@ export const QuranDivisionListContent = ({
     );
 
     if (index >= 0) {
-      listRef.current.scrollToRow({ index, align: 'smart' });
+      list.scrollToRow({ index, align: 'smart' });
     }
-  }, [divisionNumber, divisionType, filteredItems, listHeight]);
+  }, [divisionNumber, divisionType, filteredItems, listHeight, list]);
 
   /* =========================================================
      ROW RENDERER (Virtualized)
@@ -161,6 +167,7 @@ export const QuranDivisionListContent = ({
             onClick={handleClick}
             borderColor={borderColor}
             hoverColor={hoverColor}
+            activeColor={activeColor}
             infoColor={infoColor}
           />
         );
@@ -176,6 +183,7 @@ export const QuranDivisionListContent = ({
             onClick={handleClick}
             borderColor={borderColor}
             hoverColor={hoverColor}
+            activeColor={activeColor}
             infoColor={infoColor}
           />
         );
@@ -190,6 +198,7 @@ export const QuranDivisionListContent = ({
           onClick={handleClick}
           borderColor={borderColor}
           hoverColor={hoverColor}
+          activeColor={activeColor}
           infoColor={infoColor}
         />
       );
@@ -201,6 +210,7 @@ export const QuranDivisionListContent = ({
       onSelect,
       borderColor,
       hoverColor,
+      activeColor,
       infoColor,
     ]
   );
@@ -240,8 +250,8 @@ export const QuranDivisionListContent = ({
                 flexShrink={0}
                 borderRadius="sm"
                 color={icon.default}
-                _hover={{ bg: icon.hover, color: icon.active }}
-                _expanded={{ bg: icon.hover, color: icon.active }}
+                _hover={{ bg: hoverColor, color: icon.active }}
+                _expanded={{ bg: activeColor, color: icon.active }}
               >
                 <VscFilterFilled size={15} />
               </chakra.button>
@@ -261,6 +271,8 @@ export const QuranDivisionListContent = ({
                   <QuranDivisionFilter
                     value={divisionType}
                     onChange={handleDivisionTypeChange}
+                    divisionColors={divisionColors}
+                    hoverBackground={hoverColor}
                   />
                 </XPopoverContent>
               </Popover.Positioner>
@@ -269,7 +281,12 @@ export const QuranDivisionListContent = ({
         </Flex>
 
         {/* Virtualized List */}
-        <Flex flex={1} minH={0} ps={2}>
+        <ScrollFade
+          flex={1}
+          ps={2}
+          scrollElement={list?.element ?? null}
+          fadeSize={10}
+        >
           {filteredItems.length === 0 && searchQuery.trim() ? (
             <NoMatchingResults
               height="100%"
@@ -279,7 +296,7 @@ export const QuranDivisionListContent = ({
             />
           ) : (
             <List
-              listRef={listRef}
+              listRef={setList}
               className={className}
               style={{ height: '100%', width: '100%' }}
               onResize={({ height }) => setListHeight(height)}
@@ -290,7 +307,7 @@ export const QuranDivisionListContent = ({
               overscanCount={2}
             />
           )}
-        </Flex>
+        </ScrollFade>
       </Flex>
     </>
   );

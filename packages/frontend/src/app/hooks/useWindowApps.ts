@@ -1,12 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { matchPath } from 'react-router-dom';
-import { useRenameSuhuf } from '@muminbook/suhuf';
-import { prepareSuhuf } from '@muminbook/suhuf';
 import {
+  createSuhufMutationKey,
+  prepareSuhuf,
+  renameSuhufMutationKey,
   suhufIdentity,
   suhufTabAppearance,
   suhufWindowAppearance,
+  useRenameSuhuf,
 } from '@muminbook/suhuf';
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import type { WindowApp } from '../windows/types';
@@ -21,10 +23,17 @@ export function useWindowApps() {
     },
     [queryClient]
   );
-  const refreshWindows = () => {
-    void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
-  };
-  const { mutate: renameSuhuf } = useRenameSuhuf(refreshWindows);
+  const refreshWindows = () =>
+    queryClient.invalidateQueries({ queryKey: windowsQueryKey });
+  const { mutateAsync: renameSuhuf } = useRenameSuhuf(refreshWindows);
+  const renamingIds = useMutationState({
+    filters: { mutationKey: renameSuhufMutationKey, status: 'pending' },
+    select: ({ state }) => (state.variables as { id: string } | undefined)?.id,
+  });
+  const [creation] = useMutationState({
+    filters: { mutationKey: createSuhufMutationKey, status: 'pending' },
+    select: ({ state }) => state.variables as { title?: string } | undefined,
+  });
   const windowApps = {
     Suhuf: {
       identity: suhufIdentity,
@@ -33,6 +42,8 @@ export function useWindowApps() {
       route: suhufRoute,
       prepare: prepareSuhufWindow,
       rename: (id, title) => renameSuhuf({ id, title }),
+      renamingIds,
+      creatingTitle: creation?.title,
       contentQueryKey: (id) => ['suhuf', id],
     },
   } satisfies Record<string, WindowApp>;

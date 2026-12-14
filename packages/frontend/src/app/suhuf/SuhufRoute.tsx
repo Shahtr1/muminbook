@@ -4,7 +4,11 @@ import { Suhuf } from '@muminbook/suhuf';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
 import type { WindowOutletContext } from '../windows/types';
 
-export function SuhufRoute({ onSuhufRenamed }: { onSuhufRenamed: () => void }) {
+export function SuhufRoute({
+  onSuhufRenamed,
+}: {
+  onSuhufRenamed: () => void | Promise<void>;
+}) {
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const { id } = useParams<'id'>();

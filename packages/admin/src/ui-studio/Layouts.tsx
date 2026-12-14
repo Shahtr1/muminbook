@@ -3,6 +3,7 @@ import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { XDivider } from '@muminbook/web/ui/XDivider';
 import {
@@ -20,6 +21,36 @@ const destinations = [
   { label: 'Books', link: '/books', icon: ReadingSVG },
   { label: 'Files', link: '/files', icon: FolderSVG },
 ];
+
+export function ScrollFadePreview() {
+  return (
+    <ScrollFade
+      h="132px"
+      maxW="320px"
+      edges={['top', 'bottom', 'left', 'right']}
+      fadeSize={{ top: 12, bottom: 16, left: 12, right: 16 }}
+      viewportProps={{ 'aria-label': 'Scrollable study schedule', tabIndex: 0 }}
+    >
+      <SimpleGrid columns={3} gap={2} w="480px" p={2}>
+        {[
+          'Quran',
+          'Arabic',
+          'Hadith',
+          'Tafsir',
+          'Revision',
+          'Questions',
+          'Notes',
+          'Sources',
+          'Reading plan',
+        ].map((item) => (
+          <Box key={item} borderWidth="1px" borderRadius="md" p={3}>
+            {item}
+          </Box>
+        ))}
+      </SimpleGrid>
+    </ScrollFade>
+  );
+}
 
 export function SidebarPreview() {
   const [selected, setSelected] = useState(destinations[0]);

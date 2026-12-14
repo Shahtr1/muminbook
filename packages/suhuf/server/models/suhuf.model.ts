@@ -15,6 +15,7 @@ export interface SuhufDocument extends mongoose.Document {
   userId: PrimaryId;
   title: string;
   config: {
+    fileTreeFolders?: Record<string, boolean>;
     panels: {
       fileId?: string;
       fileType: FileType;
@@ -35,6 +36,16 @@ export interface SuhufDocument extends mongoose.Document {
     positions?: Record<
       string,
       { id: string; uuid?: number; word?: number; offset: number }
+    >;
+    readingFiles?: Record<
+      string,
+      {
+        textScale?: number;
+        sidebar?: 'list' | 'comments' | 'highlights';
+        sidebarOpen?: boolean;
+        division?: { divisionType: QuranDivisionType; divisionNumber: number };
+        divisionFilter?: QuranDivisionType;
+      }
     >;
     layout?: {
       leftTab?: string;

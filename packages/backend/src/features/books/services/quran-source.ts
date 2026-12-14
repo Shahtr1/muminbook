@@ -6,7 +6,6 @@ import {
 import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
 
 export const bundledReadingEditions = [
-  { folder: 'json/quran', category: 'quran', source: 'uthmani', locale: 'ar' },
   {
     folder: 'json/sahih-international',
     category: 'translation',
@@ -16,43 +15,27 @@ export const bundledReadingEditions = [
   },
 ] as const;
 
-type BundledAyah = {
+type QuranAyahStructure = {
   uuid: number;
-  sno: number;
-  surahId: number;
+  sno: number; // Position within the surah
+  surahId: number; // Position within the whole Quran
   juzId: number;
   manzil: number;
   ruku: number;
   hizbQuarter: number;
-  surahStart: boolean;
-  sajda: { recommended: boolean; obligatory: boolean };
 };
 
-const divisionField = {
-  [QuranDivisionType.Surah]: 'surahId',
-  [QuranDivisionType.Juz]: 'juzId',
-  [QuranDivisionType.Manzil]: 'manzil',
-  [QuranDivisionType.Ruku]: 'ruku',
-  [QuranDivisionType.Hizb]: 'hizbQuarter',
-} as const;
-
-function readBundledStructure() {
-  const ayahs: BundledAyah[] = loadJSONFiles('json/quran').sort(
-    (a, b) => a.uuid - b.uuid
-  );
+export function indexQuranStructure<T extends QuranAyahStructure>(ayat: T[]) {
   if (
-    ayahs.length !== QURAN_AYAH_COUNT ||
-    ayahs.some(({ uuid }, index) => uuid !== index + 1)
+    ayat.length !== QURAN_AYAH_COUNT ||
+    ayat.some(({ uuid }, index) => uuid !== index + 1)
   ) {
-    throw new Error(
-      'Bundled Quran structure has missing or duplicate ayah IDs.'
-    );
+    throw new Error('Quran structure has missing or duplicate ayah IDs.');
   }
 
-  const starts = new Map<string, number>();
   const divisionStarts = new Map<string, number>();
   const passages: QuranPassage[] = [];
-  for (const ayah of ayahs) {
+  for (const ayah of ayat) {
     const divisions = {
       [QuranDivisionType.Surah]: ayah.surahId,
       [QuranDivisionType.Juz]: ayah.juzId,
@@ -74,31 +57,8 @@ function readBundledStructure() {
       divisions,
       starts: passageStarts,
     });
-    for (const [type, field] of Object.entries(divisionField)) {
-      const key = `${type}:${ayah[field]}`;
-      if (!starts.has(key)) starts.set(key, ayah.uuid);
-    }
   }
-  return { ayahs, starts, divisionStarts, passages };
-}
-
-let structure: ReturnType<typeof readBundledStructure> | undefined;
-
-export function getBundledQuranStructure() {
-  return (structure ??= readBundledStructure()).ayahs;
-}
-
-export function getQuranDivisionStart(
-  type: QuranDivisionType,
-  number: number,
-  fullHizb = false
-) {
-  const { starts, divisionStarts } = (structure ??= readBundledStructure());
-  return (fullHizb ? divisionStarts : starts).get(`${type}:${number}`);
-}
-
-export function getQuranPassage(uuid: number) {
-  return (structure ??= readBundledStructure()).passages[uuid - 1];
+  return { ayat, divisionStarts, passages };
 }
 
 type BundledText = { uuid: number; ayah: string; footnotes?: string };

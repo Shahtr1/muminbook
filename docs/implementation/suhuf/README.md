@@ -1,54 +1,49 @@
 # Suhuf implementation plan
 
-Suhuf is an Islamic studies workspace where you can read books side by side, compare editions, follow references, and connect your own notes to passages. The first releases build on the existing Suhuf screen in Muminbook. A standalone Suhuf app is the eventual second consumer of the same workspace code.
+Suhuf is an Islamic studies workspace for reading, writing free-form notes, following sources, and developing work that can be taught, reviewed, or published. Users can start with a book or a file. They can turn words in a file into a link that opens the destination at a specific place in the read-only bottom panel. It builds on the existing Suhuf screen in Muminbook. A standalone Suhuf app can eventually use the same workspace code.
 
-- [Workspace design](WORKSPACE.md) covers panes, linked book tabs, sidebars, notes, and feature boundaries.
+- [Workspace design](WORKSPACE.md) covers the study workflow, the files users keep, tool priorities, and feature boundaries.
+- [Database and connection flows](DATA-AND-FLOWS.md) covers the collections, saved references, reader flows, and cleanup.
 - [Books and admin](BOOKS-AND-ADMIN.md) covers book structure, passage identity, imports, and editorial references.
 - [Explorer implementation plan](../explorer/README.md) covers file and book browsing, browser test improvements, and the reusable Explorer package.
 
 ## Where the code stands today
 
-The workspace already has a split view and saves layout settings. Its bottom panel has placeholder tabs and sample rows. The List tab renders the Quran division list, while Comments and Highlights are placeholder components. Suhuf mounts Monaco in plain-text mode. The reader registers the Uthmani Quran and Sahih International translation, and Sahih al-Bukhari is already in the backend catalog seed. The existing admin navigation has no Books section. [Split view](../../../packages/suhuf/src/components/workspace/WorkspaceSplitView.tsx) · [Bottom panel](../../../packages/suhuf/src/components/workspace/BottomPanelWithHeader.tsx) · [Reading sidebar](../../../packages/suhuf/src/components/sidebar/ReadingSidebarPanel.tsx) · [Reader](../../../packages/platform/web/src/reading/components/ReadingViewPanel.tsx) · [Catalog seed](../../../packages/backend/src/features/books/seed/booksCatalog.ts) · [Admin navigation](../../../packages/admin/src/adminData.ts)
+The workspace already opens Library books and Explorer files, renders Quran divisions, and saves pane layouts and reading positions. The reader serves the Quran Foundation Arabic edition and Sahih International. The catalog includes a Sahih al-Bukhari entry. Suhuf uses Monaco for text files. Search, Comments, Highlights, and the Debug, Terminal, and Code tabs still have placeholder surfaces. [Split view](../../../packages/suhuf/src/components/workspace/WorkspaceSplitView.tsx) · [File sidebar](../../../packages/suhuf/src/components/sidebar/PersonalFilesSidebar.tsx) · [Bottom panel](../../../packages/suhuf/src/components/workspace/BottomPanelWithHeader.tsx) · [Catalog seed](../../../packages/backend/src/features/books/seed/booksCatalog.ts)
 
 ## Delivery order
 
 Each phase should work through the existing app before the next one starts.
 
-### 1. Untangle Quran navigation
+### 1. Write a private note and link its words
 
-- [ ] Change the Quran division list to receive its data, current selection, and selection callback from its caller. Move the Suhuf workspace updates into the workspace integration. Give Explorer a small Reading entry point for the book data or UI it already uses.
-- [ ] Verify that picking a surah or juz still opens it in the intended pane and restores the same selection when the workspace reopens. Verify that the list can render and report a selection without a Suhuf provider.
+- [ ] Let users create, write, and reopen a free-form private note from My Files. Evaluate a simple rich-text editor and structured document format with Arabic and English text.
+- [ ] Add links to selected words. Let the user select from an open source or pick any accessible book or file. Keep the note in one work pane and open the chosen source in the other so the user can inspect it before confirming a destination.
+- [ ] Verify that choosing a source keeps the note and draft in place. Verify that following the saved link opens the destination below, that the link can be found from either end, and that it survives moving the file or can be repaired after an edit.
 
-### 2. Add linked bottom book tabs
+### 2. Follow links in the read-only bottom panel
 
-- [ ] Replace the sample bottom tabs with a book picker and a reader per tab. Support adding, switching, and closing tabs. Persist the tab order, active tab, and follow setting along with the existing workspace layout.
-- [ ] Emit an ayah selection from either upper pane. Start with the Uthmani and Sahih International sources and reuse the existing Quran ayah identity.
-- [ ] Verify that selecting Quran 2:255 from either upper pane shows the same ayah in each matching bottom tab. Opening an existing workspace with no saved bottom tabs should still work. Changing tabs should keep all open books in the workspace.
+- [ ] Replace the sample bottom tabs with tabs for books and files. Start with one or two books, and persist the user's ability to close, restore, or add more sources. Show connections to the selected passage and follow inline links in the corresponding destination tab.
+- [ ] Reuse the paginated, virtualized Quran reader below. Jump to the linked ayah or division and keep the surrounding Quran scrollable. Give file links a read-only document view that can jump to a saved location and support long documents.
+- [ ] Verify a link into the middle of a closed book opens at the right ayah. Scroll before and after it, then follow a file connection and open the note at its saved location. Preserve both work panes, enforce file permissions, and verify the same loop with stacked panes on mobile.
 
-### 3. Open Explorer files and link notes
+### 3. Add sourced tafsir and hadith connections
 
-- [ ] Give Explorer an open-item callback and have Suhuf open the selected file in a pane. Wire the file's saved content to Monaco and verify that edits survive reopening.
-- [ ] Add **Link to passage** for a Monaco selection. Show linked references in the editor and let a selected link drive the bottom readers. Make the same link discoverable from the book passage.
-- [ ] Verify the full loop with Quran 2:255. Link a sentence in a note, reopen the workspace, select the sentence, and follow the link back from the Quran. Edit text near the link and verify that it still points to the intended note text or visibly needs repair.
+- [ ] Import a tafsir edition with reliable references to individual ayat or ranges. Use one Bukhari edition to prove navigation by book, chapter, and hadith.
+- [ ] Add **Admin → Books** for validating, previewing, and publishing sources. Require a citation for editorial connections. Keep the current published material available after a failed import.
+- [ ] Verify that Suhuf distinguishes a tafsir entry covering a range from a cited hadith connection, and that the reader can open either result in its original source.
 
-### 4. Implement shared annotations and reader actions
+### 4. Prepare lessons and cited drafts
 
-- [ ] Implement the shared Comments and Highlights tabs against the open book and selected passage. Add a common right-hand toolbar that shows the actions available for the open source.
-- [ ] Verify that two panes can show separate annotations for their open sources and that a saved annotation opens the intended passage. Verify that book-specific actions appear only where they are available.
+- [ ] Let readers highlight text and attach a private comment to the selected words or passage. Verify that reopening a book restores the mark and that selecting it shows the comment at the intended location.
+- [ ] Search personal notes and published sources with clear result labels and file access checks. Let a user assemble a lesson or manuscript from notes, quotations, and source links.
+- [ ] Add copyable citations, source review, and a portable export. Verify that exported citations identify the correct source edition and passage so someone else can check them.
 
-### 5. Add Bukhari and the admin import workflow
-
-- [ ] Define the import format and use one Bukhari edition to prove the book, chapter, and hadith model. Add **Admin → Books** for importing, validating, previewing, and publishing a source.
-- [ ] Let admins add or edit a sourced cross-reference for a specific ayah or hadith. Use the same import path for tafsir and additional editions as their material becomes available.
-- [ ] Verify that Bukhari opens from Explorer, its List tab shows books and chapters, and its bottom tab shows a published connection when a matching passage is selected. Verify that a tab can show when it has no connection, and that an invalid import leaves the published source available.
-
-### 6. Prove the standalone app and extract workspaces
+### 5. Reuse the workspaces in the standalone app
 
 - [ ] Build a standalone Suhuf entry point using the same book, file, and selection interfaces as Muminbook. Keep routing, sign-in, and storage wiring in the host app.
-- [ ] Extract private `@muminbook/suhuf` once both entry points can use the workspace. Extract `@muminbook/explorer` when both apps can use its browsing and open-item interface. Keep Quran definitions in `shared` until shared Quran logic warrants its own package.
+- [ ] Reuse the existing Suhuf and Explorer packages through their public interfaces. Keep shared Quran definitions in `@muminbook/core`.
 - [ ] Verify that both apps can open a book or file and restore a workspace through the public interfaces. Check the existing web and Capacitor builds after changing workspace dependencies.
-
-**First pull request** covers phase 1. Keep it focused on the Quran division list and the imports its callers need. The linked tabs and note workflow follow in separate changes.
 
 ## Other package candidates
 

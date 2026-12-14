@@ -2,6 +2,8 @@
 
 The snapshots were captured from the existing UI on Ubuntu 24.04 with Playwright Chromium. The suite uses a desktop and a phone viewport, in light and dark mode. API responses are fixtures, so the tests run without a backend, a database, or a signed-in account.
 
+The registration and Quran reader tests serve Nunito Sans from a local fixture so screenshot typography is independent of Google Fonts network availability. The browser still loads the app's bundled Quran fonts.
+
 From the repository root on Ubuntu 24.04, run:
 
 ```sh

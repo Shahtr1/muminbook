@@ -14,9 +14,13 @@ import {
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { AddIcon, ChevronDownIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useState } from 'react';
+import { useIsMutating } from '@tanstack/react-query';
 import { suhufIdentity } from '../../suhufIdentity';
 import { BsPencilFill } from 'react-icons/bs';
-import { useRenameSuhuf } from '../../hooks/useRenameSuhuf';
+import {
+  renameSuhufMutationKey,
+  useRenameSuhuf,
+} from '../../hooks/useRenameSuhuf';
 import { IoCheckmarkOutline, IoCloseOutline } from 'react-icons/io5';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
@@ -24,6 +28,12 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 
 export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const { mutate: renameSuhuf } = useRenameSuhuf(onSuhufRenamed);
+  const renaming =
+    useIsMutating({
+      mutationKey: renameSuhufMutationKey,
+      predicate: ({ state }) =>
+        (state.variables as { id?: string } | undefined)?.id === suhuf._id,
+    }) > 0;
   const { icon, text } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
   const iconColor = icon.default;
@@ -54,6 +64,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   };
 
   const confirmEdit = (id) => {
+    if (renaming) return;
     renameSuhuf({ id, title: editedTitle });
     setIsEditing(false);
   };
@@ -134,6 +145,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                       <button
                         type="button"
                         aria-label="Rename Suhuf"
+                        disabled={renaming}
                         onClick={(e) => {
                           e.stopPropagation();
                           startEdit();
@@ -150,6 +162,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                     size="xs"
                     {...inputAppearance}
                     aria-label="Suhuf title"
+                    disabled={renaming}
                     minW={0}
                     value={editedTitle}
                     onChange={(e) => setEditedTitle(e.target.value)}
@@ -177,6 +190,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                         <button
                           type="button"
                           aria-label="Confirm rename"
+                          disabled={renaming}
                           onClick={(e) => {
                             e.stopPropagation();
                             confirmEdit(suhuf._id);

@@ -16,6 +16,7 @@ export const WindowNavbar = ({
   contentRef,
   onClose,
   onMinimize,
+  isWindowBusy,
 }: WindowHeaderProps) => {
   const { surface, icon, invert, border } = useSemanticColors();
   const bgColor = surface.base;
@@ -85,6 +86,7 @@ export const WindowNavbar = ({
         <chakra.button
           type="button"
           aria-label="Minimize window"
+          disabled={isWindowBusy}
           _hover={{ bg: iconHoverGray }}
           cursor="pointer"
           display="flex"
@@ -100,6 +102,7 @@ export const WindowNavbar = ({
         <chakra.button
           type="button"
           aria-label="Close window"
+          disabled={isWindowBusy}
           _hover={{ bg: 'red.600' }}
           cursor="pointer"
           display="flex"

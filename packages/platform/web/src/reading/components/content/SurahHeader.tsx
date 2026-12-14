@@ -50,6 +50,8 @@ export function SurahHeader({
   juz?: number;
 }) {
   const ink = useColorModeValue('black', 'white');
+  const letters = name.match(/\p{Letter}/gu)?.length ?? 1;
+  const titleSize = Math.min(7.5, 76 / letters);
   return (
     <Box
       position="relative"
@@ -74,10 +76,11 @@ export function SurahHeader({
           dir="rtl"
           lang="ar"
           fontFamily="ArabicFont"
-          fontSize="clamp(17px, 10cqw, 31px)"
+          fontSize={`min(24px, ${titleSize}cqw)`}
           fontWeight="normal"
           lineHeight="1"
           textAlign="center"
+          whiteSpace="nowrap"
         >
           {name}
         </chakra.h2>

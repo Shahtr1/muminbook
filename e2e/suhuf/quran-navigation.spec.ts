@@ -1,6 +1,7 @@
 import { apiMutation } from '../auth/api-mutation';
 import { expect, test } from '@playwright/test';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
+import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 
 test('restores independent surah and juz selections in split panes', async ({
   page,
@@ -36,7 +37,7 @@ test('restores independent surah and juz selections in split panes', async ({
           active: direction === 'left',
           direction,
           fileType: 'reading',
-          source: 'sahih',
+          source: direction === 'left' ? 'sahih' : 'uthmani',
         })),
       },
     }
@@ -53,12 +54,13 @@ test('restores independent surah and juz selections in split panes', async ({
   const right = rightPane.getByRole('region', { name: 'Book text' });
   const opening = /In the name of Allāh/;
   const surahStart = /Alif, Lām, Meem/;
-  const juzStart = /The foolish among the people will say/;
+  const arabicOpening = right.locator('[data-reading-ayah="1"]').first();
+  const juzStart = right.locator('[data-reading-ayah="149"]').first();
   await expect(left.getByText(opening)).toBeVisible();
-  await expect(right.getByText(opening)).toBeVisible();
+  await expect(arabicOpening).toBeInViewport();
 
   const waitForSave = (
-    direction: 'left' | 'right',
+    source: 'sahih' | 'uthmani',
     divisionType: 'surah' | 'juz'
   ) =>
     page.waitForResponse((response) => {
@@ -68,22 +70,18 @@ test('restores independent surah and juz selections in split panes', async ({
         new URL(response.url()).pathname !== configPath
       )
         return false;
-      const { panels } = request.postDataJSON() as SuhufConfig;
+      const { readingFiles } = request.postDataJSON() as SuhufConfig;
+      const division = readingFiles?.[readingFileKey(source)]?.division;
       return (
-        panels?.some(
-          (panel) =>
-            panel.direction === direction &&
-            panel.division?.divisionType === divisionType &&
-            panel.division.divisionNumber === 2
-        ) ?? false
+        division?.divisionType === divisionType && division.divisionNumber === 2
       );
     });
 
-  const surahSaved = waitForSave('left', 'surah');
+  const surahSaved = waitForSave('sahih', 'surah');
   await leftPane.getByText('2. Al-Baqara', { exact: true }).click();
   expect((await surahSaved).ok()).toBe(true);
   await expect(left.getByText(surahStart)).toBeVisible();
-  await expect(right.getByText(opening)).toBeVisible();
+  await expect(arabicOpening).toBeInViewport();
 
   await rightPane
     .getByRole('button', { name: 'Filter Quran divisions' })
@@ -93,14 +91,14 @@ test('restores independent surah and juz selections in split panes', async ({
     .getByText('Juz', { exact: true })
     .click();
 
-  const juzSaved = waitForSave('right', 'juz');
+  const juzSaved = waitForSave('uthmani', 'juz');
   await rightPane.getByText('2. Sayaqūl', { exact: true }).click();
   const saved = await juzSaved;
   expect(saved.ok()).toBe(true);
-  await expect(right.getByText(juzStart)).toBeVisible();
+  await expect(juzStart).toBeInViewport();
   await expect(left.getByText(surahStart)).toBeVisible();
 
   await page.reload();
   await expect(left.getByText(surahStart)).toBeVisible();
-  await expect(right.getByText(juzStart)).toBeVisible();
+  await expect(juzStart).toBeInViewport();
 });

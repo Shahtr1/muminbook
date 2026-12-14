@@ -1,14 +1,18 @@
-import { chakra, Flex, Text, VStack } from '@chakra-ui/react';
+import { chakra, Flex, VStack } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { sidebarMenuData } from '../sidebar/sidebarMenuData';
+import { WorkspaceSidebarHeading } from '../sidebar/WorkspaceSidebarHeading';
+import { SidebarBookIcon } from '../icons/SidebarBookIcon';
+import { sidebarForPanel } from '../../workspaceTabs';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
-import { suhufActiveAccent } from '../../suhufIdentity';
+import { suhufActiveAccent, suhufSidebarHover } from '../../suhufIdentity';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { workspaceDividerSize, workspaceFrame } from './workspaceAppearance';
 
@@ -21,8 +25,7 @@ export const WorkspaceSidebar = ({
 }) => {
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { border, surface, icon } = useSemanticColors();
-  const { layout, updateLayout } = useSuhufWorkspaceContext();
-  const [draft, setDraft] = useState<number>();
+  const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
   const sidebarId = useId();
 
   const iconActiveColor = icon.active;
@@ -45,12 +48,13 @@ export const WorkspaceSidebar = ({
         )
       )
     : 480;
-  const width = Math.max(
-    96,
-    Math.min(maxWidth, draft ?? layout.sidebarWidth ?? 150)
-  );
+  const width = Math.max(96, Math.min(maxWidth, layout.sidebarWidth ?? 150));
 
   const ActiveComponent = activeTab.component;
+  const ActiveIcon = activeTab.icon;
+  const selectedRailKey = isOpen
+    ? activeTab.key
+    : sidebarForPanel(panels.find(({ active }) => active));
 
   const activeContent = isOpen ? (
     <Flex
@@ -58,14 +62,30 @@ export const WorkspaceSidebar = ({
       aria-label={`${activeTab.label} sidebar`}
       flexDir="column"
       w="100%"
-      overflow="auto"
+      h="100%"
+      minH={0}
     >
-      <Text fontSize="xs" fontWeight="bold" mb={2}>
-        {activeTab.label}
-      </Text>
-      <Flex className={suhufScrollbarClassName} overflow="auto" pr={1}>
+      <WorkspaceSidebarHeading
+        title={activeTab.label}
+        icon={
+          activeTab.key === 'library' ? (
+            <SidebarBookIcon dimensions="13px" />
+          ) : (
+            <ActiveIcon size="13px" />
+          )
+        }
+      />
+      <ScrollFade
+        flex="1"
+        viewportProps={{
+          className: suhufScrollbarClassName,
+          overflowX: activeTab.key === 'files' ? 'auto' : 'hidden',
+          overscrollBehaviorY: 'contain',
+          pe: 1,
+        }}
+      >
         <ActiveComponent />
-      </Flex>
+      </ScrollFade>
     </Flex>
   ) : null;
 
@@ -95,6 +115,7 @@ export const WorkspaceSidebar = ({
             <Tooltip
               key={key}
               variant="inverted"
+              closeDelay={0}
               content={label}
               positioning={{
                 placement: 'right',
@@ -104,6 +125,7 @@ export const WorkspaceSidebar = ({
                 type="button"
                 aria-label={label}
                 aria-pressed={activeTab.key === key && isOpen}
+                data-current-section={selectedRailKey === key ? '' : undefined}
                 display="grid"
                 placeItems="center"
                 w="100%"
@@ -117,10 +139,15 @@ export const WorkspaceSidebar = ({
                       ? suhufActiveAccent
                       : 'transparent',
                 }}
-                color={
-                  activeTab.key === key && isOpen ? iconActiveColor : iconColor
-                }
-                _hover={{ color: iconActiveColor }}
+                color={selectedRailKey === key ? iconActiveColor : iconColor}
+                bg={activeTab.key === key && isOpen ? icon.hover : undefined}
+                _hover={{
+                  color: iconActiveColor,
+                  bg:
+                    activeTab.key === key && isOpen
+                      ? icon.hover
+                      : suhufSidebarHover,
+                }}
                 css={{
                   '& > svg': {
                     width: { base: '20px', sm: '25px' },
@@ -142,10 +169,10 @@ export const WorkspaceSidebar = ({
         <>
           <Flex
             id={sidebarId}
-            w={`${width}px`}
+            w={`var(--suhuf-resize-preview, ${width}px)`}
             minW={0}
             bg={bgColor}
-            py={5}
+            py={2}
             h="100%"
             {...workspaceFrame}
             borderColor={surface.gutter}
@@ -153,7 +180,7 @@ export const WorkspaceSidebar = ({
             borderStartStartRadius={0}
             borderEndStartRadius={0}
           >
-            <VStack gap={5} align="flex-start" w="100%" pl={2} h="100%">
+            <VStack align="flex-start" w="100%" px={1.5} h="100%">
               {activeContent}
             </VStack>
           </Flex>
@@ -165,7 +192,6 @@ export const WorkspaceSidebar = ({
             value={width}
             min={96}
             max={maxWidth}
-            onPreview={setDraft}
             onCommit={(sidebarWidth) => updateLayout({ sidebarWidth })}
           />
         </>

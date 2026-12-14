@@ -36,16 +36,27 @@ type Layout = {
   itemIndexes: Map<string, number>;
   lines: ReadingLine[];
   metrics: ReadingLayoutMetrics;
-  lineHeight: number;
+  offsets: number[];
   mode: ReadingFlowMode;
 };
 
 const readingInlineInset = 4;
 
-function renderWindowLine(top: number, height: number, lineHeight: number) {
+function lineAt(offsets: number[], top: number) {
+  let first = 0;
+  let last = Math.max(0, offsets.length - 2);
+  while (first < last) {
+    const middle = Math.ceil((first + last) / 2);
+    if (offsets[middle] <= top) first = middle;
+    else last = middle - 1;
+  }
+  return first;
+}
+
+function renderWindowLine(top: number, height: number, offsets: number[]) {
   // Move the window in half-viewport steps while the overscan covers both edges.
-  const step = Math.max(1, Math.floor(height / lineHeight / 2));
-  return Math.floor(Math.floor(top / lineHeight) / step) * step;
+  const step = Math.max(1, height / 2);
+  return lineAt(offsets, Math.floor(top / step) * step);
 }
 
 export type ReadingScrollPosition = {
@@ -80,9 +91,13 @@ function getScrollAnchor(
   layout: Layout,
   top: number
 ): ReadingScrollPosition | undefined {
-  const line = layout.lines[Math.floor(top / layout.lineHeight)];
+  const index = lineAt(layout.offsets, top);
+  const line = layout.lines[index];
   if (!line) return;
-  const offset = top % layout.lineHeight;
+  const offset = Math.min(
+    top - layout.offsets[index],
+    layout.offsets[index + 1] - layout.offsets[index] - 1
+  );
   const first = line.kind === 'text' ? line.fragments[0] : undefined;
   const item = layout.items[line.kind === 'block' ? line.item : first!.item];
   return {
@@ -96,10 +111,12 @@ function getScrollAnchor(
 function DivisionOpening({
   opening,
   focusable,
+  direction,
   children,
 }: {
   opening: NonNullable<Extract<ReadingFlowItem, { kind: 'text' }>['opening']>;
   focusable: boolean;
+  direction: BoxProps['dir'];
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -113,11 +130,11 @@ function DivisionOpening({
       }}
     >
       <span
-        dir="rtl"
+        dir={direction}
         data-reading-text=""
         data-reading-division={opening.label}
         tabIndex={focusable ? 0 : undefined}
-        style={{ backgroundColor: opening.background }}
+        style={{ color: opening.color }}
         onPointerUp={(event) => {
           if (event.pointerType === 'touch') setOpen((value) => !value);
         }}
@@ -163,12 +180,18 @@ export function VirtualReadingFlow({
   prefetchDistance = 0,
   selectWholeItems = false,
   lineHeight,
+  blockHeight = lineHeight,
+  rowDividerColor,
+  fontFamily,
+  fontSize,
   ...styles
 }: Omit<BoxProps, 'lineHeight'> &
   ReadingFlowViewport & {
     items: ReadingFlowItem[];
     mode: ReadingFlowMode;
     lineHeight: number;
+    blockHeight?: number;
+    rowDividerColor?: string;
     selectWholeItems?: boolean;
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
@@ -177,6 +200,7 @@ export function VirtualReadingFlow({
     width: 0,
     height: 0,
     font: '',
+    fontSizePx: 0,
     wordSpacing: 0,
   });
   const [windowLine, setWindowLine] = useState(0);
@@ -254,7 +278,13 @@ export function VirtualReadingFlow({
           previous.font === font &&
           previous.wordSpacing === spacing
             ? previous
-            : { width, height, font, wordSpacing: spacing }
+            : {
+                width,
+                height,
+                font,
+                fontSizePx: Number.parseFloat(fontSize),
+                wordSpacing: spacing,
+              }
         );
       };
       const fonts = document.fonts;
@@ -267,7 +297,9 @@ export function VirtualReadingFlow({
 
     const handleScroll = () => {
       const { height } = laidOutViewport.current;
+      const layout = lastLayout.current;
       if (
+        !layout ||
         pendingRestore.current ||
         flow.clientWidth !== laidOutViewport.current.width ||
         viewport.clientHeight !== height
@@ -276,21 +308,20 @@ export function VirtualReadingFlow({
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
         const previousTop = lastScrollTop.current;
-        const contentHeight =
-          (lastLayout.current?.lines.length ?? 0) * lineHeight;
+        const contentHeight = layout.offsets[layout.lines.length];
         if (tailRef.current?.style.height && top + height <= contentHeight) {
           tailRef.current.style.height = '';
         }
-        scrollAnchor.current =
-          lastLayout.current && getScrollAnchor(lastLayout.current, top);
-        if (scrollAnchor.current && lastLayout.current) {
+        scrollAnchor.current = getScrollAnchor(layout, top);
+        if (scrollAnchor.current) {
           reportPosition.current?.(scrollAnchor.current);
-          publishPassage(lastLayout.current, scrollAnchor.current);
+          publishPassage(layout, scrollAnchor.current);
         }
         lastScrollTop.current = top;
-        const nextWindowLine = renderWindowLine(top, height, lineHeight);
+        const nextWindowLine = renderWindowLine(top, height, layout.offsets);
         if (
-          nextWindowLine !== renderWindowLine(previousTop, height, lineHeight)
+          nextWindowLine !==
+          renderWindowLine(previousTop, height, layout.offsets)
         )
           setWindowLine(nextWindowLine);
 
@@ -321,14 +352,14 @@ export function VirtualReadingFlow({
       viewport.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', readSize);
     };
-  }, [viewport, lineHeight, prefetchDistance]);
+  }, [viewport, prefetchDistance, fontFamily, fontSize]);
 
   useEffect(() => {
     if (waitingForEarlierPage.current)
       waitingForEarlierPage.current = onNearStart?.() === false;
   }, [onNearStart]);
 
-  const { width, height, font, wordSpacing } = size;
+  const { width, height, font, fontSizePx, wordSpacing } = size;
   const isMeasured = width > 0 || !viewport;
   const fontMetrics = useMemo(
     () => getFontMetrics(font, wordSpacing),
@@ -337,9 +368,10 @@ export function VirtualReadingFlow({
   const metrics = useMemo(
     () => ({
       ...fontMetrics,
+      fontSize: fontSizePx,
       width: width ? Math.max(1, width - readingInlineInset * 2 - 1) : Infinity,
     }),
-    [fontMetrics, width]
+    [fontMetrics, fontSizePx, width]
   );
   const itemIndexes = useMemo(
     () => new Map(items.map(({ id }, index) => [id, index])),
@@ -356,8 +388,15 @@ export function VirtualReadingFlow({
           reusable ? previous : undefined
         )
       : [];
-    return { items, itemIndexes, lines, metrics, mode, lineHeight };
-  }, [isMeasured, items, itemIndexes, metrics, mode, lineHeight]);
+    // The cumulative heights keep headers and text in the same scrollable flow.
+    const offsets = [0];
+    for (const line of lines)
+      offsets.push(
+        offsets[offsets.length - 1] +
+          (line.kind === 'block' ? blockHeight : lineHeight)
+      );
+    return { items, itemIndexes, lines, metrics, mode, offsets };
+  }, [isMeasured, items, itemIndexes, metrics, mode, lineHeight, blockHeight]);
 
   useLayoutEffect(() => {
     const previous = lastLayout.current;
@@ -368,14 +407,17 @@ export function VirtualReadingFlow({
     // A resize can change the width and font in separate renders. Keep the
     // original word until the user scrolls again.
     const restoring = pendingRestore.current;
-    const currentLine = Math.floor(viewport.scrollTop / lineHeight);
+    const currentLine = lineAt(layout.offsets, viewport.scrollTop);
     if (
       !restoring &&
-      previous?.lineHeight === lineHeight &&
+      previous &&
       previousSize.width === width &&
       previousSize.height === height &&
       (previous === layout ||
-        previous.lines[currentLine] === layout.lines[currentLine])
+        (previous.lines[currentLine] === layout.lines[currentLine] &&
+          previous.offsets[currentLine] === layout.offsets[currentLine] &&
+          previous.offsets[currentLine + 1] ===
+            layout.offsets[currentLine + 1]))
     ) {
       // Fetch status changes and appended pages leave the visible line in place.
       // Writing scrollTop here can interrupt the browser's in-progress scroll.
@@ -405,11 +447,13 @@ export function VirtualReadingFlow({
       : anchor;
     const index = legacy
       ? -1
-      : findAnchorLine(layout, resolvedAnchor, Math.floor(top / lineHeight));
+      : findAnchorLine(layout, resolvedAnchor, lineAt(layout.offsets, top));
+    const start = layout.offsets[index] ?? 0;
+    const rowHeight = (layout.offsets[index + 1] ?? start) - start;
     const nextTop = legacy
       ? anchor.offset
-      : index * lineHeight + Math.min(anchor.offset, lineHeight - 1);
-    const maxTop = layout.lines.length * lineHeight - height;
+      : start + Math.min(anchor.offset, Math.max(0, rowHeight - 1));
+    const maxTop = layout.offsets[layout.lines.length] - height;
     if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
       if (restoring && index < 0 && hasMore) {
         onNearEnd?.();
@@ -435,10 +479,9 @@ export function VirtualReadingFlow({
     publishPassage(layout, scrollAnchor.current);
     if (restoring && recordInitialPosition && scrollAnchor.current)
       reportPosition.current?.(scrollAnchor.current);
-    setWindowLine(renderWindowLine(viewport.scrollTop, height, lineHeight));
+    setWindowLine(renderWindowLine(viewport.scrollTop, height, layout.offsets));
   }, [
     layout,
-    lineHeight,
     viewport,
     width,
     height,
@@ -451,20 +494,22 @@ export function VirtualReadingFlow({
     if (
       isMeasured &&
       height > 0 &&
-      layout.lines.length * lineHeight - lastScrollTop.current - height <=
+      layout.offsets[layout.lines.length] - lastScrollTop.current - height <=
         Math.max(prefetchDistance, height * 2)
     ) {
       onNearEnd?.();
     }
-  }, [isMeasured, height, layout, lineHeight, prefetchDistance, onNearEnd]);
+  }, [isMeasured, height, layout, prefetchDistance, onNearEnd]);
 
-  const { lines } = layout;
-  const overscan = Math.max(4, Math.ceil(height / lineHeight));
-  let start = Math.max(0, Math.min(lines.length, windowLine - overscan));
+  const { lines, offsets } = layout;
+  const overscan = Math.max(height, 4 * Math.max(lineHeight, blockHeight));
+  const windowTop = offsets[Math.min(windowLine, lines.length)];
+  let start = lineAt(offsets, windowTop - overscan);
   let end = Math.min(
     lines.length,
-    windowLine + Math.ceil(height / lineHeight) + overscan + 1
+    lineAt(offsets, windowTop + height + overscan) + 1
   );
+  const rowShadow = rowDividerColor && `inset 0 -1px 0 ${rowDividerColor}`;
 
   if (selectWholeItems && start < end) {
     // Keep the entire ayah mounted when one of its wrapped parts is visible.
@@ -517,14 +562,20 @@ export function VirtualReadingFlow({
   }, [layout, width, start, end]);
 
   function ayahFromTarget(target: EventTarget | null) {
-    return target instanceof Element
-      ? target.closest<HTMLElement>('[data-reading-ayah]')?.dataset.readingAyah
-      : undefined;
+    if (
+      !(target instanceof Element) ||
+      target.closest('[data-reading-ayah-marker]')
+    )
+      return;
+    return target.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+      .readingAyah;
   }
 
   return (
     <Box
       {...styles}
+      fontFamily={fontFamily}
+      fontSize={fontSize}
       lineHeight={`${lineHeight}px`}
       px={`${readingInlineInset}px`}
       overflowX="clip"
@@ -560,12 +611,16 @@ export function VirtualReadingFlow({
           : undefined
       }
     >
-      <div aria-hidden="true" style={{ height: start * lineHeight }} />
+      <div aria-hidden="true" style={{ height: offsets[start] }} />
       {lines.slice(start, end).map((line) => {
         if (line.kind === 'block') {
           const item = items[line.item];
           return (
-            <div key={item.id} style={{ height: lineHeight }}>
+            <div
+              data-reading-header=""
+              key={item.id}
+              style={{ height: blockHeight, boxShadow: rowShadow }}
+            >
               {item.kind === 'block' && item.content}
             </div>
           );
@@ -577,7 +632,9 @@ export function VirtualReadingFlow({
             key={`${items[first.item].id}:${first.firstWord}`}
             style={{
               height: lineHeight,
+              boxShadow: rowShadow,
               display: 'flex',
+              alignItems: 'center',
               justifyContent: line.centered ? 'center' : undefined,
             }}
           >
@@ -596,7 +653,7 @@ export function VirtualReadingFlow({
               {line.fragments.map((fragment, index) => {
                 const item = items[fragment.item];
                 const ayah =
-                  selectWholeItems && item.kind === 'text' && item.marker
+                  selectWholeItems && item.kind === 'text' && item.selectable
                     ? item.id
                     : undefined;
                 return (
@@ -612,6 +669,7 @@ export function VirtualReadingFlow({
                         <DivisionOpening
                           opening={item.opening}
                           focusable={fragment.firstWord === 0}
+                          direction={styles.dir}
                         >
                           {fragment.text}
                         </DivisionOpening>
@@ -623,7 +681,12 @@ export function VirtualReadingFlow({
                         item.marker && (
                           <>
                             {'\u00a0'}
-                            {item.marker.content}
+                            <span
+                              data-reading-ayah-marker=""
+                              style={{ userSelect: 'none' }}
+                            >
+                              {item.marker.content}
+                            </span>
                           </>
                         )}
                     </span>
@@ -636,7 +699,7 @@ export function VirtualReadingFlow({
       })}
       <div
         aria-hidden="true"
-        style={{ height: (lines.length - end) * lineHeight }}
+        style={{ height: offsets[lines.length] - offsets[end] }}
       />
       <div aria-hidden="true" ref={tailRef} />
     </Box>

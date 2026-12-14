@@ -1,12 +1,16 @@
 import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import type { SuhufPosition } from '../types';
-import { positionKey, type PositionIdentity } from '../workspacePositionKey';
+import {
+  findSavedPosition,
+  positionKey,
+  type PositionIdentity,
+} from '../workspacePositionKey';
 
 export function useWorkspacePosition(
   identity: PositionIdentity,
   legacyOffset?: number,
-  legacyIdentity?: PositionIdentity
+  legacyIdentities?: PositionIdentity[]
 ) {
   const { suhuf, getLocalPosition, recordPosition } =
     useSuhufWorkspaceContext();
@@ -14,8 +18,7 @@ export function useWorkspacePosition(
   const positions = suhuf.config?.positions;
   const position =
     getLocalPosition(key) ??
-    positions?.[key] ??
-    (legacyIdentity && positions?.[positionKey(legacyIdentity)]) ??
+    findSavedPosition(positions, identity, legacyIdentities) ??
     (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
   const savePosition = useCallback(
     (next: SuhufPosition) => recordPosition(key, next),

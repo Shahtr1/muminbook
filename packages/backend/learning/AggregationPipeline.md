@@ -182,11 +182,11 @@ const pipeline = [
   // 3️⃣ Group by Surah
   {
     $group: {
-      _id: '$surah._id', // GROUP BY surah._i, All ayahs of same surah become ONE document.
+      _id: '$surah._id', // GROUP BY surah._i, All ayat of same surah become ONE document.
 
       surahName: { $first: '$surah.name' }, // Take first value encountered, Since all same, safe.
 
-      totalAyahs: { $sum: 1 },
+      totalAyat: { $sum: 1 },
 
       firstAyahUuid: { $min: '$uuid' },
 
@@ -260,7 +260,7 @@ const pipeline = [
     $project: {
       _id: 0,
       surahName: 1,
-      totalAyahs: 1,
+      totalAyat: 1,
       hasSajda: { $toBool: '$hasSajda' },
       sajdaCount: 1,
       totalJuzSpanned: 1,
@@ -276,7 +276,7 @@ const pipeline = [
 ```json
 {
   "surahName": "Al-Baqarah",
-  "totalAyahs": 286,
+  "totalAyat": 286,
   "hasSajda": true,
   "sajdaCount": 1,
   "totalJuzSpanned": 3,

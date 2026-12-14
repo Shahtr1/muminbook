@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Input, Text } from '@chakra-ui/react';
+import { Box, chakra, Flex, Input, Spinner, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
@@ -75,13 +75,16 @@ export const WindowTabBar = ({
           const AppIcon = identity.icon;
           const title = tab.title?.trim() || identity.name;
           const isActive = id === activeWindowId;
-          const isEditing = editing?.id === id;
+          const busy = Boolean(tab.pending);
+          const isEditing = !busy && editing?.id === id;
 
           return (
             <Flex
               key={id}
               ref={isActive ? activeTabRef : undefined}
               data-window-tab=""
+              data-window-pending={tab.pending}
+              aria-busy={busy || undefined}
               data-active={isActive ? '' : undefined}
               css={[
                 {
@@ -164,6 +167,7 @@ export const WindowTabBar = ({
                     <chakra.button
                       data-window-tab-open=""
                       type="button"
+                      disabled={busy}
                       aria-current={isActive ? 'page' : undefined}
                       aria-description={identity.name}
                       cursor="pointer"
@@ -182,6 +186,7 @@ export const WindowTabBar = ({
                       fontWeight={isActive ? 'semibold' : 'medium'}
                       color={text.primary}
                       _hover={{ bg: icon.hover }}
+                      _disabled={{ cursor: 'default' }}
                       onClick={() => onOpen(tab)}
                     >
                       <Flex
@@ -192,7 +197,16 @@ export const WindowTabBar = ({
                         boxSize="24px"
                         flexShrink={0}
                       >
-                        <AppIcon dimensions="22px" />
+                        {busy ? (
+                          <Spinner
+                            data-window-tab-loading=""
+                            size="sm"
+                            color={accent}
+                            _motionReduce={{ animation: 'none' }}
+                          />
+                        ) : (
+                          <AppIcon dimensions="22px" />
+                        )}
                       </Flex>
                       <Box as="span" data-window-tab-title="" truncate>
                         {title}
@@ -201,6 +215,7 @@ export const WindowTabBar = ({
                   </Tooltip>
                   <WindowTabAction
                     action="rename"
+                    disabled={busy}
                     appearance={appearance?.actions?.rename}
                     tooltipStyles={appearance?.tooltipStyles}
                     windowTitle={title}
@@ -212,6 +227,7 @@ export const WindowTabBar = ({
                   {(!isActive || appearance?.showDeleteOnActiveTab) && (
                     <WindowTabAction
                       action="delete"
+                      disabled={busy}
                       appearance={appearance?.actions?.delete}
                       tooltipStyles={appearance?.tooltipStyles}
                       windowTitle={title}

@@ -8,6 +8,7 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
+import { SuhufTreePreview } from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
@@ -55,6 +56,16 @@ export const suhufStudio = {
   specimens: [
     {
       category: 'layout',
+      name: 'Suhuf file and book trees',
+      variants: 'Nested folders, open and closed books, scroll fades',
+      description:
+        'Expand Quran study and scroll sideways to read the full file name. Select a file or open a book in the Suhuf sidebar.',
+      usage:
+        '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
+      Preview: SuhufTreePreview,
+    },
+    {
+      category: 'layout',
       name: 'Suhuf maximized reading controls',
       variants: 'Expanded and collapsed, reading toolbars visible and hidden',
       description:
@@ -66,10 +77,11 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Quran reading',
-      variants: 'Light, dark, division colors',
+      variants: 'Light, dark, text size, division colors',
       description:
-        'Hover over, focus, or tap a heading badge to identify the Surah or Juz number. Reading settings let readers choose each division color.',
-      usage: '<SurahHeader name={name} surah={surahNumber} juz={juzNumber} />',
+        'Adjust text size from the right toolbar. The division filter shows your saved colors, and the selected division uses its color on opening text.',
+      usage:
+        '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,
     },
     {

@@ -71,4 +71,24 @@ describe('QuranContent', () => {
     expect(screen.getByText('Verse 1237')).toBeVisible();
     expect(screen.queryByText(/^بِّسْمِ/u)).not.toBeInTheDocument();
   });
+
+  it('keeps the source ayah marker and uses the IndoPak invocation at surah openings', () => {
+    const word = 'الٓمّٓ';
+    const marker = '۟';
+    renderVerses([
+      {
+        ...verse('baqarah', 8),
+        content: { text: `${word} ${marker}`, script: 'indopak-nastaleeq' },
+        words: [
+          { position: 1, text: word, char_type_name: 'word' },
+          { position: 2, text: marker, char_type_name: 'end' },
+        ],
+      },
+    ]);
+    expect(screen.getByText(word)).toBeVisible();
+    const markerText = screen.getByText(marker);
+    expect(markerText.closest('[data-reading-ayah-marker]')).not.toBeNull();
+    expect(screen.getByText('بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ')).toBeVisible();
+    expect(screen.queryByText('١')).not.toBeInTheDocument();
+  });
 });

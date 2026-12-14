@@ -1,17 +1,43 @@
 import { Box, chakra } from '@chakra-ui/react';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
 import { toArabicNumeral } from '../../toArabicNumeral';
+import type { SourceAyahMarker } from '../../types';
 
 export function AyahMarker({
   number,
   size,
   inHeading = false,
+  source,
 }: {
   number: number;
   size: number;
   inHeading?: boolean;
+  source?: SourceAyahMarker;
 }) {
   const frame = useColorModeValue('ayat-dark.svg', 'ayat-light.svg');
+  if (source) {
+    return (
+      <Box
+        as="span"
+        display="inline-block"
+        minW={`${size}px`}
+        h={`${size}px`}
+        px={`${source.inlinePadding}px`}
+        verticalAlign="middle"
+        textAlign="center"
+        fontFamily="IndoPakNastaleeq"
+        fontSize={`${source.fontSize}px`}
+        lineHeight={`${size}px`}
+        userSelect="none"
+      >
+        {/* Offset the font baseline to center ordinary markers without clipping taller signs. */}
+        <chakra.span position="relative" top="-7px">
+          {source.text}
+        </chakra.span>
+      </Box>
+    );
+  }
+
   const digits = toArabicNumeral(number);
   const fontScale =
     digits.length === 1 ? 0.8 : digits.length === 2 ? 0.7 : 0.55;

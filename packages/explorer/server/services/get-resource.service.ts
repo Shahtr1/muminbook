@@ -19,7 +19,11 @@ export async function getFileDetails(fileId: PrimaryId, userId: PrimaryId) {
     deleted: false,
   });
   appAssert(file, NOT_FOUND, 'File not found');
-  return { fileUrl: file.fileUrl, contentType: file.contentType };
+  return {
+    fileUrl: file.fileUrl,
+    contentType: file.contentType,
+    path: file.path,
+  };
 }
 
 export const getResourceChildren = async (

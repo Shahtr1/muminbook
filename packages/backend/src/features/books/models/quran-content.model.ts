@@ -3,9 +3,9 @@ import mongoose, { Document, Schema } from 'mongoose';
 export type QuranContentCategory = 'quran' | 'translation' | 'tafsir';
 
 export interface QuranContentDocument extends Document {
-  uuid: number; // references Quran.uuid
+  uuid: number; // Quran-wide ayah ID
   category: QuranContentCategory; // quran | translation | tafsir
-  source: string; // 'uthmani', 'sahih', 'ibn_kathir'
+  source: string; // e.g. 'sahih'
   locale: string; // 'ar', 'en', 'ur'
   text: string;
   footnotes?: Map<string, string>;

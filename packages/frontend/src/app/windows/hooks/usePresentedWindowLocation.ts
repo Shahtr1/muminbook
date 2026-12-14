@@ -1,60 +1,48 @@
-import { startTransition, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getWindowAppForPath } from '../getWindowAppForPath';
 import type { WindowApp } from '../types';
 
-const preparationTimeout = 8_000;
-
-/** Keep showing the current route and its theme until the window can render. */
+/** Present the requested window while its first screen loads. */
 export function usePresentedWindowLocation(
   windowApps: Partial<Record<string, WindowApp>>
 ) {
-  const requestedLocation = useLocation();
-  const [presented, setPresented] = useState({
-    location: requestedLocation,
+  const location = useLocation();
+  const { pathname } = location;
+  const app = getWindowAppForPath(windowApps, pathname);
+  const prepare = app?.prepare;
+  const [entry, setEntry] = useState({
+    pathname,
     animateWindow: false,
+    preparing: Boolean(prepare),
   });
-  const isNewPath = requestedLocation.pathname !== presented.location.pathname;
-  const prepare = isNewPath
-    ? getWindowAppForPath(windowApps, requestedLocation.pathname)?.prepare
-    : undefined;
-
-  if (!prepare && requestedLocation !== presented.location) {
-    setPresented({
-      location: requestedLocation,
-      animateWindow: isNewPath || presented.animateWindow,
+  if (entry.pathname !== pathname) {
+    setEntry({
+      pathname,
+      animateWindow: Boolean(app),
+      preparing: Boolean(prepare),
     });
   }
 
   useEffect(() => {
     if (!prepare) return;
-
-    let pending = true;
-    const showWindow = (animateWindow: boolean) => {
-      if (!pending) return;
-
-      pending = false;
-      window.clearTimeout(timeout);
-      startTransition(() =>
-        setPresented({ location: requestedLocation, animateWindow })
-      );
+    let current = true;
+    const finish = () => {
+      if (current) {
+        setEntry((entry) =>
+          entry.pathname === pathname ? { ...entry, preparing: false } : entry
+        );
+      }
     };
-
-    // A slow or failed request falls back to the app's usual loading/error UI.
-    const timeout = window.setTimeout(
-      () => showWindow(false),
-      preparationTimeout
-    );
-    void prepare(requestedLocation.pathname).then(
-      () => showWindow(true),
-      () => showWindow(false)
-    );
-
+    void prepare(pathname).then(finish, finish);
     return () => {
-      pending = false;
-      window.clearTimeout(timeout);
+      current = false;
     };
-  }, [prepare, requestedLocation]);
+  }, [prepare, pathname]);
 
-  return presented;
+  return {
+    location,
+    animateWindow: entry.animateWindow,
+    preparingPath: entry.preparing ? pathname : undefined,
+  };
 }

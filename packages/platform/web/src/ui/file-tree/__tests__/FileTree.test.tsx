@@ -56,6 +56,32 @@ afterEach(() => {
 });
 
 describe('shared file tree', () => {
+  it('shows root entries immediately when the root row is hidden', async () => {
+    const select = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          onSelectFile={select}
+        />
+      </App>
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'My Files' })
+    ).not.toBeInTheDocument();
+    expect(tracked).not.toHaveBeenCalledWith(folderPath);
+    fireEvent.click(screen.getByRole('button', { name: 'Study notes.txt' }));
+    expect(select).toHaveBeenCalledWith(notes, 'my-files');
+    fireEvent.click(
+      screen.getByRole('button', { name: `Expand ${folderName}` })
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Outline.txt' })
+    ).toBeVisible();
+  });
+
   it('fetches nested folders after expanding and restores the selected file on reopening', async () => {
     const select = vi.fn();
     const tree = render(
@@ -73,7 +99,8 @@ describe('shared file tree', () => {
     expect(tracked).toHaveBeenCalledWith(folderPath);
     fireEvent.click(await screen.findByRole('button', { name: 'Outline.txt' }));
     expect(select).toHaveBeenCalledWith(
-      expect.objectContaining({ _id: 'outline' })
+      expect.objectContaining({ _id: 'outline' }),
+      folderPath
     );
     tree.rerender(
       <App>
@@ -114,6 +141,47 @@ describe('shared file tree', () => {
     expect(select).toHaveBeenCalledWith(folderPath);
     expect(screen.queryByText('Outline.txt')).not.toBeInTheDocument();
     expect(screen.queryByText('Study notes.txt')).not.toBeInTheDocument();
+  });
+
+  it('keeps saved folders collapsed even if they contain the selected file', () => {
+    const onChange = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          activeFileId="outline"
+          revealPath={folderPath}
+          folderExpansion={{ states: { folder: false }, onChange }}
+        />
+      </App>
+    );
+    expect(
+      screen.getByRole('button', { name: `Expand ${folderName}` })
+    ).toHaveAttribute('aria-expanded', 'false');
+    expect(tracked).not.toHaveBeenCalledWith(folderPath);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('saves an automatically revealed folder when there is no saved state', () => {
+    const onChange = vi.fn();
+    render(
+      <App>
+        <FileTree
+          showRoot={false}
+          FolderContents={FolderContents}
+          activeFileId="outline"
+          revealPath={folderPath}
+          folderExpansion={{ onChange }}
+          onSelectFile={vi.fn()}
+        />
+      </App>
+    );
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('folder', true);
+    expect(screen.getByRole('button', { name: 'Outline.txt' })).toHaveAttribute(
+      'aria-current',
+      'true'
+    );
   });
 
   it('shows a folder loading error while keeping file selection optional', () => {

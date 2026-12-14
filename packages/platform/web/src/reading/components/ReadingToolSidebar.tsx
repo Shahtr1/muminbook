@@ -3,7 +3,8 @@ import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { useContext, useSyncExternalStore } from 'react';
+import { useContext, useSyncExternalStore, type ReactNode } from 'react';
+import { READING_TEXT_SCALE } from '@muminbook/core';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
 import type { ReadingPassageStore } from '../readingPassageStore';
@@ -51,9 +52,13 @@ function ReadingPositionIndicator({
 export const ReadingToolSidebar = ({
   onToolSelect,
   passageStore,
+  textScale,
+  onTextScaleChange,
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
+  textScale?: number;
+  onTextScaleChange?: (change: number) => void;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -62,7 +67,12 @@ export const ReadingToolSidebar = ({
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
 
-  const baseTools = [
+  const tools: {
+    label: string;
+    content: ReactNode;
+    onClick?: () => void;
+    disabled?: boolean;
+  }[] = [
     {
       label: 'Select text',
       id: 'text-select',
@@ -78,7 +88,31 @@ export const ReadingToolSidebar = ({
       id: 'highlight',
       icon: FaHighlighter,
     },
-  ];
+  ].map(({ label, id, icon: ToolIcon }) => ({
+    label,
+    content: (
+      <Icon boxSize={3} asChild>
+        <ToolIcon />
+      </Icon>
+    ),
+    onClick: () => onToolSelect?.(id),
+  }));
+  if (textScale !== undefined && onTextScaleChange) {
+    tools.push(
+      {
+        label: 'Increase text size',
+        content: 'A+',
+        disabled: textScale >= READING_TEXT_SCALE.max,
+        onClick: () => onTextScaleChange(READING_TEXT_SCALE.step),
+      },
+      {
+        label: 'Decrease text size',
+        content: 'A−',
+        disabled: textScale <= READING_TEXT_SCALE.min,
+        onClick: () => onTextScaleChange(-READING_TEXT_SCALE.step),
+      }
+    );
+  }
 
   return (
     <Box
@@ -100,9 +134,9 @@ export const ReadingToolSidebar = ({
         flexDir="column"
         css={rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 }}
       >
-        {baseTools.map((item) => (
+        {tools.map((item) => (
           <Tooltip
-            key={item.id}
+            key={item.label}
             content={item.label}
             variant="inverted"
             positioning={{
@@ -112,9 +146,14 @@ export const ReadingToolSidebar = ({
             <chakra.button
               type="button"
               aria-label={item.label}
+              disabled={item.disabled}
               _hover={{ bg: iconHoverGray }}
+              _disabled={{ opacity: 0.45 }}
               display="grid"
               placeItems="center"
+              color={iconColor}
+              fontSize="xs"
+              fontWeight="semibold"
               css={
                 rail?.button ?? {
                   w: '80%',
@@ -124,11 +163,9 @@ export const ReadingToolSidebar = ({
                   cursor: 'pointer',
                 }
               }
-              onClick={() => onToolSelect?.(item.id)}
+              onClick={item.onClick}
             >
-              <Icon boxSize={3} color={iconColor} asChild>
-                <item.icon />
-              </Icon>
+              {item.content}
             </chakra.button>
           </Tooltip>
         ))}

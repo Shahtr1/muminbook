@@ -17,6 +17,4 @@ booksRoutes.get('/surahs', getSurahHandler);
 booksRoutes.get('/juz', getJuzHandler);
 booksRoutes.get('/:source', getBookPageHandler);
 
-export const legacySurahRoutes = Router().get('/', getSurahHandler);
-export const legacyJuzRoutes = Router().get('/', getJuzHandler);
 export default booksRoutes;

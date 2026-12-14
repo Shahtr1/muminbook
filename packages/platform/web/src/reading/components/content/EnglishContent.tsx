@@ -5,11 +5,26 @@ import {
   type ReadingFlowViewport,
 } from '../reader/VirtualReadingFlow';
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
+import {
+  QuranDivisionType,
+  READING_TEXT_SCALE,
+  type QuranDivisionColors,
+} from '@muminbook/core';
+import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
 
 export const EnglishContent = memo(function EnglishContent({
   data,
+  filterType = QuranDivisionType.Surah,
+  divisionColors,
+  textScale = READING_TEXT_SCALE.default,
   ...viewport
-}: { data: AyahContent[] } & ReadingFlowViewport) {
+}: {
+  data: AyahContent[];
+  textScale?: number;
+  filterType?: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
+} & ReadingFlowViewport) {
+  const scale = textScale / 100;
   const items = useMemo(
     () =>
       data.map<ReadingFlowItem>((ayah) => ({
@@ -17,8 +32,9 @@ export const EnglishContent = memo(function EnglishContent({
         kind: 'text',
         text: ayah.content.text,
         passage: ayah.passage,
+        opening: getDivisionOpening(ayah.passage, filterType, divisionColors),
       })),
-    [data]
+    [data, filterType, divisionColors]
   );
   return (
     <VirtualReadingFlow
@@ -27,8 +43,8 @@ export const EnglishContent = memo(function EnglishContent({
       {...viewport}
       dir="ltr"
       lang="en"
-      lineHeight={36}
-      fontSize="20px"
+      lineHeight={Math.ceil(36 * scale)}
+      fontSize={`${20 * scale}px`}
     />
   );
 });

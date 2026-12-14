@@ -6,7 +6,7 @@ export interface SuhufPresentation {
   renderHeader?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
-  onSuhufRenamed?: () => void;
+  onSuhufRenamed?: () => void | Promise<void>;
   onFocusModeChange?: (focused: boolean) => void;
 }
 
@@ -62,10 +62,20 @@ export interface SuhufPosition {
   offset: number;
 }
 
+export interface SuhufReadingFileSettings {
+  textScale?: number;
+  sidebar?: 'list' | 'comments' | 'highlights';
+  sidebarOpen?: boolean;
+  division?: QuranDivisionSelection;
+  divisionFilter?: QuranDivisionType;
+}
+
 export interface SuhufConfig {
+  fileTreeFolders?: Record<string, boolean>;
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;
+  readingFiles?: Record<string, SuhufReadingFileSettings>;
 }
 
 export interface Suhuf {

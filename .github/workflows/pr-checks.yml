@@ -67,6 +67,16 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    services:
+      mongo:
+        image: mongo:9.0.9
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd="mongosh --eval 'db.runCommand({ ping: 1 })'"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
       - name: Checkout code
@@ -85,6 +95,8 @@ jobs:
 
       - name: Run tests and prepare the coverage report
         id: coverage
+        env:
+          MUMINBOOK_ACCOUNT_TEST_MONGO_URI: mongodb://127.0.0.1:27017
         run: |
           npm run test:coverage --workspace=@muminbook/backend --workspace=@muminbook/frontend
           {

@@ -34,6 +34,15 @@ export function WindowTabBarPreview() {
     },
     delete: () => close(window.id),
   }));
+  tabs.push({
+    id: 'opening-sample',
+    title: 'Opening a sample window',
+    identity: suhufIdentity,
+    path: '',
+    pending: 'opening',
+    rename: () => {},
+    delete: () => {},
+  });
 
   return (
     <Box h="window-tab-bar-height" minW={0}>

@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { generatePath, useLocation, useNavigate } from 'react-router-dom';
 import {
   getPreviousNonWindowPath,
@@ -9,34 +9,85 @@ import { getWindowAppForPath } from '../getWindowAppForPath';
 import { useDeleteWindow } from './useDeleteWindow';
 import { useWindows } from './useWindows';
 
+type TabMutation = 'closing' | 'renaming';
+
 export function useWindowNavigation(
-  windowApps: Partial<Record<string, WindowApp>>
+  windowApps: Partial<Record<string, WindowApp>>,
+  preparingPath?: string
 ) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { windows } = useWindows();
-  const { mutate: deleteWindow } = useDeleteWindow();
+  const { mutateAsync: deleteWindow } = useDeleteWindow();
+  const [isOpening, startOpening] = useTransition();
+  const [openingId, setOpeningId] = useState<string>();
+  const tabMutations = useRef(new Map<string, TabMutation>());
+  const [pendingMutations, setPendingMutations] = useState<
+    ReadonlyMap<string, TabMutation>
+  >(() => new Map());
 
-  // A direct link can match a window route before the saved tabs load.
+  const runTabMutation = async (
+    id: string,
+    action: TabMutation,
+    mutate: () => void | Promise<unknown>
+  ) => {
+    if (tabMutations.current.has(id)) return;
+    tabMutations.current.set(id, action);
+    setPendingMutations(new Map(tabMutations.current));
+    try {
+      await mutate();
+    } catch {
+      // The mutation reports the error through its existing toast.
+    } finally {
+      tabMutations.current.delete(id);
+      setPendingMutations(new Map(tabMutations.current));
+    }
+  };
+
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
-
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
     if (!app || !typeId) return [];
 
     const contentQueryKey = app.contentQueryKey(typeId._id);
+    const path = generatePath(app.route, { id: typeId._id });
+    const pending =
+      pendingMutations.get(_id) ??
+      (app.renamingIds?.includes(typeId._id)
+        ? 'renaming'
+        : (isOpening && openingId === _id) || preparingPath === path
+          ? 'opening'
+          : undefined);
     return [
       {
         id: _id,
         title: typeId.title,
         identity: app.identity,
-        path: generatePath(app.route, { id: typeId._id }),
-        rename: (title) => app.rename(typeId._id, title),
+        path,
+        pending,
+        rename: (title) => {
+          if (!pending)
+            void runTabMutation(_id, 'renaming', () =>
+              app.rename(typeId._id, title)
+            );
+        },
         delete: () => deleteWindow({ id: _id, contentQueryKey }),
       },
     ];
   });
+  for (const [type, app] of Object.entries(windowApps)) {
+    if (!app?.creatingTitle) continue;
+    tabs.push({
+      id: 'creating-' + type,
+      title: app.creatingTitle,
+      identity: app.identity,
+      path: '',
+      pending: 'opening',
+      rename: () => {},
+      delete: () => {},
+    });
+  }
   const activeWindow = tabs.find((tab) => tab.path === pathname);
   const activeWindowId = activeWindow?.id;
 
@@ -44,7 +95,17 @@ export function useWindowNavigation(
     updateNavigationPath(pathname + search + hash, isWindowRoute);
   }, [hash, isWindowRoute, pathname, search]);
 
-  const openWindow = (tab: WindowTab) => navigate(tab.path);
+  const openWindow = (tab: WindowTab) => {
+    if (
+      tab.pending ||
+      tab.path === pathname ||
+      tabMutations.current.has(tab.id)
+    )
+      return;
+    // Paint the clicked tab before React renders the destination window.
+    setOpeningId(tab.id);
+    startOpening(() => navigate(tab.path));
+  };
   const leaveActiveWindow = () =>
     navigate(getPreviousNonWindowPath(), { replace: true });
 
@@ -52,13 +113,14 @@ export function useWindowNavigation(
     if (isWindowRoute) leaveActiveWindow();
   };
 
-  const closeWindow = (id: string) => {
+  const closeWindow = (id: string, onLeave = leaveActiveWindow) => {
     const tab = tabs.find((candidate) => candidate.id === id);
-    if (!tab) return;
+    if (!tab || tab.pending) return;
 
-    if (tab.id === activeWindowId) leaveActiveWindow();
-
-    tab.delete();
+    void runTabMutation(id, 'closing', () => {
+      if (tab.id === activeWindowId) onLeave();
+      return tab.delete();
+    });
   };
 
   const closeActiveWindow = () => {
@@ -68,6 +130,7 @@ export function useWindowNavigation(
   return {
     tabs,
     activeWindowId,
+    isActiveWindowBusy: Boolean(activeWindow?.pending),
     windowApp,
     windowTitle: activeWindow?.title?.trim() || windowApp?.identity.name || '',
     isWindowRoute,

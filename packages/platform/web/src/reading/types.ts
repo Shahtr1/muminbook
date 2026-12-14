@@ -50,8 +50,18 @@ export interface AyahContent {
   surahStart: boolean;
   ayahNumber: number;
   passage?: QuranPassage;
-  content: { text: string; footnotes?: string };
+  content: { text: string; footnotes?: string; script?: 'indopak-nastaleeq' };
+  words?: { position: number; text: string; char_type_name: 'word' | 'end' }[];
+  audioUrl?: string;
+  audioRecitationId?: number;
+  audioSegments?: number[][];
 }
+
+export type SourceAyahMarker = {
+  text: string;
+  fontSize: number;
+  inlinePadding: number;
+};
 
 export interface ReadingParams {
   divisionType?: string;

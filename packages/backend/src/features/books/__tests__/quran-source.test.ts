@@ -1,91 +1,35 @@
-import {
-  QURAN_AYAH_COUNT,
-  QURAN_DIVISION_COUNTS,
-  QURAN_TAWBAH_FIRST_AYAH,
-  QuranDivisionType,
-} from '@muminbook/core';
+﻿import { QURAN_AYAH_COUNT } from '@muminbook/core';
 import { expect, it } from 'vitest';
-import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
 import {
-  getBundledQuranStructure,
-  getQuranDivisionStart,
-  getQuranPassage,
+  indexQuranStructure,
+  readBundledText,
 } from '../services/quran-source.js';
-import { surahsApi } from '../seed/surahsApi.js';
+import { quranAyat } from './fixtures/quran-ayat.js';
 
-it.each(['quran', 'sahih-international'])(
-  'has exactly one nonblank entry per ayah in the bundled %s edition',
-  (folder) => {
-    const verses = loadJSONFiles(`json/${folder}`).sort(
-      (a, b) => a.uuid - b.uuid
-    );
-    expect(verses).toHaveLength(QURAN_AYAH_COUNT);
-    expect(
-      verses
-        .filter(
-          ({ uuid, ayah }, index) =>
-            uuid !== index + 1 || typeof ayah !== 'string' || !ayah.trim()
-        )
-        .map(({ uuid }) => uuid)
-    ).toEqual([]);
-  }
-);
-
-it('preserves every surah boundary and the At-Tawbah opening', () => {
-  const ayahs = getBundledQuranStructure();
-  expect(surahsApi).toHaveLength(114);
-  let offset = 0;
-  for (const { uuid, totalAyat } of surahsApi) {
-    expect(getQuranDivisionStart(QuranDivisionType.Surah, uuid)).toBe(
-      offset + 1
-    );
-    expect(
-      ayahs
-        .slice(offset, offset + totalAyat)
-        .every(
-          (ayah, index) =>
-            ayah.surahId === uuid &&
-            ayah.sno === index + 1 &&
-            ayah.surahStart === (index === 0)
-        )
-    ).toBe(true);
-    offset += totalAyat;
-  }
-  expect(offset).toBe(QURAN_AYAH_COUNT);
-  expect(getQuranDivisionStart(QuranDivisionType.Surah, 9)).toBe(
-    QURAN_TAWBAH_FIRST_AYAH
-  );
+it('loads exactly one nonblank Sahih International entry per ayah', () => {
+  const text = readBundledText('json/sahih-international');
+  expect(text.size).toBe(QURAN_AYAH_COUNT);
+  expect(text.get(6236)?.ayah.trim()).toBeTruthy();
 });
 
-it.each(Object.values(QuranDivisionType))(
-  'maps every %s division to a contiguous ordered ayah range',
-  (type) => {
-    let latest = 0;
-    for (let uuid = 1; uuid <= QURAN_AYAH_COUNT; uuid++) {
-      const passage = getQuranPassage(uuid);
-      const number = passage.divisions[type];
-      if (number === latest) {
-        expect(passage.starts).not.toContain(type);
-      } else {
-        expect(number).toBe(latest + 1);
-        expect(passage.starts).toContain(type);
-        expect(getQuranDivisionStart(type, number, true)).toBe(uuid);
-        latest = number;
-      }
-    }
-    expect(latest).toBe(QURAN_DIVISION_COUNTS[type]);
-  }
-);
+it('rejects gaps and duplicate ayah IDs', () => {
+  expect(() => indexQuranStructure(quranAyat.slice(1))).toThrow(
+    'missing or duplicate'
+  );
+  expect(() =>
+    indexQuranStructure([quranAyat[1], ...quranAyat.slice(1)])
+  ).toThrow('missing or duplicate');
+});
 
-it('reports simultaneous division starts at the same ayah', () => {
-  expect(getQuranPassage(149)).toEqual({
+it('indexes full Hizb and simultaneous division starts', () => {
+  const { passages, divisionStarts } = indexQuranStructure(quranAyat);
+  expect(divisionStarts.get('surah:9')).toBe(1236);
+  expect(divisionStarts.get('hizb:2')).toBe(82);
+  expect(divisionStarts.get('juz:2')).toBe(149);
+  expect(passages[148]).toEqual({
     uuid: 149,
     ayahNumber: 142,
     divisions: { surah: 2, juz: 2, manzil: 1, ruku: 18, hizb: 3 },
-    starts: [
-      QuranDivisionType.Juz,
-      QuranDivisionType.Ruku,
-      QuranDivisionType.Hizb,
-    ],
+    starts: ['juz', 'ruku', 'hizb'],
   });
 });

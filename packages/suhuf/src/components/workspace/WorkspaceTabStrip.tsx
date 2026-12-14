@@ -2,7 +2,7 @@ import { chakra, Tabs, useTabsContext } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { WorkspaceTabOverflow } from './WorkspaceTabOverflow';
-import { workspaceTabList } from './workspaceAppearance';
+import { workspaceTabList, workspaceTabMaxWidth } from './workspaceAppearance';
 
 function WorkspaceTab({
   value,
@@ -42,7 +42,7 @@ function WorkspaceTab({
       <Tabs.Trigger
         value={value}
         data-workspace-tab=""
-        maxW="min(100%, 180px)"
+        maxW={`min(100%, ${workspaceTabMaxWidth}px)`}
         minW={0}
         onClick={onClick}
       >

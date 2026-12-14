@@ -280,6 +280,7 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       config: {
         layout: { sidebarWidth: 150, splitRatio: [75, 25] },
         positions: { aa: { id: 'verse-1', offset: 0 } },
+        fileTreeFolders: { archive: false, study: true },
       },
     });
     let rejectFirst;
@@ -300,10 +301,12 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     );
     result.current.first.mutate({
       layout: { sidebarWidth: 220, splitRatio: [60, 40] },
+      fileTreeFolders: { archive: true },
     });
     const next = {
       layout: { sidebarWidth: 300 },
       positions: { bb: { id: 'verse-2', offset: 3 } },
+      fileTreeFolders: { study: false, draft: true },
     };
     result.current.second.mutate(next);
     await waitFor(() => {
@@ -318,6 +321,7 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     );
     expect(testQueryClient.getQueryData(key).config).toEqual({
       layout: { sidebarWidth: 300, splitRatio: [75, 25] },
+      fileTreeFolders: { archive: false, study: false, draft: true },
       positions: {
         aa: { id: 'verse-1', offset: 0 },
         bb: { id: 'verse-2', offset: 3 },

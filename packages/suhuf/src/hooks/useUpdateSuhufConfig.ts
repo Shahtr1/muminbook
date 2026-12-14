@@ -20,8 +20,22 @@ function applyPatch(
     ...base,
     ...(patch.layout && { layout: { ...base?.layout, ...patch.layout } }),
     ...(patch.panels && { panels: patch.panels }),
+    ...(patch.fileTreeFolders && {
+      fileTreeFolders: { ...base?.fileTreeFolders, ...patch.fileTreeFolders },
+    }),
     ...(patch.positions && {
       positions: { ...base?.positions, ...patch.positions },
+    }),
+    ...(patch.readingFiles && {
+      readingFiles: {
+        ...base?.readingFiles,
+        ...Object.fromEntries(
+          Object.entries(patch.readingFiles).map(([key, fields]) => [
+            key,
+            { ...base?.readingFiles?.[key], ...fields },
+          ])
+        ),
+      },
     }),
   };
 }

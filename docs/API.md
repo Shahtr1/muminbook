@@ -407,7 +407,7 @@ These routes require authentication. The Library screen uses the catalog and Suh
 
 For a book page, use `divisionType` and `divisionNumber` to start at a division, or `afterUuid` or `beforeUuid` to request an adjacent page. Supply at most one cursor and use a limit between 1 and 100.
 
-Existing clients can still use `/readings`, `/surahs`, and `/juz`.
+Quran reading and division counts return `503` while a published Quran Foundation edition is unavailable.
 
 ---
 

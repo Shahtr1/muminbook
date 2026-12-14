@@ -54,6 +54,17 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         flexShrink={0}
         minW={0}
         css={tabBar}
+        onClick={({ currentTarget, target }) => {
+          if (
+            !expanded &&
+            (target === currentTarget ||
+              (target instanceof Element &&
+                target.parentElement === currentTarget &&
+                target.getAttribute('role') === 'tablist'))
+          ) {
+            updateLayout({ isBottomTabOpen: true });
+          }
+        }}
       >
         <WorkspaceTabStrip
           tabs={bottomTabs}

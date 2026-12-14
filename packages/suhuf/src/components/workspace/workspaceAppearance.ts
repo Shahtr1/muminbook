@@ -1,6 +1,7 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
 
 export const workspaceDividerSize = 8;
+export const workspaceTabMaxWidth = 180;
 const workspaceHeaderHeight = 40;
 export const workspacePaneMinHeight = workspaceHeaderHeight + 3;
 export const workspaceHeaderActionWidth = { base: 26, md: 32 };
@@ -31,7 +32,7 @@ export function workspaceResizeRange(
 }
 
 export function workspacePaneBasis(percent: number) {
-  return `0 0 calc(${percent}% - ${(percent * workspaceDividerSize) / 100}px)`;
+  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * workspaceDividerSize) / 100}px))`;
 }
 
 export const workspaceFrame = {

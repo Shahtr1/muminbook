@@ -1,6 +1,13 @@
 export const QURAN_AYAH_COUNT = 6236;
 export const QURAN_TAWBAH_FIRST_AYAH = 1236;
 
+export const READING_TEXT_SCALE = {
+  min: 70,
+  max: 160,
+  default: 100,
+  step: 10,
+} as const;
+
 export enum QuranDivisionType {
   Surah = 'surah',
   Juz = 'juz',

@@ -1,5 +1,9 @@
 import { Flex } from '@chakra-ui/react';
-import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
+import {
+  QuranDivisionType,
+  READING_TEXT_SCALE,
+  type QuranDivisionColors,
+} from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
@@ -17,8 +21,11 @@ import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
-import { getActivePaneTab } from '../../workspaceTabs';
-import { panelPositionIdentity } from '../../workspacePositionKey';
+import { getActivePaneTab, readingFileKey } from '../../workspaceTabs';
+import {
+  legacyPanePositions,
+  panelPositionIdentity,
+} from '../../workspacePositionKey';
 import {
   workspaceFrame,
   workspacePaneBasis,
@@ -44,16 +51,28 @@ function PanelContent({
   width: number;
   divisionColors?: QuranDivisionColors;
 }) {
-  const { showReadingToolbars, surahs, selectDivision } =
-    useSuhufWorkspaceContext();
+  const {
+    showReadingToolbars,
+    surahs,
+    quranStructure,
+    selectDivision,
+    readingFiles,
+    updateReadingFile,
+  } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
-    panelPositionIdentity(panel),
-    panel.scrollPosition
+    identity,
+    panel.scrollPosition,
+    legacyPanePositions(panel.direction, identity)
   );
 
   if (panel.fileType === 'reading' && panel.source) {
+    const source = panel.source;
+    const textScale =
+      readingFiles[readingFileKey(source)]?.textScale ??
+      READING_TEXT_SCALE.default;
     const filterType =
       panel.divisionFilter ??
       panel.division?.divisionType ??
@@ -65,16 +84,30 @@ function PanelContent({
     };
     return (
       <ReadingViewPanel
-        source={panel.source}
+        source={source}
+        textScale={textScale}
+        onTextScaleChange={(change) =>
+          updateReadingFile(source, (settings) => ({
+            textScale: Math.min(
+              READING_TEXT_SCALE.max,
+              Math.max(
+                READING_TEXT_SCALE.min,
+                (settings.textScale ?? READING_TEXT_SCALE.default) + change
+              )
+            ),
+          }))
+        }
         showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
+        quranStructure={quranStructure}
         sidebar={
           <ReadingSidebarPanel
             panel={panel}
             paneWidth={width}
             passageStore={passageStore}
             filterType={filterType}
+            divisionColors={divisionColors}
             onSelectDivision={jumpToDivision}
           />
         }
@@ -111,16 +144,17 @@ function WorkspacePane({
   panel,
   id,
   basis,
+  preferences,
 }: {
   panel: SuhufPanel;
   id?: string;
   basis?: string;
+  preferences: ReturnType<typeof useQuranReadingPreferences>;
 }) {
   const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const isQuran = panel.fileType === 'reading' && panel.source === 'uthmani';
-  const { colors, save, loading } = useQuranReadingPreferences(isQuran);
+  const { colors, save, loading } = preferences;
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -151,7 +185,7 @@ function WorkspacePane({
       <PaneTabs
         panel={panel}
         readingSettings={
-          isQuran ? (
+          panel.active ? (
             <QuranReadingSettings
               key={panel.activeTabId}
               colors={colors}
@@ -165,7 +199,7 @@ function WorkspacePane({
           key={panel.activeTabId}
           panel={panel}
           width={width}
-          divisionColors={isQuran ? colors : undefined}
+          divisionColors={colors}
         />
       </PaneTabs>
     </Flex>
@@ -181,8 +215,10 @@ export function WorkspaceSplitView({
 }) {
   const { layout, panels, updateLayout, focusMode } =
     useSuhufWorkspaceContext();
-  const [split, { width, height }] = useWorkspacePaneSize();
-  const [draft, setDraft] = useState<number>();
+  const preferences = useQuranReadingPreferences();
+  const [split, { width, height }] = useWorkspacePaneSize(
+    stacked ? 'height' : 'width'
+  );
   const primaryId = useId();
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
   const [first, second] = layout[ratioKey] ?? [];
@@ -198,7 +234,7 @@ export function WorkspaceSplitView({
     minimum,
     minimum
   );
-  const size = Math.max(min, Math.min(max, draft ?? saved));
+  const size = Math.max(min, Math.min(max, saved));
   const secondPanel = layout.isSplit ? panels[1] : undefined;
 
   return (
@@ -213,6 +249,7 @@ export function WorkspaceSplitView({
     >
       <WorkspacePane
         panel={panels[0]}
+        preferences={preferences}
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
@@ -225,11 +262,12 @@ export function WorkspaceSplitView({
           value={size}
           min={min}
           max={max}
-          onPreview={setDraft}
           onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
         />
       )}
-      {secondPanel && <WorkspacePane panel={secondPanel} />}
+      {secondPanel && (
+        <WorkspacePane panel={secondPanel} preferences={preferences} />
+      )}
     </Flex>
   );
 }

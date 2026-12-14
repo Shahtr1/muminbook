@@ -8,6 +8,7 @@ export const suhufColors = {
   gutter: { light: '#d6d6d6', dark: '#3f3f3f' },
   icon: { light: '#616161', dark: '#868686' },
   iconHover: { light: '#d7d6d6', dark: '#3b3b3b' },
+  sidebarHover: { light: '#dedede', dark: '#292929' },
   iconActive: { light: '#1f1f1f', dark: '#d7d7d7' },
   scrollbarThumb: { light: '#7e838a', dark: '#747980' },
   scrollbarHover: { light: '#646a71', dark: '#91969e' },

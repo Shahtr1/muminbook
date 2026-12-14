@@ -1,9 +1,10 @@
 import { Box, chakra, Popover, Portal } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { LuEllipsis } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { workspaceTabMaxWidth } from './workspaceAppearance';
 
 const triggerWidth = 24;
 const triggerGap = 4;
@@ -25,6 +26,7 @@ export function WorkspaceTabOverflow({
   const [overflow, setOverflow] = useState(false);
   const [open, setOpen] = useState(false);
   const [hiddenTabs, setHiddenTabs] = useState<string[]>([]);
+  const trigger = useRef<HTMLButtonElement>(null);
   const styles = useWorkspaceActionStyles();
   useLayoutEffect(() => {
     const element = list.current;
@@ -32,8 +34,23 @@ export function WorkspaceTabOverflow({
     const measure = () => {
       if (!element.clientWidth) return;
       const items = Array.from(element.children);
-      const widths = items.map((tab) => tab.getBoundingClientRect().width);
-      const openWidth = element.clientWidth + (overflow ? triggerSpace : 0);
+      const triggerVisible = Boolean(trigger.current?.offsetWidth);
+      const openWidth =
+        element.getBoundingClientRect().width +
+        (triggerVisible ? triggerSpace : 0);
+      // Measure the untruncated labels so showing the menu cannot change whether it is needed.
+      const range = document.createRange();
+      const widths = items.map((tab) => {
+        const width = tab.getBoundingClientRect().width;
+        const label = tab.firstElementChild;
+        if (!label) return width;
+        range.selectNodeContents(label);
+        const fullWidth =
+          width -
+          label.getBoundingClientRect().width +
+          range.getBoundingClientRect().width;
+        return Math.min(fullWidth, openWidth, workspaceTabMaxWidth);
+      });
       const needsMenu =
         widths.reduce((total, width) => total + width, 0) > openWidth + 0.5;
       const selectedIndex = tabs.findIndex(({ value }) => value === selected);
@@ -66,7 +83,7 @@ export function WorkspaceTabOverflow({
     observer.observe(element);
     for (const tab of element.children) observer.observe(tab);
     return () => observer.disconnect();
-  }, [list, tabs, overflow, selected]);
+  }, [list, tabs, selected]);
 
   return (
     <Popover.Root
@@ -76,12 +93,14 @@ export function WorkspaceTabOverflow({
     >
       <Popover.Trigger asChild>
         <chakra.button
+          ref={trigger}
           type="button"
           aria-label={label}
           css={{
             ...styles,
             display: overflow ? 'grid' : 'none',
             w: `${triggerWidth}px`,
+            flexShrink: 0,
             ms: `${triggerGap}px`,
             alignSelf: 'center',
           }}

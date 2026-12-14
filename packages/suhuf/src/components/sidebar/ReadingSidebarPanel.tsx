@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
-import { useCallback, useId, useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -12,10 +12,14 @@ import type { SuhufPanel } from '../../types';
 import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
-import { QuranDivisionType } from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { suhufColors } from '../../suhufColors';
+import { readingFileKey } from '../../workspaceTabs';
+import type { SuhufReadingFileSettings } from '../../types';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -29,26 +33,28 @@ const sidebarTabs = [
     id: 'highlights',
     icon: BsHighlights,
   },
-];
+] as const;
 
 export const ReadingSidebarPanel = ({
   panel,
   paneWidth,
   passageStore,
   filterType,
+  divisionColors,
   onSelectDivision,
 }: {
   panel: SuhufPanel;
   paneWidth: number;
   passageStore: ReadingPassageStore;
   filterType: QuranDivisionType;
+  divisionColors?: QuranDivisionColors;
   onSelectDivision: (division: QuranDivisionSelection) => void;
 }) => {
   const { border, icon, surface } = useSemanticColors();
 
   const {
-    layout,
-    updateLayout,
+    readingFiles,
+    updateReadingFile,
     selectDivisionFilter,
     surahs,
     juzList,
@@ -59,8 +65,9 @@ export const ReadingSidebarPanel = ({
 
   const { direction } = panel;
   const contentId = useId();
-  const readingLayouts = layout?.reading || [];
-  const readingState = readingLayouts.find((r) => r.direction === direction);
+  const readingState = panel.source
+    ? readingFiles[readingFileKey(panel.source)]
+    : undefined;
 
   const activeTab = readingState?.sidebar;
   const isOpen = readingState?.sidebarOpen ?? false;
@@ -79,42 +86,19 @@ export const ReadingSidebarPanel = ({
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
+  const sidebarHover = useColorModeValue(
+    suhufColors.sidebarHover.light,
+    suhufColors.sidebarHover.dark
+  );
   const bgColor = surface.base;
 
-  const toggleTab = useCallback(
-    (tabKey) => {
-      const entry = readingLayouts.find((r) => r.direction === direction);
-
-      let newReadingLayouts;
-
-      if (!entry) {
-        newReadingLayouts = [
-          ...readingLayouts,
-          {
-            direction,
-            sidebar: tabKey,
-            sidebarOpen: true,
-          },
-        ];
-      } else {
-        const newSidebarOpen =
-          entry.sidebar === tabKey ? !entry.sidebarOpen : true;
-
-        newReadingLayouts = readingLayouts.map((r) =>
-          r.direction === direction
-            ? {
-                ...r,
-                sidebar: tabKey,
-                sidebarOpen: newSidebarOpen,
-              }
-            : r
-        );
-      }
-
-      updateLayout({ reading: newReadingLayouts });
-    },
-    [readingLayouts, direction, updateLayout]
-  );
+  function toggleTab(tabKey: NonNullable<SuhufReadingFileSettings['sidebar']>) {
+    if (!panel.source) return;
+    updateReadingFile(panel.source, (settings) => ({
+      sidebar: tabKey,
+      sidebarOpen: settings.sidebar !== tabKey || !settings.sidebarOpen,
+    }));
+  }
 
   const renderListContent = () => {
     if (!isOpen) return null;
@@ -136,6 +120,8 @@ export const ReadingSidebarPanel = ({
                 : panel.division
             }
             filterType={filterType}
+            divisionColors={divisionColors}
+            hoverBackground={sidebarHover}
             onSelect={onSelectDivision}
             onFilterChange={(type) => selectDivisionFilter(direction, type)}
             className={suhufScrollbarClassName}
@@ -182,7 +168,12 @@ export const ReadingSidebarPanel = ({
               aria-label={item.label}
               aria-pressed={activeTab === item.id && isOpen}
               aria-controls={isOpen ? contentId : undefined}
-              _hover={{ bg: iconHoverGray }}
+              _hover={{
+                bg:
+                  activeTab === item.id && isOpen
+                    ? iconHoverGray
+                    : sidebarHover,
+              }}
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }

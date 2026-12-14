@@ -12,6 +12,7 @@ const SurahRow = ({
   onClick,
   borderColor,
   hoverColor,
+  activeColor,
   infoColor,
 }) => {
   return (
@@ -23,8 +24,8 @@ const SurahRow = ({
           display="flex"
           cursor="pointer"
           w="100%"
-          _hover={{ bgColor: hoverColor }}
-          bgColor={isSelected ? hoverColor : 'transparent'}
+          _hover={{ bgColor: isSelected ? activeColor : hoverColor }}
+          bgColor={isSelected ? activeColor : 'transparent'}
           borderRadius="sm"
           flexDirection="column"
           p={1}

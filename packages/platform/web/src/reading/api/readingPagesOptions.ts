@@ -1,5 +1,9 @@
 import { infiniteQueryOptions } from '@tanstack/react-query';
-import { QURAN_DIVISION_COUNTS, QuranDivisionType } from '@muminbook/core';
+import {
+  QURAN_DIVISION_COUNTS,
+  QuranDivisionType,
+  type QuranStructure,
+} from '@muminbook/core';
 import type { QuranDivisionSelection, ReadingParams } from '../types';
 import { getReading } from './reading.service';
 
@@ -10,22 +14,24 @@ const readingCategories = new Map([
 
 export function getReadingPanelParams(
   source?: string,
-  division?: QuranDivisionSelection
+  division?: QuranDivisionSelection,
+  structure?: Pick<QuranStructure, 'ruku'>
 ) {
   const category = source && readingCategories.get(source.toLowerCase());
   if (!source || !category) return undefined;
   const divisionType = division?.divisionType ?? QuranDivisionType.Surah;
   const divisionNumber = division?.divisionNumber ?? 1;
+  const validDivision =
+    divisionType === QuranDivisionType.Ruku && structure
+      ? structure.ruku.some(({ ruku }) => ruku === divisionNumber)
+      : Number.isInteger(divisionNumber) &&
+        divisionNumber >= 1 &&
+        divisionNumber <= QURAN_DIVISION_COUNTS[divisionType];
 
   return {
     source,
     divisionType,
-    divisionNumber:
-      Number.isInteger(divisionNumber) &&
-      divisionNumber >= 1 &&
-      divisionNumber <= QURAN_DIVISION_COUNTS[divisionType]
-        ? divisionNumber
-        : 1,
+    divisionNumber: validDivision ? divisionNumber : 1,
     category,
     context: 'true' as const,
   };

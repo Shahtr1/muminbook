@@ -2,7 +2,11 @@ import { z } from 'zod';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 import SuhufSidebar from '../suhufSidebar.js';
-import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
+import {
+  QURAN_AYAH_COUNT,
+  READING_TEXT_SCALE,
+  QuranDivisionType,
+} from '@muminbook/core';
 
 export const readingLayoutSchema = z.object({
   direction: z.nativeEnum(Direction),
@@ -81,6 +85,28 @@ export const suhufConfigSchema = z.object({
     )
     .optional(),
   layout: layoutSchema.shape.layout.optional(),
+  fileTreeFolders: z
+    .record(z.string().regex(/^[a-f0-9]{24}$/), z.boolean())
+    .refine((folders) => Object.keys(folders).length <= 100)
+    .optional(),
+  readingFiles: z
+    .record(
+      z.string().regex(/^[a-f0-9]{2,1024}$/),
+      z.object({
+        textScale: z
+          .number()
+          .int()
+          .min(READING_TEXT_SCALE.min)
+          .max(READING_TEXT_SCALE.max)
+          .optional(),
+        sidebar: z.nativeEnum(SuhufSidebar).optional(),
+        sidebarOpen: z.boolean().optional(),
+        division: divisionSchema.optional(),
+        divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
+      })
+    )
+    .refine((files) => Object.keys(files).length <= 100)
+    .optional(),
   positions: z
     .record(
       z.string().regex(/^[a-f0-9]{2,1024}$/),

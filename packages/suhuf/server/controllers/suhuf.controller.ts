@@ -66,9 +66,10 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
   const id = req.params.id as string;
 
-  const { layout, panels, positions } = suhufConfigSchema.parse(req.body);
+  const { layout, panels, positions, readingFiles, fileTreeFolders } =
+    suhufConfigSchema.parse(req.body);
 
-  const update: any = {};
+  const update: Record<string, unknown> = {};
 
   // Merge layout fields instead of replacing entire object
   if (layout) {
@@ -81,8 +82,17 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
     update['config.panels'] = panels;
   }
 
+  for (const [folderId, expanded] of Object.entries(fileTreeFolders ?? {})) {
+    update[`config.fileTreeFolders.${folderId}`] = expanded;
+  }
+
   for (const [key, position] of Object.entries(positions ?? {})) {
     update[`config.positions.${key}`] = position;
+  }
+  for (const [key, settings] of Object.entries(readingFiles ?? {})) {
+    for (const [field, value] of Object.entries(settings)) {
+      update[`config.readingFiles.${key}.${field}`] = value;
+    }
   }
 
   const updated = await SuhufModel.findOneAndUpdate(

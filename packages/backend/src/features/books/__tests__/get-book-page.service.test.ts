@@ -1,125 +1,112 @@
-import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
+﻿import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 import { beforeEach, expect, it, vi } from 'vitest';
+import QuranContentModel from '../models/quran-content.model.js';
+import { requireActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
 import { getBookPage } from '../services/get-book-page.service.js';
-import QuranModel from '../models/quran.model.js';
-import { readBundledText } from '../services/quran-source.js';
+import {
+  indexQuranStructure,
+  readBundledText,
+} from '../services/quran-source.js';
+import { quranAyat } from './fixtures/quran-ayat.js';
 
-vi.mock('../models/quran.model', () => ({ default: { aggregate: vi.fn() } }));
+vi.mock('../models/quran-content.model.js', () => ({
+  default: { find: vi.fn() },
+}));
+vi.mock('../services/get-active-quran-dataset.service.js', () => ({
+  requireActiveQuranDataset: vi.fn(),
+}));
 
-const aggregate = vi.mocked(QuranModel.aggregate);
-const edition = readBundledText('json/quran');
-const ayah = (uuid: number) => ({
+const dataset = {
+  structure: indexQuranStructure(quranAyat),
+  surahIds: new Map(),
+  juzIds: new Map(),
+  counts: { surah: [], juz: [], manzil: [], ruku: [], hizb: [] },
+};
+const find = vi.mocked(QuranContentModel.find);
+const translation = readBundledText('json/sahih-international');
+const translatedAyah = (uuid: number) => ({
   uuid,
-  content: { text: edition.get(uuid)?.ayah },
+  text: translation.get(uuid)?.ayah,
 });
-
-beforeEach(() => aggregate.mockReset());
-
-it.each([
-  {
-    cursor: { afterUuid: 10 },
-    rows: [11, 12],
-    returned: [11, 12],
-    match: { $gt: 10 },
-    direction: 1,
-  },
-  {
-    cursor: { beforeUuid: 10 },
-    rows: [9, 8],
-    returned: [8, 9],
-    match: { $lt: 10 },
-    direction: -1,
-  },
-])(
-  'keeps contiguous entries for cursor $cursor',
-  async ({ cursor, rows, returned, match, direction }) => {
-    aggregate.mockResolvedValue(rows.map(ayah));
-
-    await expect(
-      getBookPage('uthmani', { limit: 2, ...cursor })
-    ).resolves.toEqual({
-      data: returned.map(ayah),
-      prevCursor: returned[0],
-      nextCursor: returned[1],
-      hasPrevious: true,
-      hasNext: true,
-    });
-    expect(aggregate).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        { $match: { uuid: match } },
-        { $sort: { uuid: direction } },
-        { $limit: 2 },
-      ])
-    );
-  }
-);
-
-it.each([
-  [QuranDivisionType.Surah, 8],
-  [QuranDivisionType.Juz, 149],
-  [QuranDivisionType.Manzil, 670],
-  [QuranDivisionType.Ruku, 8],
-  [QuranDivisionType.Hizb, 33],
-] as const)(
-  'starts at the bundled first ayah of a %s',
-  async (divisionType, start) => {
-    aggregate.mockResolvedValue([ayah(start)]);
-    await expect(
-      getBookPage('uthmani', { limit: 1, divisionNumber: 2, divisionType })
-    ).resolves.toMatchObject({
-      data: [ayah(start)],
-      hasPrevious: true,
-      hasNext: true,
-    });
-    expect(aggregate).toHaveBeenCalledWith(
-      expect.arrayContaining([{ $match: { uuid: { $gte: start } } }])
-    );
-  }
-);
-
-it('rejects a reading that skips the bundled first ayah of a surah', async () => {
-  aggregate.mockResolvedValue([ayah(9)]);
-  await expect(
-    getBookPage('uthmani', {
-      limit: 1,
-      divisionNumber: 2,
-      divisionType: QuranDivisionType.Surah,
-    })
-  ).rejects.toMatchObject({ statusCode: 500 });
-});
-
-it('returns no cursors for an empty page', async () => {
-  aggregate.mockResolvedValue([]);
-  await expect(
-    getBookPage('uthmani', { limit: 2, afterUuid: QURAN_AYAH_COUNT })
-  ).resolves.toEqual({
-    data: [],
-    nextCursor: null,
-    prevCursor: null,
-    hasNext: false,
-    hasPrevious: false,
+const storedPage = (page: object[]) => {
+  const sort = vi.fn().mockReturnValue({
+    lean: vi.fn().mockResolvedValue(page),
   });
+  find.mockReturnValue({ sort } as unknown as ReturnType<
+    typeof QuranContentModel.find
+  >);
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(requireActiveQuranDataset).mockResolvedValue(dataset);
 });
 
-it('returns the last ayah without requesting another page', async () => {
-  aggregate.mockResolvedValue([ayah(QURAN_AYAH_COUNT)]);
-  await expect(
-    getBookPage('uthmani', { limit: 40, afterUuid: QURAN_AYAH_COUNT - 1 })
-  ).resolves.toMatchObject({ data: [ayah(QURAN_AYAH_COUNT)], hasNext: false });
-});
-
-it('returns all of An-Nas with earlier context and no later page', async () => {
-  aggregate.mockResolvedValue(
-    Array.from({ length: 18 }, (_, index) => ayah(6219 + index))
+it('serves Arabic words and audio directly from the synced dataset', async () => {
+  const words = [{ position: 1, char_type_name: 'word' as const, text: 'بِسْمِ' }];
+  const ayat = quranAyat.map((ayah) =>
+    ayah.uuid === 1
+      ? {
+          ...ayah,
+          ayah: 'بِسْمِ',
+          words,
+          audioUrl: 'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
+          audioRecitationId: 7,
+          audioSegments: [[0, 1, 5, 50]],
+        }
+      : ayah
   );
+  vi.mocked(requireActiveQuranDataset).mockResolvedValue({
+    ...dataset,
+    structure: indexQuranStructure(ayat),
+  });
+  const page = await getBookPage('uthmani', { limit: 1, context: 'true' });
+  expect(page.data[0]).toMatchObject({
+    _id: '1',
+    content: { text: 'بِسْمِ', script: 'indopak-nastaleeq' },
+    words,
+    audioRecitationId: 7,
+    audioSegments: [[0, 1, 5, 50]],
+    passage: { divisions: { surah: 1 } },
+  });
+  expect(find).not.toHaveBeenCalled();
+});
 
+it.each([
+  [{ afterUuid: 10 }, [11, 12]],
+  [{ beforeUuid: 10 }, [8, 9]],
+  [{ beforeUuid: 10000 }, [6235, 6236]],
+  [{ afterUuid: QURAN_AYAH_COUNT }, []],
+])('returns the ordered window for %j', async (cursor, expected) => {
+  const page = await getBookPage('uthmani', { limit: 2, ...cursor });
+  expect(page.data.map(({ uuid }) => uuid)).toEqual(expected);
+  expect(page.data.map(({ _id }) => _id)).toEqual(expected.map(String));
+  expect(page.prevCursor).toBe(expected[0] ?? null);
+  const last = expected[expected.length - 1];
+  expect(page.nextCursor).toBe(last ?? null);
+  expect(page.hasNext).toBe(last !== undefined && last < QURAN_AYAH_COUNT);
+});
+
+it.each([
+  [QuranDivisionType.Surah, 2, 8],
+  [QuranDivisionType.Juz, 2, 149],
+  [QuranDivisionType.Hizb, 2, 82],
+])('jumps to %s %d', async (divisionType, divisionNumber, expected) => {
+  const page = await getBookPage('uthmani', {
+    limit: 1,
+    divisionType,
+    divisionNumber,
+  });
+  expect(page.data.map(({ uuid }) => uuid)).toEqual([expected]);
+});
+
+it('provides earlier context and stops at the final ayah', async () => {
   const page = await getBookPage('uthmani', {
     limit: 40,
     context: 'true',
     divisionType: QuranDivisionType.Surah,
     divisionNumber: 114,
   });
-
   expect(page).toMatchObject({
     anchorUuid: 6231,
     prevCursor: 6219,
@@ -129,104 +116,54 @@ it('returns all of An-Nas with earlier context and no later page', async () => {
   });
   expect(
     page.data
-      .filter(({ passage }) => passage.divisions.surah === 114)
+      .filter(({ passage }) => passage?.divisions.surah === 114)
       .map(({ uuid }) => uuid)
   ).toEqual([6231, 6232, 6233, 6234, 6235, 6236]);
 });
 
-it.each([
-  [QuranDivisionType.Surah, 1, 1, 1, false],
-  [QuranDivisionType.Surah, 2, 8, 1, false],
-  [QuranDivisionType.Surah, 108, 6205, 6193, true],
-  [QuranDivisionType.Juz, 2, 149, 137, true],
-  [QuranDivisionType.Manzil, 2, 670, 658, true],
-  [QuranDivisionType.Ruku, 556, 6231, 6219, true],
-] as const)(
-  'resolves contextual %s %s and fills forward across short divisions',
-  async (divisionType, divisionNumber, anchorUuid, first, hasPrevious) => {
-    const last = Math.min(anchorUuid + 4, QURAN_AYAH_COUNT);
-    aggregate.mockResolvedValue(
-      Array.from({ length: last - first + 1 }, (_, index) =>
-        ayah(first + index)
-      )
-    );
-    const page = await getBookPage('uthmani', {
-      divisionType,
-      divisionNumber,
-      context: 'true',
-      limit: 5,
-    });
-    expect(page).toMatchObject({
-      anchorUuid,
-      prevCursor: first,
-      nextCursor: last,
-      hasPrevious,
-    });
-    expect(page.data[0].uuid).toBe(first);
-    if (divisionNumber === 108)
-      expect(page.data[page.data.length - 1].passage.divisions.surah).toBe(109);
-  }
-);
+it('returns a 404 for a missing division', async () => {
+  await expect(
+    getBookPage('uthmani', {
+      limit: 1,
+      divisionType: QuranDivisionType.Surah,
+      divisionNumber: 115,
+    })
+  ).rejects.toMatchObject({ statusCode: 404 });
+  expect(find).not.toHaveBeenCalled();
+});
 
-it('uses full Hizb numbering for contextual jumps and identifies overlapping openings', async () => {
-  aggregate
-    .mockResolvedValueOnce(
-      Array.from({ length: 13 }, (_, index) => ayah(70 + index))
-    )
-    .mockResolvedValueOnce([ayah(148), ayah(147)]);
-
-  const page = await getBookPage('uthmani', {
-    limit: 1,
-    context: 'true',
-    divisionType: QuranDivisionType.Hizb,
-    divisionNumber: 2,
-  });
-  expect(page).toMatchObject({ anchorUuid: 82 });
-  expect(page.data[page.data.length - 1]?.passage).toMatchObject({
-    ayahNumber: 75,
-    divisions: { surah: 2, hizb: 2 },
-    starts: expect.arrayContaining([QuranDivisionType.Hizb]),
-  });
-
-  const previous = await getBookPage('uthmani', {
+it('fetches Sahih text by the ayah IDs in the synced page', async () => {
+  storedPage([translatedAyah(149), translatedAyah(150)]);
+  const page = await getBookPage('sahih', {
     limit: 2,
+    afterUuid: 148,
     context: 'true',
-    beforeUuid: 149,
   });
-  expect(previous.data.map(({ uuid }) => uuid)).toEqual([147, 148]);
-  expect(previous.prevCursor).toBe(147);
+  expect(page.data[0]).toMatchObject({
+    uuid: 149,
+    content: translatedAyah(149),
+    passage: { divisions: { juz: 2 } },
+  });
+  expect(find).toHaveBeenCalledWith({
+    uuid: { $gte: 149, $lte: 150 },
+    source: { $eq: 'sahih' },
+    category: { $eq: 'translation' },
+  });
 });
 
 it.each([
-  ['missing first ayah', [ayah(12), ayah(13)]],
-  ['gap', [ayah(11), ayah(13)]],
-  ['duplicate', [ayah(11), ayah(11)]],
-  ['out of order', [ayah(12), ayah(11)]],
-  ['missing text', [ayah(11), { uuid: 12 }]],
-  ['blank text', [ayah(11), { uuid: 12, content: { text: ' ' } }]],
-  ['changed text', [ayah(11), { uuid: 12, content: { text: 'Changed' } }]],
-  ['truncated page', [ayah(11)]],
-  ['empty page before the end', []],
-])('rejects a page with %s', async (_description, rows) => {
-  aggregate.mockResolvedValue(rows);
+  [[translatedAyah(12), translatedAyah(13)]],
+  [[translatedAyah(11), translatedAyah(11)]],
+  [[translatedAyah(12), translatedAyah(11)]],
+  [[translatedAyah(11), { uuid: 12, text: ' ' }]],
+  [[translatedAyah(11), { uuid: 12, text: 'Changed' }]],
+  [[translatedAyah(11)]],
+])('rejects an incomplete translation page', async (rows) => {
+  storedPage(rows);
   await expect(
-    getBookPage('uthmani', { limit: 2, afterUuid: 10 })
+    getBookPage('sahih', { limit: 2, afterUuid: 10 })
   ).rejects.toMatchObject({
     statusCode: 500,
     message: 'Book text is incomplete',
   });
-});
-
-it('stops before pagination when the requested division does not exist', async () => {
-  await expect(
-    getBookPage('uthmani', {
-      limit: 2,
-      divisionNumber: 115,
-      divisionType: QuranDivisionType.Surah,
-    })
-  ).rejects.toMatchObject({
-    statusCode: 404,
-    message: 'Reading division not found',
-  });
-  expect(aggregate).not.toHaveBeenCalled();
 });

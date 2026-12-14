@@ -31,6 +31,7 @@ import {
   AdminFamilyTree,
   AdminUsers,
   AdminInvitationsPage,
+  AdminQuranSync,
   AdminUserDetailsPage,
   Forbidden,
 } from '@muminbook/admin';
@@ -57,7 +58,8 @@ const explorerRoute = 'library';
 export function AppRoutes() {
   const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
-  const { location, animateWindow } = usePresentedWindowLocation(windowApps);
+  const { location, animateWindow, preparingPath } =
+    usePresentedWindowLocation(windowApps);
   const windowApp = getWindowAppForPath(windowApps, location.pathname);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export function AppRoutes() {
   }, [pathname]);
 
   return (
-    <Routes location={location}>
+    <Routes>
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
@@ -93,6 +95,7 @@ export function AppRoutes() {
                 <AppContainer
                   windowApps={windowApps}
                   animateWindow={animateWindow}
+                  preparingPath={preparingPath}
                 />
               </ExplorerRoutesProvider>
             </RequireSession>
@@ -135,6 +138,7 @@ export function AppRoutes() {
             <Route path="superboard" element={<SuperBoard />}></Route>
             <Route path="users" element={<AdminUsers />} />
             <Route path="invitations" element={<AdminInvitationsPage />} />
+            <Route path="quran-sync" element={<AdminQuranSync />} />
             <Route path="users/:id" element={<AdminUserDetailsPage />} />
             <Route
               path="ui-studio"

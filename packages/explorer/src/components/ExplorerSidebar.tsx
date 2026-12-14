@@ -3,6 +3,7 @@ import { useExplorerSidebarSections } from '../hooks/useExplorerSidebarSections'
 import { useExplorerFileTreeAppearance } from '../hooks/useExplorerFileTreeAppearance';
 import { Box, Flex, Separator } from '@chakra-ui/react';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
@@ -13,15 +14,24 @@ import type { Resource } from '../types';
 import { ResourcesOverview } from './ResourcesOverview';
 import { ResourcesTrash } from './ResourcesTrash';
 
+const sidebarScrollViewport = {
+  className: explorerScrollbarClassName,
+  overscrollBehaviorY: 'contain',
+} as const;
+
 export function ExplorerSidebar({
   desktopOpen,
   mobileOpen,
   onNavigate,
+  onSelectFile,
+  activeFileId,
   pinned,
 }: {
   desktopOpen: boolean;
   mobileOpen: boolean;
   onNavigate: () => void;
+  onSelectFile: (file: Resource, folderPath: string) => void;
+  activeFileId?: string;
   pinned: Resource[];
 }) {
   const { getResourcePath, explorerPath } = useExplorerRoutes();
@@ -83,15 +93,12 @@ export function ExplorerSidebar({
       <Flex ref={sections.area} direction="column" flex="1" minH={0}>
         {hasPinned && (
           <>
-            <Box
+            <ScrollFade
               as="section"
               aria-label="Pinned folders"
-              className={explorerScrollbarClassName}
               flexShrink={0}
               maxH={sections.limits && `${sections.limits.pinned}px`}
-              minH={0}
-              overflowY="auto"
-              overscrollBehaviorY="contain"
+              viewportProps={{ ...sidebarScrollViewport, overflowX: 'hidden' }}
             >
               <Box ref={sections.pinned}>
                 <ResourcesOverview
@@ -100,27 +107,25 @@ export function ExplorerSidebar({
                   onNavigate={onNavigate}
                 />
               </Box>
-            </Box>
+            </ScrollFade>
             <Box ref={sections.divider} py={1} flexShrink={0}>
               <Separator borderColor={border.light} />
             </Box>
           </>
         )}
-        <Box
+        <ScrollFade
           as="section"
           aria-label="Folder tree"
-          className={explorerScrollbarClassName}
           flexShrink={0}
           maxH={sections.limits && `${sections.limits.folders}px`}
-          minH={0}
-          overflowY="auto"
-          overscrollBehaviorY="contain"
+          viewportProps={sidebarScrollViewport}
         >
           <Box ref={sections.folders}>
             <FileTree
               FolderContents={ResourceFolderContents}
               activePath={currentPath}
-              showFiles={false}
+              activeFileId={activeFileId}
+              onSelectFile={onSelectFile}
               appearance={appearance}
               onSelectFolder={(path) => {
                 navigate(explorerPath(path));
@@ -128,7 +133,7 @@ export function ExplorerSidebar({
               }}
             />
           </Box>
-        </Box>
+        </ScrollFade>
         <Box ref={sections.footer} flexShrink={0}>
           <Box py={2}>
             <Box borderTopWidth="1px" borderColor={border.light} />

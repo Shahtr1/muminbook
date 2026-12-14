@@ -11,6 +11,12 @@
 }
 
 @font-face {
+  font-family: 'IndoPakNastaleeq';
+  src: url('./fonts/indopak-nastaleeq-waqf-lazim-v4.2.1.woff2') format('woff2');
+  font-display: block;
+}
+
+@font-face {
   font-family: 'QuattrocentoRegular';
   src: url('./fonts/Quattrocento/Quattrocento-Regular.ttf') format('truetype');
   font-display: swap;

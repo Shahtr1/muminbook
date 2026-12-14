@@ -8,6 +8,15 @@ test.describe('Lost+Found Semantics', () => {
 
   const API_BASE = 'http://localhost:4005';
 
+  test.beforeEach(async ({ page }) => {
+    const response = await apiMutation(
+      page.request,
+      'POST',
+      `${API_BASE}/auth/refresh`
+    );
+    expect(response.ok()).toBe(true);
+  });
+
   const byName = (items: any[], name: string, type: 'file' | 'folder') =>
     items.find((r) => r.name === name && r.type === type);
 
