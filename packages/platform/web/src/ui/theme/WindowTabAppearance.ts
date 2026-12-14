@@ -26,8 +26,9 @@ export interface WindowTabActionAppearance {
 export interface WindowTabAppearance {
   styles?: SystemStyleObject;
   activeStyles?: SystemStyleObject;
+  iconStyles?: SystemStyleObject;
+  iconSize?: string;
   tooltipStyles?: SystemStyleObject;
-  closeDialogStyles?: SystemStyleObject;
   showDeleteOnActiveTab?: boolean;
   actions?: Partial<Record<WindowTabActionName, WindowTabActionAppearance>>;
 }

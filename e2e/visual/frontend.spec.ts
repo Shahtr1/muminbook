@@ -503,6 +503,10 @@ test('window tabs show pending rename and close until their requests settle', as
       await page
         .getByRole('button', { name: 'Close window', exact: true })
         .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Yes' })
+        .click();
       await expect(page).toHaveURL('/dashboard');
     }
     try {
@@ -757,6 +761,7 @@ test('window transitions animate open, minimize, and close and respect reduced m
     'open minimize open'
   );
   await page.getByRole('button', { name: 'Close window' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
   await expect(page).toHaveURL('/dashboard');
   await expect(suhuf).toHaveCount(0);
   await expect(root).toHaveAttribute(
@@ -1118,7 +1123,10 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Test window',
         exact: true,
       });
-      await expect(open.locator('img')).toBeVisible();
+      await expect(open.locator('[data-window-tab-icon] > span')).toHaveCSS(
+        'mask-image',
+        `url("${suhufMark}")`
+      );
       for (const action of [open, rename, remove]) {
         await expect(action).toHaveCSS('cursor', 'pointer');
         await expect(action).toBeInViewport({ ratio: 1 });
@@ -1153,7 +1161,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(renamed).toBeVisible();
     });
 
-    test('Suhuf tabs use the foreground palette and keep their original logo', async ({
+    test('Suhuf tabs use the foreground palette and preserve their mark', async ({
       page,
       hasTouch,
     }) => {
@@ -1217,8 +1225,10 @@ for (const mode of ['light', 'dark'] as const) {
         has: page.getByRole('button', { name: 'Suhuf notes', exact: true }),
       });
       const activeTab = bar.locator('[data-window-tab][data-active]');
-      const suhufLogo = suhuf.locator('img');
-      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
+      const suhufLogo = suhuf.locator(
+        '[data-window-tab-icon] > span:not([data-window-tab-loading])'
+      );
+      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -1251,7 +1261,7 @@ for (const mode of ['light', 'dark'] as const) {
         suhufResponse.resolve();
       }
       await expect(suhuf).toBeEnabled();
-      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
+      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
       await expect(suhuf).toHaveAttribute('aria-current', 'page');
       await expect(activeTab).toHaveCSS(
         'background-color',
@@ -1274,7 +1284,7 @@ for (const mode of ['light', 'dark'] as const) {
 
       const suhufSearch = page
         .getByRole('banner')
-        .getByRole('textbox', { name: 'Search' });
+        .getByPlaceholder('Search Muminbook');
       const searchBackground =
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
       await expect(suhufSearch).toHaveCSS('background-color', searchBackground);
@@ -1360,7 +1370,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(familyTree).toBeVisible();
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
-      ).toHaveText(['Family Tree', 'Suhuf']);
+      ).toHaveText(['Family Tree', 'Suhuf', 'Sada']);
       await selectSubmenu('Notifications');
       const notification = page.getByRole('menuitem', {
         name: 'Notification 1',
@@ -1395,6 +1405,10 @@ for (const mode of ['light', 'dark'] as const) {
       await page
         .getByRole('banner')
         .getByRole('button', { name: 'Close window' })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Yes' })
         .click();
       await expect(page).toHaveURL('/library/books');
       await expect(study).toHaveCount(0);
@@ -2844,6 +2858,10 @@ for (const mode of ['light', 'dark'] as const) {
           )
           .toBe(0);
         await page.getByRole('button', { name: 'Close window' }).click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Yes' })
+          .click();
         await expect(page).toHaveURL('/dashboard');
       } finally {
         firstSave.resolve();
@@ -2929,9 +2947,50 @@ for (const mode of ['light', 'dark'] as const) {
       const library = page.getByRole('region', { name: 'Library sidebar' });
       const files = page.getByRole('region', { name: 'My Files sidebar' });
       const folderButton = rail.getByRole('button', { name: 'My Files' });
-      await expect(
-        rail.getByRole('button', { name: 'Library' })
-      ).toHaveAttribute('aria-pressed', 'true');
+      const libraryButton = rail.getByRole('button', { name: 'Library' });
+      const highlight = (button: Locator) =>
+        button.locator(':scope > span[aria-hidden="true"]');
+      const mobile = testInfo.project.name === 'mobile';
+      const selectedBackground =
+        mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)';
+      await expect(libraryButton).toHaveAttribute('aria-pressed', 'true');
+      await expect(highlight(libraryButton)).toHaveCSS(
+        'background-color',
+        selectedBackground
+      );
+      for (const button of [
+        libraryButton,
+        folderButton,
+        rail.getByRole('button', { name: 'Search' }),
+      ]) {
+        const square = highlight(button);
+        await expect(square).toHaveCSS('width', mobile ? '32px' : '38px');
+        await expect(square).toHaveCSS('height', mobile ? '32px' : '38px');
+        const inset = await square.evaluate((element) => {
+          const outer = element.closest('button')!.getBoundingClientRect();
+          const inner = element.getBoundingClientRect();
+          return [
+            inner.left - outer.left,
+            outer.right - inner.right,
+            inner.top - outer.top,
+            outer.bottom - inner.bottom,
+          ];
+        });
+        expect(Math.min(...inset)).toBeGreaterThanOrEqual(3);
+        expect(inset[0]).toBeCloseTo(inset[1]);
+        expect(inset[2]).toBeCloseTo(inset[3]);
+      }
+      if (!mobile) {
+        await folderButton.hover();
+        await expect(highlight(folderButton)).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(222, 222, 222)' : 'rgb(41, 41, 41)'
+        );
+        await expect(folderButton).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+      }
       await expect(library.getByRole('button', { name: 'Books' })).toHaveCount(
         0
       );
@@ -2962,6 +3021,10 @@ for (const mode of ['light', 'dark'] as const) {
 
       await welcome.getByRole('button', { name: 'My Files' }).click();
       await expect(folderButton).toHaveAttribute('aria-pressed', 'true');
+      await expect(highlight(folderButton)).toHaveCSS(
+        'background-color',
+        selectedBackground
+      );
       await expect(library).toHaveCount(0);
       await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
         0
@@ -2991,6 +3054,9 @@ for (const mode of ['light', 'dark'] as const) {
       }
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
+      await expect
+        .soft(rail)
+        .toHaveScreenshot(`suhuf-sidebar-rail-${mode}.png`);
       await expect.soft(page).toHaveScreenshot(`suhuf-sidebar-${mode}.png`);
 
       await folderButton.click();
@@ -3133,7 +3199,6 @@ for (const mode of ['light', 'dark'] as const) {
       ).toHaveAttribute('aria-current', 'true');
       await folderButton.click();
       await selectSuhufTab(page, leftPane, 'Sample Quran translation');
-      const libraryButton = rail.getByRole('button', { name: 'Library' });
       await expect(library).toHaveCount(0);
       await expect(files).toHaveCount(0);
       await expect(libraryButton).toHaveAttribute('data-current-section', '');
@@ -3602,7 +3667,7 @@ for (const mode of ['light', 'dark'] as const) {
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
       const navbarSearch = page
         .getByRole('banner')
-        .getByRole('textbox', { name: 'Search' });
+        .getByPlaceholder('Search Muminbook');
       await editorInput.focus();
       await expect(editorInput).toBeFocused();
       await page.keyboard.press('Control+k');
@@ -4448,8 +4513,41 @@ for (const mode of ['light', 'dark'] as const) {
         expect(icon.height).toBe(20);
         expect(icon.y).toBeCloseTo(layoutIcons[0].y);
       }
+      const bottomToggle = page.getByRole('button', {
+        name: 'Toggle bottom panel',
+      });
+      const splitToggle = page.getByRole('button', { name: 'Toggle split' });
+      const workspaceAction = page.getByRole('button', {
+        name: 'Maximize bottom panel',
+      });
+      const defaultActionColor = await workspaceAction.evaluate(
+        (button) => getComputedStyle(button).color
+      );
+      await expect(bottomToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(bottomToggle).toHaveCSS('color', defaultActionColor);
+      await expect(splitToggle).toHaveAttribute('aria-pressed', 'true');
+      if ((page.viewportSize()?.width ?? 0) >= 768) {
+        await workspaceAction.hover();
+        const { color: hoverColor, background: hoverBackground } =
+          await workspaceAction.evaluate((button) => {
+            const style = getComputedStyle(button);
+            return { color: style.color, background: style.backgroundColor };
+          });
+        await expect(splitToggle).toHaveCSS('color', hoverColor);
+        await expect(splitToggle).toHaveCSS(
+          'background-color',
+          hoverBackground
+        );
+        await bottomToggle.hover();
+        await expect(bottomToggle).toHaveCSS('color', hoverColor);
+        await expect(bottomToggle).toHaveCSS(
+          'background-color',
+          hoverBackground
+        );
+        await page.mouse.move(0, 0);
+      }
       await expect(toolbarToggle).toHaveCount(0);
-      const search = page.getByPlaceholder('Search', { exact: true });
+      const search = page.getByPlaceholder('Search Muminbook');
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
         'background-color',
@@ -4495,6 +4593,10 @@ for (const mode of ['light', 'dark'] as const) {
       const optionsTrigger = page.getByRole('button', {
         name: 'Suhuf options',
       });
+      await expect(optionsTrigger).toHaveCSS('width', '24px');
+      await expect(optionsTrigger).toHaveCSS('height', '24px');
+      await expect(optionsTrigger.locator('img')).toHaveCSS('width', '20px');
+      await expect(optionsTrigger.locator('svg')).toHaveCount(0);
       await optionsTrigger.click();
       const options = page.getByRole('dialog', { name: 'Suhuf options' });
       await expect(options).toHaveCSS('width', '200px');
@@ -4597,7 +4699,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Filter Quran divisions',
       });
       const searchBox = (await bookSidebar
-        .getByRole('textbox', { name: 'Search' })
+        .getByPlaceholder('Search surahs')
         .boundingBox())!;
       const filterBox = (await filter.boundingBox())!;
       expect(filterBox.height).toBe(searchBox.height);
@@ -4739,7 +4841,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(treeNode).toBeFocused();
       await page.keyboard.press('Control+k');
       const banner = page.getByRole('banner');
-      const search = banner.getByRole('textbox', { name: 'Search' });
+      const search = banner.getByPlaceholder('Search Muminbook');
       await expect(search).toBeFocused();
       if (testInfo.project.name === 'mobile') {
         expect((await search.boundingBox())!.width).toBeGreaterThan(

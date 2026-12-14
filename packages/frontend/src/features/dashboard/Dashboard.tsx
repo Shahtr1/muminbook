@@ -3,8 +3,6 @@ import {
   Box,
   Flex,
   Grid,
-  GridItem,
-  type GridItemProps,
   Image,
   Spinner,
   Text,
@@ -21,10 +19,14 @@ import { useIsMyFilesEmpty } from '@muminbook/explorer';
 import { useNavigate } from 'react-router-dom';
 import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
 import { suhufLogoSrc } from '@muminbook/suhuf';
+import { sadaIdentity } from '@muminbook/sada';
+import { useOpenSada } from '@/app/sada/hooks/useOpenSada';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { usePrayers } from '@/features/prayers/usePrayers';
 import { prayerTimeLabel } from '@/features/prayers/prayers';
+
+import { DashboardAppTile, DashboardTile } from './DashboardTile';
 
 dayjs.extend(duration);
 
@@ -213,42 +215,6 @@ const AndroidPrayerTile = () => {
 };
 
 /* ===============================
-   Tile
-================================ */
-
-const Tile = ({
-  children,
-  colSpan = 1,
-  rowSpan = 1,
-}: Pick<GridItemProps, 'children' | 'colSpan' | 'rowSpan'>) => {
-  const { surface, border } = useSemanticColors();
-
-  return (
-    <GridItem colSpan={colSpan} rowSpan={rowSpan}>
-      <Box
-        bg={surface.content}
-        border="1px solid"
-        borderColor={border.subtle}
-        borderRadius="2xl"
-        p={6}
-        h="100%"
-        transition="all 0.25s ease"
-        _hover={{
-          transform: 'translateY(-4px)',
-          bg: surface.elevated,
-          borderColor: border.default,
-        }}
-        display="flex"
-        flexDirection="column"
-        justifyContent="space-between"
-      >
-        {children}
-      </Box>
-    </GridItem>
-  );
-};
-
-/* ===============================
    Dashboard
    This is a mock dashboard for now, only the live data is correct, but needs more testing, user specific data is mocked
 ================================ */
@@ -256,6 +222,7 @@ const Tile = ({
 export const Dashboard = () => {
   const { surface, text, border, brand } = useSemanticColors();
   const openSuhuf = useOpenSuhuf();
+  const openSada = useOpenSada();
 
   const { emptyMyFiles, isPending: isMyFilesEmptyPending } =
     useIsMyFilesEmpty();
@@ -275,7 +242,7 @@ export const Dashboard = () => {
 
   const prayersCompleted = 3;
   const hijriTile = (
-    <Tile>
+    <DashboardTile>
       <Text
         fontSize="10px"
         letterSpacing="2px"
@@ -294,7 +261,7 @@ export const Dashboard = () => {
       </Text>
 
       <Separator my={2} borderColor={border.subtle} />
-    </Tile>
+    </DashboardTile>
   );
 
   return (
@@ -302,7 +269,7 @@ export const Dashboard = () => {
       h="100%"
       w="100%"
       bg={surface.page}
-      overflow={isAndroidApp ? 'auto' : { base: 'auto', lg: 'hidden' }}
+      overflow="auto"
       p={{ base: 4, md: 6 }}
     >
       <Grid
@@ -320,7 +287,7 @@ export const Dashboard = () => {
         gap={{ base: 4, md: 5 }}
       >
         {/* Clock */}
-        <Tile
+        <DashboardTile
           colSpan={isAndroidApp ? { base: 2, lg: 4 } : 2}
           rowSpan={isAndroidApp ? 1 : 2}
         >
@@ -341,12 +308,12 @@ export const Dashboard = () => {
             <Text>Sunrise {prayerData?.timings?.Sunrise || '--:--'}</Text>
             <Text>Sunset {prayerData?.timings?.Sunset || '--:--'}</Text>
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {isAndroidApp ? <AndroidPrayerTile /> : hijriTile}
 
         {/* Family Tree */}
-        <Tile>
+        <DashboardTile>
           <Flex
             direction="column"
             align="center"
@@ -374,44 +341,31 @@ export const Dashboard = () => {
               h={{ base: '100px', sm: '140px' }}
             />
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {isAndroidApp && hijriTile}
 
-        <Tile rowSpan={1}>
-          <Flex
-            direction="column"
-            align="center"
-            justify="space-between"
-            h="100%"
-            cursor="pointer"
-            onClick={openSuhuf}
-          >
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-              mb={4}
-            >
-              Suhuf
-            </Text>
-
-            {isMyFilesEmptyPending ? (
-              <Spinner size="sm" />
-            ) : (
-              <Image
-                fit="fill"
-                src={suhufLogoSrc}
-                alt="Logo"
-                boxSize="30px"
-                w={{ base: '100px', sm: '140px' }}
-                h={{ base: '100px', sm: '140px' }}
-              />
-            )}
-          </Flex>
-        </Tile>
-        <Tile rowSpan={1}>
+        <DashboardAppTile title="Suhuf" onOpen={openSuhuf}>
+          {isMyFilesEmptyPending ? (
+            <Spinner size="sm" />
+          ) : (
+            <Image
+              fit="fill"
+              src={suhufLogoSrc}
+              alt=""
+              boxSize="30px"
+              w={{ base: '100px', sm: '140px' }}
+              h={{ base: '100px', sm: '140px' }}
+            />
+          )}
+        </DashboardAppTile>
+        <DashboardAppTile title={sadaIdentity.name} onOpen={openSada}>
+          <sadaIdentity.icon
+            dimensions={dimensions}
+            activeColor={brand.primary}
+          />
+        </DashboardAppTile>
+        <DashboardTile rowSpan={1}>
           <Flex
             direction="column"
             align="center"
@@ -444,10 +398,10 @@ export const Dashboard = () => {
               />
             )}
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {!isAndroidApp && (
-          <Tile colSpan={2}>
+          <DashboardTile colSpan={2}>
             <Box>
               <Text
                 fontSize="10px"
@@ -465,11 +419,11 @@ export const Dashboard = () => {
               <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
               <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
             </Flex>
-          </Tile>
+          </DashboardTile>
         )}
 
         {/* Prayer Progress (Mock) */}
-        <Tile rowSpan={1}>
+        <DashboardTile rowSpan={1}>
           <Flex direction="column" align="center" justify="center" h="100%">
             <Text
               fontSize="10px"
@@ -491,10 +445,10 @@ export const Dashboard = () => {
               <Text fontWeight="bold">{prayersCompleted} / 5</Text>
             </ProgressRing>
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {/* Qibla */}
-        <Tile>
+        <DashboardTile>
           <Text
             fontSize="10px"
             letterSpacing="2px"
@@ -521,10 +475,10 @@ export const Dashboard = () => {
               {qibla ? `${Math.round(qibla)}°` : <Spinner size="sm" />}
             </Box>
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {/* Daily Ayah */}
-        <Tile colSpan={2} rowSpan={2}>
+        <DashboardTile colSpan={2} rowSpan={2}>
           <Box>
             <Text
               fontSize="10px"
@@ -551,10 +505,10 @@ export const Dashboard = () => {
               ? `Surah ${ayah.surah.englishName} ${ayah.numberInSurah}`
               : ''}
           </Text>
-        </Tile>
+        </DashboardTile>
 
         {/* Quran Progress (Mock) */}
-        <Tile>
+        <DashboardTile>
           <Text
             fontSize="10px"
             letterSpacing="2px"
@@ -581,10 +535,10 @@ export const Dashboard = () => {
               12 / 30 Juz completed
             </Text>
           </Flex>
-        </Tile>
+        </DashboardTile>
 
         {/* Open Suhuf (Mock) */}
-        <Tile colSpan={2}>
+        <DashboardTile colSpan={2}>
           <Text
             fontSize="10px"
             letterSpacing="2px"
@@ -607,7 +561,7 @@ export const Dashboard = () => {
               Ramadan Notes • Active
             </Badge>
           </Flex>
-        </Tile>
+        </DashboardTile>
       </Grid>
     </Box>
   );

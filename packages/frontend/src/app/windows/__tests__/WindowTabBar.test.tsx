@@ -119,18 +119,8 @@ it('saves a trimmed title through the owner and supports cancelling or leaving t
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
 });
 
-it('asks for confirmation before deleting a window and passes its id to the host', async () => {
+it('passes the requested window close to the host', async () => {
   renderBar();
-  const remove = () => screen.findByRole('button', { name: 'Delete window' });
-  fireEvent.click(await remove());
-  const dialog = await screen.findByRole('dialog');
-  fireEvent.click(within(dialog).getByRole('button', { name: 'No' }));
-  expect(onClose).not.toHaveBeenCalled();
-  fireEvent.click(await remove());
-  fireEvent.click(
-    within(await screen.findByRole('dialog')).getByRole('button', {
-      name: 'Yes',
-    })
-  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Delete window' }));
   expect(onClose).toHaveBeenCalledExactlyOnceWith('second');
 });

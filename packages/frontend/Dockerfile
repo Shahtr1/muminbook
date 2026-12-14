@@ -19,6 +19,7 @@ COPY packages ./packages
 RUN npm ci
 
 # Build frontend only
+COPY scripts/workspace-boundaries.mjs ./scripts/workspace-boundaries.mjs
 RUN npm run build --workspace=@muminbook/frontend
 
 

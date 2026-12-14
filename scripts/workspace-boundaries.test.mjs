@@ -31,10 +31,11 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
   for (const source of [
     'admin/src',
     'explorer/src',
+    'sada/src',
     'suhuf/src',
     'platform/web/src',
   ]) {
-    for (const app of ['admin', 'explorer', 'suhuf', 'frontend']) {
+    for (const app of ['admin', 'explorer', 'sada', 'suhuf', 'frontend']) {
       assert.equal(isAllowedPackageImport(source, `@muminbook/${app}`), false);
     }
   }

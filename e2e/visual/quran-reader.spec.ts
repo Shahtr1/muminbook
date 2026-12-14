@@ -72,6 +72,11 @@ for (const { mode, synced, title } of scenarios) {
     const translationPath = '/suhuf/translation-visual';
     const firstAyahText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
     const firstAyahMarker = '۟';
+    const secondAyahMarker = '۟ۘ';
+    const sourceMarkers = new Map([
+      [1, firstAyahMarker],
+      [2, secondAyahMarker],
+    ]);
     const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
@@ -200,7 +205,9 @@ for (const { mode, synced, title } of scenarios) {
           throw new Error(`Missing reader fixture ayah ${start + index}`);
         const membership = divisions(ayah);
         const previous = ayatByUuid.get(ayah.uuid - 1);
-        const firstIndopakAyah = synced && !translation && ayah.uuid === 1;
+        const sourceMarker =
+          synced && !translation ? sourceMarkers.get(ayah.uuid) : undefined;
+        const sourceText = ayah.uuid === 1 ? firstAyahText : ayah.ayah;
         return {
           _id: String(ayah.uuid),
           uuid: ayah.uuid,
@@ -216,18 +223,18 @@ for (const { mode, synced, title } of scenarios) {
                 !previous || divisions(previous)[type] !== membership[type]
             ),
           },
-          ...(firstIndopakAyah && {
+          ...(sourceMarker && {
             words: [
-              { position: 1, char_type_name: 'word', text: firstAyahText },
-              { position: 2, char_type_name: 'end', text: firstAyahMarker },
+              { position: 1, char_type_name: 'word', text: sourceText },
+              { position: 2, char_type_name: 'end', text: sourceMarker },
             ],
           }),
           content: translation
             ? { text: `Translation of ayah ${ayah.uuid}.` }
             : synced
               ? {
-                  text: firstIndopakAyah
-                    ? `${firstAyahText} ${firstAyahMarker}`
+                  text: sourceMarker
+                    ? `${sourceText} ${sourceMarker}`
                     : ayah.ayah,
                   script: 'indopak-nastaleeq',
                 }
@@ -252,13 +259,16 @@ for (const { mode, synced, title } of scenarios) {
       const ayah = reader.locator('[data-reading-ayah="1"]');
       const marker = ayah.locator('[data-reading-ayah-marker]');
       const markerIcon = marker.locator(':scope > span');
+      const compact = info.project.name === 'mobile';
+      const expectedFontSize = compact ? '35px' : '44px';
+      const expectedSize = compact ? 28 : 34;
       await expect(ayah.first()).toBeVisible();
       await expect
         .poll(async () =>
           (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
         )
         .toBe(`${firstAyahText} ${firstAyahMarker}`);
-      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-size', expectedFontSize);
       await expect(markerIcon).toHaveCSS('font-family', 'IndoPakNastaleeq');
       const markerSize = () =>
         markerIcon.evaluate((element) => {
@@ -272,9 +282,48 @@ for (const { mode, synced, title } of scenarios) {
           return faces.some(({ status }) => status === 'loaded');
         })
       ).toBe(true);
-      await expect.poll(async () => (await markerSize()).height).toBe(34);
+      await expect
+        .poll(async () => (await markerSize()).height)
+        .toBe(expectedSize);
       const originalMarkerSize = await markerSize();
-      expect(originalMarkerSize.width).toBeGreaterThanOrEqual(34);
+      expect(originalMarkerSize.width).toBeGreaterThanOrEqual(expectedSize);
+      const pauseMarker = reader.locator(
+        '[data-reading-ayah="2"] [data-reading-ayah-marker] > span'
+      );
+      await expect(pauseMarker).toHaveText(secondAyahMarker);
+      if (compact) {
+        const alignment = await pauseMarker.evaluate((element) => {
+          const glyph = element.querySelector('span')!;
+          const ayahText = element
+            .closest('[data-reading-ayah]')!
+            .querySelector('[data-reading-text]')!;
+          const line = element
+            .closest('[data-reading-line]')!
+            .getBoundingClientRect();
+          function baseline(container: Element) {
+            const probe = document.createElement('span');
+            probe.style.display = 'inline-block';
+            container.append(probe);
+            const top = probe.getBoundingClientRect().top;
+            probe.remove();
+            return top;
+          }
+          const markerBaseline = baseline(glyph);
+          const textBaseline = baseline(ayahText);
+          const { fontSize, fontFamily } = getComputedStyle(glyph);
+          const canvas = document.createElement('canvas').getContext('2d')!;
+          canvas.font = `${fontSize} ${fontFamily}`;
+          const ink = canvas.measureText(glyph.textContent!);
+          return {
+            baselineDifference: Math.abs(markerBaseline - textBaseline),
+            inkWithinLine:
+              markerBaseline - ink.actualBoundingBoxAscent >= line.top &&
+              markerBaseline + ink.actualBoundingBoxDescent <= line.bottom,
+          };
+        });
+        expect(alignment.baselineDifference).toBeLessThan(1);
+        expect(alignment.inkWithinLine).toBe(true);
+      }
       if (info.project.name === 'desktop') {
         const text = ayah.first().locator('[data-reading-text]');
         await text.hover();
@@ -330,7 +379,7 @@ for (const { mode, synced, title } of scenarios) {
         .poll(async () => (await line.boundingBox())?.height)
         .toBeGreaterThan(originalHeight);
       expect((await header.boundingBox())!.height).toBe(headerHeight);
-      await expect(markerIcon).toHaveCSS('font-size', '44px');
+      await expect(markerIcon).toHaveCSS('font-size', expectedFontSize);
       await expect.poll(markerSize).toEqual(originalMarkerSize);
       await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
 
@@ -483,7 +532,7 @@ for (const { mode, synced, title } of scenarios) {
 
     const list = page.getByRole('region', { name: 'Book sidebar' });
     await listToggle.click();
-    const search = list.getByPlaceholder('Search');
+    const search = list.getByPlaceholder('Search surahs');
     await search.fill('An-Nas');
     await list.getByText('114. An-Nas', { exact: true }).click();
     const nas = reader.getByRole('heading', { name: surahs[2].name });
@@ -537,7 +586,8 @@ for (const { mode, synced, title } of scenarios) {
       return end;
     });
     await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'bottom');
-    await expect(divisionFade.getByPlaceholder('Search')).toHaveCount(0);
+    await expect(list.getByPlaceholder('Find a Juz')).toBeVisible();
+    await expect(divisionFade.getByPlaceholder('Find a Juz')).toHaveCount(0);
     await divisionScroller.evaluate((element, top) => {
       element.scrollTop = top;
     }, juzListEnd);
@@ -579,7 +629,7 @@ for (const { mode, synced, title } of scenarios) {
       ayatByUuid.get(6219)!.ayah.trim().split(' ')[0]
     );
 
-    await search.fill('Juz 2');
+    await list.getByPlaceholder('Find a Juz').fill('Juz 2');
     const juzLoad = Promise.withResolvers<void>();
     delayedJump = { anchor: 149, release: juzLoad.promise };
     try {

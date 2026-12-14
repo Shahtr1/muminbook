@@ -57,7 +57,9 @@ test('Books and My Files controls fit and search their own views', async ({
     await expect(folderIcon).toHaveCSS('fill', 'rgb(255, 255, 255)');
     await expect(favourites.getByText('Favourites')).toBeVisible();
     await expect(search).toHaveCSS('width', '224px');
-    const navbarSearch = page.locator('input[placeholder="Search"]').first();
+    const navbarSearch = page
+      .getByRole('banner')
+      .getByPlaceholder('Search Muminbook');
     expect((await navbarSearch.boundingBox())!.height).toBeGreaterThan(26);
     await favourites.hover();
     await expect(favourites).toHaveCSS('color', 'rgb(255, 255, 255)');

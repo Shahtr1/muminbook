@@ -2,6 +2,8 @@ import type { IconButtonProps } from '@chakra-ui/react';
 import { IconButton } from '@chakra-ui/react';
 import { MoonIcon, SunIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useAppearance } from '@/app/platform/appearance';
+import { useContext } from 'react';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 
 export const DarkModeToggle = ({
   position,
@@ -12,6 +14,11 @@ export const DarkModeToggle = ({
   variant?: string;
 }) => {
   const { colorMode, toggleAppearance } = useAppearance();
+  const windowAppearance = useContext(WindowAppearanceContext);
+  const windowIcon =
+    variant === 'window'
+      ? windowAppearance?.header?.appearanceToggleColor
+      : undefined;
 
   return (
     <IconButton
@@ -29,9 +36,15 @@ export const DarkModeToggle = ({
       h={variant === 'auth' ? '40px' : height}
     >
       {colorMode === 'light' ? (
-        <MoonIcon color={variant === 'navbar' ? 'text.primary' : 'brand.600'} />
+        <MoonIcon
+          color={
+            windowIcon ?? (variant === 'navbar' ? 'text.primary' : 'brand.600')
+          }
+        />
       ) : (
-        <SunIcon color={variant === 'navbar' ? 'white' : 'brand.200'} />
+        <SunIcon
+          color={windowIcon ?? (variant === 'navbar' ? 'white' : 'brand.200')}
+        />
       )}
     </IconButton>
   );

@@ -2,17 +2,15 @@ import {
   Box,
   Button,
   Flex,
-  Icon,
   Input,
   Popover,
   Text,
   chakra,
-  useBreakpointValue,
   Portal,
 } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { AddIcon, ChevronDownIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import { AddIcon } from '@muminbook/web/ui/icons/chakraIcons';
 import { useState } from 'react';
 import { useIsMutating } from '@tanstack/react-query';
 import { suhufIdentity } from '../../suhufIdentity';
@@ -38,11 +36,6 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const inputAppearance = useWindowInputAppearance();
   const iconColor = icon.default;
   const addButtonColor = text.contrast;
-  const isSmallScreen = useBreakpointValue({
-    base: true,
-    sm: false,
-  });
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedTitle, setEditedTitle] = useState(suhuf?.title || '');
@@ -91,16 +84,11 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
           cursor="pointer"
           alignItems="center"
           justifyContent="center"
-          boxSize={isSmallScreen ? '24px' : 'auto'}
+          boxSize="24px"
           mr={1}
-          p={isSmallScreen ? '0' : '1px'}
+          p={0}
         >
           <suhufIdentity.icon dimensions="20px" />
-          {!isSmallScreen && (
-            <Icon fontSize="12px" color="brand.500" asChild>
-              <ChevronDownIcon />
-            </Icon>
-          )}
         </chakra.button>
       </Popover.Trigger>
 

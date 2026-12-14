@@ -228,7 +228,11 @@ export const QuranDivisionListContent = ({
             bgColor={windowInput ? undefined : bgContentColor}
             size="xs"
             expand={false}
-            placeholder="Search"
+            placeholder={
+              divisionType === QuranDivisionType.Surah
+                ? 'Search surahs'
+                : `Find a ${selectedDivisionLabel}`
+            }
             value={searchQuery}
             onChange={setSearchQuery}
             onClear={() => setSearchQuery('')}

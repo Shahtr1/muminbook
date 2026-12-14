@@ -1,0 +1,147 @@
+import type { Recitation } from './catalog';
+
+export type PlaybackStatus = 'paused' | 'playing' | 'buffering' | 'failed';
+export const playbackFeedback: Partial<Record<PlaybackStatus, string>> = {
+  buffering: 'Loading',
+  failed: 'Unavailable',
+};
+export const repeats = ['off', 'all', 'current'] as const;
+export type RepeatMode = (typeof repeats)[number];
+export const repeatLabels: Record<RepeatMode, string> = {
+  off: 'No repeat',
+  all: 'Repeat all',
+  current: 'Repeat one',
+};
+
+export interface PlaybackState {
+  queue: readonly Recitation[];
+  queueReciter?: string;
+  originalQueue?: readonly Recitation[];
+  index: number;
+  position: number;
+  status: PlaybackStatus;
+  repeat: RepeatMode;
+  volume: number;
+  muted: boolean;
+}
+
+export const initialPlayback: PlaybackState = {
+  queue: [],
+  index: 0,
+  position: 0,
+  status: 'paused',
+  repeat: 'off',
+  volume: 75,
+  muted: false,
+};
+
+export type PlaybackAction =
+  | {
+      type: 'start';
+      queue: readonly Recitation[];
+      index: number;
+      queueReciter?: string;
+    }
+  | { type: 'select' | 'seek' | 'volume'; value: number }
+  | { type: 'repeat'; value: RepeatMode }
+  | { type: 'shuffle'; queue?: readonly Recitation[] }
+  | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
+
+export function shuffledQueue(
+  queue: readonly Recitation[],
+  currentIndex: number,
+  random = Math.random
+) {
+  const upcoming = queue.filter((_, index) => index !== currentIndex);
+  for (let index = upcoming.length - 1; index > 0; index--) {
+    const other = Math.floor(random() * (index + 1));
+    [upcoming[index], upcoming[other]] = [upcoming[other], upcoming[index]];
+  }
+  return [queue[currentIndex], ...upcoming];
+}
+
+export function playbackReducer(
+  state: PlaybackState,
+  action: PlaybackAction
+): PlaybackState {
+  const track = state.queue[state.index];
+  const select = (index: number): PlaybackState => ({
+    ...state,
+    index,
+    position: 0,
+    status: 'buffering',
+  });
+  const nextIndex =
+    state.index + 1 < state.queue.length
+      ? state.index + 1
+      : state.repeat === 'all'
+        ? 0
+        : undefined;
+
+  switch (action.type) {
+    case 'start':
+      return {
+        ...select(action.index),
+        queue: action.queue,
+        queueReciter: action.queueReciter,
+        repeat: 'off',
+        originalQueue: undefined,
+      };
+    case 'select':
+      return select(action.value);
+    case 'seek':
+      return track ? { ...state, position: action.value } : state;
+    case 'volume':
+      return { ...state, volume: action.value, muted: false };
+    case 'toggleMute':
+      return state.volume === 0
+        ? { ...state, volume: initialPlayback.volume, muted: false }
+        : { ...state, muted: !state.muted };
+    case 'repeat':
+      return { ...state, repeat: action.value };
+    case 'shuffle':
+      if (state.originalQueue) {
+        return {
+          ...state,
+          queue: state.originalQueue,
+          index: state.originalQueue.findIndex((item) => item.id === track?.id),
+          originalQueue: undefined,
+        };
+      }
+      return action.queue && state.queue.length > 1
+        ? {
+            ...state,
+            queue: action.queue,
+            index: 0,
+            originalQueue: state.queue,
+          }
+        : state;
+    case 'previous':
+      return state.position > 3 || state.index === 0
+        ? select(state.index)
+        : select(state.index - 1);
+    case 'next':
+      return nextIndex === undefined ? state : select(nextIndex);
+    case 'toggle':
+      if (!track) return state;
+      if (state.status === 'playing' || state.status === 'buffering')
+        return { ...state, status: 'paused' };
+      return {
+        ...state,
+        status: state.status === 'failed' ? 'buffering' : 'playing',
+        position: state.position === track.duration ? 0 : state.position,
+      };
+    case 'ready':
+      return state.status === 'buffering'
+        ? { ...state, status: 'playing' }
+        : state;
+    case 'tick':
+      if (!track || state.status !== 'playing') return state;
+      if (state.position + 1 < track.duration)
+        return { ...state, position: state.position + 1 };
+      if (state.repeat === 'current') return { ...state, position: 0 };
+      return state.repeat !== 'all' || nextIndex === undefined
+        ? { ...state, position: track.duration, status: 'paused' }
+        : select(nextIndex);
+  }
+}

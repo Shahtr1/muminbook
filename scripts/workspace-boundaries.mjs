@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const packages = fileURLToPath(new URL('../packages/', import.meta.url));
 const allowed = {
-  'frontend/src': ['admin', 'core', 'explorer', 'suhuf', 'web'],
+  'frontend/src': ['admin', 'core', 'explorer', 'sada', 'suhuf', 'web'],
   'backend/src': [
     'admin-server',
     'core',
@@ -16,6 +16,7 @@ const allowed = {
   'admin/server': ['core', 'server'],
   'explorer/src': ['core', 'web'],
   'explorer/server': ['core', 'server'],
+  'sada/src': ['web'],
   'suhuf/src': ['core', 'web'],
   'suhuf/server': ['core', 'server'],
   'platform/web/src': ['core'],

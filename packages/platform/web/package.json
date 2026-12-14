@@ -25,6 +25,7 @@
     "./reading/types": "./src/reading/types.ts",
     "./transport": "./src/transport.ts",
     "./ui/Loader": "./src/ui/Loader.tsx",
+    "./ui/PlaybackControls": "./src/ui/PlaybackControls.tsx",
     "./ui/NoMatchingResults": "./src/ui/NoMatchingResults.tsx",
     "./ui/ProgressiveImage": "./src/ui/ProgressiveImage.tsx",
     "./ui/ScrollFade": "./src/ui/ScrollFade.tsx",

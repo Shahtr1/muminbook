@@ -184,9 +184,9 @@ API.interceptors.response.use(
       } catch (failure) {
         if (failure instanceof BackendStartupError) throw failure;
         queryClient.clear();
-        navigate('/login', {
-          state: { redirectUrl: window.location.pathname },
-        });
+        const redirectUrl = window.location.pathname;
+        if (redirectUrl !== '/login')
+          navigate('/login', { state: { redirectUrl } });
       }
     }
 

@@ -14,6 +14,8 @@ export interface WorkspaceWindow {
 export interface WindowAppIdentity {
   name: string;
   icon: ComponentType<Pick<IconProps, 'dimensions'>>;
+  /** Optional glyph that inherits the foreground tab bar's color. */
+  tabIcon?: ComponentType<Pick<IconProps, 'dimensions'>>;
   accent?: { light: string; dark: string };
 }
 
@@ -36,7 +38,7 @@ export type {
   WindowTabAppearance,
 } from '@muminbook/web/ui/theme/WindowTabAppearance';
 
-export interface WindowApp {
+interface WindowRegistration {
   identity: WindowAppIdentity;
   appearance?: WindowAppearance;
   header?: ComponentType<WindowHeaderProps> | null;
@@ -47,20 +49,29 @@ export interface WindowApp {
   tabBarHeight?: string;
   tabBarStyles?: SystemStyleObject;
   route: string;
-  /** Prepare the first screen before this window takes over the shell. */
+  /** Keep the shared tab pending while the window loads its first screen. */
   prepare?: (pathname: string) => Promise<void>;
-  contentQueryKey: (id: string) => QueryKey;
-  rename: (id: string, title: string) => void | Promise<unknown>;
   renamingIds?: readonly (string | undefined)[];
   creatingTitle?: string;
 }
+
+export type WindowApp = WindowRegistration &
+  (
+    | { singleton: { open: boolean; path: string; close: () => void } }
+    | {
+        singleton?: undefined;
+        contentQueryKey: (id: string) => QueryKey;
+        rename: (id: string, title: string) => void | Promise<unknown>;
+      }
+  );
 
 export interface WindowTab {
   id: string;
   identity: WindowAppIdentity;
   title?: string;
   path: string;
-  rename: (title: string) => void;
+  rename?: (title: string) => void;
+  local?: boolean;
   delete: () => void | Promise<unknown>;
   pending?: 'opening' | 'closing' | 'renaming';
 }

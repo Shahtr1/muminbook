@@ -1,0 +1,117 @@
+import { Box, Stack } from '@chakra-ui/react';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { useState } from 'react';
+import { recitations, sampleQueue } from '../catalog';
+import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
+import { initialPlayback } from '../playback';
+import { sadaWindowAppearance } from '../sadaIdentity';
+import { SadaWidget } from './SadaWidget';
+import { SadaWindow } from './SadaWindow';
+import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
+import { useSadaPalette } from '../hooks/useSadaPalette';
+import { sadaName } from '../sadaName';
+
+function WindowPreview({
+  now,
+  onViewChange,
+}: {
+  now: boolean;
+  onViewChange: (view: boolean) => void;
+}) {
+  const [queue, setQueue] = useState(false);
+  return (
+    <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
+      <Box
+        h="540px"
+        display="flex"
+        minW={0}
+        overflow="hidden"
+        borderRadius="lg"
+      >
+        <SadaWindow
+          nowPlaying={now}
+          queueOpen={queue}
+          onViewChange={onViewChange}
+          onQueueChange={setQueue}
+        />
+      </Box>
+    </WindowAppearanceContext.Provider>
+  );
+}
+
+const previewState = { ...initialPlayback, queue: sampleQueue, position: 8 };
+const queueReciter = sampleQueue[0].reciter;
+const reciterQueue = recitations.filter(
+  ({ reciter }) => reciter === queueReciter
+);
+const windowPreviewState = {
+  ...previewState,
+  queue: reciterQueue,
+  queueReciter,
+  index: reciterQueue.indexOf(sampleQueue[0]),
+};
+
+export function SadaPlaybackModesPreview() {
+  const palette = useSadaPalette();
+  return (
+    <SadaPlaybackProvider initial={previewState}>
+      <Box className="sada-ui sada-widget sada-modes-preview" style={palette}>
+        <SadaPlaybackModes />
+        <SadaVolumeControl />
+      </Box>
+    </SadaPlaybackProvider>
+  );
+}
+
+export function SadaWindowPreview() {
+  const [now, setNow] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <Stack gap="3">
+      <label>
+        Playback sample{' '}
+        <select
+          value={failed ? 'failed' : 'ready'}
+          onChange={(event) => {
+            const nextFailed = event.currentTarget.value === 'failed';
+            setFailed(nextFailed);
+            setNow(nextFailed);
+          }}
+        >
+          <option value="ready">Ready to play</option>
+          <option value="failed">Recitation unavailable</option>
+        </select>
+      </label>
+      <SadaPlaybackProvider
+        key={String(failed)}
+        initial={{
+          ...windowPreviewState,
+          status: failed ? 'failed' : 'paused',
+        }}
+      >
+        <WindowPreview now={now} onViewChange={setNow} />
+      </SadaPlaybackProvider>
+    </Stack>
+  );
+}
+
+export function SadaWidgetPreview() {
+  const [open, setOpen] = useState(false);
+  const openNowPlaying = () => setOpen(true);
+  return (
+    <SadaPlaybackProvider initial={previewState}>
+      <Stack gap="4">
+        <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
+          <Box maxW="220px">
+            <SadaWidget variant="vertical" onOpenSada={openNowPlaying} />
+          </Box>
+          <SadaWidget variant="horizontal" onOpenSada={openNowPlaying} />
+          <Box maxW="360px">
+            <SadaWidget variant="card" onOpenSada={openNowPlaying} />
+          </Box>
+        </Stack>
+        {open && <WindowPreview now={open} onViewChange={setOpen} />}
+      </Stack>
+    </SadaPlaybackProvider>
+  );
+}

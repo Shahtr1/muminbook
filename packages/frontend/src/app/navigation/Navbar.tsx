@@ -1,4 +1,4 @@
-import { chakra, Flex, Image } from '@chakra-ui/react';
+import { chakra, Flex, Image, useBreakpointValue } from '@chakra-ui/react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
@@ -16,6 +16,7 @@ import { FeaturesMenu } from '@/app/navigation/menus/FeaturesMenu';
 import { navItems } from '@/app/navigation/navbarData';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { muminbookSearchPlaceholder } from '@/app/brand';
 
 export const Navbar = () => {
   const queryClient = useQueryClient();
@@ -26,6 +27,7 @@ export const Navbar = () => {
   const { border, state, surface } = useSemanticColors();
 
   const [isFocused, setIsFocused] = useState(false);
+  const showSearchShortcut = useBreakpointValue({ base: false, lg: true });
 
   const activeColor = state.active;
   const defaultColor = state.default;
@@ -67,18 +69,25 @@ export const Navbar = () => {
             display={{ base: 'none', md: 'block' }}
             onClick={() => navigate('/')}
           />
-          <XSearch
-            focused={isFocused}
-            onFocusChange={setIsFocused}
-            expand
+          <Flex
             display={{
               base: isFocused ? 'flex' : 'none',
               md: 'flex',
             }}
-            variant="dropdown"
-            isNavSearch
-            closeOnMobile
-          />
+            minW={0}
+            flex={{ base: '1', md: isFocused ? '1' : '0.5 1 224px' }}
+            transition="flex 0.3s ease-in-out"
+          >
+            <XSearch
+              placeholder={muminbookSearchPlaceholder}
+              focused={isFocused}
+              onFocusChange={setIsFocused}
+              variant="dropdown"
+              isNavSearch
+              showShortcutHint={showSearchShortcut}
+              closeOnMobile
+            />
+          </Flex>
         </Flex>
 
         <Flex

@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import { recitations, reciters, sampleQueue } from '../catalog';
+import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
+
+it('includes one recording for each surah in Quran order for every reciter', () => {
+  const surahs = Array.from({ length: 114 }, (_, index) => index + 1);
+  for (const reciter of reciters) {
+    expect(
+      recitations
+        .filter((track) => track.reciter === reciter)
+        .map((track) => track.surah)
+    ).toEqual(surahs);
+  }
+  expect(new Set(recitations.map((track) => track.id)).size).toBe(
+    recitations.length
+  );
+});
+
+describe('simulated Quran playback', () => {
+  const first = sampleQueue[0];
+  const last = sampleQueue.at(-1)!;
+  const started = playbackReducer(initialPlayback, {
+    type: 'start',
+    queue: sampleQueue,
+    index: 0,
+  });
+  const playing = playbackReducer(started, { type: 'ready' });
+
+  it('preserves the queue and position when retrying a failed recording', () => {
+    const failed = { ...playing, status: 'failed' as const, position: 8 };
+    expect(playbackReducer(failed, { type: 'toggle' })).toEqual({
+      ...failed,
+      status: 'buffering',
+    });
+  });
+
+  it('cancels simulated buffering and ignores late readiness', () => {
+    const paused = playbackReducer(started, { type: 'toggle' });
+    expect(paused.status).toBe('paused');
+    expect(playbackReducer(paused, { type: 'ready' })).toBe(paused);
+  });
+
+  it('keeps volume separate from position and honors manual queue navigation', () => {
+    const turnedDown = playbackReducer(playing, { type: 'volume', value: 20 });
+    const sought = playbackReducer(turnedDown, { type: 'seek', value: 8 });
+    expect(sought).toMatchObject({ position: 8, volume: 20 });
+    expect(playbackReducer(sought, { type: 'previous' })).toMatchObject({
+      index: 0,
+      position: 0,
+      volume: 20,
+    });
+    const next = playbackReducer(sought, { type: 'next' });
+    expect(next).toMatchObject({ index: 1, position: 0, volume: 20 });
+    expect(playbackReducer(next, { type: 'previous' }).index).toBe(0);
+    const selected = playbackReducer(next, {
+      type: 'select',
+      value: sampleQueue.length - 1,
+    });
+    expect(playbackReducer(selected, { type: 'next' })).toBe(selected);
+  });
+
+  it('stops after the current recording with repeat off and still allows manual Next', () => {
+    expect(
+      playbackReducer(
+        { ...playing, position: first.duration - 1 },
+        { type: 'tick' }
+      )
+    ).toMatchObject({ index: 0, position: first.duration, status: 'paused' });
+    expect(
+      playbackReducer(
+        { ...playing, position: first.duration },
+        { type: 'next' }
+      )
+    ).toMatchObject({ index: 1, position: 0, status: 'buffering' });
+    const end = {
+      ...playing,
+      index: sampleQueue.length - 1,
+      position: last.duration - 1,
+    };
+    expect(playbackReducer(end, { type: 'tick' })).toMatchObject({
+      index: end.index,
+      position: last.duration,
+      status: 'paused',
+    });
+  });
+
+  it('loops the selected recording or the queue and resets repeat on a new selection', () => {
+    const end = {
+      ...playing,
+      index: sampleQueue.length - 1,
+      position: last.duration - 1,
+    };
+    const repeatCurrent = playbackReducer(end, {
+      type: 'repeat',
+      value: 'current',
+    });
+    const repeatAll = playbackReducer(end, { type: 'repeat', value: 'all' });
+    expect(playbackReducer(repeatCurrent, { type: 'tick' })).toMatchObject({
+      index: end.index,
+      position: 0,
+      status: 'playing',
+    });
+    expect(playbackReducer(repeatAll, { type: 'tick' })).toMatchObject({
+      index: 0,
+      position: 0,
+      status: 'buffering',
+    });
+    expect(
+      playbackReducer(
+        { ...repeatAll, index: 0, position: first.duration - 1 },
+        { type: 'tick' }
+      )
+    ).toMatchObject({ index: 1, position: 0, status: 'buffering' });
+    expect(
+      playbackReducer(repeatAll, { type: 'start', queue: [first], index: 0 })
+    ).toMatchObject({ repeat: 'off', index: 0, position: 0 });
+  });
+
+  it('shuffles the upcoming order while keeping the active recitation and position', () => {
+    const current = { ...playing, position: 8 };
+    const queue = shuffledQueue(current.queue, current.index, () => 0);
+    expect(queue).toEqual([first, last, sampleQueue[1]]);
+    const shuffled = playbackReducer(current, { type: 'shuffle', queue });
+    expect(shuffled).toMatchObject({
+      index: 0,
+      position: 8,
+      status: 'playing',
+    });
+    const next = playbackReducer(shuffled, { type: 'next' });
+    expect(next.queue[next.index]).toBe(last);
+    const restored = playbackReducer(next, { type: 'shuffle' });
+    expect(restored.queue).toBe(sampleQueue);
+    expect(restored.queue[restored.index]).toBe(last);
+    expect(restored.originalQueue).toBeUndefined();
+    expect(
+      playbackReducer(shuffled, { type: 'start', queue: [first], index: 0 })
+        .originalQueue
+    ).toBeUndefined();
+  });
+
+  it('restores volume after muting and clears mute when the slider changes', () => {
+    const muted = playbackReducer(playing, { type: 'toggleMute' });
+    expect(muted).toMatchObject({ muted: true, volume: 75 });
+    expect(playbackReducer(muted, { type: 'toggleMute' })).toMatchObject({
+      muted: false,
+      volume: 75,
+    });
+    expect(playbackReducer(muted, { type: 'volume', value: 35 })).toMatchObject(
+      { muted: false, volume: 35 }
+    );
+  });
+});

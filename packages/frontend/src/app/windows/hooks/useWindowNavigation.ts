@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react';
-import { generatePath, useLocation, useNavigate } from 'react-router-dom';
+import {
+  generatePath,
+  parsePath,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import {
   getPreviousNonWindowPath,
   updateNavigationPath,
@@ -46,9 +51,12 @@ export function useWindowNavigation(
 
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
+  const isTabOpening = (id: string, path: string) =>
+    (isOpening && openingId === id) ||
+    (preparingPath !== undefined && preparingPath === parsePath(path).pathname);
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
-    if (!app || !typeId) return [];
+    if (!app || app.singleton || !typeId) return [];
 
     const contentQueryKey = app.contentQueryKey(typeId._id);
     const path = generatePath(app.route, { id: typeId._id });
@@ -56,7 +64,7 @@ export function useWindowNavigation(
       pendingMutations.get(_id) ??
       (app.renamingIds?.includes(typeId._id)
         ? 'renaming'
-        : (isOpening && openingId === _id) || preparingPath === path
+        : isTabOpening(_id, path)
           ? 'opening'
           : undefined);
     return [
@@ -76,6 +84,19 @@ export function useWindowNavigation(
       },
     ];
   });
+  for (const app of Object.values(windowApps)) {
+    if (!app?.singleton || (!app.singleton.open && windowApp !== app)) continue;
+    tabs.push({
+      id: app.route,
+      path: app.singleton.path,
+      local: true,
+      identity: app.identity,
+      delete: app.singleton.close,
+      pending:
+        pendingMutations.get(app.route) ??
+        (isTabOpening(app.route, app.singleton.path) ? 'opening' : undefined),
+    });
+  }
   for (const [type, app] of Object.entries(windowApps)) {
     if (!app?.creatingTitle) continue;
     tabs.push({
@@ -88,7 +109,9 @@ export function useWindowNavigation(
       delete: () => {},
     });
   }
-  const activeWindow = tabs.find((tab) => tab.path === pathname);
+  const activeWindow = tabs.find((tab) =>
+    tab.local ? tab.id === windowApp?.route : tab.path === pathname
+  );
   const activeWindowId = activeWindow?.id;
 
   useLayoutEffect(() => {
@@ -98,7 +121,7 @@ export function useWindowNavigation(
   const openWindow = (tab: WindowTab) => {
     if (
       tab.pending ||
-      tab.path === pathname ||
+      tab.id === activeWindowId ||
       tabMutations.current.has(tab.id)
     )
       return;
