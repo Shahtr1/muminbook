@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom';
 import { Navbar } from '@/app/navigation/Navbar';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import { WindowTabBar } from './windows/WindowTabBar';
+import { WindowCloseConfirmation } from './windows/WindowCloseConfirmation';
 import { useWindowNavigation } from './windows/hooks/useWindowNavigation';
 import {
   useWindowTransition,
@@ -53,6 +54,7 @@ export const AppContainer = ({
     windowApp?.header === null ? null : (windowApp?.header ?? WindowNavbar);
   const TabBar = windowApp?.tabBar ?? WindowTabBar;
 
+  const [pendingCloseId, setPendingCloseId] = useState<string>();
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
   const [windowChromeHidden, setWindowChromeHidden] = useState(false);
@@ -98,10 +100,7 @@ export const AppContainer = ({
               title={windowTitle}
               contentRef={setWindowHeaderSlot}
               isWindowBusy={isActiveWindowBusy}
-              onClose={() => {
-                if (activeWindowId !== undefined)
-                  closeWindowWithTransition(activeWindowId);
-              }}
+              onClose={() => setPendingCloseId(activeWindowId)}
               onMinimize={() => leaveWindow('minimize', minimizeWindow)}
             />
           )
@@ -128,10 +127,15 @@ export const AppContainer = ({
             accent={windowApp?.identity.accent}
             activeWindowId={activeWindowId}
             onOpen={openWindow}
-            onClose={closeWindowWithTransition}
+            onClose={setPendingCloseId}
           />
         </Flex>
       )}
+      <WindowCloseConfirmation
+        tab={tabs.find((tab) => tab.id === pendingCloseId)}
+        onCancel={() => setPendingCloseId(undefined)}
+        onConfirm={closeWindowWithTransition}
+      />
     </Flex>
   );
 };

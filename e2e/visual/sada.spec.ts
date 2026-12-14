@@ -413,6 +413,90 @@ test('the window bar scrolls to the selected tab without pinning it', async ({
   await capture(bar, info, 'selected-suhuf-tab');
 });
 
+test('window close confirmations use the foreground app from the header and tab bar', async ({
+  page,
+}, info) => {
+  const dark = info.project.name === 'mobile';
+  const windows = [
+    {
+      _id: 'study-window',
+      type: 'Suhuf',
+      typeId: { _id: 'study', title: 'Study notes' },
+    },
+  ];
+  const saved = await sadaSession(page, {
+    '/windows': windows,
+    '/suhuf/study': {
+      ...windows[0].typeId,
+      config: {
+        panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      },
+    },
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  await page.route('http://localhost:4005/windows/study-window', (route) => {
+    expect(route.request().method()).toBe('DELETE');
+    windows.pop();
+    return route.fulfill({ json: { message: 'Window deleted' } });
+  });
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    dark ? 'dark' : 'light'
+  );
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Sada', exact: true }).click();
+  await expect(page).toHaveURL('/sada');
+
+  const headerClose = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Close window' });
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const study = bar.getByRole('button', { name: 'Study notes' });
+  const sada = bar.getByRole('button', { name: 'Sada', exact: true });
+  const dialog = page.getByRole('dialog');
+
+  await headerClose.click();
+  await expect(dialog.getByText('Close Sada?', { exact: true })).toBeVisible();
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await capture(dialog, info, 'sada-close-confirmation');
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL('/sada');
+
+  await bar.getByRole('button', { name: 'Delete window' }).click();
+  await expect(
+    dialog.getByText('Delete Study notes and its saved workspace?')
+  ).toBeVisible();
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await dialog.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(windows).toHaveLength(1);
+  await expect(dialog).toBeHidden();
+
+  await study.click();
+  await expect(study).toHaveAttribute('aria-current', 'page');
+  await bar.getByRole('button', { name: 'Close window' }).click();
+  await expect(dialog.getByText('Close Sada?', { exact: true })).toBeVisible();
+  const suhufSurface = dark ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)';
+  await expect(dialog).toHaveCSS('background-color', suhufSurface);
+  await expect(dialog).toHaveCSS('background-image', 'none');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(sada).toHaveCount(0);
+  await expect.poll(saved).toMatchObject({ open: false });
+  await expect(page).toHaveURL('/suhuf/study');
+
+  await headerClose.click();
+  await expect(
+    dialog.getByText('Delete window?', { exact: true })
+  ).toBeVisible();
+  await expect(dialog).toHaveCSS('background-color', suhufSurface);
+  await capture(dialog, info, 'suhuf-close-confirmation');
+  await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(study).toHaveCount(0);
+});
+
 test('Sada minimizes to the previous page and can reopen the active session', async ({
   page,
 }, info) => {
@@ -446,6 +530,10 @@ test('Sada minimizes to the previous page and can reopen the active session', as
     page.getByRole('button', { name: 'Pause', exact: true })
   ).toBeVisible();
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   await expect(tab).toHaveCount(0);
 });
@@ -832,6 +920,10 @@ test('Sada restores one saved workspace from both entry points', async ({
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
   await expect(page).toHaveURL('/dashboard');
   await expect.poll(saved).toMatchObject({ open: false, search: 'Al-Kahf' });
   await expect(sadaTab).toHaveCount(0);

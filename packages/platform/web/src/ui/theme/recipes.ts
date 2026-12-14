@@ -376,8 +376,8 @@ export const slotRecipes = {
       content: {
         borderRadius: 'sm',
         bg: {
-          base: 'white',
-          _dark: 'gray.800',
+          base: 'var(--dialog-background, {colors.white})',
+          _dark: 'var(--dialog-background, {colors.gray.800})',
         },
         border: '1px solid',
         borderColor: 'border',

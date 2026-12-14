@@ -61,6 +61,12 @@ export const suhufWindowAppearance = {
     borderWidth: '1px',
     borderColor: 'border',
   },
+  closeDialog: {
+    ...suhufOverlayStyles,
+    '--dialog-background': suhufOverlayStyles.bg,
+    borderWidth: '1px',
+    borderColor: 'border',
+  },
   readerRail: {
     surface: {
       w: '30px',

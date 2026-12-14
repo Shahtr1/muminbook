@@ -75,6 +75,7 @@ test('renders Suhuf controls in the app header and applies their actions', async
   await header
     .getByRole('button', { name: 'Close window', exact: true })
     .click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
   expect((await deletion).ok()).toBe(true);
   await expect(windowTab).toHaveCount(0);
 });

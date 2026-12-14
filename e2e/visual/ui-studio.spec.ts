@@ -894,7 +894,7 @@ for (const mode of ['light', 'dark'] as const) {
     await activeWindow.getByRole('button', { name: 'Delete window' }).click();
     const confirmation = page
       .getByRole('dialog')
-      .filter({ hasText: 'Delete Shared references?' });
+      .filter({ hasText: 'Delete Shared references and its saved workspace?' });
     await confirmation.getByRole('button', { name: 'Yes' }).click();
     await expect(
       windows.getByRole('button', { name: 'Shared references' })

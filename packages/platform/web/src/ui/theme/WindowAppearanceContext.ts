@@ -19,6 +19,7 @@ export interface WindowAppearance {
     fullNavigationMinWidth?: number;
   };
   popover?: SystemStyleObject;
+  closeDialog?: SystemStyleObject;
   readerRail?: {
     surface: SystemStyleObject;
     button: SystemStyleObject;

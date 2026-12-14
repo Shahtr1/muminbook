@@ -126,6 +126,15 @@ export const sadaWindowAppearance = {
     labelColor: sadaColor('iconActive'),
   },
   popover: overlay,
+  closeDialog: {
+    ...overlay,
+    '--dialog-background': sadaColor('content'),
+    borderRadius: 'lg',
+    bgImage: {
+      base: `linear-gradient(145deg, ${sadaPalette.markTop.light}, ${sadaPalette.content.light} 65%)`,
+      _dark: `linear-gradient(145deg, ${sadaPalette.markTop.dark}, ${sadaPalette.content.dark} 65%)`,
+    },
+  },
 } satisfies WindowAppearance;
 
 export const sadaTabAppearance = {
@@ -145,5 +154,4 @@ export const sadaTabAppearance = {
   },
   iconSize: '20px',
   tooltipStyles: overlay,
-  closeDialogStyles: overlay,
 } satisfies WindowTabAppearance;

@@ -1,5 +1,6 @@
 import type { WindowTab } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
+import { WindowCloseConfirmation } from '@/app/windows/WindowCloseConfirmation';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import {
   sadaIdentity,
@@ -42,6 +43,7 @@ export function WindowTabBarPreview() {
     sampleWindows[0].id
   );
   const [sampleAction, setSampleAction] = useState('');
+  const [pendingCloseId, setPendingCloseId] = useState<string>();
 
   function close(id: string) {
     const remaining = windows.filter((window) => window.id !== id);
@@ -54,6 +56,7 @@ export function WindowTabBarPreview() {
   const tabs: WindowTab[] = windows.map((window) => ({
     ...window,
     identity: apps[window.app].identity,
+    local: window.app === 'Sada',
     path: '',
     rename: (title) => {
       setWindows((current) =>
@@ -82,7 +85,7 @@ export function WindowTabBarPreview() {
             title={activeWindow.title}
             contentRef={null}
             onMinimize={() => setActiveId(undefined)}
-            onClose={() => close(activeWindow.id)}
+            onClose={() => setPendingCloseId(activeWindow.id)}
             onSampleAction={setSampleAction}
           />
         )}
@@ -94,9 +97,14 @@ export function WindowTabBarPreview() {
             accent={foreground?.identity.accent}
             activeWindowId={activeId}
             onOpen={(tab) => setActiveId(tab.id)}
-            onClose={close}
+            onClose={setPendingCloseId}
           />
         </Box>
+        <WindowCloseConfirmation
+          tab={tabs.find((tab) => tab.id === pendingCloseId)}
+          onCancel={() => setPendingCloseId(undefined)}
+          onConfirm={close}
+        />
         {sampleAction && <Text role="status">Selected {sampleAction}</Text>}
       </Box>
     </WindowAppearanceContext.Provider>

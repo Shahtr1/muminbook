@@ -503,6 +503,10 @@ test('window tabs show pending rename and close until their requests settle', as
       await page
         .getByRole('button', { name: 'Close window', exact: true })
         .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Yes' })
+        .click();
       await expect(page).toHaveURL('/dashboard');
     }
     try {
@@ -757,6 +761,7 @@ test('window transitions animate open, minimize, and close and respect reduced m
     'open minimize open'
   );
   await page.getByRole('button', { name: 'Close window' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
   await expect(page).toHaveURL('/dashboard');
   await expect(suhuf).toHaveCount(0);
   await expect(root).toHaveAttribute(
@@ -1400,6 +1405,10 @@ for (const mode of ['light', 'dark'] as const) {
       await page
         .getByRole('banner')
         .getByRole('button', { name: 'Close window' })
+        .click();
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Yes' })
         .click();
       await expect(page).toHaveURL('/library/books');
       await expect(study).toHaveCount(0);
@@ -2849,6 +2858,10 @@ for (const mode of ['light', 'dark'] as const) {
           )
           .toBe(0);
         await page.getByRole('button', { name: 'Close window' }).click();
+        await page
+          .getByRole('dialog')
+          .getByRole('button', { name: 'Yes' })
+          .click();
         await expect(page).toHaveURL('/dashboard');
       } finally {
         firstSave.resolve();
