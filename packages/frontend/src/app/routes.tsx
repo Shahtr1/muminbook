@@ -88,7 +88,9 @@ export function AppRoutes() {
               windowApp
                 ? {
                     ...windowApp.appearance,
-                    loadingIcon: windowApp.identity.icon,
+                    loadingIcon:
+                      windowApp.appearance?.loadingIcon ??
+                      windowApp.identity.icon,
                   }
                 : undefined
             }

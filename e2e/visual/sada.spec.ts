@@ -454,6 +454,11 @@ test('Sada opens its shared window and tab while restoring a saved view', async 
   page,
 }, info) => {
   await sadaSession(page);
+  const dark = info.project.name === 'mobile';
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    dark ? 'dark' : 'light'
+  );
   const workspace = Promise.withResolvers<void>();
   let initialRead = true;
   await page.route('http://localhost:4005/windows/sada', async (route) => {
@@ -487,6 +492,11 @@ test('Sada opens its shared window and tab while restoring a saved view', async 
     const loader = page.getByRole('status', { name: 'Loading Sada' });
     const frame = page.locator('[data-window-frame]');
     await expect(loader).toBeVisible();
+    await expect(loader.locator('svg[data-sada-loading-wave]')).toHaveCSS(
+      'color',
+      dark ? 'rgb(245, 245, 239)' : 'rgb(32, 39, 30)'
+    );
+    await expect(loader.locator('[data-sada-mark]')).toHaveCount(0);
     const frameBox = (await frame.boundingBox())!;
     const headerBox = (await frame.getByRole('banner').boundingBox())!;
     const loaderBox = (await loader.boundingBox())!;

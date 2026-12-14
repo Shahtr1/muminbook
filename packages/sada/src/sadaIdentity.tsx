@@ -1,6 +1,7 @@
 ﻿import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import { SadaWindowBrand } from './components/SadaWindowBrand';
+import { SadaLoadingIcon } from './icons/SadaLoadingIcon';
 import { SadaMark } from './icons/SadaMark';
 import { sadaName } from './sadaName';
 import {
@@ -35,6 +36,7 @@ const headerCapsule = {
 } as const;
 
 export const sadaWindowAppearance = {
+  loadingIcon: SadaLoadingIcon,
   colors: {
     frame: sadaPalette.frame,
     content: sadaPalette.content,

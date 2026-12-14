@@ -3,7 +3,7 @@ import {
   SadaWidgetPreview,
   SadaWindowPreview,
 } from './components/SadaPreviews';
-import { sadaIdentity } from './sadaIdentity';
+import { sadaIdentity, sadaWindowAppearance } from './sadaIdentity';
 import { sadaPalette } from './sadaColors';
 import { ReciterBackIcon } from './icons/ReciterBackIcon';
 import { sadaName } from './sadaName';
@@ -27,6 +27,12 @@ export const sadaStudio = {
       app: sadaIdentity.icon,
       useOriginalColors: true,
       searchTerms: 'Quran recitation audio waveform Arabic calligraphy window',
+    },
+    {
+      name: `${sadaName} loading waveform`,
+      app: sadaWindowAppearance.loadingIcon,
+      useOriginalColors: true,
+      searchTerms: 'Quran recitation audio loading window',
     },
     {
       name: 'Back to reciters',
