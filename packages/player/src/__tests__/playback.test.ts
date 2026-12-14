@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { sampleQueue } from '../catalog';
+import { recitations, reciters, sampleQueue } from '../catalog';
 import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
+
+it('includes one recording for each surah in Quran order for every reciter', () => {
+  const surahs = Array.from({ length: 114 }, (_, index) => index + 1);
+  for (const reciter of reciters) {
+    expect(
+      recitations
+        .filter((track) => track.reciter === reciter)
+        .map((track) => track.surah)
+    ).toEqual(surahs);
+  }
+  expect(new Set(recitations.map((track) => track.id)).size).toBe(
+    recitations.length
+  );
+});
 
 describe('simulated Quran playback', () => {
   const first = sampleQueue[0];

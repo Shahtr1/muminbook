@@ -20,6 +20,7 @@ import {
 } from '../playerWorkspace';
 import { PlaylistEditor } from './PlaylistEditor';
 import { PlayerAction } from './PlayerAction';
+import { RecitationList } from './RecitationList';
 
 const recordingsById = new Map(recitations.map((track) => [track.id, track]));
 
@@ -65,6 +66,7 @@ export function PlayerBrowse({
 }) {
   const { track, state, dispatch } = usePlayerPlayback();
   const [sample, setSample] = useState(defaultPlayerWorkspace);
+  const [browseScroll, setBrowseScroll] = useState<HTMLElement | null>(null);
   const [editor, setEditor] = useState<{
     trigger: HTMLButtonElement;
     playlist?: PlayerPlaylist;
@@ -114,6 +116,7 @@ export function PlayerBrowse({
 
   return (
     <section
+      ref={setBrowseScroll}
       className="player-browse"
       aria-label="Browse recitations"
       hidden={hidden}
@@ -218,24 +221,30 @@ export function PlayerBrowse({
                   </span>
                 </button>
               ))
-            : listed.map((item, index) => (
-                <TrackRow
-                  key={item.id}
-                  track={item}
-                  status={
-                    track?.id === item.id
-                      ? playbackLabels[state.status]
-                      : undefined
-                  }
-                  onSelect={() =>
-                    dispatch(
-                      item.id === track?.id
-                        ? { type: 'toggle' }
-                        : { type: 'start', queue: listed, index }
-                    )
-                  }
+            : listed.length > 0 && (
+                <RecitationList
+                  label="Recordings"
+                  tracks={listed}
+                  scrollElement={browseScroll}
+                  renderTrack={(item, index) => (
+                    <TrackRow
+                      track={item}
+                      status={
+                        track?.id === item.id
+                          ? playbackLabels[state.status]
+                          : undefined
+                      }
+                      onSelect={() =>
+                        dispatch(
+                          item.id === track?.id
+                            ? { type: 'toggle' }
+                            : { type: 'start', queue: listed, index }
+                        )
+                      }
+                    />
+                  )}
                 />
-              ))}
+              )}
       </div>
       {editor && (
         <PlaylistEditor

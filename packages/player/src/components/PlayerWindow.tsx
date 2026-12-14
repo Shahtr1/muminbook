@@ -17,6 +17,7 @@ import type {
 } from '../playerWorkspace';
 import { PlayerAction } from './PlayerAction';
 import { PlayerBrowse, TrackRow } from './PlayerBrowse';
+import { RecitationList } from './RecitationList';
 import {
   PlayerPlaybackModes,
   PlayerVolumeControl,
@@ -190,27 +191,31 @@ export function PlayerWindow({
                   </PlayerAction>
                 </Dialog.CloseTrigger>
               </header>
-              <div className="player-queue-list">
-                {!track && (
-                  <p className="player-empty">Choose a recitation in Browse.</p>
-                )}
-                {state.queue.slice(state.index).map((item, offset) => (
-                  <TrackRow
-                    key={item.id}
-                    track={item}
-                    status={
-                      offset === 0 ? playbackLabels[state.status] : undefined
-                    }
-                    onSelect={() =>
-                      dispatch(
-                        offset === 0
-                          ? { type: 'toggle' }
-                          : { type: 'select', value: state.index + offset }
-                      )
-                    }
-                  />
-                ))}
-              </div>
+              {track ? (
+                <RecitationList
+                  key={track.id}
+                  className="player-queue-list"
+                  label="Upcoming recitations"
+                  tracks={state.queue.slice(state.index)}
+                  renderTrack={(item, offset) => (
+                    <TrackRow
+                      track={item}
+                      status={
+                        offset === 0 ? playbackLabels[state.status] : undefined
+                      }
+                      onSelect={() =>
+                        dispatch(
+                          offset === 0
+                            ? { type: 'toggle' }
+                            : { type: 'select', value: state.index + offset }
+                        )
+                      }
+                    />
+                  )}
+                />
+              ) : (
+                <p className="player-empty">Choose a recitation in Browse.</p>
+              )}
             </Dialog.Content>
           </Dialog.Positioner>
         </Portal>

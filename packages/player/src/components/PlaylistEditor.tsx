@@ -6,6 +6,7 @@ import type { PlayerPlaylist } from '../playerWorkspace';
 import { RecitationDetails } from './RecitationDetails';
 import { LuArrowDown, LuArrowUp, LuGripVertical } from '../icons/PlayerIcons';
 import { PlayerAction } from './PlayerAction';
+import { RecitationList } from './RecitationList';
 
 export function PlaylistEditor({
   playlist,
@@ -127,40 +128,43 @@ export function PlaylistEditor({
                   onChange={(event) => setSearch(event.currentTarget.value)}
                 />
               </label>
-              <p id="playlist-selection">Choose recitations to add.</p>
-              <div
-                className="player-playlist-tracks"
-                role="group"
-                aria-labelledby="playlist-selection"
-              >
-                {!matches.length && <p>No matching recitations.</p>}
-                {matches.map((track) => {
-                  const index = trackIds.indexOf(track.id);
-                  return (
-                    <label key={track.id} className="player-track">
-                      <input
-                        type="checkbox"
-                        checked={index !== -1}
-                        disabled={busy}
-                        onChange={() => {
-                          submission.current = undefined;
-                          setTrackIds((ids) =>
-                            index === -1
-                              ? [...ids, track.id]
-                              : ids.filter((id) => id !== track.id)
-                          );
-                        }}
-                      />
-                      <RecitationDetails track={track} />
-                      {index !== -1 && (
-                        <span aria-label={`Position ${index + 1}`}>
-                          {index + 1}
-                        </span>
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
+              <p>Choose recitations to add.</p>
+              {matches.length === 0 ? (
+                <p>No matching recitations.</p>
+              ) : (
+                <RecitationList
+                  key={query}
+                  tracks={matches}
+                  className="player-playlist-tracks"
+                  label="Recitations to add"
+                  renderTrack={(track) => {
+                    const index = trackIds.indexOf(track.id);
+                    return (
+                      <label className="player-track">
+                        <input
+                          type="checkbox"
+                          checked={index !== -1}
+                          disabled={busy}
+                          onChange={() => {
+                            submission.current = undefined;
+                            setTrackIds((ids) =>
+                              index === -1
+                                ? [...ids, track.id]
+                                : ids.filter((id) => id !== track.id)
+                            );
+                          }}
+                        />
+                        <RecitationDetails track={track} />
+                        {index !== -1 && (
+                          <span aria-label={`Position ${index + 1}`}>
+                            {index + 1}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  }}
+                />
+              )}
               {selected.length > 0 && (
                 <ol
                   className="player-playlist-order"

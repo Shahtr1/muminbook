@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "@muminbook/web": "*",
-    "react-icons": "^5.7.0"
+    "react-icons": "^5.7.0",
+    "react-window": "^2.5.5"
   },
   "peerDependencies": {
     "@chakra-ui/react": "^3.38.0",

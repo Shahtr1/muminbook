@@ -77,7 +77,22 @@ const playlist = {
 
 it('accepts only selected sample recitations and keeps their order', () => {
   expect(playerPlaylistSchema.parse(playlist)).toEqual(playlist);
-  for (const trackIds of [[], ['sample-2-1'], ['sample-1-1', 'sample-1-1']]) {
+  const fullCatalog = Array.from({ length: 114 }, (_, index) =>
+    Array.from(
+      { length: 5 },
+      (_, reciter) => `sample-${index + 1}-${reciter + 1}`
+    )
+  ).flat();
+  expect(
+    playerPlaylistSchema.parse({ ...playlist, trackIds: fullCatalog }).trackIds
+  ).toEqual(fullCatalog);
+  for (const trackIds of [
+    [],
+    ['sample-0-1'],
+    ['sample-115-1'],
+    ['sample-114-6'],
+    ['sample-1-1', 'sample-1-1'],
+  ]) {
     expect(
       playerPlaylistSchema.safeParse({ ...playlist, trackIds }).success
     ).toBe(false);

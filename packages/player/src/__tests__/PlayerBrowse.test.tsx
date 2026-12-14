@@ -50,13 +50,16 @@ it('clears the playlist filter after saving and plays the edited order', async (
   });
   expect(editor.getByText('No matching recitations.')).toBeVisible();
   fireEvent.change(editor.getByRole('searchbox'), {
-    target: { value: 'Mishary' },
+    target: { value: 'Al-Kahf' },
   });
   const kahf = editor.getByRole('checkbox', { name: /Al-Kahf\s*Mishary/ });
   fireEvent.click(kahf);
   fireEvent.click(kahf);
   expect(save).toBeDisabled();
   fireEvent.click(kahf);
+  fireEvent.change(editor.getByRole('searchbox'), {
+    target: { value: 'Al-Mulk' },
+  });
   fireEvent.click(editor.getByRole('checkbox', { name: /Al-Mulk\s*Mishary/ }));
   fireEvent.click(save);
 
@@ -109,6 +112,9 @@ it('retries a failed create with the same playlist ID and preserves the selectio
   const reopened = createPlaylist();
   fireEvent.change(reopened.getByRole('textbox', { name: 'Playlist name' }), {
     target: { value: '  Evening reading  ' },
+  });
+  fireEvent.change(reopened.getByRole('searchbox'), {
+    target: { value: 'Al-Ikhlas' },
   });
   const track = reopened.getByRole('checkbox', { name: /Al-Ikhlas\s*Mishary/ });
   fireEvent.click(track);

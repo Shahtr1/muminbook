@@ -254,8 +254,13 @@
   text-align: start;
 }
 
-.player-track + .player-track {
+.player-track + .player-track,
+.player-virtual-row:not([aria-posinset='1']) > .player-track {
   border-top: 1px solid var(--player-rowDivider);
+}
+
+.player-recitation-list {
+  height: var(--player-list-height);
 }
 
 .player-track:hover,
@@ -573,6 +578,8 @@
 .player-queue-list {
   overflow: auto;
   scrollbar-width: thin;
+  min-height: 0;
+  flex-shrink: 1;
 }
 
 .player-widget {
@@ -782,7 +789,7 @@
 }
 
 .player-playlist-tracks {
-  max-height: 34dvh;
+  height: min(var(--player-list-height), 34dvh);
   overflow: auto;
   border: 1px solid var(--player-divider);
   border-radius: var(--player-radius);

@@ -201,6 +201,12 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
+    const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
+    await expect(upcoming.getByRole('listitem').first()).toHaveAttribute(
+      'aria-setsize',
+      '114'
+    );
+    expect(await upcoming.getByRole('listitem').count()).toBeLessThan(30);
     await expect(sheet.getByRole('heading', { name: 'Queue' })).toHaveCSS(
       'position',
       'absolute'
@@ -254,8 +260,10 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
     }
     await expect(search).toHaveValue('alafasy');
-    const lastRow = browse.getByRole('button', { name: /An-Nas/ });
-    await lastRow.scrollIntoViewIfNeeded();
+    const lastRow = browse.getByRole('button', { name: /^An-Nas\s/ });
+    await browse.evaluate((element) =>
+      element.scrollTo(0, element.scrollHeight)
+    );
     await expect(lastRow).toBeInViewport();
     const dockTop = await player
       .locator('footer')
@@ -280,6 +288,7 @@ for (const mode of ['light', 'dark'] as const) {
       light ? 'rgb(16, 17, 18)' : 'rgb(247, 248, 245)'
     );
     await expect(search).toHaveValue('alafasy');
+    await browse.evaluate((element) => element.scrollTo(0, 0));
     await expect(row).toHaveAttribute('aria-current', 'true');
   });
 }
@@ -620,6 +629,43 @@ test('Player restores one saved workspace from both entry points', async ({
   await expect(playerTab).toHaveCount(1);
 });
 
+test('virtualizes the catalog and reaches the last surah for each reciter', async ({
+  page,
+}) => {
+  await playerSession(page);
+  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  const recordings = browse.getByRole('list', { name: 'Recordings' });
+  const rows = recordings.getByRole('listitem');
+  await expect(rows.first()).toHaveAttribute('aria-setsize', '570');
+  await expect(
+    browse.getByRole('button', { name: /^An-Nas\s.*Alafasy/ })
+  ).toHaveCount(0);
+
+  await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
+  for (const reciter of [
+    'Mishary Rashid Alafasy',
+    'Abdul Basit Abdus Samad',
+    'Mahmoud Khalil Al-Husary',
+    'Muhammad Siddiq Al-Minshawi',
+    'Maher Al-Muaiqly',
+  ]) {
+    await browse.getByRole('button', { name: reciter, exact: true }).click();
+    await expect(rows.first()).toHaveAttribute('aria-setsize', '114');
+    await expect(rows.first()).toContainText('Al-Fatihah');
+    await expect(rows.nth(1)).toContainText('Al-Baqarah');
+    await browse.evaluate(
+      (element) => (element.scrollTop = element.scrollHeight)
+    );
+    await expect(rows.last()).toHaveAttribute('aria-posinset', '114');
+    await expect(rows.last()).toContainText('An-Nas');
+    await expect(rows.last()).toContainText(reciter);
+    await expect(rows.last()).toBeInViewport();
+    expect(await rows.count()).toBeLessThan(30);
+    await browse.getByRole('button', { name: /All reciters/ }).click();
+  }
+});
+
 test('creates a playlist in the chosen order and plays it after reload', async ({
   page,
 }, info) => {
@@ -689,10 +735,15 @@ test('creates a playlist in the chosen order and plays it after reload', async (
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Edit Study recitations' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit playlist' });
-  await expect(edit.getByRole('listitem')).toHaveText([
-    /Al-Ikhlas/,
-    /Al-Fatihah/,
-  ]);
+  const available = edit.getByRole('list', { name: 'Recitations to add' });
+  await expect(available.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '570'
+  );
+  expect(await available.getByRole('listitem').count()).toBeLessThan(30);
+  await expect(
+    edit.getByRole('list', { name: 'Playlist order' }).getByRole('listitem')
+  ).toHaveText([/Al-Ikhlas/, /Al-Fatihah/]);
   await edit.getByRole('button', { name: 'Move Al-Fatihah up' }).click();
   await edit.getByRole('button', { name: 'Save playlist' }).click();
   await expect(edit).toBeHidden();
