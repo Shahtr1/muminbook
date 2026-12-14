@@ -15,6 +15,7 @@ export const repeatLabels: Record<RepeatMode, string> = {
 
 export interface PlaybackState {
   queue: readonly Recitation[];
+  queueReciter?: string;
   originalQueue?: readonly Recitation[];
   index: number;
   position: number;
@@ -35,7 +36,12 @@ export const initialPlayback: PlaybackState = {
 };
 
 export type PlaybackAction =
-  | { type: 'start'; queue: readonly Recitation[]; index: number }
+  | {
+      type: 'start';
+      queue: readonly Recitation[];
+      index: number;
+      queueReciter?: string;
+    }
   | { type: 'select' | 'seek' | 'volume'; value: number }
   | { type: 'repeat'; value: RepeatMode }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
@@ -77,6 +83,7 @@ export function playbackReducer(
       return {
         ...select(action.index),
         queue: action.queue,
+        queueReciter: action.queueReciter,
         repeat: 'off',
         originalQueue: undefined,
       };

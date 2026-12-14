@@ -233,19 +233,27 @@ export function SadaBrowse({
             className="sada-library-scroll"
             label="Recordings"
             tracks={listed}
-            renderTrack={(item, index) => {
+            renderTrack={(item) => {
               const active = track?.id === item.id;
               return (
                 <TrackRow
                   track={item}
                   status={active ? state.status : undefined}
-                  onSelect={() =>
-                    dispatch(
-                      active
-                        ? { type: 'toggle' }
-                        : { type: 'start', queue: listed, index }
-                    )
-                  }
+                  onSelect={() => {
+                    if (active && state.queueReciter === item.reciter) {
+                      dispatch({ type: 'toggle' });
+                      return;
+                    }
+                    const queue = recitations.filter(
+                      ({ reciter }) => reciter === item.reciter
+                    );
+                    dispatch({
+                      type: 'start',
+                      queue,
+                      index: queue.indexOf(item),
+                      queueReciter: item.reciter,
+                    });
+                  }}
                 />
               );
             }}

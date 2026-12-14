@@ -234,6 +234,10 @@ for (const mode of ['light', 'dark'] as const) {
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
     const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
+    await expect(sheet).toHaveAccessibleDescription('Mishary Rashid Alafasy');
+    await expect(
+      sheet.getByText('Mishary Rashid Alafasy', { exact: true }).first()
+    ).toBeInViewport();
     await expect(upcoming.getByRole('listitem').first()).toHaveAttribute(
       'aria-setsize',
       '114'
@@ -656,10 +660,9 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     page.getByRole('region', { name: 'Now Playing' }).getByText('Al-Ikhlas')
   ).toBeVisible();
 });
-test('Browse plays a curated playlist in its listed order', async ({
+test('Up next follows the selected reciter and keeps playlist order', async ({
   page,
 }, info) => {
-  test.skip(info.project.name !== 'desktop');
   await sadaSession(page);
   await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const browse = page.getByRole('region', { name: 'Browse recitations' });
@@ -667,16 +670,56 @@ test('Browse plays a curated playlist in its listed order', async ({
   await browse
     .getByRole('button', { name: 'Maher Al-Muaiqly', exact: true })
     .click();
+  const recordings = browse.getByRole('list', { name: 'Recordings' });
+  await browse.getByPlaceholder('Search recordings').fill('Al-Fatihah');
+  const first = recordings.getByRole('button', {
+    name: /Al-Fatihah.*Maher Al-Muaiqly/,
+  });
+  await expect(recordings.getByRole('button')).toHaveCount(1);
+  await first.click();
+  await page
+    .getByRole('button', { name: 'Open Now Playing, Al-Fatihah' })
+    .click();
+  const now = page.getByRole('region', { name: 'Now Playing' });
+  await expect(now).toBeVisible();
+  const upNext = page.getByRole('button', { name: 'Up next', exact: true });
+  await upNext.click();
+  const sheet = page.getByRole('dialog', { name: 'Queue' });
+  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
   await expect(
-    browse.getByRole('button', { name: /Al-Fatihah.*Maher Al-Muaiqly/ })
-  ).toBeVisible();
+    sheet.getByText('Maher Al-Muaiqly', { exact: true }).first()
+  ).toBeInViewport();
+  const queue = sheet.getByRole('list', { name: 'Upcoming recitations' });
+  await expect(queue.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '114'
+  );
+  const next = queue.getByRole('button', {
+    name: /Al-Baqarah.*Maher Al-Muaiqly/,
+  });
+  await next.click();
+  await expect(next).toHaveAttribute('aria-current', 'true');
+  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
+  await capture(sheet, info, 'reciter-up-next');
+  await sheet.getByRole('button', { name: 'Close queue' }).click();
+  await expect(now.getByText('Al-Baqarah')).toBeVisible();
+  if (info.project.name === 'mobile') {
+    await now.getByRole('button', { name: 'Browse', exact: true }).click();
+  } else {
+    await page
+      .getByRole('group', { name: 'Sada view' })
+      .getByRole('button', { name: 'Browse', exact: true })
+      .click();
+  }
   await browse.getByRole('button', { name: 'Playlists', exact: true }).click();
   await capture(page, info, 'playlists');
   await browse.getByRole('button', { name: /The last three Surahs/ }).click();
-  await page.getByRole('button', { name: 'Up next', exact: true }).click();
-  const rows = page
-    .getByRole('dialog', { name: 'Queue' })
-    .locator('.sada-track');
+  await page
+    .getByRole('button', { name: 'Open Now Playing, Al-Ikhlas' })
+    .click();
+  await upNext.click();
+  await expect(sheet).toHaveAccessibleDescription('');
+  const rows = sheet.locator('.sada-track');
   await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Falaq/, /An-Nas/]);
 });
 

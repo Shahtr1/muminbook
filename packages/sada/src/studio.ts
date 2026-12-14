@@ -55,7 +55,7 @@ export const sadaStudio = {
       variants:
         'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Switch between white and black glass, search a reciter’s recordings, and select a recording to see its buffering icon.',
+        'Search a reciter’s recordings, then open Up next in Now Playing to see whose recitations are queued.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

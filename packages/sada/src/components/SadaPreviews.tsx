@@ -1,7 +1,7 @@
 import { Box, Stack } from '@chakra-ui/react';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
-import { sampleQueue } from '../catalog';
+import { recitations, sampleQueue } from '../catalog';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { initialPlayback } from '../playback';
 import { sadaWindowAppearance } from '../sadaIdentity';
@@ -40,6 +40,16 @@ function WindowPreview({
 }
 
 const previewState = { ...initialPlayback, queue: sampleQueue, position: 8 };
+const queueReciter = sampleQueue[0].reciter;
+const reciterQueue = recitations.filter(
+  ({ reciter }) => reciter === queueReciter
+);
+const windowPreviewState = {
+  ...previewState,
+  queue: reciterQueue,
+  queueReciter,
+  index: reciterQueue.indexOf(sampleQueue[0]),
+};
 
 export function SadaPlaybackModesPreview() {
   const palette = useSadaPalette();
@@ -74,7 +84,10 @@ export function SadaWindowPreview() {
       </label>
       <SadaPlaybackProvider
         key={String(failed)}
-        initial={{ ...previewState, status: failed ? 'failed' : 'paused' }}
+        initial={{
+          ...windowPreviewState,
+          status: failed ? 'failed' : 'paused',
+        }}
       >
         <WindowPreview now={now} onViewChange={setNow} />
       </SadaPlaybackProvider>
