@@ -9,6 +9,7 @@ import { LuArrowUpRight } from '../icons/PlayerIcons';
 import { PlayerAction } from './PlayerAction';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './player.css';
+import { playerName } from '../playerName';
 
 export type PlayerWidgetVariant = 'vertical' | 'horizontal' | 'card';
 
@@ -33,7 +34,7 @@ export function PlayerWidget({
       <div className="player-widget-heading">
         {variant !== 'vertical' && <RecitationMark track={track} />}
         <RecitationDetails track={track} />
-        <PlayerAction label="Open Player" onClick={onOpenPlayer}>
+        <PlayerAction label={`Open ${playerName}`} onClick={onOpenPlayer}>
           <LuArrowUpRight />
         </PlayerAction>
       </div>

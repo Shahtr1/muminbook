@@ -15,3 +15,4 @@ export {
   playerWindowAppearance,
   playerTabAppearance,
 } from './playerIdentity';
+export { playerName } from './playerName';

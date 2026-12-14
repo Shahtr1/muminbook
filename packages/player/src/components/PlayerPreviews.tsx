@@ -12,6 +12,7 @@ import {
   PlayerVolumeControl,
 } from './PlayerPlaybackModes';
 import { usePlayerPalette } from '../hooks/usePlayerPalette';
+import { playerName } from '../playerName';
 
 function WindowPreview({
   now,
@@ -93,7 +94,11 @@ export function PlayerWidgetPreview() {
   return (
     <PlayerPlaybackProvider initial={previewState}>
       <Stack gap="4">
-        <Stack gap="4" role="group" aria-label="Player widget previews">
+        <Stack
+          gap="4"
+          role="group"
+          aria-label={`${playerName} widget previews`}
+        >
           <Box maxW="220px">
             <PlayerWidget variant="vertical" onOpenPlayer={openNowPlaying} />
           </Box>

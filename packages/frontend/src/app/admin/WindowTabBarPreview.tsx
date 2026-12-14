@@ -18,7 +18,7 @@ import { useState } from 'react';
 const sampleWindows = [
   { id: 'reading', title: 'Reading notes', app: 'Suhuf' },
   { id: 'reference', title: 'Study references', app: 'Suhuf' },
-  { id: 'player', title: 'Player', app: 'Player' },
+  { id: 'player', title: playerIdentity.name, app: 'Player' },
 ] as const;
 
 const apps = {

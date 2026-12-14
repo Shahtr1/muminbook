@@ -2,6 +2,7 @@
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import { PlayerWindowBrand } from './components/PlayerWindowBrand';
 import { PlayerGlyph, PlayerMark } from './icons/PlayerMark';
+import { playerName } from './playerName';
 import {
   playerColor,
   playerMarkGlass,
@@ -10,7 +11,7 @@ import {
 } from './playerColors';
 
 export const playerIdentity = {
-  name: 'Player',
+  name: playerName,
   icon: PlayerMark,
   tabIcon: PlayerGlyph,
   accent: playerPalette.accent,

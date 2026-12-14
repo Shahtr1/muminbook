@@ -80,7 +80,7 @@ async function capture(page: Page | Locator, info: TestInfo, name: string) {
 }
 
 async function expectNoOverflow(page: Page) {
-  const player = page.getByRole('main', { name: 'Quran Player' });
+  const player = page.getByRole('main', { name: 'Sada' });
   expect(
     await player.evaluate(
       (element) =>
@@ -91,9 +91,7 @@ async function expectNoOverflow(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
-  test(`Player layouts and playback in ${mode} mode`, async ({
-    page,
-  }, info) => {
+  test(`Sada layouts and playback in ${mode} mode`, async ({ page }, info) => {
     const mobile = info.project.name === 'mobile';
     const light = mode === 'light';
     await playerSession(page);
@@ -101,10 +99,10 @@ for (const mode of ['light', 'dark'] as const) {
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
     );
-    await page.goto('/player', { waitUntil: 'domcontentloaded' });
+    await page.goto('/sada', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${mode}\\b`));
 
-    const player = page.getByRole('main', { name: 'Quran Player' });
+    const player = page.getByRole('main', { name: 'Sada' });
     const header = page.getByRole('banner');
     const headerSearch = header.getByPlaceholder('Search Muminbook');
     const focusBorder = light ? 'rgb(73, 106, 49)' : 'rgb(154, 185, 119)';
@@ -139,7 +137,7 @@ for (const mode of ['light', 'dark'] as const) {
     const now = player.getByRole('region', { name: 'Now Playing' });
     const search = browse.getByPlaceholder('Search recitations');
     const recordings = browse.getByRole('list', { name: 'Recordings' });
-    const viewSwitcher = player.getByRole('group', { name: 'Player view' });
+    const viewSwitcher = player.getByRole('group', { name: 'Sada view' });
     await expect(player.getByText('Simulated playback')).toHaveCount(0);
     if (mobile) {
       await expect(viewSwitcher).toBeHidden();
@@ -198,7 +196,7 @@ for (const mode of ['light', 'dark'] as const) {
       await mini.tap();
     } else {
       await player
-        .getByRole('group', { name: 'Player view' })
+        .getByRole('group', { name: 'Sada view' })
         .getByRole('button', { name: 'Now Playing' })
         .click();
     }
@@ -292,7 +290,7 @@ for (const mode of ['light', 'dark'] as const) {
       await now.getByRole('button', { name: 'Browse' }).tap();
     } else {
       await player
-        .getByRole('group', { name: 'Player view' })
+        .getByRole('group', { name: 'Sada view' })
         .getByRole('button', { name: 'Browse' })
         .click();
     }
@@ -342,7 +340,7 @@ test('a buffering recording shows a spinner in its icon position', async ({
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
     info.project.name === 'mobile' ? 'light' : 'dark'
   );
-  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   await expect(row).toBeVisible();
@@ -377,11 +375,11 @@ test('the shared window bar keeps the active tab visible when scrolled', async (
       typeId: { _id: `study-${index}`, title: `Study ${index}` },
     })),
   });
-  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const bar = page.getByRole('navigation', { name: 'Open windows' });
   const tab = bar.locator('[data-window-tab][data-active]');
   await expect(
-    tab.getByRole('button', { name: 'Player', exact: true })
+    tab.getByRole('button', { name: 'Sada', exact: true })
   ).toBeVisible();
   expect(
     await bar.evaluate((element) => element.scrollWidth - element.clientWidth)
@@ -400,7 +398,21 @@ test('the shared window bar keeps the active tab visible when scrolled', async (
   );
 });
 
-test('Player minimizes to the previous page and can reopen the active session', async ({
+test('old Player links open Sada with the same view and fragment', async ({
+  page,
+}) => {
+  await playerSession(page);
+  await page.goto('/player?view=now-playing#recitations');
+  await expect(page).toHaveURL('/sada?view=now-playing#recitations');
+  await expect(page.getByRole('region', { name: 'Now Playing' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Open windows' })
+      .getByRole('button', { name: 'Sada', exact: true })
+  ).toHaveAttribute('aria-current', 'page');
+});
+
+test('Sada minimizes to the previous page and can reopen the active session', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'desktop');
@@ -412,7 +424,7 @@ test('Player minimizes to the previous page and can reopen the active session', 
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
     .click();
-  await page.getByRole('menuitem', { name: 'Player', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   await row.click();
@@ -423,10 +435,10 @@ test('Player minimizes to the previous page and can reopen the active session', 
   await expect(page).toHaveURL('/dashboard?from=player#previous');
   const tab = page
     .getByRole('navigation', { name: 'Open windows' })
-    .getByRole('button', { name: 'Player', exact: true });
+    .getByRole('button', { name: 'Sada', exact: true });
   await expect(tab).not.toHaveAttribute('aria-current', 'page');
   await tab.click();
-  await expect(page).toHaveURL('/player');
+  await expect(page).toHaveURL('/sada');
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(row).toHaveAttribute('aria-current', 'true');
   await expect(
@@ -437,7 +449,7 @@ test('Player minimizes to the previous page and can reopen the active session', 
   await expect(tab).toHaveCount(0);
 });
 
-test('Player opens its shared window and tab while restoring a saved view', async ({
+test('Sada opens its shared window and tab while restoring a saved view', async ({
   page,
 }, info) => {
   await playerSession(page);
@@ -461,17 +473,17 @@ test('Player opens its shared window and tab while restoring a saved view', asyn
 
   try {
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Player', exact: true }).click();
-    await expect(page).toHaveURL('/player');
+    await page.getByRole('button', { name: 'Sada', exact: true }).click();
+    await expect(page).toHaveURL('/sada');
     const bar = page.getByRole('navigation', { name: 'Open windows' });
     const tab = bar.locator('[data-window-tab]');
-    const trigger = tab.getByRole('button', { name: 'Player', exact: true });
+    const trigger = tab.getByRole('button', { name: 'Sada', exact: true });
     await expect(trigger).toHaveAttribute('aria-current', 'page');
     await expect(trigger).toBeDisabled();
     await expect(tab).toHaveAttribute('data-window-pending', 'opening');
     await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
 
-    const loader = page.getByRole('status', { name: 'Loading Player' });
+    const loader = page.getByRole('status', { name: 'Loading Sada' });
     const frame = page.locator('[data-window-frame]');
     await expect(loader).toBeVisible();
     const frameBox = (await frame.boundingBox())!;
@@ -488,7 +500,7 @@ test('Player opens its shared window and tab while restoring a saved view', asyn
     await capture(page, info, 'opening-player');
 
     workspace.resolve();
-    await expect(page).toHaveURL('/player?view=now-playing');
+    await expect(page).toHaveURL('/sada?view=now-playing');
     await expect(
       page.getByRole('region', { name: 'Now Playing' })
     ).toBeVisible();
@@ -503,7 +515,7 @@ test('Player opens its shared window and tab while restoring a saved view', asyn
 test('UI Studio widgets share their sample session', async ({ page }, info) => {
   await playerSession(page);
   await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder('Search the studio').fill('Quran Player widgets');
+  await page.getByPlaceholder('Search the studio').fill('Sada widgets');
   const vertical = page.getByRole('region', {
     name: 'vertical playback widget',
   });
@@ -511,7 +523,7 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     name: 'horizontal playback widget',
   });
   const card = page.getByRole('region', { name: 'card playback widget' });
-  const widgets = page.getByRole('group', { name: 'Player widget previews' });
+  const widgets = page.getByRole('group', { name: 'Sada widget previews' });
   for (const widget of [vertical, horizontal, card]) {
     await expect(widget).toHaveCSS('color', 'rgb(32, 39, 30)');
     await expect(widget).toHaveCSS('background-image', /linear-gradient/);
@@ -540,7 +552,7 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     ).toHaveValue('9');
   }
   await capture(widgets, info, 'black-widgets');
-  await card.getByRole('button', { name: 'Open Player' }).click();
+  await card.getByRole('button', { name: 'Open Sada' }).click();
   await expect(
     page.getByRole('region', { name: 'Now Playing' }).getByText('Al-Ikhlas')
   ).toBeVisible();
@@ -550,7 +562,7 @@ test('Browse plays a curated playlist in its listed order', async ({
 }, info) => {
   test.skip(info.project.name !== 'desktop');
   await playerSession(page);
-  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
   await browse
@@ -574,9 +586,9 @@ test('UI Studio can retry a simulated unavailable recitation', async ({
 }) => {
   await playerSession(page);
   await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
-  await page.getByPlaceholder('Search the studio').fill('Quran Player window');
+  await page.getByPlaceholder('Search the studio').fill('Sada window');
   await page.getByLabel('Playback sample').selectOption('failed');
-  const player = page.getByRole('main', { name: 'Quran Player' });
+  const player = page.getByRole('main', { name: 'Sada' });
   await expect(player.getByRole('status')).toHaveText('Unavailable');
   await expect(
     player.getByRole('slider', { name: 'Playback position' })
@@ -590,7 +602,7 @@ test('UI Studio can retry a simulated unavailable recitation', async ({
     player.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('8');
 });
-test('the Player mark follows its dashboard, menu, and window colors', async ({
+test('the Sada mark follows its dashboard, menu, and window colors', async ({
   page,
 }, info) => {
   await playerSession(page);
@@ -603,7 +615,7 @@ test('the Player mark follows its dashboard, menu, and window colors', async ({
   );
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-  const tile = page.getByRole('button', { name: 'Player', exact: true });
+  const tile = page.getByRole('button', { name: 'Sada', exact: true });
   await tile.scrollIntoViewIfNeeded();
   const tileMark = tile.locator('span[aria-hidden="true"]').first();
   await expect(tileMark).toHaveCSS('color', dashboardBrand);
@@ -615,7 +627,7 @@ test('the Player mark follows its dashboard, menu, and window colors', async ({
     .getByRole('button', { name: 'Features' })
     .click();
   const menuPlayer = page.getByRole('menuitem', {
-    name: 'Player',
+    name: 'Sada',
     exact: true,
   });
   const menuMark = menuPlayer.locator('span[aria-hidden="true"]').first();
@@ -626,7 +638,7 @@ test('the Player mark follows its dashboard, menu, and window colors', async ({
 
   if (mobile) await tile.tap();
   else await tile.press('Enter');
-  await expect(page).toHaveURL('/player');
+  await expect(page).toHaveURL('/sada');
   await expect(
     page.getByRole('region', { name: 'Browse recitations' })
   ).toBeVisible();
@@ -677,10 +689,10 @@ test('all open tabs inherit the foreground window appearance', async ({
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
     .click();
-  await page.getByRole('menuitem', { name: 'Player', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
 
   const bar = page.getByRole('navigation', { name: 'Open windows' });
-  const player = bar.getByRole('button', { name: 'Player', exact: true });
+  const player = bar.getByRole('button', { name: 'Sada', exact: true });
   const suhuf = bar.getByRole('button', { name: 'Quran studies', exact: true });
   const glyphs = bar.locator('[data-window-tab-icon]');
   const tabs = bar.locator('[data-window-tab]');
@@ -719,7 +731,7 @@ test('all open tabs inherit the foreground window appearance', async ({
   }
   await expect(
     tabs.filter({
-      has: page.getByRole('button', { name: 'Player', exact: true }),
+      has: page.getByRole('button', { name: 'Sada', exact: true }),
     })
   ).toHaveCSS(
     'background-color',
@@ -736,20 +748,20 @@ test('all open tabs inherit the foreground window appearance', async ({
   }
 });
 
-test('Player restores one saved workspace from both entry points', async ({
+test('Sada restores one saved workspace from both entry points', async ({
   page,
 }, info) => {
   const saved = await playerSession(page);
   const mobile = info.project.name === 'mobile';
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-  const launchTile = page.getByRole('button', { name: 'Player', exact: true });
+  const launchTile = page.getByRole('button', { name: 'Sada', exact: true });
   const bar = page.getByRole('navigation', { name: 'Open windows' });
-  const playerTab = bar.getByRole('button', { name: 'Player', exact: true });
+  const playerTab = bar.getByRole('button', { name: 'Sada', exact: true });
   await launchTile.click();
-  await expect(page).toHaveURL('/player');
+  await expect(page).toHaveURL('/sada');
 
   const browse = page.getByRole('region', { name: 'Browse recitations' });
-  const player = page.getByRole('main', { name: 'Quran Player' });
+  const player = page.getByRole('main', { name: 'Sada' });
   const filter = browse.getByPlaceholder('Search recordings');
   await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
   await browse
@@ -760,7 +772,7 @@ test('Player restores one saved workspace from both entry points', async ({
   await player
     .getByRole('button', { name: /Open Now Playing, Al-Kahf/ })
     .click();
-  await expect(page).toHaveURL('/player?view=now-playing');
+  await expect(page).toHaveURL('/sada?view=now-playing');
   await expect.poll(saved).toMatchObject({
     open: true,
     view: 'now-playing',
@@ -777,8 +789,8 @@ test('Player restores one saved workspace from both entry points', async ({
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
     .click();
-  await page.getByRole('menuitem', { name: 'Player', exact: true }).click();
-  await expect(page).toHaveURL('/player?view=now-playing');
+  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  await expect(page).toHaveURL('/sada?view=now-playing');
   await expect(playerTab).toHaveCount(1);
 
   if (mobile) {
@@ -788,7 +800,7 @@ test('Player restores one saved workspace from both entry points', async ({
       .tap();
   } else {
     await player
-      .getByRole('group', { name: 'Player view' })
+      .getByRole('group', { name: 'Sada view' })
       .getByRole('button', { name: 'Browse' })
       .click();
   }
@@ -813,7 +825,7 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
   page,
 }, info) => {
   await playerSession(page);
-  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const recordings = browse.getByRole('list', { name: 'Recordings' });
   const rows = recordings.getByRole('listitem');
@@ -871,7 +883,7 @@ test('creates a playlist in the chosen order and plays it after reload', async (
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
     info.project.name === 'mobile' ? 'dark' : 'light'
   );
-  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   const create = page.getByRole('button', {
     name: 'Create playlist',
@@ -946,7 +958,7 @@ test('creates a playlist in the chosen order and plays it after reload', async (
   await expect(edit).toBeHidden();
   await page.reload({ waitUntil: 'domcontentloaded' });
   await playlist.click();
-  const player = page.getByRole('main', { name: 'Quran Player' });
+  const player = page.getByRole('main', { name: 'Sada' });
   await player
     .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
     .click();

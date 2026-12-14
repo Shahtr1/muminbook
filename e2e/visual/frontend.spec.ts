@@ -1362,7 +1362,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(familyTree).toBeVisible();
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
-      ).toHaveText(['Family Tree', 'Suhuf', 'Player']);
+      ).toHaveText(['Family Tree', 'Suhuf', 'Sada']);
       await selectSubmenu('Notifications');
       const notification = page.getByRole('menuitem', {
         name: 'Notification 1',

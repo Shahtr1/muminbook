@@ -39,7 +39,11 @@ export function DashboardAppTilePreview() {
           </Stack>
         ))}
       </Flex>
-      {opened && <Text role="status">Opened the sample Player window.</Text>}
+      {opened && (
+        <Text role="status">
+          Opened the sample {playerIdentity.name} window.
+        </Text>
+      )}
     </Stack>
   );
 }

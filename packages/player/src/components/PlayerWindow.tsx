@@ -24,6 +24,7 @@ import {
 } from './PlayerPlaybackModes';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './player.css';
+import { playerName } from '../playerName';
 
 export function PlayerWindow({
   nowPlaying,
@@ -65,7 +66,7 @@ export function PlayerWindow({
 
   return (
     <main
-      aria-label="Quran Player"
+      aria-label={playerName}
       className="player-ui player-window"
       style={palette}
     >
@@ -75,7 +76,7 @@ export function PlayerWindow({
             <div
               className="player-toggle"
               role="group"
-              aria-label="Player view"
+              aria-label={`${playerName} view`}
             >
               <button
                 type="button"

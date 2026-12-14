@@ -6,6 +6,7 @@ import {
 import { playerIdentity } from './playerIdentity';
 import { playerPalette } from './playerColors';
 import { ReciterBackIcon } from './icons/ReciterBackIcon';
+import { playerName } from './playerName';
 
 export const playerStudio = {
   tokens: Object.entries(playerPalette).map(
@@ -16,13 +17,13 @@ export const playerStudio = {
         value: colors.light,
         category: 'colors',
         section: 'colors',
-        group: 'Player palette',
+        group: `${playerName} palette`,
         conditions: { _dark: colors.dark },
       }) as const
   ),
   icons: [
     {
-      name: 'Player mark',
+      name: `${playerName} mark`,
       app: playerIdentity.icon,
       useOriginalColors: true,
       searchTerms: 'Quran recitation audio headphones window',
@@ -35,7 +36,7 @@ export const playerStudio = {
   specimens: [
     {
       category: 'components',
-      name: 'Player playback icons',
+      name: `${playerName} playback icons`,
       variants: 'Shuffle on and off · Repeat off, all, and one · Mute',
       description:
         'Use the sample controls to change playback modes and reveal their tooltips.',
@@ -44,7 +45,7 @@ export const playerStudio = {
     },
     {
       category: 'layout',
-      name: 'Quran Player window',
+      name: `${playerName} window`,
       variants:
         'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
@@ -54,7 +55,7 @@ export const playerStudio = {
     },
     {
       category: 'patterns',
-      name: 'Quran Player widgets',
+      name: `${playerName} widgets`,
       variants: 'Vertical · Horizontal · Card, each in white or black glass',
       description:
         'Play, pause, or seek from any variant and see the same session update in all three.',

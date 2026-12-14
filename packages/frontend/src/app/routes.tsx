@@ -53,13 +53,13 @@ import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLo
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { PlayerPlaybackProvider } from '@muminbook/player';
 import { PlayerRoute } from './player/PlayerRoute';
-import { playerRoute } from './player/playerPaths';
+import { legacyPlayerRoute, playerRoute } from './player/playerPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
 
 export function AppRoutes() {
-  const { pathname } = useLocation();
+  const { pathname, search, hash, state } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
   const { location, animateWindow, preparingPath } =
     usePresentedWindowLocation(windowApps);
@@ -80,6 +80,16 @@ export function AppRoutes() {
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
       )}
+      <Route
+        path={legacyPlayerRoute}
+        element={
+          <Navigate
+            to={{ pathname: playerRoute, search, hash }}
+            state={state}
+            replace
+          />
+        }
+      />
       <Route
         path="/"
         element={

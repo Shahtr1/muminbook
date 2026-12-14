@@ -2,6 +2,7 @@ import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
 import { suhufStudio } from '@muminbook/suhuf/studio';
 import { playerStudio } from '@muminbook/player/studio';
+import { playerName } from '@muminbook/player';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
@@ -33,7 +34,7 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Dashboard app tile',
-      variants: 'Muminbook brand Player mark in light and dark mode',
+      variants: `Muminbook brand ${playerName} mark in light and dark mode`,
       description: 'Open a window from the dashboard using the tile.',
       usage:
         '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
@@ -61,10 +62,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants:
-        'Suhuf · Player · Active · inactive · opening · rename · delete',
-      description:
-        'Switch between Suhuf and Player to compare their headers. Scroll the tab bar to see the active window stay visible, or try renaming and closing tabs.',
+      variants: `Suhuf · ${playerName} · Active · inactive · opening · rename · delete`,
+      description: `Switch between Suhuf and ${playerName} to compare their headers. Scroll the tab bar to see the active window stay visible, or try renaming and closing tabs.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,

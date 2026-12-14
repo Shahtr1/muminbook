@@ -1,4 +1,4 @@
-import { PlayerWindow } from '@muminbook/player';
+import { playerName, PlayerWindow } from '@muminbook/player';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -43,7 +43,7 @@ export function PlayerRoute() {
   }
 
   if (isPending) {
-    return <Loader role="status" aria-label="Loading Player" />;
+    return <Loader role="status" aria-label={`Loading ${playerName}`} />;
   }
 
   if (restoringView) {
