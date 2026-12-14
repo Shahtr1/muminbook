@@ -7,6 +7,7 @@ import {
 } from '../../packages/platform/core/src/quran';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 type BundledAyah = {
   uuid: number;
@@ -62,6 +63,7 @@ const scenarios = (['light', 'dark'] as const).flatMap((mode) => [
 for (const { mode, synced, title } of scenarios) {
   test(`${title} in ${mode}`, async ({ page }, info) => {
     test.setTimeout(90_000);
+    await mockNunitoSans(page);
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode

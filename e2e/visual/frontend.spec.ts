@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 const date = '2026-12-08T12:00:00Z';
 const suhufMark =
@@ -45,7 +46,6 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
 }
 
 async function screenshot(page: Page, name: string, stylePath?: string) {
-  await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(name, { stylePath });
 }
 
@@ -753,6 +753,7 @@ for (const mode of ['light', 'dark'] as const) {
     });
 
     test('register', async ({ page }) => {
+      await mockNunitoSans(page);
       await page.goto('/register');
       await expect(page.getByPlaceholder('Email address')).toBeVisible();
       await expect(
