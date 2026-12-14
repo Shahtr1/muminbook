@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleQueue } from '../catalog';
-import { initialPlayback, playbackReducer } from '../playback';
+import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
 
 describe('simulated Quran playback', () => {
   const first = sampleQueue[0];
@@ -45,11 +45,17 @@ describe('simulated Quran playback', () => {
     expect(playbackReducer(selected, { type: 'next' })).toBe(selected);
   });
 
-  it('advances through the queue and stops at the end with repeat off', () => {
+  it('stops after the current recording with repeat off and still allows manual Next', () => {
     expect(
       playbackReducer(
         { ...playing, position: first.duration - 1 },
         { type: 'tick' }
+      )
+    ).toMatchObject({ index: 0, position: first.duration, status: 'paused' });
+    expect(
+      playbackReducer(
+        { ...playing, position: first.duration },
+        { type: 'next' }
       )
     ).toMatchObject({ index: 1, position: 0, status: 'buffering' });
     const end = {
@@ -86,7 +92,47 @@ describe('simulated Quran playback', () => {
       status: 'buffering',
     });
     expect(
+      playbackReducer(
+        { ...repeatAll, index: 0, position: first.duration - 1 },
+        { type: 'tick' }
+      )
+    ).toMatchObject({ index: 1, position: 0, status: 'buffering' });
+    expect(
       playbackReducer(repeatAll, { type: 'start', queue: [first], index: 0 })
     ).toMatchObject({ repeat: 'off', index: 0, position: 0 });
+  });
+
+  it('shuffles the upcoming order while keeping the active recitation and position', () => {
+    const current = { ...playing, position: 8 };
+    const queue = shuffledQueue(current.queue, current.index, () => 0);
+    expect(queue).toEqual([first, last, sampleQueue[1]]);
+    const shuffled = playbackReducer(current, { type: 'shuffle', queue });
+    expect(shuffled).toMatchObject({
+      index: 0,
+      position: 8,
+      status: 'playing',
+    });
+    const next = playbackReducer(shuffled, { type: 'next' });
+    expect(next.queue[next.index]).toBe(last);
+    const restored = playbackReducer(next, { type: 'shuffle' });
+    expect(restored.queue).toBe(sampleQueue);
+    expect(restored.queue[restored.index]).toBe(last);
+    expect(restored.originalQueue).toBeUndefined();
+    expect(
+      playbackReducer(shuffled, { type: 'start', queue: [first], index: 0 })
+        .originalQueue
+    ).toBeUndefined();
+  });
+
+  it('restores volume after muting and clears mute when the slider changes', () => {
+    const muted = playbackReducer(playing, { type: 'toggleMute' });
+    expect(muted).toMatchObject({ muted: true, volume: 75 });
+    expect(playbackReducer(muted, { type: 'toggleMute' })).toMatchObject({
+      muted: false,
+      volume: 75,
+    });
+    expect(playbackReducer(muted, { type: 'volume', value: 35 })).toMatchObject(
+      { muted: false, volume: 35 }
+    );
   });
 });

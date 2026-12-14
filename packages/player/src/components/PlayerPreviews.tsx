@@ -7,6 +7,11 @@ import { initialPlayback } from '../playback';
 import { playerWindowAppearance } from '../playerIdentity';
 import { PlayerWidget } from './PlayerWidget';
 import { PlayerWindow } from './PlayerWindow';
+import {
+  PlayerPlaybackModes,
+  PlayerVolumeControl,
+} from './PlayerPlaybackModes';
+import { usePlayerPalette } from '../hooks/usePlayerPalette';
 
 function WindowPreview({
   now,
@@ -37,6 +42,23 @@ function WindowPreview({
 }
 
 const previewState = { ...initialPlayback, queue: sampleQueue, position: 8 };
+
+export function PlayerPlaybackModesPreview() {
+  const palette = usePlayerPalette();
+  return (
+    <PlayerPlaybackProvider initial={previewState}>
+      <Box
+        className="player-ui player-widget"
+        display="inline-flex"
+        gap="2"
+        style={palette}
+      >
+        <PlayerPlaybackModes />
+        <PlayerVolumeControl />
+      </Box>
+    </PlayerPlaybackProvider>
+  );
+}
 
 export function PlayerWindowPreview() {
   const [now, setNow] = useState(false);

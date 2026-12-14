@@ -167,8 +167,18 @@ for (const mode of ['light', 'dark'] as const) {
     await expectNoOverflow(page);
     await capture(page, info, 'now-playing');
 
-    const queue = player.getByRole('button', { name: 'Queue', exact: true });
+    const queue = player.getByRole('button', { name: 'Up next', exact: true });
     await expect(queue).toBeInViewport();
+    await expect(queue).toHaveText('');
+    const repeatOff = player.getByRole('button', { name: 'No repeat' });
+    await expect(repeatOff).toHaveText('');
+    await expect(repeatOff.locator('[data-crossed-out]')).toBeVisible();
+    if (!mobile) {
+      await repeatOff.hover();
+      await expect(
+        page.getByRole('tooltip', { name: 'No repeat' })
+      ).toBeVisible();
+    }
     await queue.press('Enter');
     const sheet = page.getByRole('dialog', { name: 'Queue' });
     await expect(sheet).toBeVisible();
@@ -180,9 +190,18 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
-    await sheet
-      .getByRole('combobox', { name: 'Repeat mode' })
-      .selectOption('all');
+    await expect(sheet.getByRole('heading', { name: 'Queue' })).toHaveCSS(
+      'position',
+      'absolute'
+    );
+    await sheet.getByRole('button', { name: 'No repeat' }).press('Enter');
+    await expect(sheet.getByRole('button', { name: 'Repeat all' })).toHaveText(
+      ''
+    );
+    await sheet.getByRole('button', { name: 'Shuffle off' }).press('Enter');
+    await expect(
+      sheet.getByRole('button', { name: 'Shuffle on' })
+    ).toHaveAttribute('aria-pressed', 'true');
     await capture(page, info, 'queue');
 
     if (mobile) await page.goBack();
@@ -203,22 +222,21 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(queue).toBeFocused();
     await expect(queue).not.toHaveCSS('outline-style', 'solid');
 
+    await player.getByRole('button', { name: 'Repeat all' }).click();
+    await expect(player.getByRole('button', { name: 'Repeat one' })).toHaveText(
+      ''
+    );
+    await player.getByRole('button', { name: 'Repeat one' }).click();
+    await expect(repeatOff.locator('[data-crossed-out]')).toBeVisible();
+    await player.getByRole('button', { name: 'Shuffle on' }).click();
+    await expect(
+      player
+        .getByRole('button', { name: 'Shuffle off' })
+        .locator('[data-crossed-out]')
+    ).toBeVisible();
     if (mobile) {
-      const options = now.getByRole('button', {
-        name: 'More playback options',
-      });
-      await options.tap();
-      await expect(
-        page.getByRole('menuitemradio', { name: 'Repeat all' })
-      ).toHaveAttribute('aria-checked', 'true');
-      await page.getByRole('menuitemradio', { name: 'Repeat all' }).tap();
-      await expect(options).toBeFocused();
-      await expect(options).not.toHaveCSS('outline-style', 'solid');
       await now.getByRole('button', { name: 'Browse' }).tap();
     } else {
-      await expect(
-        player.getByRole('combobox', { name: 'Repeat mode' })
-      ).toHaveValue('all');
       await player
         .getByRole('group', { name: 'Player view' })
         .getByRole('button', { name: 'Browse' })
@@ -260,7 +278,9 @@ test('Player minimizes to the previous page and can reopen the active session', 
 }, info) => {
   test.skip(info.project.name !== 'desktop');
   await playerSession(page);
-  await page.goto('/dashboard?from=player#previous');
+  await page.goto('/dashboard?from=player#previous', {
+    waitUntil: 'domcontentloaded',
+  });
   await page
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
@@ -276,6 +296,7 @@ test('Player minimizes to the previous page and can reopen the active session', 
     .getByRole('navigation', { name: 'Open windows' })
     .getByRole('button', { name: 'Player', exact: true });
   await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(row).toContainText('Playing');
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
   await expect(page).toHaveURL('/dashboard?from=player#previous');
@@ -344,7 +365,7 @@ test('Browse plays a curated playlist in its listed order', async ({
   await browse.getByRole('button', { name: 'Playlists', exact: true }).click();
   await capture(page, info, 'playlists');
   await browse.getByRole('button', { name: /The last three Surahs/ }).click();
-  await page.getByRole('button', { name: 'Queue', exact: true }).click();
+  await page.getByRole('button', { name: 'Up next', exact: true }).click();
   const rows = page
     .getByRole('dialog', { name: 'Queue' })
     .locator('.player-track');

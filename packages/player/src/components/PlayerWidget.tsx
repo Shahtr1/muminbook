@@ -6,6 +6,7 @@ import { formatTime } from '../catalog';
 import { usePlayerPalette } from '../hooks/usePlayerPalette';
 import { usePlayerPlayback } from '../hooks/usePlayerPlayback';
 import { LuArrowUpRight } from '../icons/PlayerIcons';
+import { PlayerAction } from './PlayerAction';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './player.css';
 
@@ -32,14 +33,9 @@ export function PlayerWidget({
       <div className="player-widget-heading">
         {variant !== 'vertical' && <RecitationMark track={track} />}
         <RecitationDetails track={track} />
-        <button
-          type="button"
-          aria-label="Open Player"
-          title="Open Player"
-          onClick={onOpenPlayer}
-        >
-          <LuArrowUpRight aria-hidden="true" />
-        </button>
+        <PlayerAction label="Open Player" onClick={onOpenPlayer}>
+          <LuArrowUpRight />
+        </PlayerAction>
       </div>
       <PlaybackTransport {...controls} />
       {controls.seek && (

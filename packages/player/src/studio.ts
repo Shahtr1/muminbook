@@ -1,4 +1,5 @@
 import {
+  PlayerPlaybackModesPreview,
   PlayerWidgetPreview,
   PlayerWindowPreview,
 } from './components/PlayerPreviews';
@@ -27,6 +28,15 @@ export const playerStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'components',
+      name: 'Player playback icons',
+      variants: 'Shuffle on and off · Repeat off, all, and one · Mute',
+      description:
+        'Use the sample controls to change playback modes and reveal their tooltips.',
+      usage: '<PlayerPlaybackModes />',
+      Preview: PlayerPlaybackModesPreview,
+    },
     {
       category: 'layout',
       name: 'Quran Player window',

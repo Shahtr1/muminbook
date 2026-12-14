@@ -1,4 +1,4 @@
-import { Dialog, Menu, Portal } from '@chakra-ui/react';
+import { Dialog, Portal } from '@chakra-ui/react';
 import {
   PlaybackButton,
   PlaybackSeek,
@@ -8,106 +8,17 @@ import { useId, useLayoutEffect, useRef } from 'react';
 import { formatTime } from '../catalog';
 import { usePlayerPalette } from '../hooks/usePlayerPalette';
 import { usePlayerPlayback } from '../hooks/usePlayerPlayback';
-import {
-  LuChevronDown,
-  LuEllipsis,
-  LuListOrdered,
-  LuRepeat,
-  LuVolume2,
-  LuX,
-} from '../icons/PlayerIcons';
-import { playbackLabels, repeats } from '../playback';
+import { LuChevronDown, LuListOrdered, LuX } from '../icons/PlayerIcons';
+import { playbackLabels } from '../playback';
 import type { PlayerWorkspaceConfig } from '../playerWorkspace';
-import { playerWindowAppearance } from '../playerIdentity';
+import { PlayerAction } from './PlayerAction';
 import { PlayerBrowse, TrackRow } from './PlayerBrowse';
+import {
+  PlayerPlaybackModes,
+  PlayerVolumeControl,
+} from './PlayerPlaybackModes';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './player.css';
-
-function RepeatControl() {
-  const { state, dispatch } = usePlayerPlayback();
-  return (
-    <label className="player-repeat">
-      <LuRepeat aria-hidden="true" />
-      <select
-        aria-label="Repeat mode"
-        value={state.repeat}
-        onChange={(event) =>
-          dispatch({
-            type: 'repeat',
-            value: repeats[event.currentTarget.selectedIndex],
-          })
-        }
-      >
-        {repeats.map((mode) => (
-          <option key={mode} value={mode}>
-            Repeat {mode}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function VolumeControl() {
-  const { state, dispatch } = usePlayerPlayback();
-  return (
-    <label className="player-volume">
-      <LuVolume2 aria-hidden="true" />
-      <input
-        aria-label="Volume"
-        aria-valuetext={`${state.volume}%`}
-        type="range"
-        min={0}
-        max={100}
-        value={state.volume}
-        onChange={(event) =>
-          dispatch({ type: 'volume', value: event.currentTarget.valueAsNumber })
-        }
-      />
-    </label>
-  );
-}
-
-function MoreControls() {
-  const { state, dispatch } = usePlayerPlayback();
-  return (
-    <Menu.Root positioning={{ placement: 'bottom-end' }} variant="plain">
-      <Menu.Trigger asChild>
-        <button
-          type="button"
-          className="player-icon-button player-more"
-          aria-label="More playback options"
-        >
-          <LuEllipsis aria-hidden="true" />
-        </button>
-      </Menu.Trigger>
-      <Portal>
-        <Menu.Positioner>
-          <Menu.Content css={playerWindowAppearance.menu.content}>
-            <Menu.RadioItemGroup
-              value={state.repeat}
-              onValueChange={({ value }) => {
-                const repeat = repeats.find((mode) => mode === value);
-                if (repeat) dispatch({ type: 'repeat', value: repeat });
-              }}
-            >
-              {repeats.map((mode) => (
-                <Menu.RadioItem
-                  key={mode}
-                  value={mode}
-                  css={playerWindowAppearance.menu.item}
-                >
-                  <Menu.ItemIndicator />
-                  Repeat {mode}
-                </Menu.RadioItem>
-              ))}
-            </Menu.RadioItemGroup>
-          </Menu.Content>
-        </Menu.Positioner>
-      </Portal>
-    </Menu.Root>
-  );
-}
 
 export function PlayerWindow({
   nowPlaying,
@@ -181,17 +92,16 @@ export function PlayerWindow({
             hidden={!nowPlaying}
           >
             <header className="player-now-header">
-              <button
-                type="button"
-                className="player-icon-button player-collapse"
+              <PlayerAction
+                label="Browse"
+                className="player-collapse"
                 onClick={() => onViewChange(false)}
               >
-                <LuChevronDown aria-hidden="true" /> Browse
-              </button>
+                <LuChevronDown />
+              </PlayerAction>
               <h1 ref={nowHeading} tabIndex={-1}>
                 Now Playing
               </h1>
-              <MoreControls />
             </header>
             <div className="player-hero">
               <RecitationMark track={track} />
@@ -201,11 +111,6 @@ export function PlayerWindow({
                   ? playbackLabels[state.status]
                   : 'Choose a recording in Browse'}
               </span>
-              {track && (
-                <span className="player-mobile-repeat">
-                  Repeat {state.repeat}
-                </span>
-              )}
             </div>
           </section>
         </div>
@@ -238,18 +143,18 @@ export function PlayerWindow({
             <PlaybackTransport {...controls} disabled={!track} />
           </div>
           <div className="player-secondary-controls">
-            <RepeatControl />
-            <VolumeControl />
-            <button
-              type="button"
+            <PlayerPlaybackModes />
+            <PlayerVolumeControl />
+            <PlayerAction
               ref={queueTrigger}
-              className="player-queue-trigger"
+              label="Up next"
+              highlighted={queueOpen}
               aria-expanded={queueOpen}
               aria-controls={queueOpen ? queueId : undefined}
               onClick={() => onQueueChange(!queueOpen)}
             >
-              <LuListOrdered aria-hidden="true" /> Queue
-            </button>
+              <LuListOrdered />
+            </PlayerAction>
           </div>
         </footer>
       </div>
@@ -267,23 +172,17 @@ export function PlayerWindow({
           <Dialog.Positioner className="player-queue-positioner">
             <Dialog.Content className="player-ui player-queue" style={palette}>
               <header>
-                <Dialog.Title>Queue</Dialog.Title>
+                <Dialog.Title srOnly>Queue</Dialog.Title>
+                <PlayerPlaybackModes />
                 <Dialog.CloseTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="Close queue"
-                    className="player-icon-button"
-                  >
-                    <LuX aria-hidden="true" />
-                  </button>
+                  <PlayerAction label="Close queue">
+                    <LuX />
+                  </PlayerAction>
                 </Dialog.CloseTrigger>
               </header>
-              <RepeatControl />
               <div className="player-queue-list">
                 {!track && (
-                  <p className="player-empty">
-                    Choose a recitation to start a queue.
-                  </p>
+                  <p className="player-empty">Choose a recitation in Browse.</p>
                 )}
                 {state.queue.slice(state.index).map((item, offset) => (
                   <TrackRow
