@@ -40,7 +40,8 @@ export const playerStudio = {
     {
       category: 'layout',
       name: 'Quran Player window',
-      variants: 'White glass · Black glass · Browse · Now Playing · Queue',
+      variants:
+        'White glass · Black glass · Browse · Playlists · Now Playing · Queue',
       description:
         'Switch UI Studio’s appearance to preview white and black glass. Browse sample recitations and use the playback dock or mobile mini-player.',
       usage: '<PlayerWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',

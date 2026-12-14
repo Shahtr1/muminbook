@@ -10,7 +10,11 @@ import { usePlayerPalette } from '../hooks/usePlayerPalette';
 import { usePlayerPlayback } from '../hooks/usePlayerPlayback';
 import { LuChevronDown, LuListOrdered, LuX } from '../icons/PlayerIcons';
 import { playbackLabels } from '../playback';
-import type { PlayerWorkspaceConfig } from '../playerWorkspace';
+import type {
+  PlayerPlaylist,
+  PlayerWorkspace,
+  PlayerWorkspaceConfig,
+} from '../playerWorkspace';
 import { PlayerAction } from './PlayerAction';
 import { PlayerBrowse, TrackRow } from './PlayerBrowse';
 import {
@@ -25,13 +29,18 @@ export function PlayerWindow({
   queueOpen,
   workspace,
   onWorkspaceChange,
+  onSavePlaylist,
   onViewChange,
   onQueueChange,
 }: {
   nowPlaying: boolean;
   queueOpen: boolean;
-  workspace?: PlayerWorkspaceConfig;
+  workspace?: PlayerWorkspace;
   onWorkspaceChange?: (patch: Partial<PlayerWorkspaceConfig>) => void;
+  onSavePlaylist?: (
+    playlist: PlayerPlaylist,
+    editing: boolean
+  ) => Promise<unknown>;
   onViewChange: (nowPlaying: boolean) => void;
   onQueueChange: (open: boolean) => void;
 }) {
@@ -85,6 +94,7 @@ export function PlayerWindow({
             hidden={nowPlaying}
             workspace={workspace}
             onWorkspaceChange={onWorkspaceChange}
+            onSavePlaylist={onSavePlaylist}
           />
           <section
             className="player-now"

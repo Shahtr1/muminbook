@@ -3,6 +3,8 @@ export { PlayerWindow } from './components/PlayerWindow';
 export {
   defaultPlayerWorkspace,
   type PlayerWorkspaceConfig,
+  type PlayerWorkspace,
+  type PlayerPlaylist,
 } from './playerWorkspace';
 export {
   PlayerWidget,

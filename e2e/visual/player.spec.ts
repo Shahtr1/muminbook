@@ -10,6 +10,8 @@ async function playerSession(
   page: Page,
   fixtures: Record<string, unknown> = {}
 ) {
+  const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
+    [];
   let playerWindow = {
     open: false,
     view: 'browse',
@@ -50,10 +52,19 @@ async function playerSession(
   );
   await page.route(`${apiOrigin}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/windows/player/playlists') {
+      const playlist = route.request().postDataJSON();
+      const index = personalPlaylists.findIndex(({ id }) => id === playlist.id);
+      if (index === -1) personalPlaylists.push(playlist);
+      else personalPlaylists[index] = playlist;
+      return route.fulfill({ status: 201, json: playlist });
+    }
     if (path === '/windows/player') {
       if (route.request().method() === 'PATCH')
         playerWindow = { ...playerWindow, ...route.request().postDataJSON() };
-      return route.fulfill({ json: playerWindow });
+      return route.fulfill({
+        json: { ...playerWindow, playlists: personalPlaylists },
+      });
     }
     return Object.hasOwn(responses, path)
       ? route.fulfill({ json: responses[path] })
@@ -607,4 +618,92 @@ test('Player restores one saved workspace from both entry points', async ({
   await launchTile.click();
   await expect(filter).toHaveValue('Al-Kahf');
   await expect(playerTab).toHaveCount(1);
+});
+
+test('creates a playlist in the chosen order and plays it after reload', async ({
+  page,
+}, info) => {
+  await playerSession(page);
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.name === 'mobile' ? 'dark' : 'light'
+  );
+  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  const create = page.getByRole('button', {
+    name: 'Create playlist',
+    exact: true,
+  });
+  await create.click();
+  const dialog = page.getByRole('dialog', { name: 'Create playlist' });
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await expect(
+    dialog.getByRole('button', { name: 'Save playlist' })
+  ).toBeDisabled();
+  await dialog
+    .getByRole('textbox', { name: 'Playlist name' })
+    .fill('Study recitations');
+  const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
+  await search.fill('Al-Fatihah');
+  await dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ }).check();
+  await search.fill('Al-Ikhlas');
+  await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Alafasy/ }).check();
+
+  const order = dialog.getByRole('list', { name: 'Playlist order' });
+  const rows = order.getByRole('listitem');
+  await expect(rows).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
+  if (info.project.name === 'desktop') {
+    await order
+      .getByRole('button', { name: 'Drag Al-Ikhlas' })
+      .dragTo(rows.first());
+  } else {
+    const handle = order.getByRole('button', { name: 'Drag Al-Ikhlas' });
+    await handle.scrollIntoViewIfNeeded();
+    const from = (await handle.boundingBox())!;
+    const to = (await rows.first().boundingBox())!;
+    const session = await page.context().newCDPSession(page);
+    const x = from.x + from.width / 2;
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y: from.y + from.height / 2 }],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: to.y + to.height / 2 }],
+    });
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await session.detach();
+  }
+  await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Fatihah/]);
+  await capture(page, info, 'create-playlist');
+
+  await dialog.getByRole('button', { name: 'Save playlist' }).click();
+  const playlist = page.getByRole('button', {
+    name: /Study recitations.*2 recitations/,
+  });
+  await expect(dialog).toBeHidden();
+  await expect(playlist).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Edit Study recitations' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit playlist' });
+  await expect(edit.getByRole('listitem')).toHaveText([
+    /Al-Ikhlas/,
+    /Al-Fatihah/,
+  ]);
+  await edit.getByRole('button', { name: 'Move Al-Fatihah up' }).click();
+  await edit.getByRole('button', { name: 'Save playlist' }).click();
+  await expect(edit).toBeHidden();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await playlist.click();
+  const player = page.getByRole('main', { name: 'Quran Player' });
+  await player
+    .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
+    .click();
+  await player.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(
+    page.getByRole('dialog', { name: 'Queue' }).locator('.player-track')
+  ).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
 });

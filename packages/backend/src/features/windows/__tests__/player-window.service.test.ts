@@ -3,15 +3,18 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import UserModel from '../../account/models/user.model.js';
 import {
   defaultPlayerWindow,
+  playerPlaylistSchema,
   playerWindowPatchSchema,
 } from '../schemas/player-window.schema.js';
 import {
   getPlayerWindow,
   savePlayerWindow,
+  createPlayerPlaylist,
+  updatePlayerPlaylist,
 } from '../services/player-window.service.js';
 
 vi.mock('../../account/models/user.model.js', () => ({
-  default: { findOne: vi.fn(), findOneAndUpdate: vi.fn() },
+  default: { findOne: vi.fn(), findOneAndUpdate: vi.fn(), updateOne: vi.fn() },
 }));
 
 const owner = new Types.ObjectId();
@@ -64,4 +67,63 @@ it('rejects invalid config and unexpected request fields', () => {
   expect(
     playerWindowPatchSchema.safeParse({ accountStatus: 'active' }).success
   ).toBe(false);
+});
+
+const playlist = {
+  id: '92a405e6-7b6e-4351-9d23-b2ab7375bdc2',
+  title: 'Study recitations',
+  trackIds: ['sample-112-1', 'sample-1-1'],
+};
+
+it('accepts only selected sample recitations and keeps their order', () => {
+  expect(playerPlaylistSchema.parse(playlist)).toEqual(playlist);
+  for (const trackIds of [[], ['sample-2-1'], ['sample-1-1', 'sample-1-1']]) {
+    expect(
+      playerPlaylistSchema.safeParse({ ...playlist, trackIds }).success
+    ).toBe(false);
+  }
+});
+
+it('creates once and returns the saved playlist when a request is retried', async () => {
+  vi.mocked(UserModel.updateOne)
+    .mockResolvedValueOnce({ modifiedCount: 1 } as never)
+    .mockResolvedValueOnce({ modifiedCount: 0 } as never);
+  lean.mockResolvedValue({ playerWindow: { playlists: [playlist] } });
+  await expect(createPlayerPlaylist(owner, playlist)).resolves.toEqual(
+    playlist
+  );
+  await expect(createPlayerPlaylist(owner, playlist)).resolves.toEqual(
+    playlist
+  );
+  expect(UserModel.updateOne).toHaveBeenCalledWith(
+    {
+      _id: { $eq: owner },
+      'playerWindow.playlists.id': { $ne: playlist.id },
+      'playerWindow.playlists.49': { $exists: false },
+    },
+    { $push: { 'playerWindow.playlists': playlist } },
+    { timestamps: false }
+  );
+});
+
+it('scopes a reorder to the account and playlist and rejects an absent playlist', async () => {
+  vi.mocked(UserModel.updateOne)
+    .mockResolvedValueOnce({ matchedCount: 1 } as never)
+    .mockResolvedValueOnce({ matchedCount: 0 } as never);
+  await expect(updatePlayerPlaylist(owner, playlist)).resolves.toEqual(
+    playlist
+  );
+  expect(UserModel.updateOne).toHaveBeenCalledWith(
+    { _id: { $eq: owner }, 'playerWindow.playlists.id': { $eq: playlist.id } },
+    {
+      $set: {
+        'playerWindow.playlists.$.title': playlist.title,
+        'playerWindow.playlists.$.trackIds': playlist.trackIds,
+      },
+    },
+    { timestamps: false }
+  );
+  await expect(updatePlayerPlaylist(owner, playlist)).rejects.toThrow(
+    'Playlist not found'
+  );
 });

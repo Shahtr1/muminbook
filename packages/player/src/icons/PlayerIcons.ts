@@ -9,5 +9,9 @@ export {
   LuVolumeX,
   LuX,
   LuArrowUpRight,
+  LuArrowDown,
+  LuArrowUp,
+  LuGripVertical,
+  LuPencil,
   LuHeadphones,
 } from 'react-icons/lu';

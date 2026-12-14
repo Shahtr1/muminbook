@@ -12,7 +12,17 @@ export interface PlayerWorkspaceConfig {
   search: string;
 }
 
-export const defaultPlayerWorkspace: PlayerWorkspaceConfig = {
+export interface PlayerPlaylist {
+  id: string;
+  title: string;
+  trackIds: string[];
+}
+
+export type PlayerWorkspace = PlayerWorkspaceConfig & {
+  playlists?: PlayerPlaylist[];
+};
+
+export const defaultPlayerWorkspace: PlayerWorkspace = {
   open: false,
   view: 'browse',
   category: 'Surahs',

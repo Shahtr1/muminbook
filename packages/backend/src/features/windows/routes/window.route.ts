@@ -6,7 +6,9 @@ import {
 import type { WindowContentHandlers } from '../services/delete-window.service.js';
 import {
   getPlayerWindowHandler,
+  createPlayerPlaylistHandler,
   savePlayerWindowHandler,
+  updatePlayerPlaylistHandler,
 } from '../controllers/player-window.controller.js';
 
 export function createWindowRouter(contentHandlers: WindowContentHandlers) {
@@ -15,6 +17,8 @@ export function createWindowRouter(contentHandlers: WindowContentHandlers) {
   router.get('/', getWindowsHandler);
   router.get('/player', getPlayerWindowHandler);
   router.patch('/player', savePlayerWindowHandler);
+  router.post('/player/playlists', createPlayerPlaylistHandler);
+  router.patch('/player/playlists', updatePlayerPlaylistHandler);
   router.delete('/:id', createDeleteWindowHandler(contentHandlers));
 
   return router;

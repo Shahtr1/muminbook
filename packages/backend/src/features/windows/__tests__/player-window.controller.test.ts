@@ -25,7 +25,7 @@ function session() {
     status: vi.fn().mockReturnThis(),
     json: vi.fn().mockReturnThis(),
   };
-  const next = vi.fn<NextFunction>();
+  const next = vi.fn<(error?: unknown) => void>() satisfies NextFunction;
   return { res: res as unknown as Response, next };
 }
 

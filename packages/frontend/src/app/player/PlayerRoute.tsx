@@ -7,7 +7,7 @@ import { playerRoute } from './playerPaths';
 export function PlayerRoute() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { config, isSuccess, save } = usePlayerWorkspace();
+  const { config, isSuccess, save, savePlaylist } = usePlayerWorkspace();
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
@@ -45,6 +45,7 @@ export function PlayerRoute() {
       queueOpen={queueOpen}
       workspace={config}
       onWorkspaceChange={save}
+      onSavePlaylist={savePlaylist}
       onViewChange={(open) => changeOverlay('view', open)}
       onQueueChange={(open) => changeOverlay('queue', open)}
     />

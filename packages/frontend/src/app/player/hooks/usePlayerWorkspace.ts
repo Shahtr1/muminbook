@@ -1,6 +1,8 @@
 ﻿import {
   defaultPlayerWorkspace,
   type PlayerWorkspaceConfig,
+  type PlayerWorkspace,
+  type PlayerPlaylist,
 } from '@muminbook/player';
 import {
   queryOptions,
@@ -17,7 +19,7 @@ export function playerWorkspaceOptions(userId?: string) {
   return queryOptions({
     queryKey: ['player', 'workspace', userId] as const,
     queryFn: ({ signal }) =>
-      API.get<PlayerWorkspaceConfig>('/windows/player', { signal }),
+      API.get<PlayerWorkspace>('/windows/player', { signal }),
     enabled: Boolean(userId),
     retry: false,
     staleTime: Infinity,
@@ -31,6 +33,36 @@ export function usePlayerWorkspace() {
   const options = playerWorkspaceOptions(user?._id);
   const workspace = useQuery(options);
   const mutationKey = [...options.queryKey, 'save'];
+  const savePlaylist = useMutation({
+    mutationFn: ({
+      playlist,
+      editing,
+    }: {
+      playlist: PlayerPlaylist;
+      editing: boolean;
+    }) =>
+      editing
+        ? API.patch<PlayerPlaylist>('/windows/player/playlists', playlist)
+        : API.post<PlayerPlaylist>('/windows/player/playlists', playlist),
+    onSuccess: async (playlist) => {
+      if (client.getQueryData<User>([AUTH])?._id !== user?._id) return;
+      await client.cancelQueries(
+        { queryKey: options.queryKey, exact: true },
+        { revert: false }
+      );
+      client.setQueryData(
+        options.queryKey,
+        (current = defaultPlayerWorkspace) => ({
+          ...current,
+          playlists: current.playlists?.some(({ id }) => id === playlist.id)
+            ? current.playlists.map((item) =>
+                item.id === playlist.id ? playlist : item
+              )
+            : [...(current.playlists ?? []), playlist],
+        })
+      );
+    },
+  });
   const { mutate } = useMutation({
     mutationKey,
     scope: { id: `player-window-${user?._id}` },
@@ -69,5 +101,7 @@ export function usePlayerWorkspace() {
     ...workspace,
     config: workspace.data ?? defaultPlayerWorkspace,
     save,
+    savePlaylist: (playlist: PlayerPlaylist, editing: boolean) =>
+      savePlaylist.mutateAsync({ playlist, editing }),
   };
 }

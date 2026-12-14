@@ -197,6 +197,24 @@
   border-color: var(--player-muted);
 }
 
+.player-playlist-play {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  min-height: 64px;
+  text-align: start;
+}
+
+.player-playlist .player-details {
+  overflow-wrap: anywhere;
+}
+
+.player-playlist > .player-icon-button {
+  flex: none;
+}
+
 .player-playlist .player-mark {
   width: 64px;
   font-size: 14px;
@@ -709,4 +727,102 @@
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: var(--player-radius) var(--player-radius) 0 0;
   }
+}
+
+.player-playlist-button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--player-divider);
+  border-radius: 22px;
+  background: var(--player-content);
+  font-weight: 600;
+}
+
+.player-playlist-button:hover:not(:disabled) {
+  background: var(--player-iconHover);
+}
+
+.player-playlist-positioner .player-playlist-dialog[data-part='content'] {
+  width: min(100% - 24px, 520px);
+  max-height: calc(100dvh - 32px);
+  margin: 16px;
+  padding: 18px;
+  border: 1px solid var(--player-divider);
+  border-radius: var(--player-radius);
+  background:
+    linear-gradient(145deg, rgb(255 255 255 / 9%), transparent 62%),
+    color-mix(in srgb, var(--player-content) 96%, transparent);
+  backdrop-filter: blur(18px);
+  color: var(--player-iconActive);
+  overflow: auto;
+}
+
+.player-playlist-dialog form {
+  display: grid;
+  gap: 10px;
+}
+
+.player-playlist-dialog form > label {
+  display: grid;
+  gap: 4px;
+}
+
+.player-playlist-dialog input:not([type='checkbox']) {
+  min-height: 44px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--player-divider);
+  border-radius: 12px;
+  background: var(--player-frame);
+  color: inherit;
+}
+
+.player-playlist-dialog input[type='checkbox'] {
+  accent-color: var(--player-accent);
+}
+
+.player-playlist-tracks {
+  max-height: 34dvh;
+  overflow: auto;
+  border: 1px solid var(--player-divider);
+  border-radius: var(--player-radius);
+}
+
+.player-playlist-dialog footer {
+  display: flex;
+  justify-content: end;
+  gap: 8px;
+}
+
+.player-playlist-dialog button[type='submit'] {
+  background: var(--player-control);
+  color: var(--player-controlText);
+}
+
+.player-playlist-order {
+  max-height: 23dvh;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--player-divider);
+  border-radius: var(--player-radius);
+}
+
+.player-playlist-order .player-track {
+  gap: 4px;
+  padding-inline: 4px;
+  cursor: default;
+}
+
+.player-playlist-order .player-track[data-drop-target] {
+  background: var(--player-iconHover);
+  box-shadow: inset 0 0 0 2px var(--player-accent);
+}
+
+.player-playlist-order .player-playlist-grip {
+  touch-action: none;
+  cursor: grab;
+}
+
+.player-playlist-order .player-playlist-grip:active {
+  cursor: grabbing;
 }
