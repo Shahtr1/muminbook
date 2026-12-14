@@ -1192,12 +1192,9 @@ for (const mode of ['light', 'dark'] as const) {
           return route.fulfill({ json: {} });
         }
       );
-      let loadSuhuf!: () => void;
-      const pendingSuhuf = new Promise<void>((resolve) => {
-        loadSuhuf = resolve;
-      });
+      const suhufResponse = Promise.withResolvers<void>();
       await page.route('http://localhost:4005/suhuf/suhuf', async (route) => {
-        await pendingSuhuf;
+        await suhufResponse.promise;
         return route.fulfill({
           json: {
             _id: 'suhuf',
@@ -1234,6 +1231,7 @@ for (const mode of ['light', 'dark'] as const) {
       await study.click();
       await expect(page).toHaveURL('/suhuf/another-suhuf');
       await expect(study).toHaveAttribute('aria-current', 'page');
+      await expect(study).toBeEnabled();
       await expect(suhufLogo).toHaveCSS('filter', 'none');
       await expect(suhufTab.locator('[data-window-tab-icon]')).toHaveCSS(
         'background-color',
@@ -1241,12 +1239,19 @@ for (const mode of ['light', 'dark'] as const) {
       );
 
       await suhuf.click();
-      await expect(page).toHaveURL('/suhuf/suhuf');
       try {
-        await expect(study).toHaveAttribute('aria-current', 'page');
+        await expect(page).toHaveURL('/suhuf/suhuf');
+        await expect(suhuf).toHaveAttribute('aria-current', 'page');
+        await expect(study).not.toHaveAttribute('aria-current', 'page');
+        await expect(suhuf).toBeDisabled();
+        await expect(
+          suhufTab.locator('[data-window-tab-loading]')
+        ).toBeVisible();
       } finally {
-        loadSuhuf();
+        suhufResponse.resolve();
       }
+      await expect(suhuf).toBeEnabled();
+      await expect(suhufLogo).toHaveAttribute('src', suhufMark);
       await expect(suhuf).toHaveAttribute('aria-current', 'page');
       await expect(activeTab).toHaveCSS(
         'background-color',
