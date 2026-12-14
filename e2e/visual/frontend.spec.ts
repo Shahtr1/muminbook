@@ -4530,6 +4530,10 @@ for (const mode of ['light', 'dark'] as const) {
       const optionsTrigger = page.getByRole('button', {
         name: 'Suhuf options',
       });
+      await expect(optionsTrigger).toHaveCSS('width', '24px');
+      await expect(optionsTrigger).toHaveCSS('height', '24px');
+      await expect(optionsTrigger.locator('img')).toHaveCSS('width', '20px');
+      await expect(optionsTrigger.locator('svg')).toHaveCount(0);
       await optionsTrigger.click();
       const options = page.getByRole('dialog', { name: 'Suhuf options' });
       await expect(options).toHaveCSS('width', '200px');
