@@ -605,13 +605,6 @@
   flex-shrink: 1;
 }
 
-.sada-queue-reciter {
-  flex-shrink: 0;
-  padding: 4px 12px 8px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-
 .sada-widget {
   container: sada-widget / inline-size;
   display: grid;

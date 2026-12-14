@@ -187,11 +187,6 @@ export function SadaWindow({
                   </SadaAction>
                 </Dialog.CloseTrigger>
               </header>
-              {state.queueReciter && (
-                <Dialog.Description className="sada-queue-reciter">
-                  {state.queueReciter}
-                </Dialog.Description>
-              )}
               {track ? (
                 <RecitationList
                   key={track.id}

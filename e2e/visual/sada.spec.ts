@@ -234,9 +234,9 @@ for (const mode of ['light', 'dark'] as const) {
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
     const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
-    await expect(sheet).toHaveAccessibleDescription('Mishary Rashid Alafasy');
+    await expect(sheet).toHaveAccessibleDescription('');
     await expect(
-      sheet.getByText('Mishary Rashid Alafasy', { exact: true }).first()
+      upcoming.getByText('Mishary Rashid Alafasy', { exact: true }).first()
     ).toBeInViewport();
     await expect(upcoming.getByRole('listitem').first()).toHaveAttribute(
       'aria-setsize',
@@ -687,11 +687,11 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
   const upNext = page.getByRole('button', { name: 'Up next', exact: true });
   await upNext.click();
   const sheet = page.getByRole('dialog', { name: 'Queue' });
-  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
-  await expect(
-    sheet.getByText('Maher Al-Muaiqly', { exact: true }).first()
-  ).toBeInViewport();
+  await expect(sheet).toHaveAccessibleDescription('');
   const queue = sheet.getByRole('list', { name: 'Upcoming recitations' });
+  await expect(
+    queue.getByText('Maher Al-Muaiqly', { exact: true }).first()
+  ).toBeInViewport();
   await expect(queue.getByRole('listitem').first()).toHaveAttribute(
     'aria-setsize',
     '114'
@@ -701,7 +701,6 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
   });
   await next.click();
   await expect(next).toHaveAttribute('aria-current', 'true');
-  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
   await capture(sheet, info, 'reciter-up-next');
   await sheet.getByRole('button', { name: 'Close queue' }).click();
   await expect(now.getByText('Al-Baqarah')).toBeVisible();
