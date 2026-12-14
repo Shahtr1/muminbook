@@ -56,7 +56,7 @@ interface FileTreeProps<Entry extends TreeEntry> {
     onChange: (id: string, expanded: boolean) => void;
   };
   onSelectFolder?: (path: string) => void;
-  onSelectFile?: (file: Entry) => void;
+  onSelectFile?: (file: Entry, folderPath: string) => void;
   showFiles?: boolean;
   fileIcon?: ComponentType<IconProps>;
   appearance?: FileTreeAppearance;
@@ -394,7 +394,7 @@ function FolderNode<Entry extends TreeEntry>({
                         gap="5px"
                         onClick={
                           onSelectFile
-                            ? () => onSelectFile(resource)
+                            ? () => onSelectFile(resource, path)
                             : undefined
                         }
                         borderRadius="sm"

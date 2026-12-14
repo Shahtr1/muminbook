@@ -23,11 +23,15 @@ export function ExplorerSidebar({
   desktopOpen,
   mobileOpen,
   onNavigate,
+  onSelectFile,
+  activeFileId,
   pinned,
 }: {
   desktopOpen: boolean;
   mobileOpen: boolean;
   onNavigate: () => void;
+  onSelectFile: (file: Resource, folderPath: string) => void;
+  activeFileId?: string;
   pinned: Resource[];
 }) {
   const { getResourcePath, explorerPath } = useExplorerRoutes();
@@ -120,7 +124,8 @@ export function ExplorerSidebar({
             <FileTree
               FolderContents={ResourceFolderContents}
               activePath={currentPath}
-              showFiles={false}
+              activeFileId={activeFileId}
+              onSelectFile={onSelectFile}
               appearance={appearance}
               onSelectFolder={(path) => {
                 navigate(explorerPath(path));

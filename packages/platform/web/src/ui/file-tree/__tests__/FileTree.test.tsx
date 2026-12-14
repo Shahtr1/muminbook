@@ -73,7 +73,7 @@ describe('shared file tree', () => {
     ).not.toBeInTheDocument();
     expect(tracked).not.toHaveBeenCalledWith(folderPath);
     fireEvent.click(screen.getByRole('button', { name: 'Study notes.txt' }));
-    expect(select).toHaveBeenCalledWith(notes);
+    expect(select).toHaveBeenCalledWith(notes, 'my-files');
     fireEvent.click(
       screen.getByRole('button', { name: `Expand ${folderName}` })
     );
@@ -99,7 +99,8 @@ describe('shared file tree', () => {
     expect(tracked).toHaveBeenCalledWith(folderPath);
     fireEvent.click(await screen.findByRole('button', { name: 'Outline.txt' }));
     expect(select).toHaveBeenCalledWith(
-      expect.objectContaining({ _id: 'outline' })
+      expect.objectContaining({ _id: 'outline' }),
+      folderPath
     );
     tree.rerender(
       <App>

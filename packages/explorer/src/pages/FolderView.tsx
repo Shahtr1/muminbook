@@ -7,7 +7,7 @@ import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { LuClock, LuStar, LuUsers } from 'react-icons/lu';
 import { ExplorerDetails } from '../components/ExplorerDetails';
 import {
@@ -65,6 +65,7 @@ export const FolderView = ({
 }) => {
   const { explorerPath } = useExplorerRoutes();
   const navigate = useNavigate();
+  const { state: navigationState } = useLocation();
   const [searchParams] = useSearchParams();
 
   const { confirm } = useModal();
@@ -145,7 +146,12 @@ export const FolderView = ({
   const [view, setView] = useState<ExplorerView>('content');
   const [category, setCategory] =
     useState<(typeof categories)[number]['value']>('recent');
-  const [selection, setSelection] = useState<{ folder: string; id: string }>();
+  const [selection, setSelection] = useState<
+    { folder: string; id: string } | undefined
+  >(() => {
+    const id = navigationState?.selectedFileId;
+    return typeof id === 'string' ? { folder: folderPath, id } : undefined;
+  });
   const { border, surface, state, icon, text } = useSemanticColors();
   const { overview } = useOverviewResource();
   const { updateAccessedAt } = useAccessTracker();
@@ -217,6 +223,17 @@ export const FolderView = ({
   const count = listedResources.length;
 
   const closeSidebar = () => setMobileSidebarOpen(false);
+  const selectTreeFile = (file: Resource, parentPath: string) => {
+    if (parentPath === 'my-files' && category === 'favorites')
+      setCategory('recent');
+    setSelection({ folder: parentPath, id: file._id });
+    if (parentPath !== folderPath || searchParams.has('q')) {
+      navigate(explorerPath(parentPath), {
+        state: { selectedFileId: file._id },
+      });
+    }
+    closeSidebar();
+  };
   const openFolder = (resource: Resource, path?: string) => {
     if (!isTrashView && resource.name !== 'lost+found')
       updateAccessedAt(resource._id);
@@ -271,6 +288,8 @@ export const FolderView = ({
           desktopOpen={desktopSidebarOpen}
           mobileOpen={mobileSidebarOpen}
           onNavigate={closeSidebar}
+          onSelectFile={selectTreeFile}
+          activeFileId={selected?.type === 'file' ? selected._id : undefined}
         />
         {mobileSidebarOpen && (
           <chakra.button
