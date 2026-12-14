@@ -50,7 +50,7 @@ export interface WindowApp {
   /** Prepare the first screen before this window takes over the shell. */
   prepare?: (pathname: string) => Promise<void>;
   contentQueryKey: (id: string) => QueryKey;
-  rename: (id: string, title: string) => void;
+  rename: (id: string, title: string) => void | Promise<unknown>;
   renamingIds?: readonly (string | undefined)[];
   creatingTitle?: string;
 }
@@ -61,7 +61,7 @@ export interface WindowTab {
   title?: string;
   path: string;
   rename: (title: string) => void;
-  delete: () => void;
+  delete: () => void | Promise<unknown>;
   pending?: 'opening' | 'closing' | 'renaming';
 }
 

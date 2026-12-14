@@ -1,5 +1,11 @@
-﻿import type { ReactNode } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { Suspense, use, type ReactNode } from 'react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import {
   MemoryRouter,
   useLocation,
@@ -18,7 +24,7 @@ const { useWindows, deleteWindow } = vi.hoisted(() => ({
 
 vi.mock('../useWindows', () => ({ useWindows }));
 vi.mock('../useDeleteWindow', () => ({
-  useDeleteWindow: () => ({ mutate: deleteWindow, closingIds: [] }),
+  useDeleteWindow: () => ({ mutateAsync: deleteWindow }),
 }));
 
 const primaryWindow: WorkspaceWindow = {
@@ -76,7 +82,9 @@ function renderNavigation(pathname: string) {
 beforeEach(() => {
   updateNavigationPath('/', false);
   useWindows.mockReset();
-  deleteWindow.mockClear();
+  deleteWindow.mockReset();
+  deleteWindow.mockImplementation(() => new Promise(() => {}));
+  windowApps.Notes.rename.mockReset();
 });
 
 it('recognizes a window URL before the saved tabs load', () => {
@@ -204,4 +212,87 @@ it('keeps the current page when an inactive tab closes', () => {
     id: 'window-2',
     contentQueryKey: ['reference', 'reference-2'],
   });
+  expect(result.current.navigation.tabs[1].pending).toBe('closing');
+});
+
+it('disables the clicked tab before a suspended destination commits', async () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow, secondWindow] });
+  const destination = Promise.withResolvers<void>();
+  const renderDestination = vi.fn();
+
+  function Destination() {
+    const { pathname } = useLocation();
+    if (pathname === '/notes/note-1') {
+      renderDestination();
+      use(destination.promise);
+    }
+    return <output>{pathname}</output>;
+  }
+
+  function Shell() {
+    const { openWindow, tabs } = useWindowNavigation(windowApps);
+    return (
+      <>
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            disabled={Boolean(tab.pending)}
+            onClick={() => openWindow(tab)}
+          >
+            {tab.title}
+          </button>
+        ))}
+        <Destination />
+      </>
+    );
+  }
+
+  render(
+    <MemoryRouter initialEntries={['/dashboard']}>
+      <Suspense fallback="Loading route">
+        <Shell />
+      </Suspense>
+    </MemoryRouter>
+  );
+  const tab = screen.getByRole('button', { name: 'First note' });
+  await act(async () => {
+    fireEvent.click(tab);
+  });
+  expect(renderDestination).toHaveBeenCalled();
+  expect(tab).toBeDisabled();
+  expect(screen.getByText('/dashboard')).toBeVisible();
+  expect(
+    screen.getByRole('button', { name: 'Second reference' })
+  ).toBeEnabled();
+  const attempts = renderDestination.mock.calls.length;
+  fireEvent.click(tab);
+  expect(renderDestination).toHaveBeenCalledTimes(attempts);
+
+  await act(async () => destination.resolve());
+  expect(screen.getByText('/notes/note-1')).toBeVisible();
+  expect(tab).toBeEnabled();
+});
+
+it('locks a tab when rename is submitted and unlocks it after a failed request', async () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow, secondWindow] });
+  const rename = Promise.withResolvers<void>();
+  windowApps.Notes.rename.mockReturnValue(rename.promise);
+  const { result } = renderNavigation('/dashboard');
+  const tab = result.current.navigation.tabs[0];
+
+  act(() => {
+    tab.rename('New title');
+    tab.rename('New title');
+  });
+  expect(windowApps.Notes.rename).toHaveBeenCalledExactlyOnceWith(
+    'note-1',
+    'New title'
+  );
+  expect(result.current.navigation.tabs.map(({ pending }) => pending)).toEqual([
+    'renaming',
+    undefined,
+  ]);
+
+  await act(async () => rename.reject(new Error('Unable to rename')));
+  expect(result.current.navigation.tabs[0].pending).toBeUndefined();
 });

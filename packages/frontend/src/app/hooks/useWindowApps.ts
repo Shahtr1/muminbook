@@ -25,7 +25,7 @@ export function useWindowApps() {
   );
   const refreshWindows = () =>
     queryClient.invalidateQueries({ queryKey: windowsQueryKey });
-  const { mutate: renameSuhuf } = useRenameSuhuf(refreshWindows);
+  const { mutateAsync: renameSuhuf } = useRenameSuhuf(refreshWindows);
   const renamingIds = useMutationState({
     filters: { mutationKey: renameSuhufMutationKey, status: 'pending' },
     select: ({ state }) => (state.variables as { id: string } | undefined)?.id,

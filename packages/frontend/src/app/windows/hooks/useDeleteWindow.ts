@@ -1,6 +1,5 @@
 import {
   useMutation,
-  useMutationState,
   useQueryClient,
   type QueryKey,
 } from '@tanstack/react-query';
@@ -14,11 +13,7 @@ export const useDeleteWindow = () => {
   const toast = useXToast();
   const queryClient = useQueryClient();
 
-  const closingIds = useMutationState({
-    filters: { mutationKey: deleteWindowMutationKey, status: 'pending' },
-    select: ({ state }) => (state.variables as { id: string } | undefined)?.id,
-  });
-  const mutation = useMutation({
+  return useMutation({
     mutationKey: deleteWindowMutationKey,
     mutationFn: async ({ id }: { id: string; contentQueryKey: QueryKey }) => {
       toast.startLoading('Deleting window...');
@@ -39,5 +34,4 @@ export const useDeleteWindow = () => {
     onError: toast.error,
     onSettled: toast.stopLoading,
   });
-  return { ...mutation, closingIds };
 };

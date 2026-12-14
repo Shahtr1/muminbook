@@ -769,6 +769,20 @@ test('window transitions animate open, minimize, and close and respect reduced m
 test('window opens while its first reading is pending and restores its tab controls', async ({
   page,
 }) => {
+  const workspace = {
+    _id: 'suhuf',
+    title: 'Suhuf notes',
+    config: {
+      panels: [
+        {
+          active: true,
+          direction: 'left',
+          fileType: 'reading',
+          source: 'sahih',
+        },
+      ],
+    },
+  };
   await mockAccount(page, {
     '/resources/overview': { pinned: [], quickAccess: [] },
     '/windows': [
@@ -778,24 +792,15 @@ test('window opens while its first reading is pending and restores its tab contr
         typeId: { _id: 'suhuf', title: 'Suhuf notes' },
       },
     ],
-    '/suhuf/suhuf': {
-      _id: 'suhuf',
-      title: 'Suhuf notes',
-      config: {
-        panels: [
-          {
-            active: true,
-            direction: 'left',
-            fileType: 'reading',
-            source: 'sahih',
-          },
-        ],
-      },
-    },
     '/books': [{ uuid: 'sahih', label: 'Translation' }],
     '/books/quran-structure': {},
     '/books/surahs': [{ _id: 'surah', name: 'Al-Fatihah' }],
     '/books/juz': [],
+  });
+  const workspaceResponse = Promise.withResolvers<void>();
+  await page.route('http://localhost:4005/suhuf/suhuf', async (route) => {
+    await workspaceResponse.promise;
+    await route.fulfill({ json: workspace });
   });
   const readingText = 'All praise is for Allah, Lord of all worlds.';
   let releaseReading!: () => void;
@@ -844,20 +849,25 @@ test('window opens while its first reading is pending and restores its tab contr
   const tab = page.locator('[data-window-tab]').filter({ has: open });
   await open.click();
   try {
-    await expect(page.locator('[data-window-frame]')).toBeVisible();
-    await expect.poll(() => readingRequests).toBe(1);
-    await expect(root).toHaveAttribute('data-window-entrance-background');
     await expect(tab).toHaveAttribute('data-window-pending', 'opening');
     await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
     await expect(open).toBeDisabled();
     await expect(
       tab.getByRole('button', { name: 'Rename window' })
     ).toBeDisabled();
+    expect(readingRequests).toBe(0);
+
+    workspaceResponse.resolve();
+    await expect(page.locator('[data-window-frame]')).toBeVisible();
+    await expect.poll(() => readingRequests).toBe(1);
+    await expect(root).toHaveAttribute('data-window-entrance-background');
+    await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
     await expect(
       page.getByRole('button', { name: 'Close window' })
     ).toBeDisabled();
     await expect(page.getByText(readingText)).toHaveCount(0);
   } finally {
+    workspaceResponse.resolve();
     releaseReading();
   }
   const reader = page.getByRole('region', { name: 'Book text' });
