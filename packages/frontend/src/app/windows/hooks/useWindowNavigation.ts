@@ -1,5 +1,10 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react';
-import { generatePath, useLocation, useNavigate } from 'react-router-dom';
+import {
+  generatePath,
+  parsePath,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import {
   getPreviousNonWindowPath,
   updateNavigationPath,
@@ -46,6 +51,9 @@ export function useWindowNavigation(
 
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
+  const isTabOpening = (id: string, path: string) =>
+    (isOpening && openingId === id) ||
+    (preparingPath !== undefined && preparingPath === parsePath(path).pathname);
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
     if (!app || app.singleton || !typeId) return [];
@@ -56,7 +64,7 @@ export function useWindowNavigation(
       pendingMutations.get(_id) ??
       (app.renamingIds?.includes(typeId._id)
         ? 'renaming'
-        : (isOpening && openingId === _id) || preparingPath === path
+        : isTabOpening(_id, path)
           ? 'opening'
           : undefined);
     return [
@@ -84,6 +92,9 @@ export function useWindowNavigation(
       local: true,
       identity: app.identity,
       delete: app.singleton.close,
+      pending:
+        pendingMutations.get(app.route) ??
+        (isTabOpening(app.route, app.singleton.path) ? 'opening' : undefined),
     });
   }
   for (const [type, app] of Object.entries(windowApps)) {

@@ -363,6 +363,69 @@ test('Player minimizes to the previous page and can reopen the active session', 
   await expect(tab).toHaveCount(0);
 });
 
+test('Player opens its shared window and tab while restoring a saved view', async ({
+  page,
+}, info) => {
+  await playerSession(page);
+  const workspace = Promise.withResolvers<void>();
+  let initialRead = true;
+  await page.route('http://localhost:4005/windows/player', async (route) => {
+    if (!initialRead || route.request().method() !== 'GET')
+      return route.fallback();
+    initialRead = false;
+    await workspace.promise;
+    await route.fulfill({
+      json: {
+        open: false,
+        view: 'now-playing',
+        category: 'Surahs',
+        reciter: '',
+        search: '',
+      },
+    });
+  });
+
+  try {
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Player', exact: true }).click();
+    await expect(page).toHaveURL('/player');
+    const bar = page.getByRole('navigation', { name: 'Open windows' });
+    const tab = bar.locator('[data-window-tab]');
+    const trigger = tab.getByRole('button', { name: 'Player', exact: true });
+    await expect(trigger).toHaveAttribute('aria-current', 'page');
+    await expect(trigger).toBeDisabled();
+    await expect(tab).toHaveAttribute('data-window-pending', 'opening');
+    await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
+
+    const loader = page.getByRole('status', { name: 'Loading Player' });
+    const frame = page.locator('[data-window-frame]');
+    await expect(loader).toBeVisible();
+    const frameBox = (await frame.boundingBox())!;
+    const headerBox = (await frame.getByRole('banner').boundingBox())!;
+    const loaderBox = (await loader.boundingBox())!;
+    expect(Math.abs(loaderBox.x - frameBox.x)).toBeLessThan(1);
+    expect(Math.abs(loaderBox.y - headerBox.y - headerBox.height)).toBeLessThan(
+      1
+    );
+    expect(Math.abs(loaderBox.width - frameBox.width)).toBeLessThan(1);
+    expect(
+      Math.abs(loaderBox.y + loaderBox.height - frameBox.y - frameBox.height)
+    ).toBeLessThan(1);
+    await capture(page, info, 'opening-player');
+
+    workspace.resolve();
+    await expect(page).toHaveURL('/player?view=now-playing');
+    await expect(
+      page.getByRole('region', { name: 'Now Playing' })
+    ).toBeVisible();
+    await expect(trigger).toBeEnabled();
+    await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
+    await expect(loader).toHaveCount(0);
+  } finally {
+    workspace.resolve();
+  }
+});
+
 test('UI Studio widgets share their sample session', async ({ page }, info) => {
   await playerSession(page);
   await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });

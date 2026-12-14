@@ -63,10 +63,14 @@ const windowApps = {
   },
 } satisfies Record<string, WindowApp>;
 
-function renderNavigation(pathname: string) {
+function renderNavigation(
+  pathname: string,
+  apps: Record<string, WindowApp> = windowApps,
+  preparingPath?: string
+) {
   return renderHook(
     () => ({
-      navigation: useWindowNavigation(windowApps),
+      navigation: useWindowNavigation(apps, preparingPath),
       location: useLocation(),
       navigate: useNavigate(),
       navigationType: useNavigationType(),
@@ -78,6 +82,31 @@ function renderNavigation(pathname: string) {
     }
   );
 }
+
+it('marks a singleton shell tab busy while its pathname prepares, including saved views', () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow] });
+  const close = vi.fn();
+  const { result } = renderNavigation(
+    '/player?view=now-playing',
+    {
+      ...windowApps,
+      Player: {
+        identity: { name: 'Player', icon: () => null },
+        route: '/player',
+        singleton: { open: false, path: '/player?view=now-playing', close },
+      },
+    },
+    '/player'
+  );
+
+  const { tabs, activeWindowId, isActiveWindowBusy, closeActiveWindow } =
+    result.current.navigation;
+  expect(tabs.map(({ pending }) => pending)).toEqual([undefined, 'opening']);
+  expect(activeWindowId).toBe('/player');
+  expect(isActiveWindowBusy).toBe(true);
+  act(() => closeActiveWindow());
+  expect(close).not.toHaveBeenCalled();
+});
 
 beforeEach(() => {
   updateNavigationPath('/', false);

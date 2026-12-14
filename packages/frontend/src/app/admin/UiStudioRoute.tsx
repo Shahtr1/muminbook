@@ -61,7 +61,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: 'Suhuf · Player · Active · inactive · rename · delete',
+      variants:
+        'Suhuf · Player · Active · inactive · opening · rename · delete',
       description:
         'Switch between Suhuf and Player to compare their headers and the appearance of every tab. Rename or close sample windows and preview the loading state.',
       usage:

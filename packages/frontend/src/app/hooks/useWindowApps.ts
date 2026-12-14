@@ -1,6 +1,7 @@
 import { useMutationState, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { matchPath } from 'react-router-dom';
+import useAuth from '@/features/auth/useAuth';
 import {
   createSuhufMutationKey,
   prepareSuhuf,
@@ -19,11 +20,20 @@ import {
   playerWindowAppearance,
 } from '@muminbook/player';
 import { playerRoute, playerWindowPath } from '../player/playerPaths';
-import { usePlayerWorkspace } from '../player/hooks/usePlayerWorkspace';
+import {
+  playerWorkspaceOptions,
+  usePlayerWorkspace,
+} from '../player/hooks/usePlayerWorkspace';
 
 export function useWindowApps() {
   const player = usePlayerWorkspace();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?._id;
+  const preparePlayerWindow = useCallback(async () => {
+    if (userId)
+      await queryClient.ensureQueryData(playerWorkspaceOptions(userId));
+  }, [queryClient, userId]);
   const prepareSuhufWindow = useCallback(
     async (pathname: string) => {
       const id = matchPath(suhufRoute, pathname)?.params.id;
@@ -48,6 +58,7 @@ export function useWindowApps() {
       appearance: playerWindowAppearance,
       tabAppearance: playerTabAppearance,
       route: playerRoute,
+      prepare: preparePlayerWindow,
       singleton: {
         open: player.config.open,
         path: playerWindowPath(player.config.view),

@@ -49,7 +49,7 @@ interface WindowRegistration {
   tabBarHeight?: string;
   tabBarStyles?: SystemStyleObject;
   route: string;
-  /** Prepare the first screen before this window takes over the shell. */
+  /** Keep the shared tab pending while the window loads its first screen. */
   prepare?: (pathname: string) => Promise<void>;
   renamingIds?: readonly (string | undefined)[];
   creatingTitle?: string;

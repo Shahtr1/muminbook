@@ -49,6 +49,8 @@ export function WindowTabBarPreview() {
     if (id === activeId) setActiveId(undefined);
   }
 
+  const activeWindow = windows.find((window) => window.id === activeId);
+  const foreground = activeWindow && apps[activeWindow.app];
   const tabs: WindowTab[] = windows.map((window) => ({
     ...window,
     identity: apps[window.app].identity,
@@ -65,15 +67,12 @@ export function WindowTabBarPreview() {
   tabs.push({
     id: 'opening-sample',
     title: 'Opening a sample window',
-    identity: suhufIdentity,
+    identity: foreground?.identity ?? suhufIdentity,
     path: '',
     pending: 'opening',
     rename: () => {},
     delete: () => {},
   });
-
-  const activeWindow = windows.find((window) => window.id === activeId);
-  const foreground = activeWindow && apps[activeWindow.app];
 
   return (
     <WindowAppearanceContext.Provider value={foreground?.window}>

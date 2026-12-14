@@ -1,13 +1,16 @@
 import { PlayerWindow } from '@muminbook/player';
+import { Loader } from '@muminbook/web/ui/Loader';
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { usePlayerWorkspace } from './hooks/usePlayerWorkspace';
-import { playerRoute } from './playerPaths';
+import { playerRoute, playerWindowPath } from './playerPaths';
 
 export function PlayerRoute() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { config, isSuccess, save, savePlaylist } = usePlayerWorkspace();
+  const { config, isPending, isSuccess, save, savePlaylist } =
+    usePlayerWorkspace();
+  const restoringView = location.state?.restorePlayerView === true;
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
@@ -15,11 +18,11 @@ export function PlayerRoute() {
 
   useEffect(() => {
     const view = nowPlaying ? 'now-playing' : 'browse';
-    if (!isSuccess || savedView.current === view) return;
+    if (restoringView || !isSuccess || savedView.current === view) return;
     const opening = savedView.current === undefined;
     savedView.current = view;
     save({ ...(opening && { open: true }), view });
-  }, [isSuccess, nowPlaying, save]);
+  }, [isSuccess, nowPlaying, restoringView, save]);
 
   function changeOverlay(key: 'view' | 'queue', open: boolean) {
     if (params.has(key) === open) return;
@@ -37,6 +40,14 @@ export function PlayerRoute() {
         state: open ? { playerOverlay: key } : undefined,
       }
     );
+  }
+
+  if (isPending) {
+    return <Loader role="status" aria-label="Loading Player" />;
+  }
+
+  if (restoringView) {
+    return <Navigate to={playerWindowPath(config.view)} replace />;
   }
 
   return (
