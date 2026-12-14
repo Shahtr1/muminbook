@@ -22,6 +22,7 @@ export interface WindowHeaderProps {
   contentRef: Ref<HTMLDivElement>;
   onMinimize: () => void;
   onClose: () => void;
+  isWindowBusy?: boolean;
 }
 
 export interface WindowOutletContext {
@@ -50,6 +51,8 @@ export interface WindowApp {
   prepare?: (pathname: string) => Promise<void>;
   contentQueryKey: (id: string) => QueryKey;
   rename: (id: string, title: string) => void;
+  renamingIds?: readonly (string | undefined)[];
+  creatingTitle?: string;
 }
 
 export interface WindowTab {
@@ -59,6 +62,7 @@ export interface WindowTab {
   path: string;
   rename: (title: string) => void;
   delete: () => void;
+  pending?: 'opening' | 'closing' | 'renaming';
 }
 
 export interface WindowTabBarProps {

@@ -48,7 +48,7 @@ const contributions = {
       name: 'WindowTabBar',
       variants: 'Active · inactive · rename · delete',
       description:
-        'Switch, rename, or close sample windows. Closing the active window returns to the current page.',
+        'Switch, rename, or close sample windows. The opening tab previews the spinner and disabled controls.',
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,

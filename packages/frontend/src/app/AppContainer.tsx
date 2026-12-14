@@ -21,9 +21,11 @@ import {
 export const AppContainer = ({
   windowApps,
   animateWindow,
+  preparingPath,
 }: {
   windowApps: Partial<Record<string, WindowApp>>;
   animateWindow: boolean;
+  preparingPath?: string;
 }) => {
   const { surface } = useSemanticColors();
   const waitingForBackend = useSyncExternalStore(
@@ -33,20 +35,19 @@ export const AppContainer = ({
   const {
     tabs,
     activeWindowId,
+    isActiveWindowBusy,
     windowApp,
     windowTitle,
     isWindowRoute,
     openWindow,
     minimizeWindow,
     closeWindow,
-    closeActiveWindow,
-  } = useWindowNavigation(windowApps);
+  } = useWindowNavigation(windowApps, preparingPath);
   const { frameRef, tabBarRef, leaveWindow } = useWindowTransition(
     isWindowRoute && animateWindow
   );
   const closeWindowWithTransition = (id: string) => {
-    if (id === activeWindowId) leaveWindow('close', closeActiveWindow);
-    else closeWindow(id);
+    closeWindow(id, () => leaveWindow('close', minimizeWindow));
   };
   const WindowHeader =
     windowApp?.header === null ? null : (windowApp?.header ?? WindowNavbar);
@@ -96,6 +97,7 @@ export const AppContainer = ({
             <WindowHeader
               title={windowTitle}
               contentRef={setWindowHeaderSlot}
+              isWindowBusy={isActiveWindowBusy}
               onClose={() => {
                 if (activeWindowId !== undefined)
                   closeWindowWithTransition(activeWindowId);

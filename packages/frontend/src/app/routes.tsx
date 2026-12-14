@@ -58,7 +58,8 @@ const explorerRoute = 'library';
 export function AppRoutes() {
   const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
-  const { location, animateWindow } = usePresentedWindowLocation(windowApps);
+  const { location, animateWindow, preparingPath } =
+    usePresentedWindowLocation(windowApps);
   const windowApp = getWindowAppForPath(windowApps, location.pathname);
 
   useEffect(() => {
@@ -71,7 +72,7 @@ export function AppRoutes() {
   }, [pathname]);
 
   return (
-    <Routes location={location}>
+    <Routes>
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
@@ -94,6 +95,7 @@ export function AppRoutes() {
                 <AppContainer
                   windowApps={windowApps}
                   animateWindow={animateWindow}
+                  preparingPath={preparingPath}
                 />
               </ExplorerRoutesProvider>
             </RequireSession>

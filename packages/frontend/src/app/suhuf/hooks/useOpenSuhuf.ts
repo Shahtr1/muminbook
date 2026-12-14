@@ -1,7 +1,7 @@
 import type { WorkspaceWindow } from '@/app/windows/types';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCreateSuhuf } from '@muminbook/suhuf';
+import { createSuhufMutationKey, useCreateSuhuf } from '@muminbook/suhuf';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { windowsQueryKey } from '@/app/windows/window.service';
 
@@ -36,9 +36,27 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useXToast();
-  const { mutate: createSuhuf } = useCreateSuhuf(() => {
-    void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
-  });
+  const { mutate: createSuhuf } = useCreateSuhuf(
+    ({ suhufId, windowId }, request) => {
+      if (windowId) {
+        queryClient.setQueryData<WorkspaceWindow[]>(
+          windowsQueryKey,
+          (current = []) =>
+            current.some(({ _id }) => _id === windowId)
+              ? current
+              : [
+                  ...current,
+                  {
+                    _id: windowId,
+                    type: 'Suhuf',
+                    typeId: { _id: suhufId, title: request?.title },
+                  },
+                ]
+        );
+      }
+      void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
+    }
+  );
 
   return (_opts = {}) => {
     // Read currently open windows from the cache (synchronous)
@@ -55,6 +73,8 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
     const newTitle = generateUniqueTitle(baseTitle, openTitles);
 
     const doCreate = () => {
+      if (queryClient.isMutating({ mutationKey: createSuhufMutationKey }))
+        return;
       createSuhuf(
         { title: newTitle },
         {

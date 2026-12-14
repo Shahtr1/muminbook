@@ -6,7 +6,7 @@ export interface SuhufPresentation {
   renderHeader?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
-  onSuhufRenamed?: () => void;
+  onSuhufRenamed?: () => void | Promise<void>;
   onFocusModeChange?: (focused: boolean) => void;
 }
 

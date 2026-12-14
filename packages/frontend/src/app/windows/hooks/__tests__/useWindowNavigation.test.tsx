@@ -18,7 +18,7 @@ const { useWindows, deleteWindow } = vi.hoisted(() => ({
 
 vi.mock('../useWindows', () => ({ useWindows }));
 vi.mock('../useDeleteWindow', () => ({
-  useDeleteWindow: () => ({ mutate: deleteWindow }),
+  useDeleteWindow: () => ({ mutate: deleteWindow, closingIds: [] }),
 }));
 
 const primaryWindow: WorkspaceWindow = {

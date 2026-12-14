@@ -19,11 +19,13 @@ vi.mock('@tanstack/react-query', async (importOriginal) => ({
   useQueryClient: () => ({
     getQueryData: getQueryDataMock,
     invalidateQueries: vi.fn(),
+    isMutating: () => 0,
   }),
 }));
 
 // Mock useCreateSuhuf hook to return mutate function
 vi.mock('@muminbook/suhuf', () => ({
+  createSuhufMutationKey: ['suhuf', 'create'],
   useCreateSuhuf: () => ({ mutate: mutateMock }),
 }));
 

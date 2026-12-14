@@ -2,7 +2,6 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 
 import { useSuhuf } from './hooks/useSuhuf';
-import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { SuhufProvider } from './SuhufWorkspaceContext';
 import { SuhufContent } from './components/SuhufContent';
 import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
@@ -14,6 +13,7 @@ import {
 } from '@muminbook/web/reading/hooks/useSecondaryDivision';
 import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
+import { getWorkspacePanels } from './workspaceTabs';
 
 export const Suhuf = ({
   suhufId,
@@ -28,8 +28,6 @@ export const Suhuf = ({
     isPending: isSuhufLoading,
     isError: isSuhufError,
   } = useSuhuf(suhufId);
-
-  const { isPending: isBooksLoading, isError: isBooksError } = useBooks();
 
   const {
     quranStructure,
@@ -48,22 +46,20 @@ export const Suhuf = ({
   const { manzils } = useManzil(quranStructure?.manzil ?? []);
   const { hizbs } = useHizb(quranStructure?.hizb ?? []);
   const { rukus } = useRuku(quranStructure?.ruku ?? []);
+  const config = suhuf?.config;
+  const hasReadingPane = getWorkspacePanels(config)
+    .slice(0, config?.layout?.isSplit ? 2 : 1)
+    .some(({ fileType }) => fileType === 'reading');
 
   if (
     isSuhufLoading ||
-    isBooksLoading ||
-    isSurahsLoading ||
-    isJuzLoading ||
-    isStructureLoading
+    (hasReadingPane && (isSurahsLoading || isJuzLoading || isStructureLoading))
   )
     return <Loader height={workspaceHeight} />;
 
   if (
     isSuhufError ||
-    isBooksError ||
-    isSurahsError ||
-    isJuzError ||
-    isStructureError
+    (hasReadingPane && (isSurahsError || isJuzError || isStructureError))
   )
     return <SomethingWentWrong height={workspaceHeight} />;
 

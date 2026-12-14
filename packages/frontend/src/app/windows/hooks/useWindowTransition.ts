@@ -21,7 +21,7 @@ const movingFrame = {
 };
 
 export const windowEntrance = {
-  duration: 290,
+  duration: 180,
   easing: 'cubic-bezier(.2, .7, .25, 1)',
 };
 
@@ -113,7 +113,7 @@ export function useWindowTransition(animateEntrance: boolean) {
     const animation = frame.animate(
       [{ opacity, transform, borderRadius, boxShadow }, ...keyframes],
       {
-        duration: action === 'minimize' ? 380 : 260,
+        duration: action === 'minimize' ? 380 : 160,
         easing: 'cubic-bezier(.32, 0, .5, 1)',
         fill: 'forwards',
       }

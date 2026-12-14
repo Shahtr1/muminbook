@@ -30,6 +30,7 @@ export function WindowTabAction({
   hoverBackground,
   hoverColor,
   onClick,
+  disabled,
 }: {
   action: WindowTabActionName;
   appearance?: WindowTabActionAppearance;
@@ -39,6 +40,7 @@ export function WindowTabAction({
   hoverBackground: string;
   hoverColor?: string;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   const fallback = defaults[action];
   const ActionIcon = appearance?.icon ?? fallback.icon;
@@ -52,6 +54,7 @@ export function WindowTabAction({
     <Tooltip content={tooltip} contentStyles={tooltipStyles}>
       <chakra.button
         type="button"
+        disabled={disabled}
         aria-label={label}
         aria-description={windowTitle}
         data-window-tab-action={action}
@@ -60,6 +63,7 @@ export function WindowTabAction({
             ...windowTabActionStyles,
             color,
             _hover: { bg: hoverBackground, color: hoverColor },
+            _disabled: { opacity: 0.45, cursor: 'default' },
           },
           appearance?.styles,
         ]}

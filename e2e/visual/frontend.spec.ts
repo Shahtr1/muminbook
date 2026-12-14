@@ -363,6 +363,167 @@ test('Explorer arrows stay within file and folder history', async ({
   await expect(forward).toBeDisabled();
 });
 
+test('creating a Suhuf immediately shows a disabled tab until the window opens', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const saved: {
+    _id: string;
+    type: string;
+    typeId: { _id: string; title: string };
+  }[] = [];
+  const workspace = { _id: 'new-notes', title: 'Untitled Suhuf', config: {} };
+  await mockAccount(page, {
+    '/windows': saved,
+    '/resources/overview': { pinned: [], quickAccess: [] },
+    '/suhuf/new-notes': workspace,
+    '/books': [],
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  const creation = Promise.withResolvers<void>();
+  let requests = 0;
+  await page.route('http://localhost:4005/suhuf', async (route) => {
+    requests += 1;
+    await creation.promise;
+    saved.push({ _id: 'new-window', type: 'Suhuf', typeId: workspace });
+    await route.fulfill({
+      json: { suhufId: 'new-notes', windowId: 'new-window' },
+    });
+  });
+  await page.goto('/dashboard');
+  await page.getByText('Suhuf', { exact: true }).click();
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const tab = bar.getByRole('button', { name: 'Untitled Suhuf', exact: true });
+  try {
+    await expect(tab).toBeDisabled();
+    await expect(bar.locator('[data-window-tab-loading]')).toBeVisible();
+    await expect.poll(() => requests).toBe(1);
+  } finally {
+    creation.resolve();
+  }
+  await expect(page).toHaveURL('/suhuf/new-notes');
+  await expect(
+    page.getByRole('region', { name: 'Suhuf welcome' })
+  ).toBeVisible();
+  await expect(tab).toBeEnabled();
+  await expect(bar.locator('[data-window-tab]')).toHaveCount(1);
+});
+
+test('window tabs show pending rename and close until their requests settle', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const saved = [
+    {
+      _id: 'window-1',
+      type: 'Suhuf',
+      typeId: { _id: 'study', title: 'Study notes' },
+    },
+    {
+      _id: 'window-2',
+      type: 'Suhuf',
+      typeId: { _id: 'other', title: 'Other notes' },
+    },
+  ];
+  await mockAccount(page, {
+    '/windows': saved,
+    '/resources/overview': { pinned: [], quickAccess: [] },
+    '/suhuf/study': { _id: 'study', title: 'Renamed notes', config: {} },
+    '/books': [],
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
+  });
+  const rename = Promise.withResolvers<void>();
+  await page.route(
+    'http://localhost:4005/suhuf/study/rename',
+    async (route) => {
+      await rename.promise;
+      saved[0].typeId.title = route.request().postDataJSON().title;
+      await route.fulfill({ json: { message: 'Renamed' } });
+    }
+  );
+  let close = Promise.withResolvers<void>();
+  let closeAttempts = 0;
+  await page.route('http://localhost:4005/windows/window-1', async (route) => {
+    const attempt = ++closeAttempts;
+    await close.promise;
+    if (attempt === 1) {
+      await route.fulfill({
+        status: 409,
+        json: { message: 'Unable to close window' },
+      });
+      return;
+    }
+    saved.shift();
+    await route.fulfill({ json: {} });
+  });
+  await page.goto('/dashboard');
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const tab = bar.locator('[data-window-tab]').first();
+  const checkBusy = async (action: 'renaming' | 'closing') => {
+    await expect(tab).toHaveAttribute('data-window-pending', action);
+    await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
+    for (const name of [
+      /^Study notes$|^Renamed notes$/,
+      'Rename window',
+      'Delete window',
+    ]) {
+      await expect(tab.getByRole('button', { name })).toBeDisabled();
+    }
+    await expect(
+      bar.getByRole('button', { name: 'Other notes' })
+    ).toBeEnabled();
+  };
+  await tab.getByRole('button', { name: 'Rename window' }).click();
+  const title = tab.getByRole('textbox', { name: 'Window title' });
+  await title.fill('Renamed notes');
+  await title.press('Enter');
+  try {
+    await checkBusy('renaming');
+  } finally {
+    rename.resolve();
+  }
+  await expect(
+    tab.getByRole('button', { name: 'Renamed notes' })
+  ).toBeEnabled();
+
+  const requestClose = async () => {
+    await tab.getByRole('button', { name: 'Delete window' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Yes' }).click();
+  };
+  for (const attempt of [1, 2]) {
+    close = Promise.withResolvers<void>();
+    if (attempt === 1) await requestClose();
+    else {
+      await tab.getByRole('button', { name: 'Renamed notes' }).click();
+      await expect(page).toHaveURL('/suhuf/study');
+      await page
+        .getByRole('button', { name: 'Close window', exact: true })
+        .click();
+      await expect(page).toHaveURL('/dashboard');
+    }
+    try {
+      await checkBusy('closing');
+      await expect.poll(() => closeAttempts).toBe(attempt);
+    } finally {
+      close.resolve();
+    }
+    if (attempt === 1) {
+      await expect(
+        tab.getByRole('button', { name: 'Renamed notes' })
+      ).toBeEnabled();
+      await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
+    }
+  }
+  await expect(bar.getByRole('button', { name: 'Renamed notes' })).toHaveCount(
+    0
+  );
+  await expect(bar.getByRole('button', { name: 'Other notes' })).toBeEnabled();
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
     page,
@@ -605,7 +766,7 @@ test('window transitions animate open, minimize, and close and respect reduced m
   await expect(root).not.toHaveAttribute('data-window-exit-flash', 'true');
 });
 
-test('window entrance waits for the first reading and blends from the previous background', async ({
+test('window opens while its first reading is pending and restores its tab controls', async ({
   page,
 }) => {
   await mockAccount(page, {
@@ -678,25 +839,33 @@ test('window entrance waits for the first reading and blends from the previous b
   const outgoingColor = await backdrop.evaluate(
     (element) => getComputedStyle(element).backgroundColor
   );
-  const dashboard = page.getByText('Current Time', { exact: true });
   const root = page.locator('html');
-  await page.getByRole('button', { name: 'Suhuf notes', exact: true }).click();
+  const open = page.getByRole('button', { name: 'Suhuf notes', exact: true });
+  const tab = page.locator('[data-window-tab]').filter({ has: open });
+  await open.click();
   try {
+    await expect(page.locator('[data-window-frame]')).toBeVisible();
     await expect.poll(() => readingRequests).toBe(1);
-    await expect(dashboard).toBeVisible();
-    await expect(backdrop).toHaveCSS('background-color', outgoingColor);
-    await expect(root).not.toHaveAttribute('data-window-entrance-background');
+    await expect(root).toHaveAttribute('data-window-entrance-background');
+    await expect(tab).toHaveAttribute('data-window-pending', 'opening');
+    await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
+    await expect(open).toBeDisabled();
+    await expect(
+      tab.getByRole('button', { name: 'Rename window' })
+    ).toBeDisabled();
+    await expect(
+      page.getByRole('button', { name: 'Close window' })
+    ).toBeDisabled();
+    await expect(page.getByText(readingText)).toHaveCount(0);
   } finally {
     releaseReading();
   }
-  await expect(root).toHaveAttribute(
-    'data-window-entrance-background',
-    outgoingColor
-  );
   const reader = page.getByRole('region', { name: 'Book text' });
   await expect(reader).toBeVisible();
   await expect(reader).toContainText('All praise is for Allah');
   await expect(backdrop).not.toHaveCSS('background-color', outgoingColor);
+  await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
+  await expect(open).toBeEnabled();
   expect(readingRequests).toBe(1);
 });
 
