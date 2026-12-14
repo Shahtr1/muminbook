@@ -124,6 +124,7 @@ export function PlaylistEditor({
                 Find recitations
                 <input
                   type="search"
+                  placeholder="Search recitations to add"
                   value={search}
                   onChange={(event) => setSearch(event.currentTarget.value)}
                 />

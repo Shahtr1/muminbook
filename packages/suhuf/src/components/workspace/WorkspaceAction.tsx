@@ -4,6 +4,7 @@ import {
   type SystemStyleObject,
 } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
+import type { ReactElement } from 'react';
 import type { IconType } from 'react-icons';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 
@@ -17,7 +18,7 @@ export function WorkspaceAction({
   ...accessibility
 }: Pick<ButtonProps, 'aria-controls' | 'aria-expanded' | 'aria-pressed'> & {
   label: string;
-  icon: IconType;
+  icon: IconType | ReactElement;
   onClick: () => void;
   close?: boolean;
   iconSize?: number;
@@ -33,7 +34,11 @@ export function WorkspaceAction({
         css={[styles, css]}
         onClick={onClick}
       >
-        <Icon size={iconSize} aria-hidden="true" />
+        {typeof Icon === 'function' ? (
+          <Icon size={iconSize} aria-hidden="true" />
+        ) : (
+          <span aria-hidden="true">{Icon}</span>
+        )}
       </chakra.button>
     </Tooltip>
   );

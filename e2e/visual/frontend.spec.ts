@@ -1276,7 +1276,7 @@ for (const mode of ['light', 'dark'] as const) {
 
       const suhufSearch = page
         .getByRole('banner')
-        .getByRole('textbox', { name: 'Search' });
+        .getByPlaceholder('Search Muminbook');
       const searchBackground =
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
       await expect(suhufSearch).toHaveCSS('background-color', searchBackground);
@@ -3604,7 +3604,7 @@ for (const mode of ['light', 'dark'] as const) {
       const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
       const navbarSearch = page
         .getByRole('banner')
-        .getByRole('textbox', { name: 'Search' });
+        .getByPlaceholder('Search Muminbook');
       await editorInput.focus();
       await expect(editorInput).toBeFocused();
       await page.keyboard.press('Control+k');
@@ -4450,8 +4450,41 @@ for (const mode of ['light', 'dark'] as const) {
         expect(icon.height).toBe(20);
         expect(icon.y).toBeCloseTo(layoutIcons[0].y);
       }
+      const bottomToggle = page.getByRole('button', {
+        name: 'Toggle bottom panel',
+      });
+      const splitToggle = page.getByRole('button', { name: 'Toggle split' });
+      const workspaceAction = page.getByRole('button', {
+        name: 'Maximize bottom panel',
+      });
+      const defaultActionColor = await workspaceAction.evaluate(
+        (button) => getComputedStyle(button).color
+      );
+      await expect(bottomToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(bottomToggle).toHaveCSS('color', defaultActionColor);
+      await expect(splitToggle).toHaveAttribute('aria-pressed', 'true');
+      if ((page.viewportSize()?.width ?? 0) >= 768) {
+        await workspaceAction.hover();
+        const { color: hoverColor, background: hoverBackground } =
+          await workspaceAction.evaluate((button) => {
+            const style = getComputedStyle(button);
+            return { color: style.color, background: style.backgroundColor };
+          });
+        await expect(splitToggle).toHaveCSS('color', hoverColor);
+        await expect(splitToggle).toHaveCSS(
+          'background-color',
+          hoverBackground
+        );
+        await bottomToggle.hover();
+        await expect(bottomToggle).toHaveCSS('color', hoverColor);
+        await expect(bottomToggle).toHaveCSS(
+          'background-color',
+          hoverBackground
+        );
+        await page.mouse.move(0, 0);
+      }
       await expect(toolbarToggle).toHaveCount(0);
-      const search = page.getByPlaceholder('Search', { exact: true });
+      const search = page.getByPlaceholder('Search Muminbook');
       await expect(search).toHaveCSS('border-top-width', '1px');
       await expect(search).toHaveCSS(
         'background-color',
@@ -4599,7 +4632,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Filter Quran divisions',
       });
       const searchBox = (await bookSidebar
-        .getByRole('textbox', { name: 'Search' })
+        .getByPlaceholder('Search surahs')
         .boundingBox())!;
       const filterBox = (await filter.boundingBox())!;
       expect(filterBox.height).toBe(searchBox.height);
@@ -4741,7 +4774,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(treeNode).toBeFocused();
       await page.keyboard.press('Control+k');
       const banner = page.getByRole('banner');
-      const search = banner.getByRole('textbox', { name: 'Search' });
+      const search = banner.getByPlaceholder('Search Muminbook');
       await expect(search).toBeFocused();
       if (testInfo.project.name === 'mobile') {
         expect((await search.boundingBox())!.width).toBeGreaterThan(

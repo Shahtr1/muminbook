@@ -49,7 +49,7 @@ interface SearchProps {
   isNavSearch?: boolean;
   showShortcutHint?: boolean;
   debounceDelay?: number;
-  placeholder?: string;
+  placeholder: string;
   showIcon?: boolean;
   showClearButton?: boolean;
   closeOnMobile?: boolean;
@@ -80,7 +80,7 @@ export const XSearch = ({
   isNavSearch = false,
   showShortcutHint = true,
   debounceDelay = 300,
-  placeholder = 'Search',
+  placeholder,
   showIcon = true,
   showClearButton = true,
   closeOnMobile = false,
@@ -91,9 +91,8 @@ export const XSearch = ({
 }: SearchProps) => {
   const { state, border, isWin: windowMode } = useSemanticColors();
   const windowInput = useWindowInputAppearance();
-  const adornmentColor = useContext(
-    WindowAppearanceContext
-  )?.searchAdornmentColor;
+  const { searchAdornmentColor: adornmentColor, searchActionStyles } =
+    useContext(WindowAppearanceContext) ?? {};
   const xColor = color || adornmentColor || state.default;
   const searchInputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -315,6 +314,7 @@ export const XSearch = ({
             aria-label="Clear search"
             size={clearButtonSize}
             variant="ghost"
+            css={searchActionStyles}
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={clearSearch}
@@ -335,6 +335,7 @@ export const XSearch = ({
             aria-label="Close search"
             size={clearButtonSize}
             variant="ghost"
+            css={searchActionStyles}
             minW={size === 'xs' ? 5 : undefined}
             h={size === 'xs' ? 5 : undefined}
             onClick={closeSearch}

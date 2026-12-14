@@ -483,7 +483,7 @@ for (const { mode, synced, title } of scenarios) {
 
     const list = page.getByRole('region', { name: 'Book sidebar' });
     await listToggle.click();
-    const search = list.getByPlaceholder('Search');
+    const search = list.getByPlaceholder('Search surahs');
     await search.fill('An-Nas');
     await list.getByText('114. An-Nas', { exact: true }).click();
     const nas = reader.getByRole('heading', { name: surahs[2].name });
@@ -537,7 +537,8 @@ for (const { mode, synced, title } of scenarios) {
       return end;
     });
     await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'bottom');
-    await expect(divisionFade.getByPlaceholder('Search')).toHaveCount(0);
+    await expect(list.getByPlaceholder('Find a Juz')).toBeVisible();
+    await expect(divisionFade.getByPlaceholder('Find a Juz')).toHaveCount(0);
     await divisionScroller.evaluate((element, top) => {
       element.scrollTop = top;
     }, juzListEnd);
@@ -579,7 +580,7 @@ for (const { mode, synced, title } of scenarios) {
       ayatByUuid.get(6219)!.ayah.trim().split(' ')[0]
     );
 
-    await search.fill('Juz 2');
+    await list.getByPlaceholder('Find a Juz').fill('Juz 2');
     const juzLoad = Promise.withResolvers<void>();
     delayedJump = { anchor: 149, release: juzLoad.promise };
     try {

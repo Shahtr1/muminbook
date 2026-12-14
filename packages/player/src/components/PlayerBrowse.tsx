@@ -143,7 +143,15 @@ export function PlayerBrowse({
         : listed.length;
   const searchInput = (
     <XSearch
-      placeholder={selectedReciter ? 'Search recordings' : 'Search recitations'}
+      placeholder={
+        selectedReciter
+          ? 'Search recordings'
+          : showReciters
+            ? 'Search reciters'
+            : category === 'Playlists'
+              ? 'Search playlists'
+              : 'Search recitations'
+      }
       value={query}
       onChange={(value) => updateWorkspace({ search: value.slice(0, 200) })}
     />

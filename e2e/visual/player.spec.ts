@@ -106,7 +106,8 @@ for (const mode of ['light', 'dark'] as const) {
 
     const player = page.getByRole('main', { name: 'Quran Player' });
     const header = page.getByRole('banner');
-    const headerSearch = header.getByRole('textbox', { name: 'Search' });
+    const headerSearch = header.getByPlaceholder('Search Muminbook');
+    const focusBorder = light ? 'rgb(73, 106, 49)' : 'rgb(154, 185, 119)';
     await expect(header).toHaveCSS('background-image', /linear-gradient/);
     await expect(headerSearch).toHaveCSS('height', '36px');
     await expect(
@@ -117,6 +118,7 @@ for (const mode of ['light', 'dark'] as const) {
         header.getByRole('button', { name: 'Window navigation' })
       ).toBeVisible();
       await headerSearch.tap();
+      await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
       await expect(
         header.getByRole('button', { name: 'Minimize window' })
       ).toBeHidden();
@@ -129,6 +131,9 @@ for (const mode of ['light', 'dark'] as const) {
         header.getByRole('button', { name: 'Features' })
       ).toBeInViewport();
       await expect(header.getByText('Ctrl + k')).toBeVisible();
+      await headerSearch.click();
+      await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
+      await headerSearch.press('Escape');
     }
     const browse = player.getByRole('region', { name: 'Browse recitations' });
     const now = player.getByRole('region', { name: 'Now Playing' });
@@ -164,6 +169,9 @@ for (const mode of ['light', 'dark'] as const) {
       'background-color',
       light ? 'rgb(255, 255, 255)' : 'rgb(27, 29, 31)'
     );
+    await search.click();
+    await expect(search).toHaveCSS('border-top-color', focusBorder);
+    await search.press('Escape');
     await expectNoOverflow(page);
     await capture(page, info, 'browse');
 
@@ -357,6 +365,39 @@ test('a buffering recording shows a spinner in its icon position', async ({
   await expect(spinner).toHaveCount(0);
   await expect(icon.locator('svg')).toBeVisible();
   await expect(row).toHaveAttribute('aria-current', 'true');
+});
+
+test('the shared window bar keeps the active tab visible when scrolled', async ({
+  page,
+}) => {
+  await playerSession(page, {
+    '/windows': Array.from({ length: 9 }, (_, index) => ({
+      _id: `window-${index}`,
+      type: 'Suhuf',
+      typeId: { _id: `study-${index}`, title: `Study ${index}` },
+    })),
+  });
+  await page.goto('/player', { waitUntil: 'domcontentloaded' });
+  const bar = page.getByRole('navigation', { name: 'Open windows' });
+  const tab = bar.locator('[data-window-tab][data-active]');
+  await expect(
+    tab.getByRole('button', { name: 'Player', exact: true })
+  ).toBeVisible();
+  expect(
+    await bar.evaluate((element) => element.scrollWidth - element.clientWidth)
+  ).toBeGreaterThan(300);
+
+  await bar.evaluate((element) => element.scrollTo(0, 0));
+  await expect(tab).toBeInViewport({ ratio: 1 });
+  await expect(
+    bar.getByRole('button', { name: 'Study 0', exact: true })
+  ).toBeInViewport({ ratio: 1 });
+
+  await bar.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
+  await expect(tab).toBeInViewport({ ratio: 1 });
+  expect(await bar.evaluate((element) => element.scrollLeft)).toBeGreaterThan(
+    300
+  );
 });
 
 test('Player minimizes to the previous page and can reopen the active session', async ({
@@ -804,7 +845,7 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
     await browse.getByRole('button', { name: 'Back to reciters' }).click();
   }
 
-  const reciterSearch = browse.getByPlaceholder('Search recitations');
+  const reciterSearch = browse.getByPlaceholder('Search reciters');
   await reciterSearch.fill('alafasy');
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })

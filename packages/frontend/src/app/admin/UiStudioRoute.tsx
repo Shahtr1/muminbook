@@ -64,7 +64,7 @@ const contributions = {
       variants:
         'Suhuf · Player · Active · inactive · opening · rename · delete',
       description:
-        'Switch between Suhuf and Player to compare their headers and the appearance of every tab. Rename or close sample windows and preview the loading state.',
+        'Switch between Suhuf and Player to compare their headers. Scroll the tab bar to see the active window stay visible, or try renaming and closing tabs.',
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,

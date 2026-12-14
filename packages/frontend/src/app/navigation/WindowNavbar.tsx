@@ -10,6 +10,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowHeaderProps } from '@/app/windows/types';
+import { muminbookSearchPlaceholder } from '@/app/brand';
 
 export const WindowNavbar = ({
   contentRef,
@@ -28,7 +29,7 @@ export const WindowNavbar = ({
   const navigate = useNavigate();
   const [navigationRef, navigationWidth] = useParentWidth();
   const compactNavigation =
-    navigationWidth < (appearance?.fullNavigationMinWidth ?? 520);
+    navigationWidth < (appearance?.fullNavigationMinWidth ?? 560);
   const [searchOpen, setSearchOpen] = useState(false);
   const goHome = () =>
     onSampleAction ? onSampleAction('Dashboard') : navigate('/');
@@ -47,7 +48,7 @@ export const WindowNavbar = ({
       <Flex
         ref={navigationRef}
         data-window-header-navigation=""
-        flex={{ base: searchOpen ? '1' : '0 1 560px', md: '0 1 560px' }}
+        flex={{ base: searchOpen ? '1' : '0 1 600px', md: '0 1 600px' }}
         minW={0}
         gap={2}
         py="2px"
@@ -93,6 +94,7 @@ export const WindowNavbar = ({
           />
         </Box>
         <XSearch
+          placeholder={muminbookSearchPlaceholder}
           size="xs"
           width="100%"
           variant="dropdown"

@@ -11,6 +11,7 @@ export interface WindowAppearance {
   loadingIcon?: LoadingIcon;
   input?: Pick<InputProps, 'variant' | 'css'>;
   searchAdornmentColor?: TextProps['color'];
+  searchActionStyles?: SystemStyleObject;
   header?: {
     appearanceToggleColor?: TextProps['color'];
     homeMark?: ComponentType;

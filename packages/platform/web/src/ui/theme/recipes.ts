@@ -18,7 +18,7 @@ const outlineInput = {
     },
   },
   _focus: {
-    borderColor: 'brand.500',
+    borderColor: 'var(--window-input-focus-border, {colors.brand.500})',
     boxShadow: 'none',
   },
 };

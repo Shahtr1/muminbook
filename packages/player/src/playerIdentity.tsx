@@ -47,6 +47,7 @@ export const playerWindowAppearance = {
     variant: 'outline',
     css: {
       '--window-input-background': playerColor('content'),
+      '--window-input-focus-border': playerColor('focus'),
       color: playerColor('iconActive'),
       borderColor: playerColor('divider'),
       borderRadius: 'full',
@@ -54,6 +55,12 @@ export const playerWindowAppearance = {
     },
   },
   searchAdornmentColor: playerColor('muted'),
+  searchActionStyles: {
+    color: playerColor('icon'),
+    focusRingColor: playerColor('focus'),
+    _hover: { bg: playerColor('iconHover'), color: playerColor('iconActive') },
+    _active: { bg: playerColor('iconHover'), color: playerColor('iconActive') },
+  },
   header: {
     homeMark: PlayerWindowBrand,
     fullNavigationMinWidth: 660,

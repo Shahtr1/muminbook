@@ -85,6 +85,7 @@ export const suhufWindowAppearance = {
         base: suhufColors.content.light,
         _dark: suhufColors.content.dark,
       },
+      '--window-input-focus-border': suhufActiveAccent,
     },
   },
   menu: {

@@ -35,7 +35,7 @@ function createPlaylist() {
 it('clears the playlist filter after saving and plays the edited order', async () => {
   renderBrowse();
   fireEvent.click(screen.getByRole('button', { name: 'Playlists' }));
-  const search = screen.getByPlaceholderText('Search recitations');
+  const search = screen.getByPlaceholderText('Search playlists');
   fireEvent.change(search, { target: { value: 'unmatched playlist' } });
   expect(screen.getByText('No matching playlists.')).toBeVisible();
 

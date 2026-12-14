@@ -11,7 +11,12 @@ it('reserves Ctrl+K for navbar search before a focused editor handles it', () =>
   const { unmount } = render(
     <ChakraProvider value={defaultSystem}>
       <AppearanceProvider>
-        <XSearch variant="dropdown" isNavSearch showShortcutHint={false} />
+        <XSearch
+          placeholder="Search Muminbook"
+          variant="dropdown"
+          isNavSearch
+          showShortcutHint={false}
+        />
         <XSearch placeholder="Find in file" />
         <textarea
           aria-label="Editor"
@@ -24,7 +29,7 @@ it('reserves Ctrl+K for navbar search before a focused editor handles it', () =>
     </ChakraProvider>
   );
   const editor = screen.getByRole('textbox', { name: 'Editor' });
-  const search = screen.getByPlaceholderText('Search');
+  const search = screen.getByPlaceholderText('Search Muminbook');
   editor.focus();
   fireEvent.keyDown(editor, { key: 'K', ctrlKey: true, shiftKey: true });
   expect(editor).toHaveFocus();
@@ -46,6 +51,7 @@ it('offers a close action even with an empty focused mobile search', () => {
     <ChakraProvider value={defaultSystem}>
       <AppearanceProvider>
         <XSearch
+          placeholder="Search recordings"
           closeOnMobile
           onClear={onClear}
           onFocusChange={onFocusChange}
@@ -53,7 +59,7 @@ it('offers a close action even with an empty focused mobile search', () => {
       </AppearanceProvider>
     </ChakraProvider>
   );
-  const search = screen.getByPlaceholderText('Search');
+  const search = screen.getByPlaceholderText('Search recordings');
   fireEvent.focus(search);
   const close = screen.getByLabelText('Close search');
   expect(search).toHaveValue('');
