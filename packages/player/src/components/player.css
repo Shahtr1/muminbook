@@ -623,6 +623,12 @@
   padding: 14px;
 }
 
+.player-widget.player-modes-preview {
+  container: none;
+  display: inline-flex;
+  flex-wrap: wrap;
+}
+
 .player-widget[data-player-widget='horizontal'] {
   grid-template-columns: minmax(0, 1fr) auto;
 }

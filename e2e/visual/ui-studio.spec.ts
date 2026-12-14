@@ -305,6 +305,21 @@ for (const mode of ['light', 'dark'] as const) {
     await expectStudioFits(page);
     await page.getByRole('link', { name: 'UI Studio' }).blur();
     await page.evaluate(() => document.fonts.ready);
+    const modesPreview = page.locator('.player-modes-preview');
+    await expect(modesPreview).toBeVisible();
+    await expect
+      .poll(() =>
+        modesPreview.evaluate((element) => {
+          const panel = element.getBoundingClientRect();
+          return Array.from(element.querySelectorAll('button, input')).every(
+            (control) => {
+              const bounds = control.getBoundingClientRect();
+              return bounds.left >= panel.left && bounds.right <= panel.right;
+            }
+          );
+        })
+      )
+      .toBe(true);
     await expect(page).toHaveScreenshot(`ui-studio-${mode}.png`);
 
     await page.getByRole('tab', { name: 'Forms', exact: true }).click();

@@ -48,9 +48,7 @@ export function PlayerPlaybackModesPreview() {
   return (
     <PlayerPlaybackProvider initial={previewState}>
       <Box
-        className="player-ui player-widget"
-        display="inline-flex"
-        gap="2"
+        className="player-ui player-widget player-modes-preview"
         style={palette}
       >
         <PlayerPlaybackModes />
