@@ -660,6 +660,29 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     page.getByRole('region', { name: 'Now Playing' }).getByText('Al-Ikhlas')
   ).toBeVisible();
 });
+test('UI Studio previews the Suhuf playback styling in both themes', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('chakra-ui-color-mode', 'light')
+  );
+  await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByPlaceholder('Search the studio')
+    .fill('Suhuf recitation controls');
+  const widget = page.getByRole('region', { name: 'rail playback widget' });
+  await expect(
+    widget.getByRole('button', { name: 'Play', exact: true })
+  ).toHaveCSS('color', 'rgb(22, 101, 97)');
+  await capture(widget, info, 'suhuf-rail-light');
+  await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
+  await expect(
+    widget.getByRole('button', { name: 'Play', exact: true })
+  ).toHaveCSS('color', 'rgb(151, 237, 230)');
+  await capture(widget, info, 'suhuf-rail-dark');
+});
+
 test('Up next follows the selected reciter and keeps playlist order', async ({
   page,
 }, info) => {

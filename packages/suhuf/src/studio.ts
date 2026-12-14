@@ -15,6 +15,16 @@ import {
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
+export const suhufPlaybackSpecimen = {
+  category: 'patterns',
+  name: 'Suhuf recitation controls',
+  variants: 'Light and dark sidebar rail',
+  description:
+    'Play, pause, or seek with the controls used below Search in Suhuf.',
+  usage:
+    '<SadaWidget variant="rail" appearance={playbackAppearance} onOpenSada={openSada} />',
+} as const;
+
 export const suhufStudio = {
   tokens: Object.entries(suhufColors).map(
     ([role, colors]) =>

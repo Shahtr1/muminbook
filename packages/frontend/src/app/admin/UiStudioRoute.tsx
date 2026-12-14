@@ -1,7 +1,12 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
-import { suhufStudio } from '@muminbook/suhuf/studio';
-import { sadaStudio } from '@muminbook/sada/studio';
+import { suhufPlaybackSpecimen, suhufStudio } from '@muminbook/suhuf/studio';
+import {
+  suhufWindowAppearance,
+  useSuhufPlaybackAppearance,
+} from '@muminbook/suhuf';
+import { SadaRailWidgetPreview, sadaStudio } from '@muminbook/sada/studio';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
@@ -12,6 +17,18 @@ import {
   PrayerShortcutPreview,
 } from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
+
+function StyledRecitationPreview() {
+  return <SadaRailWidgetPreview appearance={useSuhufPlaybackAppearance()} />;
+}
+
+function SuhufRecitationPreview() {
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <StyledRecitationPreview />
+    </WindowAppearanceContext.Provider>
+  );
+}
 
 const contributions = {
   tokens: [...suhufStudio.tokens, ...sadaStudio.tokens],
@@ -78,6 +95,7 @@ const contributions = {
       Preview: ImageLoadingPreview,
     },
     ...suhufStudio.specimens,
+    { ...suhufPlaybackSpecimen, Preview: SuhufRecitationPreview },
     ...explorerStudio.specimens,
     ...sadaStudio.specimens,
   ],

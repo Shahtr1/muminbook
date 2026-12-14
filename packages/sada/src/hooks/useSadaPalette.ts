@@ -2,13 +2,20 @@
 import type { CSSProperties } from 'react';
 import { sadaPalette } from '../sadaColors';
 
-function createPaletteStyles(mode: 'light' | 'dark'): CSSProperties {
+export type SadaPaletteOverrides = Partial<
+  Record<keyof typeof sadaPalette, string>
+>;
+
+function createPaletteStyles(
+  mode: 'light' | 'dark',
+  overrides?: SadaPaletteOverrides
+): CSSProperties {
   return {
     colorScheme: mode,
     ...Object.fromEntries(
       Object.entries(sadaPalette).map(([role, colors]) => [
         `--sada-${role}`,
-        colors[mode],
+        overrides?.[role as keyof typeof sadaPalette] ?? colors[mode],
       ])
     ),
   };
@@ -19,7 +26,9 @@ const palettes = {
   dark: createPaletteStyles('dark'),
 };
 
-export function useSadaPalette() {
+export function useSadaPalette(overrides?: SadaPaletteOverrides) {
   const { colorMode } = useColorMode();
-  return palettes[colorMode];
+  return overrides
+    ? createPaletteStyles(colorMode, overrides)
+    : palettes[colorMode];
 }

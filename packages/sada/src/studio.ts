@@ -9,6 +9,8 @@ import { sadaPalette } from './sadaColors';
 import { ReciterBackIcon } from './icons/ReciterBackIcon';
 import { sadaName } from './sadaName';
 
+export { SadaRailWidgetPreview };
+
 export const sadaStudio = {
   tokens: Object.entries(sadaPalette).map(
     ([role, colors]) =>

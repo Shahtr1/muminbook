@@ -3,7 +3,11 @@ import {
   PlaybackTransport,
 } from '@muminbook/web/ui/PlaybackControls';
 import { formatTime } from '../catalog';
-import { useSadaPalette } from '../hooks/useSadaPalette';
+import type { SystemStyleObject } from '@chakra-ui/react';
+import {
+  useSadaPalette,
+  type SadaPaletteOverrides,
+} from '../hooks/useSadaPalette';
 import { useSadaPlayback } from '../hooks/useSadaPlayback';
 import { LuArrowUpRight } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
@@ -13,21 +17,31 @@ import { sadaName } from '../sadaName';
 
 export type SadaWidgetVariant = 'vertical' | 'horizontal' | 'card' | 'rail';
 
+export interface SadaWidgetAppearance {
+  className?: string;
+  palette?: SadaPaletteOverrides;
+  tooltipStyles?: SystemStyleObject;
+}
+
 export function SadaWidget({
+  appearance,
   variant,
   onOpenSada,
 }: {
   variant: SadaWidgetVariant;
+  appearance?: SadaWidgetAppearance;
   onOpenSada: () => void;
 }) {
   const { track, controls } = useSadaPlayback();
-  const palette = useSadaPalette();
+  const palette = useSadaPalette(appearance?.palette);
   if (!track) return null;
 
   return (
     <section
       aria-label={`${variant} playback widget`}
-      className="sada-ui sada-widget"
+      className={['sada-ui', 'sada-widget', appearance?.className]
+        .filter(Boolean)
+        .join(' ')}
       data-sada-widget={variant}
       style={palette}
     >
@@ -36,7 +50,11 @@ export function SadaWidget({
           <RecitationMark track={track} />
         )}
         <RecitationDetails track={track} />
-        <SadaAction label={`Open ${sadaName}`} onClick={onOpenSada}>
+        <SadaAction
+          label={`Open ${sadaName}`}
+          onClick={onOpenSada}
+          tooltipStyles={appearance?.tooltipStyles}
+        >
           <LuArrowUpRight />
         </SadaAction>
       </div>

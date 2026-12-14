@@ -4562,9 +4562,14 @@ for (const mode of ['light', 'dark'] as const) {
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       const search = rail.getByRole('button', { name: 'Search' });
       const widget = rail.getByRole('region', { name: 'rail playback widget' });
+      const pause = widget.getByRole('button', { name: 'Pause', exact: true });
+      await expect(pause).toBeVisible();
+      const accent =
+        mode === 'dark' ? 'rgb(151, 237, 230)' : 'rgb(22, 101, 97)';
+      await expect(pause).toHaveCSS('color', accent);
       await expect(
-        widget.getByRole('button', { name: 'Pause', exact: true })
-      ).toBeVisible();
+        widget.getByRole('slider', { name: 'Playback position' })
+      ).toHaveCSS('accent-color', accent);
       const searchBox = (await search.boundingBox())!;
       const widgetBox = (await widget.boundingBox())!;
       const railBox = (await rail.boundingBox())!;

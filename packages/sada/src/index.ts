@@ -7,7 +7,11 @@ export {
   type SadaWorkspace,
   type SadaPlaylist,
 } from './sadaWorkspace';
-export { SadaWidget, type SadaWidgetVariant } from './components/SadaWidget';
+export {
+  SadaWidget,
+  type SadaWidgetAppearance,
+  type SadaWidgetVariant,
+} from './components/SadaWidget';
 export {
   sadaIdentity,
   sadaWindowAppearance,

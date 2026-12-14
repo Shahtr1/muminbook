@@ -5,7 +5,7 @@ import { recitations, sampleQueue } from '../catalog';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { initialPlayback } from '../playback';
 import { sadaWindowAppearance } from '../sadaIdentity';
-import { SadaWidget } from './SadaWidget';
+import { SadaWidget, type SadaWidgetAppearance } from './SadaWidget';
 import { SadaWindow } from './SadaWindow';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
@@ -95,7 +95,10 @@ export function SadaWindowPreview() {
   );
 }
 
-export function SadaWidgetPreview({ rail = false }: { rail?: boolean } = {}) {
+export function SadaWidgetPreview({
+  rail = false,
+  appearance,
+}: { rail?: boolean; appearance?: SadaWidgetAppearance } = {}) {
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
@@ -104,7 +107,11 @@ export function SadaWidgetPreview({ rail = false }: { rail?: boolean } = {}) {
         <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
           {rail ? (
             <Box w="40px">
-              <SadaWidget variant="rail" onOpenSada={openNowPlaying} />
+              <SadaWidget
+                variant="rail"
+                appearance={appearance}
+                onOpenSada={openNowPlaying}
+              />
             </Box>
           ) : (
             <>
@@ -124,6 +131,8 @@ export function SadaWidgetPreview({ rail = false }: { rail?: boolean } = {}) {
   );
 }
 
-export function SadaRailWidgetPreview() {
-  return <SadaWidgetPreview rail />;
+export function SadaRailWidgetPreview({
+  appearance,
+}: { appearance?: SadaWidgetAppearance } = {}) {
+  return <SadaWidgetPreview rail appearance={appearance} />;
 }

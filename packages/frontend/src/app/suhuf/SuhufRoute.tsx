@@ -1,6 +1,10 @@
 import { createPortal } from 'react-dom';
 import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
-import { Suhuf, type SuhufRecitationPlayer } from '@muminbook/suhuf';
+import {
+  Suhuf,
+  useSuhufPlaybackAppearance,
+  type SuhufRecitationPlayer,
+} from '@muminbook/suhuf';
 import { useCallback } from 'react';
 import { SadaWidget, useSadaPlayback } from '@muminbook/sada';
 import { sadaWindowPath } from '../sada/sadaPaths';
@@ -18,6 +22,7 @@ export function SuhufRoute({
   const openNewSuhuf = useOpenSuhuf();
   const navigate = useNavigate();
   const { state, track, dispatch } = useSadaPlayback();
+  const playbackAppearance = useSuhufPlaybackAppearance();
   const start = useCallback<SuhufRecitationPlayer['start']>(
     (queue, index, position, origin) =>
       dispatch({ type: 'start', queue, index, position, origin }),
@@ -41,6 +46,7 @@ export function SuhufRoute({
         widget: (
           <SadaWidget
             variant="rail"
+            appearance={playbackAppearance}
             onOpenSada={() => void navigate(sadaWindowPath('now-playing'))}
           />
         ),
