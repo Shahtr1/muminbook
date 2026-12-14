@@ -392,7 +392,7 @@ test('a word wider than a narrow Arabic reader fits without a horizontal scrollb
   );
 });
 
-test('centers verse numbers and fits up to three digits inside the marker', async ({
+test('centers ayah numbers and fits up to three digits inside the marker', async ({
   page,
 }) => {
   const numbers = [9, 99, 286];
@@ -415,6 +415,10 @@ test('centers verse numbers and fits up to three digits inside the marker', asyn
         .locator('svg text')
         .filter({ hasText: new RegExp(`^${digits}$`) });
       await expect(label).toBeVisible();
+      await expect(label.locator('..')).toHaveCSS(
+        'width',
+        width < 768 ? '30px' : '40px'
+      );
       const { horizontalOffset, verticalOffset, widthRatio, fontSize } =
         await label.evaluate(async (element: SVGTextElement) => {
           const markerSize = element.ownerSVGElement!.viewBox.baseVal.width;

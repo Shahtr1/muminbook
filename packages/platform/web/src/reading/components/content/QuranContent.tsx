@@ -20,8 +20,6 @@ import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 const indopakBismalah = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
-const ayahMarkerSize = 40;
-const sourceAyahMarkerSize = 34;
 
 export const QuranContent = memo(function QuranContent({
   data,
@@ -40,19 +38,18 @@ export const QuranContent = memo(function QuranContent({
 } & ReadingFlowViewport) {
   const { overlay, icon } = useSemanticColors();
   const selectionBackground = useColorModeValue('brand.100', 'brand.800');
-  const typography = useBreakpointValue({
-    base: { fontSize: 32, lineHeight: 55 },
-    md: { fontSize: 35, lineHeight: 60 },
-  }) ?? { fontSize: 32, lineHeight: 55 };
+  const compact = useBreakpointValue({ base: true, md: false }) ?? true;
+  const ayahMarkerSize = compact ? 30 : 40;
+  const sourceAyahMarkerSize = compact ? 28 : 34;
   const scale = textScale / 100;
-  const fontSize = typography.fontSize * scale;
+  const fontSize = (compact ? 32 : 35) * scale;
   const usesIndopak = data.some(
     ({ content }) => content.script === 'indopak-nastaleeq'
   );
   // The IndoPak font reserves 4175 vertical units for every 2048 units per em.
   const lineHeight = usesIndopak
     ? Math.max(60, Math.ceil((fontSize * 4175) / 2048 + 8))
-    : Math.max(ayahMarkerSize + 10, Math.ceil(typography.lineHeight * scale));
+    : Math.max(ayahMarkerSize + 10, Math.ceil((compact ? 55 : 60) * scale));
   const items = useMemo(() => {
     const names = new Map(surahs.map((surah) => [surah._id, surah]));
     const items: ReadingFlowItem[] = [];
@@ -95,7 +92,11 @@ export const QuranContent = memo(function QuranContent({
         ayah.content.script === 'indopak-nastaleeq' &&
         end?.char_type_name === 'end' &&
         ayah.content.text.endsWith(` ${end.text}`)
-          ? { text: end.text, fontSize: 44, inlinePadding: 3 }
+          ? {
+              text: end.text,
+              fontSize: compact ? 35 : 44,
+              inlinePadding: compact ? 2 : 3,
+            }
           : undefined;
       const markerSize = sourceMarker ? sourceAyahMarkerSize : ayahMarkerSize;
       items.push({
@@ -117,6 +118,7 @@ export const QuranContent = memo(function QuranContent({
                   <AyahMarker
                     number={ayah.ayahNumber}
                     size={markerSize}
+                    compact={compact}
                     source={sourceMarker}
                   />
                 ),
@@ -125,7 +127,15 @@ export const QuranContent = memo(function QuranContent({
       });
     }
     return items;
-  }, [data, surahs, filterType, divisionColors]);
+  }, [
+    data,
+    surahs,
+    filterType,
+    divisionColors,
+    compact,
+    ayahMarkerSize,
+    sourceAyahMarkerSize,
+  ]);
 
   return (
     <VirtualReadingFlow
