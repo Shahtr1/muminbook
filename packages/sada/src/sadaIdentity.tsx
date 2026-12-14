@@ -1,7 +1,7 @@
 ﻿import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import { SadaWindowBrand } from './components/SadaWindowBrand';
-import { SadaGlyph, SadaMark } from './icons/SadaMark';
+import { SadaMark } from './icons/SadaMark';
 import { sadaName } from './sadaName';
 import {
   sadaColor,
@@ -13,7 +13,6 @@ import {
 export const sadaIdentity = {
   name: sadaName,
   icon: SadaMark,
-  tabIcon: SadaGlyph,
   accent: sadaPalette.accent,
 };
 
@@ -142,7 +141,7 @@ export const sadaTabAppearance = {
     },
     borderColor: sadaColor('divider'),
   },
-  iconSize: '14px',
+  iconSize: '20px',
   tooltipStyles: overlay,
   closeDialogStyles: overlay,
 } satisfies WindowTabAppearance;

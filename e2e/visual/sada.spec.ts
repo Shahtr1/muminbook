@@ -362,37 +362,55 @@ test('a buffering recording shows a spinner in its icon position', async ({
   await expect(row).toHaveAttribute('aria-current', 'true');
 });
 
-test('the shared window bar keeps the active tab visible when scrolled', async ({
+test('the window bar scrolls to the selected tab without pinning it', async ({
   page,
-}) => {
+}, info) => {
   await sadaSession(page, {
     '/windows': Array.from({ length: 9 }, (_, index) => ({
       _id: `window-${index}`,
       type: 'Suhuf',
       typeId: { _id: `study-${index}`, title: `Study ${index}` },
     })),
+    '/suhuf/study-0': {
+      _id: 'study-0',
+      title: 'Study 0',
+      config: {
+        panels: [{ direction: 'left', active: true, fileType: 'none' }],
+      },
+    },
+    '/books/quran-structure': {},
+    '/books/surahs': [],
+    '/books/juz': [],
   });
   await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const bar = page.getByRole('navigation', { name: 'Open windows' });
-  const tab = bar.locator('[data-window-tab][data-active]');
-  await expect(
-    tab.getByRole('button', { name: 'Sada', exact: true })
-  ).toBeVisible();
-  expect(
-    await bar.evaluate((element) => element.scrollWidth - element.clientWidth)
-  ).toBeGreaterThan(300);
+  const tabs = bar.locator('[data-window-tab]');
+  const active = bar.locator('[data-window-tab][data-active]');
+  const sada = bar.getByRole('button', { name: 'Sada', exact: true });
+  const study = bar.getByRole('button', { name: 'Study 0', exact: true });
+  await expect(tabs).toHaveCount(10);
+  await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(study).not.toBeInViewport();
 
   await bar.evaluate((element) => element.scrollTo(0, 0));
-  await expect(tab).toBeInViewport({ ratio: 1 });
-  await expect(
-    bar.getByRole('button', { name: 'Study 0', exact: true })
-  ).toBeInViewport({ ratio: 1 });
+  await expect(sada).not.toBeInViewport();
+  await expect(study).toBeInViewport({ ratio: 1 });
+  await study.click();
+  await expect(page).toHaveURL('/suhuf/study-0');
+  await expect(study).toHaveAttribute('aria-current', 'page');
 
-  await bar.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
-  await expect(tab).toBeInViewport({ ratio: 1 });
-  expect(await bar.evaluate((element) => element.scrollLeft)).toBeGreaterThan(
-    300
-  );
+  await page.goBack();
+  await expect(sada).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(study).not.toBeInViewport();
+  await capture(bar, info, 'selected-sada-tab');
+
+  await page.goForward();
+  await expect(study).toHaveAttribute('aria-current', 'page');
+  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(sada).not.toBeInViewport();
+  await capture(bar, info, 'selected-suhuf-tab');
 });
 
 test('Sada minimizes to the previous page and can reopen the active session', async ({
@@ -585,59 +603,69 @@ test('UI Studio can retry a simulated unavailable recitation', async ({
     sada.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('8');
 });
-test('the Sada mark follows its dashboard, menu, and window colors', async ({
-  page,
-}, info) => {
-  await sadaSession(page);
-  const mobile = info.project.name === 'mobile';
-  const brand = 'rgb(39, 166, 159)';
-  const dashboardBrand = mobile ? 'rgb(106, 226, 217)' : brand;
-  await page.addInitScript(
-    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
-    mobile ? 'dark' : 'light'
+async function expectSadaMark(container: Locator, color: string) {
+  const mark = container.locator('svg[data-sada-mark]');
+  await expect(mark).toBeInViewport();
+  await expect(mark).toHaveCSS('color', color);
+  await expect(mark.locator('path[fill^="url("]')).toHaveCount(4);
+  await expect(mark.locator('stop[stop-opacity="0.37"]')).toHaveCSS(
+    'stop-color',
+    color
   );
-  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+}
 
-  const tile = page.getByRole('button', { name: 'Sada', exact: true });
-  await tile.scrollIntoViewIfNeeded();
-  const tileMark = tile.locator('span[aria-hidden="true"]').first();
-  await expect(tileMark).toHaveCSS('color', dashboardBrand);
-  await expect(tileMark).toHaveCSS('background-image', /linear-gradient/);
-  await capture(page, info, 'dashboard-tile');
+for (const mode of ['light', 'dark'] as const) {
+  test(`the Sada SVG keeps its gradients in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page);
+    const mobile = info.project.name === 'mobile';
+    const dark = mode === 'dark';
+    const brand = 'rgb(39, 166, 159)';
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
 
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: 'Features' })
-    .click();
-  const menuSada = page.getByRole('menuitem', {
-    name: 'Sada',
-    exact: true,
-  });
-  const menuMark = menuSada.locator('span[aria-hidden="true"]').first();
-  await expect(menuMark).toHaveCSS('color', brand);
-  await expect(menuMark).toHaveCSS('background-image', /linear-gradient/);
-  await capture(page, info, 'features-dropdown');
-  await page.keyboard.press('Escape');
+    const tile = page.getByRole('button', { name: 'Sada', exact: true });
+    await tile.scrollIntoViewIfNeeded();
+    await expectSadaMark(tile, dark ? 'rgb(106, 226, 217)' : brand);
+    await capture(tile, info, 'dashboard-tile');
 
-  if (mobile) await tile.tap();
-  else await tile.press('Enter');
-  await expect(page).toHaveURL('/sada');
-  await expect(
-    page.getByRole('region', { name: 'Browse recitations' })
-  ).toBeVisible();
-  await expect(
-    page
-      .getByRole('button', { name: 'Go to dashboard' })
-      .locator('span[aria-hidden="true"]')
-  ).toHaveCSS('color', mobile ? 'rgb(213, 237, 179)' : 'rgb(27, 29, 31)');
-  if (!mobile) {
     await page
       .getByRole('banner')
       .getByRole('button', { name: 'Features' })
       .click();
-    await expect(menuMark).toHaveCSS('color', 'rgb(32, 39, 30)');
-  }
-});
+    const menuSada = page.getByRole('menuitem', { name: 'Sada', exact: true });
+    await expectSadaMark(menuSada, brand);
+    await capture(menuSada, info, 'features-menu-item');
+    await page.keyboard.press('Escape');
+
+    if (mobile) await tile.tap();
+    else await tile.press('Enter');
+    await expect(page).toHaveURL('/sada');
+    await expect(
+      page.getByRole('region', { name: 'Browse recitations' })
+    ).toBeVisible();
+    const header = page.getByRole('banner');
+    const headerMark = header.getByRole('button', { name: 'Go to dashboard' });
+    const monochrome = dark ? 'rgb(245, 245, 239)' : 'rgb(27, 29, 31)';
+    await expectSadaMark(headerMark, monochrome);
+    await expectSadaMark(
+      page
+        .getByRole('navigation', { name: 'Open windows' })
+        .getByRole('button', { name: 'Sada', exact: true }),
+      monochrome
+    );
+    await capture(header, info, 'sada-window-header');
+
+    if (!mobile) {
+      await header.getByRole('button', { name: 'Features' }).click();
+      await expectSadaMark(menuSada, dark ? monochrome : 'rgb(32, 39, 30)');
+    }
+  });
+}
 
 test('all open tabs inherit the foreground window appearance', async ({
   page,

@@ -13,5 +13,4 @@ export {
   LuArrowUp,
   LuGripVertical,
   LuPencil,
-  LuHeadphones,
 } from 'react-icons/lu';

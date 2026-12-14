@@ -1,5 +1,5 @@
 import { Box, chakra, Flex, Input, Spinner, Text } from '@chakra-ui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import ConfirmationModal from '@muminbook/web/ui/modals/ConfirmationModal';
@@ -23,18 +23,18 @@ export const WindowTabBar = ({
   const accent = accentColors?.[theme] ?? brand.primary;
   const inputAppearance = useWindowInputAppearance();
   const activeTabRef = useRef<HTMLDivElement>(null);
+  const activeTabIndex = tabs.findIndex((tab) => tab.id === activeWindowId);
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(
     null
   );
   const [pendingClose, setPendingClose] = useState<WindowTab | null>(null);
 
-  useEffect(() => {
-    if (!activeWindowId) return;
+  useLayoutEffect(() => {
     activeTabRef.current?.scrollIntoView({
       block: 'nearest',
       inline: 'nearest',
     });
-  }, [activeWindowId]);
+  }, [activeWindowId, activeTabIndex]);
 
   const saveTitle = (tab: WindowTab) => {
     const title = editing?.title.trim();
@@ -70,11 +70,11 @@ export const WindowTabBar = ({
           styles,
         ]}
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const { id, identity } = tab;
           const AppIcon = identity.tabIcon ?? identity.icon;
           const title = tab.title?.trim() || identity.name;
-          const isActive = id === activeWindowId;
+          const isActive = index === activeTabIndex;
           const busy = Boolean(tab.pending);
           const isEditing = !busy && editing?.id === id;
 
@@ -98,11 +98,6 @@ export const WindowTabBar = ({
                   borderTopWidth: '2px',
                   borderColor: isActive ? border.default : border.subtle,
                   borderTopColor: isActive ? accent : border.subtle,
-                  ...(isActive && {
-                    position: 'sticky',
-                    insetInline: 0,
-                    zIndex: 1,
-                  }),
                   borderRadius: 'md',
                   h: { base: '40px', md: '38px' },
                   w: { base: 'min(240px, 75%)', md: '244px' },

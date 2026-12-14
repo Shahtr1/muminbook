@@ -26,7 +26,7 @@ export const sadaStudio = {
       name: `${sadaName} mark`,
       app: sadaIdentity.icon,
       useOriginalColors: true,
-      searchTerms: 'Quran recitation audio headphones window',
+      searchTerms: 'Quran recitation audio waveform Arabic calligraphy window',
     },
     {
       name: 'Back to reciters',
