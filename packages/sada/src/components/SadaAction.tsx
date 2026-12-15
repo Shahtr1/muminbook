@@ -27,6 +27,7 @@ export function SadaAction({
     <Tooltip
       content={label}
       contentStyles={tooltipStyles}
+      positionerStyles={{ pointerEvents: 'none' }}
       placement="top"
       openDelay={250}
     >
