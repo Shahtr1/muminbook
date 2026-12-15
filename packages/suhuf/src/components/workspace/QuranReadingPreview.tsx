@@ -18,7 +18,6 @@ import { AyahPlaybackButton } from './AyahPlaybackButton';
 import { suhufAyahBackgrounds } from '../../suhufColors';
 import { QuranReadingSettings } from './QuranReadingSettings';
 import { RecitationAyahDetails } from '../sidebar/RecitationAyahDetails';
-import { FollowRecitationButton } from '../sidebar/FollowRecitationButton';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
 const previewMarker = '۟';
@@ -62,7 +61,6 @@ export function QuranReadingPreview() {
   );
   const [filterType, setFilterType] = useState(QuranDivisionType.Juz);
   const [word, setWord] = useState(0);
-  const [follow, setFollow] = useState(false);
   const [recordingSetId, setRecordingSetId] = useState<QuranRecordingSetId>(
     defaultQuranRecordingSetId
   );
@@ -119,10 +117,6 @@ export function QuranReadingPreview() {
             surah={1}
             ayah={1}
             onJump={() => reading.current?.scrollIntoView({ block: 'nearest' })}
-          />
-          <FollowRecitationButton
-            enabled={follow}
-            onToggle={() => setFollow((current) => !current)}
           />
         </Stack>
         <QuranDivisionFilter

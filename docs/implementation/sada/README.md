@@ -111,7 +111,7 @@ Use Alafasy as the default for accounts with no saved choice. Apply a preference
 
 - Start with one track per Surah per launch recording set, using the provider’s verified coverage. Offer curated playlists and a listening queue at launch. Personal playlist creation can follow later.
 - Keep the desktop queue closed until requested. Keep the mobile queue in its own sheet. Both read from the active playback session.
-- Show the Suhuf sidebar player when an audio-capable edition is open. The ayah marker cues a recording with a verified timestamp. The listener starts audio with Play. Show the recitation’s surah and ayah numbers and a jump action. Save Follow recitation per workspace. While it is on and the recording is playing, the reader follows the ayah and manual scrolling is locked. Pausing or turning it off restores the saved reading position.
+- Show the Suhuf sidebar player when an audio-capable edition is open. The ayah marker cues a recording with a verified timestamp. The listener starts audio with Play. Show the recitation’s surah and ayah numbers and a jump action. The reader stays at the user?s reading position during playback. The listener can scroll freely or use Jump to recitation ayah.
 - Use the existing backend Quran Foundation credentials for the sync. During integration, confirm the exact provider recording-set IDs and passage coverage for all five reciters. Check playback and seeking on web and Android. Show an explicit availability state for missing recordings.
 - Verify lock-screen playback in the Android app for the first release. Android home-screen widgets and playback widget placement on regular Muminbook pages are future work.
 

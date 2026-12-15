@@ -1,12 +1,6 @@
 import { Box, Button } from '@chakra-ui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { readingPagesOptions } from '../api/readingPagesOptions';
 import type { AyahContent } from '../types';
 import { Loader } from '../../ui/Loader';
@@ -25,8 +19,6 @@ export function ReadingContentLoader({
   onPositionChange,
   onPassageChange,
   recordInitialPosition,
-  scrollLocked,
-  followUuid,
   render,
 }: {
   source: string;
@@ -43,14 +35,10 @@ export function ReadingContentLoader({
   | 'onPositionChange'
   | 'onPassageChange'
   | 'recordInitialPosition'
-  | 'scrollLocked'
-  | 'followUuid'
 >) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   // The keyed reader restores once. Later position saves should not re-render the text.
   const [restoredPosition] = useState(initialPosition);
-  const [followAnchor, setFollowAnchor] = useState(followUuid);
-  const resumeUuid = followAnchor ?? restoredPosition?.uuid;
   const {
     data,
     isPending,
@@ -70,7 +58,7 @@ export function ReadingContentLoader({
       divisionNumber,
       category,
       context,
-      resumeUuid,
+      resumeUuid: restoredPosition?.uuid,
     })
   );
 
@@ -78,16 +66,6 @@ export function ReadingContentLoader({
     () => data?.pages.flatMap((page) => page.data) ?? [],
     [data]
   );
-
-  useEffect(() => {
-    if (followUuid === undefined || followUuid === resumeUuid || !data) return;
-    // Pages already in the reader can follow in place. Seek only when playback leaves them.
-    if (
-      followUuid < (items[0]?.uuid ?? 0) ||
-      followUuid > (items.at(-1)?.uuid ?? 0)
-    )
-      setFollowAnchor(followUuid);
-  }, [followUuid, resumeUuid, data, items]);
 
   const loadMore = useCallback(() => {
     if (hasNextPage && !isFetching && !isFetchNextPageError) {
@@ -121,7 +99,7 @@ export function ReadingContentLoader({
         flex={1}
         minW={0}
         minH={0}
-        overflowY={scrollLocked ? 'hidden' : 'scroll'}
+        overflowY="scroll"
         overflowX="hidden"
         css={{ overflowAnchor: 'none' }}
       >
@@ -140,8 +118,6 @@ export function ReadingContentLoader({
             initialPosition: restoredPosition,
             initialUuid: anchorUuid,
             recordInitialPosition,
-            scrollLocked,
-            followUuid,
             onPositionChange,
             onPassageChange,
           })}

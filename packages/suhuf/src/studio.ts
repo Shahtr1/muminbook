@@ -1,7 +1,6 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
-import { FollowRecitationIcon } from './components/icons/FollowRecitationIcon';
 import { JumpToAyahIcon } from './components/icons/JumpToAyahIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import {
@@ -59,11 +58,6 @@ export const suhufStudio = {
       searchTerms: 'split document tab arrow',
     },
     {
-      name: 'Follow recitation',
-      app: ({ dimensions }: IconProps) =>
-        createElement(FollowRecitationIcon, { size: dimensions }),
-    },
-    {
       name: 'Jump to recitation ayah',
       app: ({ dimensions }: IconProps) =>
         createElement(JumpToAyahIcon, { size: dimensions }),
@@ -114,9 +108,9 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf Quran reading',
       variants:
-        'Light, dark, global reading settings, text size, recitation word highlight, follow recitation',
+        'Light, dark, global reading settings, text size, recitation word highlight, jump to recitation ayah',
       description:
-        'Open Quran reading settings to search reciters and adjust division colors. The sidebar includes a jump action and a Follow recitation toggle. In this preview, the ayah marker steps through sample word highlights.',
+        'Open Quran reading settings to search reciters and adjust division colors. The sidebar includes a jump action for the current recitation ayah. In this preview, the ayah marker steps through sample word highlights.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

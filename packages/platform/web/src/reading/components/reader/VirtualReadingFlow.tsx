@@ -27,8 +27,6 @@ export type ReadingFlowViewport = {
   initialPosition?: ReadingScrollPosition;
   initialUuid?: number;
   recordInitialPosition?: boolean;
-  scrollLocked?: boolean;
-  followUuid?: number;
   onPositionChange?: (position: ReadingScrollPosition) => void;
   onPassageChange?: (passage: QuranPassage) => void;
   hasMore?: boolean;
@@ -308,8 +306,6 @@ export function VirtualReadingFlow({
   initialPosition,
   initialUuid,
   recordInitialPosition,
-  scrollLocked,
-  followUuid,
   onPositionChange,
   onPassageChange,
   hasMore,
@@ -356,7 +352,6 @@ export function VirtualReadingFlow({
       };
   });
   const pendingRestore = useRef(initialAnchor);
-  const followedUuid = useRef<number>(undefined);
   const scrollAnchor = useRef<ReadingScrollPosition>(undefined);
   const lastLayout = useRef<Layout>(undefined);
   const measuredRuns = useRef(
@@ -444,11 +439,6 @@ export function VirtualReadingFlow({
       )
         return;
       const top = viewport.scrollTop;
-      if (scrollLocked) {
-        if (top !== lastScrollTop.current)
-          viewport.scrollTop = lastScrollTop.current;
-        return;
-      }
       if (lastScrollTop.current !== top) {
         const previousTop = lastScrollTop.current;
         const contentHeight = layout.offsets[layout.lines.length];
@@ -495,7 +485,7 @@ export function VirtualReadingFlow({
       viewport.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', readSize);
     };
-  }, [viewport, prefetchDistance, fontFamily, fontSize, scrollLocked]);
+  }, [viewport, prefetchDistance, fontFamily, fontSize]);
 
   useEffect(() => {
     if (waitingForEarlierPage.current)
@@ -547,24 +537,6 @@ export function VirtualReadingFlow({
     if (!viewport || !width || !height || !layout.lines.length) return;
     const previousSize = laidOutViewport.current;
     laidOutViewport.current = { width, height };
-    const followItem =
-      followUuid !== undefined && followUuid !== followedUuid.current
-        ? layout.items.find(
-            (item) =>
-              item.kind === 'text' &&
-              item.selectable &&
-              item.passage?.uuid === followUuid
-          )
-        : undefined;
-    if (followItem) {
-      pendingRestore.current = {
-        id: followItem.id,
-        uuid: followUuid,
-        word: 0,
-        offset: 0,
-      };
-      followedUuid.current = followUuid;
-    }
     // A resize can change the width and font in separate renders. Keep the
     // original word until the user scrolls again.
     const restoring = pendingRestore.current;
@@ -649,7 +621,6 @@ export function VirtualReadingFlow({
     hasMore,
     onNearEnd,
     recordInitialPosition,
-    followUuid,
   ]);
 
   useEffect(() => {

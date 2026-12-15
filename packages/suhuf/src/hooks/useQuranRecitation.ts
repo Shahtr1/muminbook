@@ -122,9 +122,6 @@ export function useQuranRecitation(tabId: string | null | undefined) {
     select: start && tabId ? select : undefined,
     error,
     pending: pending || preferenceLoading,
-    playing:
-      tracking &&
-      (player?.status === 'playing' || player?.status === 'buffering'),
     ayahUuid,
     active:
       ayah && player?.surah

@@ -38,7 +38,6 @@ export interface SuhufPanel {
 }
 
 export interface SuhufLayout {
-  followRecitation?: boolean;
   leftTab?: string;
   isLeftTabOpen?: boolean;
   bottomTab?: string;

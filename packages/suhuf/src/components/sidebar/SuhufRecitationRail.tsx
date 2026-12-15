@@ -1,6 +1,5 @@
 import { Box, Stack } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useEffectEvent } from 'react';
 import { getReading } from '@muminbook/web/reading/api/reading.service';
 import { PlaybackButton } from '@muminbook/web/ui/PlaybackControls';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
@@ -10,7 +9,6 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { Direction } from '../../types';
 import { recitableQuranSource } from '../../recitationSource';
 import { RecitationAyahDetails } from './RecitationAyahDetails';
-import { FollowRecitationButton } from './FollowRecitationButton';
 
 export function SuhufRecitationRail({
   tabId,
@@ -21,29 +19,14 @@ export function SuhufRecitationRail({
 }) {
   const player = useSuhufRecitationPlayer();
   const { className, palette } = useSuhufPlaybackAppearance();
-  const {
-    suhuf,
-    surahs,
-    layout,
-    updateLayout,
-    jumpToRecitation,
-    openRecitationForFollowing,
-  } = useSuhufWorkspaceContext();
+  const { suhuf, surahs, jumpToRecitation } = useSuhufWorkspaceContext();
   const {
     select,
     pending,
     error,
     active,
-    playing,
     ayahUuid: uuid,
   } = useQuranRecitation(tabId);
-  const follow = Boolean(layout.followRecitation);
-  const reveal = useEffectEvent(() =>
-    openRecitationForFollowing(direction, tabId)
-  );
-  useEffect(() => {
-    if (follow && playing) reveal();
-  }, [follow, playing, direction, tabId]);
   const first = surahs.find(({ uuid }) => uuid === 1);
   const hasRecording =
     player?.origin === `${suhuf._id}:${tabId}` && !player?.finished;
@@ -111,22 +94,16 @@ export function SuhufRecitationRail({
           onJump={
             passage
               ? () =>
-                  follow && playing
-                    ? openRecitationForFollowing(direction, tabId)
-                    : jumpToRecitation(direction, tabId, {
-                        id: passage._id,
-                        uuid: passage.uuid,
-                        word: 0,
-                        offset: 0,
-                      })
+                  jumpToRecitation(direction, tabId, {
+                    id: passage._id,
+                    uuid: passage.uuid,
+                    word: 0,
+                    offset: 0,
+                  })
               : undefined
           }
         />
       )}
-      <FollowRecitationButton
-        enabled={follow}
-        onToggle={() => updateLayout({ followRecitation: !follow })}
-      />
     </Stack>
   );
 }

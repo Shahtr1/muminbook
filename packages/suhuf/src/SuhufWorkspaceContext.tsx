@@ -80,7 +80,6 @@ interface WorkspaceContext extends WorkspaceData {
     tabId: string,
     position: SuhufPosition
   ) => void;
-  openRecitationForFollowing: (direction: Direction, tabId: string) => void;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
@@ -291,9 +290,6 @@ export function SuhufProvider({
         position,
         revision: (previous?.revision ?? 0) + 1,
       }));
-    },
-    openRecitationForFollowing: (direction, tabId) => {
-      if (revealRecitationTab(direction, tabId)) setRecitationJump(undefined);
     },
     toggleSplit,
     toggleLeftSidebar: () => {
