@@ -4,7 +4,6 @@ import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppea
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufActiveAccent, suhufColors } from './suhufColors';
 import type { FileTreeAppearance } from '@muminbook/web/ui/file-tree/FileTree';
-import system from '@muminbook/web/ui/theme/system';
 
 export { suhufActiveAccent };
 
@@ -125,10 +124,6 @@ export const suhufWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const suhufTabAppearance = {
-  audioOutline: {
-    light: `linear-gradient(110deg, ${system.token('colors.brand.700')}, ${suhufActiveAccent})`,
-    dark: `linear-gradient(110deg, ${suhufActiveAccent}, ${system.token('colors.brand.200')})`,
-  },
   activeStyles: {
     borderTopWidth: '1px',
     borderTopColor: 'border',

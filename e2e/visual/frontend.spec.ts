@@ -4585,56 +4585,17 @@ for (const mode of ['light', 'dark'] as const) {
           (element) => getComputedStyle(element, '::selection').backgroundColor
         )
       ).toBe(selectedBackground);
-      const tab = (name: string) =>
-        page.locator('[data-window-tab]').filter({
-          has: page.getByRole('button', { name, exact: true }),
-        });
       const windowTab = (name: string) =>
-        tab(name).locator('[data-window-tab-open]');
-      const firstOutline = tab(first.title).locator('[data-window-tab-audio]');
-      const secondOutline = tab(second.title).locator(
-        '[data-window-tab-audio]'
-      );
-      const outlines = page.locator('[data-window-tab-audio]');
-      await expect(outlines).toHaveCount(0);
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
+        page
+          .locator('[data-window-tab]')
+          .getByRole('button', { name, exact: true });
+      const firstTab = windowTab(first.title);
+      const secondTab = windowTab(second.title);
+      const playingDescription = 'Suhuf. Audio playing';
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       await page.getByRole('button', { name: 'Play from ayah 1' }).click();
-      await expect(firstOutline).toBeVisible();
-      await expect(secondOutline).toHaveCount(0);
-      await expect(windowTab(first.title)).toHaveAccessibleDescription(
-        'Suhuf. Audio playing'
-      );
-      const sweep = firstOutline.locator('.window-tab-audio-sweep');
-      await expect(sweep).toHaveCSS('animation-name', 'window-tab-audio-sweep');
-      const wave = firstOutline.locator('.window-tab-audio-wave');
-      const waveBounds = (await wave.boundingBox())!;
-      const tabBarBounds = (await page
-        .locator('[data-window-tab-bar]')
-        .boundingBox())!;
-      expect(waveBounds.y).toBeLessThan(tabBarBounds.y - 30);
-      expect(waveBounds.y + waveBounds.height).toBeLessThanOrEqual(
-        tabBarBounds.y + tabBarBounds.height
-      );
-      const signal = wave.locator('.window-tab-audio-wire').nth(1);
-      await expect(signal).toHaveCSS('animation-name', 'window-tab-audio-wave');
-      const wavePath = () =>
-        signal.evaluate((wire) => getComputedStyle(wire).getPropertyValue('d'));
-      const initialPath = await wavePath();
-      const current = wave.locator('.window-tab-audio-current').nth(1);
-      const dashOffset = () =>
-        current.evaluate((wire) => getComputedStyle(wire).strokeDashoffset);
-      const initialOffset = await dashOffset();
-      await expect
-        .poll(async () => [
-          (await wavePath()) !== initialPath,
-          (await dashOffset()) !== initialOffset,
-        ])
-        .toEqual([true, true]);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await expect(sweep).toHaveCSS('animation-name', 'none');
-      await expect(signal).toHaveCSS('animation-name', 'none');
-      await expect(current).toHaveCSS('animation-name', 'none');
-      await expect(firstOutline).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       const media = page.locator('audio');
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
@@ -4690,52 +4651,41 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(async () => Number(await slider.inputValue()))
         .toBeGreaterThanOrEqual(5);
-      await windowTab(second.title).click();
+      await secondTab.click();
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
       await expect(widget).toHaveCount(0);
-      await expect(firstOutline).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await page.getByRole('button', { name: 'Play from ayah 1' }).click();
       await expect(pause).toBeVisible();
       await expect(media).toHaveAttribute('src', url(1));
-      await expect(secondOutline).toBeVisible();
-      await expect(firstOutline).toHaveCount(0);
-      await windowTab(first.title).click();
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+      await firstTab.click();
       const play = widget.getByRole('button', { name: 'Play', exact: true });
       await expect(play).toBeVisible();
       const savedPosition = Number(await slider.inputValue());
       expect(savedPosition).toBeGreaterThanOrEqual(5);
-      const suhufPaint = await secondOutline.evaluate(
-        (element) => getComputedStyle(element, '::before').backgroundImage
-      );
-      expect(suhufPaint).toContain('linear-gradient');
       await windowTab('Sada').click();
       const browse = page.getByRole('region', { name: 'Browse recitations' });
       await expect(browse).toBeVisible();
-      await expect(secondOutline).toBeVisible();
-      await expect
-        .poll(() =>
-          secondOutline.evaluate(
-            (element) => getComputedStyle(element, '::before').backgroundImage
-          )
-        )
-        .not.toBe(suhufPaint);
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
       await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
       await expect(media).toHaveCount(0);
-      await expect(outlines).toHaveCount(0);
-      await windowTab(first.title).click();
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await firstTab.click();
       await expect(play).toBeVisible();
       expect(Number(await slider.inputValue())).toBe(savedPosition);
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(pause).toBeVisible();
-      await expect(firstOutline).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await expect
         .poll(() =>
           media.evaluate((element: HTMLAudioElement) => element.currentTime)
         )
         .toBeGreaterThanOrEqual(savedPosition);
       await pause.click();
-      await expect(outlines).toHaveCount(0);
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
     });
 
     test('Suhuf Quran reading settings label and save global preferences', async ({

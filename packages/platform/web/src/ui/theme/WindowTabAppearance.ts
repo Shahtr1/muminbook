@@ -28,8 +28,6 @@ export interface WindowTabAppearance {
   activeStyles?: SystemStyleObject;
   iconStyles?: SystemStyleObject;
   iconSize?: string;
-  /** CSS color or gradient for playing tabs while this app is in front. */
-  audioOutline?: { light: string; dark: string };
   tooltipStyles?: SystemStyleObject;
   showDeleteOnActiveTab?: boolean;
   actions?: Partial<Record<WindowTabActionName, WindowTabActionAppearance>>;
