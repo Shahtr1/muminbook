@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState, type Dispatch } from 'react';
 import type { PlaybackAction, PlaybackState } from '../playback';
+import { useLayoutEffect } from 'react';
 
 export function StreamedRecitation({
   loadAudio,
@@ -13,7 +14,12 @@ export function StreamedRecitation({
   const media = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState<string>();
   const [ready, setReady] = useState(false);
+  const [initialPosition] = useState(state.position);
   const active = state.status === 'playing' || state.status === 'buffering';
+  useLayoutEffect(() => {
+    const audio = media.current;
+    return () => audio?.pause();
+  }, []);
 
   useEffect(() => {
     let current = true;
@@ -65,7 +71,7 @@ export function StreamedRecitation({
       onLoadedMetadata={({ currentTarget }) => {
         if (Number.isFinite(currentTarget.duration))
           dispatch({ type: 'mediaDuration', value: currentTarget.duration });
-        const position = state.seekRequest?.position ?? state.startAt;
+        const position = state.seekRequest?.position ?? initialPosition;
         if (position) currentTarget.currentTime = position;
         setReady(true);
       }}

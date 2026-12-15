@@ -30,6 +30,7 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
+import { suhufAyahBackgrounds } from '../../suhufColors';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab, readingFileKey } from '../../workspaceTabs';
@@ -152,15 +153,12 @@ function PanelContent({
           passageStore={passageStore}
           filterType={filterType}
           divisionColors={divisionColors}
-          quranInteraction={
-            play
-              ? {
-                  active: recitation.active,
-                  highlightColor: suhufActiveAccent,
-                  wrapMarker,
-                }
-              : undefined
-          }
+          quranInteraction={{
+            backgrounds: suhufAyahBackgrounds,
+            active: recitation.active,
+            highlightColor: suhufActiveAccent,
+            wrapMarker: play ? wrapMarker : undefined,
+          }}
         />
       </>
     );

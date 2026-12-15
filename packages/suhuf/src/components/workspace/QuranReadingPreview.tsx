@@ -15,6 +15,7 @@ import { useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufActiveAccent, suhufWindowAppearance } from '../../suhufIdentity';
 import { AyahPlaybackButton } from './AyahPlaybackButton';
+import { suhufAyahBackgrounds } from '../../suhufColors';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
@@ -73,6 +74,7 @@ export function QuranReadingPreview() {
               filterType={filterType}
               divisionColors={colors}
               interaction={{
+                backgrounds: suhufAyahBackgrounds,
                 highlightColor: suhufActiveAccent,
                 active: word
                   ? { surahId: 'preview-surah', ayah: 1, word, wordCount: 4 }

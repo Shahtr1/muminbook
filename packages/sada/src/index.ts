@@ -1,4 +1,7 @@
-export { SadaPlaybackProvider } from './SadaPlaybackProvider';
+export {
+  SadaPlaybackProvider,
+  SadaPlaybackSession,
+} from './SadaPlaybackProvider';
 export { useSadaPlayback } from './hooks/useSadaPlayback';
 export { SadaWindow } from './components/SadaWindow';
 export {

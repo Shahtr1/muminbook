@@ -98,7 +98,12 @@ export function SadaWindowPreview() {
 export function SadaWidgetPreview({
   rail = false,
   appearance,
-}: { rail?: boolean; appearance?: SadaWidgetAppearance } = {}) {
+  showOpenSada = true,
+}: {
+  rail?: boolean;
+  appearance?: SadaWidgetAppearance;
+  showOpenSada?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
@@ -110,7 +115,7 @@ export function SadaWidgetPreview({
               <SadaWidget
                 variant="rail"
                 appearance={appearance}
-                onOpenSada={openNowPlaying}
+                onOpenSada={showOpenSada ? openNowPlaying : undefined}
               />
             </Box>
           ) : (
@@ -133,6 +138,13 @@ export function SadaWidgetPreview({
 
 export function SadaRailWidgetPreview({
   appearance,
-}: { appearance?: SadaWidgetAppearance } = {}) {
-  return <SadaWidgetPreview rail appearance={appearance} />;
+  showOpenSada,
+}: { appearance?: SadaWidgetAppearance; showOpenSada?: boolean } = {}) {
+  return (
+    <SadaWidgetPreview
+      rail
+      appearance={appearance}
+      showOpenSada={showOpenSada}
+    />
+  );
 }

@@ -25,7 +25,6 @@ export interface PlaybackState {
   muted: boolean;
   origin?: string;
   mediaRevision?: number;
-  startAt?: number;
   mediaDuration?: number;
   seekRequest?: { position: number };
   finished?: boolean;
@@ -81,7 +80,6 @@ export function playbackReducer(
     position: 0,
     status: 'buffering',
     mediaRevision: (state.mediaRevision ?? 0) + 1,
-    startAt: undefined,
     mediaDuration: undefined,
     seekRequest: undefined,
     finished: false,
@@ -103,7 +101,6 @@ export function playbackReducer(
         originalQueue: undefined,
         origin: action.origin,
         position: action.position ?? 0,
-        startAt: action.position,
       };
     case 'select':
       return select(action.value);
@@ -154,7 +151,6 @@ export function playbackReducer(
         return {
           ...select(state.index),
           position: state.finished ? 0 : state.position,
-          startAt: state.finished ? 0 : state.position,
         };
       return {
         ...state,

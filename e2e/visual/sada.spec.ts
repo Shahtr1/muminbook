@@ -672,6 +672,9 @@ test('UI Studio previews the Suhuf playback styling in both themes', async ({
     .getByPlaceholder('Search the studio')
     .fill('Suhuf recitation controls');
   const widget = page.getByRole('region', { name: 'rail playback widget' });
+  await expect(widget.getByRole('button', { name: 'Open Sada' })).toHaveCount(
+    0
+  );
   await expect(
     widget.getByRole('button', { name: 'Play', exact: true })
   ).toHaveCSS('color', 'rgb(22, 101, 97)');

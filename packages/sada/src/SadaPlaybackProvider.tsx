@@ -1,11 +1,25 @@
-import { useEffect, useReducer, type ReactNode } from 'react';
-import { SadaPlaybackContext } from './hooks/useSadaPlayback';
+﻿import {
+  useCallback,
+  useEffect,
+  useReducer,
+  type Dispatch,
+  type ReactNode,
+} from 'react';
+import {
+  SadaPlaybackContext,
+  PlaybackSessionContext,
+} from './hooks/useSadaPlayback';
 import { StreamedRecitation } from './components/StreamedRecitation';
 import {
   initialPlayback,
-  playbackReducer,
+  type PlaybackAction,
   type PlaybackState,
 } from './playback';
+import {
+  defaultPlaybackSession,
+  reducePlaybackSessions,
+  type SessionAction,
+} from './playbackSessions';
 
 export function SadaPlaybackProvider({
   children,
@@ -14,7 +28,60 @@ export function SadaPlaybackProvider({
   children: ReactNode;
   initial?: PlaybackState;
 }) {
-  const [state, dispatch] = useReducer(playbackReducer, initial);
+  const [playback, dispatch] = useReducer(
+    reducePlaybackSessions,
+    initial,
+    (state) => ({
+      sessions: new Map([[defaultPlaybackSession, state]]),
+      output: defaultPlaybackSession,
+    })
+  );
+
+  return (
+    <SadaPlaybackContext.Provider
+      value={{ sessions: playback.sessions, dispatch }}
+    >
+      <PlaybackSessionContext.Provider value={defaultPlaybackSession}>
+        <PlaybackOutput
+          key={playback.output}
+          session={playback.output}
+          state={playback.sessions.get(playback.output) ?? initialPlayback}
+          dispatchSession={dispatch}
+        />
+        {children}
+      </PlaybackSessionContext.Provider>
+    </SadaPlaybackContext.Provider>
+  );
+}
+
+export function SadaPlaybackSession({
+  id,
+  children,
+}: {
+  id: string;
+  children: ReactNode;
+}) {
+  return (
+    <PlaybackSessionContext.Provider value={id}>
+      {children}
+    </PlaybackSessionContext.Provider>
+  );
+}
+
+function PlaybackOutput({
+  session,
+  state,
+  dispatchSession,
+}: {
+  session: string;
+  state: PlaybackState;
+  dispatchSession: Dispatch<SessionAction>;
+}) {
+  const dispatch = useCallback(
+    (action: PlaybackAction) =>
+      dispatchSession({ session, action, fromOutput: true }),
+    [dispatchSession, session]
+  );
   const track = state.queue[state.index];
   const nextTrack = state.queue[state.index + 1];
   const streamPlaying = Boolean(track?.loadAudio && state.status === 'playing');
@@ -31,19 +98,14 @@ export function SadaPlaybackProvider({
       const timer = window.setInterval(() => dispatch({ type: 'tick' }), 1000);
       return () => window.clearInterval(timer);
     }
-  }, [state.status, track]);
+  }, [dispatch, state.status, track]);
 
-  return (
-    <SadaPlaybackContext.Provider value={{ state, dispatch }}>
-      {track?.loadAudio && (
-        <StreamedRecitation
-          key={`${track.id}:${state.mediaRevision}`}
-          loadAudio={track.loadAudio}
-          state={state}
-          dispatch={dispatch}
-        />
-      )}
-      {children}
-    </SadaPlaybackContext.Provider>
-  );
+  return track?.loadAudio ? (
+    <StreamedRecitation
+      key={`${track.id}:${state.mediaRevision}`}
+      loadAudio={track.loadAudio}
+      state={state}
+      dispatch={dispatch}
+    />
+  ) : null;
 }

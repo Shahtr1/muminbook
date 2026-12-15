@@ -6,7 +6,7 @@ import {
 } from '@muminbook/core';
 import type { AyahContent, Surah } from '../../types';
 import { memo, useMemo } from 'react';
-import { useBreakpointValue } from '@chakra-ui/react';
+import { useBreakpointValue, type SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
 import { useColorModeValue } from '../../../ui/theme/ColorMode';
 import { AyahMarker } from './AyahMarker';
@@ -28,6 +28,10 @@ export interface QuranReaderInteraction {
     wordCount?: number;
   };
   highlightColor?: string;
+  backgrounds?: {
+    hover: SystemStyleObject['backgroundColor'];
+    selected: SystemStyleObject['backgroundColor'];
+  };
 }
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
@@ -196,11 +200,14 @@ export const QuranContent = memo(function QuranContent({
         '& [data-reading-active-text]': {
           color: interaction?.highlightColor,
         },
-        '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
-          backgroundColor: icon.hover,
+        '@media (hover: hover)': {
+          '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
+            backgroundColor: interaction?.backgrounds?.hover ?? icon.hover,
+          },
         },
         '& [data-reading-text]::selection': {
-          backgroundColor: selectionBackground,
+          backgroundColor:
+            interaction?.backgrounds?.selected ?? selectionBackground,
           color: 'currentColor',
         },
         '& [data-reading-ayah-marker]::selection, & [data-reading-ayah-marker] *::selection':

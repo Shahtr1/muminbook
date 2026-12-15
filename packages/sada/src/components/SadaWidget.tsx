@@ -30,7 +30,7 @@ export function SadaWidget({
 }: {
   variant: SadaWidgetVariant;
   appearance?: SadaWidgetAppearance;
-  onOpenSada: () => void;
+  onOpenSada?: () => void;
 }) {
   const { track, controls } = useSadaPlayback();
   const palette = useSadaPalette(appearance?.palette);
@@ -50,13 +50,15 @@ export function SadaWidget({
           <RecitationMark track={track} />
         )}
         <RecitationDetails track={track} />
-        <SadaAction
-          label={`Open ${sadaName}`}
-          onClick={onOpenSada}
-          tooltipStyles={appearance?.tooltipStyles}
-        >
-          <LuArrowUpRight />
-        </SadaAction>
+        {onOpenSada && (
+          <SadaAction
+            label={`Open ${sadaName}`}
+            onClick={onOpenSada}
+            tooltipStyles={appearance?.tooltipStyles}
+          >
+            <LuArrowUpRight />
+          </SadaAction>
+        )}
       </div>
       <PlaybackTransport {...controls} />
       {controls.seek && (

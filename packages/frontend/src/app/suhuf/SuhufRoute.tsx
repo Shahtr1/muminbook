@@ -1,13 +1,16 @@
 import { createPortal } from 'react-dom';
-import { useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { useOutletContext, useParams } from 'react-router-dom';
 import {
   Suhuf,
   useSuhufPlaybackAppearance,
   type SuhufRecitationPlayer,
 } from '@muminbook/suhuf';
 import { useCallback } from 'react';
-import { SadaWidget, useSadaPlayback } from '@muminbook/sada';
-import { sadaWindowPath } from '../sada/sadaPaths';
+import {
+  SadaPlaybackSession,
+  SadaWidget,
+  useSadaPlayback,
+} from '@muminbook/sada';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
 import type { WindowOutletContext } from '../windows/types';
 
@@ -16,11 +19,24 @@ export function SuhufRoute({
 }: {
   onSuhufRenamed: () => void | Promise<void>;
 }) {
+  const { id } = useParams<'id'>();
+  return (
+    <SadaPlaybackSession id={`suhuf:${id}`}>
+      <SuhufWindow id={id} onSuhufRenamed={onSuhufRenamed} />
+    </SadaPlaybackSession>
+  );
+}
+
+function SuhufWindow({
+  id,
+  onSuhufRenamed,
+}: {
+  id?: string;
+  onSuhufRenamed: () => void | Promise<void>;
+}) {
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
-  const { id } = useParams<'id'>();
   const openNewSuhuf = useOpenSuhuf();
-  const navigate = useNavigate();
   const { state, track, dispatch } = useSadaPlayback();
   const playbackAppearance = useSuhufPlaybackAppearance();
   const start = useCallback<SuhufRecitationPlayer['start']>(
@@ -43,13 +59,7 @@ export function SuhufRoute({
         status: state.status,
         finished: state.finished,
         start,
-        widget: (
-          <SadaWidget
-            variant="rail"
-            appearance={playbackAppearance}
-            onOpenSada={() => void navigate(sadaWindowPath('now-playing'))}
-          />
-        ),
+        widget: <SadaWidget variant="rail" appearance={playbackAppearance} />,
       }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null

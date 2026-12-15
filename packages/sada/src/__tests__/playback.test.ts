@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { recitations, reciters, sampleQueue } from '../catalog';
+import {
+  defaultPlaybackSession,
+  reducePlaybackSessions,
+} from '../playbackSessions';
 import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
 
 it('includes one recording for each surah in Quran order for every reciter', () => {
@@ -157,6 +161,62 @@ describe('streamed recitations', () => {
     loadAudio: async () => 'https://audio.example.test/recitation.mp3',
   }));
 
+  it('keeps each session and ignores late media events from a stopped output', () => {
+    let state = reducePlaybackSessions(
+      { sessions: new Map(), output: defaultPlaybackSession },
+      {
+        session: 'first-window',
+        action: { type: 'start', queue, index: 0, position: 9 },
+      }
+    );
+    state = reducePlaybackSessions(state, {
+      session: 'first-window',
+      action: { type: 'mediaTime', value: 12.5 },
+      fromOutput: true,
+    });
+    state = reducePlaybackSessions(state, {
+      session: 'second-window',
+      action: { type: 'start', queue, index: 1 },
+    });
+    expect(state.output).toBe('second-window');
+    expect(state.sessions.get('first-window')).toMatchObject({
+      status: 'paused',
+      index: 0,
+      position: 12.5,
+    });
+    expect(
+      reducePlaybackSessions(state, {
+        session: 'first-window',
+        action: { type: 'ended' },
+        fromOutput: true,
+      })
+    ).toBe(state);
+
+    state = reducePlaybackSessions(state, {
+      session: defaultPlaybackSession,
+      action: { type: 'start', queue: sampleQueue, index: 2 },
+    });
+    expect(state.output).toBe(defaultPlaybackSession);
+    expect(state.sessions.get('second-window')).toMatchObject({
+      status: 'paused',
+      index: 1,
+    });
+    state = reducePlaybackSessions(state, {
+      session: 'first-window',
+      action: { type: 'toggle' },
+    });
+    expect(state.output).toBe('first-window');
+    expect(state.sessions.get('first-window')).toMatchObject({
+      status: 'playing',
+      index: 0,
+      position: 12.5,
+    });
+    expect(state.sessions.get(defaultPlaybackSession)).toMatchObject({
+      status: 'paused',
+      index: 2,
+    });
+  });
+
   it('resumes a failed track from its last position and advances on the media end event', () => {
     const started = playbackReducer(initialPlayback, {
       type: 'start',
@@ -165,7 +225,7 @@ describe('streamed recitations', () => {
       origin: 'suhuf-file',
       position: 12,
     });
-    expect(started).toMatchObject({ startAt: 12, status: 'buffering' });
+    expect(started).toMatchObject({ position: 12, status: 'buffering' });
     const progress = playbackReducer(started, {
       type: 'mediaTime',
       value: 15.5,
@@ -174,7 +234,7 @@ describe('streamed recitations', () => {
     const retry = playbackReducer(failed, { type: 'toggle' });
     expect(retry).toMatchObject({
       index: 0,
-      startAt: 15.5,
+      position: 15.5,
       status: 'buffering',
     });
     const next = playbackReducer(retry, { type: 'ended' });

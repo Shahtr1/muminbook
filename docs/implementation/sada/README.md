@@ -61,9 +61,9 @@ Browse                       Now Playing
 | Embedding app          | Decide where the widget appears and which variant fits. The widget can render in the app’s content, a rail, a pane, or another region that app owns.                                                             |
 | Suhuf file integration | Decide which file in either pane can contribute a control. An audio-capable Quran file can request the playback widget. Other file types can provide their own controls through the same file-level integration. |
 
-Suhuf’s vertical variant fills the rail width and uses the rail’s background. Put a short separator above it, immediately below Search, and remove the separator when the slot is empty. Show the widget once playback starts from an eligible open Quran file and keep it visible on pause. Moving focus to the other pane to take notes leaves those playback controls in place. Hide the widget when the session finishes, the contributing file closes, or an unrelated session replaces it. Closing the file leaves playback running in Sada. Regional visibility belongs to Suhuf.
+Suhuf’s rail widget fills the sidebar rail width and uses Suhuf’s appearance. A short separator sits between Search and the widget while controls are visible. The widget shows the recitation from an eligible open file in the current window and stays visible on pause or when focus moves to the other pane. It hides when the session finishes or its source file closes.
 
-Opening a new Sada window through the Muminbook window menu takes the listener to Browse. Opening it through a widget’s **Open Sada** action takes the listener to Now Playing. Both entry points use the active session, if one exists.
+Sada and each Suhuf window have independent playback sessions. Starting playback in any session pauses the previous one and preserves its queue and position. Switching windows leaves the current audio playing until the listener starts another session. Opening Sada through the Muminbook window menu uses Sada’s session. An embedding app can include the widget’s **Open Sada** action. Suhuf omits it.
 
 ## Playback states
 
@@ -113,6 +113,6 @@ Use Alafasy as the default for accounts with no saved choice. Apply a preference
 ## Handoff and verification
 
 1. Build the window, desktop and mobile views, and reusable widget previews with sample recitation metadata and simulated playback. Register previews in UI Studio and review desktop and mobile layouts with Playwright before connecting live audio.
-2. Connect the agreed public URL catalog and a single playback session. Verify that switching windows preserves the current item and position, and that every widget variant reflects playback changes immediately. Exercise buffering, unavailable sources, retry, and the end of a track.
+2. Connect the agreed public URL catalog and coordinate playback across independent sessions. Verify that switching windows preserves the current item and position, and that starting a different session pauses the previous one. Exercise buffering, unavailable sources, retry, and the end of a track.
 3. Add the per-user reciter preference and connect Quran playback to Suhuf. Verify that playback controls are available while reading and taking notes in separate panes, that the rail adapts when files open or close, and that opening Sada preserves the Suhuf reading position.
 4. Verify Android lock-screen playback on a device. Use Playwright to review desktop and mobile layouts, theme modes, keyboard focus, and touch targets. Check that the dock, mini controls, and queue leave the content they accompany usable.

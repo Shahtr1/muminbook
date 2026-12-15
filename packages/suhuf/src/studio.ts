@@ -21,8 +21,7 @@ export const suhufPlaybackSpecimen = {
   variants: 'Light and dark sidebar rail',
   description:
     'Play, pause, or seek with the controls used below Search in Suhuf.',
-  usage:
-    '<SadaWidget variant="rail" appearance={playbackAppearance} onOpenSada={openSada} />',
+  usage: '<SadaWidget variant="rail" appearance={playbackAppearance} />',
 } as const;
 
 export const suhufStudio = {
@@ -103,7 +102,7 @@ export const suhufStudio = {
       variants:
         'Light, dark, text size, division colors, recitation word highlight',
       description:
-        'Adjust text size from the right toolbar. Use the ayah marker to step through the sample word highlights.',
+        'Hover over or select an ayah to compare the backgrounds. Use the ayah marker to step through the sample word highlights.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

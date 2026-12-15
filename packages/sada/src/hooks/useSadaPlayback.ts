@@ -1,16 +1,32 @@
-import { createContext, useContext } from 'react';
+import { createContext, useCallback, useContext } from 'react';
 import type { Dispatch } from 'react';
-import type { PlaybackAction, PlaybackState } from '../playback';
+import {
+  initialPlayback,
+  type PlaybackAction,
+  type PlaybackState,
+} from '../playback';
+import {
+  defaultPlaybackSession,
+  type SessionAction,
+} from '../playbackSessions';
+
+export const PlaybackSessionContext = createContext(defaultPlaybackSession);
 
 export const SadaPlaybackContext = createContext<{
-  state: PlaybackState;
-  dispatch: Dispatch<PlaybackAction>;
+  sessions: ReadonlyMap<string, PlaybackState>;
+  dispatch: Dispatch<SessionAction>;
 } | null>(null);
 
 export function useSadaPlayback() {
   const playback = useContext(SadaPlaybackContext);
+  const session = useContext(PlaybackSessionContext);
   if (!playback) throw new Error('SadaPlaybackProvider is required');
-  const { state, dispatch } = playback;
+  const { sessions, dispatch: dispatchSession } = playback;
+  const state = sessions.get(session) ?? initialPlayback;
+  const dispatch = useCallback(
+    (action: PlaybackAction) => dispatchSession({ session, action }),
+    [dispatchSession, session]
+  );
   const track = state.queue[state.index];
   const duration = state.mediaDuration ?? track?.duration;
 

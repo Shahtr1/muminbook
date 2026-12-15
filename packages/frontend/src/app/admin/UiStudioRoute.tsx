@@ -19,7 +19,12 @@ import {
 import { WindowTabBarPreview } from './WindowTabBarPreview';
 
 function StyledRecitationPreview() {
-  return <SadaRailWidgetPreview appearance={useSuhufPlaybackAppearance()} />;
+  return (
+    <SadaRailWidgetPreview
+      appearance={useSuhufPlaybackAppearance()}
+      showOpenSada={false}
+    />
+  );
 }
 
 function SuhufRecitationPreview() {
