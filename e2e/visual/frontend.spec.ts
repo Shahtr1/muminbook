@@ -1267,14 +1267,15 @@ for (const mode of ['light', 'dark'] as const) {
         'background-color',
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
       );
-      await expect(activeTab).toHaveCSS('border-bottom-width', '2px');
+      await expect(activeTab).toHaveCSS('border-top-width', '2px');
       await expect(activeTab).toHaveCSS(
-        'border-bottom-color',
+        'border-top-color',
         'rgb(39, 166, 159)'
       );
       const neutralBorder =
         mode === 'dark' ? 'rgb(63, 63, 63)' : 'rgb(214, 214, 214)';
-      await expect(activeTab).toHaveCSS('border-top-color', neutralBorder);
+      await expect(activeTab).toHaveCSS('border-bottom-width', '1px');
+      await expect(activeTab).toHaveCSS('border-bottom-color', neutralBorder);
       await expect(activeTab).toHaveCSS('border-left-color', neutralBorder);
       await expect(
         bar.locator('[data-window-tab]:not([data-active])').first()
