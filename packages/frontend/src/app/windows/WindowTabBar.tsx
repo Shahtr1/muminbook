@@ -5,6 +5,7 @@ import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { WindowTabAction } from './WindowTabAction';
+import { WindowTabAudioIndicator } from './WindowTabAudioIndicator';
 import type { WindowTab, WindowTabBarProps } from './types';
 
 export const WindowTabBar = ({
@@ -20,6 +21,11 @@ export const WindowTabBar = ({
   const { border, brand, icon, surface, text, isWin } = useSemanticColors();
   const theme = useColorModeValue('light', 'dark');
   const accent = accentColors?.[theme] ?? brand.primary;
+  const audioPaint =
+    appearance?.audioIndicator?.[theme] ??
+    (theme === 'light'
+      ? 'linear-gradient(90deg, var(--chakra-colors-brand-700), var(--chakra-colors-brand-500), var(--chakra-colors-brand-700))'
+      : 'linear-gradient(90deg, var(--chakra-colors-brand-500), var(--chakra-colors-brand-200), var(--chakra-colors-brand-400))');
   const inputAppearance = useWindowInputAppearance();
   const activeTabRef = useRef<HTMLDivElement>(null);
   const activeTabIndex = tabs.findIndex((tab) => tab.id === activeWindowId);
@@ -45,6 +51,8 @@ export const WindowTabBar = ({
   return (
     <Flex
       as="nav"
+      className="window-tabs"
+      data-audio-playing={tabs.some((tab) => tab.audioPlaying) ? '' : undefined}
       aria-label={label}
       h="100%"
       flexShrink={0}
@@ -105,8 +113,17 @@ export const WindowTabBar = ({
               isActive ? appearance?.activeStyles : undefined,
             ]}
             flexShrink={0}
-            overflow="hidden"
+            position={tab.audioPlaying ? 'relative' : undefined}
+            overflow={tab.audioPlaying ? 'visible' : 'hidden'}
+            style={
+              tab.audioPlaying
+                ? ({
+                    '--window-tab-audio-paint': audioPaint,
+                  } as React.CSSProperties)
+                : undefined
+            }
           >
+            {tab.audioPlaying && <WindowTabAudioIndicator />}
             {isEditing ? (
               <Flex
                 align="center"

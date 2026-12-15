@@ -138,6 +138,10 @@ export const sadaWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const sadaTabAppearance = {
+  audioIndicator: {
+    light: `linear-gradient(90deg, ${sadaPalette.markText.light}, ${sadaPalette.scrollbarThumb.light}, ${sadaPalette.accent.light})`,
+    dark: `linear-gradient(90deg, ${sadaPalette.focus.dark}, ${sadaPalette.accent.dark}, ${sadaPalette.focus.dark})`,
+  },
   styles: {
     '& [data-window-tab-open]': { color: sadaColor('iconActive') },
   },

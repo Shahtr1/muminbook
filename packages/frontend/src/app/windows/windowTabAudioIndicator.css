@@ -1,0 +1,60 @@
+.window-tabs[data-audio-playing] {
+  /* Extend the horizontal scrollport so the bars can rise above their tab. */
+  --window-tab-audio-space: 19px;
+  position: relative;
+  z-index: 1;
+  top: calc(-1 * var(--window-tab-audio-space));
+  height: calc(100% + var(--window-tab-audio-space));
+  padding-top: var(--window-tab-audio-space);
+  pointer-events: none;
+}
+
+.window-tabs[data-audio-playing] [data-window-tab] {
+  pointer-events: auto;
+}
+
+.window-tab-audio {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.window-tab-audio-bars {
+  position: absolute;
+  inset-inline: 8px;
+  bottom: calc(100% - 1px);
+  display: grid;
+  grid-template-columns: repeat(
+    var(--window-tab-audio-bar-count),
+    minmax(0, 1fr)
+  );
+  align-items: end;
+  gap: 1px;
+}
+
+.window-tab-audio-bars > span {
+  height: var(--window-tab-audio-bar-height);
+  border-radius: 3px;
+  background: var(--window-tab-audio-paint);
+  background-size: calc(100% * var(--window-tab-audio-bar-count)) 100%;
+  background-position: var(--window-tab-audio-bar-position) center;
+  transform-origin: bottom;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .window-tab-audio-bars > span {
+    animation: window-tab-audio-level 920ms var(--window-tab-audio-bar-delay)
+      ease-in-out infinite alternate;
+  }
+}
+
+@keyframes window-tab-audio-level {
+  from {
+    transform: scaleY(0.35);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}

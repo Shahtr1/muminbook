@@ -28,6 +28,8 @@ export interface WindowTabAppearance {
   activeStyles?: SystemStyleObject;
   iconStyles?: SystemStyleObject;
   iconSize?: string;
+  /** Color or gradient for audio signals while this app is in the foreground. */
+  audioIndicator?: { light: string; dark: string };
   tooltipStyles?: SystemStyleObject;
   showDeleteOnActiveTab?: boolean;
   actions?: Partial<Record<WindowTabActionName, WindowTabActionAppearance>>;

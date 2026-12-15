@@ -124,6 +124,10 @@ export const suhufWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const suhufTabAppearance = {
+  audioIndicator: {
+    light: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-700), ${suhufActiveAccent})`,
+    dark: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-100), var(--chakra-colors-brand-400))`,
+  },
   activeStyles: {
     borderTopWidth: '1px',
     borderTopColor: 'border',

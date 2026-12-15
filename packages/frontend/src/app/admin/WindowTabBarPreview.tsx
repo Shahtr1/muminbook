@@ -13,7 +13,7 @@ import {
   suhufWindowAppearance,
 } from '@muminbook/suhuf';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { Box, Text } from '@chakra-ui/react';
+import { Box, Button, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 
 const sampleWindows = [
@@ -44,6 +44,7 @@ export function WindowTabBarPreview() {
   );
   const [sampleAction, setSampleAction] = useState('');
   const [pendingCloseId, setPendingCloseId] = useState<string>();
+  const [sadaPlaying, setSadaPlaying] = useState(false);
 
   function close(id: string) {
     const remaining = windows.filter((window) => window.id !== id);
@@ -57,6 +58,7 @@ export function WindowTabBarPreview() {
     ...window,
     identity: apps[window.app].identity,
     local: window.app === 'Sada',
+    audioPlaying: window.app === 'Sada' && sadaPlaying,
     path: '',
     ...(window.app === 'Suhuf' && {
       rename: (title: string) => {
@@ -105,6 +107,17 @@ export function WindowTabBarPreview() {
             onClose={setPendingCloseId}
           />
         </Box>
+        {windows.some((window) => window.app === 'Sada') && (
+          <Button
+            mt="2"
+            size="xs"
+            variant="outline"
+            aria-pressed={sadaPlaying}
+            onClick={() => setSadaPlaying((playing) => !playing)}
+          >
+            Simulate Sada playback
+          </Button>
+        )}
         <WindowCloseConfirmation
           tab={tabs.find((tab) => tab.id === pendingCloseId)}
           onCancel={() => setPendingCloseId(undefined)}

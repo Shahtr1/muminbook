@@ -84,8 +84,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: `Suhuf · ${sadaName} · Active · inactive · opening · rename · delete`,
-      description: `Switch between Suhuf and ${sadaName} to compare their tabs, action spacing, and close dialogs. Try renaming a Suhuf tab or closing a sample window.`,
+      variants: `Suhuf · ${sadaName} · Active · inactive · opening · audio playing · rename · delete`,
+      description: `Simulate playback to see the audio signals along the top of a tab. Switch between Suhuf and ${sadaName} to see the foreground app change their gradient.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
