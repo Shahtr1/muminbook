@@ -10,6 +10,12 @@ The likely cause of scroll lag across panes during playback is that media progre
 
 An instrumented Playwright run with the Quran on the left and a translation on the right confirmed this update path in both desktop and mobile viewports. In a two-second sample where the same word stayed highlighted, eight media time updates coincided with 16 render calls each for the window, sidebar, and both panes in the development build. After pausing and letting that transition settle, the same components had zero render calls during the next sample. Frame timing on a physical device remains to be measured.
 
+## Book requests at ayah boundaries
+
+The sidebar starts a book lookup for each uncached recited ayah so it can obtain the passage ID for **Jump to recitation ayah**. It sends `atUuid` with `limit=1` and omits `context=true`. The books API requires `context=true` for an `atUuid` lookup, so this request returns HTTP 400. The existing Playwright fixture answers this one-ayah request successfully and therefore misses the production validation failure. [Sidebar lookup](../../../packages/suhuf/src/components/sidebar/SuhufRecitationRail.tsx) · [Books request schema](../../../packages/backend/src/features/books/schemas/book-page.schema.ts) · [Playwright fixture](../../../e2e/visual/frontend.spec.ts)
+
+Remove the playback-driven lookup. Suhuf already derives the current ayah UUID from the chapter timing and the canonical surah counts. When the user taps **Jump to recitation ayah**, pass that UUID through the existing anchored reader path, which sends `atUuid` with `context=true` and loads the surrounding text. Continue deriving word highlights from timing data and the text in the reader. The render isolation work and removal of the per-ayah request address separate sources of work during playback. [Recitation timing](../../../packages/suhuf/src/hooks/useQuranRecitation.ts) · [Anchored reader query](../../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
+
 ## Implementation plan
 
 1. Give playback consumers selector-based subscriptions scoped to the session. Keep the raw clock out of the Suhuf window and workspace providers. The playback widget and an open tab playback panel can subscribe to progress for their sliders. The closed tab indicator needs playback status, and workspace controls need stable commands and the selected playback origin.
@@ -20,6 +26,7 @@ An instrumented Playwright run with the Quran on the left and a translation on t
 
 - Record browser performance and React renders on desktop and a mid-range phone. Compare playback paused and playing while scrolling within text already loaded in split panes. Include Quran plus translation and Quran plus a long note. Watch the frame timeline for rendering, layout, painting, and storage work.
 - With playback steadily advancing through the same word, verify that the elapsed time can change without rerendering the workspace, an unrelated pane, or inactive session controls. When the word changes, verify the active reader updates its highlight. Repeat with the tab playback panel closed and open.
+- Make the book fixture reject an `atUuid` request without `context=true`. Advance across multiple ayat without scrolling or tapping Jump and assert that playback starts no book requests. Then tap Jump to an unloaded ayah and verify the anchored request and scroll destination.
 - Exercise seek, pause and resume, ayah and surah transitions, closing the playing book, and switching between Sada and Suhuf. Confirm that the reading bookmark reloads independently, scrolling stays under user control, and Jump to recitation ayah still works. [Existing playback coverage](../../../e2e/visual/frontend.spec.ts)
 
 See [Reader pagination performance](READER-PAGINATION-PERFORMANCE.md) for stalls at the loaded edge while text is being fetched.
