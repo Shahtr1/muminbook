@@ -34,6 +34,7 @@ export const ReadingViewPanel = ({
   divisionColors,
   passageStore,
   navigationRevision = 0,
+  jumpRevision = 0,
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
   quranInteraction,
@@ -49,6 +50,7 @@ export const ReadingViewPanel = ({
   divisionColors?: QuranDivisionColors;
   passageStore: ReadingPassageStore;
   navigationRevision?: number;
+  jumpRevision?: number;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
   quranInteraction?: QuranReaderInteraction;
@@ -67,13 +69,13 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
-        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}`}
+        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
         onPassageChange={passageStore.setPassage}
-        recordInitialPosition={navigationRevision > 0}
+        recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
         render={(data, viewport) =>
           category === 'quran' ? (
             <QuranContent

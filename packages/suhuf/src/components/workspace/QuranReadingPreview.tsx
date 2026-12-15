@@ -11,12 +11,13 @@ import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToo
 import { QuranDivisionFilter } from '@muminbook/web/reading/divisions/QuranDivisionFilter';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufActiveAccent, suhufWindowAppearance } from '../../suhufIdentity';
 import { AyahPlaybackButton } from './AyahPlaybackButton';
 import { suhufAyahBackgrounds } from '../../suhufColors';
 import { QuranReadingSettings } from './QuranReadingSettings';
+import { RecitationAyahDetails } from '../sidebar/RecitationAyahDetails';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
 const previewMarker = '۟';
@@ -51,6 +52,7 @@ const previewAyat: AyahContent[] = [
 const previewSurahs = [{ _id: 'preview-surah', name: 'سُورَةُ الْفَاتِحَةِ', uuid: 1 }];
 
 export function QuranReadingPreview() {
+  const reading = useRef<HTMLDivElement>(null);
   const [colors, setColors] = useState<QuranDivisionColors>(
     defaultQuranDivisionColors
   );
@@ -66,7 +68,7 @@ export function QuranReadingPreview() {
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack align="start" gap={2} w="100%">
         <Flex align="start" gap={2} w="100%">
-          <Box flex="1" minW={0}>
+          <Box ref={reading} flex="1" minW={0}>
             <QuranContent
               data={previewAyat}
               surahs={previewSurahs}
@@ -82,7 +84,7 @@ export function QuranReadingPreview() {
                 wrapMarker: (ayah, marker) => (
                   <AyahPlaybackButton
                     ayah={ayah.ayahNumber}
-                    onPlay={() => setWord((current) => (current % 4) + 1)}
+                    onSelect={() => setWord((current) => (current % 4) + 1)}
                   >
                     {marker}
                   </AyahPlaybackButton>
@@ -110,6 +112,14 @@ export function QuranReadingPreview() {
             }}
           />
         </Flex>
+        <Stack w="40px" align="center">
+          <RecitationAyahDetails
+            surah={1}
+            ayah={1}
+            text={previewText}
+            onJump={() => reading.current?.scrollIntoView({ block: 'nearest' })}
+          />
+        </Stack>
         <QuranDivisionFilter
           value={filterType}
           onChange={setFilterType}

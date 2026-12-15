@@ -16,7 +16,10 @@ export function useQuranRecitation(tabId: string | null | undefined) {
     useQuranReadingPreferences();
   const origin = `${suhuf._id}:${tabId}`;
   const tracking =
-    player?.origin === origin && !player.finished && player.status !== 'failed';
+    !!tabId &&
+    player?.origin === origin &&
+    !player.finished &&
+    player.status !== 'failed';
   const chapter = useQuery({
     ...chapterRecitation(
       player?.recordingSetId ?? recordingSetId,
@@ -44,8 +47,11 @@ export function useQuranRecitation(tabId: string | null | undefined) {
   );
 
   const start = player?.start;
-  const play = useCallback(
-    async (ayah: AyahContent) => {
+  const select = useCallback(
+    async (
+      ayah: Pick<AyahContent, 'surahId' | 'ayahNumber'>,
+      paused = true
+    ) => {
       if (!start || !tabId) return;
       const chapterNumber = surahs.find(
         ({ _id }) => _id === ayah.surahId
@@ -86,7 +92,8 @@ export function useQuranRecitation(tabId: string | null | undefined) {
           queue,
           queue.findIndex(({ surah }) => surah === chapterNumber),
           (timing?.startMs ?? 0) / 1000,
-          origin
+          origin,
+          paused
         );
       } catch {
         if (selection === request.current)
@@ -99,7 +106,7 @@ export function useQuranRecitation(tabId: string | null | undefined) {
   );
 
   return {
-    play: start && tabId ? play : undefined,
+    select: start && tabId ? select : undefined,
     error,
     pending: pending || preferenceLoading,
     active:

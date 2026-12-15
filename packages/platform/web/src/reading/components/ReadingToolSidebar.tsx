@@ -21,8 +21,24 @@ function ReadingPositionIndicator({
     passageStore.getPassage
   );
   if (!passage) return null;
-  const surah = passage.divisions.surah;
-  const ayah = passage.ayahNumber;
+  return (
+    <ReadingPassageNumber
+      surah={passage.divisions.surah}
+      ayah={passage.ayahNumber}
+      color={color}
+    />
+  );
+}
+
+export function ReadingPassageNumber({
+  surah,
+  ayah,
+  color,
+}: {
+  surah: number;
+  ayah: number;
+  color: string;
+}) {
   const label = `Surah ${surah}, Ayah ${ayah}`;
 
   return (

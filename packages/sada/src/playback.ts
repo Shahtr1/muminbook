@@ -28,6 +28,7 @@ export interface PlaybackState {
   mediaDuration?: number;
   seekRequest?: { position: number };
   finished?: boolean;
+  cued?: boolean;
 }
 
 export const initialPlayback: PlaybackState = {
@@ -48,6 +49,7 @@ export type PlaybackAction =
       queueReciter?: string;
       origin?: string;
       position?: number;
+      paused?: boolean;
     }
   | { type: 'select' | 'seek' | 'volume'; value: number }
   | { type: 'repeat'; value: RepeatMode }
@@ -83,6 +85,7 @@ export function playbackReducer(
     mediaDuration: undefined,
     seekRequest: undefined,
     finished: false,
+    cued: false,
   });
   const nextIndex =
     state.index + 1 < state.queue.length
@@ -101,6 +104,7 @@ export function playbackReducer(
         originalQueue: undefined,
         origin: action.origin,
         position: action.position ?? 0,
+        ...(action.paused && { status: 'paused', cued: true }),
       };
     case 'select':
       return select(action.value);
@@ -158,6 +162,7 @@ export function playbackReducer(
         };
       return {
         ...state,
+        cued: false,
         status: state.status === 'failed' ? 'buffering' : 'playing',
         position: state.position === track.duration ? 0 : state.position,
       };

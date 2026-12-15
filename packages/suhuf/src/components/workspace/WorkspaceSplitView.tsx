@@ -48,6 +48,7 @@ import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { recitableQuranSource } from '../../recitationSource';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -71,24 +72,30 @@ function PanelContent({
     selectDivision,
     readingFiles,
     updateReadingFile,
+    recitationJump,
   } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const jump =
+    recitationJump?.direction === panel.direction &&
+    recitationJump.tabId === panel.activeTabId
+      ? recitationJump
+      : undefined;
   const recitation = useQuranRecitation(
-    panel.source === 'uthmani' ? panel.activeTabId : undefined
+    panel.source === recitableQuranSource ? panel.activeTabId : undefined
   );
-  const { play, pending } = recitation;
+  const { select, pending } = recitation;
   const wrapMarker = useCallback(
     (ayah: AyahContent, marker: ReactNode) => (
       <AyahPlaybackButton
         ayah={ayah.ayahNumber}
         disabled={pending}
-        onPlay={() => void play?.(ayah)}
+        onSelect={() => void select?.(ayah)}
       >
         {marker}
       </AyahPlaybackButton>
     ),
-    [pending, play]
+    [pending, select]
   );
   const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
@@ -147,9 +154,12 @@ function PanelContent({
             />
           }
           scrollbarClassName={suhufScrollbarClassName}
-          initialPosition={navigationRevision === 0 ? position : undefined}
+          initialPosition={
+            jump?.position ?? (navigationRevision === 0 ? position : undefined)
+          }
           onPositionChange={savePosition}
           navigationRevision={navigationRevision}
+          jumpRevision={jump?.revision}
           passageStore={passageStore}
           filterType={filterType}
           divisionColors={divisionColors}
@@ -157,7 +167,7 @@ function PanelContent({
             backgrounds: suhufAyahBackgrounds,
             active: recitation.active,
             highlightColor: suhufActiveAccent,
-            wrapMarker: play ? wrapMarker : undefined,
+            wrapMarker: select ? wrapMarker : undefined,
           }}
         />
       </>

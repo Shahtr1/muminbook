@@ -1,0 +1,35 @@
+.suhuf-recitation-ticker {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.suhuf-recitation-ticker > span {
+  display: inline-block;
+  animation: suhuf-recitation-scroll 13s linear infinite;
+}
+
+.suhuf-recitation-ticker:is(:hover, :focus-visible) {
+  overflow-x: auto;
+}
+
+.suhuf-recitation-ticker:is(:hover, :focus-visible) > span {
+  animation: none;
+}
+
+@keyframes suhuf-recitation-scroll {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .suhuf-recitation-ticker {
+    overflow-x: auto;
+  }
+  .suhuf-recitation-ticker > span {
+    animation: none;
+  }
+}

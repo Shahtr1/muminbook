@@ -10,7 +10,8 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
 import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
-import { hasOpenRecitationSource } from '../../recitationSource';
+import { recitableQuranSource } from '../../recitationSource';
+import { SuhufRecitationRail } from '../sidebar/SuhufRecitationRail';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
@@ -31,12 +32,24 @@ export const WorkspaceSidebar = ({
   const { surface } = useSemanticColors();
   const { layout, panels, updateLayout, suhuf } = useSuhufWorkspaceContext();
   const player = useSuhufRecitationPlayer();
-  const playback =
-    player &&
-    !player.finished &&
-    hasOpenRecitationSource(panels, suhuf._id, player.origin)
-      ? player.widget
-      : undefined;
+  const recitableTabs = panels.flatMap(({ direction, activeTabId, tabs }) =>
+    (tabs ?? [])
+      .filter(
+        (tab) =>
+          tab.fileType === 'reading' && tab.source === recitableQuranSource
+      )
+      .map(({ id }) => ({ id, direction, selected: id === activeTabId }))
+  );
+  const recitationTab =
+    recitableTabs.find(({ id }) => player?.origin === `${suhuf._id}:${id}`) ??
+    recitableTabs.find(({ selected }) => selected) ??
+    recitableTabs[0];
+  const playback = player && recitationTab && (
+    <SuhufRecitationRail
+      tabId={recitationTab.id}
+      direction={recitationTab.direction}
+    />
+  );
   const sidebarId = useId();
 
   const bgColor = surface.base;

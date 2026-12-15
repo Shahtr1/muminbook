@@ -41,8 +41,8 @@ function SuhufWindow({
   const { state, track, dispatch } = useSadaPlayback();
   const playbackAppearance = useSuhufPlaybackAppearance();
   const start = useCallback<SuhufRecitationPlayer['start']>(
-    (queue, index, position, origin) =>
-      dispatch({ type: 'start', queue, index, position, origin }),
+    (queue, index, position, origin, paused) =>
+      dispatch({ type: 'start', queue, index, position, origin, paused }),
     [dispatch]
   );
 

@@ -23,7 +23,8 @@ export interface SuhufRecitationPlayer {
     queue: RecitationTrack[],
     index: number,
     position: number,
-    origin: string
+    origin: string,
+    paused?: boolean
   ) => void;
 }
 

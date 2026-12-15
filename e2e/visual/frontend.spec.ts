@@ -4432,19 +4432,21 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf recitation highlights words and plays the next Surah', async ({
       page,
     }, testInfo) => {
-      testInfo.setTimeout(105_000);
+      testInfo.setTimeout(130_000);
       const surahs = [
         {
           _id: 'opening',
           uuid: 1,
           name: 'Al-Fatihah',
           transliteration: 'Al-Fatihah',
+          totalAyat: 7,
         },
         {
           _id: 'cow',
           uuid: 2,
           name: 'Al-Baqarah',
           transliteration: 'Al-Baqarah',
+          totalAyat: 286,
         },
       ];
       const text = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
@@ -4454,6 +4456,40 @@ for (const mode of ['light', 'dark'] as const) {
         text,
         char_type_name: 'word',
       }));
+      const readingAyat = Array.from({ length: 40 }, (_, i) => i + 1).map(
+        (uuid) => {
+          const opening = uuid <= surahs[0].totalAyat;
+          const ayahNumber = opening ? uuid : uuid - surahs[0].totalAyat;
+          return {
+            _id: String(uuid),
+            uuid,
+            surahId: opening ? 'opening' : 'cow',
+            surahStart: ayahNumber === 1,
+            ayahNumber,
+            passage: {
+              uuid,
+              ayahNumber,
+              divisions: {
+                surah: opening ? 1 : 2,
+                juz: 1,
+                manzil: 1,
+                hizb: 1,
+                ruku: opening ? 1 : 2,
+              },
+              starts: ayahNumber === 1 ? ['surah'] : [],
+            },
+            content: {
+              text:
+                uuid === 1
+                  ? text
+                  : uuid === 2
+                    ? nextAyah
+                    : `${nextAyah} `.repeat(4).trim(),
+            },
+            words: uuid === 1 ? words : undefined,
+          };
+        }
+      );
       const url = (surah: number) => `https://audio.example.test/${surah}.wav`;
       const recordings = Object.fromEntries(
         surahs.map(({ uuid }) => [
@@ -4478,6 +4514,7 @@ for (const mode of ['light', 'dark'] as const) {
         ])
       );
       const config: SuhufConfig = {
+        layout: { isBottomTabOpen: false },
         panels: [
           {
             active: true,
@@ -4497,6 +4534,7 @@ for (const mode of ['light', 'dark'] as const) {
         ...first,
         _id: 'another-recitation',
         title: 'Second recitation',
+        config: { ...config },
       };
       await mockAccount(page, {
         '/windows': [first, second].map(({ _id, title }) => ({
@@ -4519,20 +4557,36 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/quran-structure': {},
         '/books/surahs': surahs,
         '/books/juz': [],
-        '/books/uthmani': {
-          anchorUuid: 1,
-          data: [1, 2].map((ayah) => ({
-            _id: String(ayah),
-            uuid: ayah,
-            surahId: 'opening',
-            surahStart: ayah === 1,
-            ayahNumber: ayah,
-            content: { text: ayah === 1 ? text : nextAyah },
-            words: ayah === 1 ? words : undefined,
-          })),
-          hasNext: false,
-        },
         ...recordings,
+      });
+      let savedReadingUuid: number | undefined;
+      await page.route(
+        'http://localhost:4005/suhuf/recitation-test/config',
+        (route) => {
+          const patch = route.request().postDataJSON() as SuhufConfig;
+          if (patch.panels) config.panels = patch.panels;
+          if (patch.layout)
+            config.layout = { ...config.layout, ...patch.layout };
+          if (patch.positions) {
+            config.positions = { ...config.positions, ...patch.positions };
+            savedReadingUuid = Object.values(patch.positions)[0]?.uuid;
+          }
+          return route.fulfill({ json: { ...first, config } });
+        }
+      );
+      await page.route('http://localhost:4005/books/uthmani?**', (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const anchorUuid = Number(params.get('atUuid') ?? 1);
+        return route.fulfill({
+          json: {
+            anchorUuid,
+            data:
+              params.get('limit') === '1'
+                ? readingAyat.filter(({ uuid }) => uuid === anchorUuid)
+                : readingAyat,
+            hasNext: false,
+          },
+        });
       });
       const sampleCount = 30 * 8000;
       const audio = Buffer.alloc(44 + sampleCount, 128);
@@ -4576,7 +4630,7 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'dark' ? 'rgb(59, 59, 59)' : 'rgb(215, 214, 214)';
       const hoverBackground =
         mode === 'dark' ? 'rgb(41, 41, 41)' : 'rgb(222, 222, 222)';
-      await expect(ayah).toBeVisible();
+      await expect(ayah).toBeVisible({ timeout: 20_000 });
       if (!testInfo.project.use.hasTouch) {
         await ayah.hover();
         await expect(ayah).toHaveCSS('background-color', hoverBackground);
@@ -4594,10 +4648,22 @@ for (const mode of ['light', 'dark'] as const) {
       const secondTab = windowTab(second.title);
       const playingDescription = 'Suhuf. Audio playing';
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
-      await page.getByRole('button', { name: 'Play from ayah 1' }).click();
+      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      const widget = rail.getByRole('region', { name: 'rail playback widget' });
+      const play = widget.getByRole('button', { name: 'Play', exact: true });
+      const media = page.locator('audio');
+      const cueFirstAyah = page
+        .locator('[data-reading-ayah="1"]')
+        .getByRole('button', { name: 'Cue ayah 1', exact: true });
+      await expect(play).toBeVisible();
+      await expect(media).toHaveCount(0);
+      await cueFirstAyah.click();
+      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(text);
+      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      await expect(media).toHaveCount(0);
+      await play.click();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
-      const media = page.locator('audio');
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
@@ -4605,9 +4671,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(active).toHaveText(words[0].text);
       await expect(active).toHaveCSS('color', 'rgb(39, 166, 159)');
       await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
       const search = rail.getByRole('button', { name: 'Search' });
-      const widget = rail.getByRole('region', { name: 'rail playback widget' });
       await expect(
         widget.getByRole('button', { name: 'Open Sada' })
       ).toHaveCount(0);
@@ -4640,6 +4704,48 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.locator('[data-reading-ayah="2"] [data-reading-active-text]')
       ).toHaveText(nextAyah);
+      await expect(rail.getByLabel('Surah 1, Ayah 2')).toBeVisible();
+      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(
+        nextAyah
+      );
+      const reader = page.getByRole('region', { name: 'Book text' });
+      const readingScroll = await reader.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+        return element.scrollTop;
+      });
+      expect(readingScroll).toBeGreaterThan(0);
+      await expect.poll(() => savedReadingUuid ?? 0).toBeGreaterThan(2);
+      const readingUuidBeforeJump = savedReadingUuid;
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 1.5;
+      });
+      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      expect(await reader.evaluate((element) => element.scrollTop)).toBe(
+        readingScroll
+      );
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await expect(rail.getByLabel('Surah 1, Ayah 2')).toBeVisible();
+      const jumpRequest = page.waitForRequest(
+        (request) =>
+          new URL(request.url()).searchParams.get('atUuid') === '2' &&
+          new URL(request.url()).searchParams.get('limit') === '40'
+      );
+      await rail
+        .getByRole('button', { name: 'Jump to recitation ayah' })
+        .click();
+      await jumpRequest;
+      await expect(ayah).toBeInViewport();
+      await expect
+        .poll(async () => {
+          const [target, pane] = await Promise.all([
+            ayah.boundingBox(),
+            reader.boundingBox(),
+          ]);
+          return target && pane ? Math.abs(target.y - pane.y) : Infinity;
+        })
+        .toBeLessThan(80);
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = element.duration - 0.05;
       });
@@ -4654,15 +4760,17 @@ for (const mode of ['light', 'dark'] as const) {
         .toBeGreaterThanOrEqual(5);
       await secondTab.click();
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
-      await expect(widget).toHaveCount(0);
+      await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
-      await page.getByRole('button', { name: 'Play from ayah 1' }).click();
+      await cueFirstAyah.click();
+      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(text);
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await play.click();
       await expect(pause).toBeVisible();
       await expect(media).toHaveAttribute('src', url(1));
       await expect(secondTab).toHaveAccessibleDescription(playingDescription);
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       await firstTab.click();
-      const play = widget.getByRole('button', { name: 'Play', exact: true });
       await expect(play).toBeVisible();
       const savedPosition = Number(await slider.inputValue());
       expect(savedPosition).toBeGreaterThanOrEqual(5);
@@ -4703,7 +4811,19 @@ for (const mode of ['light', 'dark'] as const) {
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const pausedPosition = await slider.inputValue();
+      const readerRestore = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/books/uthmani' &&
+          url.searchParams.get('limit') === '40' &&
+          url.searchParams.get('atUuid') === String(readingUuidBeforeJump)
+        );
+      });
       await page.reload({ waitUntil: 'domcontentloaded' });
+      await readerRestore;
+      await expect(
+        page.locator(`[data-reading-ayah="${readingUuidBeforeJump}"]`).last()
+      ).toBeInViewport();
       await expect(play).toBeVisible();
       await expect(slider).toHaveValue(pausedPosition);
       await expect(media).toHaveCount(0);

@@ -8,6 +8,7 @@
     "./files/resources": "./src/files/resources.ts",
     "./files/types": "./src/files/types.ts",
     "./reading/api/readingPagesOptions": "./src/reading/api/readingPagesOptions.ts",
+    "./reading/api/reading.service": "./src/reading/api/reading.service.ts",
     "./reading/catalog": "./src/reading/catalog.ts",
     "./reading/components/ReadingViewPanel": "./src/reading/components/ReadingViewPanel.tsx",
     "./reading/components/ReadingToolSidebar": "./src/reading/components/ReadingToolSidebar.tsx",

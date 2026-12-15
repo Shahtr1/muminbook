@@ -114,7 +114,7 @@ function PlaybackOutput({
     }
   }, [dispatch, state.status, track]);
 
-  return track?.loadAudio ? (
+  return track?.loadAudio && !state.cued ? (
     <StreamedRecitation
       key={`${track.id}:${state.mediaRevision}`}
       sessionId={session}

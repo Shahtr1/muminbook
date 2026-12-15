@@ -504,24 +504,6 @@ export function VirtualReadingFlow({
   }, [isMeasured, height, layout, prefetchDistance, onNearEnd]);
 
   const { lines, offsets } = layout;
-  const activeTextId = activeText?.id;
-  useEffect(() => {
-    if (!viewport || !activeTextId) return;
-    const item = layout.itemIndexes.get(activeTextId);
-    if (item === undefined) return;
-    const index = lines.findIndex(
-      (line) =>
-        line.kind === 'text' &&
-        line.fragments.some((fragment) => fragment.item === item)
-    );
-    if (index < 0) return;
-    const top = offsets[index];
-    if (
-      top < viewport.scrollTop ||
-      offsets[index + 1] > viewport.scrollTop + viewport.clientHeight
-    )
-      viewport.scrollTop = top;
-  }, [activeTextId, layout.itemIndexes, lines, offsets, viewport]);
   const overscan = Math.max(height, 4 * Math.max(lineHeight, blockHeight));
   const windowTop = offsets[Math.min(windowLine, lines.length)];
   let start = lineAt(offsets, windowTop - overscan);

@@ -4,24 +4,24 @@ import type { ReactNode } from 'react';
 export function AyahPlaybackButton({
   ayah,
   children,
-  onPlay,
+  onSelect,
   disabled,
 }: {
   ayah: number;
   children: ReactNode;
-  onPlay: () => void;
+  onSelect: () => void;
   disabled?: boolean;
 }) {
   return (
     <chakra.button
       type="button"
-      aria-label={`Play from ayah ${ayah}`}
-      title={`Play from ayah ${ayah}`}
+      aria-label={`Cue ayah ${ayah}`}
+      title={`Cue ayah ${ayah}`}
       focusVisibleRing="inside"
       cursor="pointer"
       borderRadius="sm"
       disabled={disabled}
-      onClick={onPlay}
+      onClick={onSelect}
     >
       {children}
     </chakra.button>
