@@ -4736,16 +4736,40 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
       await expect(reciter).toHaveCSS('background-color', fieldBackground);
       await expect(save).toHaveCSS('background-color', fieldBackground);
-      await expect(reciter).toHaveValue('alafasy-murattal');
+      await expect(reciter).toHaveValue(/Mishary Rashid Alafasy.*Murattal/);
       await dialog.screenshot({
         path: testInfo.outputPath('global-reading-settings.png'),
       });
-      await reciter.selectOption('al-minshawi-murattal');
+      await reciter.click();
+      await expect(page.getByRole('option')).toHaveCount(21);
+      await reciter.fill('Abdul Basit');
+      await expect(page.getByRole('option')).toHaveCount(2);
+      await expect(
+        page.getByRole('option', { name: /Mujawwad/ })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('option', { name: /Murattal/ })
+      ).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('reciter-dropdown.png'),
+      });
+      await reciter.fill('no such recording');
+      await expect(page.getByText('No matching reciters.')).toBeVisible();
+      await reciter.fill('Yasser');
+      const yasser = page.getByRole('option', { name: /Yasser ad-Dussary/ });
+      await expect(yasser).toBeVisible();
+      if (testInfo.project.use.hasTouch) {
+        await yasser.tap();
+      } else {
+        await reciter.press('ArrowDown');
+        await reciter.press('Enter');
+      }
+      await expect(reciter).toHaveValue(/Yasser ad-Dussary.*Murattal/);
       await dialog.getByLabel('Juz', { exact: true }).fill('#12767a');
       await save.click();
       await expect(dialog).toBeHidden();
       expect(preferences).toEqual({
-        recordingSetId: 'al-minshawi-murattal',
+        recordingSetId: 'qf-174',
         juz: '#12767a',
       });
       await expect(trigger).toBeFocused();
@@ -4754,7 +4778,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBe(false);
 
       await trigger.press('Enter');
-      await expect(reciter).toHaveValue('al-minshawi-murattal');
+      await expect(reciter).toHaveValue(/Yasser ad-Dussary.*Murattal/);
       await expect(dialog.getByLabel('Juz', { exact: true })).toHaveValue(
         '#12767a'
       );

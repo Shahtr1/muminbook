@@ -102,7 +102,7 @@ export const suhufStudio = {
       variants:
         'Light, dark, global reading settings, text size, recitation word highlight',
       description:
-        'Open Quran reading settings to preview the global reciter and division colors. Hover over or select an ayah to compare the backgrounds, or use its marker to step through the sample word highlights.',
+        'Open Quran reading settings to search the global reciter list and adjust division colors. Hover over or select an ayah to compare the backgrounds, or use its marker to step through the sample word highlights.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

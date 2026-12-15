@@ -2,7 +2,6 @@ import {
   Button,
   chakra,
   Flex,
-  NativeSelect,
   Popover,
   Portal,
   SimpleGrid,
@@ -10,17 +9,16 @@ import {
 } from '@chakra-ui/react';
 import {
   QURAN_COLORED_DIVISIONS,
-  quranRecordingSets,
   type QuranDivisionColors,
   type QuranRecordingSetId,
 } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { LuSettings } from 'react-icons/lu';
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import type { QuranReadingPreferences } from '../../suhuf.service';
+import { QuranReciterSelect } from './QuranReciterSelect';
 
 const labels = { juz: 'Juz', manzil: 'Manzil', hizb: 'Hizb', ruku: 'Ruku' };
 
@@ -38,7 +36,6 @@ export function QuranReadingSettings({
   const styles = useWorkspaceActionStyles();
   const { border, icon, surface, text } = useSemanticColors();
   const title = useRef<HTMLHeadingElement>(null);
-  const reciterId = useId();
   const [draft, setDraft] = useState<QuranReadingPreferences>({});
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -127,42 +124,13 @@ export function QuranReadingSettings({
             </Popover.Header>
             <Popover.Body px="4" py="3" overflowY="auto" display="grid" gap="3">
               {recordingSetId && (
-                <Flex direction="column" gap="1.5">
-                  <chakra.label
-                    htmlFor={reciterId}
-                    fontSize="xs"
-                    fontWeight="semibold"
-                  >
-                    Reciter
-                  </chakra.label>
-                  <NativeSelect.Root size="sm" disabled={loading || pending}>
-                    <NativeSelect.Field
-                      id={reciterId}
-                      value={draft.recordingSetId ?? recordingSetId}
-                      bg={surface.content}
-                      _dark={{ bg: surface.content }}
-                      borderColor={border.default}
-                      borderRadius="sm"
-                      focusVisibleRing="inside"
-                      onChange={(event) =>
-                        setDraft({
-                          ...draft,
-                          recordingSetId: event.target
-                            .value as QuranRecordingSetId,
-                        })
-                      }
-                    >
-                      {Object.entries(quranRecordingSets).map(
-                        ([id, { name }]) => (
-                          <option key={id} value={id}>
-                            {name}
-                          </option>
-                        )
-                      )}
-                    </NativeSelect.Field>
-                    <XNativeSelectIndicator color={icon.default} />
-                  </NativeSelect.Root>
-                </Flex>
+                <QuranReciterSelect
+                  value={draft.recordingSetId ?? recordingSetId}
+                  disabled={loading || pending}
+                  onChange={(recordingSetId) =>
+                    setDraft({ ...draft, recordingSetId })
+                  }
+                />
               )}
               <chakra.fieldset
                 minW={0}

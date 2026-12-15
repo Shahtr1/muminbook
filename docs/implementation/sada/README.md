@@ -96,6 +96,8 @@ Link tracks to the Quran through existing Surah and ayah identifiers. The Sada c
 
 ## Suhuf reciter preference
 
+Suhuf's searchable picker includes every recording set in the current Quran Foundation chapter-reciter catalog, including alternate styles and sets marked beta. The app uses a verified catalog snapshot. When refreshing it from the provider, keep the existing Muminbook IDs so saved preferences continue to select the same recording. [Suhuf recording sets](../../../packages/platform/core/src/quranRecitations.ts)
+
 Add a **Recitation** section to the existing Quran reading settings alongside **Division colors**. Show reciter names in the picker and store the stable Muminbook recording-set ID so the preference identifies an exact recording when a reciter gains more than one. Keep the choice in the existing user-owned Quran reading preferences record so it applies across that user’s Suhuf workspaces and devices. [Settings popover](../../../packages/suhuf/src/components/workspace/QuranReadingSettings.tsx) · [Preferences model](../../../packages/suhuf/server/models/quran-reading-preferences.model.ts)
 
 Extend the existing Quran reading preferences GET and PATCH with an optional recording-set ID and keep the current color fields compatible. Reuse the shared preference query across panes and workspaces. Load the reciter options with the catalog and reuse cached results. Write preferences when the reader saves a change. Repeat mode uses the playback session without a preference request. Validate the saved ID against the published catalog and keep the preference in the user’s account export. [Preferences hook](../../../packages/suhuf/src/hooks/useQuranReadingPreferences.ts) · [Preferences API](../../../packages/suhuf/server/routes/suhuf.route.ts)

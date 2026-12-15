@@ -188,7 +188,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       saveQuranReadingPreferences(reader, { manzil: '#c08020' }),
       saveQuranReadingPreferences(reader, { hizb: '#854ac0' }),
       saveQuranReadingPreferences(reader, {
-        recordingSetId: 'al-husary-murattal',
+        recordingSetId: 'qf-174',
       }),
       saveQuranReadingPreferences(other, { juz: '#339933' }),
     ]);
@@ -197,7 +197,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       juz: '#165c96',
       manzil: '#c08020',
       hizb: '#854ac0',
-      recordingSetId: 'al-husary-murattal',
+      recordingSetId: 'qf-174',
     });
     await deleteOwnedSuhufData(reader);
     expect(await getQuranReadingPreferences(reader)).toEqual({});
@@ -264,8 +264,8 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     ).toBeUndefined();
     expect(read).toHaveBeenCalledTimes(1);
     await expect(
-      getChapterRecitation('al-husary-murattal', 1, read)
-    ).resolves.toMatchObject({ providerFileId: 6 });
+      getChapterRecitation('qf-174', 1, read)
+    ).resolves.toMatchObject({ providerFileId: 174 });
     expect(read).toHaveBeenCalledTimes(2);
   });
 
