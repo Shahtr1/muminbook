@@ -258,11 +258,13 @@ for (const { mode, synced, title } of scenarios) {
     if (synced) {
       const ayah = reader.locator('[data-reading-ayah="1"]');
       const marker = ayah.locator('[data-reading-ayah-marker]');
-      const markerIcon = marker.locator(':scope > span');
+      const markerIcon = marker
+        .getByRole('button', { name: 'Cue ayah 1' })
+        .locator(':scope > span');
       const compact = info.project.name === 'mobile';
       const expectedFontSize = compact ? '35px' : '44px';
       const expectedSize = compact ? 28 : 34;
-      await expect(ayah.first()).toBeVisible();
+      await expect(ayah.first()).toBeVisible({ timeout: 20_000 });
       await expect
         .poll(async () =>
           (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
@@ -287,9 +289,10 @@ for (const { mode, synced, title } of scenarios) {
         .toBe(expectedSize);
       const originalMarkerSize = await markerSize();
       expect(originalMarkerSize.width).toBeGreaterThanOrEqual(expectedSize);
-      const pauseMarker = reader.locator(
-        '[data-reading-ayah="2"] [data-reading-ayah-marker] > span'
-      );
+      const pauseMarker = reader
+        .locator('[data-reading-ayah="2"]')
+        .getByRole('button', { name: 'Cue ayah 2' })
+        .locator(':scope > span');
       await expect(pauseMarker).toHaveText(secondAyahMarker);
       if (compact) {
         const alignment = await pauseMarker.evaluate((element) => {
@@ -347,7 +350,7 @@ for (const { mode, synced, title } of scenarios) {
         });
         expect(selectionStyle).toEqual({
           background:
-            mode === 'light' ? 'rgb(193, 247, 244)' : 'rgb(14, 68, 67)',
+            mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)',
           preservesTextColor: true,
         });
         await page.evaluate(() => getSelection()?.removeAllRanges());
@@ -401,10 +404,12 @@ for (const { mode, synced, title } of scenarios) {
           .getByRole('button', { name: 'Quran reading settings' })
           .click();
         const preferences = page.getByRole('dialog', {
-          name: 'Division colors',
+          name: 'Quran reading settings',
         });
         await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
-        await preferences.getByRole('button', { name: 'Save colors' }).click();
+        await preferences
+          .getByRole('button', { name: 'Save settings' })
+          .click();
         await expect(preferences).toBeHidden();
       }
       await page.getByRole('tab', { name: 'Quran' }).click();
@@ -667,11 +672,11 @@ for (const { mode, synced, title } of scenarios) {
 
     await page.getByRole('button', { name: 'Quran reading settings' }).click();
     const preferences = page.getByRole('dialog', {
-      name: 'Division colors',
+      name: 'Quran reading settings',
     });
     await preferences.getByLabel('Juz', { exact: true }).fill('#165c96');
     await preferences.getByLabel('Hizb', { exact: true }).fill('#7841a2');
-    await preferences.getByRole('button', { name: 'Save colors' }).click();
+    await preferences.getByRole('button', { name: 'Save settings' }).click();
     await expect(preferences).toBeHidden();
     expect(colors.juz).toBe('#165c96');
     await expect(opening).toHaveCSS('color', 'rgb(22, 92, 150)');

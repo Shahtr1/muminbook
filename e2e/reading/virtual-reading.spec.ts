@@ -503,6 +503,19 @@ test('highlights and selects the whole wrapped ayah without its number', async (
       window.getSelection()?.containsNode(element, true)
     )
   ).toBe(false);
+  const highlighted = await reader.evaluate((pane) => {
+    pane
+      .querySelector('[data-reading-ayah="2"] [data-reading-text]')!
+      .dispatchEvent(
+        new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' })
+      );
+    // Hover should update the visible fragments before the browser paints the next frame.
+    return Array.from(
+      pane.querySelectorAll('[data-reading-ayah][data-highlighted]'),
+      (part) => part.getAttribute('data-reading-ayah')
+    );
+  });
+  expect(highlighted).toEqual(['2']);
 });
 
 test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
