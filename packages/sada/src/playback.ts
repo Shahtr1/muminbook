@@ -53,7 +53,7 @@ export type PlaybackAction =
   | { type: 'repeat'; value: RepeatMode }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
   | { type: 'mediaTime' | 'mediaDuration'; value: number }
-  | { type: 'ended' | 'failed' | 'waiting' }
+  | { type: 'ended' | 'failed' | 'waiting' | 'pause' }
   | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
 
 export function shuffledQueue(
@@ -143,6 +143,10 @@ export function playbackReducer(
         : select(state.index - 1);
     case 'next':
       return nextIndex === undefined ? state : select(nextIndex);
+    case 'pause':
+      return state.status === 'playing' || state.status === 'buffering'
+        ? { ...state, status: 'paused' }
+        : state;
     case 'toggle':
       if (!track) return state;
       if (state.status === 'playing' || state.status === 'buffering')

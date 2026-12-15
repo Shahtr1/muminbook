@@ -4718,6 +4718,16 @@ for (const mode of ['light', 'dark'] as const) {
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await page
+        .getByRole('button', { name: 'Close book', exact: true })
+        .click();
+      await expect(widget).toHaveCount(0);
+      await expect(
+        page.getByRole('button', {
+          name: `Playback controls for ${first.title}`,
+        })
+      ).toHaveCount(0);
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
     });
 
     test('Suhuf Quran reading settings label and save global preferences', async ({

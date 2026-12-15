@@ -10,6 +10,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
 import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
+import { hasOpenRecitationSource } from '../../recitationSource';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
@@ -33,9 +34,7 @@ export const WorkspaceSidebar = ({
   const playback =
     player &&
     !player.finished &&
-    panels.some(({ tabs }) =>
-      tabs?.some((tab) => player.origin === `${suhuf._id}:${tab.id}`)
-    )
+    hasOpenRecitationSource(panels, suhuf._id, player.origin)
       ? player.widget
       : undefined;
   const sidebarId = useId();

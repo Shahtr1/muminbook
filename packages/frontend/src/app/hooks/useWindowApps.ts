@@ -13,6 +13,7 @@ import {
 } from '@muminbook/suhuf';
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
 import { suhufPlaybackSessionId } from '../suhuf/suhufPlaybackSessionId';
+import { SuhufTabPlaybackSource } from '../suhuf/SuhufTabPlaybackSource';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';
 import {
@@ -75,7 +76,7 @@ export function useWindowApps() {
       appearance: suhufWindowAppearance,
       tabAppearance: suhufTabAppearance,
       audioSessionId: suhufPlaybackSessionId,
-      playbackSource: SadaTabPlaybackSource,
+      playbackSource: SuhufTabPlaybackSource,
       route: suhufRoute,
       prepare: prepareSuhufWindow,
       rename: (id, title) => renameSuhuf({ id, title }),
