@@ -53,7 +53,7 @@ export function SadaWindow({
   const queueId = useId();
   const queueTrigger = useRef<HTMLButtonElement>(null);
   const browseTrigger = useRef<HTMLButtonElement>(null);
-  const nowHeading = useRef<HTMLHeadingElement>(null);
+  const nowPanel = useRef<HTMLElement>(null);
   const viewChanged = useRef(nowPlaying);
   const progress = controls.seek
     ? Math.min(100, (controls.seek.position / controls.seek.duration) * 100)
@@ -62,7 +62,7 @@ export function SadaWindow({
   useLayoutEffect(() => {
     if (viewChanged.current === nowPlaying) return;
     viewChanged.current = nowPlaying;
-    if (nowPlaying) nowHeading.current?.focus();
+    if (nowPlaying) nowPanel.current?.focus({ preventScroll: true });
     else browseTrigger.current?.focus();
   }, [nowPlaying]);
 
@@ -102,19 +102,14 @@ export function SadaWindow({
           <section
             className="sada-now sada-scroll"
             aria-label="Now Playing"
+            ref={nowPanel}
+            tabIndex={-1}
             hidden={!nowPlaying}
           >
             <header className="sada-now-header">
-              <SadaAction
-                label="Browse"
-                className="sada-collapse"
-                onClick={() => onViewChange(false)}
-              >
+              <SadaAction label="Browse" onClick={() => onViewChange(false)}>
                 <LuChevronDown />
               </SadaAction>
-              <h1 ref={nowHeading} tabIndex={-1}>
-                Now Playing
-              </h1>
             </header>
             <div className="sada-hero">
               <RecitationMark track={track} />

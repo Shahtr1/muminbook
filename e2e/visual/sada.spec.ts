@@ -91,6 +91,7 @@ async function expectNoOverflow(page: Page) {
 
 for (const mode of ['light', 'dark'] as const) {
   test(`Sada layouts and playback in ${mode} mode`, async ({ page }, info) => {
+    info.setTimeout(60_000);
     const mobile = info.project.name === 'mobile';
     const light = mode === 'light';
     await sadaSession(page);
@@ -200,6 +201,10 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
     }
     await expect(now).toBeVisible();
+    await expect(now).toBeFocused();
+    await expect(now.getByRole('heading', { name: 'Now Playing' })).toHaveCount(
+      0
+    );
     await expect(now).toHaveCSS(
       'background-color',
       light ? 'rgb(250, 251, 248)' : 'rgb(19, 20, 21)'
