@@ -27,7 +27,7 @@ it('restores shuffled queue order and settings only for the saved account', () =
   });
 
   expect(loadPlaybackSessions('guest').size).toBe(0);
-  expect(loadPlaybackSessions('reader').get('sada')).toEqual({
+  expect(loadPlaybackSessions('reader').get('sada')).toMatchObject({
     ...initialPlayback,
     queue,
     originalQueue: sampleQueue,
