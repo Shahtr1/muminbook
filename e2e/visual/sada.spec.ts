@@ -266,6 +266,7 @@ for (const mode of ['light', 'dark'] as const) {
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
     const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
+    await expect(sheet.getByPlaceholder('Search queue')).toBeInViewport();
     await expect(sheet).toHaveAccessibleDescription('');
     await expect(
       upcoming.getByText('Mishary Rashid Alafasy', { exact: true }).first()
@@ -768,10 +769,26 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
     'aria-setsize',
     '114'
   );
+  const search = sheet.getByPlaceholder('Search queue');
+  const searchPosition = (await search.boundingBox())?.y;
+  await search.fill('no matching recitation');
+  await expect(sheet.getByRole('status')).toHaveText(
+    'No matching recitations.'
+  );
+  await search.fill('Maher Al-Muaiqly');
+  await expect(queue.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '114'
+  );
+  await search.fill('002');
+  await expect(queue.getByRole('button')).toHaveCount(1);
+  expect((await search.boundingBox())?.y).toBe(searchPosition);
   const next = queue.getByRole('button', {
     name: /Al-Baqarah.*Maher Al-Muaiqly/,
   });
   await next.click();
+  await expect(next).toHaveAttribute('aria-current', 'true');
+  await search.fill('Al-Baqarah');
   await expect(next).toHaveAttribute('aria-current', 'true');
   await capture(sheet, info, 'reciter-up-next');
   await sheet.getByRole('button', { name: 'Close queue' }).click();
@@ -792,6 +809,7 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
     .click();
   await upNext.click();
   await expect(sheet).toHaveAccessibleDescription('');
+  await expect(search).toHaveValue('');
   const rows = sheet.locator('.sada-track');
   await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Falaq/, /An-Nas/]);
 });

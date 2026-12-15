@@ -4,7 +4,14 @@ import {
   PlaybackSeek,
   PlaybackTransport,
 } from '@muminbook/web/ui/PlaybackControls';
-import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { formatTime, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { useSadaPlayback } from '../hooks/useSadaPlayback';
@@ -45,7 +52,7 @@ export function SadaWindow({
   onViewChange: (nowPlaying: boolean) => void;
   onQueueChange: (open: boolean) => void;
 }) {
-  const { state, track, controls, dispatch } = useSadaPlayback();
+  const { state, track, controls } = useSadaPlayback();
   const feedback = track
     ? playbackFeedback[state.status]
     : 'Choose a recording in Browse';
@@ -185,44 +192,87 @@ export function SadaWindow({
         <Portal>
           <Dialog.Backdrop className="sada-queue-backdrop" style={palette} />
           <Dialog.Positioner className="sada-queue-positioner">
-            <Dialog.Content className="sada-ui sada-queue" style={palette}>
-              <header>
-                <Dialog.Title srOnly>Queue</Dialog.Title>
-                <SadaPlaybackModes />
-                <Dialog.CloseTrigger asChild>
-                  <SadaAction label="Close queue">
-                    <LuX />
-                  </SadaAction>
-                </Dialog.CloseTrigger>
-              </header>
-              {track ? (
-                <RecitationList
-                  key={track.id}
-                  className="sada-queue-list"
-                  label="Upcoming recitations"
-                  tracks={state.queue.slice(state.index)}
-                  renderTrack={(item, offset) => (
-                    <TrackRow
-                      track={item}
-                      duration={offset === 0 ? state.mediaDuration : undefined}
-                      status={offset === 0 ? state.status : undefined}
-                      onSelect={() =>
-                        dispatch(
-                          offset === 0
-                            ? { type: 'toggle' }
-                            : { type: 'select', value: state.index + offset }
-                        )
-                      }
-                    />
-                  )}
-                />
-              ) : (
-                <p className="sada-empty">Choose a recitation in Browse.</p>
-              )}
+            <Dialog.Content
+              className="sada-ui sada-queue"
+              data-has-queue={track ? '' : undefined}
+              style={palette}
+            >
+              <SadaQueue />
             </Dialog.Content>
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
     </main>
+  );
+}
+
+function SadaQueue() {
+  const { state, track, dispatch } = useSadaPlayback();
+  const [query, setQuery] = useState('');
+  const search = query.trim().toLowerCase();
+  const upcoming = state.queue
+    .slice(state.index)
+    .map((item, offset) => ({ item, index: state.index + offset }))
+    .filter(({ item }) =>
+      /^[0-9]+$/.test(search)
+        ? item.surah === Number(search)
+        : `${item.title} ${item.arabic} ${item.reciter}`
+            .toLowerCase()
+            .includes(search)
+    );
+
+  return (
+    <>
+      <header>
+        <Dialog.Title srOnly>Queue</Dialog.Title>
+        <SadaPlaybackModes />
+        <Dialog.CloseTrigger asChild>
+          <SadaAction label="Close queue">
+            <LuX />
+          </SadaAction>
+        </Dialog.CloseTrigger>
+      </header>
+      {track && (
+        <div className="sada-queue-search">
+          <XSearch
+            placeholder="Search queue"
+            value={query}
+            onChange={setQuery}
+          />
+        </div>
+      )}
+      {track && upcoming.length > 0 ? (
+        <RecitationList
+          key={`${track.id}:${search}`}
+          className="sada-queue-list"
+          label="Upcoming recitations"
+          tracks={upcoming.map(({ item }) => item)}
+          renderTrack={(item, offset) => {
+            const { index } = upcoming[offset];
+            const current = index === state.index;
+            return (
+              <TrackRow
+                track={item}
+                duration={current ? state.mediaDuration : undefined}
+                status={current ? state.status : undefined}
+                onSelect={() =>
+                  dispatch(
+                    current
+                      ? { type: 'toggle' }
+                      : { type: 'select', value: index }
+                  )
+                }
+              />
+            );
+          }}
+        />
+      ) : (
+        <p className="sada-empty" role={track ? 'status' : undefined}>
+          {track
+            ? 'No matching recitations.'
+            : 'Choose a recitation in Browse.'}
+        </p>
+      )}
+    </>
   );
 }

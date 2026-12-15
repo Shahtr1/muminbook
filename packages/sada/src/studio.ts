@@ -58,7 +58,7 @@ export const sadaStudio = {
       variants:
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Use the glass playback dock to seek or switch recitations. Open Up next to browse the queue. The sample selector exposes the retry state.',
+        'Use the glass playback dock to seek or switch recitations. Open Up next to search the queue by surah or reciter. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },
