@@ -53,8 +53,16 @@ export function useWindowNavigation(
 
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
-  const hasAudio = (sessionId?: string) =>
-    sessionId !== undefined && audioActivity.has(sessionId);
+  const windowAudio = (app: WindowApp, contentId?: string) => {
+    const sessionId = app.audioSessionId?.(contentId);
+    if (!sessionId) return {};
+    return {
+      audioPlaying: audioActivity.has(sessionId),
+      audio: app.playbackSource
+        ? { sessionId, Source: app.playbackSource }
+        : undefined,
+    };
+  };
   const isTabOpening = (id: string, path: string) =>
     (isOpening && openingId === id) ||
     (preparingPath !== undefined && preparingPath === parsePath(path).pathname);
@@ -77,7 +85,7 @@ export function useWindowNavigation(
         title: typeId.title,
         identity: app.identity,
         path,
-        audioPlaying: hasAudio(app.audioSessionId?.(typeId._id)),
+        ...windowAudio(app, typeId._id),
         pending,
         rename: (title) => {
           if (!pending)
@@ -96,7 +104,7 @@ export function useWindowNavigation(
       path: app.singleton.path,
       local: true,
       identity: app.identity,
-      audioPlaying: hasAudio(app.audioSessionId?.()),
+      ...windowAudio(app),
       delete: app.singleton.close,
       pending:
         pendingMutations.get(app.route) ??

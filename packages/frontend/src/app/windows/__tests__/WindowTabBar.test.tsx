@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { WindowTabBar } from '../WindowTabBar';
-import type { WindowTab } from '../types';
+import type { WindowTab, WindowTabPlaybackSource } from '../types';
 
 const scrollIntoView = vi.fn();
 const rename = vi.fn();
@@ -44,12 +44,16 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function renderBar({ empty = false, optionalActions = false } = {}) {
+function renderBar({
+  empty = false,
+  optionalActions = false,
+  windows = tabs,
+} = {}) {
   return render(
     <ChakraProvider value={defaultSystem}>
       <AppearanceProvider>
         <WindowTabBar
-          tabs={empty ? [] : tabs}
+          tabs={empty ? [] : windows}
           activeWindowId="first"
           onOpen={onOpen}
           onClose={onClose}
@@ -123,4 +127,36 @@ it('passes the requested window close to the host', async () => {
   renderBar();
   fireEvent.click(await screen.findByRole('button', { name: 'Delete window' }));
   expect(onClose).toHaveBeenCalledExactlyOnceWith('second');
+});
+
+it('routes playback controls to the background tab without opening its window', async () => {
+  const pause = vi.fn();
+  const Source: WindowTabPlaybackSource = ({ sessionId, children }) =>
+    children({
+      status: 'playing',
+      title: sessionId,
+      toggle: pause,
+    });
+  renderBar({
+    windows: [
+      tabs[0],
+      {
+        ...tabs[1],
+        audioPlaying: true,
+        audio: { Source, sessionId: 'Al-Fatihah' },
+      },
+    ],
+  });
+  const trigger = screen.getByRole('button', {
+    name: 'Playback controls for Sample app',
+  });
+  fireEvent.click(trigger);
+  const dialog = await screen.findByRole('dialog', { name: 'Al-Fatihah' });
+  fireEvent.click(within(dialog).getByLabelText('Pause'));
+  expect(pause).toHaveBeenCalledOnce();
+  expect(onOpen).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'First window' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  );
 });

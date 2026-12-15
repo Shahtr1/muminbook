@@ -6,6 +6,11 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { WindowTabAction } from './WindowTabAction';
 import { WindowTabAudioIndicator } from './WindowTabAudioIndicator';
+import {
+  WindowTabPlaybackPopover,
+  type WindowTabPlaybackAnchor,
+  type WindowTabPlaybackMode,
+} from './WindowTabPlaybackPopover';
 import type { WindowTab, WindowTabBarProps } from './types';
 
 export const WindowTabBar = ({
@@ -32,6 +37,10 @@ export const WindowTabBar = ({
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(
     null
   );
+  const [playbackPanel, setPlaybackPanel] = useState<{
+    id: string;
+    mode: WindowTabPlaybackMode;
+  }>();
 
   useLayoutEffect(() => {
     activeTabRef.current?.scrollIntoView({
@@ -84,12 +93,15 @@ export const WindowTabBar = ({
         const isEditing = !busy && editing?.id === id;
         const showClose = !isActive || appearance?.showDeleteOnActiveTab;
 
-        return (
+        const renderTab = (playback?: WindowTabPlaybackAnchor) => (
           <Flex
             key={id}
             ref={isActive ? activeTabRef : undefined}
             data-window-tab=""
             data-window-pending={tab.pending}
+            data-window-playback-open={playback?.open ? '' : undefined}
+            onPointerEnter={playback?.onPointerEnter}
+            onPointerLeave={playback?.onPointerLeave}
             aria-busy={busy || undefined}
             data-active={isActive ? '' : undefined}
             css={[
@@ -178,6 +190,7 @@ export const WindowTabBar = ({
                 <Tooltip
                   content={title}
                   contentStyles={appearance?.tooltipStyles}
+                  disabled={playback?.open}
                 >
                   <chakra.button
                     data-window-tab-open=""
@@ -206,7 +219,10 @@ export const WindowTabBar = ({
                     color={text.primary}
                     _hover={{ bg: icon.hover }}
                     _disabled={{ cursor: 'default' }}
-                    onClick={() => onOpen(tab)}
+                    onClick={() => {
+                      setPlaybackPanel(undefined);
+                      onOpen(tab);
+                    }}
                   >
                     <Flex
                       data-window-tab-icon=""
@@ -233,6 +249,7 @@ export const WindowTabBar = ({
                     </Box>
                   </chakra.button>
                 </Tooltip>
+                {playback?.trigger}
                 {tab.rename && (
                   <WindowTabAction
                     action="rename"
@@ -269,6 +286,32 @@ export const WindowTabBar = ({
               </>
             )}
           </Flex>
+        );
+        if (!tab.audio) return renderTab();
+        const { Source, sessionId } = tab.audio;
+        return (
+          <Source key={id} sessionId={sessionId}>
+            {(playback) => (
+              <WindowTabPlaybackPopover
+                accent={accent}
+                appearance={appearance}
+                disabled={busy || isEditing}
+                mode={playbackPanel?.id === id ? playbackPanel.mode : undefined}
+                onChange={(mode) =>
+                  setPlaybackPanel((current) =>
+                    mode
+                      ? { id, mode }
+                      : current?.id === id
+                        ? undefined
+                        : current
+                  )
+                }
+                playback={playback}
+                renderTab={renderTab}
+                title={title}
+              />
+            )}
+          </Source>
         );
       })}
     </Flex>

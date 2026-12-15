@@ -713,7 +713,8 @@ test('production controls, dialogs, forms and feedback respond', async ({
 for (const mode of ['light', 'dark'] as const) {
   test(`Window tab audio signals follow the foreground app in ${mode} mode`, async ({
     page,
-  }) => {
+  }, info) => {
+    info.setTimeout(60_000);
     await mockSession(page, ['admin']);
     await page.addInitScript(
       (theme) => localStorage.setItem('chakra-ui-color-mode', theme),
@@ -764,8 +765,45 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(center).toHaveCSS('animation-name', 'window-tab-audio-level');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await expect(center).toHaveCSS('animation-name', 'none');
+
+    const audioTrigger = tab.getByRole('button', {
+      name: 'Playback controls for Sada',
+    });
+    const controls = page.getByRole('dialog', { name: 'Al-Fatihah' });
+    if (info.project.use.hasTouch) await audioTrigger.tap();
+    else {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await sada.hover();
+      await expect
+        .poll(async () => (await tab.boundingBox())?.y)
+        .toBeLessThan(tabBounds.y - 1);
+    }
+    await expect(controls).toBeVisible();
+    expect((await tab.boundingBox())?.x).toBe(tabBounds.x);
+    await expect(
+      windows.getByRole('button', { name: 'Reading notes', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(
+      controls.getByRole('button', { name: 'Pause', exact: true })
+    ).toHaveCSS('border-radius', '2px');
+    await expect(controls).toHaveScreenshot(`window-tab-playback-${mode}.png`);
+    await controls.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(indicator).toHaveCount(0);
+    await controls.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(indicator).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(controls).toBeHidden();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
     await sada.click();
     await expect.poll(paint).not.toBe(suhufPaint);
+    await audioTrigger.press('Enter');
+    await expect(
+      controls.getByRole('button', { name: 'Pause', exact: true })
+    ).not.toHaveCSS('border-radius', '2px');
+    await page.keyboard.press('Escape');
+    await expect(controls).toBeHidden();
+    await expect(audioTrigger).toBeFocused();
     await windows
       .getByRole('button', { name: 'Study references', exact: true })
       .click();

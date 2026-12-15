@@ -22,6 +22,7 @@ import {
   sadaWindowAppearance,
 } from '@muminbook/sada';
 import { sadaRoute, sadaWindowPath } from '../sada/sadaPaths';
+import { SadaTabPlaybackSource } from '../sada/SadaTabPlaybackSource';
 import {
   sadaWorkspaceOptions,
   useSadaWorkspace,
@@ -60,6 +61,7 @@ export function useWindowApps() {
       appearance: sadaWindowAppearance,
       tabAppearance: sadaTabAppearance,
       audioSessionId: () => sadaPlaybackSessionId,
+      playbackSource: SadaTabPlaybackSource,
       route: sadaRoute,
       prepare: prepareSadaWindow,
       singleton: {
@@ -73,6 +75,7 @@ export function useWindowApps() {
       appearance: suhufWindowAppearance,
       tabAppearance: suhufTabAppearance,
       audioSessionId: suhufPlaybackSessionId,
+      playbackSource: SadaTabPlaybackSource,
       route: suhufRoute,
       prepare: prepareSuhufWindow,
       rename: (id, title) => renameSuhuf({ id, title }),

@@ -22,3 +22,4 @@ export {
   sadaTabAppearance,
 } from './sadaIdentity';
 export { sadaName } from './sadaName';
+export { formatTime as formatSadaPlaybackTime } from './catalog';

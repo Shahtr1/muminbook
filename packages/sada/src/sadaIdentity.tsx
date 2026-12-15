@@ -138,6 +138,7 @@ export const sadaWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const sadaTabAppearance = {
+  playbackPopover: { '& .playback-transport button': { borderRadius: 'full' } },
   audioIndicator: {
     light: `linear-gradient(90deg, ${sadaPalette.markText.light}, ${sadaPalette.scrollbarThumb.light}, ${sadaPalette.accent.light})`,
     dark: `linear-gradient(90deg, ${sadaPalette.focus.dark}, ${sadaPalette.accent.dark}, ${sadaPalette.focus.dark})`,

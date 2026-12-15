@@ -4669,6 +4669,21 @@ for (const mode of ['light', 'dark'] as const) {
       const browse = page.getByRole('region', { name: 'Browse recitations' });
       await expect(browse).toBeVisible();
       await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await page
+        .getByRole('button', { name: `Playback controls for ${second.title}` })
+        .click();
+      const tabPlayer = page.getByRole('dialog', { name: 'Al-Fatihah' });
+      await tabPlayer
+        .getByRole('button', { name: 'Pause', exact: true })
+        .click();
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await expect(browse).toBeVisible();
+      await tabPlayer
+        .getByRole('button', { name: 'Play', exact: true })
+        .click();
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await page.keyboard.press('Escape');
+      await expect(tabPlayer).toBeHidden();
       await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
       await expect(media).toHaveCount(0);
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');

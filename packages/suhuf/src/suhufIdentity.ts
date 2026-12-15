@@ -124,6 +124,7 @@ export const suhufWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const suhufTabAppearance = {
+  playbackPopover: { '& .playback-transport button': { borderRadius: 'sm' } },
   audioIndicator: {
     light: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-700), ${suhufActiveAccent})`,
     dark: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-100), var(--chakra-colors-brand-400))`,

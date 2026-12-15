@@ -17,9 +17,10 @@ export const SadaPlaybackContext = createContext<{
   dispatch: Dispatch<SessionAction>;
 } | null>(null);
 
-export function useSadaPlayback() {
+export function useSadaPlayback(sessionId?: string) {
   const playback = useContext(SadaPlaybackContext);
-  const session = useContext(PlaybackSessionContext);
+  const currentSession = useContext(PlaybackSessionContext);
+  const session = sessionId ?? currentSession;
   if (!playback) throw new Error('SadaPlaybackProvider is required');
   const { sessions, dispatch: dispatchSession } = playback;
   const state = sessions.get(session) ?? initialPlayback;

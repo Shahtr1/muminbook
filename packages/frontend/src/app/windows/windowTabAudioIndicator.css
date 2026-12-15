@@ -1,4 +1,4 @@
-.window-tabs[data-audio-playing] {
+.window-tabs:is([data-audio-playing], :has([data-window-playback-open])) {
   /* Extend the horizontal scrollport so the bars can rise above their tab. */
   --window-tab-audio-space: 19px;
   position: relative;
@@ -9,7 +9,8 @@
   pointer-events: none;
 }
 
-.window-tabs[data-audio-playing] [data-window-tab] {
+.window-tabs:is([data-audio-playing], :has([data-window-playback-open]))
+  [data-window-tab] {
   pointer-events: auto;
 }
 
@@ -43,6 +44,18 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .window-tabs [data-window-tab] {
+    transition: transform 150ms ease-out;
+  }
+
+  .window-tabs [data-window-playback-open] {
+    transform: translateY(-3px);
+  }
+
+  .window-tabs:has([data-window-playback-open]) {
+    --window-tab-audio-space: 22px;
+  }
+
   .window-tab-audio-bars > span {
     animation: window-tab-audio-level 920ms var(--window-tab-audio-bar-delay)
       ease-in-out infinite alternate;

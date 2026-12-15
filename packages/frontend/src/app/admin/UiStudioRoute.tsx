@@ -85,7 +85,7 @@ const contributions = {
       category: 'layout',
       name: 'WindowTabBar',
       variants: `Suhuf · ${sadaName} · Active · inactive · opening · audio playing · rename · delete`,
-      description: `Simulate playback to see the audio signals along the top of a tab. Switch between Suhuf and ${sadaName} to see the foreground app change their gradient.`,
+      description: `Hover over the ${sadaName} tab or open its playback controls using the arrow. Switch between apps to see the foreground app style the controls and audio signals.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,

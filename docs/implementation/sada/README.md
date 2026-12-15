@@ -65,6 +65,8 @@ Suhuf’s rail widget fills the sidebar rail width and uses Suhuf’s appearance
 
 Sada and each Suhuf window have independent playback sessions. Starting playback in any session pauses the previous one and preserves its queue and position. Switching windows leaves the current audio playing until the listener starts another session. Opening Sada through the Muminbook window menu uses Sada’s session. An embedding app can include the widget’s **Open Sada** action. Suhuf omits it.
 
+Hover over a window tab with a recitation, or activate its arrow with touch or keyboard, to use the tab’s playback controls. The tab lifts in place and the controls use the foreground window’s appearance.
+
 ## Playback states
 
 - Save the last recording, position, queue order, volume, mute, shuffle, and repeat on the current device. Key playback by account and session so Sada and each Suhuf window restore independently. Restore the controls paused and fetch the current stream URL when playback resumes.
