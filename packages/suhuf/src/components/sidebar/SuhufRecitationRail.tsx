@@ -1,13 +1,10 @@
 import { Box, Stack } from '@chakra-ui/react';
-import { useQuery } from '@tanstack/react-query';
-import { getReading } from '@muminbook/web/reading/api/reading.service';
 import { PlaybackButton } from '@muminbook/web/ui/PlaybackControls';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 import { useSuhufPlaybackAppearance } from '../../hooks/useSuhufPlaybackAppearance';
 import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { Direction } from '../../types';
-import { recitableQuranSource } from '../../recitationSource';
 import { RecitationAyahDetails } from './RecitationAyahDetails';
 
 export function SuhufRecitationRail({
@@ -32,27 +29,6 @@ export function SuhufRecitationRail({
     player?.origin === `${suhuf._id}:${tabId}` && !player?.finished;
   const surah = hasRecording ? player?.surah : undefined;
   const ayah = active?.ayah;
-  const passage = useQuery({
-    queryKey: ['suhuf-recitation-text', uuid],
-    enabled: uuid !== undefined,
-    queryFn: async ({ signal }) => {
-      const page = await getReading(
-        recitableQuranSource,
-        { atUuid: uuid, category: 'quran', limit: 1 },
-        signal
-      );
-      return (
-        page.data.find(
-          (item) =>
-            item.uuid === uuid &&
-            item.surahId === active?.surahId &&
-            item.ayahNumber === ayah
-        ) ?? null
-      );
-    },
-    staleTime: Infinity,
-  }).data;
-
   return (
     <Stack align="center" gap="1" w="full" minW={0} data-suhuf-recitation="">
       {hasRecording ? (
@@ -92,11 +68,11 @@ export function SuhufRecitationRail({
           surah={surah}
           ayah={ayah}
           onJump={
-            passage
+            uuid !== undefined
               ? () =>
                   jumpToRecitation(direction, tabId, {
-                    id: passage._id,
-                    uuid: passage.uuid,
+                    id: `recitation-${uuid}`,
+                    uuid,
                     word: 0,
                     offset: 0,
                   })
