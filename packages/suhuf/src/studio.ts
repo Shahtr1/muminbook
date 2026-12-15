@@ -91,7 +91,7 @@ export const suhufStudio = {
       name: 'Suhuf maximized reading controls',
       variants: 'Expanded, collapsed, restored, and layout toggles',
       description:
-        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles.',
+        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles. Each icon shows its own active state.',
       usage:
         '<MaximizedReadingControls title={title} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,

@@ -4839,7 +4839,8 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBe(true);
     });
 
-    test('Suhuf Quran and translation', async ({ page }) => {
+    test('Suhuf Quran and translation', async ({ page }, testInfo) => {
+      testInfo.setTimeout(60_000);
       const panels = [
         {
           active: true,
@@ -4905,15 +4906,20 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const layout = page.getByRole('group', { name: 'Workspace layout' });
+      await expect(layout).toBeVisible({ timeout: 20_000 });
       const toolbarToggle = page.getByRole('button', {
         name: 'Reading toolbars',
       });
       const layoutIcons = await Promise.all(
         ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
           async (name) => {
-            const icon = page
-              .getByRole('button', { name, exact: true })
-              .locator('svg');
+            const toggle = page.getByRole('button', { name, exact: true });
+            await expect(toggle).toHaveCSS(
+              'background-color',
+              'rgba(0, 0, 0, 0)'
+            );
+            const icon = toggle.locator('svg');
             await expect(icon).toBeVisible();
             return (await icon.boundingBox())!;
           }
@@ -4939,24 +4945,23 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(splitToggle).toHaveAttribute('aria-pressed', 'true');
       if ((page.viewportSize()?.width ?? 0) >= 768) {
         await workspaceAction.hover();
-        const { color: hoverColor, background: hoverBackground } =
-          await workspaceAction.evaluate((button) => {
-            const style = getComputedStyle(button);
-            return { color: style.color, background: style.backgroundColor };
-          });
+        const hoverColor = await workspaceAction.evaluate(
+          (button) => getComputedStyle(button).color
+        );
         await expect(splitToggle).toHaveCSS('color', hoverColor);
         await expect(splitToggle).toHaveCSS(
           'background-color',
-          hoverBackground
+          'rgba(0, 0, 0, 0)'
         );
         await bottomToggle.hover();
         await expect(bottomToggle).toHaveCSS('color', hoverColor);
         await expect(bottomToggle).toHaveCSS(
           'background-color',
-          hoverBackground
+          'rgba(0, 0, 0, 0)'
         );
         await page.mouse.move(0, 0);
       }
+      await expect(layout).toHaveScreenshot(`suhuf-layout-icons-${mode}.png`);
       await expect(toolbarToggle).toHaveCount(0);
       const search = page.getByPlaceholder('Search Muminbook');
       await expect(search).toHaveCSS('border-top-width', '1px');

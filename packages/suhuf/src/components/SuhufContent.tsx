@@ -69,7 +69,7 @@ export const SuhufContent = ({
         onSuhufRenamed={onSuhufRenamed}
       />
 
-      <Flex gap={1} align="center">
+      <Flex gap={1} align="center" role="group" aria-label="Workspace layout">
         <WorkspaceLayoutToggle
           label="Toggle sidebar"
           pressed={layout.isLeftTabOpen}
