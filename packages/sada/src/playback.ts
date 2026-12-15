@@ -163,7 +163,8 @@ export function playbackReducer(
       return {
         ...state,
         cued: false,
-        status: state.status === 'failed' ? 'buffering' : 'playing',
+        status:
+          state.status === 'failed' || state.cued ? 'buffering' : 'playing',
         position: state.position === track.duration ? 0 : state.position,
       };
     case 'ready':

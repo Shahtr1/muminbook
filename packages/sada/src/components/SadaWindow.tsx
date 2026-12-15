@@ -5,7 +5,7 @@ import {
   PlaybackTransport,
 } from '@muminbook/web/ui/PlaybackControls';
 import { useId, useLayoutEffect, useRef } from 'react';
-import { formatTime } from '../catalog';
+import { formatTime, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { useSadaPlayback } from '../hooks/useSadaPlayback';
 import { LuChevronDown, LuListOrdered, LuX } from '../icons/SadaIcons';
@@ -26,6 +26,7 @@ import { sadaName } from '../sadaName';
 export function SadaWindow({
   nowPlaying,
   queueOpen,
+  catalog,
   workspace,
   onWorkspaceChange,
   onSavePlaylist,
@@ -34,6 +35,7 @@ export function SadaWindow({
 }: {
   nowPlaying: boolean;
   queueOpen: boolean;
+  catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
@@ -89,6 +91,7 @@ export function SadaWindow({
           </div>
           <SadaBrowse
             hidden={nowPlaying}
+            catalog={catalog}
             workspace={workspace}
             onWorkspaceChange={onWorkspaceChange}
             onSavePlaylist={onSavePlaylist}
@@ -196,6 +199,7 @@ export function SadaWindow({
                   renderTrack={(item, offset) => (
                     <TrackRow
                       track={item}
+                      duration={offset === 0 ? state.mediaDuration : undefined}
                       status={offset === 0 ? state.status : undefined}
                       onSelect={() =>
                         dispatch(

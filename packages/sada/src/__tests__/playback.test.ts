@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { recitations, reciters, sampleQueue } from '../catalog';
+import { recitations, reciters } from '../catalog';
+import { sampleQueue } from '../previewCatalog';
 import {
   defaultPlaybackSession,
   reducePlaybackSessions,
 } from '../playbackSessions';
 import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
 
-it('includes one recording for each surah in Quran order for every reciter', () => {
+it('includes a stream URL for each surah in Quran order for every reciter', async () => {
   const surahs = Array.from({ length: 114 }, (_, index) => index + 1);
   for (const reciter of reciters) {
     expect(
@@ -18,6 +19,16 @@ it('includes one recording for each surah in Quran order for every reciter', () 
   expect(new Set(recitations.map((track) => track.id)).size).toBe(
     recitations.length
   );
+  const urls = await Promise.all(recitations.map((track) => track.loadAudio()));
+  expect(new Set(urls).size).toBe(recitations.length);
+  expect(
+    urls.every(
+      (url) =>
+        url.startsWith('https://download.quranicaudio.com/') &&
+        url.endsWith('.mp3')
+    )
+  ).toBe(true);
+  expect(recitations.every((track) => track.duration === 0)).toBe(true);
 });
 
 describe('simulated Quran playback', () => {

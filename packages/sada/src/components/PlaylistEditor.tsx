@@ -6,7 +6,7 @@ import {
   type FormEvent,
   type PointerEvent,
 } from 'react';
-import { recitations } from '../catalog';
+import type { Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';
@@ -15,11 +15,13 @@ import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 
 export function PlaylistEditor({
+  catalog,
   playlist,
   onSave,
   onClose,
   trigger,
 }: {
+  catalog: readonly Recitation[];
   playlist?: SadaPlaylist;
   onSave: (playlist: SadaPlaylist) => Promise<unknown>;
   onClose: () => void;
@@ -30,7 +32,7 @@ export function PlaylistEditor({
   const [search, setSearch] = useState('');
   const [trackIds, setTrackIds] = useState(() =>
     (playlist?.trackIds ?? []).filter((id) =>
-      recitations.some((track) => track.id === id)
+      catalog.some((track) => track.id === id)
     )
   );
   const [busy, setBusy] = useState(false);
@@ -40,11 +42,11 @@ export function PlaylistEditor({
   const reorderFocus = useRef<HTMLButtonElement>(undefined);
   const [dropIndex, setDropIndex] = useState<number>();
   const query = search.trim().toLowerCase();
-  const matches = recitations.filter(({ title, reciter, arabic, surah }) =>
+  const matches = catalog.filter(({ title, reciter, arabic, surah }) =>
     `${title} ${reciter} ${arabic} ${surah}`.toLowerCase().includes(query)
   );
   const selected = trackIds.map((id) =>
-    recitations.find((track) => track.id === id)!
+    catalog.find((track) => track.id === id)!
   );
 
   useLayoutEffect(() => {

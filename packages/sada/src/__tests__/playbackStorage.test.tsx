@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { sampleQueue } from '../catalog';
+import { findSadaRecording } from '../catalog';
+import { sampleQueue } from '../previewCatalog';
 import { useSavePlaybackSessions } from '../hooks/useSavePlaybackSessions';
 import { initialPlayback } from '../playback';
 import {
@@ -11,7 +12,7 @@ import {
 
 beforeEach(() => window.localStorage.clear());
 
-it('restores shuffled queue order and settings only for the saved account', () => {
+it('upgrades saved sample queues to live audio and preserves the order and settings', async () => {
   const queue = [...sampleQueue].reverse();
   savePlaybackSession('reader', 'sada', {
     ...initialPlayback,
@@ -27,22 +28,30 @@ it('restores shuffled queue order and settings only for the saved account', () =
   });
 
   expect(loadPlaybackSessions('guest').size).toBe(0);
-  expect(loadPlaybackSessions('reader').get('sada')).toMatchObject({
+  const restored = loadPlaybackSessions('reader').get('sada');
+  expect(restored).toMatchObject({
     ...initialPlayback,
-    queue,
-    originalQueue: sampleQueue,
+    queue: queue.map(({ id }) => findSadaRecording(id)),
+    originalQueue: sampleQueue.map(({ id }) => findSadaRecording(id)),
     index: 1,
-    position: 13,
+    position: 0,
     queueReciter: queue[0].reciter,
     muted: true,
     volume: 18,
     repeat: 'current',
   });
+  await expect(restored?.queue[1].loadAudio?.()).resolves.toMatch(
+    /\/113\.mp3$/
+  );
 });
 
 it('rebinds a stream on demand and keeps other sessions when an entry is damaged', async () => {
   const source = 'https://audio.example.test/quran.mp3';
-  const recitation = { ...sampleQueue[0], recordingSetId: 'alafasy-murattal' };
+  const recitation = {
+    ...sampleQueue[0],
+    id: 'suhuf-alafasy-murattal-112',
+    recordingSetId: 'alafasy-murattal',
+  };
   const loadAudio = vi.fn(async () => source);
   const resolveAudio = vi.fn(async () => source);
   savePlaybackSession('reader', 'suhuf:one', {
@@ -82,7 +91,7 @@ it('flushes current progress on reload without overwriting another tab’s sessi
   try {
     const playing = {
       ...initialPlayback,
-      queue: sampleQueue,
+      queue: sampleQueue.map(({ id }) => findSadaRecording(id)!),
       status: 'playing' as const,
     };
     const initial = new Map([['sada', playing]]);

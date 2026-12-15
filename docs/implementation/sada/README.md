@@ -11,7 +11,7 @@ Design for a dedicated Muminbook window app for finding and listening to Quran r
 - Give desktop and mobile distinct layouts. Keep playback running as someone moves between Muminbook windows.
 - Support lock-screen playback in the Android app in the first release. Android home-screen playback widgets can come later.
 - Allow each window app to embed the Sada widget wherever it fits and choose a supported variant. Suhuf’s placement is below Search in its own rail. Placement on regular Muminbook pages is open.
-- Build the Sada interface with sample recitation metadata and simulated playback states first. Connect Suhuf’s Quran attachments after their playback behavior is specified.
+- Stream Sada recordings from the published QuranicAudio chapter URLs. Use sample playback states in UI Studio previews.
 
 ## Desktop layout
 
@@ -95,7 +95,7 @@ Link tracks to the Quran through existing Surah and ayah identifiers. The Sada c
 3. Validate the provider IDs, expected passage coverage, and playable public HTTPS URLs. Upsert metadata by stable provider resource identity so reruns can refresh URLs while preserving playlist references. Keep the last usable catalog if an import fails. Report incomplete sets before publishing them as complete collections.
 4. Add Suhuf’s ayah-level playback later using verified timestamps for the exact chapter recording, or separately supplied ayah clips when available. Use the provider’s track-specific mapping so changes to a recording cannot reuse stale timestamps. [Chapter audio and timestamps](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-file/)
 
-**Launch reciters.** Start with one whole-Surah recording set for each of the five approved reciters. These are source catalog pages for reviewing the recordings. The sync would fetch the actual stream URLs for the selected sets. [Mishary Rashid Alafasy](https://quranicaudio.com/quran/5) · [Abdul Basit Abdus Samad, Murattal](https://quranicaudio.com/quran/37) · [Mahmoud Khalil Al-Husary](https://quranicaudio.com/quran/122) · [Muhammad Siddiq Al-Minshawi](https://quranicaudio.com/quran/6) · [Maher Al-Muaiqly](https://quranicaudio.com/quran/159)
+**Launch reciters.** Sada streams all 114 surahs from each of the five launch recording sets. The catalog URL paths were checked against Quran.com's chapter listings. Sada keeps its existing recording IDs so playlists still resolve. The browser supplies the real duration once the audio loads. [Sada catalog](../../../packages/sada/src/catalog.ts) · [Chapter audio list](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/chapter-reciter-audio-files/)
 
 ## Suhuf reciter preference
 
@@ -111,7 +111,7 @@ Use Alafasy as the default for accounts with no saved choice. Apply a preference
 
 - Start with one track per Surah per launch recording set, using the provider’s verified coverage. Offer curated playlists and a listening queue at launch. Personal playlist creation can follow later.
 - Keep the desktop queue closed until requested. Keep the mobile queue in its own sheet. Both read from the active playback session.
-- Show the Suhuf sidebar player when an audio-capable edition is open. The ayah marker cues a recording with a verified timestamp. The listener starts audio with Play. Show the recitation’s surah and ayah numbers, its text from the open edition, and a jump action. Save Follow recitation per workspace. While it is on and the recording is playing, the reader follows the ayah and manual scrolling is locked. Pausing or turning it off restores the saved reading position.
+- Show the Suhuf sidebar player when an audio-capable edition is open. The ayah marker cues a recording with a verified timestamp. The listener starts audio with Play. Show the recitation’s surah and ayah numbers and a jump action. Save Follow recitation per workspace. While it is on and the recording is playing, the reader follows the ayah and manual scrolling is locked. Pausing or turning it off restores the saved reading position.
 - Use the existing backend Quran Foundation credentials for the sync. During integration, confirm the exact provider recording-set IDs and passage coverage for all five reciters. Check playback and seeking on web and Android. Show an explicit availability state for missing recordings.
 - Verify lock-screen playback in the Android app for the first release. Android home-screen widgets and playback widget placement on regular Muminbook pages are future work.
 

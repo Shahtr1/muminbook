@@ -58,7 +58,7 @@ export const sadaStudio = {
       variants:
         'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Open Up next to browse queued recitations, or create a playlist and drag its recitations into order.',
+        'Use the sample player to inspect playback and retry states. Open Up next to browse the queue, or create a playlist and change its order.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

@@ -118,7 +118,6 @@ export function QuranReadingPreview() {
           <RecitationAyahDetails
             surah={1}
             ayah={1}
-            text={previewText}
             onJump={() => reading.current?.scrollIntoView({ block: 'nearest' })}
           />
           <FollowRecitationButton

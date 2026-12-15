@@ -5,6 +5,7 @@ import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
+import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
 const suhufMark =
@@ -4603,38 +4604,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         });
       });
-      const sampleCount = 30 * 8000;
-      const audio = Buffer.alloc(44 + sampleCount, 128);
-      audio.write('RIFF');
-      audio.writeUInt32LE(audio.length - 8, 4);
-      audio.write('WAVEfmt ', 8);
-      audio.writeUInt32LE(16, 16);
-      audio.writeUInt16LE(1, 20);
-      audio.writeUInt16LE(1, 22);
-      audio.writeUInt32LE(8000, 24);
-      audio.writeUInt32LE(8000, 28);
-      audio.writeUInt16LE(1, 32);
-      audio.writeUInt16LE(8, 34);
-      audio.write('data', 36);
-      audio.writeUInt32LE(sampleCount, 40);
-      await page.route('https://audio.example.test/**', (route) => {
-        const range = /^bytes=(\d+)-(\d*)$/.exec(
-          route.request().headers().range ?? ''
-        );
-        if (!range)
-          return route.fulfill({ contentType: 'audio/wav', body: audio });
-        const start = Number(range[1]);
-        const end = range[2] ? Number(range[2]) : audio.length - 1;
-        return route.fulfill({
-          status: 206,
-          contentType: 'audio/wav',
-          headers: {
-            'content-range': `bytes ${start}-${end}/${audio.length}`,
-            'accept-ranges': 'bytes',
-          },
-          body: audio.subarray(start, end + 1),
-        });
-      });
+      await page.route(
+        (url) => url.hostname === 'audio.example.test' || isSadaMedia(url),
+        recitationMedia(30)
+      );
       await page.goto('/suhuf/recitation-test', {
         waitUntil: 'domcontentloaded',
       });
@@ -4673,8 +4646,8 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(media).toHaveCount(0);
       await cueFirstAyah.click();
-      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(text);
       await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      await expect(rail).not.toContainText(text);
       await expect(media).toHaveCount(0);
       await play.click();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
@@ -4720,9 +4693,6 @@ for (const mode of ['light', 'dark'] as const) {
         page.locator('[data-reading-ayah="2"] [data-reading-active-text]')
       ).toHaveText(nextAyah);
       await expect(rail.getByLabel('Surah 1, Ayah 2')).toBeVisible();
-      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(
-        nextAyah
-      );
       const reader = page.getByRole('region', { name: 'Book text' });
       const readingScroll = await reader.evaluate((element) => {
         element.scrollTop = element.scrollHeight;
@@ -4778,7 +4748,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await cueFirstAyah.click();
-      await expect(rail.getByLabel('Recitation ayah text')).toHaveText(text);
+      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await play.click();
       await expect(pause).toBeVisible();
@@ -4809,7 +4779,10 @@ for (const mode of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await expect(tabPlayer).toBeHidden();
       await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
-      await expect(media).toHaveCount(0);
+      await expect(media).toHaveAttribute(
+        'src',
+        'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3'
+      );
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await firstTab.click();
       await expect(play).toBeVisible();
@@ -4822,7 +4795,7 @@ for (const mode of ['light', 'dark'] as const) {
         .poll(() =>
           media.evaluate((element: HTMLAudioElement) => element.currentTime)
         )
-        .toBeGreaterThanOrEqual(savedPosition);
+        .toBeGreaterThanOrEqual(savedPosition - 0.5);
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 5;
       });

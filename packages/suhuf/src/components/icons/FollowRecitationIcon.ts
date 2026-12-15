@@ -1,1 +1,1 @@
-export { LuScanLine as FollowRecitationIcon } from 'react-icons/lu';
+export { LuScanText as FollowRecitationIcon } from 'react-icons/lu';

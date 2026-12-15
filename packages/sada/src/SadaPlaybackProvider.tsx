@@ -29,11 +29,13 @@ import {
 export function SadaPlaybackProvider({
   children,
   initial = initialPlayback,
+  preview = false,
   accountId,
   resolveAudio,
 }: {
   children: ReactNode;
   initial?: PlaybackState;
+  preview?: boolean;
   accountId?: string;
   resolveAudio?: ResolvePlaybackAudio;
 }) {
@@ -57,6 +59,7 @@ export function SadaPlaybackProvider({
     >
       <PlaybackSessionContext.Provider value={defaultPlaybackSession}>
         <PlaybackOutput
+          preview={preview}
           key={playback.output}
           session={playback.output}
           state={playback.sessions.get(playback.output) ?? initialPlayback}
@@ -83,10 +86,12 @@ export function SadaPlaybackSession({
 }
 
 function PlaybackOutput({
+  preview,
   session,
   state,
   dispatchSession,
 }: {
+  preview: boolean;
   session: string;
   state: PlaybackState;
   dispatchSession: Dispatch<SessionAction>;
@@ -103,7 +108,7 @@ function PlaybackOutput({
     if (streamPlaying) void nextTrack?.loadAudio?.().catch(() => undefined);
   }, [nextTrack, streamPlaying]);
   useEffect(() => {
-    if (track?.loadAudio) return;
+    if (!preview || track?.loadAudio) return;
     if (state.status === 'buffering') {
       const timer = window.setTimeout(() => dispatch({ type: 'ready' }), 350);
       return () => window.clearTimeout(timer);
@@ -112,7 +117,7 @@ function PlaybackOutput({
       const timer = window.setInterval(() => dispatch({ type: 'tick' }), 1000);
       return () => window.clearInterval(timer);
     }
-  }, [dispatch, state.status, track]);
+  }, [dispatch, preview, state.status, track]);
 
   return track?.loadAudio && !state.cued ? (
     <StreamedRecitation

@@ -5,6 +5,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
+import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
   const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
@@ -33,6 +34,7 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
     ...fixtures,
   };
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.route(isSadaMedia, recitationMedia(90));
   await page.route('https://api.aladhan.com/v1/gToH?**', (route) =>
     route.fulfill({
       json: {
@@ -346,9 +348,17 @@ test('a buffering recording shows a spinner in its icon position', async ({
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   await expect(row).toBeVisible();
 
-  const now = new Date();
-  await page.clock.install({ time: now });
-  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
+  let release = () => {};
+  const loading = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sendMedia = recitationMedia(90);
+  let fail = true;
+  await page.route(isSadaMedia, async (route) => {
+    await loading;
+    if (fail) return route.abort('failed');
+    return sendMedia(route);
+  });
   await row.press('Enter');
 
   const icon = row.locator('.sada-track-number');
@@ -359,7 +369,13 @@ test('a buffering recording shows a spinner in its icon position', async ({
   await expect(row).not.toContainText('Loading');
   await capture(page, info, 'buffering-recording');
 
-  await page.clock.runFor(350);
+  release();
+  await expect(row).toContainText('Unavailable');
+  fail = false;
+  await row.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
   await expect(row).not.toHaveAttribute('aria-busy');
   await expect(spinner).toHaveCount(0);
   await expect(icon.locator('svg')).toBeVisible();
@@ -946,8 +962,11 @@ test('all open tabs inherit the foreground window appearance', async ({
 test('Sada restores one saved workspace from both entry points', async ({
   page,
 }, info) => {
-  info.setTimeout(90_000);
+  info.setTimeout(130_000);
   const saved = await sadaSession(page);
+  const live = process.env.MUMINBOOK_LIVE_SADA === '1';
+  if (live) await page.unroute(isSadaMedia);
+  const title = live ? 'Al-Fatihah' : 'Al-Kahf';
   const mobile = info.project.name === 'mobile';
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const launchTile = page.getByRole('button', { name: 'Sada', exact: true });
@@ -963,20 +982,36 @@ test('Sada restores one saved workspace from both entry points', async ({
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
     .click();
-  await filter.fill('Al-Kahf');
-  await browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ }).click();
-  await sada.getByRole('button', { name: /Open Now Playing, Al-Kahf/ }).click();
+  await filter.fill(title);
+  const recitation = browse.getByRole('button', {
+    name: new RegExp(`${title}.*Alafasy`),
+  });
+  await recitation.click();
+  await sada
+    .getByRole('button', { name: `Open Now Playing, ${title}` })
+    .click();
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect.poll(saved).toMatchObject({
     open: true,
     view: 'now-playing',
     category: 'Reciters',
     reciter: 'Mishary Rashid Alafasy',
-    search: 'Al-Kahf',
+    search: title,
   });
   const pause = sada.getByRole('button', { name: 'Pause', exact: true });
   const play = sada.getByRole('button', { name: 'Play', exact: true });
   const seek = sada.getByRole('slider', { name: 'Playback position' });
+  const media = page.locator('audio');
+  await expect(media).toHaveAttribute(
+    'src',
+    `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${live ? 1 : 18}.mp3`
+  );
+  await expect
+    .poll(
+      () => media.evaluate((element: HTMLAudioElement) => element.currentTime),
+      { timeout: 25_000 }
+    )
+    .toBeGreaterThan(0);
   await pause.click();
   await seek.press('ArrowRight');
   const position = await seek.inputValue();
@@ -1009,6 +1044,7 @@ test('Sada restores one saved workspace from both entry points', async ({
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect(sadaTab).toHaveCount(1);
   await expect(play).toBeVisible();
+  await expect(media).toHaveCount(0);
   await expect(seek).toHaveValue(position);
   await expect(sada.getByRole('button', { name: 'Repeat one' })).toBeVisible();
   await expect(sada.getByRole('button', { name: 'Shuffle on' })).toBeVisible();
@@ -1023,6 +1059,14 @@ test('Sada restores one saved workspace from both entry points', async ({
   await expect(upcoming.first()).toBeVisible();
   expect(await upcoming.allInnerTexts()).toEqual(order);
   await queue.getByRole('button', { name: 'Close queue' }).click();
+  await play.click();
+  await expect(pause).toBeVisible();
+  await expect
+    .poll(() =>
+      media.evaluate((element: HTMLAudioElement) => element.currentTime)
+    )
+    .toBeGreaterThan(Number(position) - 1);
+  await pause.click();
 
   if (mobile) {
     await sada
@@ -1035,13 +1079,11 @@ test('Sada restores one saved workspace from both entry points', async ({
       .getByRole('button', { name: 'Browse' })
       .click();
   }
-  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(filter).toHaveValue(title);
   await expect(
     browse.getByRole('button', { name: 'Reciters', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ })
-  ).toBeVisible();
+  await expect(recitation).toBeVisible();
 
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
   await page
@@ -1049,10 +1091,10 @@ test('Sada restores one saved workspace from both entry points', async ({
     .getByRole('button', { name: 'Close', exact: true })
     .click();
   await expect(page).toHaveURL('/dashboard');
-  await expect.poll(saved).toMatchObject({ open: false, search: 'Al-Kahf' });
+  await expect.poll(saved).toMatchObject({ open: false, search: title });
   await expect(sadaTab).toHaveCount(0);
   await launchTile.click();
-  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(filter).toHaveValue(title);
   await expect(sadaTab).toHaveCount(1);
 });
 

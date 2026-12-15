@@ -1,7 +1,7 @@
 import { Box, Stack } from '@chakra-ui/react';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
-import { recitations, sampleQueue } from '../catalog';
+import { previewRecitations, sampleQueue } from '../previewCatalog';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { initialPlayback } from '../playback';
 import { sadaWindowAppearance } from '../sadaIdentity';
@@ -29,6 +29,7 @@ function WindowPreview({
         borderRadius="lg"
       >
         <SadaWindow
+          catalog={previewRecitations}
           nowPlaying={now}
           queueOpen={queue}
           onViewChange={onViewChange}
@@ -41,7 +42,7 @@ function WindowPreview({
 
 const previewState = { ...initialPlayback, queue: sampleQueue, position: 8 };
 const queueReciter = sampleQueue[0].reciter;
-const reciterQueue = recitations.filter(
+const reciterQueue = previewRecitations.filter(
   ({ reciter }) => reciter === queueReciter
 );
 const windowPreviewState = {
@@ -54,7 +55,7 @@ const windowPreviewState = {
 export function SadaPlaybackModesPreview() {
   const palette = useSadaPalette();
   return (
-    <SadaPlaybackProvider initial={previewState}>
+    <SadaPlaybackProvider preview initial={previewState}>
       <Box className="sada-ui sada-widget sada-modes-preview" style={palette}>
         <SadaPlaybackModes />
         <SadaVolumeControl />
@@ -83,6 +84,7 @@ export function SadaWindowPreview() {
         </select>
       </label>
       <SadaPlaybackProvider
+        preview
         key={String(failed)}
         initial={{
           ...windowPreviewState,
@@ -107,7 +109,7 @@ export function SadaWidgetPreview({
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
-    <SadaPlaybackProvider initial={previewState}>
+    <SadaPlaybackProvider preview initial={previewState}>
       <Stack gap="4">
         <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
           {rail ? (

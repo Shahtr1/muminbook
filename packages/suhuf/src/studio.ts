@@ -1,4 +1,8 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
+import { createElement } from 'react';
+import type { IconProps } from '@muminbook/web/ui/icons/SVG';
+import { FollowRecitationIcon } from './components/icons/FollowRecitationIcon';
+import { JumpToAyahIcon } from './components/icons/JumpToAyahIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import {
   HiddenReadingToolbarsIcon,
@@ -53,6 +57,16 @@ export const suhufStudio = {
       name: 'Move to other pane',
       app: MoveToOtherPaneIcon,
       searchTerms: 'split document tab arrow',
+    },
+    {
+      name: 'Follow recitation',
+      app: ({ dimensions }: IconProps) =>
+        createElement(FollowRecitationIcon, { size: dimensions }),
+    },
+    {
+      name: 'Jump to recitation ayah',
+      app: ({ dimensions }: IconProps) =>
+        createElement(JumpToAyahIcon, { size: dimensions }),
     },
     {
       name: 'Reading toolbars',

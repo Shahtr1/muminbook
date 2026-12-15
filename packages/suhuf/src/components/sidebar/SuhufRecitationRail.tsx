@@ -108,16 +108,17 @@ export function SuhufRecitationRail({
         <RecitationAyahDetails
           surah={surah}
           ayah={ayah}
-          text={passage?.content.text}
           onJump={
-            passage && !(follow && playing)
+            passage
               ? () =>
-                  jumpToRecitation(direction, tabId, {
-                    id: passage._id,
-                    uuid: passage.uuid,
-                    word: 0,
-                    offset: 0,
-                  })
+                  follow && playing
+                    ? openRecitationForFollowing(direction, tabId)
+                    : jumpToRecitation(direction, tabId, {
+                        id: passage._id,
+                        uuid: passage.uuid,
+                        word: 0,
+                        offset: 0,
+                      })
               : undefined
           }
         />

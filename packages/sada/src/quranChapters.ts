@@ -1,5 +1,5 @@
 ﻿// Chapter names and ayah counts from https://api.quran.com/api/v4/chapters?language=en
-export const sampleSurahs = [
+export const quranChapters = [
   [1, 'Al-Fatihah', 'الفاتحة', 7],
   [2, 'Al-Baqarah', 'البقرة', 286],
   [3, "Ali 'Imran", 'آل عمران', 200],

@@ -1,11 +1,9 @@
-import { recitations, type Recitation } from './catalog';
+import { findSadaRecording, type Recitation } from './catalog';
 import { initialPlayback, repeats, type PlaybackState } from './playback';
 
 export const playbackStoragePrefix = 'muminbook-playback-v1:';
 
 export type ResolvePlaybackAudio = (track: Recitation) => Promise<string>;
-
-const samples = new Map(recitations.map((track) => [track.id, track]));
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -34,8 +32,8 @@ function saveTrack(track: Recitation) {
 }
 
 function restoreTrack(value: unknown, resolveAudio?: ResolvePlaybackAudio) {
-  if (typeof value === 'string') return samples.get(value);
-  if (!resolveAudio || !isRecord(value)) return;
+  if (typeof value === 'string') return findSadaRecording(value);
+  if (!isRecord(value)) return;
   const { id, surah, title, arabic, reciter, duration, recordingSetId } = value;
   if (
     typeof id !== 'string' ||
@@ -50,6 +48,10 @@ function restoreTrack(value: unknown, resolveAudio?: ResolvePlaybackAudio) {
     typeof recordingSetId !== 'string'
   )
     return;
+  const sada = findSadaRecording(id);
+  if (sada && sada.surah === surah && sada.recordingSetId === recordingSetId)
+    return sada;
+  if (!resolveAudio) return;
   const track = { id, surah, title, arabic, reciter, duration, recordingSetId };
   return { ...track, loadAudio: () => resolveAudio(track) };
 }
@@ -68,6 +70,7 @@ function restorePlayback(
       ? value.index
       : 0;
   const track = entries[index];
+  const legacyRecording = typeof value.queue[index] === 'string';
   const originalQueue = Array.isArray(value.originalQueue)
     ? value.originalQueue
         .map((item: unknown) => restoreTrack(item, resolveAudio))
@@ -79,7 +82,7 @@ function restorePlayback(
       : undefined;
   const duration = mediaDuration ?? track?.duration;
   const position =
-    track && isTime(value.position)
+    track && !legacyRecording && isTime(value.position)
       ? Math.min(value.position, duration || value.position)
       : 0;
 
@@ -104,6 +107,7 @@ function restorePlayback(
     origin:
       track && typeof value.origin === 'string' ? value.origin : undefined,
     mediaDuration,
+    cued: Boolean(track?.loadAudio),
     finished: Boolean(track && value.finished === true),
   };
 }

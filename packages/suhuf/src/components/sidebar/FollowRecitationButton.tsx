@@ -14,6 +14,11 @@ export function FollowRecitationButton({
   return (
     <WorkspaceAction
       label="Follow recitation"
+      tooltip={
+        enabled
+          ? 'Stop following recitation'
+          : 'Follow the current ayah during playback'
+      }
       aria-pressed={enabled}
       icon={FollowRecitationIcon}
       css={{ _pressed: { bg: icon.hover, color: suhufActiveAccent } }}
