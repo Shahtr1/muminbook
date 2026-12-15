@@ -339,6 +339,8 @@ export function VirtualReadingFlow({
   const [windowLine, setWindowLine] = useState(0);
   const hoveredAyah = useRef<string>(undefined);
   const lastScrollTop = useRef(0);
+  const scrollVelocity = useRef(0);
+  const lastScrollTime = useRef(0);
   const [initialAnchor] = useState(() => {
     if (initialPosition) return initialPosition;
     if (initialUuid === undefined) return;
@@ -441,6 +443,14 @@ export function VirtualReadingFlow({
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
         const previousTop = lastScrollTop.current;
+        const now = performance.now();
+        const elapsed = now - lastScrollTime.current;
+        if (elapsed > 0) {
+          const instantaneous = Math.abs(top - previousTop) / elapsed;
+          scrollVelocity.current =
+            scrollVelocity.current * 0.7 + instantaneous * 0.3;
+        }
+        lastScrollTime.current = now;
         const contentHeight = layout.offsets[layout.lines.length];
         if (tailRef.current?.style.height && top + height <= contentHeight) {
           tailRef.current.style.height = '';
@@ -458,7 +468,11 @@ export function VirtualReadingFlow({
         )
           setWindowLine(nextWindowLine);
 
-        const distance = Math.max(prefetchDistance, height * 2);
+        const minimumLead = Math.max(prefetchDistance, height * 2);
+        const distance = Math.min(
+          Math.max(minimumLead, scrollVelocity.current * 900),
+          Math.max(minimumLead, height * 4)
+        );
         if (top <= distance && top < previousTop) {
           waitingForEarlierPage.current = loadBefore.current?.() === false;
         } else {

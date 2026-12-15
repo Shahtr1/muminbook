@@ -52,7 +52,8 @@ export function readingPagesOptions({
   context?: 'true';
   resumeUuid?: number;
 }) {
-  const limit = 40;
+  const initialLimit = 40;
+  const forwardLimit = 80;
 
   return infiniteQueryOptions({
     queryKey: [
@@ -61,7 +62,8 @@ export function readingPagesOptions({
       divisionType,
       divisionNumber,
       category,
-      limit,
+      initialLimit,
+      forwardLimit,
       context,
       resumeUuid,
     ],
@@ -71,7 +73,12 @@ export function readingPagesOptions({
     queryFn: async ({ pageParam, signal }) => {
       const page = await getReading(
         source,
-        { ...pageParam, category, limit, context },
+        {
+          ...pageParam,
+          category,
+          limit: 'afterUuid' in pageParam ? forwardLimit : initialLimit,
+          context,
+        },
         signal
       );
       const first = page.data[0]?.uuid;
