@@ -4670,6 +4670,102 @@ for (const mode of ['light', 'dark'] as const) {
         .toBeGreaterThanOrEqual(savedPosition);
     });
 
+    test('Suhuf Quran reading settings label and save global preferences', async ({
+      page,
+    }, testInfo) => {
+      testInfo.setTimeout(75_000);
+      await mockAccount(page, {
+        '/suhuf/global-reading-settings': {
+          _id: 'global-reading-settings',
+          title: 'Quran study',
+          config: {
+            panels: [
+              {
+                active: true,
+                direction: 'left',
+                fileType: 'reading',
+                source: 'uthmani',
+              },
+            ],
+          },
+        },
+        '/suhuf/global-reading-settings/config': {},
+        '/books': [{ uuid: 'uthmani', label: 'The Quran' }],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/books/uthmani': {
+          anchorUuid: 1,
+          data: [
+            {
+              _id: '1',
+              uuid: 1,
+              surahId: 'opening',
+              ayahNumber: 1,
+              content: { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+            },
+          ],
+          hasNext: false,
+        },
+      });
+      let preferences = {};
+      await page.route(
+        'http://localhost:4005/suhuf/quran-reading-preferences',
+        (route) => {
+          if (route.request().method() === 'PATCH')
+            preferences = route.request().postDataJSON();
+          return route.fulfill({ json: preferences });
+        }
+      );
+      await page.goto('/suhuf/global-reading-settings', {
+        waitUntil: 'domcontentloaded',
+      });
+      const trigger = page.getByRole('button', {
+        name: 'Quran reading settings',
+      });
+      const dialog = page.getByRole('dialog', {
+        name: 'Quran reading settings',
+      });
+      await trigger.click();
+      await expect(dialog.getByText('Global', { exact: true })).toBeVisible();
+      await expect(dialog).toBeInViewport({ ratio: 1 });
+      const save = dialog.getByRole('button', { name: 'Save settings' });
+      const reciter = dialog.getByRole('combobox', { name: 'Reciter' });
+      await expect(save).toBeDisabled();
+      const fieldBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(reciter).toHaveCSS('background-color', fieldBackground);
+      await expect(save).toHaveCSS('background-color', fieldBackground);
+      await expect(reciter).toHaveValue('alafasy-murattal');
+      await dialog.screenshot({
+        path: testInfo.outputPath('global-reading-settings.png'),
+      });
+      await reciter.selectOption('al-minshawi-murattal');
+      await dialog.getByLabel('Juz', { exact: true }).fill('#12767a');
+      await save.click();
+      await expect(dialog).toBeHidden();
+      expect(preferences).toEqual({
+        recordingSetId: 'al-minshawi-murattal',
+        juz: '#12767a',
+      });
+      await expect(trigger).toBeFocused();
+      expect(
+        await trigger.evaluate((button) => button.matches(':focus-visible'))
+      ).toBe(false);
+
+      await trigger.press('Enter');
+      await expect(reciter).toHaveValue('al-minshawi-murattal');
+      await expect(dialog.getByLabel('Juz', { exact: true })).toHaveValue(
+        '#12767a'
+      );
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      expect(
+        await trigger.evaluate((button) => button.matches(':focus-visible'))
+      ).toBe(true);
+    });
+
     test('Suhuf Quran and translation', async ({ page }) => {
       const panels = [
         {
