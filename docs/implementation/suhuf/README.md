@@ -5,6 +5,8 @@ Suhuf is an Islamic studies workspace for reading, writing free-form notes, foll
 - [Workspace design](WORKSPACE.md) covers the study workflow, the files users keep, tool priorities, and feature boundaries.
 - [Database and connection flows](DATA-AND-FLOWS.md) covers the collections, saved references, reader flows, and cleanup.
 - [Books and admin](BOOKS-AND-ADMIN.md) covers book structure, passage identity, imports, and editorial references.
+- [Reader pagination performance](READER-PAGINATION-PERFORMANCE.md) covers prefetching, batch size, and measurement on slow connections.
+- [Recitation and scroll performance](RECITATION-SCROLL-PERFORMANCE.md) traces playback updates through the workspace and describes how to isolate them.
 - [Explorer implementation plan](../explorer/README.md) covers file and book browsing, browser test improvements, and the reusable Explorer package.
 
 ## Where the code stands today
