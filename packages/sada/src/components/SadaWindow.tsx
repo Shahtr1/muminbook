@@ -4,7 +4,7 @@ import {
   PlaybackSeek,
   PlaybackTransport,
 } from '@muminbook/web/ui/PlaybackControls';
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { formatTime, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { useSadaPlayback } from '../hooks/useSadaPlayback';
@@ -55,6 +55,9 @@ export function SadaWindow({
   const browseTrigger = useRef<HTMLButtonElement>(null);
   const nowHeading = useRef<HTMLHeadingElement>(null);
   const viewChanged = useRef(nowPlaying);
+  const progress = controls.seek
+    ? Math.min(100, (controls.seek.position / controls.seek.duration) * 100)
+    : 0;
 
   useLayoutEffect(() => {
     if (viewChanged.current === nowPlaying) return;
@@ -124,7 +127,12 @@ export function SadaWindow({
             </div>
           </section>
         </div>
-        <footer className="sada-dock" data-active-track={Boolean(track)}>
+        <footer
+          className="sada-dock"
+          data-active-track={Boolean(track)}
+          data-seekable={Boolean(controls.seek)}
+          style={{ '--sada-position': `${progress}%` } as CSSProperties}
+        >
           <div className="sada-mini">
             <button
               type="button"
@@ -154,17 +162,19 @@ export function SadaWindow({
           </div>
           <div className="sada-secondary-controls">
             <SadaPlaybackModes />
-            <SadaVolumeControl />
-            <SadaAction
-              ref={queueTrigger}
-              label="Up next"
-              highlighted={queueOpen}
-              aria-expanded={queueOpen}
-              aria-controls={queueOpen ? queueId : undefined}
-              onClick={() => onQueueChange(!queueOpen)}
-            >
-              <LuListOrdered />
-            </SadaAction>
+            <div className="sada-dock-output">
+              <SadaVolumeControl />
+              <SadaAction
+                ref={queueTrigger}
+                label="Up next"
+                highlighted={queueOpen}
+                aria-expanded={queueOpen}
+                aria-controls={queueOpen ? queueId : undefined}
+                onClick={() => onQueueChange(!queueOpen)}
+              >
+                <LuListOrdered />
+              </SadaAction>
+            </div>
           </div>
         </footer>
       </div>

@@ -7,6 +7,7 @@ import {
   LuVolumeX,
 } from '../icons/SadaIcons';
 import { repeatLabels, repeats, shuffledQueue } from '../playback';
+import type { CSSProperties } from 'react';
 import { SadaAction } from './SadaAction';
 
 export function SadaPlaybackModes() {
@@ -58,6 +59,7 @@ export function SadaPlaybackModes() {
 export function SadaVolumeControl() {
   const { state, dispatch } = useSadaPlayback();
   const muted = state.muted || state.volume === 0;
+  const volume = muted ? 0 : state.volume;
   return (
     <div className="sada-volume">
       <SadaAction
@@ -73,7 +75,8 @@ export function SadaVolumeControl() {
         type="range"
         min={0}
         max={100}
-        value={muted ? 0 : state.volume}
+        value={volume}
+        style={{ '--sada-volume-position': `${volume}%` } as CSSProperties}
         onChange={(event) =>
           dispatch({ type: 'volume', value: event.currentTarget.valueAsNumber })
         }

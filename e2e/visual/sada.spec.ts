@@ -212,6 +212,31 @@ for (const mode of ['light', 'dark'] as const) {
     await expectNoOverflow(page);
     await capture(page, info, 'now-playing');
 
+    const dock = sada.locator('footer');
+    await expect(dock).toHaveCSS(
+      'backdrop-filter',
+      'blur(22px) saturate(1.35)'
+    );
+    if (!mobile)
+      await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+    await seek.fill('26');
+    await expect(seek).toHaveValue('26');
+    await seek.evaluate((element) => element.blur());
+    const controls = dock.getByRole('group', { name: 'Playback controls' });
+    const [dockBox, controlsBox] = await Promise.all([
+      dock.boundingBox(),
+      controls.boundingBox(),
+    ]);
+    expect(
+      Math.abs(
+        dockBox!.x +
+          dockBox!.width / 2 -
+          (controlsBox!.x + controlsBox!.width / 2)
+      )
+    ).toBeLessThan(2);
+    if (process.platform === 'linux')
+      await expect(dock).toHaveScreenshot(`sada-playback-dock-${mode}.png`);
+
     const queue = sada.getByRole('button', { name: 'Up next', exact: true });
     await expect(queue).toBeInViewport();
     await expect(queue).toHaveText('');

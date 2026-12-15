@@ -10,12 +10,12 @@
   controlText: { light: '#1b2416', dark: '#1b2416' },
   muted: { light: '#4f5b4c', dark: '#aeb3ad' },
   focus: { light: '#496a31', dark: '#9ab977' },
-  glow: { light: '#dce9d4', dark: '#343736' },
+  glow: { light: '#dcebd0', dark: '#2d392d' },
   libraryTint: { light: 'rgb(255 255 255 / 85%)', dark: 'rgb(51 54 52 / 58%)' },
   libraryBase: { light: 'rgb(255 255 255 / 96%)', dark: 'rgb(26 28 29 / 90%)' },
   rowDivider: { light: 'rgb(32 39 30 / 8%)', dark: 'rgb(255 255 255 / 5%)' },
   scrollbarThumb: { light: '#84927d', dark: '#687466' },
-  nowGlow: { light: '#e2ecdb', dark: '#2a2d2b' },
+  nowGlow: { light: '#e1eed9', dark: '#2b352b' },
   nowBase: { light: '#fafbf8', dark: '#131415' },
   markTop: { light: '#edf5e4', dark: '#383e34' },
   markBase: { light: '#d8e6cd', dark: '#1a1d1b' },
@@ -25,6 +25,8 @@
   dockBase: { light: '#f9fbf7ed', dark: '#232626ed' },
   dockEnd: { light: '#edf2e9eb', dark: '#2b302deb' },
   dockBorder: { light: '#ccd6c7', dark: '#474b49' },
+  dockReflection: { light: '#e4f3cdde', dark: '#94b46b42' },
+  dockTrack: { light: '#93a58b51', dark: '#b9c6b836' },
   rim: { light: 'rgb(255 255 255 / 82%)', dark: 'rgb(255 255 255 / 11%)' },
   shadow: { light: 'rgb(41 55 32 / 16%)', dark: '#0006' },
   backdrop: { light: 'rgb(31 42 28 / 21%)', dark: '#0004' },
@@ -33,6 +35,11 @@
 export function sadaColor(role: keyof typeof sadaPalette) {
   const { light, dark } = sadaPalette[role];
   return { base: light, _dark: dark };
+}
+
+export function sadaGlassBackground(mode: 'light' | 'dark') {
+  const { dockReflection, dockTop, dockBase, dockEnd } = sadaPalette;
+  return `radial-gradient(ellipse at 4% -35%, ${dockReflection[mode]}, transparent 60%), linear-gradient(115deg, ${dockTop[mode]}, ${dockBase[mode]} 48%, ${dockEnd[mode]})`;
 }
 
 export const sadaMarkReflection = {

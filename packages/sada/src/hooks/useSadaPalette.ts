@@ -1,6 +1,6 @@
 ﻿import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import type { CSSProperties } from 'react';
-import { sadaPalette } from '../sadaColors';
+import { sadaGlassBackground, sadaPalette } from '../sadaColors';
 
 export type SadaPaletteOverrides = Partial<
   Record<keyof typeof sadaPalette, string>
@@ -9,9 +9,10 @@ export type SadaPaletteOverrides = Partial<
 function createPaletteStyles(
   mode: 'light' | 'dark',
   overrides?: SadaPaletteOverrides
-): CSSProperties {
+): CSSProperties & { '--sada-glass-background': string } {
   return {
     colorScheme: mode,
+    '--sada-glass-background': sadaGlassBackground(mode),
     ...Object.fromEntries(
       Object.entries(sadaPalette).map(([role, colors]) => [
         `--sada-${role}`,

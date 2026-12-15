@@ -6,6 +6,7 @@ import { SadaMark } from './icons/SadaMark';
 import { sadaName } from './sadaName';
 import {
   sadaColor,
+  sadaGlassBackground,
   sadaMarkGlass,
   sadaMarkReflection,
   sadaPalette,
@@ -23,6 +24,11 @@ const overlay = {
   borderColor: sadaColor('divider'),
   borderWidth: '1px',
   boxShadow: 'lg',
+} as const;
+
+const glassBackground = {
+  base: sadaGlassBackground('light'),
+  _dark: sadaGlassBackground('dark'),
 } as const;
 
 const headerCapsule = {
@@ -72,10 +78,7 @@ export const sadaWindowAppearance = {
       minH: 'var(--window-header-height)',
       flexShrink: 0,
       px: { base: '2', md: '5' },
-      bgImage: {
-        base: `linear-gradient(110deg, ${sadaPalette.markTop.light}, ${sadaPalette.content.light} 48%, ${sadaPalette.dockEnd.light})`,
-        _dark: `linear-gradient(110deg, ${sadaPalette.markTop.dark}, ${sadaPalette.content.dark} 48%, ${sadaPalette.frame.dark})`,
-      },
+      bgImage: glassBackground,
       borderBottomColor: sadaColor('dockBorder'),
       boxShadow: {
         base: `inset 0 1px 0 ${sadaPalette.rim.light}`,
@@ -138,7 +141,12 @@ export const sadaWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const sadaTabAppearance = {
-  playbackPopover: { '& .playback-transport button': { borderRadius: 'full' } },
+  playbackPopover: {
+    bgImage: glassBackground,
+    backdropFilter: 'blur(22px) saturate(135%)',
+    borderColor: sadaColor('dockBorder'),
+    '& .playback-transport button': { borderRadius: 'xl' },
+  },
   audioIndicator: {
     light: `linear-gradient(90deg, ${sadaPalette.markText.light}, ${sadaPalette.scrollbarThumb.light}, ${sadaPalette.accent.light})`,
     dark: `linear-gradient(90deg, ${sadaPalette.focus.dark}, ${sadaPalette.accent.dark}, ${sadaPalette.focus.dark})`,

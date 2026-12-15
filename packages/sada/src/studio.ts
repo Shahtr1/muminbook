@@ -56,9 +56,9 @@ export const sadaStudio = {
       category: 'layout',
       name: `${sadaName} window`,
       variants:
-        'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
+        'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Use the sample player to inspect playback and retry states. Open Up next to browse the queue, or create a playlist and change its order.',
+        'Use the glass playback dock to seek or switch recitations. Open Up next to browse the queue. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },
