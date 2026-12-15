@@ -12,6 +12,7 @@ import {
   useSadaPlayback,
 } from '@muminbook/sada';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
+import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
 import type { WindowOutletContext } from '../windows/types';
 
 export function SuhufRoute({
@@ -21,7 +22,7 @@ export function SuhufRoute({
 }) {
   const { id } = useParams<'id'>();
   return (
-    <SadaPlaybackSession id={`suhuf:${id}`}>
+    <SadaPlaybackSession id={suhufPlaybackSessionId(id)}>
       <SuhufWindow id={id} onSuhufRenamed={onSuhufRenamed} />
     </SadaPlaybackSession>
   );

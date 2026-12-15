@@ -12,10 +12,12 @@ import {
   useRenameSuhuf,
 } from '@muminbook/suhuf';
 import { suhufRoute } from '../suhuf/hooks/useOpenSuhuf';
+import { suhufPlaybackSessionId } from '../suhuf/suhufPlaybackSessionId';
 import type { WindowApp } from '../windows/types';
 import { windowsQueryKey } from '../windows/window.service';
 import {
   sadaIdentity,
+  sadaPlaybackSessionId,
   sadaTabAppearance,
   sadaWindowAppearance,
 } from '@muminbook/sada';
@@ -57,6 +59,7 @@ export function useWindowApps() {
       identity: sadaIdentity,
       appearance: sadaWindowAppearance,
       tabAppearance: sadaTabAppearance,
+      audioSessionId: () => sadaPlaybackSessionId,
       route: sadaRoute,
       prepare: prepareSadaWindow,
       singleton: {
@@ -69,6 +72,7 @@ export function useWindowApps() {
       identity: suhufIdentity,
       appearance: suhufWindowAppearance,
       tabAppearance: suhufTabAppearance,
+      audioSessionId: suhufPlaybackSessionId,
       route: suhufRoute,
       prepare: prepareSuhufWindow,
       rename: (id, title) => renameSuhuf({ id, title }),

@@ -5,7 +5,7 @@
   type PlaybackState,
 } from './playback';
 
-export const defaultPlaybackSession = '';
+export const defaultPlaybackSession = 'sada';
 
 export interface PlaybackSessions {
   sessions: ReadonlyMap<string, PlaybackState>;

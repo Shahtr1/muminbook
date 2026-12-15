@@ -711,6 +711,63 @@ test('production controls, dialogs, forms and feedback respond', async ({
 });
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`The foreground app styles the playing window tab in ${mode} mode`, async ({
+    page,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Layout', exact: true }).click();
+    const layout = page.getByRole('tabpanel', { name: 'Layout' });
+    const windows = layout.getByRole('navigation', {
+      name: 'Sample window tab bar',
+    });
+    const sadaTab = windows.getByRole('button', { name: 'Sada', exact: true });
+    const playback = layout.getByRole('button', {
+      name: 'Simulate Sada playback',
+    });
+    await playback.click();
+    await expect(playback).toHaveAttribute('aria-pressed', 'true');
+    const playingTab = windows
+      .locator('[data-window-tab]')
+      .filter({ has: page.getByRole('button', { name: 'Sada', exact: true }) });
+    await expect(playingTab).not.toHaveAttribute('data-active');
+    const outline = playingTab.locator('[data-window-tab-audio]');
+    await expect(outline).toBeVisible();
+    const wave = outline.locator('.window-tab-audio-wave');
+    await expect(wave).toBeVisible();
+    await expect(wave.locator('.window-tab-audio-wire[d$="Z"]')).toHaveCount(6);
+    const wavePaint = wave.locator('.window-tab-audio-wave-paint');
+    const paint = () =>
+      outline.evaluate(
+        (element) => getComputedStyle(element, '::before').backgroundImage
+      );
+    const suhufPaint = await paint();
+    expect(suhufPaint).toContain('linear-gradient');
+    await expect(wavePaint).toHaveCSS('background-image', suhufPaint);
+    await sadaTab.scrollIntoViewIfNeeded();
+    await expect(windows).toHaveScreenshot(
+      `window-tab-audio-suhuf-${mode}.png`,
+      { animations: 'allow' }
+    );
+
+    await sadaTab.click();
+    await expect(sadaTab).toHaveAttribute('aria-current', 'page');
+    await expect
+      .poll(paint)
+      .toContain(mode === 'dark' ? 'rgb(154, 185, 119)' : 'rgb(53, 76, 42)');
+    await expect(wavePaint).toHaveCSS('background-image', await paint());
+    await windows
+      .getByRole('button', { name: 'Study references', exact: true })
+      .click();
+    await expect.poll(paint).toBe(suhufPaint);
+    await playback.click();
+    await expect(outline).toHaveCount(0);
+  });
+
   test(`Layout previews are interactive in ${mode} mode`, async ({
     page,
   }, testInfo) => {

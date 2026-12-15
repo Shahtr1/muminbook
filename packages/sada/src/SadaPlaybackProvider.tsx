@@ -103,6 +103,7 @@ function PlaybackOutput({
   return track?.loadAudio ? (
     <StreamedRecitation
       key={`${track.id}:${state.mediaRevision}`}
+      sessionId={session}
       loadAudio={track.loadAudio}
       state={state}
       dispatch={dispatch}

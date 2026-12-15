@@ -1,12 +1,20 @@
-﻿import { useEffect, useRef, useState, type Dispatch } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Dispatch,
+} from 'react';
 import type { PlaybackAction, PlaybackState } from '../playback';
-import { useLayoutEffect } from 'react';
+import { useReportWindowAudio } from '@muminbook/web/ui/windows/hooks/useWindowAudioActivity';
 
 export function StreamedRecitation({
+  sessionId,
   loadAudio,
   state,
   dispatch,
 }: {
+  sessionId: string;
   loadAudio: () => Promise<string>;
   state: PlaybackState;
   dispatch: Dispatch<PlaybackAction>;
@@ -14,8 +22,17 @@ export function StreamedRecitation({
   const media = useRef<HTMLAudioElement>(null);
   const [url, setUrl] = useState<string>();
   const [ready, setReady] = useState(false);
+  const [mediaPlaying, setMediaPlaying] = useState(false);
   const [initialPosition] = useState(state.position);
   const active = state.status === 'playing' || state.status === 'buffering';
+  useReportWindowAudio(
+    mediaPlaying &&
+      state.status === 'playing' &&
+      !state.muted &&
+      state.volume > 0
+      ? sessionId
+      : undefined
+  );
   useLayoutEffect(() => {
     const audio = media.current;
     return () => audio?.pause();
@@ -75,8 +92,15 @@ export function StreamedRecitation({
         if (position) currentTarget.currentTime = position;
         setReady(true);
       }}
-      onPlaying={() => dispatch({ type: 'ready' })}
-      onWaiting={() => dispatch({ type: 'waiting' })}
+      onPlaying={() => {
+        setMediaPlaying(true);
+        dispatch({ type: 'ready' });
+      }}
+      onPause={() => setMediaPlaying(false)}
+      onWaiting={() => {
+        setMediaPlaying(false);
+        dispatch({ type: 'waiting' });
+      }}
       onTimeUpdate={({ currentTarget }) =>
         dispatch({ type: 'mediaTime', value: currentTarget.currentTime })
       }

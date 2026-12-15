@@ -5,7 +5,9 @@ import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { WindowTabAction } from './WindowTabAction';
+import { WindowTabAudioWave } from './WindowTabAudioWave';
 import type { WindowTab, WindowTabBarProps } from './types';
+import './windowTabAudio.css';
 
 export const WindowTabBar = ({
   tabs,
@@ -45,6 +47,7 @@ export const WindowTabBar = ({
   return (
     <Flex
       as="nav"
+      className="window-tabs"
       aria-label={label}
       h="100%"
       flexShrink={0}
@@ -87,6 +90,7 @@ export const WindowTabBar = ({
             css={[
               {
                 alignItems: 'center',
+                pointerEvents: 'auto',
                 bg: isActive
                   ? surface.content
                   : isWin
@@ -105,8 +109,24 @@ export const WindowTabBar = ({
               isActive ? appearance?.activeStyles : undefined,
             ]}
             flexShrink={0}
-            overflow="hidden"
+            position="relative"
+            overflow={tab.audioPlaying ? 'visible' : 'hidden'}
           >
+            {tab.audioPlaying && (
+              <Box
+                as="span"
+                className="window-tab-audio"
+                data-window-tab-audio=""
+                aria-hidden="true"
+                color={accent}
+                css={{
+                  '--window-tab-audio-paint': appearance?.audioOutline?.[theme],
+                }}
+              >
+                <span className="window-tab-audio-sweep" />
+                <WindowTabAudioWave />
+              </Box>
+            )}
             {isEditing ? (
               <Flex
                 align="center"
@@ -167,7 +187,11 @@ export const WindowTabBar = ({
                     type="button"
                     disabled={busy}
                     aria-current={isActive ? 'page' : undefined}
-                    aria-description={identity.name}
+                    aria-description={
+                      tab.audioPlaying
+                        ? `${identity.name}. Audio playing`
+                        : identity.name
+                    }
                     cursor="pointer"
                     flex="1"
                     minW={0}

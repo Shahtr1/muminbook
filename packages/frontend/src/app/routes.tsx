@@ -51,6 +51,7 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
 import { SadaPlaybackProvider } from '@muminbook/sada';
 import { SadaRoute } from './sada/SadaRoute';
 import { sadaRoute } from './sada/sadaPaths';
@@ -96,15 +97,17 @@ export function AppRoutes() {
             }
           >
             <RequireSession>
-              <SadaPlaybackProvider>
-                <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
-                  <AppContainer
-                    windowApps={windowApps}
-                    animateWindow={animateWindow}
-                    preparingPath={preparingPath}
-                  />
-                </ExplorerRoutesProvider>
-              </SadaPlaybackProvider>
+              <WindowAudioActivityProvider>
+                <SadaPlaybackProvider>
+                  <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                    <AppContainer
+                      windowApps={windowApps}
+                      animateWindow={animateWindow}
+                      preparingPath={preparingPath}
+                    />
+                  </ExplorerRoutesProvider>
+                </SadaPlaybackProvider>
+              </WindowAudioActivityProvider>
             </RequireSession>
           </WindowAppearanceContext.Provider>
         }

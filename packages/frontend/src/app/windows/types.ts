@@ -44,6 +44,8 @@ interface WindowRegistration {
   header?: ComponentType<WindowHeaderProps> | null;
   /** Appearance for every tab while this app is in the foreground. */
   tabAppearance?: WindowTabAppearance;
+  /** Match an app's reported audio session to its singleton or content tab. */
+  audioSessionId?: (contentId?: string) => string | undefined;
   /** The active app can replace the shared bar or customize its height and styles. */
   tabBar?: ComponentType<WindowTabBarProps>;
   tabBarHeight?: string;
@@ -70,6 +72,7 @@ export interface WindowTab {
   identity: WindowAppIdentity;
   title?: string;
   path: string;
+  audioPlaying?: boolean;
   rename?: (title: string) => void;
   local?: boolean;
   delete: () => void | Promise<unknown>;
