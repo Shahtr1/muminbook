@@ -80,6 +80,7 @@ interface WorkspaceContext extends WorkspaceData {
     tabId: string,
     position: SuhufPosition
   ) => void;
+  openRecitationForFollowing: (direction: Direction, tabId: string) => void;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
@@ -238,6 +239,29 @@ export function SuhufProvider({
     [updateConfig]
   );
 
+  function revealRecitationTab(direction: Direction, tabId: string) {
+    const current = currentConfig();
+    const currentPanels = getWorkspacePanels(current);
+    const destination = currentPanels.find(
+      (pane) => pane.direction === direction
+    );
+    if (!destination?.tabs?.some(({ id }) => id === tabId)) return false;
+
+    const showSplit = direction === 'right' && !current?.layout?.isSplit;
+    if (!destination.active || destination.activeTabId !== tabId || showSplit) {
+      updateConfig({
+        panels: focusPane(
+          currentPanels.map((pane) =>
+            pane === destination ? selectPaneTab(pane, tabId) : pane
+          ),
+          direction
+        ),
+        ...(showSplit && { layout: { isSplit: true } }),
+      });
+    }
+    return true;
+  }
+
   function toggleSplit() {
     const current = currentConfig();
     const isSplit = !current?.layout?.isSplit;
@@ -260,34 +284,16 @@ export function SuhufProvider({
     getLocalPosition,
     recitationJump,
     jumpToRecitation: (direction, tabId, position) => {
-      const current = currentConfig();
-      const currentPanels = getWorkspacePanels(current);
-      const destination = currentPanels.find(
-        (pane) => pane.direction === direction
-      );
-      if (!destination?.tabs?.some(({ id }) => id === tabId)) return;
-      const showSplit = direction === 'right' && !current?.layout?.isSplit;
-      if (
-        !destination.active ||
-        destination.activeTabId !== tabId ||
-        showSplit
-      ) {
-        updateConfig({
-          panels: focusPane(
-            currentPanels.map((pane) =>
-              pane === destination ? selectPaneTab(pane, tabId) : pane
-            ),
-            direction
-          ),
-          ...(showSplit && { layout: { isSplit: true } }),
-        });
-      }
+      if (!revealRecitationTab(direction, tabId)) return;
       setRecitationJump((previous) => ({
         direction,
         tabId,
         position,
         revision: (previous?.revision ?? 0) + 1,
       }));
+    },
+    openRecitationForFollowing: (direction, tabId) => {
+      if (revealRecitationTab(direction, tabId)) setRecitationJump(undefined);
     },
     toggleSplit,
     toggleLeftSidebar: () => {

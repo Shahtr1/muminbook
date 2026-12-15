@@ -45,6 +45,19 @@ export function useQuranRecitation(tabId: string | null | undefined) {
   const word = ayah?.words?.find(
     ([, startMs, endMs]) => millis >= startMs && millis < endMs
   );
+  const surah = player?.surah;
+  const earlier = surahs.filter(
+    ({ uuid }) => surah !== undefined && uuid < surah
+  );
+  const ayahUuid =
+    ayah &&
+    surah &&
+    earlier.length === surah - 1 &&
+    earlier.every(
+      ({ totalAyat }) => Number.isSafeInteger(totalAyat) && totalAyat > 0
+    )
+      ? earlier.reduce((total, item) => total + item.totalAyat, ayah.ayah)
+      : undefined;
 
   const start = player?.start;
   const select = useCallback(
@@ -109,6 +122,10 @@ export function useQuranRecitation(tabId: string | null | undefined) {
     select: start && tabId ? select : undefined,
     error,
     pending: pending || preferenceLoading,
+    playing:
+      tracking &&
+      (player?.status === 'playing' || player?.status === 'buffering'),
+    ayahUuid,
     active:
       ayah && player?.surah
         ? {

@@ -4433,6 +4433,16 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }, testInfo) => {
       testInfo.setTimeout(130_000);
+      await page.addInitScript(() => {
+        document.addEventListener(
+          'loadedmetadata',
+          (event) => {
+            if (event.target instanceof HTMLAudioElement)
+              event.target.playbackRate = 0.125;
+          },
+          true
+        );
+      });
       const surahs = [
         {
           _id: 'opening',
@@ -4577,13 +4587,18 @@ for (const mode of ['light', 'dark'] as const) {
       await page.route('http://localhost:4005/books/uthmani?**', (route) => {
         const params = new URL(route.request().url()).searchParams;
         const anchorUuid = Number(params.get('atUuid') ?? 1);
+        const pageAyat =
+          config.layout?.followRecitation &&
+          (anchorUuid === 8 || !params.has('atUuid'))
+            ? readingAyat.slice(0, 8)
+            : readingAyat;
         return route.fulfill({
           json: {
             anchorUuid,
             data:
               params.get('limit') === '1'
                 ? readingAyat.filter(({ uuid }) => uuid === anchorUuid)
-                : readingAyat,
+                : pageAyat,
             hasNext: false,
           },
         });
@@ -4808,9 +4823,17 @@ for (const mode of ['light', 'dark'] as const) {
           media.evaluate((element: HTMLAudioElement) => element.currentTime)
         )
         .toBeGreaterThanOrEqual(savedPosition);
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 5;
+      });
+      await expect(rail.getByLabel('Surah 2, Ayah 1')).toBeVisible();
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const pausedPosition = await slider.inputValue();
+      const follow = rail.getByRole('button', { name: 'Follow recitation' });
+      await expect(follow).toHaveAttribute('aria-pressed', 'false');
+      await follow.click();
+      await expect.poll(() => config.layout?.followRecitation).toBe(true);
       const readerRestore = page.waitForRequest((request) => {
         const url = new URL(request.url());
         return (
@@ -4825,6 +4848,8 @@ for (const mode of ['light', 'dark'] as const) {
         page.locator(`[data-reading-ayah="${readingUuidBeforeJump}"]`).last()
       ).toBeInViewport();
       await expect(play).toBeVisible();
+      await expect(follow).toHaveAttribute('aria-pressed', 'true');
+      await expect(reader).toHaveCSS('overflow-y', 'scroll');
       await expect(slider).toHaveValue(pausedPosition);
       await expect(media).toHaveCount(0);
       await secondTab.click();
@@ -4838,6 +4863,52 @@ for (const mode of ['light', 'dark'] as const) {
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await expect(reader).toHaveCSS('overflow-y', 'hidden');
+      await expect(
+        page.locator('[data-reading-ayah="8"]').first()
+      ).toBeInViewport();
+      const followPageRequest = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/books/uthmani' &&
+          url.searchParams.get('limit') === '40' &&
+          url.searchParams.get('atUuid') === '9'
+        );
+      });
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await followPageRequest;
+      await expect(rail.getByLabel('Surah 2, Ayah 2')).toBeVisible();
+      const followingAyah = page
+        .locator('[data-reading-ayah="9"] > [data-reading-text]')
+        .first();
+      await expect(followingAyah).toBeInViewport();
+      await expect
+        .poll(async () => {
+          const [target, pane] = await Promise.all([
+            followingAyah.boundingBox(),
+            reader.boundingBox(),
+          ]);
+          return target && pane ? Math.abs(target.y - pane.y) : Infinity;
+        })
+        .toBeLessThan(80);
+      const followingScroll = await reader.evaluate(
+        (element) => element.scrollTop
+      );
+      await rail.screenshot({
+        path: testInfo.outputPath('follow-recitation.png'),
+      });
+      await reader.press('End');
+      await expect(reader).toHaveJSProperty('scrollTop', followingScroll);
+      expect(savedReadingUuid).toBe(readingUuidBeforeJump);
+      await follow.click();
+      await expect.poll(() => config.layout?.followRecitation).toBe(false);
+      await expect(reader).toHaveCSS('overflow-y', 'scroll');
+      await expect(
+        page.locator(`[data-reading-ayah="${readingUuidBeforeJump}"]`).last()
+      ).toBeInViewport();
+      await expect(pause).toBeVisible();
       await page
         .getByRole('button', { name: 'Close book', exact: true })
         .click();

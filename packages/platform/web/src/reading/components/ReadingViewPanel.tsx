@@ -35,6 +35,8 @@ export const ReadingViewPanel = ({
   passageStore,
   navigationRevision = 0,
   jumpRevision = 0,
+  scrollLocked = false,
+  followUuid,
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
   quranInteraction,
@@ -51,6 +53,8 @@ export const ReadingViewPanel = ({
   passageStore: ReadingPassageStore;
   navigationRevision?: number;
   jumpRevision?: number;
+  scrollLocked?: boolean;
+  followUuid?: number;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
   quranInteraction?: QuranReaderInteraction;
@@ -69,13 +73,17 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
-        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
+        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}:${scrollLocked}`}
         {...params}
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
         onPassageChange={passageStore.setPassage}
-        recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
+        scrollLocked={scrollLocked}
+        followUuid={followUuid}
+        recordInitialPosition={
+          !scrollLocked && navigationRevision > 0 && jumpRevision === 0
+        }
         render={(data, viewport) =>
           category === 'quran' ? (
             <QuranContent

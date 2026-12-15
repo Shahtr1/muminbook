@@ -22,6 +22,7 @@ export const divisionSchema = z.object({
 
 export const layoutSchema = z.object({
   layout: z.object({
+    followRecitation: z.boolean().optional(),
     leftTab: z.string().optional(),
     isLeftTabOpen: z.boolean().optional(),
     bottomTab: z.string().optional(),

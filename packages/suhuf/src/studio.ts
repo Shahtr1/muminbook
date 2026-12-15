@@ -100,9 +100,9 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf Quran reading',
       variants:
-        'Light, dark, global reading settings, text size, recitation word highlight',
+        'Light, dark, global reading settings, text size, recitation word highlight, follow recitation',
       description:
-        'Open Quran reading settings to search reciters and adjust division colors. An ayah marker cues recitation in Suhuf. In this preview, the marker steps through sample word highlights.',
+        'Open Quran reading settings to search reciters and adjust division colors. The sidebar includes a jump action and a Follow recitation toggle. In this preview, the ayah marker steps through sample word highlights.',
       usage:
         '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
       Preview: QuranReadingPreview,

@@ -18,6 +18,7 @@ import {
   lazy,
   Suspense,
   useCallback,
+  useEffect,
   useId,
   useState,
   type ReactNode,
@@ -73,6 +74,7 @@ function PanelContent({
     readingFiles,
     updateReadingFile,
     recitationJump,
+    layout,
   } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
@@ -85,6 +87,10 @@ function PanelContent({
     panel.source === recitableQuranSource ? panel.activeTabId : undefined
   );
   const { select, pending } = recitation;
+  const following = Boolean(layout.followRecitation && recitation.playing);
+  useEffect(() => {
+    if (following) setNavigationRevision(0);
+  }, [following]);
   const wrapMarker = useCallback(
     (ayah: AyahContent, marker: ReactNode) => (
       <AyahPlaybackButton
@@ -155,11 +161,16 @@ function PanelContent({
           }
           scrollbarClassName={suhufScrollbarClassName}
           initialPosition={
-            jump?.position ?? (navigationRevision === 0 ? position : undefined)
+            following
+              ? undefined
+              : (jump?.position ??
+                (navigationRevision === 0 ? position : undefined))
           }
-          onPositionChange={savePosition}
-          navigationRevision={navigationRevision}
-          jumpRevision={jump?.revision}
+          onPositionChange={following ? undefined : savePosition}
+          navigationRevision={following ? 0 : navigationRevision}
+          jumpRevision={following ? undefined : jump?.revision}
+          scrollLocked={following}
+          followUuid={following ? recitation.ayahUuid : undefined}
           passageStore={passageStore}
           filterType={filterType}
           divisionColors={divisionColors}

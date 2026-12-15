@@ -70,6 +70,7 @@ describe('workspace configuration', () => {
       layout: {
         leftTab: 'notes',
         isLeftTabOpen: true,
+        followRecitation: false,
         splitRatio: [60, 40],
       },
     };
@@ -99,6 +100,7 @@ describe('workspace configuration', () => {
         $set: {
           'config.layout.leftTab': 'notes',
           'config.layout.isLeftTabOpen': true,
+          'config.layout.followRecitation': false,
           'config.layout.splitRatio': [60, 40],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
