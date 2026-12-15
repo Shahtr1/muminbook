@@ -4431,7 +4431,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf recitation highlights words and plays the next Surah', async ({
       page,
     }, testInfo) => {
-      testInfo.setTimeout(75_000);
+      testInfo.setTimeout(105_000);
       const surahs = [
         {
           _id: 'opening',
@@ -4686,6 +4686,22 @@ for (const mode of ['light', 'dark'] as const) {
         .toBeGreaterThanOrEqual(savedPosition);
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+      const pausedPosition = await slider.inputValue();
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(play).toBeVisible();
+      await expect(slider).toHaveValue(pausedPosition);
+      await expect(media).toHaveCount(0);
+      await secondTab.click();
+      await expect(play).toBeVisible();
+      await expect(
+        widget.getByText('Al-Fatihah', { exact: true })
+      ).toBeAttached();
+      await expect(media).toHaveCount(0);
+      await firstTab.click();
+      await expect(slider).toHaveValue(pausedPosition);
+      await play.click();
+      await expect(media).toHaveAttribute('src', url(2));
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
     });
 
     test('Suhuf Quran reading settings label and save global preferences', async ({

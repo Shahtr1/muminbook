@@ -26,6 +26,10 @@ const storage = [
     'muminbook-appearance',
     'Stores your Android appearance preference on the device until it is reset or cleared.',
   ],
+  [
+    'muminbook-playback-v1',
+    'Stores your recent Quran recitation, listening position, queue, and player settings for your account on this device.',
+  ],
 ] as const;
 
 export function Cookies() {
@@ -57,7 +61,7 @@ export function Cookies() {
         <Text>
           Use your browser settings to clear or block cookies and local storage.
           Clearing cookies can sign you out. Clearing local storage resets your
-          saved theme preference.
+          saved theme and playback settings on this device.
         </Text>
       </PolicySection>
     </PolicyPage>

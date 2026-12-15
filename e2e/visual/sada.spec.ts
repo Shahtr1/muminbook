@@ -946,6 +946,7 @@ test('all open tabs inherit the foreground window appearance', async ({
 test('Sada restores one saved workspace from both entry points', async ({
   page,
 }, info) => {
+  info.setTimeout(90_000);
   const saved = await sadaSession(page);
   const mobile = info.project.name === 'mobile';
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
@@ -973,6 +974,28 @@ test('Sada restores one saved workspace from both entry points', async ({
     reciter: 'Mishary Rashid Alafasy',
     search: 'Al-Kahf',
   });
+  const pause = sada.getByRole('button', { name: 'Pause', exact: true });
+  const play = sada.getByRole('button', { name: 'Play', exact: true });
+  const seek = sada.getByRole('slider', { name: 'Playback position' });
+  await pause.click();
+  await seek.press('ArrowRight');
+  const position = await seek.inputValue();
+  await sada.getByRole('button', { name: 'No repeat' }).click();
+  await sada.getByRole('button', { name: 'Repeat all' }).click();
+  await sada.getByRole('button', { name: 'Shuffle off' }).click();
+  const volume = sada.getByRole('slider', { name: 'Volume' });
+  if (!mobile) {
+    await volume.press('End');
+    await volume.press('ArrowLeft');
+    await expect(volume).toHaveValue('99');
+  }
+  await sada.getByRole('button', { name: 'Mute playback' }).click();
+  const queue = page.getByRole('dialog', { name: 'Queue' });
+  const upcoming = queue.getByRole('listitem');
+  await sada.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(upcoming.first()).toBeVisible();
+  const order = await upcoming.allInnerTexts();
+  await queue.getByRole('button', { name: 'Close queue' }).click();
 
   await page.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL('/dashboard');
@@ -985,6 +1008,21 @@ test('Sada restores one saved workspace from both entry points', async ({
   await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect(sadaTab).toHaveCount(1);
+  await expect(play).toBeVisible();
+  await expect(seek).toHaveValue(position);
+  await expect(sada.getByRole('button', { name: 'Repeat one' })).toBeVisible();
+  await expect(sada.getByRole('button', { name: 'Shuffle on' })).toBeVisible();
+  const unmute = sada.getByRole('button', { name: 'Unmute playback' });
+  await expect(unmute).toBeVisible();
+  if (!mobile) {
+    await expect(volume).toHaveValue('0');
+    await unmute.click();
+    await expect(volume).toHaveValue('99');
+  }
+  await sada.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(upcoming.first()).toBeVisible();
+  expect(await upcoming.allInnerTexts()).toEqual(order);
+  await queue.getByRole('button', { name: 'Close queue' }).click();
 
   if (mobile) {
     await sada

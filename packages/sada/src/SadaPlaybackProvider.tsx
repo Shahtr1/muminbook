@@ -10,6 +10,11 @@ import {
   PlaybackSessionContext,
 } from './hooks/useSadaPlayback';
 import { StreamedRecitation } from './components/StreamedRecitation';
+import { useSavePlaybackSessions } from './hooks/useSavePlaybackSessions';
+import {
+  loadPlaybackSessions,
+  type ResolvePlaybackAudio,
+} from './playbackStorage';
 import {
   initialPlayback,
   type PlaybackAction,
@@ -24,18 +29,27 @@ import {
 export function SadaPlaybackProvider({
   children,
   initial = initialPlayback,
+  accountId,
+  resolveAudio,
 }: {
   children: ReactNode;
   initial?: PlaybackState;
+  accountId?: string;
+  resolveAudio?: ResolvePlaybackAudio;
 }) {
   const [playback, dispatch] = useReducer(
     reducePlaybackSessions,
     initial,
-    (state) => ({
-      sessions: new Map([[defaultPlaybackSession, state]]),
-      output: defaultPlaybackSession,
-    })
+    (state) => {
+      const sessions = accountId
+        ? loadPlaybackSessions(accountId, resolveAudio)
+        : new Map<string, PlaybackState>();
+      if (!sessions.has(defaultPlaybackSession))
+        sessions.set(defaultPlaybackSession, state);
+      return { sessions, output: defaultPlaybackSession };
+    }
   );
+  useSavePlaybackSessions(accountId, playback.sessions);
 
   return (
     <SadaPlaybackContext.Provider

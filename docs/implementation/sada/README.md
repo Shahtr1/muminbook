@@ -67,7 +67,8 @@ Sada and each Suhuf window have independent playback sessions. Starting playback
 
 ## Playback states
 
-- Offer **Repeat off**, **Repeat current**, and **Repeat all** in Now Playing and Queue. With repeat off, a single Surah ends on its own and a playlist or queue plays once in order. Repeat current loops the active track. Repeat all loops the active playlist or queue after its last track. The mode starts at Repeat off for each new playback selection and stays in memory for the active session across in-app navigation. Show the active mode in every full Sada view.
+- Save the last recording, position, queue order, volume, mute, shuffle, and repeat on the current device. Key playback by account and session so Sada and each Suhuf window restore independently. Restore the controls paused and fetch the current stream URL when playback resumes.
+- Offer **Repeat off**, **Repeat current**, and **Repeat all** in Now Playing and Queue. With repeat off, a single Surah ends on its own and a playlist or queue plays once in order. Repeat current loops the active track. Repeat all loops the active playlist or queue after its last track. The mode starts at Repeat off for each new playback selection. Show the active mode in every full Sada view.
 - Show a compact loading state for a URL that is buffering. Keep the title and reciter visible so the listener knows what is loading.
 - If playback fails, name the recitation and offer Retry. Keep the current item, queue, and last known position. Offer seeking only when the source can seek and the duration is known.
 - Make play, pause, buffering, and failure distinguishable without color. Give icon-only controls accessible names, keep focus visible for keyboard input, and honor reduced motion.

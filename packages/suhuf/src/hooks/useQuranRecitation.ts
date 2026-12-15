@@ -1,5 +1,4 @@
-﻿import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
-import API from '@muminbook/web/transport';
+﻿import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
@@ -7,25 +6,7 @@ import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 import { quranRecordingSets } from '@muminbook/core';
 
-interface ChapterRecitation {
-  audioUrl: string;
-  timings: {
-    ayah: number;
-    startMs: number;
-    endMs: number;
-    words?: [position: number, startMs: number, endMs: number][];
-  }[];
-}
-
-const chapterRecitation = (set: string, surah: number) =>
-  queryOptions({
-    queryKey: ['suhuf-chapter-recitation', set, surah],
-    queryFn: ({ signal }) =>
-      API.get<ChapterRecitation>(`/suhuf/quran-recitations/${set}/${surah}`, {
-        signal,
-      }),
-    staleTime: Infinity,
-  });
+import { chapterRecitation, loadSuhufChapterAudio } from '../chapterRecitation';
 
 export function useQuranRecitation(tabId: string | null | undefined) {
   const { suhuf, surahs } = useSuhufWorkspaceContext();
@@ -95,12 +76,11 @@ export function useQuranRecitation(tabId: string | null | undefined) {
             reciter: quranRecordingSets[recordingSetId].name,
             recordingSetId,
             duration: 0,
-            loadAudio: async () =>
-              (
-                await queryClient.fetchQuery(
-                  chapterRecitation(recordingSetId, surah.uuid)
-                )
-              ).audioUrl,
+            loadAudio: () =>
+              loadSuhufChapterAudio(queryClient, {
+                recordingSetId,
+                surah: surah.uuid,
+              }),
           }));
         start(
           queue,
