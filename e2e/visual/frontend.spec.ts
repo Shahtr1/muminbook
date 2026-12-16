@@ -3558,9 +3558,8 @@ for (const mode of ['light', 'dark'] as const) {
       await second.evaluate((element) => {
         element.scrollTop = 432;
       });
-      await expect
-        .poll(() => Object.keys(config.positions ?? {}).length)
-        .toBe(2);
+      await page.waitForTimeout(400);
+      expect(config.positions).toBeUndefined();
       const beforeResize = structuredClone(config.positions);
       const topPassage = async (reader: Locator) =>
         reader.evaluate((element) => {
@@ -3663,6 +3662,9 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await expect
+        .poll(() => Object.keys(config.positions ?? {}).length)
+        .toBe(1);
       await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible({ timeout: 20_000 });
@@ -3694,6 +3696,9 @@ for (const mode of ['light', 'dark'] as const) {
             /^\d+$/.test(id)
           )?.id
         );
+      await page.waitForTimeout(400);
+      expect(fileLine()).toBeNaN();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await expect.poll(fileLine).toBeGreaterThan(10);
       const note = editor.getByText(new RegExp(`^Note\\s+${fileLine() + 2}$`));
       await expect(note).toBeInViewport();
@@ -4430,7 +4435,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
     });
 
-    test('Suhuf recitation highlights words and plays the next Surah', async ({
+    test('Suhuf recitation follows the current ayah without moving the reader', async ({
       page,
     }, testInfo) => {
       testInfo.setTimeout(130_000);
@@ -4524,7 +4529,7 @@ for (const mode of ['light', 'dark'] as const) {
           },
         ])
       );
-      const legacyLayout = { isBottomTabOpen: false, followRecitation: true };
+      const legacyLayout = { isBottomTabOpen: false };
       const config: SuhufConfig = {
         layout: legacyLayout,
         panels: [
@@ -4636,13 +4641,13 @@ for (const mode of ['light', 'dark'] as const) {
       const widget = rail.getByRole('region', { name: 'rail playback widget' });
       const play = widget.getByRole('button', { name: 'Play', exact: true });
       const media = page.locator('audio');
-      const cueFirstAyah = page
-        .locator('[data-reading-ayah="1"]')
-        .getByRole('button', { name: 'Cue ayah 1', exact: true });
+      const firstAyahText = page
+        .locator('[data-reading-ayah="1"] [data-reading-text]')
+        .first();
       await expect(play).toBeVisible();
       await expect(media).toHaveCount(0);
-      await cueFirstAyah.click();
-      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      await firstAyahText.click();
+      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
       await expect(rail).not.toContainText(text);
       await expect(media).toHaveCount(0);
       await play.click();
@@ -4651,10 +4656,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
-      const active = page.locator('[data-reading-active-text]');
-      await expect(active).toHaveText(words[0].text);
-      await expect(active).toHaveCSS('color', 'rgb(39, 166, 159)');
-      await expect(active).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
       const search = rail.getByRole('button', { name: 'Search' });
       await expect(
         widget.getByRole('button', { name: 'Open Sada' })
@@ -4685,48 +4687,28 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(
-        page.locator('[data-reading-ayah="2"] [data-reading-active-text]')
-      ).toHaveText(nextAyah);
-      await expect(rail.getByLabel('Surah 1, Ayah 2')).toBeVisible();
+      await expect(rail.getByLabel('Surah 1, ayah 2')).toBeVisible();
       const reader = page.getByRole('region', { name: 'Book text' });
       const readingScroll = await reader.evaluate((element) => {
         element.scrollTop = element.scrollHeight;
         return element.scrollTop;
       });
       expect(readingScroll).toBeGreaterThan(0);
+      expect(savedReadingUuid).toBeUndefined();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await expect.poll(() => savedReadingUuid ?? 0).toBeGreaterThan(2);
-      const readingUuidBeforeJump = savedReadingUuid;
+      const readingUuidBeforeReload = savedReadingUuid;
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
-      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
       expect(await reader.evaluate((element) => element.scrollTop)).toBe(
         readingScroll
       );
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(rail.getByLabel('Surah 1, Ayah 2')).toBeVisible();
-      const jumpRequest = page.waitForRequest(
-        (request) =>
-          new URL(request.url()).searchParams.get('atUuid') === '2' &&
-          new URL(request.url()).searchParams.get('limit') === '40'
-      );
-      await rail
-        .getByRole('button', { name: 'Jump to recitation ayah' })
-        .click();
-      await jumpRequest;
-      await expect(ayah).toBeInViewport();
-      await expect
-        .poll(async () => {
-          const [target, pane] = await Promise.all([
-            ayah.boundingBox(),
-            reader.boundingBox(),
-          ]);
-          return target && pane ? Math.abs(target.y - pane.y) : Infinity;
-        })
-        .toBeLessThan(80);
+      await expect(rail.getByLabel('Surah 1, ayah 2')).toBeVisible();
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = element.duration - 0.05;
       });
@@ -4743,8 +4725,8 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
       await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
-      await cueFirstAyah.click();
-      await expect(rail.getByLabel('Surah 1, Ayah 1')).toBeVisible();
+      await firstAyahText.click();
+      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await play.click();
       await expect(pause).toBeVisible();
@@ -4795,7 +4777,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 5;
       });
-      await expect(rail.getByLabel('Surah 2, Ayah 1')).toBeVisible();
+      await expect(rail.getByLabel('Surah 2, ayah 1')).toBeVisible();
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const pausedPosition = await slider.inputValue();
@@ -4807,13 +4789,13 @@ for (const mode of ['light', 'dark'] as const) {
         return (
           url.pathname === '/books/indopak' &&
           url.searchParams.get('limit') === '40' &&
-          url.searchParams.get('atUuid') === String(readingUuidBeforeJump)
+          url.searchParams.get('atUuid') === String(readingUuidBeforeReload)
         );
       });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await readerRestore;
       await expect(
-        page.locator(`[data-reading-ayah="${readingUuidBeforeJump}"]`).last()
+        page.locator(`[data-reading-ayah="${readingUuidBeforeReload}"]`).last()
       ).toBeInViewport();
       await expect(play).toBeVisible();
       await expect(reader).toHaveCSS('overflow-y', 'scroll');
@@ -4843,7 +4825,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(rail.getByLabel('Surah 2, Ayah 2')).toBeVisible();
+      await expect(rail.getByLabel('Surah 2, ayah 2')).toBeVisible();
       await expect(nextRecitedAyah).not.toBeInViewport();
       await expect(reader).toHaveJSProperty('scrollTop', listeningScroll);
       await expect(pause).toBeVisible();

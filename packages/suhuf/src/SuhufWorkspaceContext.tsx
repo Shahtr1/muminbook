@@ -25,8 +25,8 @@ import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
 import {
   findSavedPosition,
   legacyPanePositions,
-  panelPositionIdentity,
   positionKey,
+  sourcePositionIdentity,
 } from './workspacePositionKey';
 import type {
   Direction,
@@ -47,6 +47,7 @@ import {
   legacyReadingFiles,
   moveWorkspaceTab,
   openWorkspaceTab,
+  positionsForTabsBeingLeft,
   readingFileKey,
   selectPaneTab,
   sidebarForPanel,
@@ -114,9 +115,8 @@ export function SuhufProvider({
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
 }) {
   const { suhuf } = data;
-  const { saveConfig, recordPosition, getLocalPosition } = useWorkspaceConfig(
-    suhuf._id
-  );
+  const { saveConfig, savePositions, recordPosition, getLocalPosition } =
+    useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
   const currentConfig = useCallback(
@@ -129,24 +129,29 @@ export function SuhufProvider({
     (change: SuhufConfig) => {
       const current = currentConfig();
       const patch = followWorkspaceSelection(current, change);
+      const positionsToSave = positionsForTabsBeingLeft(current, patch);
+      const persistConfig = (next: SuhufConfig) =>
+        positionsToSave.length
+          ? savePositions(positionsToSave, next)
+          : saveConfig(next);
       const migrated = legacyReadingFiles(current);
       const additions = Object.entries(migrated);
       const legacySidebar = current?.layout?.reading?.length;
       if (!additions.length && !legacySidebar) {
-        saveConfig(patch);
+        persistConfig(patch);
         return;
       }
       const readingFiles = { ...patch.readingFiles };
       for (const [key, fields] of additions) {
         readingFiles[key] = { ...fields, ...readingFiles[key] };
       }
-      saveConfig({
+      persistConfig({
         ...patch,
         ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
         readingFiles,
       });
     },
-    [currentConfig, saveConfig]
+    [currentConfig, saveConfig, savePositions]
   );
   const subscribeToConfig = useCallback(
     (onChange: () => void) =>
@@ -311,18 +316,15 @@ export function SuhufProvider({
       const source = getWorkspacePanels(config).find(
         (panel) => panel.direction === direction
       )!;
-      const personalFile =
-        move.tab.fileType === 'user' && move.tab.name && move.tab.source;
-      const identity = personalFile
-        ? ['file', personalFile]
-        : panelPositionIdentity(source);
+      const identity = sourcePositionIdentity(source);
       const key = positionKey(identity);
       const position = findSavedPosition(
         config?.positions,
         identity,
         legacyPanePositions(direction, identity)
       );
-      if (position && !getLocalPosition(key)) recordPosition(key, position);
+      if (position && !getLocalPosition(key) && !config?.positions?.[key])
+        recordPosition(key, position);
       updateConfig(move.patch);
     },
     focusMode: focus.mode,

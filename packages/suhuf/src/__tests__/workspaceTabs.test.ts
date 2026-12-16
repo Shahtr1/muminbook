@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QuranDivisionType } from '@muminbook/core';
 import type { SuhufConfig, SuhufTab } from '../types';
+import { positionKey } from '../workspacePositionKey';
 import {
   bookTabId,
   closePaneTab,
@@ -12,7 +13,9 @@ import {
   maxPaneTabs,
   moveWorkspaceTab,
   openWorkspaceTab,
+  positionsForTabsBeingLeft,
   readingFileKey,
+  selectPaneTab,
 } from '../workspaceTabs';
 
 const book = (source: string): SuhufTab => ({
@@ -28,6 +31,81 @@ const file = (source: string): SuhufTab => ({
 });
 const left = [book('sahih'), file('left.txt')];
 const right = [book('indopak'), file('right.txt')];
+
+it('saves the active book or file position when switching tabs', () => {
+  const config: SuhufConfig = {
+    layout: { isSplit: true },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'sahih',
+        tabs: left,
+        activeTabId: left[0].id,
+      },
+      {
+        direction: 'right',
+        active: false,
+        fileType: 'reading',
+        source: 'indopak',
+        tabs: right,
+        activeTabId: right[0].id,
+      },
+    ],
+  };
+  const switched = {
+    panels: config.panels!.map((panel) =>
+      panel.direction === 'left' ? selectPaneTab(panel, left[1].id) : panel
+    ),
+  };
+  expect(positionsForTabsBeingLeft(config, switched)).toEqual([
+    positionKey(['reading', 'sahih', 'surah', 1]),
+  ]);
+
+  const closedFile = {
+    panels: config.panels!.map((panel) =>
+      panel.direction === 'left' ? closePaneTab(panel, left[0].id) : panel
+    ),
+  };
+  expect(positionsForTabsBeingLeft(config, closedFile)).toEqual([
+    positionKey(['reading', 'sahih', 'surah', 1]),
+  ]);
+
+  const fileActive = { ...config, panels: switched.panels };
+  const closedActiveFile = {
+    panels: fileActive.panels!.map((panel) =>
+      panel.direction === 'left' ? closePaneTab(panel, left[1].id) : panel
+    ),
+  };
+  expect(positionsForTabsBeingLeft(fileActive, closedActiveFile)).toEqual([
+    positionKey(['file', 'left.txt']),
+  ]);
+});
+
+it('saves the old division position when navigating to another division', () => {
+  const config: SuhufConfig = {
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'sahih',
+        tabs: [book('sahih')],
+        activeTabId: bookTabId('sahih'),
+      },
+    ],
+  };
+  expect(
+    positionsForTabsBeingLeft(config, {
+      readingFiles: {
+        [readingFileKey('sahih')]: {
+          division: { divisionType: QuranDivisionType.Juz, divisionNumber: 2 },
+        },
+      },
+    })
+  ).toEqual([positionKey(['reading', 'sahih', 'surah', 1])]);
+});
 
 it('switches an open sidebar to the selected pane document and respects a closed sidebar', () => {
   const config: SuhufConfig = {

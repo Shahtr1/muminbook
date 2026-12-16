@@ -1,7 +1,4 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
-import { createElement } from 'react';
-import type { IconProps } from '@muminbook/web/ui/icons/SVG';
-import { JumpToAyahIcon } from './components/icons/JumpToAyahIcon';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import {
   HiddenReadingToolbarsIcon,
@@ -23,9 +20,9 @@ export const suhufPlaybackSpecimen = {
   name: 'Suhuf recitation controls',
   variants: 'Light and dark sidebar rail',
   description:
-    'Play, pause, or seek with the controls used below Search in Suhuf.',
+    'Play, pause, or seek; the brand-colored surah and ayah reference follows playback.',
   usage:
-    '<SadaWidget variant="rail" showIdle appearance={playbackAppearance} />',
+    '<SadaWidget variant="rail" showIdle appearance={playbackAppearance}>{currentSurah}:{currentAyah}</SadaWidget>',
 } as const;
 
 export const suhufStudio = {
@@ -57,11 +54,6 @@ export const suhufStudio = {
       name: 'Move to other pane',
       app: MoveToOtherPaneIcon,
       searchTerms: 'split document tab arrow',
-    },
-    {
-      name: 'Jump to recitation ayah',
-      app: ({ dimensions }: IconProps) =>
-        createElement(JumpToAyahIcon, { size: dimensions }),
     },
     {
       name: 'Reading toolbars',

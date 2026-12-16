@@ -108,7 +108,8 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
     ...state,
     // Write before submitting so the next workspace action reads the edited config.
     mutate: useCallback(
-      (patch: SuhufConfig) => submit(enqueue(patch)),
+      (patch: SuhufConfig, options?: Parameters<typeof submit>[1]) =>
+        submit(enqueue(patch), options),
       [enqueue, submit]
     ),
     mutateAsync: useCallback(

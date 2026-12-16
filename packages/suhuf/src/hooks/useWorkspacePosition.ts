@@ -1,5 +1,5 @@
+import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
-import type { SuhufPosition } from '../types';
 import {
   findSavedPosition,
   positionKey,
@@ -11,15 +11,18 @@ export function useWorkspacePosition(
   legacyOffset?: number,
   legacyIdentities?: PositionIdentity[]
 ) {
-  const { suhuf, getLocalPosition } = useSuhufWorkspaceContext();
+  const { suhuf, getLocalPosition, recordPosition } =
+    useSuhufWorkspaceContext();
   const key = positionKey(identity);
   const positions = suhuf.config?.positions;
   const position =
     getLocalPosition(key) ??
     findSavedPosition(positions, identity, legacyIdentities) ??
     (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
-  // Temporarily disable scroll-driven config writes while measuring reader lag.
-  const savePosition = (_next: SuhufPosition) => undefined;
+  const savePosition = useCallback(
+    (next: Parameters<typeof recordPosition>[1]) => recordPosition(key, next),
+    [key, recordPosition]
+  );
 
   return { position, savePosition };
 }
