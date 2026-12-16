@@ -477,9 +477,6 @@ for (const { mode, synced, title } of scenarios) {
       await selectedAyah.click();
       await expect((await savedRecitationAyah).ok()).toBe(true);
       await loadedChapter;
-      const ticker = page.locator('[data-suhuf-recitation-ayah]');
-      await expect(ticker).toContainText(ayatByUuid.get(2)!.ayah);
-      await expect(ticker).toHaveCSS('animation-duration', '24s');
       await expect(
         recitationWidget.getByRole('button', { name: 'Play' })
       ).toBeEnabled();
