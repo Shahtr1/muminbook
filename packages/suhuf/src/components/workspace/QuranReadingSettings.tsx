@@ -19,6 +19,7 @@ import { useRef, useState } from 'react';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import type { QuranReadingPreferences } from '../../suhuf.service';
 import { QuranReciterSelect } from './QuranReciterSelect';
+import { workspaceWindowHeaderAction } from './workspaceAppearance';
 
 const labels = { juz: 'Juz', manzil: 'Manzil', hizb: 'Hizb', ruku: 'Ruku' };
 
@@ -72,7 +73,8 @@ export function QuranReadingSettings({
         <chakra.button
           type="button"
           aria-label="Quran reading settings"
-          css={styles}
+          data-window-header-control=""
+          css={[styles, workspaceWindowHeaderAction]}
         >
           <LuSettings size={20} aria-hidden="true" />
         </chakra.button>

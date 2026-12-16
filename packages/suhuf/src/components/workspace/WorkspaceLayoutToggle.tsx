@@ -2,27 +2,29 @@ import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import type { ComponentType } from 'react';
 import { WorkspaceAction } from './WorkspaceAction';
+import { workspaceWindowHeaderAction } from './workspaceAppearance';
 
 export function WorkspaceLayoutToggle({
   label,
   icon: Icon,
   pressed,
-  compact = true,
+  inWindowHeader = true,
   onToggle,
 }: {
   label: string;
   icon: ComponentType<IconProps>;
   pressed?: boolean;
-  compact?: boolean;
+  inWindowHeader?: boolean;
   onToggle: () => void;
 }) {
   const { text } = useSemanticColors();
   return (
     <WorkspaceAction
       label={label}
+      windowHeaderControl={inWindowHeader}
       aria-pressed={Boolean(pressed)}
       css={{
-        ...(compact && { w: '20px', h: '20px' }),
+        ...(inWindowHeader && workspaceWindowHeaderAction),
         _hover: { bg: 'transparent' },
         _pressed: { color: text.primary },
       }}

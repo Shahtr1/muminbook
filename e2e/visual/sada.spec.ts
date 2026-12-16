@@ -115,7 +115,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         header.getByRole('button', { name: 'Window navigation' })
       ).toBeVisible();
-      await headerSearch.tap();
+      await header.getByRole('button', { name: 'Open search' }).tap();
       await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
       await expect(
         header.getByRole('button', { name: 'Minimize window' })

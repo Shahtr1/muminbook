@@ -12,14 +12,21 @@ import type { SuhufPanel } from '../../types';
 import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
-import { suhufWindowAppearance } from '../../suhufIdentity';
+import {
+  suhufReadingRailWidth,
+  suhufWindowAppearance,
+} from '../../suhufIdentity';
 import { suhufColors } from '../../suhufColors';
 import { readingFileKey } from '../../workspaceTabs';
 import type { SuhufReadingFileSettings } from '../../types';
+import { workspaceFrame } from '../workspace/workspaceAppearance';
+
+const railInset = '3px';
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -76,10 +83,17 @@ export const ReadingSidebarPanel = ({
       ? passageStore.getPassage()?.divisions[filterType]
       : undefined
   );
+  const railWidth =
+    useSafeBreakpointValue(suhufReadingRailWidth) ?? suhufReadingRailWidth.base;
   const width = paneWidth
     ? Math.max(
         0,
-        Math.min(160, Math.floor(paneWidth - Math.min(72, paneWidth / 2 + 6)))
+        Math.min(
+          160,
+          Math.floor(
+            paneWidth - Math.min(railWidth * 2 + 12, paneWidth / 2 + 6)
+          )
+        )
       )
     : 160;
 
@@ -138,9 +152,9 @@ export const ReadingSidebarPanel = ({
 
   return (
     <Flex
-      m="3px"
+      m={railInset}
       ms={0}
-      ps="3px"
+      ps={railInset}
       minW={0}
       maxW="25%"
       flexShrink={0}
@@ -149,9 +163,10 @@ export const ReadingSidebarPanel = ({
     >
       <Flex
         minW={0}
-        flex="0 1 30px"
+        flex="0 1 auto"
         align="center"
         flexDir="column"
+        borderEndStartRadius={`calc(${workspaceFrame.borderRadius} - ${railInset} - 1px)`}
         css={suhufWindowAppearance.readerRail.surface}
       >
         {sidebarTabs.map((item) => (

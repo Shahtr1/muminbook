@@ -54,7 +54,27 @@ export const suhufOverlayStyles = {
   boxShadow: 'md',
 } satisfies NonNullable<WindowAppearance['popover']>;
 
+export const suhufReadingRailWidth = { base: 38, md: 30 };
+
 export const suhufWindowAppearance = {
+  header: {
+    styles: {
+      // Leave room for the home mark and gaps between all eleven buttons.
+      mdDown: {
+        '--window-header-control-gap':
+          'clamp(3px, calc((100vw - 270px) / 30), 6px)',
+        '--window-header-control-width':
+          'clamp(23px, calc((100vw - 33px - 11 * var(--window-header-control-gap)) / 11), 32px)',
+        gap: 'var(--window-header-control-gap)',
+        pr: 1,
+        '& [data-window-header-navigation]': { pr: 0 },
+        '&:not([data-window-header-search-open]) [data-window-header-navigation]':
+          {
+            flex: '0 0 auto',
+          },
+      },
+    },
+  },
   popover: {
     ...suhufOverlayStyles,
     '--popover-bg': suhufOverlayStyles.bg,
@@ -69,16 +89,23 @@ export const suhufWindowAppearance = {
   },
   readerRail: {
     surface: {
-      w: '30px',
+      w: {
+        base: `${suhufReadingRailWidth.base}px`,
+        md: `${suhufReadingRailWidth.md}px`,
+      },
       bg: suhufOverlayStyles.bg,
       borderWidth: '1px',
       borderColor: 'border',
-      gap: 2,
-      py: 2,
+      gap: { base: '6px', md: 2 },
+      overflowY: { mdDown: 'auto' },
+      py: { base: 1, md: 2 },
     },
     button: {
-      w: '80%',
+      w: { base: 'calc(100% - 4px)', md: '80%' },
       h: '20px',
+      minH: { mdDown: '32px' },
+      flexShrink: { mdDown: 0 },
+      '& svg': { boxSize: { mdDown: '14px' } },
       borderRadius: 'sm',
       focusVisibleRing: 'inside',
       cursor: 'pointer',

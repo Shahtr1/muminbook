@@ -1,4 +1,5 @@
 import { Flex } from '@chakra-ui/react';
+import type { QuranDivisionColors } from '@muminbook/core';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -12,13 +13,18 @@ import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import {
   workspaceDividerSize,
   workspaceFrame,
+  workspaceInlineGap,
   workspacePaneBasis,
   workspacePaneMinHeight,
   workspacePaneMinWidth,
   workspaceResizeRange,
 } from './workspaceAppearance';
 
-export function WorkspaceLayout() {
+export function WorkspaceLayout({
+  divisionColors,
+}: {
+  divisionColors: QuranDivisionColors;
+}) {
   const { layout, updateLayout, focusMode } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
@@ -59,7 +65,7 @@ export function WorkspaceLayout() {
       w="100%"
       bg={surface.base}
       pt="4px"
-      pe="4px"
+      pe={`${workspaceInlineGap}px`}
       overflowX="auto"
       overflowY="hidden"
       isolation="isolate"
@@ -75,7 +81,11 @@ export function WorkspaceLayout() {
           minH={`${minimumHeight}px`}
           direction="column"
         >
-          <WorkspaceSplitView stacked={stacked} paneMinimum={paneMinimum} />
+          <WorkspaceSplitView
+            stacked={stacked}
+            paneMinimum={paneMinimum}
+            divisionColors={divisionColors}
+          />
           {!focusMode && open && (
             <WorkspaceResizeHandle
               label="Resize bottom panel"

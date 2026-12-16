@@ -7,6 +7,7 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 import { WorkspaceAction } from './WorkspaceAction';
+import { workspaceHeaderActions } from './workspaceAppearance';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
 const bottomTabs = [
@@ -77,7 +78,7 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               updateLayout({ isBottomTabOpen: true });
           }}
         />
-        <Flex align="center" alignSelf="center" h="32px" flexShrink={0} pe={1}>
+        <Flex css={workspaceHeaderActions}>
           <WorkspaceAction
             label={maximized ? 'Restore bottom panel' : 'Maximize bottom panel'}
             icon={maximized ? LuMinimize : LuMaximize}

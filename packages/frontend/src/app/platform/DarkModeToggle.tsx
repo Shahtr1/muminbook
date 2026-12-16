@@ -23,6 +23,9 @@ export const DarkModeToggle = ({
   return (
     <IconButton
       aria-label="Toggle Dark Mode"
+      data-window-header-control={
+        variant === 'window' ? 'appearance' : undefined
+      }
       onClick={toggleAppearance}
       variant="ghost"
       size={variant === 'window' ? 'xs' : 'lg'}

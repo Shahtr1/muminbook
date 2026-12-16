@@ -13,6 +13,13 @@ import { MaximizedReadingControls } from './workspace/MaximizedReadingControls';
 import { ReadingToolbarsToggle } from './workspace/ReadingToolbarsToggle';
 import { WorkspaceLayoutToggle } from './workspace/WorkspaceLayoutToggle';
 import { SuhufRecitationContext } from '../SuhufRecitationContext';
+import { useQuranReadingPreferences } from '../hooks/useQuranReadingPreferences';
+import { QuranReadingSettings } from './workspace/QuranReadingSettings';
+import { WorkspaceAction } from './workspace/WorkspaceAction';
+import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
+import { LuMaximize } from 'react-icons/lu';
+
+const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
 export const SuhufContent = ({
   renderHeader,
@@ -35,7 +42,10 @@ export const SuhufContent = ({
     navigateToAyah,
     focusMode,
     setFocusMode,
+    onQuranReciterChanged,
   } = useSuhufWorkspaceContext();
+  const { colors, save, recordingSetId, loading } =
+    useQuranReadingPreferences();
   const focused = focusMode !== null;
   useLayoutEffect(() => {
     if (!focused) return;
@@ -59,36 +69,62 @@ export const SuhufContent = ({
     <WorkspaceLayoutToggle
       label="Toggle split"
       pressed={layout.isSplit}
-      compact={focusMode !== 'reader'}
+      inWindowHeader={focusMode !== 'reader'}
       icon={SplitIcon}
       onToggle={toggleSplit}
     />
   );
 
   const headerControls = (
-    <Flex width="100%" justify="space-between">
+    <Flex
+      width="100%"
+      justify="space-between"
+      gap={{ base: headerGap.base, md: 0 }}
+    >
       <WorkspaceMenu
         suhuf={suhuf}
         onOpenNewSuhuf={onOpenNewSuhuf}
         onSuhufRenamed={onSuhufRenamed}
       />
-
-      <Flex gap={1} align="center" role="group" aria-label="Workspace layout">
-        <WorkspaceLayoutToggle
-          label="Toggle sidebar"
-          pressed={layout.isLeftTabOpen}
-          icon={SidebarLeftSVG}
-          onToggle={toggleLeftSidebar}
+      <Flex gap={headerGap} align="center">
+        <QuranReadingSettings
+          colors={colors}
+          recordingSetId={recordingSetId}
+          loading={loading}
+          onSave={async (patch) => {
+            const result = await save.mutateAsync(patch);
+            if (patch.recordingSetId && patch.recordingSetId !== recordingSetId)
+              onQuranReciterChanged?.(patch.recordingSetId);
+            return result;
+          }}
         />
-
-        <WorkspaceLayoutToggle
-          label="Toggle bottom panel"
-          pressed={layout.isBottomTabOpen}
-          icon={SidebarBottomSVG}
-          onToggle={toggleBottomPanel}
+        <WorkspaceAction
+          label="Maximize reading area"
+          icon={LuMaximize}
+          windowHeaderControl
+          css={workspaceWindowHeaderAction}
+          onClick={() => setFocusMode('reader')}
         />
-
-        {splitControl}
+        <Flex
+          gap={headerGap}
+          align="center"
+          role="group"
+          aria-label="Workspace layout"
+        >
+          <WorkspaceLayoutToggle
+            label="Toggle sidebar"
+            pressed={layout.isLeftTabOpen}
+            icon={SidebarLeftSVG}
+            onToggle={toggleLeftSidebar}
+          />
+          <WorkspaceLayoutToggle
+            label="Toggle bottom panel"
+            pressed={layout.isBottomTabOpen}
+            icon={SidebarBottomSVG}
+            onToggle={toggleBottomPanel}
+          />
+          {splitControl}
+        </Flex>
       </Flex>
     </Flex>
   );
@@ -127,7 +163,7 @@ export const SuhufContent = ({
         ) : (
           <Flex flexShrink={0}>{headerControls}</Flex>
         )}
-        <WorkspaceLayout />
+        <WorkspaceLayout divisionColors={colors} />
       </Flex>
     </SuhufRecitationContext.Provider>
   );

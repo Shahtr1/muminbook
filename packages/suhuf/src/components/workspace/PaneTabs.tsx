@@ -9,19 +9,18 @@ import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { MoveToOtherPaneIcon } from '../icons/MoveToOtherPaneIcon';
 import { WorkspaceAction } from './WorkspaceAction';
-import { LuMaximize, LuX } from 'react-icons/lu';
+import { workspaceHeaderActions } from './workspaceAppearance';
+import { LuX } from 'react-icons/lu';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function PaneTabs({
   panel,
   children,
-  readingSettings,
 }: {
   panel: SuhufPanel;
   children: ReactNode;
-  readingSettings?: ReactNode;
 }) {
-  const { selectTab, closeTab, focusPanel, moveTab, focusMode, setFocusMode } =
+  const { selectTab, closeTab, focusPanel, moveTab } =
     useSuhufWorkspaceContext();
   const { border } = useSemanticColors();
   const { books } = useBooks();
@@ -88,7 +87,7 @@ export function PaneTabs({
             if (id === selectedId) focusPanel(direction, true);
           }}
         />
-        <Flex align="center" alignSelf="center" flexShrink={0} h="32px" pe={1}>
+        <Flex css={workspaceHeaderActions}>
           <Box
             css={{
               '& svg': {
@@ -112,14 +111,6 @@ export function PaneTabs({
               }
             />
           )}
-          {!focusMode && (
-            <WorkspaceAction
-              label="Maximize reading area"
-              icon={LuMaximize}
-              onClick={() => setFocusMode('reader')}
-            />
-          )}
-          {readingSettings}
           <Box
             aria-hidden="true"
             borderInlineStartWidth="1px"
