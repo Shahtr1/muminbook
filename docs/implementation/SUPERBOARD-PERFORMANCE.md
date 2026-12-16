@@ -112,6 +112,24 @@ The combined time to readable text improved from 6.77 s to 3.15 s at p95. The me
 
 ### Device and reader checks
 
+A physical Nothing A063 running Android 15 and Chrome 159.0.8154.58 passed 30 warm workspace switches on the production frontend from commit `869bce3`. The browser ran at its normal CPU speed, with a 411 × 734 CSS-pixel viewport and the same Quran and audio fixtures served locally over ADB. A touch started each run, and the page triggered the tab clicks. Every switch restored the expected ayah, preserved the audio state, and reused the two cached book pages.
+
+| Phone browser workload  | Median to readable text | Slowest switch |
+| ----------------------- | ----------------------: | -------------: |
+| Audio idle              |                  256 ms |         357 ms |
+| Recitation started in A |                  280 ms |         386 ms |
+| Recitation started in B |                  270 ms |         327 ms |
+
+The installed Muminbook 2.1 debug build also passed 30 warm switches on the same phone. The test loaded the installed frontend assets in the app’s WebView 158 and intercepted fixture requests in the test process. It used an isolated origin for test state and triggered tab clicks from the page.
+
+| Installed app workload  | Median to readable text | Slowest switch |
+| ----------------------- | ----------------------: | -------------: |
+| Audio idle              |                  603 ms |         738 ms |
+| Recitation started in A |                  713 ms |         852 ms |
+| Recitation started in B |                  579 ms |         733 ms |
+
+Both browser runs restored the saved ayah and reused the cached book pages. Recitation continued on every playing switch. These are single-device warm results. Live network conditions and paging while scrolling still need separate measurements.
+
 - Compare the existing 40-item initial and backward requests and 80-item forward requests on a physical mid-range phone, with cold and warm caches, a split workspace, and normal and throttled network conditions. Measure loaded-end stall count and duration, response-to-render time, transferred bytes, and dropped frames near page arrival. If transfer or repeated fetching still dominates, evaluate revision-keyed chunks without mixing published editions. [Reading page options](../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
 - During playback, check scrolling within already loaded text in Quran-plus-translation and Quran-plus-note panes. Run with the tab playback popover closed and open. Where a trace shows measurable cost, examine playback persistence and indicator painting. Verify that crossing ayah boundaries starts no book-page requests and that an explicit jump to an unloaded ayah does. [Reader tests](../../e2e/reading/virtual-reading.spec.ts) · [Ayah jump tests](../../e2e/visual/suhuf-ayah-jump.spec.ts)
 
@@ -130,6 +148,17 @@ Run a scriptable load tool such as k6 against a local production-like setup or a
 | Sada session and recitation metadata | `GET /windows/sada`, `PATCH /windows/sada`, and chapter metadata                    | Saved state, metadata success, and dependency time where available. Mock external audio for load tests and validate public playback separately. |
 
 Calibrate a low, expected, and peak request rate from available traffic or an agreed launch assumption. Begin with one virtual user, then add a steady ramp, short spike, and recovery period. Run a soak only after the steady test is stable. Report successful throughput, latency histograms, failures by outcome, event-loop delay, memory, and database service time if measured. Record fixture sizes, connection settings, hosting profile, and the observed saturation point. Avoid conclusions about production capacity from a laptop run.
+
+The first local Suhuf run passed 336 timed requests across one, two, and four concurrent readers, with zero errors or HTTP 429s. It also passed separate cross-account read and write checks. Express and MongoDB ran locally in test mode. The Quran fixture has a full set of passage IDs and short synthetic text, so it provides a functional concurrency baseline with smaller payloads than the published edition. [How to rerun the backend benchmark](../TESTING.md#local-suhuf-backend-benchmark)
+
+| Operation             | 1 reader p95 | 2 readers p95 | 4 readers p95 |
+| --------------------- | -----------: | ------------: | ------------: |
+| Workspace open        |      11.6 ms |       16.1 ms |       20.2 ms |
+| Initial Quran page    |       9.0 ms |       16.2 ms |       18.9 ms |
+| Forward Quran page    |      10.4 ms |       16.6 ms |       18.9 ms |
+| Anchored ayah jump    |      10.1 ms |       14.0 ms |       20.2 ms |
+| Reading position save |      15.5 ms |       14.6 ms |       21.1 ms |
+| Workspace readback    |      12.3 ms |       13.7 ms |       21.4 ms |
 
 Separate cold-start diagnostics from steady tests. A cold-start check measures a first real user request after an idle interval and records time until the app is usable, including any existing retries. A warm run begins after readiness and measures normal API response. The existing Render endpoint at `/` reports the service is responding. It does not establish that a representative authenticated database workflow succeeds. Use a test request through an actual app route for that check. [Health endpoint](../../packages/backend/src/app.routes.ts) · [Render health checks](https://render.com/docs/health-checks)
 

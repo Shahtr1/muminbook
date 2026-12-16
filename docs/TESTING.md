@@ -505,6 +505,20 @@ Playwright builds and serves the frontend with production React. It uses fixed Q
 
 Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report identifies the starting workspace and the direction of each switch. It measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
 
+### Local Suhuf backend benchmark
+
+Run the benchmark from the repository root with a dedicated local MongoDB instance.
+
+```sh
+docker run --rm -d --name muminbook-suhuf-benchmark -p 127.0.0.1:27028:27017 mongo:6.0 --bind_ip_all
+npm run test:performance:backend
+docker stop muminbook-suhuf-benchmark
+```
+
+The runner builds the backend and starts Express on a temporary loopback port. It seeds a disposable database and signs in with ordinary fixture accounts. At one, two, and four concurrent readers, it checks workspace reads, positions saved and read back, initial and forward Quran pages, and the expected ayah after a jump. It also verifies that a second account cannot read or write another reader's workspace.
+
+Read the per-request samples, response sizes, HTTP statuses, and event-loop delay in `test-results/backend-suhuf/report.json`. The terminal summary includes median and p95 response times and counts HTTP 429s separately. The runner drops only the database it created.
+
 ## Best Practices
 
 ### General
