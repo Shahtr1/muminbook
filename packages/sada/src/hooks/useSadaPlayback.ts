@@ -3,10 +3,9 @@ import {
   useCallback,
   useContext,
   useLayoutEffect,
-  useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
+import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/with-selector';
 import type { PlaybackAction, PlaybackState } from '../playback';
 import { defaultPlaybackSession } from '../playbackSessions';
 import { PlaybackStore } from '../playbackStore';
@@ -46,27 +45,20 @@ export function useSadaPlaybackSelector<T>(
   const playback = useContext(SadaPlaybackContext);
   const currentSession = useContext(PlaybackSessionContext);
   const session = sessionId ?? currentSession;
-  const selectorRef = useRef(selector);
-  const selectedRef = useRef<{ value: T } | undefined>(undefined);
-  selectorRef.current = selector;
   if (!playback) throw new Error('SadaPlaybackProvider is required');
-  const getSnapshot = useCallback(() => {
-    const selected = selectorRef.current(playback.getSession(session));
-    if (
-      selectedRef.current &&
-      shallowEqual(selectedRef.current.value, selected)
-    )
-      return selectedRef.current.value;
-    selectedRef.current = { value: selected };
-    return selected;
-  }, [playback, session]);
-  return useSyncExternalStore(
+  const getSnapshot = useCallback(
+    () => playback.getSession(session),
+    [playback, session]
+  );
+  return useSyncExternalStoreWithSelector(
     useCallback(
       (notify) => playback.subscribe(session, notify),
       [playback, session]
     ),
     getSnapshot,
-    getSnapshot
+    getSnapshot,
+    selector,
+    shallowEqual
   );
 }
 

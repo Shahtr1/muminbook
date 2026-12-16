@@ -105,7 +105,10 @@ async function measureSwitch(
   }
 }
 
-type Sample = Awaited<ReturnType<typeof measureSwitch>>;
+type Sample = Awaited<ReturnType<typeof measureSwitch>> & {
+  from: string;
+  to: string;
+};
 
 function timingSummary(values: number[]) {
   if (!values.length) return null;
@@ -117,98 +120,113 @@ function timingSummary(values: number[]) {
   };
 }
 
-for (const cpuRate of [1, 4]) {
-  for (const audio of ['idle', 'playing'] as const) {
-    test(`Suhuf warm switch · ${cpuRate}x CPU · audio ${audio}`, async ({
-      page,
-      browser,
-      baseURL,
-    }, info) => {
-      const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
-        encoding: 'utf8',
-      }).trim();
-      const samples: Sample[] = [];
-      const bookRequests = await mockSuhuf(page, new URL(baseURL!).origin);
-      let completed = false;
-      try {
-        await page.goto(`/suhuf/${readerWorkspaces[0].id}`, {
-          waitUntil: 'domcontentloaded',
+const scenarios = [
+  { cpuRate: 1, audio: 'idle', startIndex: 0 },
+  { cpuRate: 1, audio: 'playing', startIndex: 0 },
+  { cpuRate: 4, audio: 'idle', startIndex: 0 },
+  { cpuRate: 4, audio: 'playing', startIndex: 0 },
+  { cpuRate: 4, audio: 'playing', startIndex: 1 },
+] as const;
+
+for (const { cpuRate, audio, startIndex } of scenarios) {
+  const start = readerWorkspaces[startIndex];
+  const otherIndex = 1 - startIndex;
+  test(`Suhuf warm switch · ${cpuRate}x CPU · audio ${audio} · start ${start.title}`, async ({
+    page,
+    browser,
+    baseURL,
+  }, info) => {
+    const revision = execFileSync('git', ['rev-parse', 'HEAD'], {
+      encoding: 'utf8',
+    }).trim();
+    const samples: Sample[] = [];
+    const bookRequests = await mockSuhuf(page, new URL(baseURL!).origin);
+    let completed = false;
+    try {
+      await page.goto(`/suhuf/${start.id}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      const tabs = readerWorkspaces.map(({ title }) =>
+        page.getByRole('button', { name: title, exact: true })
+      );
+      await expect(
+        page.getByRole('button', {
+          name: `Jump from Surah 2, Ayah ${start.ayah}`,
+        })
+      ).toBeVisible({ timeout: switchTimeout });
+
+      const playing = audio === 'playing';
+      if (playing) {
+        const reader = page.getByRole('region', { name: 'Book text' });
+        await reader
+          .locator(
+            `[data-reading-passage-uuid="${start.uuid}"] [data-reading-text]`
+          )
+          .first()
+          .click();
+        const widget = page.getByRole('region', {
+          name: 'rail playback widget',
         });
-        const tabs = readerWorkspaces.map(({ title }) =>
-          page.getByRole('button', { name: title, exact: true })
-        );
+        await widget.getByRole('button', { name: 'Play', exact: true }).click();
         await expect(
-          page.getByRole('button', {
-            name: `Jump from Surah 2, Ayah ${readerWorkspaces[0].ayah}`,
-          })
+          widget.getByRole('button', { name: 'Pause', exact: true })
         ).toBeVisible({ timeout: switchTimeout });
-
-        const playing = audio === 'playing';
-        if (playing) {
-          const reader = page.getByRole('region', { name: 'Book text' });
-          await reader
-            .locator(
-              `[data-reading-passage-uuid="${readerWorkspaces[0].uuid}"] [data-reading-text]`
-            )
-            .first()
-            .click();
-          const widget = page.getByRole('region', {
-            name: 'rail playback widget',
-          });
-          await widget
-            .getByRole('button', { name: 'Play', exact: true })
-            .click();
-          await expect(
-            widget.getByRole('button', { name: 'Pause', exact: true })
-          ).toBeVisible({ timeout: switchTimeout });
-        }
-
-        const cdp = await page.context().newCDPSession(page);
-        await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
-        await measureSwitch(tabs[1], readerWorkspaces[1], playing);
-        await measureSwitch(tabs[0], readerWorkspaces[0], playing);
-        const warmedRequests = bookRequests();
-        expect(warmedRequests).toBe(2);
-
-        for (let index = 0; index < sampleCount; index++) {
-          const destination = index % 2 === 0 ? 1 : 0;
-          const sample = await measureSwitch(
-            tabs[destination],
-            readerWorkspaces[destination],
-            playing
-          );
-          samples.push(sample);
-          expect(sample.playbackContinued).toBe(true);
-          expect(bookRequests()).toBe(warmedRequests);
-        }
-        completed = true;
-      } finally {
-        const report = {
-          version: 1,
-          workflow: 'suhuf-warm-workspace-switch',
-          revision,
-          platform: process.platform,
-          chromium: browser.version(),
-          viewport: page.viewportSize(),
-          cpuRate,
-          audio,
-          expectedSamples: sampleCount,
-          completed,
-          samples,
-          feedbackMs: timingSummary(samples.map((sample) => sample.feedbackMs)),
-          activationMs: timingSummary(
-            samples.map((sample) => sample.activationMs)
-          ),
-          readerReadyMs: timingSummary(
-            samples.map((sample) => sample.readerReadyMs)
-          ),
-        };
-        await writeFile(
-          info.outputPath('report.json'),
-          JSON.stringify(report, null, 2)
-        );
-        console.log(JSON.stringify(report));
       }
-    });
-  }
+
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
+      await measureSwitch(
+        tabs[otherIndex],
+        readerWorkspaces[otherIndex],
+        playing
+      );
+      await measureSwitch(tabs[startIndex], start, playing);
+      const warmedRequests = bookRequests();
+      expect(warmedRequests).toBe(2);
+
+      for (let index = 0; index < sampleCount; index++) {
+        const destination = index % 2 === 0 ? otherIndex : startIndex;
+        const sample = await measureSwitch(
+          tabs[destination],
+          readerWorkspaces[destination],
+          playing
+        );
+        samples.push({
+          ...sample,
+          from: readerWorkspaces[1 - destination].id,
+          to: readerWorkspaces[destination].id,
+        });
+        expect(sample.playbackContinued).toBe(true);
+        expect(bookRequests()).toBe(warmedRequests);
+      }
+      completed = true;
+    } finally {
+      const report = {
+        version: 1,
+        workflow: 'suhuf-warm-workspace-switch',
+        revision,
+        platform: process.platform,
+        chromium: browser.version(),
+        viewport: page.viewportSize(),
+        cpuRate,
+        audio,
+        startingWorkspace: start.id,
+        expectedSamples: sampleCount,
+        completed,
+        samples,
+        feedbackMs: timingSummary(samples.map((sample) => sample.feedbackMs)),
+        activationMs: timingSummary(
+          samples.map((sample) => sample.activationMs)
+        ),
+        readerReadyMs: timingSummary(
+          samples.map((sample) => sample.readerReadyMs)
+        ),
+      };
+      await writeFile(
+        info.outputPath('report.json'),
+        JSON.stringify(report, null, 2)
+      );
+      console.log(JSON.stringify(report));
+    }
+  });
 }

@@ -86,7 +86,31 @@ The final 4× playing median improved by 59%, while p95 remained above six secon
 
 ### Remaining reader performance checks
 
-In all 30 final throttled playback switches, tab activation and passage readiness happened in the same observed frame. Leaving the workspace that started recitation took 6.16 s at the median. Returning to it took 1.94 s. Profile work before the destination appears, including React styling and reader measurement. Repeat with playback started from the other workspace to determine how much of the difference depends on the fixture passage.
+The follow-up alternated which of the two workspaces started recitation while keeping the two saved passages and 4× CPU setting fixed. All 60 measured switches passed, with 15 in each direction for each playback origin.
+
+| Recitation started in | A → B median | B → A median |
+| --------------------- | -----------: | -----------: |
+| Workspace A           |       6.47 s |       2.08 s |
+| Workspace B           |       2.17 s |       6.35 s |
+
+The slower direction followed the workspace playing recitation. Tab activation and passage readiness occurred in the same observed frame in all 60 switches.
+
+### Concurrent playback subscriptions
+
+The production browser traces captured four switches in each direction across both starting workspaces. Each slow switch spent about 2.24–2.45 s dispatching audio progress events, compared with 7–10 ms on return switches. CPU samples within those events showed synchronous React rendering, mostly Chakra and Emotion style work. The traced switches issued no reading-position saves. Delaying only playback display callbacks in a separate browser experiment preserved audio progress and storage writes, and the slow direction remained around seven seconds.
+
+The regression test holds the destination render open while the playing session receives a position update. The previous selector shared its cached value between the visible workspace and the destination being prepared. An update that changed only the position could then schedule a render for a component subscribed only to playback status. Sada now uses React’s external-store selector helper, which keeps those reads independent and preserves shallow comparison of selected values. [React selector API](https://legacy.reactjs.org/docs/hooks-reference.html#usesyncexternalstore)
+
+The same 60-switch benchmark after the selector change reproduced the improvement in both directions.
+
+| Recitation started in | A → B before | A → B after | B → A before | B → A after |
+| --------------------- | -----------: | ----------: | -----------: | ----------: |
+| Workspace A           |       6.47 s |      2.30 s |       2.08 s |      2.30 s |
+| Workspace B           |       2.17 s |      2.31 s |       6.35 s |      2.30 s |
+
+The combined time to readable text improved from 6.77 s to 3.15 s at p95. The median time to visible tab feedback moved from 465 ms to 496 ms. All switches restored the expected ayah, reused the cached book pages, and kept recitation playing. In a follow-up trace, audio progress dispatch took 9–11 ms on the two switches away from the playing workspace. The 4× CPU profile still exceeds the provisional 1.5 s p95 target. Verify the result on a physical Android device before setting a release budget.
+
+### Device and reader checks
 
 - Compare the existing 40-item initial and backward requests and 80-item forward requests on a physical mid-range phone, with cold and warm caches, a split workspace, and normal and throttled network conditions. Measure loaded-end stall count and duration, response-to-render time, transferred bytes, and dropped frames near page arrival. If transfer or repeated fetching still dominates, evaluate revision-keyed chunks without mixing published editions. [Reading page options](../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
 - During playback, check scrolling within already loaded text in Quran-plus-translation and Quran-plus-note panes. Run with the tab playback popover closed and open. Where a trace shows measurable cost, examine playback persistence and indicator painting. Verify that crossing ayah boundaries starts no book-page requests and that an explicit jump to an unloaded ayah does. [Reader tests](../../e2e/reading/virtual-reading.spec.ts) · [Ayah jump tests](../../e2e/visual/suhuf-ayah-jump.spec.ts)
