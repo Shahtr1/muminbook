@@ -1,4 +1,8 @@
-import type { QuranDivisionType, QuranStructure } from '@muminbook/core';
+import type {
+  QuranDivisionType,
+  QuranRecordingSetId,
+  QuranStructure,
+} from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -12,6 +16,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -21,8 +26,8 @@ import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
 import {
   findSavedPosition,
   legacyPanePositions,
-  panelPositionIdentity,
   positionKey,
+  sourcePositionIdentity,
 } from './workspacePositionKey';
 import type {
   Direction,
@@ -43,10 +48,29 @@ import {
   legacyReadingFiles,
   moveWorkspaceTab,
   openWorkspaceTab,
+  positionsForTabsBeingLeft,
   readingFileKey,
   selectPaneTab,
   sidebarForPanel,
 } from './workspaceTabs';
+import { recitableQuranSource } from './recitationSource';
+
+interface QuranReaderJump {
+  direction: Direction;
+  tabId: string;
+  uuid: number;
+  revision: number;
+}
+
+function quranAyahUuid(surahs: Surah[], surahNumber: number, ayah: number) {
+  if (!Number.isSafeInteger(ayah) || ayah < 1) return;
+  let previousAyat = 0;
+  for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
+    if (surah.uuid === surahNumber)
+      return ayah <= surah.totalAyat ? previousAyat + ayah : undefined;
+    previousAyat += surah.totalAyat;
+  }
+}
 
 interface WorkspaceData {
   suhuf: Suhuf;
@@ -61,12 +85,19 @@ interface WorkspaceData {
 interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
+  readerJump?: QuranReaderJump;
+  canNavigateToAyah: (origin: string, surah: number, ayah: number) => boolean;
+  navigateToAyah: (origin: string, surah: number, ayah: number) => void;
+  clearReaderJump: (revision: number) => void;
+  recitationAyah?: number;
+  setRecitationAyah: (uuid: number) => void;
   updateLayout: (layout: SuhufLayout) => void;
   readingFiles: Record<string, SuhufReadingFileSettings>;
   updateReadingFile: (
     source: string,
     edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
   ) => void;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
   recordPosition: (key: string, position: SuhufPosition) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
@@ -100,12 +131,15 @@ const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
 
 export function SuhufProvider({
   children,
+  onQuranReciterChanged,
   ...data
-}: WorkspaceData & { children: ReactNode }) {
-  const { suhuf } = data;
-  const { saveConfig, recordPosition, getLocalPosition } = useWorkspaceConfig(
-    suhuf._id
-  );
+}: WorkspaceData & {
+  children: ReactNode;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
+}) {
+  const { suhuf, surahs } = data;
+  const { saveConfig, savePositions, recordPosition, getLocalPosition } =
+    useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
   const currentConfig = useCallback(
@@ -118,24 +152,29 @@ export function SuhufProvider({
     (change: SuhufConfig) => {
       const current = currentConfig();
       const patch = followWorkspaceSelection(current, change);
+      const positionsToSave = positionsForTabsBeingLeft(current, patch);
+      const persistConfig = (next: SuhufConfig) =>
+        positionsToSave.length
+          ? savePositions(positionsToSave, next)
+          : saveConfig(next);
       const migrated = legacyReadingFiles(current);
       const additions = Object.entries(migrated);
       const legacySidebar = current?.layout?.reading?.length;
       if (!additions.length && !legacySidebar) {
-        saveConfig(patch);
+        persistConfig(patch);
         return;
       }
       const readingFiles = { ...patch.readingFiles };
       for (const [key, fields] of additions) {
         readingFiles[key] = { ...fields, ...readingFiles[key] };
       }
-      saveConfig({
+      persistConfig({
         ...patch,
         ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
         readingFiles,
       });
     },
-    [currentConfig, saveConfig]
+    [currentConfig, saveConfig, savePositions]
   );
   const subscribeToConfig = useCallback(
     (onChange: () => void) =>
@@ -159,7 +198,99 @@ export function SuhufProvider({
     readingFiles[key] = { ...migrated, ...readingFiles[key] };
   }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
+  const [readerJump, setReaderJump] = useState<QuranReaderJump>();
+  const jumpSequence = useRef(0);
+  const clearReaderJump = useCallback((revision: number) => {
+    setReaderJump((current) =>
+      current?.revision === revision ? undefined : current
+    );
+  }, []);
   const openFile = useOpenFile(suhuf._id, updateConfig);
+
+  const resolveAyahTarget = useCallback(
+    (origin: string, surahNumber: number, ayah: number) => {
+      const prefix = `${suhuf._id}:`;
+      if (!origin.startsWith(prefix)) return;
+      const tabId = origin.slice(prefix.length);
+      const panels = getWorkspacePanels(currentConfig());
+      const panel = panels.find(({ tabs }) =>
+        tabs?.some(
+          (tab) =>
+            tab.id === tabId &&
+            tab.fileType === 'reading' &&
+            tab.source === recitableQuranSource
+        )
+      );
+      const uuid = quranAyahUuid(surahs, surahNumber, ayah);
+      if (!panel || !uuid) return;
+      return { direction: panel.direction, panel, panels, tabId, uuid };
+    },
+    [currentConfig, suhuf._id, surahs]
+  );
+
+  const navigateToAyah = useCallback(
+    (origin: string, surahNumber: number, ayah: number) => {
+      const target = resolveAyahTarget(origin, surahNumber, ayah);
+      if (!target) return;
+      const panels = focusPane(
+        target.panels.map((panel) =>
+          panel.direction === target.direction
+            ? selectPaneTab(panel, target.tabId)
+            : panel
+        ),
+        target.direction
+      );
+      const current = currentConfig();
+      const patch: SuhufConfig = {
+        ...(target.direction === 'right' && !current?.layout?.isSplit
+          ? { layout: { isSplit: true } }
+          : {}),
+        panels,
+      };
+      const selectedPanel = getWorkspacePanels({
+        ...current,
+        ...patch,
+        layout: { ...current?.layout, ...patch.layout },
+      }).find(({ direction }) => direction === target.direction)!;
+      if (
+        target.panel.activeTabId !== target.tabId ||
+        !target.panel.active ||
+        (target.direction === 'right' && !current?.layout?.isSplit)
+      )
+        updateConfig(patch);
+      const positionKeyForTarget = positionKey(
+        sourcePositionIdentity(selectedPanel)
+      );
+      recordPosition(positionKeyForTarget, {
+        id: `ayah-${target.uuid}`,
+        uuid: target.uuid,
+        offset: 0,
+      });
+      const renderedAyah =
+        target.panel.activeTabId === target.tabId
+          ? document.querySelector<HTMLElement>(
+              `[data-suhuf-pane="${target.direction}"] [data-reading-passage-uuid="${target.uuid}"]`
+            )
+          : null;
+      if (renderedAyah) {
+        renderedAyah.scrollIntoView({ block: 'start', inline: 'nearest' });
+        return;
+      }
+      setReaderJump({
+        direction: target.direction,
+        tabId: target.tabId,
+        uuid: target.uuid,
+        revision: ++jumpSequence.current,
+      });
+    },
+    [currentConfig, recordPosition, resolveAyahTarget, updateConfig]
+  );
+
+  const canNavigateToAyah = useCallback(
+    (origin: string, surahNumber: number, ayah: number) =>
+      Boolean(resolveAyahTarget(origin, surahNumber, ayah)),
+    [resolveAyahTarget]
+  );
 
   function updateReadingFile(
     source: string,
@@ -240,8 +371,15 @@ export function SuhufProvider({
     ...data,
     layout,
     panels,
+    readerJump,
+    canNavigateToAyah,
+    navigateToAyah,
+    clearReaderJump,
+    recitationAyah: config?.recitationAyah,
+    setRecitationAyah: (recitationAyah) => updateConfig({ recitationAyah }),
     updateLayout,
     readingFiles,
+    onQuranReciterChanged,
     updateReadingFile,
     recordPosition,
     getLocalPosition,
@@ -282,8 +420,9 @@ export function SuhufProvider({
     selectTab: (direction, id) => {
       editPanel(direction, (panel) => selectPaneTab(panel, id));
     },
-    closeTab: (direction, id) =>
-      editPanel(direction, (panel) => closePaneTab(panel, id)),
+    closeTab: (direction, id) => {
+      editPanel(direction, (panel) => closePaneTab(panel, id));
+    },
     moveTab: (direction) => {
       const config = currentConfig();
       const move = moveWorkspaceTab(config, direction);
@@ -296,18 +435,15 @@ export function SuhufProvider({
       const source = getWorkspacePanels(config).find(
         (panel) => panel.direction === direction
       )!;
-      const personalFile =
-        move.tab.fileType === 'user' && move.tab.name && move.tab.source;
-      const identity = personalFile
-        ? ['file', personalFile]
-        : panelPositionIdentity(source);
+      const identity = sourcePositionIdentity(source);
       const key = positionKey(identity);
       const position = findSavedPosition(
         config?.positions,
         identity,
         legacyPanePositions(direction, identity)
       );
-      if (position && !getLocalPosition(key)) recordPosition(key, position);
+      if (position && !getLocalPosition(key) && !config?.positions?.[key])
+        recordPosition(key, position);
       updateConfig(move.patch);
     },
     focusMode: focus.mode,

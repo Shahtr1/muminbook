@@ -67,7 +67,7 @@ it('restores a legacy file view and prefers a newer buffered position', () => {
 });
 
 it('finds a legacy position stored in the other pane', () => {
-  const identity = ['reading', 'uthmani', 'surah', 2];
+  const identity = ['reading', 'indopak', 'surah', 2];
   const saved = { id: '9', offset: 12 };
   positions[positionKey(['left', ...identity])] = saved;
   const moved = renderHook(() =>

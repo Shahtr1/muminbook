@@ -19,6 +19,11 @@ export function panelPositionIdentity(panel: SuhufPanel): PositionIdentity {
   ];
 }
 
+export function sourcePositionIdentity(panel: SuhufPanel): PositionIdentity {
+  if (panel.fileType === 'user' && panel.source) return ['file', panel.source];
+  return panelPositionIdentity(panel);
+}
+
 export function legacyPanePositions(
   direction: Direction,
   identity: PositionIdentity

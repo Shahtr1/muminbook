@@ -5,6 +5,7 @@ import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
+import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
 const suhufMark =
@@ -544,7 +545,7 @@ for (const mode of ['light', 'dark'] as const) {
         json: [
           {
             _id: 'quran',
-            uuid: 'uthmani',
+            uuid: 'indopak',
             label: 'The Quran',
             image: 'quran-cover.jpg',
             coverColor: '#164c41',
@@ -1267,14 +1268,15 @@ for (const mode of ['light', 'dark'] as const) {
         'background-color',
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
       );
-      await expect(activeTab).toHaveCSS('border-bottom-width', '2px');
+      await expect(activeTab).toHaveCSS('border-top-width', '2px');
       await expect(activeTab).toHaveCSS(
-        'border-bottom-color',
+        'border-top-color',
         'rgb(39, 166, 159)'
       );
       const neutralBorder =
         mode === 'dark' ? 'rgb(63, 63, 63)' : 'rgb(214, 214, 214)';
-      await expect(activeTab).toHaveCSS('border-top-color', neutralBorder);
+      await expect(activeTab).toHaveCSS('border-bottom-width', '1px');
+      await expect(activeTab).toHaveCSS('border-bottom-color', neutralBorder);
       await expect(activeTab).toHaveCSS('border-left-color', neutralBorder);
       await expect(
         bar.locator('[data-window-tab]:not([data-active])').first()
@@ -1784,7 +1786,7 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': [
           {
             _id: 'quran',
-            uuid: 'uthmani',
+            uuid: 'indopak',
             label: 'The Quran',
             image: 'quran-cover.jpg',
             createdAt: '2026-01-01T00:00:00Z',
@@ -3370,7 +3372,7 @@ for (const mode of ['light', 'dark'] as const) {
           {
             direction: 'right',
             active: false,
-            source: 'uthmani',
+            source: 'indopak',
             fileType: 'reading',
             division: {
               divisionType: QuranDivisionType.Surah,
@@ -3385,7 +3387,7 @@ for (const mode of ['light', 'dark'] as const) {
         [path]: workspace,
         '/books': [
           { uuid: 'sahih', label: 'Sample reading' },
-          { uuid: 'uthmani', label: 'Sample Quran' },
+          { uuid: 'indopak', label: 'Sample Quran' },
         ],
         '/books/quran-structure': {},
         '/books/surahs': [],
@@ -3411,7 +3413,7 @@ for (const mode of ['light', 'dark'] as const) {
         await route.fulfill({ json: workspace });
       });
       await page.route(
-        /^http:\/\/localhost:4005\/books\/(sahih|uthmani)\?/,
+        /^http:\/\/localhost:4005\/books\/(sahih|indopak)\?/,
         async (route) => {
           const params = new URL(route.request().url()).searchParams;
           const after = Number(params.get('afterUuid'));
@@ -3556,9 +3558,8 @@ for (const mode of ['light', 'dark'] as const) {
       await second.evaluate((element) => {
         element.scrollTop = 432;
       });
-      await expect
-        .poll(() => Object.keys(config.positions ?? {}).length)
-        .toBe(2);
+      await page.waitForTimeout(400);
+      expect(config.positions).toBeUndefined();
       const beforeResize = structuredClone(config.positions);
       const topPassage = async (reader: Locator) =>
         reader.evaluate((element) => {
@@ -3661,6 +3662,9 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await expect
+        .poll(() => Object.keys(config.positions ?? {}).length)
+        .toBe(1);
       await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.locator('.monaco-editor').filter({ visible: true });
       await expect(editor).toBeVisible({ timeout: 20_000 });
@@ -3692,6 +3696,9 @@ for (const mode of ['light', 'dark'] as const) {
             /^\d+$/.test(id)
           )?.id
         );
+      await page.waitForTimeout(400);
+      expect(fileLine()).toBeNaN();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await expect.poll(fileLine).toBeGreaterThan(10);
       const note = editor.getByText(new RegExp(`^Note\\s+${fileLine() + 2}$`));
       await expect(note).toBeInViewport();
@@ -3827,10 +3834,10 @@ for (const mode of ['light', 'dark'] as const) {
         [path]: workspace,
         '/books': [
           { uuid: 'sahih', label: 'Quran translation' },
-          { uuid: 'uthmani', label: 'Arabic Quran' },
+          { uuid: 'indopak', label: 'Arabic Quran' },
         ],
         '/books/sahih': pageData,
-        '/books/uthmani': pageData,
+        '/books/indopak': pageData,
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
@@ -4428,13 +4435,572 @@ for (const mode of ['light', 'dark'] as const) {
       );
     });
 
-    test('Suhuf Quran and translation', async ({ page }) => {
+    test('Suhuf recitation follows the current ayah without moving the reader', async ({
+      page,
+    }, testInfo) => {
+      testInfo.setTimeout(130_000);
+      await page.addInitScript(() => {
+        document.addEventListener(
+          'loadedmetadata',
+          (event) => {
+            if (event.target instanceof HTMLAudioElement)
+              event.target.playbackRate = 0.125;
+          },
+          true
+        );
+      });
+      const surahs = [
+        {
+          _id: 'opening',
+          uuid: 1,
+          name: 'Al-Fatihah',
+          transliteration: 'Al-Fatihah',
+          totalAyat: 7,
+        },
+        {
+          _id: 'cow',
+          uuid: 2,
+          name: 'Al-Baqarah',
+          transliteration: 'Al-Baqarah',
+          totalAyat: 286,
+        },
+      ];
+      const text = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+      const nextAyah = 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ';
+      const words = text.split(' ').map((text, index) => ({
+        position: index + 1,
+        text,
+        char_type_name: 'word',
+      }));
+      const readingAyat = Array.from({ length: 40 }, (_, i) => i + 1).map(
+        (uuid) => {
+          const opening = uuid <= surahs[0].totalAyat;
+          const ayahNumber = opening ? uuid : uuid - surahs[0].totalAyat;
+          return {
+            _id: String(uuid),
+            uuid,
+            surahId: opening ? 'opening' : 'cow',
+            surahStart: ayahNumber === 1,
+            ayahNumber,
+            passage: {
+              uuid,
+              ayahNumber,
+              divisions: {
+                surah: opening ? 1 : 2,
+                juz: 1,
+                manzil: 1,
+                hizb: 1,
+                ruku: opening ? 1 : 2,
+              },
+              starts: ayahNumber === 1 ? ['surah'] : [],
+            },
+            content: {
+              text:
+                uuid === 1
+                  ? text
+                  : uuid === 2
+                    ? nextAyah
+                    : `${nextAyah} `.repeat(4).trim(),
+            },
+            words: uuid === 1 ? words : undefined,
+          };
+        }
+      );
+      const url = (surah: number) => `https://audio.example.test/${surah}.wav`;
+      const recordings = Object.fromEntries(
+        surahs.map(({ uuid }) => [
+          `/suhuf/quran-recitations/alafasy-murattal/${uuid}`,
+          {
+            audioUrl: url(uuid),
+            timings: [
+              {
+                ayah: 1,
+                startMs: 1000,
+                endMs: 10000,
+                words: [
+                  [1, 1000, 4000],
+                  [2, 4000, 6000],
+                  [3, 6000, 8000],
+                  [4, 8000, 10000],
+                ],
+              },
+              { ayah: 2, startMs: 10000, endMs: 30000 },
+            ],
+          },
+        ])
+      );
+      const legacyLayout = { isBottomTabOpen: false };
+      const config: SuhufConfig = {
+        layout: legacyLayout,
+        panels: [
+          {
+            active: true,
+            direction: 'left',
+            fileType: 'reading',
+            source: 'indopak',
+          },
+        ],
+      };
+      const first = {
+        _id: 'recitation-test',
+        title: 'First recitation',
+        createdAt: date,
+        config,
+      };
+      const second = {
+        ...first,
+        _id: 'another-recitation',
+        title: 'Second recitation',
+        config: { ...config },
+      };
+      await mockAccount(page, {
+        '/windows': [first, second].map(({ _id, title }) => ({
+          _id: `window-${_id}`,
+          type: 'Suhuf',
+          typeId: { _id, title },
+        })),
+        '/suhuf/recitation-test': first,
+        '/suhuf/another-recitation': second,
+        '/suhuf/recitation-test/config': {},
+        '/suhuf/another-recitation/config': {},
+        '/windows/sada': {
+          open: true,
+          view: 'browse',
+          category: 'Surahs',
+          reciter: '',
+          search: '',
+        },
+        '/books': [{ uuid: 'indopak', label: 'The Quran' }],
+        '/books/quran-structure': {},
+        '/books/surahs': surahs,
+        '/books/juz': [],
+        ...recordings,
+      });
+      let savedReadingUuid: number | undefined;
+      await page.route(
+        'http://localhost:4005/suhuf/recitation-test/config',
+        (route) => {
+          const patch = route.request().postDataJSON() as SuhufConfig;
+          if (patch.panels) config.panels = patch.panels;
+          if (patch.layout)
+            config.layout = { ...config.layout, ...patch.layout };
+          if (patch.positions) {
+            config.positions = { ...config.positions, ...patch.positions };
+            savedReadingUuid = Object.values(patch.positions)[0]?.uuid;
+          }
+          return route.fulfill({ json: { ...first, config } });
+        }
+      );
+      await page.route('http://localhost:4005/books/indopak?**', (route) => {
+        const params = new URL(route.request().url()).searchParams;
+        const anchorUuid = Number(params.get('atUuid') ?? 1);
+        return route.fulfill({
+          json: {
+            anchorUuid,
+            data:
+              params.get('limit') === '1'
+                ? readingAyat.filter(({ uuid }) => uuid === anchorUuid)
+                : readingAyat,
+            hasNext: false,
+          },
+        });
+      });
+      await page.route(
+        (url) => url.hostname === 'audio.example.test' || isSadaMedia(url),
+        recitationMedia(30)
+      );
+      await page.goto('/suhuf/recitation-test', {
+        waitUntil: 'domcontentloaded',
+      });
+      const ayah = page.locator(
+        '[data-reading-ayah="2"] > [data-reading-text]'
+      );
+      const selectedBackground =
+        mode === 'dark' ? 'rgb(59, 59, 59)' : 'rgb(215, 214, 214)';
+      const hoverBackground =
+        mode === 'dark' ? 'rgb(41, 41, 41)' : 'rgb(222, 222, 222)';
+      await expect(ayah).toBeVisible({ timeout: 20_000 });
+      if (!testInfo.project.use.hasTouch) {
+        await ayah.hover();
+        await expect(ayah).toHaveCSS('background-color', hoverBackground);
+      }
+      expect(
+        await ayah.evaluate(
+          (element) => getComputedStyle(element, '::selection').backgroundColor
+        )
+      ).toBe(selectedBackground);
+      const windowTab = (name: string) =>
+        page
+          .locator('[data-window-tab]')
+          .getByRole('button', { name, exact: true });
+      const firstTab = windowTab(first.title);
+      const secondTab = windowTab(second.title);
+      const activateTab = async (tab: Locator) => {
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-current', 'page', {
+          timeout: 15_000,
+        });
+        await expect(tab).toBeEnabled();
+      };
+      const playingDescription = 'Suhuf. Audio playing';
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+      const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      const goToAyah = (surah: number, ayahNumber: number) =>
+        rail.getByRole('button', {
+          name: `Go to Surah ${surah}, ayah ${ayahNumber}`,
+        });
+      const widget = rail.getByRole('region', { name: 'rail playback widget' });
+      const play = widget.getByRole('button', { name: 'Play', exact: true });
+      const media = page.locator('audio');
+      const firstAyahText = page
+        .locator('[data-reading-ayah="1"] [data-reading-text]')
+        .first();
+      await expect(play).toBeVisible();
+      await expect(media).toHaveCount(0);
+      await firstAyahText.click();
+      await expect(goToAyah(1, 1)).toBeVisible();
+      await expect(rail).not.toContainText(text);
+      await expect(media).toHaveCount(0);
+      await play.click();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 1.5;
+      });
+      await expect(goToAyah(1, 1)).toBeVisible();
+      const search = rail.getByRole('button', { name: 'Search' });
+      await expect(
+        widget.getByRole('button', { name: 'Open Sada' })
+      ).toHaveCount(0);
+      const pause = widget.getByRole('button', { name: 'Pause', exact: true });
+      await expect(pause).toBeVisible();
+      const accent =
+        mode === 'dark' ? 'rgb(151, 237, 230)' : 'rgb(22, 101, 97)';
+      await expect(goToAyah(1, 1)).toHaveCSS('color', accent);
+      await expect(pause).toHaveCSS('color', accent);
+      await expect(
+        widget.getByRole('slider', { name: 'Playback position' })
+      ).toHaveCSS('accent-color', accent);
+      const searchBox = (await search.boundingBox())!;
+      const widgetBox = (await widget.boundingBox())!;
+      const railBox = (await rail.boundingBox())!;
+      expect(widgetBox.y).toBeGreaterThanOrEqual(
+        searchBox.y + searchBox.height
+      );
+      expect(widgetBox.x + widgetBox.width).toBeLessThanOrEqual(
+        railBox.x + railBox.width
+      );
+      await expect(
+        widget.getByRole('slider', { name: 'Playback position' })
+      ).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('recitation-controls.png'),
+      });
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await expect(goToAyah(1, 2)).toBeVisible();
+      const reader = page.getByRole('region', { name: 'Book text' });
+      const readingScroll = await reader.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+        return element.scrollTop;
+      });
+      expect(readingScroll).toBeGreaterThan(0);
+      const readingPosition = page
+        .getByRole('navigation', { name: 'Reading tools' })
+        .getByRole('button', { name: /^Jump from Surah/ });
+      await expect(readingPosition).toHaveAccessibleName(
+        /^Jump from Surah (?:1, Ayah [3-7]|2, Ayah \d+)$/
+      );
+      expect(savedReadingUuid).toBeUndefined();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await expect.poll(() => savedReadingUuid ?? 0).toBeGreaterThan(2);
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 1.5;
+      });
+      await expect(goToAyah(1, 1)).toBeVisible();
+      expect(await reader.evaluate((element) => element.scrollTop)).toBe(
+        readingScroll
+      );
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await expect(goToAyah(1, 2)).toBeVisible();
+      const jumpRequest = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/books/indopak' &&
+          url.searchParams.get('atUuid') === '2'
+        );
+      });
+      await goToAyah(1, 2).click();
+      await jumpRequest;
+      await expect(
+        page.locator('[data-reading-passage-uuid="2"]').first()
+      ).toBeInViewport();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await expect.poll(() => savedReadingUuid ?? 0).toBe(2);
+      const readingUuidBeforeReload = savedReadingUuid;
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = element.duration - 0.05;
+      });
+      await expect(media).toHaveAttribute('src', url(2));
+      await expect(pause).toBeVisible();
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 5;
+      });
+      const slider = widget.getByRole('slider', { name: 'Playback position' });
+      await expect
+        .poll(async () => Number(await slider.inputValue()))
+        .toBeGreaterThanOrEqual(5);
+      await activateTab(secondTab);
+      await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
+      await expect(play).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await firstAyahText.click();
+      await expect(goToAyah(1, 1)).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await play.click();
+      await expect(pause).toBeVisible();
+      await expect(media).toHaveAttribute('src', url(1));
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+      await activateTab(firstTab);
+      await expect(play).toBeVisible();
+      const savedPosition = Number(await slider.inputValue());
+      expect(savedPosition).toBeGreaterThanOrEqual(5);
+      await activateTab(windowTab('Sada'));
+      const browse = page.getByRole('region', { name: 'Browse recitations' });
+      await expect(browse).toBeVisible();
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await page
+        .getByRole('button', { name: `Playback controls for ${second.title}` })
+        .click();
+      const tabPlayer = page.getByRole('dialog', { name: 'Al-Fatihah' });
+      await tabPlayer
+        .getByRole('button', { name: 'Pause', exact: true })
+        .click();
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await expect(browse).toBeVisible();
+      await tabPlayer
+        .getByRole('button', { name: 'Play', exact: true })
+        .click();
+      await expect(secondTab).toHaveAccessibleDescription(playingDescription);
+      await page.keyboard.press('Escape');
+      await expect(tabPlayer).toBeHidden();
+      await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
+      await expect(media).toHaveAttribute(
+        'src',
+        'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3'
+      );
+      await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await activateTab(firstTab);
+      await expect(play).toBeVisible();
+      expect(Number(await slider.inputValue())).toBe(savedPosition);
+      await play.click();
+      await expect(media).toHaveAttribute('src', url(2));
+      await expect(pause).toBeVisible();
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await expect
+        .poll(() =>
+          media.evaluate((element: HTMLAudioElement) => element.currentTime)
+        )
+        .toBeGreaterThanOrEqual(savedPosition - 0.5);
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 5;
+      });
+      await expect(goToAyah(2, 1)).toBeVisible();
+      await pause.click();
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+      const pausedPosition = await slider.inputValue();
+      await expect(
+        rail.getByRole('button', { name: 'Follow recitation' })
+      ).toHaveCount(0);
+      const readerRestore = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/books/indopak' &&
+          url.searchParams.get('limit') === '40' &&
+          url.searchParams.get('atUuid') === String(readingUuidBeforeReload)
+        );
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await readerRestore;
+      await expect(
+        page.locator(`[data-reading-ayah="${readingUuidBeforeReload}"]`).last()
+      ).toBeInViewport();
+      await expect(play).toBeVisible();
+      await expect(reader).toHaveCSS('overflow-y', 'scroll');
+      await expect(slider).toHaveValue(pausedPosition);
+      await expect(media).toHaveCount(0);
+      await activateTab(secondTab);
+      await expect(play).toBeVisible();
+      await expect(
+        widget.getByText('Al-Fatihah', { exact: true })
+      ).toBeAttached();
+      await expect(media).toHaveCount(0);
+      await activateTab(firstTab);
+      await expect(slider).toHaveValue(pausedPosition);
+      await play.click();
+      await expect(media).toHaveAttribute('src', url(2));
+      await expect(firstTab).toHaveAccessibleDescription(playingDescription);
+      await expect(reader).toHaveCSS('overflow-y', 'scroll');
+      await reader.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      const listeningScroll = await reader.evaluate(
+        (element) => element.scrollTop
+      );
+      expect(listeningScroll).toBeGreaterThan(0);
+      const nextRecitedAyah = page.locator('[data-reading-ayah="9"]').first();
+      await expect(nextRecitedAyah).not.toBeInViewport();
+      await media.evaluate((element: HTMLAudioElement) => {
+        element.currentTime = 12;
+      });
+      await expect(goToAyah(2, 2)).toBeVisible();
+      await expect(nextRecitedAyah).not.toBeInViewport();
+      await expect(reader).toHaveJSProperty('scrollTop', listeningScroll);
+      await expect(pause).toBeVisible();
+      await page
+        .getByRole('button', { name: 'Close book', exact: true })
+        .click();
+      await expect(widget).toHaveCount(0);
+      await expect(
+        page.getByRole('button', {
+          name: `Playback controls for ${first.title}`,
+        })
+      ).toHaveCount(0);
+      await expect(firstTab).toHaveAccessibleDescription('Suhuf');
+    });
+
+    test('Suhuf Quran reading settings label and save global preferences', async ({
+      page,
+    }, testInfo) => {
+      testInfo.setTimeout(75_000);
+      await mockAccount(page, {
+        '/suhuf/global-reading-settings': {
+          _id: 'global-reading-settings',
+          title: 'Quran study',
+          config: {
+            panels: [
+              {
+                active: true,
+                direction: 'left',
+                fileType: 'reading',
+                source: 'indopak',
+              },
+            ],
+          },
+        },
+        '/suhuf/global-reading-settings/config': {},
+        '/books': [{ uuid: 'indopak', label: 'The Quran' }],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/books/indopak': {
+          anchorUuid: 1,
+          data: [
+            {
+              _id: '1',
+              uuid: 1,
+              surahId: 'opening',
+              ayahNumber: 1,
+              content: { text: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ' },
+            },
+          ],
+          hasNext: false,
+        },
+      });
+      let preferences = {};
+      await page.route(
+        'http://localhost:4005/suhuf/quran-reading-preferences',
+        (route) => {
+          if (route.request().method() === 'PATCH')
+            preferences = route.request().postDataJSON();
+          return route.fulfill({ json: preferences });
+        }
+      );
+      await page.goto('/suhuf/global-reading-settings', {
+        waitUntil: 'domcontentloaded',
+      });
+      const trigger = page.getByRole('button', {
+        name: 'Quran reading settings',
+      });
+      const dialog = page.getByRole('dialog', {
+        name: 'Quran reading settings',
+      });
+      await trigger.click();
+      await expect(dialog.getByText('Global', { exact: true })).toBeVisible();
+      await expect(dialog).toBeInViewport({ ratio: 1 });
+      const save = dialog.getByRole('button', { name: 'Save settings' });
+      const reciter = dialog.getByRole('combobox', { name: 'Reciter' });
+      await expect(save).toBeDisabled();
+      const fieldBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(reciter).toHaveCSS('background-color', fieldBackground);
+      await expect(save).toHaveCSS('background-color', fieldBackground);
+      await expect(reciter).toHaveValue(/Mishary Rashid Alafasy.*Murattal/);
+      await dialog.screenshot({
+        path: testInfo.outputPath('global-reading-settings.png'),
+      });
+      await reciter.click();
+      await expect(page.getByRole('option')).toHaveCount(21);
+      await reciter.fill('Abdul Basit');
+      await expect(page.getByRole('option')).toHaveCount(2);
+      await expect(
+        page.getByRole('option', { name: /Mujawwad/ })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('option', { name: /Murattal/ })
+      ).toBeVisible();
+      await page.screenshot({
+        path: testInfo.outputPath('reciter-dropdown.png'),
+      });
+      await reciter.fill('no such recording');
+      await expect(page.getByText('No matching reciters.')).toBeVisible();
+      await reciter.fill('Yasser');
+      const yasser = page.getByRole('option', { name: /Yasser ad-Dussary/ });
+      await expect(yasser).toBeVisible();
+      if (testInfo.project.use.hasTouch) {
+        await yasser.tap();
+      } else {
+        await reciter.press('ArrowDown');
+        await reciter.press('Enter');
+      }
+      await expect(reciter).toHaveValue(/Yasser ad-Dussary.*Murattal/);
+      await dialog.getByLabel('Juz', { exact: true }).fill('#12767a');
+      await save.click();
+      await expect(dialog).toBeHidden();
+      expect(preferences).toEqual({
+        recordingSetId: 'qf-174',
+        juz: '#12767a',
+      });
+      await expect(trigger).toBeFocused();
+      expect(
+        await trigger.evaluate((button) => button.matches(':focus-visible'))
+      ).toBe(false);
+
+      await trigger.press('Enter');
+      await expect(reciter).toHaveValue(/Yasser ad-Dussary.*Murattal/);
+      await expect(dialog.getByLabel('Juz', { exact: true })).toHaveValue(
+        '#12767a'
+      );
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+      expect(
+        await trigger.evaluate((button) => button.matches(':focus-visible'))
+      ).toBe(true);
+    });
+
+    test('Suhuf Quran and translation', async ({ page }, testInfo) => {
+      testInfo.setTimeout(60_000);
       const panels = [
         {
           active: true,
           direction: 'left',
           fileType: 'reading',
-          source: 'uthmani',
+          source: 'indopak',
         },
         {
           active: false,
@@ -4474,11 +5040,11 @@ for (const mode of ['light', 'dark'] as const) {
         },
         '/suhuf/reading-test/config': {},
         '/books': [
-          { uuid: 'uthmani', label: 'The Quran' },
+          { uuid: 'indopak', label: 'The Quran' },
           { uuid: 'sahih', label: 'Translation' },
         ],
         '/books/quran-structure': {},
-        '/books/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
+        '/books/indopak': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
         '/books/sahih': reading('All praise is for Allah, Lord of all worlds.'),
         '/books/surahs': [
           {
@@ -4494,15 +5060,20 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/juz': [],
       });
       await page.goto('/suhuf/reading-test');
+      const layout = page.getByRole('group', { name: 'Workspace layout' });
+      await expect(layout).toBeVisible({ timeout: 20_000 });
       const toolbarToggle = page.getByRole('button', {
         name: 'Reading toolbars',
       });
       const layoutIcons = await Promise.all(
         ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
           async (name) => {
-            const icon = page
-              .getByRole('button', { name, exact: true })
-              .locator('svg');
+            const toggle = page.getByRole('button', { name, exact: true });
+            await expect(toggle).toHaveCSS(
+              'background-color',
+              'rgba(0, 0, 0, 0)'
+            );
+            const icon = toggle.locator('svg');
             await expect(icon).toBeVisible();
             return (await icon.boundingBox())!;
           }
@@ -4528,24 +5099,23 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(splitToggle).toHaveAttribute('aria-pressed', 'true');
       if ((page.viewportSize()?.width ?? 0) >= 768) {
         await workspaceAction.hover();
-        const { color: hoverColor, background: hoverBackground } =
-          await workspaceAction.evaluate((button) => {
-            const style = getComputedStyle(button);
-            return { color: style.color, background: style.backgroundColor };
-          });
+        const hoverColor = await workspaceAction.evaluate(
+          (button) => getComputedStyle(button).color
+        );
         await expect(splitToggle).toHaveCSS('color', hoverColor);
         await expect(splitToggle).toHaveCSS(
           'background-color',
-          hoverBackground
+          'rgba(0, 0, 0, 0)'
         );
         await bottomToggle.hover();
         await expect(bottomToggle).toHaveCSS('color', hoverColor);
         await expect(bottomToggle).toHaveCSS(
           'background-color',
-          hoverBackground
+          'rgba(0, 0, 0, 0)'
         );
         await page.mouse.move(0, 0);
       }
+      await expect(layout).toHaveScreenshot(`suhuf-layout-icons-${mode}.png`);
       await expect(toolbarToggle).toHaveCount(0);
       const search = page.getByPlaceholder('Search Muminbook');
       await expect(search).toHaveCSS('border-top-width', '1px');
@@ -4655,7 +5225,19 @@ for (const mode of ['light', 'dark'] as const) {
       const toolRail = quranPane.getByRole('navigation', {
         name: 'Reading tools',
       });
-      await expect(toolRail.getByRole('button')).toHaveCount(5);
+      for (const name of [
+        'Add a comment',
+        'Highlight text',
+        'Increase text size',
+        'Decrease text size',
+      ]) {
+        await expect(
+          toolRail.getByRole('button', { name, exact: true })
+        ).toBeVisible();
+      }
+      await expect(
+        toolRail.getByRole('button', { name: /^Jump from Surah/ })
+      ).toBeVisible();
       const selectText = toolRail.getByRole('button', { name: 'Select text' });
       await expect(selectText).toBeVisible();
       const toolRailBox = (await toolRail.boundingBox())!;

@@ -1,4 +1,7 @@
-﻿import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import {
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+} from '../hooks/useSadaPlayback';
 import {
   LuRepeat,
   LuRepeat1,
@@ -7,10 +10,17 @@ import {
   LuVolumeX,
 } from '../icons/SadaIcons';
 import { repeatLabels, repeats, shuffledQueue } from '../playback';
+import { memo, type CSSProperties } from 'react';
 import { SadaAction } from './SadaAction';
 
-export function SadaPlaybackModes() {
-  const { state, dispatch } = useSadaPlayback();
+export const SadaPlaybackModes = memo(function SadaPlaybackModes() {
+  const state = useSadaPlaybackSelector((playback) => ({
+    originalQueue: playback.originalQueue,
+    repeat: playback.repeat,
+    queue: playback.queue,
+    index: playback.index,
+  }));
+  const dispatch = useSadaPlaybackDispatch();
   const shuffled = Boolean(state.originalQueue);
   const RepeatIcon = state.repeat === 'current' ? LuRepeat1 : LuRepeat;
 
@@ -53,11 +63,16 @@ export function SadaPlaybackModes() {
       </SadaAction>
     </div>
   );
-}
+});
 
-export function SadaVolumeControl() {
-  const { state, dispatch } = useSadaPlayback();
+export const SadaVolumeControl = memo(function SadaVolumeControl() {
+  const state = useSadaPlaybackSelector((playback) => ({
+    muted: playback.muted,
+    volume: playback.volume,
+  }));
+  const dispatch = useSadaPlaybackDispatch();
   const muted = state.muted || state.volume === 0;
+  const volume = muted ? 0 : state.volume;
   return (
     <div className="sada-volume">
       <SadaAction
@@ -73,11 +88,12 @@ export function SadaVolumeControl() {
         type="range"
         min={0}
         max={100}
-        value={muted ? 0 : state.volume}
+        value={volume}
+        style={{ '--sada-volume-position': `${volume}%` } as CSSProperties}
         onChange={(event) =>
           dispatch({ type: 'volume', value: event.currentTarget.valueAsNumber })
         }
       />
     </div>
   );
-}
+});

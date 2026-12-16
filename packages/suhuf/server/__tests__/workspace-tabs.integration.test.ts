@@ -12,6 +12,7 @@ import {
 } from '../controllers/suhuf.controller.js';
 import { detachReadingSource } from '../services/workspace.service.js';
 import { deleteOwnedSuhufData } from '../services/account-workspaces.service.js';
+import { getChapterRecitation } from '../services/chapter-recitation.service.js';
 import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
@@ -186,6 +187,9 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     await Promise.all([
       saveQuranReadingPreferences(reader, { manzil: '#c08020' }),
       saveQuranReadingPreferences(reader, { hizb: '#854ac0' }),
+      saveQuranReadingPreferences(reader, {
+        recordingSetId: 'qf-174',
+      }),
       saveQuranReadingPreferences(other, { juz: '#339933' }),
     ]);
 
@@ -193,9 +197,106 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       juz: '#165c96',
       manzil: '#c08020',
       hizb: '#854ac0',
+      recordingSetId: 'qf-174',
     });
     await deleteOwnedSuhufData(reader);
     expect(await getQuranReadingPreferences(reader)).toEqual({});
     expect(await getQuranReadingPreferences(other)).toEqual({ juz: '#339933' });
+  });
+
+  it('caches recordings per set and keeps timings tied to their source', async () => {
+    const read = vi.fn(async (reciter: number) => ({
+      wordCounts: new Map([
+        [1, 2],
+        [2, 2],
+      ]),
+      response: {
+        audio_file: {
+          id: reciter,
+          chapter_id: 1,
+          audio_url: `https://audio.example.test/${reciter}.mp3`,
+          timestamps: [
+            {
+              verse_key: '1:1',
+              timestamp_from: 100,
+              timestamp_to: 500,
+              segments: [
+                [1, 100, 200],
+                [2, 200, 500],
+              ],
+            },
+            {
+              verse_key: '1:2',
+              timestamp_from: 500,
+              timestamp_to: 900,
+              segments: [[2, 500, 900]],
+            },
+            { verse_key: '2:1', timestamp_from: 900, timestamp_to: 1500 },
+          ],
+        },
+      },
+    }));
+    await expect(
+      Promise.all([
+        getChapterRecitation('alafasy-murattal', 1, read),
+        getChapterRecitation('alafasy-murattal', 1, read),
+      ])
+    ).resolves.toMatchObject([
+      {
+        providerFileId: 7,
+        timings: [
+          {
+            ayah: 1,
+            words: [
+              [1, 100, 200],
+              [2, 200, 500],
+            ],
+          },
+          { ayah: 2 },
+        ],
+      },
+      { providerFileId: 7 },
+    ]);
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(
+      (await getChapterRecitation('alafasy-murattal', 1, read))?.timings[1]
+        .words
+    ).toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+    await expect(
+      getChapterRecitation('qf-174', 1, read)
+    ).resolves.toMatchObject({ providerFileId: 174 });
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not cache a failed lookup and retries for the same recording', async () => {
+    const read = vi
+      .fn()
+      .mockResolvedValueOnce({
+        wordCounts: new Map(),
+        response: {
+          audio_file: {
+            id: 1,
+            chapter_id: 3,
+            audio_url: 'http://audio.example.test/3.mp3',
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        wordCounts: new Map(),
+        response: {
+          audio_file: {
+            id: 1,
+            chapter_id: 3,
+            audio_url: 'https://audio.example.test/3.mp3',
+          },
+        },
+      });
+    await expect(
+      getChapterRecitation('alafasy-murattal', 3, read)
+    ).rejects.toThrow('Invalid recitation audio URL');
+    await expect(
+      getChapterRecitation('alafasy-murattal', 3, read)
+    ).resolves.toMatchObject({ providerFileId: 1, timings: [] });
   });
 });

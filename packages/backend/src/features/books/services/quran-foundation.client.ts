@@ -226,6 +226,14 @@ export async function createQuranFoundationClient(
   };
 
   return {
+    chapterAudio: (reciter: number, surah: number) => {
+      const url = new URL(
+        `${CONTENT_PATH}/chapter_recitations/${reciter}/${surah}`,
+        API_ORIGIN
+      );
+      url.searchParams.set('segments', 'true');
+      return request(url, 'chapter audio', { headers });
+    },
     sync: (previousToken?: string) => syncResources(headers, previousToken),
     snapshot: (group: ResourceGroup, id: number) =>
       readSnapshot(headers, group, id),

@@ -55,8 +55,7 @@
 }
 
 .sada-viewbar,
-.sada-browse,
-.sada-now-header {
+.sada-browse {
   padding-inline: clamp(18px, 6cqw, 86px);
 }
 
@@ -340,19 +339,10 @@
 }
 
 .sada-now-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-block: 12px;
+  display: none;
 }
 
-.sada-now-header h1 {
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--sada-muted);
-}
-
-.sada-now-header h1:focus {
+.sada-now:focus {
   outline: none;
 }
 
@@ -418,7 +408,6 @@
   font-size: 15px;
 }
 
-.sada-dock,
 .sada-widget {
   background: linear-gradient(
     130deg,
@@ -433,15 +422,57 @@
     0 10px 30px var(--sada-shadow);
 }
 
+.sada-widget-extension {
+  color: var(--sada-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.sada-dock,
+.sada-dock .sada-volume input {
+  --sada-progress-fill: linear-gradient(
+    to right,
+    var(--sada-accent) var(--sada-volume-position, var(--sada-position)),
+    var(--sada-dockTrack) 0
+  );
+}
+
 .sada-dock {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(145px, 1fr) auto minmax(114px, 1.4fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  column-gap: clamp(8px, 1.3cqw, 20px);
+  gap: 4px clamp(12px, 1.5cqw, 24px);
   width: min(1120px, calc(100% - 32px));
-  margin: 9px auto max(9px, env(safe-area-inset-bottom));
-  padding: 8px 14px;
-  border-radius: 40px;
+  margin: 10px auto max(12px, env(safe-area-inset-bottom));
+  padding: 10px 16px;
+  border: 1px solid var(--sada-dockBorder);
+  border-radius: 22px;
+  background: var(--sada-glass-background);
+  backdrop-filter: blur(22px) saturate(135%);
+  box-shadow:
+    var(--sada-glass-rim),
+    inset 0 -1px 0 color-mix(in srgb, var(--sada-dockBorder) 50%, transparent),
+    0 14px 32px -10px var(--sada-shadow),
+    0 3px 8px var(--sada-shadow);
+}
+
+.sada-dock::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: 18px;
+  width: min(60%, 420px);
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--sada-rim) 18%,
+    transparent
+  );
+  pointer-events: none;
 }
 
 .sada-window-layout:has(.sada-browse:not([hidden]) [data-recordings])
@@ -463,9 +494,27 @@
 }
 
 .sada-mini-title {
+  width: 100%;
   text-align: start;
-  padding: 4px;
-  border-radius: 10px;
+  gap: 12px;
+  padding: 3px 7px 3px 3px;
+  border-radius: 13px;
+}
+
+.sada-mini-title .sada-mark {
+  width: 43px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.sada-mini-title .sada-details > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sada-mini-title .sada-details strong {
+  font-size: 15px;
 }
 
 .sada-mini-title:hover {
@@ -475,19 +524,96 @@
 .sada-primary-controls {
   display: contents;
 }
-.sada-primary-controls .playback-transport {
+
+.sada-dock .playback-transport {
   grid-column: 2;
   grid-row: 1;
-  gap: 2px;
+  justify-self: center;
+  gap: 8px;
 }
-.sada-primary-controls .playback-seek {
-  grid-column: 3;
-  grid-row: 1;
+
+.sada-dock .playback-seek {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  grid-template-areas: 'elapsed seek duration';
+  gap: 10px;
+  align-items: center;
+  padding-inline: 5px;
+  font-feature-settings: 'tnum';
+}
+
+.sada-dock .playback-seek span:first-of-type {
+  grid-area: elapsed;
+  color: var(--sada-iconActive);
+}
+
+.sada-dock .playback-seek span:last-of-type {
+  grid-area: duration;
+}
+
+.sada-dock .playback-seek input {
+  grid-area: seek;
+}
+
+.sada-dock :is(.playback-seek, .sada-volume) input {
+  appearance: none;
+  background: transparent;
+  border-radius: 6px;
+}
+
+.sada-dock
+  :is(.playback-seek, .sada-volume)
+  input::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sada-progress-fill);
+}
+
+.sada-dock :is(.playback-seek, .sada-volume) input::-moz-range-track {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--sada-progress-fill);
+}
+
+.sada-dock :is(.playback-seek, .sada-volume) input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sada-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sada-accent) 16%, transparent);
+}
+
+.sada-dock :is(.playback-seek, .sada-volume) input::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sada-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sada-accent) 16%, transparent);
 }
 
 .sada-secondary-controls {
-  grid-column: 4;
-  gap: 4px;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  gap: 6px;
+}
+
+.sada-dock-output {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid var(--sada-dockTrack);
+}
+
+.sada-dock .sada-icon-button,
+.sada-dock .playback-transport > button:not(.playback-primary) {
+  border-radius: 12px;
 }
 
 .sada-ui .sada-icon-button {
@@ -497,10 +623,6 @@
   min-width: 44px;
   min-height: 44px;
   border-radius: 24px;
-}
-
-.sada-ui .sada-now-header .sada-collapse {
-  display: none;
 }
 
 .sada-ui .sada-icon-button:hover:not(:disabled) {
@@ -549,10 +671,35 @@
   gap: 4px;
 }
 
-.sada-primary-controls .playback-primary {
-  min-width: 54px;
-  min-height: 54px;
+.sada-ui .sada-dock .playback-primary {
+  min-width: 56px;
+  min-height: 52px;
+  border-radius: 16px;
+  border: 1px solid
+    color-mix(in srgb, var(--sada-control) 72%, var(--sada-accent));
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--sada-control) 70%, white),
+    var(--sada-control) 48%,
+    color-mix(in srgb, var(--sada-control) 82%, #547742)
+  );
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 70%),
+    inset 0 -1px 0 rgb(40 67 23 / 23%),
+    0 4px 12px color-mix(in srgb, var(--sada-accent) 26%, transparent);
   font-size: 22px;
+}
+
+.sada-ui .sada-dock .playback-primary:not(:disabled):hover {
+  filter: brightness(1.06);
+}
+
+.sada-ui .sada-dock .playback-primary:active:not(:disabled) {
+  box-shadow: inset 0 1px 4px rgb(40 67 23 / 30%);
+}
+
+.sada-ui .sada-dock .playback-primary:focus-visible {
+  outline-offset: 2px;
 }
 
 .sada-ui .playback-seek input,
@@ -582,7 +729,8 @@
 
 .sada-queue-positioner .sada-queue {
   width: min(100%, 460px);
-  max-height: min(62dvh, 600px);
+  --sada-queue-height: min(62dvh, 600px);
+  max-height: var(--sada-queue-height);
   margin: 0;
   backdrop-filter: blur(18px);
   border: 1px solid var(--sada-divider);
@@ -594,22 +742,22 @@
     0 20px 50px var(--sada-shadow);
 }
 
+.sada-queue[data-has-queue] {
+  height: var(--sada-queue-height);
+}
+
 .sada-queue-positioner .sada-queue[data-part='content'] {
-  background:
-    linear-gradient(145deg, rgb(255 255 255 / 9%), transparent 62%),
-    color-mix(in srgb, var(--sada-content) 94%, transparent);
+  background: var(--sada-glass-background);
+}
+
+.sada-queue-search {
+  flex-shrink: 0;
+  padding: 4px 2px 8px;
 }
 
 .sada-queue-list {
   min-height: 0;
   flex-shrink: 1;
-}
-
-.sada-queue-reciter {
-  flex-shrink: 0;
-  padding: 4px 12px 8px;
-  font-weight: 650;
-  overflow-wrap: anywhere;
 }
 
 .sada-widget {
@@ -657,6 +805,50 @@
   gap: 4px;
 }
 
+.sada-widget[data-sada-widget='rail'] {
+  box-sizing: border-box;
+  inline-size: 100%;
+  flex-shrink: 0;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.sada-widget[data-sada-widget='rail']
+  :is(.sada-details, [role='status'], .playback-seek span) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-transport {
+  flex-direction: column;
+}
+
+.sada-widget[data-sada-widget='rail'] button {
+  min-inline-size: 34px;
+  min-block-size: 36px;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-seek {
+  display: flex;
+  justify-content: center;
+}
+
+.sada-widget[data-sada-widget='rail'] .playback-seek input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  inline-size: 48px;
+  block-size: 26px;
+}
+
 @container sada (max-width: 900px) {
   .sada-secondary-controls .sada-volume input {
     display: none;
@@ -697,18 +889,12 @@
   }
 
   .sada-now-header {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: block;
     padding: 6px var(--sada-mobile-gap);
   }
 
-  .sada-ui .sada-now-header .sada-collapse,
   .sada-mini-play {
     display: inline-flex;
-  }
-
-  .sada-collapse {
-    justify-self: start;
   }
 
   .sada-hero .sada-mark {
@@ -722,10 +908,9 @@
   .sada-dock {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     width: calc(100% - 24px);
-    border-radius: 20px;
-    padding: 7px 12px;
+    padding: 8px 11px;
   }
 
   .sada-mini,
@@ -737,18 +922,34 @@
     flex: 1;
   }
 
+  .sada-ui .sada-dock .sada-mini-play .playback-primary {
+    min-width: 48px;
+    min-height: 46px;
+    font-size: 19px;
+  }
+
+  .sada-window-layout[data-now-playing='false']
+    .sada-dock[data-seekable='true']::after {
+    content: '';
+    width: calc(100% - 12px);
+    height: 2px;
+    border-radius: 2px;
+    background: var(--sada-progress-fill);
+  }
+
   .sada-primary-controls {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 7px;
   }
 
-  .sada-primary-controls .playback-transport {
+  .sada-dock .playback-transport {
     gap: 20px;
   }
 
   .sada-secondary-controls {
     justify-content: center;
+    gap: 7px;
   }
 }
 
@@ -759,8 +960,8 @@
 
   .sada-queue-positioner .sada-queue {
     width: 100%;
-    height: 75dvh;
-    max-height: 75dvh;
+    --sada-queue-height: 75dvh;
+    height: var(--sada-queue-height);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: var(--sada-radius) var(--sada-radius) 0 0;
   }

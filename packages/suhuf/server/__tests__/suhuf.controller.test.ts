@@ -70,6 +70,7 @@ describe('workspace configuration', () => {
       layout: {
         leftTab: 'notes',
         isLeftTabOpen: true,
+        followRecitation: false,
         splitRatio: [60, 40],
       },
     };
@@ -99,6 +100,7 @@ describe('workspace configuration', () => {
         $set: {
           'config.layout.leftTab': 'notes',
           'config.layout.isLeftTabOpen': true,
+          'config.layout.followRecitation': false,
           'config.layout.splitRatio': [60, 40],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
@@ -248,6 +250,29 @@ describe('workspace configuration', () => {
     expect(mockNext).toHaveBeenCalled();
   });
 
+  it('saves the selected recitation ayah in the owned Suhuf config', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { recitationAyah: 255 };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+    } as any);
+
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: { 'config.recitationAyah': 255 },
+        $unset: { 'config.layout.showReadingToolbars': '' },
+      },
+      { new: true }
+    );
+  });
+
   it('merges positions and layout fields on the authenticated owner’s workspace', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
     mockRequest.body = {
@@ -290,7 +315,7 @@ describe('workspace configuration', () => {
 
   it('saves ordered pane tabs, their selection and a book sidebar width in the same write', async () => {
     const tabs = [
-      { id: 'book:uthmani', source: 'uthmani', fileType: FileType.Reading },
+      { id: 'book:indopak', source: 'indopak', fileType: FileType.Reading },
       {
         id: 'file:notes',
         source: 'notes',

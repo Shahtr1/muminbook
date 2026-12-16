@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
-  testIgnore: ['**/visual/**', '**/seo/**'],
+  testIgnore: ['**/visual/**', '**/seo/**', '**/performance/**'],
 
   workers: 1,
   fullyParallel: false, // prevent per-file parallelism

@@ -1,6 +1,7 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
-import type { QuranDivisionType } from '@muminbook/core';
+import type { QuranDivisionType, QuranRecordingSetId } from '@muminbook/core';
 import type { ReactNode } from 'react';
+import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 
 export interface SuhufPresentation {
   renderHeader?: (controls: ReactNode) => ReactNode;
@@ -8,6 +9,8 @@ export interface SuhufPresentation {
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void | Promise<void>;
   onFocusModeChange?: (focused: boolean) => void;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
+  recitationPlayer?: SuhufRecitationPlayer;
 }
 
 export type Direction = 'left' | 'right';
@@ -71,6 +74,7 @@ export interface SuhufReadingFileSettings {
 }
 
 export interface SuhufConfig {
+  recitationAyah?: number;
   fileTreeFolders?: Record<string, boolean>;
   layout?: SuhufLayout;
   panels?: SuhufPanel[];

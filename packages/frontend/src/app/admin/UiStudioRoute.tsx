@@ -1,7 +1,12 @@
 import { UiStudio, type StudioContributions } from '@muminbook/admin/studio';
 import { explorerStudio } from '@muminbook/explorer/studio';
-import { suhufStudio } from '@muminbook/suhuf/studio';
-import { sadaStudio } from '@muminbook/sada/studio';
+import { suhufPlaybackSpecimen, suhufStudio } from '@muminbook/suhuf/studio';
+import {
+  suhufWindowAppearance,
+  useSuhufPlaybackAppearance,
+} from '@muminbook/suhuf';
+import { SadaRailWidgetPreview, sadaStudio } from '@muminbook/sada/studio';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
@@ -12,6 +17,23 @@ import {
   PrayerShortcutPreview,
 } from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
+
+function StyledRecitationPreview() {
+  return (
+    <SadaRailWidgetPreview
+      appearance={useSuhufPlaybackAppearance()}
+      showOpenSada={false}
+    />
+  );
+}
+
+function SuhufRecitationPreview() {
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <StyledRecitationPreview />
+    </WindowAppearanceContext.Provider>
+  );
+}
 
 const contributions = {
   tokens: [...suhufStudio.tokens, ...sadaStudio.tokens],
@@ -62,8 +84,8 @@ const contributions = {
     {
       category: 'layout',
       name: 'WindowTabBar',
-      variants: `Suhuf · ${sadaName} · Active · inactive · opening · rename · delete`,
-      description: `Switch between Suhuf and ${sadaName} to compare their tabs, action spacing, and close dialogs. Try renaming a Suhuf tab or closing a sample window.`,
+      variants: `Suhuf · ${sadaName} · Active · inactive · opening · audio playing · rename · delete`,
+      description: `Hover over the ${sadaName} tab or open its playback controls using the arrow. Switch between apps to see the foreground app style the controls and audio signals.`,
       usage:
         '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
@@ -78,6 +100,7 @@ const contributions = {
       Preview: ImageLoadingPreview,
     },
     ...suhufStudio.specimens,
+    { ...suhufPlaybackSpecimen, Preview: SuhufRecitationPreview },
     ...explorerStudio.specimens,
     ...sadaStudio.specimens,
   ],

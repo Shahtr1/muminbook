@@ -226,7 +226,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     };
 
     await expect(getActiveQuranDataset()).resolves.toBeUndefined();
-    await expect(getBookPage('uthmani', { limit: 1 })).rejects.toMatchObject({
+    await expect(getBookPage('indopak', { limit: 1 })).rejects.toMatchObject({
       statusCode: 503,
     });
     const fetch = stubQuranDownload();
@@ -242,7 +242,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
     expect(state?.syncToken).toBe('first');
     expect(await SyncedQuranAyahModel.countDocuments()).toBe(6236);
-    await expect(getBookPage('uthmani', { limit: 1 })).resolves.toMatchObject({
+    await expect(getBookPage('indopak', { limit: 1 })).resolves.toMatchObject({
       data: [{ uuid: 1, content: { script: 'indopak-nastaleeq' } }],
       nextCursor: 1,
     });

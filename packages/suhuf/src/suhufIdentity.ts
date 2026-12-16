@@ -124,10 +124,10 @@ export const suhufWindowAppearance = {
 } satisfies WindowAppearance;
 
 export const suhufTabAppearance = {
-  activeStyles: {
-    borderTopWidth: '1px',
-    borderTopColor: 'border',
-    borderBottomWidth: '2px',
-    borderBottomColor: suhufActiveAccent,
+  playbackPopover: { '& .playback-transport button': { borderRadius: 'sm' } },
+  audioIndicator: {
+    light: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-700), ${suhufActiveAccent})`,
+    dark: `linear-gradient(90deg, ${suhufActiveAccent}, var(--chakra-colors-brand-100), var(--chakra-colors-brand-400))`,
   },
+  activeStyles: { borderTopColor: suhufActiveAccent },
 } satisfies WindowTabAppearance;

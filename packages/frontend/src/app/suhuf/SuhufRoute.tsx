@@ -1,7 +1,24 @@
 import { createPortal } from 'react-dom';
 import { useOutletContext, useParams } from 'react-router-dom';
-import { Suhuf } from '@muminbook/suhuf';
+import { useQueryClient } from '@tanstack/react-query';
+import { quranRecordingSets, type QuranRecordingSetId } from '@muminbook/core';
+import {
+  loadSuhufChapterAudio,
+  Suhuf,
+  useSuhufPlaybackAppearance,
+  type SuhufRecitationPlayer,
+} from '@muminbook/suhuf';
+import {
+  SadaPlaybackSession,
+  SadaWidget,
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+  useUpdatePlaybackSessions,
+} from '@muminbook/sada';
+import { useCallback } from 'react';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
+import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
+import { QuranPlaybackReference } from './QuranPlaybackReference';
 import type { WindowOutletContext } from '../windows/types';
 
 export function SuhufRoute({
@@ -9,10 +26,89 @@ export function SuhufRoute({
 }: {
   onSuhufRenamed: () => void | Promise<void>;
 }) {
+  const { id } = useParams<'id'>();
+  return (
+    <SadaPlaybackSession id={suhufPlaybackSessionId(id)}>
+      <SuhufWindow id={id} onSuhufRenamed={onSuhufRenamed} />
+    </SadaPlaybackSession>
+  );
+}
+
+function SuhufWindow({
+  id,
+  onSuhufRenamed,
+}: {
+  id?: string;
+  onSuhufRenamed: () => void | Promise<void>;
+}) {
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
-  const { id } = useParams<'id'>();
   const openNewSuhuf = useOpenSuhuf();
+  const playbackAppearance = useSuhufPlaybackAppearance();
+  const playback = useSadaPlaybackSelector((state) => ({
+    origin: state.origin,
+    surah: state.queue[state.index]?.surah,
+    status: state.status,
+    finished: state.finished,
+  }));
+  const dispatchPlayback = useSadaPlaybackDispatch();
+  const queryClient = useQueryClient();
+  const updatePlaybackSessions = useUpdatePlaybackSessions();
+  const startRecitation = useCallback<
+    NonNullable<SuhufRecitationPlayer['start']>
+  >(
+    (
+      queue,
+      index: number,
+      position: number,
+      origin: string,
+      paused?: boolean
+    ) => {
+      dispatchPlayback({
+        type: 'start',
+        queue,
+        index,
+        position,
+        origin,
+        paused,
+      });
+    },
+    [dispatchPlayback]
+  );
+  const onQuranReciterChanged = useCallback(
+    (recordingSetId: QuranRecordingSetId) => {
+      updatePlaybackSessions((session, state) => {
+        const current = state.queue[state.index];
+        if (
+          !session.startsWith(suhufPlaybackSessionId()) ||
+          !state.origin ||
+          !current?.recordingSetId ||
+          current.recordingSetId === recordingSetId
+        )
+          return;
+        const queue = state.queue.map((track) => ({
+          ...track,
+          id: `suhuf-${recordingSetId}-${track.surah}`,
+          reciter: quranRecordingSets[recordingSetId].name,
+          recordingSetId,
+          loadAudio: () =>
+            loadSuhufChapterAudio(queryClient, {
+              recordingSetId,
+              surah: track.surah,
+            }),
+        }));
+        return {
+          type: 'start',
+          queue,
+          index: state.index,
+          position: state.position,
+          origin: state.origin,
+          paused: true,
+        };
+      });
+    },
+    [queryClient, updatePlaybackSessions]
+  );
 
   return (
     <Suhuf
@@ -20,6 +116,16 @@ export function SuhufRoute({
       onOpenNewSuhuf={openNewSuhuf}
       onSuhufRenamed={onSuhufRenamed}
       onFocusModeChange={setWindowChromeHidden}
+      onQuranReciterChanged={onQuranReciterChanged}
+      recitationPlayer={{
+        ...playback,
+        start: startRecitation,
+        widget: (
+          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle>
+            <QuranPlaybackReference />
+          </SadaWidget>
+        ),
+      }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
       }

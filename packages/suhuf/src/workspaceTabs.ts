@@ -1,4 +1,4 @@
-import { positionKey } from './workspacePositionKey';
+import { positionKey, sourcePositionIdentity } from './workspacePositionKey';
 import type {
   Direction,
   SuhufConfig,
@@ -228,6 +228,37 @@ export function openWorkspaceTab(
           ),
         };
   return { direction, patch };
+}
+
+export function positionsForTabsBeingLeft(
+  config: SuhufConfig | undefined,
+  patch: SuhufConfig
+) {
+  const readingFiles = {
+    ...config?.readingFiles,
+    ...Object.fromEntries(
+      Object.entries(patch.readingFiles ?? {}).map(([key, settings]) => [
+        key,
+        { ...config?.readingFiles?.[key], ...settings },
+      ])
+    ),
+  };
+  const current = getWorkspacePanels(config);
+  const next = getWorkspacePanels({
+    ...config,
+    ...patch,
+    layout: { ...config?.layout, ...patch.layout },
+    readingFiles,
+  });
+  return current.flatMap((panel, index) => {
+    const nextPanel = next[index];
+    if (!panel.activeTabId || !nextPanel) return [];
+    return panel.activeTabId !== nextPanel?.activeTabId ||
+      positionKey(sourcePositionIdentity(panel)) !==
+        positionKey(sourcePositionIdentity(nextPanel))
+      ? [positionKey(sourcePositionIdentity(panel))]
+      : [];
+  });
 }
 
 export function closePaneTab(panel: SuhufPanel, id: string) {

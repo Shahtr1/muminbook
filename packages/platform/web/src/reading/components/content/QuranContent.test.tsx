@@ -1,6 +1,6 @@
 ﻿import { DesignProvider } from '../../../ui/theme/Provider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AyahContent } from '../../types';
 import { QuranContent } from './QuranContent';
@@ -70,6 +70,42 @@ describe('QuranContent', () => {
     expect(screen.getByText('Verse 1236')).toBeVisible();
     expect(screen.getByText('Verse 1237')).toBeVisible();
     expect(screen.queryByText(/^بِّسْمِ/u)).not.toBeInTheDocument();
+  });
+
+  it('selects a clicked ayah for recitation but ignores its marker', () => {
+    const data = [
+      {
+        ...verse('baqarah', 8),
+        content: { text: 'الٓمّٓ ۟', script: 'indopak-nastaleeq' as const },
+        words: [
+          { position: 1, text: 'الٓمّٓ', char_type_name: 'word' as const },
+          { position: 2, text: '۟', char_type_name: 'end' as const },
+        ],
+      },
+      verse('baqarah', 9, 2),
+    ];
+    const onAyahSelect = vi.fn();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DesignProvider>
+          <QuranContent
+            data={data}
+            surahs={surahs}
+            interaction={{ onAyahSelect }}
+          />
+        </DesignProvider>
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByText('الٓمّٓ'));
+    expect(onAyahSelect).toHaveBeenCalledExactlyOnceWith(data[0]);
+
+    fireEvent.click(screen.getByText('Verse 9'));
+    expect(onAyahSelect).toHaveBeenLastCalledWith(data[1]);
+
+    onAyahSelect.mockClear();
+    fireEvent.click(screen.getByText('۟'));
+    expect(onAyahSelect).not.toHaveBeenCalled();
   });
 
   it('keeps the source ayah marker and uses the IndoPak invocation at surah openings', () => {

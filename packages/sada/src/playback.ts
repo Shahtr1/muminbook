@@ -23,6 +23,12 @@ export interface PlaybackState {
   repeat: RepeatMode;
   volume: number;
   muted: boolean;
+  origin?: string;
+  mediaRevision?: number;
+  mediaDuration?: number;
+  seekRequest?: { position: number };
+  finished?: boolean;
+  cued?: boolean;
 }
 
 export const initialPlayback: PlaybackState = {
@@ -41,10 +47,15 @@ export type PlaybackAction =
       queue: readonly Recitation[];
       index: number;
       queueReciter?: string;
+      origin?: string;
+      position?: number;
+      paused?: boolean;
     }
   | { type: 'select' | 'seek' | 'volume'; value: number }
   | { type: 'repeat'; value: RepeatMode }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
+  | { type: 'mediaTime' | 'mediaDuration'; value: number }
+  | { type: 'ended' | 'failed' | 'waiting' | 'pause' }
   | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
 
 export function shuffledQueue(
@@ -70,6 +81,11 @@ export function playbackReducer(
     index,
     position: 0,
     status: 'buffering',
+    mediaRevision: (state.mediaRevision ?? 0) + 1,
+    mediaDuration: undefined,
+    seekRequest: undefined,
+    finished: false,
+    cued: false,
   });
   const nextIndex =
     state.index + 1 < state.queue.length
@@ -86,11 +102,20 @@ export function playbackReducer(
         queueReciter: action.queueReciter,
         repeat: 'off',
         originalQueue: undefined,
+        origin: action.origin,
+        position: action.position ?? 0,
+        ...(action.paused && { status: 'paused', cued: true }),
       };
     case 'select':
       return select(action.value);
     case 'seek':
-      return track ? { ...state, position: action.value } : state;
+      return track
+        ? {
+            ...state,
+            position: action.value,
+            ...(track.loadAudio && { seekRequest: { position: action.value } }),
+          }
+        : state;
     case 'volume':
       return { ...state, volume: action.value, muted: false };
     case 'toggleMute':
@@ -122,19 +147,45 @@ export function playbackReducer(
         : select(state.index - 1);
     case 'next':
       return nextIndex === undefined ? state : select(nextIndex);
+    case 'pause':
+      return state.status === 'playing' || state.status === 'buffering'
+        ? { ...state, status: 'paused' }
+        : state;
     case 'toggle':
       if (!track) return state;
       if (state.status === 'playing' || state.status === 'buffering')
         return { ...state, status: 'paused' };
+      if (track.loadAudio && (state.status === 'failed' || state.finished))
+        return {
+          ...select(state.index),
+          position: state.finished ? 0 : state.position,
+        };
       return {
         ...state,
-        status: state.status === 'failed' ? 'buffering' : 'playing',
+        cued: false,
+        status:
+          state.status === 'failed' || state.cued ? 'buffering' : 'playing',
         position: state.position === track.duration ? 0 : state.position,
       };
     case 'ready':
       return state.status === 'buffering'
         ? { ...state, status: 'playing' }
         : state;
+    case 'mediaTime':
+      return { ...state, position: action.value };
+    case 'mediaDuration':
+      return { ...state, mediaDuration: action.value };
+    case 'failed':
+      return { ...state, status: 'failed' };
+    case 'waiting':
+      return state.status === 'playing'
+        ? { ...state, status: 'buffering' }
+        : state;
+    case 'ended':
+      if (state.repeat === 'current') return select(state.index);
+      return nextIndex === undefined
+        ? { ...state, status: 'paused', finished: true }
+        : select(nextIndex);
     case 'tick':
       if (!track || state.status !== 'playing') return state;
       if (state.position + 1 < track.duration)

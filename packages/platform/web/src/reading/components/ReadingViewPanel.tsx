@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type {
   QuranDivisionColors,
   QuranDivisionType,
+  QuranPassage,
   QuranStructure,
 } from '@muminbook/core';
 import type { ReadingPassageStore } from '../readingPassageStore';
@@ -9,7 +10,10 @@ import type { QuranDivisionSelection, Surah } from '../types';
 import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
 import { getReadingPanelParams } from '../api/readingPagesOptions';
-import { QuranContent } from './content/QuranContent';
+import {
+  QuranContent,
+  type QuranReaderInteraction,
+} from './content/QuranContent';
 import { ReadingContentLoader } from './ReadingContentLoader';
 import { ReadingToolSidebar } from './ReadingToolSidebar';
 import { EnglishContent } from './content/EnglishContent';
@@ -31,8 +35,11 @@ export const ReadingViewPanel = ({
   divisionColors,
   passageStore,
   navigationRevision = 0,
+  jumpRevision = 0,
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
+  renderPosition,
+  quranInteraction,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -45,8 +52,11 @@ export const ReadingViewPanel = ({
   divisionColors?: QuranDivisionColors;
   passageStore: ReadingPassageStore;
   navigationRevision?: number;
+  jumpRevision?: number;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
+  renderPosition?: (passage: QuranPassage) => ReactNode;
+  quranInteraction?: QuranReaderInteraction;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   const bgContentColor = surface.content;
@@ -62,13 +72,13 @@ export const ReadingViewPanel = ({
 
     return (
       <ReadingContentLoader
-        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}`}
+        key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
         className={scrollbarClassName}
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
         onPassageChange={passageStore.setPassage}
-        recordInitialPosition={navigationRevision > 0}
+        recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
         render={(data, viewport) =>
           category === 'quran' ? (
             <QuranContent
@@ -77,6 +87,7 @@ export const ReadingViewPanel = ({
               filterType={filterType}
               divisionColors={divisionColors}
               textScale={textScale}
+              interaction={quranInteraction}
               {...viewport}
             />
           ) : (
@@ -109,7 +120,8 @@ export const ReadingViewPanel = ({
 
       {showToolbars && (
         <ReadingToolSidebar
-          passageStore={source === 'uthmani' ? passageStore : undefined}
+          passageStore={source === 'indopak' ? passageStore : undefined}
+          renderPosition={renderPosition}
           textScale={textScale}
           onTextScaleChange={onTextScaleChange}
         />

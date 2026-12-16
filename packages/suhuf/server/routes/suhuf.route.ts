@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { getChapterRecitationHandler } from '../controllers/chapter-recitation.controller.js';
+import type { ReadChapterRecitation } from '../services/chapter-recitation.service.js';
 import type { CreateSuhufWindow } from '../services/create-suhuf.service.js';
 import {
   getQuranReadingPreferencesHandler,
@@ -11,9 +13,16 @@ import {
   renameSuhufHandler,
 } from '../controllers/suhuf.controller.js';
 
-export function createSuhufRouter(createWindow: CreateSuhufWindow) {
+export function createSuhufRouter(
+  createWindow: CreateSuhufWindow,
+  readRecitation: ReadChapterRecitation
+) {
   const router = Router();
   router.post('/', createSuhufHandler(createWindow));
+  router.get(
+    '/quran-recitations/:recordingSetId/:surah',
+    getChapterRecitationHandler(readRecitation)
+  );
   router.get('/quran-reading-preferences', getQuranReadingPreferencesHandler);
   router.patch(
     '/quran-reading-preferences',

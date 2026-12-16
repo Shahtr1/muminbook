@@ -21,7 +21,7 @@ const session: Suhuf = {
         direction: 'left',
         active: true,
         fileType: 'reading',
-        source: 'uthmani',
+        source: 'indopak',
         division: { divisionType: QuranDivisionType.Juz, divisionNumber: 3 },
       },
       {
@@ -41,7 +41,7 @@ const queryClient = new QueryClient({
 function serveWorkspace(workspace: Suhuf) {
   get.mockImplementation(async (path) => {
     if (path === '/suhuf/notes') return workspace as never;
-    if (path === '/books/uthmani')
+    if (path === '/books/indopak')
       return {
         data: [{ uuid: 123, content: { text: 'Reading fixture' } }],
         nextCursor: null,
@@ -63,7 +63,7 @@ it('prepares the visible reading and reuses the cached workspace and first page'
   await prepareSuhuf(queryClient, 'notes');
 
   expect(get).toHaveBeenCalledWith(
-    '/books/uthmani',
+    '/books/indopak',
     expect.objectContaining({
       params: expect.objectContaining({
         divisionType: 'juz',
@@ -102,5 +102,5 @@ it('reports a failed workspace request so the shell can fall back', async () => 
   });
 
   await expect(prepareSuhuf(queryClient, 'notes')).rejects.toBe(offline);
-  expect(get).not.toHaveBeenCalledWith('/books/uthmani', expect.anything());
+  expect(get).not.toHaveBeenCalledWith('/books/indopak', expect.anything());
 });

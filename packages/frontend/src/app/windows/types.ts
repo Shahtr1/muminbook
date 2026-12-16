@@ -1,9 +1,24 @@
 import type { QueryKey } from '@tanstack/react-query';
-import type { ComponentType, Ref } from 'react';
+import type { ComponentType, ReactNode, Ref } from 'react';
 import type { SystemStyleObject } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
+import type {
+  PlaybackSeekProps,
+  PlaybackTransportProps,
+} from '@muminbook/web/ui/PlaybackControls';
+
+export interface WindowTabPlaybackState extends PlaybackTransportProps {
+  title: string;
+  detail?: string;
+  seek?: PlaybackSeekProps;
+}
+
+export type WindowTabPlaybackSource = ComponentType<{
+  sessionId: string;
+  children: (playback?: WindowTabPlaybackState) => ReactNode;
+}>;
 
 export interface WorkspaceWindow {
   _id: string;
@@ -44,6 +59,9 @@ interface WindowRegistration {
   header?: ComponentType<WindowHeaderProps> | null;
   /** Appearance for every tab while this app is in the foreground. */
   tabAppearance?: WindowTabAppearance;
+  /** Match an app's reported audio session to its singleton or content tab. */
+  audioSessionId?: (contentId?: string) => string | undefined;
+  playbackSource?: WindowTabPlaybackSource;
   /** The active app can replace the shared bar or customize its height and styles. */
   tabBar?: ComponentType<WindowTabBarProps>;
   tabBarHeight?: string;
@@ -70,6 +88,8 @@ export interface WindowTab {
   identity: WindowAppIdentity;
   title?: string;
   path: string;
+  audioPlaying?: boolean;
+  audio?: { sessionId: string; Source: WindowTabPlaybackSource };
   rename?: (title: string) => void;
   local?: boolean;
   delete: () => void | Promise<unknown>;
@@ -78,6 +98,7 @@ export interface WindowTab {
 
 export interface WindowTabBarProps {
   tabs: WindowTab[];
+  closeConfirmationOpen?: boolean;
   styles?: SystemStyleObject;
   tabAppearance?: WindowTabAppearance;
   accent?: WindowAppIdentity['accent'];

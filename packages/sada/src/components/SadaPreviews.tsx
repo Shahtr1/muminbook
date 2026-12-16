@@ -1,11 +1,11 @@
 import { Box, Stack } from '@chakra-ui/react';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
-import { recitations, sampleQueue } from '../catalog';
+import { previewRecitations, sampleQueue } from '../previewCatalog';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { initialPlayback } from '../playback';
 import { sadaWindowAppearance } from '../sadaIdentity';
-import { SadaWidget } from './SadaWidget';
+import { SadaWidget, type SadaWidgetAppearance } from './SadaWidget';
 import { SadaWindow } from './SadaWindow';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
@@ -29,6 +29,7 @@ function WindowPreview({
         borderRadius="lg"
       >
         <SadaWindow
+          catalog={previewRecitations}
           nowPlaying={now}
           queueOpen={queue}
           onViewChange={onViewChange}
@@ -41,7 +42,7 @@ function WindowPreview({
 
 const previewState = { ...initialPlayback, queue: sampleQueue, position: 8 };
 const queueReciter = sampleQueue[0].reciter;
-const reciterQueue = recitations.filter(
+const reciterQueue = previewRecitations.filter(
   ({ reciter }) => reciter === queueReciter
 );
 const windowPreviewState = {
@@ -54,7 +55,7 @@ const windowPreviewState = {
 export function SadaPlaybackModesPreview() {
   const palette = useSadaPalette();
   return (
-    <SadaPlaybackProvider initial={previewState}>
+    <SadaPlaybackProvider preview initial={previewState}>
       <Box className="sada-ui sada-widget sada-modes-preview" style={palette}>
         <SadaPlaybackModes />
         <SadaVolumeControl />
@@ -83,6 +84,7 @@ export function SadaWindowPreview() {
         </select>
       </label>
       <SadaPlaybackProvider
+        preview
         key={String(failed)}
         initial={{
           ...windowPreviewState,
@@ -95,23 +97,78 @@ export function SadaWindowPreview() {
   );
 }
 
-export function SadaWidgetPreview() {
+export function SadaWidgetPreview({
+  rail = false,
+  idle = false,
+  appearance,
+  showOpenSada = true,
+}: {
+  rail?: boolean;
+  idle?: boolean;
+  appearance?: SadaWidgetAppearance;
+  showOpenSada?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
-    <SadaPlaybackProvider initial={previewState}>
+    <SadaPlaybackProvider
+      preview
+      initial={idle ? initialPlayback : previewState}
+    >
       <Stack gap="4">
         <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
-          <Box maxW="220px">
-            <SadaWidget variant="vertical" onOpenSada={openNowPlaying} />
-          </Box>
-          <SadaWidget variant="horizontal" onOpenSada={openNowPlaying} />
-          <Box maxW="360px">
-            <SadaWidget variant="card" onOpenSada={openNowPlaying} />
-          </Box>
+          {rail ? (
+            <Box w="40px">
+              <SadaWidget
+                variant="rail"
+                appearance={appearance}
+                showIdle={idle}
+                onOpenSada={showOpenSada ? openNowPlaying : undefined}
+              >
+                <span>2:255</span>
+              </SadaWidget>
+            </Box>
+          ) : (
+            <>
+              <Box maxW="220px">
+                <SadaWidget variant="vertical" onOpenSada={openNowPlaying} />
+              </Box>
+              <SadaWidget variant="horizontal" onOpenSada={openNowPlaying} />
+              <Box maxW="360px">
+                <SadaWidget variant="card" onOpenSada={openNowPlaying} />
+              </Box>
+            </>
+          )}
         </Stack>
         {open && <WindowPreview now={open} onViewChange={setOpen} />}
       </Stack>
     </SadaPlaybackProvider>
+  );
+}
+
+export function SadaRailWidgetPreview({
+  appearance,
+  showOpenSada,
+}: { appearance?: SadaWidgetAppearance; showOpenSada?: boolean } = {}) {
+  const [idle, setIdle] = useState(false);
+  return (
+    <Stack gap="3">
+      <label>
+        Playback sample{' '}
+        <select
+          value={idle ? 'idle' : 'playing'}
+          onChange={(event) => setIdle(event.currentTarget.value === 'idle')}
+        >
+          <option value="idle">Idle</option>
+          <option value="playing">Playing</option>
+        </select>
+      </label>
+      <SadaWidgetPreview
+        rail
+        idle={idle}
+        appearance={appearance}
+        showOpenSada={showOpenSada}
+      />
+    </Stack>
   );
 }

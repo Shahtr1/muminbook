@@ -14,6 +14,8 @@ import {
 } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { updateNavigationPath } from '@/app/navigation/updateNavigationPath';
+import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
+import { useReportWindowAudio } from '@muminbook/web/ui/windows/hooks/useWindowAudioActivity';
 import type { WindowApp, WorkspaceWindow } from '../../types';
 import { useWindowNavigation } from '../useWindowNavigation';
 
@@ -131,6 +133,48 @@ it('recognizes a window URL before the saved tabs load', () => {
 
   expect(result.current.navigation.activeWindowId).toBe('window-1');
   expect(result.current.navigation.tabs[0]?.path).toBe('/notes/note-1');
+});
+
+it('tracks audio for singleton and per-content tabs until their last source stops', () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow, fourthWindow] });
+  const apps = {
+    ...windowApps,
+    Notes: { ...windowApps.Notes, audioSessionId: (id) => `notes:${id}` },
+    Sada: {
+      identity: { name: 'Sada', icon: () => null },
+      route: '/sada',
+      audioSessionId: () => 'sada',
+      singleton: { open: true, path: '/sada', close: vi.fn() },
+    },
+  } satisfies Record<string, WindowApp>;
+  const { result, rerender } = renderHook(
+    ({ firstSource, secondSource, singletonSource }) => {
+      useReportWindowAudio(firstSource ? 'notes:note-4' : undefined);
+      useReportWindowAudio(secondSource ? 'notes:note-4' : undefined);
+      useReportWindowAudio(singletonSource ? 'sada' : undefined);
+      return useWindowNavigation(apps);
+    },
+    {
+      initialProps: {
+        firstSource: true,
+        secondSource: true,
+        singletonSource: true,
+      },
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={['/notes/note-1']}>
+          <WindowAudioActivityProvider>{children}</WindowAudioActivityProvider>
+        </MemoryRouter>
+      ),
+    }
+  );
+  const playingTabs = () =>
+    result.current.tabs.filter((tab) => tab.audioPlaying).map((tab) => tab.id);
+
+  expect(playingTabs()).toEqual(['window-4', '/sada']);
+  rerender({ firstSource: false, secondSource: true, singletonSource: false });
+  expect(playingTabs()).toEqual(['window-4']);
+  rerender({ firstSource: false, secondSource: false, singletonSource: false });
+  expect(playingTabs()).toEqual([]);
 });
 
 it('opens a tab and minimizes it back to the last regular page', () => {

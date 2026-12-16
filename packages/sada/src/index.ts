@@ -1,4 +1,14 @@
-export { SadaPlaybackProvider } from './SadaPlaybackProvider';
+export {
+  SadaPlaybackProvider,
+  SadaPlaybackSession,
+} from './SadaPlaybackProvider';
+export { defaultPlaybackSession as sadaPlaybackSessionId } from './playbackSessions';
+export {
+  useSadaPlayback,
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+  useUpdatePlaybackSessions,
+} from './hooks/useSadaPlayback';
 export { SadaWindow } from './components/SadaWindow';
 export {
   defaultSadaWorkspace,
@@ -6,10 +16,15 @@ export {
   type SadaWorkspace,
   type SadaPlaylist,
 } from './sadaWorkspace';
-export { SadaWidget, type SadaWidgetVariant } from './components/SadaWidget';
+export {
+  SadaWidget,
+  type SadaWidgetAppearance,
+  type SadaWidgetVariant,
+} from './components/SadaWidget';
 export {
   sadaIdentity,
   sadaWindowAppearance,
   sadaTabAppearance,
 } from './sadaIdentity';
 export { sadaName } from './sadaName';
+export { formatTime as formatSadaPlaybackTime } from './catalog';

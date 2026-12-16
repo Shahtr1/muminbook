@@ -5,46 +5,68 @@ import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 export function useWorkspaceConfig(id: string) {
   const { mutate } = useUpdateSuhufConfig(id);
   const localPositions = useRef<Record<string, SuhufPosition>>({});
-  const pending = useRef<Record<string, SuhufPosition>>({});
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dirtyPositions = useRef<Record<string, SuhufPosition>>({});
 
   const saveConfig = useCallback(
     (patch?: SuhufConfig) => {
-      clearTimeout(timer.current);
-      const positions = pending.current;
-      pending.current = {};
-      if (Object.keys(positions).length) {
-        mutate({ ...patch, positions: { ...positions, ...patch?.positions } });
-      } else if (patch) {
-        mutate(patch);
-      }
+      if (patch) mutate(patch);
     },
     [mutate]
   );
 
-  const recordPosition = useCallback(
-    (key: string, position: SuhufPosition) => {
-      localPositions.current[key] = position;
-      pending.current[key] = position;
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => saveConfig(), 300);
+  const savePositions = useCallback(
+    (keys?: string[], patch?: SuhufConfig) => {
+      const selectedKeys = keys ?? Object.keys(dirtyPositions.current);
+      const positions: Record<string, SuhufPosition> = {};
+      for (const key of selectedKeys) {
+        const position = dirtyPositions.current[key];
+        if (!position) continue;
+        positions[key] = position;
+        delete dirtyPositions.current[key];
+      }
+      if (!Object.keys(positions).length) {
+        if (patch) mutate(patch);
+        return;
+      }
+      mutate(
+        { ...patch, positions: { ...positions, ...patch?.positions } },
+        {
+          onError: () => {
+            dirtyPositions.current = {
+              ...positions,
+              ...dirtyPositions.current,
+            };
+          },
+        }
+      );
     },
-    [saveConfig]
+    [mutate]
   );
 
+  const recordPosition = useCallback((key: string, position: SuhufPosition) => {
+    localPositions.current[key] = position;
+    dirtyPositions.current[key] = position;
+  }, []);
+
   useEffect(() => {
+    const flushPositions = () => {
+      savePositions();
+    };
     const flushWhenHidden = () => {
-      if (document.visibilityState === 'hidden') saveConfig();
+      if (document.visibilityState === 'hidden') flushPositions();
     };
     document.addEventListener('visibilitychange', flushWhenHidden);
+    window.addEventListener('pagehide', flushPositions);
     return () => {
       document.removeEventListener('visibilitychange', flushWhenHidden);
-      saveConfig();
+      window.removeEventListener('pagehide', flushPositions);
+      flushPositions();
     };
-  }, [saveConfig]);
+  }, [savePositions]);
 
   return {
     saveConfig,
+    savePositions,
     recordPosition,
     getLocalPosition: (key: string) => localPositions.current[key],
   };

@@ -1,9 +1,10 @@
 import mongoose from 'mongoose';
-import type { QuranDivisionColors } from '@muminbook/core';
+import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
 
 interface QuranReadingPreferences {
   _id: mongoose.Types.ObjectId;
   colors: Partial<QuranDivisionColors>;
+  recordingSetId?: QuranRecordingSetId;
 }
 
 const colors = new mongoose.Schema<Partial<QuranDivisionColors>>(
@@ -14,6 +15,7 @@ const colors = new mongoose.Schema<Partial<QuranDivisionColors>>(
 const schema = new mongoose.Schema<QuranReadingPreferences>({
   _id: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   colors: { type: colors, default: () => ({}) },
+  recordingSetId: String,
 });
 
 export const QuranReadingPreferencesModel: mongoose.Model<QuranReadingPreferences> =
