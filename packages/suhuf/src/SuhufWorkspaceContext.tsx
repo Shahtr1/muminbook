@@ -1,4 +1,8 @@
-import type { QuranDivisionType, QuranStructure } from '@muminbook/core';
+import type {
+  QuranDivisionType,
+  QuranRecordingSetId,
+  QuranStructure,
+} from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -67,7 +71,7 @@ interface WorkspaceContext extends WorkspaceData {
     source: string,
     edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
   ) => void;
-  onQuranReciterChanged?: () => void;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
   recordPosition: (key: string, position: SuhufPosition) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
@@ -105,7 +109,7 @@ export function SuhufProvider({
   ...data
 }: WorkspaceData & {
   children: ReactNode;
-  onQuranReciterChanged?: () => void;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
 }) {
   const { suhuf } = data;
   const { saveConfig, recordPosition, getLocalPosition } = useWorkspaceConfig(

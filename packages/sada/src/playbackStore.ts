@@ -1,4 +1,8 @@
-import { initialPlayback, type PlaybackState } from './playback';
+import {
+  initialPlayback,
+  type PlaybackAction,
+  type PlaybackState,
+} from './playback';
 import {
   reducePlaybackSessions,
   type PlaybackSessions,
@@ -28,13 +32,15 @@ export class PlaybackStore {
 
   getOutput = () => this.state.output;
 
-  pauseSessions = (shouldPause: (session: string) => boolean) => {
-    for (const [session, state] of this.state.sessions) {
-      if (
-        shouldPause(session) &&
-        (state.status === 'playing' || state.status === 'buffering')
-      )
-        this.dispatch({ session, action: { type: 'pause' } });
+  updateSessions = (
+    update: (
+      session: string,
+      state: PlaybackState
+    ) => PlaybackAction | undefined
+  ) => {
+    for (const [session, state] of [...this.state.sessions]) {
+      const action = update(session, state);
+      if (action) this.dispatch({ session, action });
     }
   };
 

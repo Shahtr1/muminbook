@@ -7,7 +7,7 @@ export {
   useSadaPlayback,
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
-  usePausePlaybackSessions,
+  useUpdatePlaybackSessions,
 } from './hooks/useSadaPlayback';
 export { SadaWindow } from './components/SadaWindow';
 export {

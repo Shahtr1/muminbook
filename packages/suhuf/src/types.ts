@@ -1,5 +1,5 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
-import type { QuranDivisionType } from '@muminbook/core';
+import type { QuranDivisionType, QuranRecordingSetId } from '@muminbook/core';
 import type { ReactNode } from 'react';
 import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 
@@ -9,7 +9,7 @@ export interface SuhufPresentation {
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void | Promise<void>;
   onFocusModeChange?: (focused: boolean) => void;
-  onQuranReciterChanged?: () => void;
+  onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
   recitationPlayer?: SuhufRecitationPlayer;
 }
 

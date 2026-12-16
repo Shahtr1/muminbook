@@ -201,7 +201,7 @@ function WorkspacePane({
                   patch.recordingSetId &&
                   patch.recordingSetId !== recordingSetId
                 )
-                  onQuranReciterChanged?.();
+                  onQuranReciterChanged?.(patch.recordingSetId);
                 return result;
               }}
             />
