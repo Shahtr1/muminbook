@@ -28,6 +28,16 @@ export class PlaybackStore {
 
   getOutput = () => this.state.output;
 
+  pauseSessions = (shouldPause: (session: string) => boolean) => {
+    for (const [session, state] of this.state.sessions) {
+      if (
+        shouldPause(session) &&
+        (state.status === 'playing' || state.status === 'buffering')
+      )
+        this.dispatch({ session, action: { type: 'pause' } });
+    }
+  };
+
   subscribe = (session: string, listener: () => void) => {
     const listeners = this.sessionListeners.get(session) ?? new Set();
     listeners.add(listener);

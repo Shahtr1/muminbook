@@ -23,6 +23,7 @@ export const Suhuf = ({
   onOpenNewSuhuf,
   onSuhufRenamed,
   onFocusModeChange,
+  onQuranReciterChanged,
   recitationPlayer,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
   const {
@@ -75,6 +76,7 @@ export const Suhuf = ({
       hizbs={hizbs}
       rukus={rukus}
       quranStructure={quranStructure}
+      onQuranReciterChanged={onQuranReciterChanged}
     >
       <SuhufRecitationContext.Provider value={recitationPlayer}>
         <SuhufContent

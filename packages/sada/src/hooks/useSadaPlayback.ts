@@ -79,6 +79,16 @@ export function useSadaPlaybackDispatch(sessionId?: string) {
   );
 }
 
+export function usePausePlaybackSessions() {
+  const playback = useContext(SadaPlaybackContext);
+  if (!playback) throw new Error('SadaPlaybackProvider is required');
+  return useCallback(
+    (shouldPause: (session: string) => boolean) =>
+      playback.pauseSessions(shouldPause),
+    [playback]
+  );
+}
+
 export function useSadaPlayback(sessionId?: string) {
   const playback = useContext(SadaPlaybackContext);
   const currentSession = useContext(PlaybackSessionContext);

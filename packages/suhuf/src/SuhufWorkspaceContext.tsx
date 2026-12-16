@@ -67,6 +67,7 @@ interface WorkspaceContext extends WorkspaceData {
     source: string,
     edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
   ) => void;
+  onQuranReciterChanged?: () => void;
   recordPosition: (key: string, position: SuhufPosition) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
@@ -100,8 +101,12 @@ const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
 
 export function SuhufProvider({
   children,
+  onQuranReciterChanged,
   ...data
-}: WorkspaceData & { children: ReactNode }) {
+}: WorkspaceData & {
+  children: ReactNode;
+  onQuranReciterChanged?: () => void;
+}) {
   const { suhuf } = data;
   const { saveConfig, recordPosition, getLocalPosition } = useWorkspaceConfig(
     suhuf._id
@@ -242,6 +247,7 @@ export function SuhufProvider({
     panels,
     updateLayout,
     readingFiles,
+    onQuranReciterChanged,
     updateReadingFile,
     recordPosition,
     getLocalPosition,

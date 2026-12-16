@@ -9,6 +9,7 @@ export interface SuhufPresentation {
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void | Promise<void>;
   onFocusModeChange?: (focused: boolean) => void;
+  onQuranReciterChanged?: () => void;
   recitationPlayer?: SuhufRecitationPlayer;
 }
 

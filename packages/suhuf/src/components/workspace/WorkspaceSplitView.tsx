@@ -155,7 +155,7 @@ function WorkspacePane({
   basis?: string;
   preferences: ReturnType<typeof useQuranReadingPreferences>;
 }) {
-  const { focusPanel } = useSuhufWorkspaceContext();
+  const { focusPanel, onQuranReciterChanged } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
   const { colors, save, loading, recordingSetId } = preferences;
@@ -195,7 +195,15 @@ function WorkspacePane({
               colors={colors}
               recordingSetId={recordingSetId}
               loading={loading}
-              onSave={save.mutateAsync}
+              onSave={async (patch) => {
+                const result = await save.mutateAsync(patch);
+                if (
+                  patch.recordingSetId &&
+                  patch.recordingSetId !== recordingSetId
+                )
+                  onQuranReciterChanged?.();
+                return result;
+              }}
             />
           ) : undefined
         }
