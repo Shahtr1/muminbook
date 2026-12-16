@@ -121,6 +121,7 @@ export function WindowTabBarPreview() {
             <WindowTabBar
               label="Sample window tab bar"
               tabs={tabs}
+              closeConfirmationOpen={Boolean(pendingCloseId)}
               tabAppearance={{
                 ...foreground?.tabs,
                 showDeleteOnActiveTab: activeWindow?.app === 'Suhuf',

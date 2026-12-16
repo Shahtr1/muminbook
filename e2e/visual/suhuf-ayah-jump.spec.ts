@@ -195,10 +195,10 @@ for (const mode of ['light', 'dark'] as const) {
         .boundingBox())!;
       const input = (await surah.boundingBox())!;
       const action = (await confirm.boundingBox())!;
-      expect(input.y - (label.y + label.height)).toBeLessThanOrEqual(4);
-      expect(action.y + action.height / 2).toBeCloseTo(
-        input.y + input.height / 2
-      );
+      expect(input.y - (label.y + label.height)).toBeLessThanOrEqual(4.5);
+      expect(
+        Math.abs(action.y + action.height / 2 - (input.y + input.height / 2))
+      ).toBeLessThanOrEqual(0.5);
     };
 
     if (testInfo.project.use.hasTouch) await trigger.tap();

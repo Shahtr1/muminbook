@@ -515,6 +515,20 @@ test('window close confirmations use the foreground app from the header and tab 
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL('/sada');
+  if (info.project.name === 'desktop') {
+    await expect(headerClose).toBeFocused();
+    await expect(headerClose.and(page.locator(':focus-visible'))).toHaveCount(
+      0
+    );
+
+    await page.keyboard.press('Enter');
+    await expect(
+      dialog.getByText('Close Sada?', { exact: true })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(headerClose.and(page.locator(':focus-visible'))).toBeFocused();
+  }
 
   await bar.getByRole('button', { name: 'Delete window' }).click();
   await expect(
@@ -579,11 +593,21 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(row).toHaveAttribute('aria-current', 'true');
   await expect(pause).toBeVisible();
-  await page.getByRole('button', { name: 'Close window', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Close', exact: true })
-    .click();
+  const headerClose = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Close window' });
+  await headerClose.hover();
+  const playbackTrigger = page.getByRole('button', {
+    name: 'Playback controls for Sada',
+  });
+  await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'false');
+  await tab.hover();
+  await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'true');
+  await headerClose.click();
+  const dialog = page.getByRole('dialog').filter({
+    hasText: 'Close Sada?',
+  });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   await expect(tab).toHaveCount(0);
 });
