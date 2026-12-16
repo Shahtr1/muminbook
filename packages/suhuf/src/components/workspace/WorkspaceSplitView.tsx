@@ -1,27 +1,16 @@
-import { Flex, Text } from '@chakra-ui/react';
-import { AyahPlaybackButton } from './AyahPlaybackButton';
+import { Flex } from '@chakra-ui/react';
 import {
   QuranDivisionType,
   READING_TEXT_SCALE,
   type QuranDivisionColors,
 } from '@muminbook/core';
-import type {
-  AyahContent,
-  QuranDivisionSelection,
-} from '@muminbook/web/reading/types';
+import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useId,
-  useState,
-  type ReactNode,
-} from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -47,8 +36,6 @@ import {
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
-import { useQuranRecitation } from '../../hooks/useQuranRecitation';
-import { recitableQuranSource } from '../../recitationSource';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -72,31 +59,9 @@ function PanelContent({
     selectDivision,
     readingFiles,
     updateReadingFile,
-    recitationJump,
   } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
-  const jump =
-    recitationJump?.direction === panel.direction &&
-    recitationJump.tabId === panel.activeTabId
-      ? recitationJump
-      : undefined;
-  const recitation = useQuranRecitation(
-    panel.source === recitableQuranSource ? panel.activeTabId : undefined
-  );
-  const { select, pending } = recitation;
-  const wrapMarker = useCallback(
-    (ayah: AyahContent, marker: ReactNode) => (
-      <AyahPlaybackButton
-        ayah={ayah.ayahNumber}
-        disabled={pending}
-        onSelect={() => void select?.(ayah)}
-      >
-        {marker}
-      </AyahPlaybackButton>
-    ),
-    [pending, select]
-  );
   const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
     identity,
@@ -119,58 +84,45 @@ function PanelContent({
       selectDivision(panel.direction, division);
     };
     return (
-      <>
-        {recitation.error && (
-          <Text role="alert" px="2" fontSize="sm">
-            {recitation.error}
-          </Text>
-        )}
-        <ReadingViewPanel
-          source={source}
-          textScale={textScale}
-          onTextScaleChange={(change) =>
-            updateReadingFile(source, (settings) => ({
-              textScale: Math.min(
-                READING_TEXT_SCALE.max,
-                Math.max(
-                  READING_TEXT_SCALE.min,
-                  (settings.textScale ?? READING_TEXT_SCALE.default) + change
-                )
-              ),
-            }))
-          }
-          showToolbars={showReadingToolbars}
-          division={panel.division}
-          surahs={surahs}
-          quranStructure={quranStructure}
-          sidebar={
-            <ReadingSidebarPanel
-              panel={panel}
-              paneWidth={width}
-              passageStore={passageStore}
-              filterType={filterType}
-              divisionColors={divisionColors}
-              onSelectDivision={jumpToDivision}
-            />
-          }
-          scrollbarClassName={suhufScrollbarClassName}
-          initialPosition={
-            jump?.position ?? (navigationRevision === 0 ? position : undefined)
-          }
-          onPositionChange={savePosition}
-          navigationRevision={navigationRevision}
-          jumpRevision={jump?.revision}
-          passageStore={passageStore}
-          filterType={filterType}
-          divisionColors={divisionColors}
-          quranInteraction={{
-            backgrounds: suhufAyahBackgrounds,
-            active: recitation.active,
-            highlightColor: suhufActiveAccent,
-            wrapMarker: select ? wrapMarker : undefined,
-          }}
-        />
-      </>
+      <ReadingViewPanel
+        source={source}
+        textScale={textScale}
+        onTextScaleChange={(change) =>
+          updateReadingFile(source, (settings) => ({
+            textScale: Math.min(
+              READING_TEXT_SCALE.max,
+              Math.max(
+                READING_TEXT_SCALE.min,
+                (settings.textScale ?? READING_TEXT_SCALE.default) + change
+              )
+            ),
+          }))
+        }
+        showToolbars={showReadingToolbars}
+        division={panel.division}
+        surahs={surahs}
+        quranStructure={quranStructure}
+        sidebar={
+          <ReadingSidebarPanel
+            panel={panel}
+            paneWidth={width}
+            passageStore={passageStore}
+            filterType={filterType}
+            divisionColors={divisionColors}
+            onSelectDivision={jumpToDivision}
+          />
+        }
+        scrollbarClassName={suhufScrollbarClassName}
+        initialPosition={navigationRevision === 0 ? position : undefined}
+        onPositionChange={savePosition}
+        navigationRevision={navigationRevision}
+        passageStore={passageStore}
+        filterType={filterType}
+        divisionColors={divisionColors}
+        quranInteraction={{
+          backgrounds: suhufAyahBackgrounds,
+        }}
+      />
     );
   }
   if (panel.fileType === 'user') {

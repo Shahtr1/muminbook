@@ -69,17 +69,6 @@ interface WorkspaceContext extends WorkspaceData {
   ) => void;
   recordPosition: (key: string, position: SuhufPosition) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
-  recitationJump?: {
-    direction: Direction;
-    tabId: string;
-    position: SuhufPosition;
-    revision: number;
-  };
-  jumpToRecitation: (
-    direction: Direction,
-    tabId: string,
-    position: SuhufPosition
-  ) => void;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
   toggleBottomPanel: () => void;
@@ -170,8 +159,6 @@ export function SuhufProvider({
     readingFiles[key] = { ...migrated, ...readingFiles[key] };
   }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
-  const [recitationJump, setRecitationJump] =
-    useState<WorkspaceContext['recitationJump']>();
   const openFile = useOpenFile(suhuf._id, updateConfig);
 
   function updateReadingFile(
@@ -238,29 +225,6 @@ export function SuhufProvider({
     [updateConfig]
   );
 
-  function revealRecitationTab(direction: Direction, tabId: string) {
-    const current = currentConfig();
-    const currentPanels = getWorkspacePanels(current);
-    const destination = currentPanels.find(
-      (pane) => pane.direction === direction
-    );
-    if (!destination?.tabs?.some(({ id }) => id === tabId)) return false;
-
-    const showSplit = direction === 'right' && !current?.layout?.isSplit;
-    if (!destination.active || destination.activeTabId !== tabId || showSplit) {
-      updateConfig({
-        panels: focusPane(
-          currentPanels.map((pane) =>
-            pane === destination ? selectPaneTab(pane, tabId) : pane
-          ),
-          direction
-        ),
-        ...(showSplit && { layout: { isSplit: true } }),
-      });
-    }
-    return true;
-  }
-
   function toggleSplit() {
     const current = currentConfig();
     const isSplit = !current?.layout?.isSplit;
@@ -281,16 +245,6 @@ export function SuhufProvider({
     updateReadingFile,
     recordPosition,
     getLocalPosition,
-    recitationJump,
-    jumpToRecitation: (direction, tabId, position) => {
-      if (!revealRecitationTab(direction, tabId)) return;
-      setRecitationJump((previous) => ({
-        direction,
-        tabId,
-        position,
-        revision: (previous?.revision ?? 0) + 1,
-      }));
-    },
     toggleSplit,
     toggleLeftSidebar: () => {
       const current = currentConfig();
@@ -326,17 +280,9 @@ export function SuhufProvider({
     openPersonalFile,
     focusPanel,
     selectTab: (direction, id) => {
-      setRecitationJump((current) =>
-        current?.direction === direction ? undefined : current
-      );
       editPanel(direction, (panel) => selectPaneTab(panel, id));
     },
     closeTab: (direction, id) => {
-      setRecitationJump((current) =>
-        current?.direction === direction && current.tabId === id
-          ? undefined
-          : current
-      );
       editPanel(direction, (panel) => closePaneTab(panel, id));
     },
     moveTab: (direction) => {
@@ -372,9 +318,6 @@ export function SuhufProvider({
         return mode === 'reader' ? { mode, showToolbars: true } : { mode };
       }),
     selectDivision: (direction, division) => {
-      setRecitationJump((current) =>
-        current?.direction === direction ? undefined : current
-      );
       const source = getWorkspacePanels(currentConfig()).find(
         (panel) => panel.direction === direction
       )?.source;
