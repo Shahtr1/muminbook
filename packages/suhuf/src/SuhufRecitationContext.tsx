@@ -15,11 +15,11 @@ export interface SuhufRecitationPlayer {
   origin?: string;
   surah?: number;
   recordingSetId?: string;
-  position: number;
-  status: 'paused' | 'playing' | 'buffering' | 'failed';
+  position?: number;
+  status?: 'paused' | 'playing' | 'buffering' | 'failed';
   finished?: boolean;
   widget: ReactNode;
-  start: (
+  start?: (
     queue: RecitationTrack[],
     index: number,
     position: number,

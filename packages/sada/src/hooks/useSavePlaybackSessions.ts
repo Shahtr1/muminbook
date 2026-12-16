@@ -1,52 +1,46 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import type { PlaybackState } from '../playback';
+import { PlaybackStore, type PlaybackSessionChange } from '../playbackStore';
 import { savePlaybackSession } from '../playbackStorage';
 
 export function useSavePlaybackSessions(
   accountId: string | undefined,
-  sessions: ReadonlyMap<string, PlaybackState>
+  store: PlaybackStore
 ) {
-  const previous = useRef(sessions);
-  const pending = useRef(new Map<string, PlaybackState>());
-  const timer = useRef<number | undefined>(undefined);
-  const flush = useRef<() => void>(undefined);
-
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!accountId) return;
-    const saves = pending.current;
-    const save = () => {
-      window.clearTimeout(timer.current);
-      timer.current = undefined;
-      for (const [id, state] of saves)
+    const pending = new Map<string, PlaybackState>();
+    let timer: number | undefined;
+
+    const flush = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+      for (const [id, state] of pending)
         savePlaybackSession(accountId, id, state);
-      saves.clear();
+      pending.clear();
+    };
+    const saveChanges = (changes: readonly PlaybackSessionChange[]) => {
+      let saveNow = false;
+      for (const { session, previous, state } of changes) {
+        pending.set(session, state);
+        saveNow ||= state.status !== 'playing' || previous.status !== 'playing';
+      }
+      if (saveNow) flush();
+      else if (pending.size && timer === undefined)
+        timer = window.setTimeout(flush, 5000);
     };
     const saveWhenHidden = () => {
-      if (document.visibilityState === 'hidden') save();
+      if (document.visibilityState === 'hidden') flush();
     };
-    flush.current = save;
-    window.addEventListener('pagehide', save);
+
+    const unsubscribe = store.subscribeAll(saveChanges);
+    window.addEventListener('pagehide', flush);
     document.addEventListener('visibilitychange', saveWhenHidden);
     return () => {
-      window.removeEventListener('pagehide', save);
+      unsubscribe();
+      window.removeEventListener('pagehide', flush);
       document.removeEventListener('visibilitychange', saveWhenHidden);
-      save();
-      flush.current = undefined;
+      flush();
     };
-  }, [accountId]);
-
-  useLayoutEffect(() => {
-    if (!accountId || !flush.current) return;
-    let saveNow = false;
-    for (const [id, state] of sessions) {
-      const last = previous.current.get(id);
-      if (last === state) continue;
-      pending.current.set(id, state);
-      saveNow ||= state.status !== 'playing' || last?.status !== 'playing';
-    }
-    previous.current = sessions;
-    if (saveNow) flush.current();
-    else if (pending.current.size && timer.current === undefined)
-      timer.current = window.setTimeout(flush.current, 500);
-  }, [accountId, sessions]);
+  }, [accountId, store]);
 }

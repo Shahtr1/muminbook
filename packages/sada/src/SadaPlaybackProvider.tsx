@@ -1,13 +1,15 @@
-﻿import {
+import {
   useCallback,
+  useContext,
   useEffect,
-  useReducer,
-  type Dispatch,
+  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
   SadaPlaybackContext,
   PlaybackSessionContext,
+  useSadaPlayback,
 } from './hooks/useSadaPlayback';
 import { StreamedRecitation } from './components/StreamedRecitation';
 import { useSavePlaybackSessions } from './hooks/useSavePlaybackSessions';
@@ -20,11 +22,8 @@ import {
   type PlaybackAction,
   type PlaybackState,
 } from './playback';
-import {
-  defaultPlaybackSession,
-  reducePlaybackSessions,
-  type SessionAction,
-} from './playbackSessions';
+import { defaultPlaybackSession } from './playbackSessions';
+import { PlaybackStore } from './playbackStore';
 
 export function SadaPlaybackProvider({
   children,
@@ -39,32 +38,20 @@ export function SadaPlaybackProvider({
   accountId?: string;
   resolveAudio?: ResolvePlaybackAudio;
 }) {
-  const [playback, dispatch] = useReducer(
-    reducePlaybackSessions,
-    initial,
-    (state) => {
-      const sessions = accountId
-        ? loadPlaybackSessions(accountId, resolveAudio)
-        : new Map<string, PlaybackState>();
-      if (!sessions.has(defaultPlaybackSession))
-        sessions.set(defaultPlaybackSession, state);
-      return { sessions, output: defaultPlaybackSession };
-    }
-  );
-  useSavePlaybackSessions(accountId, playback.sessions);
+  const [playback] = useState(() => {
+    const sessions = accountId
+      ? loadPlaybackSessions(accountId, resolveAudio)
+      : new Map<string, PlaybackState>();
+    if (!sessions.has(defaultPlaybackSession))
+      sessions.set(defaultPlaybackSession, initial);
+    return new PlaybackStore({ sessions, output: defaultPlaybackSession });
+  });
+  useSavePlaybackSessions(accountId, playback);
 
   return (
-    <SadaPlaybackContext.Provider
-      value={{ sessions: playback.sessions, dispatch }}
-    >
+    <SadaPlaybackContext.Provider value={playback}>
       <PlaybackSessionContext.Provider value={defaultPlaybackSession}>
-        <PlaybackOutput
-          preview={preview}
-          key={playback.output}
-          session={playback.output}
-          state={playback.sessions.get(playback.output) ?? initialPlayback}
-          dispatchSession={dispatch}
-        />
+        <PlaybackOutput preview={preview} />
         {children}
       </PlaybackSessionContext.Provider>
     </SadaPlaybackContext.Provider>
@@ -85,39 +72,43 @@ export function SadaPlaybackSession({
   );
 }
 
-function PlaybackOutput({
-  preview,
-  session,
-  state,
-  dispatchSession,
-}: {
-  preview: boolean;
-  session: string;
-  state: PlaybackState;
-  dispatchSession: Dispatch<SessionAction>;
-}) {
-  const dispatch = useCallback(
-    (action: PlaybackAction) =>
-      dispatchSession({ session, action, fromOutput: true }),
-    [dispatchSession, session]
+function PlaybackOutput({ preview }: { preview: boolean }) {
+  const store = useContext(SadaPlaybackContext);
+  if (!store) throw new Error('SadaPlaybackProvider is required');
+  const session = useSyncExternalStore(
+    store.subscribeOutput,
+    store.getOutput,
+    store.getOutput
   );
-  const track = state.queue[state.index];
+  const { state, track } = useSadaPlayback(session);
+  const dispatchOutput = useCallback(
+    (action: PlaybackAction) =>
+      store.dispatch({ session, action, fromOutput: true }),
+    [store, session]
+  );
   const nextTrack = state.queue[state.index + 1];
   const streamPlaying = Boolean(track?.loadAudio && state.status === 'playing');
+
   useEffect(() => {
     if (streamPlaying) void nextTrack?.loadAudio?.().catch(() => undefined);
   }, [nextTrack, streamPlaying]);
   useEffect(() => {
     if (!preview || track?.loadAudio) return;
     if (state.status === 'buffering') {
-      const timer = window.setTimeout(() => dispatch({ type: 'ready' }), 350);
+      const timer = window.setTimeout(
+        () => dispatchOutput({ type: 'ready' }),
+        350
+      );
       return () => window.clearTimeout(timer);
     }
     if (state.status === 'playing') {
-      const timer = window.setInterval(() => dispatch({ type: 'tick' }), 1000);
+      const timer = window.setInterval(
+        () => dispatchOutput({ type: 'tick' }),
+        1000
+      );
       return () => window.clearInterval(timer);
     }
-  }, [dispatch, preview, state.status, track]);
+  }, [dispatchOutput, preview, state.status, track]);
 
   return track?.loadAudio && !state.cued ? (
     <StreamedRecitation
@@ -125,7 +116,7 @@ function PlaybackOutput({
       sessionId={session}
       loadAudio={track.loadAudio}
       state={state}
-      dispatch={dispatch}
+      dispatch={dispatchOutput}
     />
   ) : null;
 }

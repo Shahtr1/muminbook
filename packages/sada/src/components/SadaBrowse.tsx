@@ -8,7 +8,10 @@ import {
   reciters,
   type Recitation,
 } from '../catalog';
-import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import {
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+} from '../hooks/useSadaPlayback';
 import { RecitationDetails } from './RecitationDetails';
 import { LuAudioLines, LuPencil } from '../icons/SadaIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
@@ -87,7 +90,14 @@ export function SadaBrowse({
     editing: boolean
   ) => Promise<unknown>;
 }) {
-  const { track, state, dispatch } = useSadaPlayback();
+  const { track, queueReciter, status, mediaDuration } =
+    useSadaPlaybackSelector((state) => ({
+      track: state.queue[state.index],
+      queueReciter: state.queueReciter,
+      status: state.status,
+      mediaDuration: state.mediaDuration,
+    }));
+  const dispatch = useSadaPlaybackDispatch();
   const recordingsById = useMemo(
     () => new Map(catalog.map((track) => [track.id, track])),
     [catalog]
@@ -246,10 +256,10 @@ export function SadaBrowse({
               return (
                 <TrackRow
                   track={item}
-                  duration={active ? state.mediaDuration : undefined}
-                  status={active ? state.status : undefined}
+                  duration={active ? mediaDuration : undefined}
+                  status={active ? status : undefined}
                   onSelect={() => {
-                    if (active && state.queueReciter === item.reciter) {
+                    if (active && queueReciter === item.reciter) {
                       dispatch({ type: 'toggle' });
                       return;
                     }

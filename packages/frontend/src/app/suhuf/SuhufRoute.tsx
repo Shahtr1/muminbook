@@ -1,16 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useOutletContext, useParams } from 'react-router-dom';
-import {
-  Suhuf,
-  useSuhufPlaybackAppearance,
-  type SuhufRecitationPlayer,
-} from '@muminbook/suhuf';
-import { useCallback } from 'react';
-import {
-  SadaPlaybackSession,
-  SadaWidget,
-  useSadaPlayback,
-} from '@muminbook/sada';
+import { Suhuf, useSuhufPlaybackAppearance } from '@muminbook/suhuf';
+import { SadaPlaybackSession, SadaWidget } from '@muminbook/sada';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
 import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
 import type { WindowOutletContext } from '../windows/types';
@@ -38,13 +29,7 @@ function SuhufWindow({
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
-  const { state, track, dispatch } = useSadaPlayback();
   const playbackAppearance = useSuhufPlaybackAppearance();
-  const start = useCallback<SuhufRecitationPlayer['start']>(
-    (queue, index, position, origin, paused) =>
-      dispatch({ type: 'start', queue, index, position, origin, paused }),
-    [dispatch]
-  );
 
   return (
     <Suhuf
@@ -53,13 +38,6 @@ function SuhufWindow({
       onSuhufRenamed={onSuhufRenamed}
       onFocusModeChange={setWindowChromeHidden}
       recitationPlayer={{
-        origin: state.origin,
-        surah: track?.surah,
-        recordingSetId: track?.recordingSetId,
-        position: state.position,
-        status: state.status,
-        finished: state.finished,
-        start,
         widget: <SadaWidget variant="rail" appearance={playbackAppearance} />,
       }}
       renderHeader={(controls) =>

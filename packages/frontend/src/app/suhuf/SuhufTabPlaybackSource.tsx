@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { useSadaPlayback } from '@muminbook/sada';
+import {
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+} from '@muminbook/sada';
 import { useSuhufRecitationSource } from '@muminbook/suhuf';
 import { SadaTabPlaybackSource } from '../sada/SadaTabPlaybackSource';
 import type { WindowTabPlaybackSource } from '../windows/types';
@@ -9,7 +12,11 @@ export const SuhufTabPlaybackSource: WindowTabPlaybackSource = ({
   sessionId,
   children,
 }) => {
-  const { state, dispatch } = useSadaPlayback(sessionId);
+  const state = useSadaPlaybackSelector(
+    ({ origin, status, finished }) => ({ origin, status, finished }),
+    sessionId
+  );
+  const dispatch = useSadaPlaybackDispatch(sessionId);
   const workspaceId = sessionId.slice(suhufPlaybackSessionId().length);
   const sourceOpen = useSuhufRecitationSource(workspaceId, state.origin);
   useEffect(() => {
