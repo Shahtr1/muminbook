@@ -55,6 +55,7 @@ export const AppContainer = ({
   const TabBar = windowApp?.tabBar ?? WindowTabBar;
 
   const [pendingCloseId, setPendingCloseId] = useState<string>();
+  const pendingCloseTab = tabs.find((tab) => tab.id === pendingCloseId);
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
   const [windowChromeHidden, setWindowChromeHidden] = useState(false);
@@ -122,6 +123,7 @@ export const AppContainer = ({
         >
           <TabBar
             tabs={tabs}
+            closeConfirmationOpen={Boolean(pendingCloseTab)}
             styles={windowApp?.tabBarStyles}
             tabAppearance={windowApp?.tabAppearance}
             accent={windowApp?.identity.accent}
@@ -132,7 +134,7 @@ export const AppContainer = ({
         </Flex>
       )}
       <WindowCloseConfirmation
-        tab={tabs.find((tab) => tab.id === pendingCloseId)}
+        tab={pendingCloseTab}
         onCancel={() => setPendingCloseId(undefined)}
         onConfirm={closeWindowWithTransition}
       />

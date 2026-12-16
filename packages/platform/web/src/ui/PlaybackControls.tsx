@@ -71,19 +71,21 @@ export function PlaybackSeek({
   );
 }
 
+export interface PlaybackTransportProps {
+  status: Status;
+  toggle: () => void;
+  previous?: () => void;
+  next?: () => void;
+  disabled?: boolean;
+}
+
 export function PlaybackTransport({
   status,
   toggle,
   previous,
   next,
   disabled,
-}: {
-  status: Status;
-  toggle: () => void;
-  previous?: () => void;
-  next?: () => void;
-  disabled?: boolean;
-}) {
+}: PlaybackTransportProps) {
   return (
     <div
       className="playback-transport"

@@ -10,7 +10,7 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -19,6 +19,7 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufActiveAccent } from '../../suhufIdentity';
+import { suhufAyahBackgrounds } from '../../suhufColors';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
 import { getActivePaneTab, readingFileKey } from '../../workspaceTabs';
@@ -35,6 +36,9 @@ import {
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
+import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { AyahJumpPopover } from './AyahJumpPopover';
+import { recitableQuranSource } from '../../recitationSource';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -52,15 +56,36 @@ function PanelContent({
   divisionColors?: QuranDivisionColors;
 }) {
   const {
+    suhuf,
     showReadingToolbars,
     surahs,
     quranStructure,
     selectDivision,
     readingFiles,
     updateReadingFile,
+    readerJump,
+    clearReaderJump,
+    navigateToAyah,
   } = useSuhufWorkspaceContext();
+  const recitation = useQuranRecitation(
+    panel.fileType === 'reading' ? panel.activeTabId : null,
+    panel.source,
+    panel.active
+  );
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const [jumpRevision, setJumpRevision] = useState(0);
+  const pendingJump =
+    readerJump?.direction === panel.direction &&
+    readerJump.tabId === panel.activeTabId &&
+    readerJump.revision > jumpRevision
+      ? readerJump
+      : undefined;
+  useLayoutEffect(() => {
+    if (!pendingJump) return;
+    setJumpRevision(pendingJump.revision);
+    clearReaderJump(pendingJump.revision);
+  }, [clearReaderJump, pendingJump]);
   const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
     identity,
@@ -70,6 +95,7 @@ function PanelContent({
 
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
+    const tabId = panel.activeTabId;
     const textScale =
       readingFiles[readingFileKey(source)]?.textScale ??
       READING_TEXT_SCALE.default;
@@ -112,12 +138,43 @@ function PanelContent({
           />
         }
         scrollbarClassName={suhufScrollbarClassName}
-        initialPosition={navigationRevision === 0 ? position : undefined}
+        initialPosition={
+          pendingJump
+            ? {
+                id: `ayah-${pendingJump.uuid}`,
+                uuid: pendingJump.uuid,
+                offset: 0,
+              }
+            : navigationRevision === 0
+              ? position
+              : undefined
+        }
         onPositionChange={savePosition}
         navigationRevision={navigationRevision}
+        jumpRevision={pendingJump?.revision ?? jumpRevision}
         passageStore={passageStore}
+        renderPosition={
+          source === recitableQuranSource && tabId && surahs.length
+            ? (passage) => (
+                <AyahJumpPopover
+                  surah={passage.divisions.surah}
+                  ayah={passage.ayahNumber}
+                  surahs={surahs}
+                  onJump={(surah, ayah) =>
+                    navigateToAyah(`${suhuf._id}:${tabId}`, surah, ayah)
+                  }
+                />
+              )
+            : undefined
+        }
         filterType={filterType}
         divisionColors={divisionColors}
+        quranInteraction={{
+          backgrounds: suhufAyahBackgrounds,
+          onAyahSelect: (ayah) => {
+            void recitation.select?.(ayah);
+          },
+        }}
       />
     );
   }
@@ -151,10 +208,10 @@ function WorkspacePane({
   basis?: string;
   preferences: ReturnType<typeof useQuranReadingPreferences>;
 }) {
-  const { focusPanel } = useSuhufWorkspaceContext();
+  const { focusPanel, onQuranReciterChanged } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const { colors, save, loading } = preferences;
+  const { colors, save, loading, recordingSetId } = preferences;
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -167,6 +224,7 @@ function WorkspacePane({
     <Flex
       as="section"
       aria-label={panel.direction === 'left' ? 'Left pane' : 'Right pane'}
+      data-suhuf-pane={panel.direction}
       data-active-pane={panel.active ? '' : undefined}
       ref={pane}
       id={id}
@@ -189,8 +247,17 @@ function WorkspacePane({
             <QuranReadingSettings
               key={panel.activeTabId}
               colors={colors}
+              recordingSetId={recordingSetId}
               loading={loading}
-              onSave={save.mutateAsync}
+              onSave={async (patch) => {
+                const result = await save.mutateAsync(patch);
+                if (
+                  patch.recordingSetId &&
+                  patch.recordingSetId !== recordingSetId
+                )
+                  onQuranReciterChanged?.(patch.recordingSetId);
+                return result;
+              }}
             />
           ) : undefined
         }

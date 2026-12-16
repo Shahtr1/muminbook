@@ -9,6 +9,7 @@ type TooltipProps = ChakraTooltip.RootProps & {
   children: ReactElement;
   content?: ReactNode;
   contentStyles?: SystemStyleObject;
+  positionerStyles?: SystemStyleObject;
   label?: ReactNode;
   placement?:
     | 'top'
@@ -32,6 +33,7 @@ export function Tooltip({
   children,
   content,
   contentStyles,
+  positionerStyles,
   label,
   showArrow,
   hasArrow,
@@ -44,7 +46,7 @@ export function Tooltip({
     <ChakraTooltip.Root {...props} positioning={positioning ?? { placement }}>
       <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
       <Portal>
-        <ChakraTooltip.Positioner>
+        <ChakraTooltip.Positioner css={positionerStyles}>
           <ChakraTooltip.Content data-variant={variant} css={contentStyles}>
             {(showArrow || hasArrow) && (
               <ChakraTooltip.Arrow>

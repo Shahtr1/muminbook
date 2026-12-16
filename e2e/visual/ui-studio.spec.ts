@@ -711,6 +711,112 @@ test('production controls, dialogs, forms and feedback respond', async ({
 });
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Window tab audio signals follow the foreground app in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    info.setTimeout(60_000);
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (theme) => localStorage.setItem('chakra-ui-color-mode', theme),
+      mode
+    );
+    await page.goto(studioPath);
+    await page.getByRole('tab', { name: 'Layout', exact: true }).click();
+    const windows = page.getByRole('navigation', {
+      name: 'Sample window tab bar',
+    });
+    const sada = windows.getByRole('button', { name: 'Sada', exact: true });
+    const tab = windows
+      .locator('[data-window-tab]')
+      .filter({ has: page.getByRole('button', { name: 'Sada', exact: true }) });
+    const playback = page.getByRole('button', {
+      name: 'Simulate Sada playback',
+    });
+    const indicator = tab.locator('[data-window-tab-audio]');
+    const center = indicator.locator('.window-tab-audio-bars > span').nth(20);
+    const paint = () =>
+      center.evaluate((bar) => getComputedStyle(bar).backgroundImage);
+    const before = await tab.evaluate((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      border: getComputedStyle(element).border,
+      radius: getComputedStyle(element).borderRadius,
+    }));
+    await playback.click();
+    await expect(indicator).toBeVisible();
+    await expect(windows.locator('[data-window-tab-audio]')).toHaveCount(1);
+    expect(
+      await tab.evaluate((element) => ({
+        background: getComputedStyle(element).backgroundColor,
+        border: getComputedStyle(element).border,
+        radius: getComputedStyle(element).borderRadius,
+      }))
+    ).toEqual(before);
+    const suhufPaint = await paint();
+    expect(suhufPaint).toContain('linear-gradient');
+    await sada.scrollIntoViewIfNeeded();
+    const tabBounds = (await tab.boundingBox())!;
+    const barBounds = (await center.boundingBox())!;
+    expect(barBounds.y + barBounds.height).toBeLessThanOrEqual(tabBounds.y + 3);
+    await expect(windows).toHaveScreenshot(
+      `window-tab-audio-signals-${mode}.png`
+    );
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(center).toHaveCSS('animation-name', 'window-tab-audio-level');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(center).toHaveCSS('animation-name', 'none');
+
+    const audioTrigger = tab.getByRole('button', {
+      name: 'Playback controls for Sada',
+    });
+    const controls = page.getByRole('dialog', { name: 'Al-Fatihah' });
+    if (info.project.use.hasTouch) await audioTrigger.tap();
+    else {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await sada.hover();
+      await expect
+        .poll(async () => (await tab.boundingBox())?.y)
+        .toBeLessThan(tabBounds.y - 1);
+    }
+    await expect(controls).toBeVisible();
+    expect((await tab.boundingBox())?.x).toBe(tabBounds.x);
+    await expect(
+      windows.getByRole('button', { name: 'Reading notes', exact: true })
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(
+      controls.getByRole('button', { name: 'Pause', exact: true })
+    ).toHaveCSS('border-radius', '2px');
+    await expect(controls).toHaveScreenshot(`window-tab-playback-${mode}.png`);
+    await controls.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(indicator).toHaveCount(0);
+    await controls.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(indicator).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(controls).toBeHidden();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+
+    await sada.click();
+    await expect.poll(paint).not.toBe(suhufPaint);
+    await audioTrigger.press('Enter');
+    await expect(
+      controls.getByRole('button', { name: 'Pause', exact: true })
+    ).not.toHaveCSS('border-radius', '2px');
+    await page.keyboard.press('Escape');
+    await expect(controls).toBeHidden();
+    await expect(audioTrigger).toBeFocused();
+    await windows
+      .getByRole('button', { name: 'Study references', exact: true })
+      .click();
+    await expect.poll(paint).toBe(suhufPaint);
+    await page
+      .getByRole('region', { name: 'Window shell preview' })
+      .getByRole('button', { name: 'Minimize window' })
+      .click();
+    await expect.poll(paint).not.toBe(suhufPaint);
+    await playback.click();
+    await expect(indicator).toHaveCount(0);
+  });
+
   test(`Layout previews are interactive in ${mode} mode`, async ({
     page,
   }, testInfo) => {

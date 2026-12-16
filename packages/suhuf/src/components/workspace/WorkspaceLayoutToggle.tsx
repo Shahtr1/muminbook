@@ -16,14 +16,15 @@ export function WorkspaceLayoutToggle({
   compact?: boolean;
   onToggle: () => void;
 }) {
-  const { icon, text } = useSemanticColors();
+  const { text } = useSemanticColors();
   return (
     <WorkspaceAction
       label={label}
       aria-pressed={Boolean(pressed)}
       css={{
         ...(compact && { w: '20px', h: '20px' }),
-        _pressed: { bg: icon.hover, color: text.primary },
+        _hover: { bg: 'transparent' },
+        _pressed: { color: text.primary },
       }}
       icon={<Icon activeColor="currentColor" active={pressed} />}
       onClick={onToggle}

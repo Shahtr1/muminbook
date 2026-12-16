@@ -4,31 +4,39 @@ import {
   Flex,
   Popover,
   Portal,
+  SimpleGrid,
   Text,
-  VStack,
 } from '@chakra-ui/react';
 import {
   QURAN_COLORED_DIVISIONS,
   type QuranDivisionColors,
+  type QuranRecordingSetId,
 } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { LuSettings } from 'react-icons/lu';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import type { QuranReadingPreferences } from '../../suhuf.service';
+import { QuranReciterSelect } from './QuranReciterSelect';
 
 const labels = { juz: 'Juz', manzil: 'Manzil', hizb: 'Hizb', ruku: 'Ruku' };
 
 export function QuranReadingSettings({
   colors,
+  recordingSetId,
   loading = false,
   onSave,
 }: {
   colors: QuranDivisionColors;
+  recordingSetId?: QuranRecordingSetId;
   loading?: boolean;
-  onSave: (patch: Partial<QuranDivisionColors>) => Promise<unknown>;
+  onSave: (patch: QuranReadingPreferences) => Promise<unknown>;
 }) {
   const styles = useWorkspaceActionStyles();
-  const [draft, setDraft] = useState<Partial<QuranDivisionColors>>({});
+  const { border, icon, surface, text } = useSemanticColors();
+  const title = useRef<HTMLHeadingElement>(null);
+  const [draft, setDraft] = useState<QuranReadingPreferences>({});
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -57,6 +65,7 @@ export function QuranReadingSettings({
           setFailed(false);
         }
       }}
+      initialFocusEl={() => title.current}
       positioning={{ placement: 'bottom-end' }}
     >
       <Popover.Trigger asChild>
@@ -70,48 +79,149 @@ export function QuranReadingSettings({
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <XPopoverContent showArrow maxW="220px">
-            <Popover.Body>
-              <VStack align="stretch" gap={2}>
-                <Popover.Title>Division colors</Popover.Title>
-                <Text fontSize="xs">Applies to all your Suhuf workspaces.</Text>
-                {QURAN_COLORED_DIVISIONS.map((type) => (
-                  <Flex
-                    key={type}
-                    as="label"
-                    gap={4}
-                    justify="space-between"
-                    align="center"
-                  >
-                    <Text fontSize="sm">{labels[type]}</Text>
-                    <chakra.input
-                      type="color"
-                      value={draft[type] ?? colors[type]}
-                      w="32px"
-                      h="26px"
-                      disabled={loading || pending}
-                      onChange={(event) =>
-                        setDraft({ ...draft, [type]: event.target.value })
-                      }
-                    />
-                  </Flex>
-                ))}
-                {failed && (
-                  <Text role="alert" fontSize="xs">
-                    Couldn’t save colors. Please try again.
-                  </Text>
-                )}
-                <Button
-                  size="xs"
-                  alignSelf="end"
-                  loading={pending}
-                  disabled={loading || !Object.keys(draft).length}
-                  onClick={() => void save()}
+          <XPopoverContent
+            showArrow
+            w="320px"
+            maxW="min(calc(100vw - 24px), var(--available-width, 100vw))"
+            maxH="var(--available-height, 75vh)"
+            borderRadius="md"
+            color={text.primary}
+          >
+            <Popover.Header
+              px="4"
+              pt="4"
+              pb="3"
+              borderBottomWidth="1px"
+              borderColor={border.default}
+            >
+              <Flex align="center" justify="space-between" gap="2">
+                <Popover.Title
+                  ref={title}
+                  tabIndex={-1}
+                  fontSize="sm"
+                  fontWeight="semibold"
+                  outline="none"
                 >
-                  Save colors
-                </Button>
-              </VStack>
+                  Quran reading settings
+                </Popover.Title>
+                <Text
+                  as="span"
+                  px="2"
+                  py="0.5"
+                  fontSize="xs"
+                  fontWeight="medium"
+                  borderWidth="1px"
+                  borderColor={border.default}
+                  borderRadius="full"
+                  bg={surface.content}
+                >
+                  Global
+                </Text>
+              </Flex>
+              <Popover.Description mt="1" fontSize="xs" color={icon.default}>
+                Applies to all your Suhuf workspaces.
+              </Popover.Description>
+            </Popover.Header>
+            <Popover.Body px="4" py="3" overflowY="auto" display="grid" gap="3">
+              {recordingSetId && (
+                <QuranReciterSelect
+                  value={draft.recordingSetId ?? recordingSetId}
+                  disabled={loading || pending}
+                  onChange={(recordingSetId) =>
+                    setDraft({ ...draft, recordingSetId })
+                  }
+                />
+              )}
+              <chakra.fieldset
+                minW={0}
+                borderTopWidth={recordingSetId ? '1px' : undefined}
+                borderColor={border.default}
+              >
+                <chakra.legend pe="2" fontSize="xs" fontWeight="semibold">
+                  Division colors
+                </chakra.legend>
+                <SimpleGrid columns={2} gap="2" mt="2">
+                  {QURAN_COLORED_DIVISIONS.map((type) => (
+                    <Flex
+                      key={type}
+                      as="label"
+                      gap="1.5"
+                      minH="36px"
+                      px="2"
+                      justify="space-between"
+                      align="center"
+                      bg={surface.content}
+                      borderWidth="1px"
+                      borderColor={border.default}
+                      borderRadius="sm"
+                      cursor={loading || pending ? 'default' : 'pointer'}
+                    >
+                      <Text fontSize="xs">{labels[type]}</Text>
+                      <chakra.input
+                        type="color"
+                        value={draft[type] ?? colors[type]}
+                        w="24px"
+                        h="22px"
+                        p="1"
+                        borderWidth="1px"
+                        borderColor={border.default}
+                        borderRadius="sm"
+                        bg="transparent"
+                        appearance="none"
+                        cursor="inherit"
+                        focusVisibleRing="outside"
+                        css={{
+                          '&::-webkit-color-swatch-wrapper': { p: 0 },
+                          '&::-webkit-color-swatch': {
+                            border: 0,
+                            borderRadius: '2px',
+                          },
+                          '&::-moz-color-swatch': {
+                            border: 0,
+                            borderRadius: '2px',
+                          },
+                        }}
+                        disabled={loading || pending}
+                        onChange={(event) =>
+                          setDraft({ ...draft, [type]: event.target.value })
+                        }
+                      />
+                    </Flex>
+                  ))}
+                </SimpleGrid>
+              </chakra.fieldset>
+              {failed && (
+                <Text role="alert" fontSize="xs" color={border.error}>
+                  Couldn’t save reading settings. Please try again.
+                </Text>
+              )}
             </Popover.Body>
+            <Popover.Footer
+              px="4"
+              pt="2"
+              pb="3"
+              justifyContent="flex-end"
+              borderTopWidth="1px"
+              borderColor={border.default}
+            >
+              <Button
+                size="sm"
+                color="brand.900"
+                borderWidth="1px"
+                borderColor="transparent"
+                _disabled={{
+                  opacity: 1,
+                  bg: { base: surface.content, _dark: surface.content },
+                  color: icon.default,
+                  borderColor: border.default,
+                }}
+                loading={pending}
+                disabled={loading || !Object.keys(draft).length}
+                onClick={() => void save()}
+              >
+                Save settings
+              </Button>
+            </Popover.Footer>
           </XPopoverContent>
         </Popover.Positioner>
       </Portal>

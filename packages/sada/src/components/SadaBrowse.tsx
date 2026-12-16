@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   formatTime,
-  playlists,
+  featuredPlaylists,
   recitations,
   reciters,
   type Recitation,
 } from '../catalog';
-import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import {
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+} from '../hooks/useSadaPlayback';
 import { RecitationDetails } from './RecitationDetails';
 import { LuAudioLines, LuPencil } from '../icons/SadaIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
@@ -24,16 +27,16 @@ import { PlaylistEditor } from './PlaylistEditor';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 
-const recordingsById = new Map(recitations.map((track) => [track.id, track]));
-
 export function TrackRow({
   track,
   onSelect,
   status,
+  duration = track.duration,
 }: {
   track: Recitation;
   onSelect: () => void;
   status?: PlaybackStatus;
+  duration?: number;
 }) {
   const buffering = status === 'buffering';
   return (
@@ -64,18 +67,22 @@ export function TrackRow({
       {status === 'failed' && (
         <span className="sada-track-status">{playbackFeedback.failed}</span>
       )}
-      <span className="sada-duration">{formatTime(track.duration)}</span>
+      {duration > 0 && (
+        <span className="sada-duration">{formatTime(duration)}</span>
+      )}
     </button>
   );
 }
 
 export function SadaBrowse({
   hidden,
+  catalog = recitations,
   workspace,
   onWorkspaceChange,
   onSavePlaylist,
 }: {
   hidden: boolean;
+  catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
@@ -83,7 +90,18 @@ export function SadaBrowse({
     editing: boolean
   ) => Promise<unknown>;
 }) {
-  const { track, state, dispatch } = useSadaPlayback();
+  const { track, queueReciter, status, mediaDuration } =
+    useSadaPlaybackSelector((state) => ({
+      track: state.queue[state.index],
+      queueReciter: state.queueReciter,
+      status: state.status,
+      mediaDuration: state.mediaDuration,
+    }));
+  const dispatch = useSadaPlaybackDispatch();
+  const recordingsById = useMemo(
+    () => new Map(catalog.map((track) => [track.id, track])),
+    [catalog]
+  );
   const [sample, setSample] = useState(defaultSadaWorkspace);
   const reciterSearch = useRef('');
   const [editor, setEditor] = useState<{
@@ -100,7 +118,7 @@ export function SadaBrowse({
   const selectedReciter = category === 'Reciters' ? reciter : '';
   const showReciters = category === 'Reciters' && !selectedReciter;
   const showRecordings = category === 'Surahs' || Boolean(selectedReciter);
-  const listed = recitations.filter(
+  const listed = catalog.filter(
     (item) =>
       (!selectedReciter || item.reciter === selectedReciter) &&
       matches(
@@ -123,7 +141,7 @@ export function SadaBrowse({
   }));
   const visiblePlaylists = [
     ...personalPlaylists,
-    ...playlists.map((list) => ({
+    ...featuredPlaylists(catalog).map((list) => ({
       ...list,
       id: list.title,
       playlist: undefined,
@@ -238,13 +256,14 @@ export function SadaBrowse({
               return (
                 <TrackRow
                   track={item}
-                  status={active ? state.status : undefined}
+                  duration={active ? mediaDuration : undefined}
+                  status={active ? status : undefined}
                   onSelect={() => {
-                    if (active && state.queueReciter === item.reciter) {
+                    if (active && queueReciter === item.reciter) {
                       dispatch({ type: 'toggle' });
                       return;
                     }
-                    const queue = recitations.filter(
+                    const queue = catalog.filter(
                       ({ reciter }) => reciter === item.reciter
                     );
                     dispatch({
@@ -318,6 +337,7 @@ export function SadaBrowse({
       </div>
       {editor && (
         <PlaylistEditor
+          catalog={catalog}
           trigger={editor.trigger}
           playlist={editor.playlist}
           onClose={() => setEditor(undefined)}

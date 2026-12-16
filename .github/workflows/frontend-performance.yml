@@ -1,0 +1,27 @@
+name: Frontend performance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suhuf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:performance
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: suhuf-performance
+          path: test-results/performance/
+          retention-days: 14

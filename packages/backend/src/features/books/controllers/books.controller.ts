@@ -16,7 +16,7 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
       generation: { $exists: true },
     }),
   ]);
-  const quran = synced && books.find(({ uuid }) => uuid === 'uthmani');
+  const quran = synced && books.find(({ uuid }) => uuid === 'indopak');
   if (quran) {
     quran.description +=
       ' IndoPak Nastaleeq text and font provided by Quran Foundation. Recitation by Mishary Rashid Alafasy.';

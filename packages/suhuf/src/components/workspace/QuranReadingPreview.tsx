@@ -2,6 +2,8 @@ import { Box, Flex, Stack } from '@chakra-ui/react';
 import {
   QuranDivisionType,
   READING_TEXT_SCALE,
+  defaultQuranRecordingSetId,
+  type QuranRecordingSetId,
   type QuranDivisionColors,
 } from '@muminbook/core';
 import { QuranContent } from '@muminbook/web/reading/components/content/QuranContent';
@@ -12,6 +14,9 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import { suhufAyahBackgrounds } from '../../suhufColors';
+import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
+import { AyahJumpPopover } from './AyahJumpPopover';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
@@ -35,12 +40,20 @@ const previewAyat: AyahContent[] = [
       script: 'indopak-nastaleeq',
     },
     words: [
-      { position: 1, text: previewText, char_type_name: 'word' },
-      { position: 2, text: previewMarker, char_type_name: 'end' },
+      ...previewText.split(' ').map((text, index) => ({
+        position: index + 1,
+        text,
+        char_type_name: 'word' as const,
+      })),
+      { position: 5, text: previewMarker, char_type_name: 'end' },
     ],
   },
 ];
 const previewSurahs = [{ _id: 'preview-surah', name: 'سُورَةُ الْفَاتِحَةِ', uuid: 1 }];
+const previewSurahLengths = [
+  { uuid: 1, totalAyat: 7 },
+  { uuid: 2, totalAyat: 286 },
+];
 
 export function QuranReadingPreview() {
   const [colors, setColors] = useState<QuranDivisionColors>(
@@ -50,6 +63,14 @@ export function QuranReadingPreview() {
     READING_TEXT_SCALE.default
   );
   const [filterType, setFilterType] = useState(QuranDivisionType.Juz);
+  const [passageStore] = useState(() => {
+    const store = createReadingPassageStore();
+    store.setPassage(previewAyat[0].passage);
+    return store;
+  });
+  const [recordingSetId, setRecordingSetId] = useState<QuranRecordingSetId>(
+    defaultQuranRecordingSetId
+  );
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack align="start" gap={2} w="100%">
@@ -61,9 +82,25 @@ export function QuranReadingPreview() {
               textScale={textScale}
               filterType={filterType}
               divisionColors={colors}
+              interaction={{ backgrounds: suhufAyahBackgrounds }}
             />
           </Box>
           <ReadingToolSidebar
+            passageStore={passageStore}
+            renderPosition={(passage) => (
+              <AyahJumpPopover
+                surah={passage.divisions.surah}
+                ayah={passage.ayahNumber}
+                surahs={previewSurahLengths}
+                onJump={(surah, ayah) =>
+                  passageStore.setPassage({
+                    ...passage,
+                    ayahNumber: ayah,
+                    divisions: { ...passage.divisions, surah },
+                  })
+                }
+              />
+            )}
             textScale={textScale}
             onTextScaleChange={(change) =>
               setTextScale((current) =>
@@ -76,9 +113,11 @@ export function QuranReadingPreview() {
           />
           <QuranReadingSettings
             colors={colors}
-            onSave={async (patch) =>
-              setColors((current) => ({ ...current, ...patch }))
-            }
+            recordingSetId={recordingSetId}
+            onSave={async ({ recordingSetId, ...patch }) => {
+              setColors((current) => ({ ...current, ...patch }));
+              if (recordingSetId) setRecordingSetId(recordingSetId);
+            }}
           />
         </Flex>
         <QuranDivisionFilter

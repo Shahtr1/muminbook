@@ -15,6 +15,16 @@ import {
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 
+export const suhufPlaybackSpecimen = {
+  category: 'patterns',
+  name: 'Suhuf recitation controls',
+  variants: 'Light and dark sidebar rail',
+  description:
+    'Play, pause, or seek; the brand-colored surah and ayah reference follows playback.',
+  usage:
+    '<SadaWidget variant="rail" showIdle appearance={playbackAppearance}>{currentSurah}:{currentAyah}</SadaWidget>',
+} as const;
+
 export const suhufStudio = {
   tokens: Object.entries(suhufColors).map(
     ([role, colors]) =>
@@ -82,7 +92,7 @@ export const suhufStudio = {
       name: 'Suhuf maximized reading controls',
       variants: 'Expanded, collapsed, restored, and layout toggles',
       description:
-        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles.',
+        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles. Each icon shows its own active state.',
       usage:
         '<MaximizedReadingControls title={title} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,
@@ -90,11 +100,12 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Quran reading',
-      variants: 'Light, dark, text size, division colors, compact ayah markers',
+      variants:
+        'Light, dark, global reading settings, text size, ayah jump, recitation word highlight',
       description:
-        'Adjust text size from the right toolbar. The division filter shows your saved colors, and the selected division uses its color on opening text.',
+        'Open Quran reading settings to search reciters and adjust division colors. Select the reading position to try the ayah jump, including its range errors, with sample positions in surahs 1 and 2.',
       usage:
-        '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
+        '<AyahJumpPopover surah={surah} ayah={ayah} surahs={surahs} onJump={navigate} />',
       Preview: QuranReadingPreview,
     },
     {

@@ -14,3 +14,14 @@ export const suhufColors = {
   scrollbarHover: { light: '#646a71', dark: '#91969e' },
   scrollbarActive: { light: suhufActiveAccent, dark: suhufActiveAccent },
 };
+
+export const suhufAyahBackgrounds = {
+  hover: {
+    base: suhufColors.sidebarHover.light,
+    _dark: suhufColors.sidebarHover.dark,
+  },
+  selected: {
+    base: suhufColors.iconHover.light,
+    _dark: suhufColors.iconHover.dark,
+  },
+};

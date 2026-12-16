@@ -5,10 +5,17 @@ import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { WindowTabAction } from './WindowTabAction';
+import { WindowTabAudioIndicator } from './WindowTabAudioIndicator';
+import {
+  WindowTabPlaybackPopover,
+  type WindowTabPlaybackAnchor,
+  type WindowTabPlaybackMode,
+} from './WindowTabPlaybackPopover';
 import type { WindowTab, WindowTabBarProps } from './types';
 
 export const WindowTabBar = ({
   tabs,
+  closeConfirmationOpen = false,
   styles,
   activeWindowId,
   tabAppearance: appearance,
@@ -20,12 +27,21 @@ export const WindowTabBar = ({
   const { border, brand, icon, surface, text, isWin } = useSemanticColors();
   const theme = useColorModeValue('light', 'dark');
   const accent = accentColors?.[theme] ?? brand.primary;
+  const audioPaint =
+    appearance?.audioIndicator?.[theme] ??
+    (theme === 'light'
+      ? 'linear-gradient(90deg, var(--chakra-colors-brand-700), var(--chakra-colors-brand-500), var(--chakra-colors-brand-700))'
+      : 'linear-gradient(90deg, var(--chakra-colors-brand-500), var(--chakra-colors-brand-200), var(--chakra-colors-brand-400))');
   const inputAppearance = useWindowInputAppearance();
   const activeTabRef = useRef<HTMLDivElement>(null);
   const activeTabIndex = tabs.findIndex((tab) => tab.id === activeWindowId);
   const [editing, setEditing] = useState<{ id: string; title: string } | null>(
     null
   );
+  const [playbackPanel, setPlaybackPanel] = useState<{
+    id: string;
+    mode: WindowTabPlaybackMode;
+  }>();
 
   useLayoutEffect(() => {
     activeTabRef.current?.scrollIntoView({
@@ -45,6 +61,8 @@ export const WindowTabBar = ({
   return (
     <Flex
       as="nav"
+      className="window-tabs"
+      data-audio-playing={tabs.some((tab) => tab.audioPlaying) ? '' : undefined}
       aria-label={label}
       h="100%"
       flexShrink={0}
@@ -76,12 +94,15 @@ export const WindowTabBar = ({
         const isEditing = !busy && editing?.id === id;
         const showClose = !isActive || appearance?.showDeleteOnActiveTab;
 
-        return (
+        const renderTab = (playback?: WindowTabPlaybackAnchor) => (
           <Flex
             key={id}
             ref={isActive ? activeTabRef : undefined}
             data-window-tab=""
             data-window-pending={tab.pending}
+            data-window-playback-open={playback?.open ? '' : undefined}
+            onPointerEnter={playback?.onPointerEnter}
+            onPointerLeave={playback?.onPointerLeave}
             aria-busy={busy || undefined}
             data-active={isActive ? '' : undefined}
             css={[
@@ -105,8 +126,17 @@ export const WindowTabBar = ({
               isActive ? appearance?.activeStyles : undefined,
             ]}
             flexShrink={0}
-            overflow="hidden"
+            position={tab.audioPlaying ? 'relative' : undefined}
+            overflow={tab.audioPlaying ? 'visible' : 'hidden'}
+            style={
+              tab.audioPlaying
+                ? ({
+                    '--window-tab-audio-paint': audioPaint,
+                  } as React.CSSProperties)
+                : undefined
+            }
           >
+            {tab.audioPlaying && <WindowTabAudioIndicator />}
             {isEditing ? (
               <Flex
                 align="center"
@@ -161,13 +191,18 @@ export const WindowTabBar = ({
                 <Tooltip
                   content={title}
                   contentStyles={appearance?.tooltipStyles}
+                  disabled={playback?.open}
                 >
                   <chakra.button
                     data-window-tab-open=""
                     type="button"
                     disabled={busy}
                     aria-current={isActive ? 'page' : undefined}
-                    aria-description={identity.name}
+                    aria-description={
+                      tab.audioPlaying
+                        ? `${identity.name}. Audio playing`
+                        : identity.name
+                    }
                     cursor="pointer"
                     flex="1"
                     minW={0}
@@ -185,7 +220,10 @@ export const WindowTabBar = ({
                     color={text.primary}
                     _hover={{ bg: icon.hover }}
                     _disabled={{ cursor: 'default' }}
-                    onClick={() => onOpen(tab)}
+                    onClick={() => {
+                      setPlaybackPanel(undefined);
+                      onOpen(tab);
+                    }}
                   >
                     <Flex
                       data-window-tab-icon=""
@@ -212,6 +250,7 @@ export const WindowTabBar = ({
                     </Box>
                   </chakra.button>
                 </Tooltip>
+                {playback?.trigger}
                 {tab.rename && (
                   <WindowTabAction
                     action="rename"
@@ -248,6 +287,34 @@ export const WindowTabBar = ({
               </>
             )}
           </Flex>
+        );
+        if (!tab.audio) return renderTab();
+        const { Source, sessionId } = tab.audio;
+        return (
+          <Source key={id} sessionId={sessionId}>
+            {(playback) => (
+              <WindowTabPlaybackPopover
+                accent={accent}
+                appearance={appearance}
+                // Close the playback layer as the confirmation opens so the
+                // dialog cannot be dismissed with the playback layer.
+                disabled={busy || isEditing || closeConfirmationOpen}
+                mode={playbackPanel?.id === id ? playbackPanel.mode : undefined}
+                onChange={(mode) =>
+                  setPlaybackPanel((current) =>
+                    mode
+                      ? { id, mode }
+                      : current?.id === id
+                        ? undefined
+                        : current
+                  )
+                }
+                playback={playback}
+                renderTab={renderTab}
+                title={title}
+              />
+            )}
+          </Source>
         );
       })}
     </Flex>

@@ -1,4 +1,4 @@
-﻿import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
+import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 import { beforeEach, expect, it, vi } from 'vitest';
 import QuranContentModel from '../models/quran-content.model.js';
 import { requireActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
@@ -60,7 +60,7 @@ it('serves Arabic words and audio directly from the synced dataset', async () =>
     ...dataset,
     structure: indexQuranStructure(ayat),
   });
-  const page = await getBookPage('uthmani', { limit: 1, context: 'true' });
+  const page = await getBookPage('indopak', { limit: 1, context: 'true' });
   expect(page.data[0]).toMatchObject({
     _id: '1',
     content: { text: 'بِسْمِ', script: 'indopak-nastaleeq' },
@@ -78,7 +78,7 @@ it.each([
   [{ beforeUuid: 10000 }, [6235, 6236]],
   [{ afterUuid: QURAN_AYAH_COUNT }, []],
 ])('returns the ordered window for %j', async (cursor, expected) => {
-  const page = await getBookPage('uthmani', { limit: 2, ...cursor });
+  const page = await getBookPage('indopak', { limit: 2, ...cursor });
   expect(page.data.map(({ uuid }) => uuid)).toEqual(expected);
   expect(page.data.map(({ _id }) => _id)).toEqual(expected.map(String));
   expect(page.prevCursor).toBe(expected[0] ?? null);
@@ -92,7 +92,7 @@ it.each([
   [QuranDivisionType.Juz, 2, 149],
   [QuranDivisionType.Hizb, 2, 82],
 ])('jumps to %s %d', async (divisionType, divisionNumber, expected) => {
-  const page = await getBookPage('uthmani', {
+  const page = await getBookPage('indopak', {
     limit: 1,
     divisionType,
     divisionNumber,
@@ -101,7 +101,7 @@ it.each([
 });
 
 it('provides earlier context and stops at the final ayah', async () => {
-  const page = await getBookPage('uthmani', {
+  const page = await getBookPage('indopak', {
     limit: 40,
     context: 'true',
     divisionType: QuranDivisionType.Surah,
@@ -123,7 +123,7 @@ it('provides earlier context and stops at the final ayah', async () => {
 
 it('returns a 404 for a missing division', async () => {
   await expect(
-    getBookPage('uthmani', {
+    getBookPage('indopak', {
       limit: 1,
       divisionType: QuranDivisionType.Surah,
       divisionNumber: 115,

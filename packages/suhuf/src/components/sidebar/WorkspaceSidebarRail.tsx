@@ -1,4 +1,5 @@
 import { Box, chakra, Flex, VStack } from '@chakra-ui/react';
+import { type ReactNode } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { suhufActiveAccent, suhufSidebarHover } from '../../suhufIdentity';
@@ -12,10 +13,12 @@ export function WorkspaceSidebarRail({
   openSection,
   selectedSection,
   onSelect,
+  playback,
 }: {
   openSection?: WorkspaceSidebarSection;
   selectedSection?: WorkspaceSidebarSection;
   onSelect: (key: WorkspaceSidebarSection) => void;
+  playback?: ReactNode;
 }) {
   const { border, surface, icon } = useSemanticColors();
 
@@ -101,6 +104,18 @@ export function WorkspaceSidebarRail({
             </Tooltip>
           );
         })}
+        {playback && (
+          <>
+            <Box
+              w="50%"
+              borderTopWidth="1px"
+              borderColor={border.default}
+              my="1"
+              flexShrink={0}
+            />
+            {playback}
+          </>
+        )}
       </VStack>
     </Flex>
   );

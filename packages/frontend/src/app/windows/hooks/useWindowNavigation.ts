@@ -9,6 +9,7 @@ import {
   getPreviousNonWindowPath,
   updateNavigationPath,
 } from '@/app/navigation/updateNavigationPath';
+import { useWindowAudioActivity } from '@muminbook/web/ui/windows/hooks/useWindowAudioActivity';
 import type { WindowApp, WindowTab } from '../types';
 import { getWindowAppForPath } from '../getWindowAppForPath';
 import { useDeleteWindow } from './useDeleteWindow';
@@ -23,6 +24,7 @@ export function useWindowNavigation(
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const { windows } = useWindows();
+  const audioActivity = useWindowAudioActivity();
   const { mutateAsync: deleteWindow } = useDeleteWindow();
   const [isOpening, startOpening] = useTransition();
   const [openingId, setOpeningId] = useState<string>();
@@ -51,6 +53,16 @@ export function useWindowNavigation(
 
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
+  const windowAudio = (app: WindowApp, contentId?: string) => {
+    const sessionId = app.audioSessionId?.(contentId);
+    if (!sessionId) return {};
+    return {
+      audioPlaying: audioActivity.has(sessionId),
+      audio: app.playbackSource
+        ? { sessionId, Source: app.playbackSource }
+        : undefined,
+    };
+  };
   const isTabOpening = (id: string, path: string) =>
     (isOpening && openingId === id) ||
     (preparingPath !== undefined && preparingPath === parsePath(path).pathname);
@@ -73,6 +85,7 @@ export function useWindowNavigation(
         title: typeId.title,
         identity: app.identity,
         path,
+        ...windowAudio(app, typeId._id),
         pending,
         rename: (title) => {
           if (!pending)
@@ -91,6 +104,7 @@ export function useWindowNavigation(
       path: app.singleton.path,
       local: true,
       identity: app.identity,
+      ...windowAudio(app),
       delete: app.singleton.close,
       pending:
         pendingMutations.get(app.route) ??

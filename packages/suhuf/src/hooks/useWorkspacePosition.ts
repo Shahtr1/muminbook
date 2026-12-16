@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
-import type { SuhufPosition } from '../types';
 import {
   findSavedPosition,
   positionKey,
@@ -21,7 +20,7 @@ export function useWorkspacePosition(
     findSavedPosition(positions, identity, legacyIdentities) ??
     (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
   const savePosition = useCallback(
-    (next: SuhufPosition) => recordPosition(key, next),
+    (next: Parameters<typeof recordPosition>[1]) => recordPosition(key, next),
     [key, recordPosition]
   );
 

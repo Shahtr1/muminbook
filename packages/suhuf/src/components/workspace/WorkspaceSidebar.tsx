@@ -9,7 +9,10 @@ import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
+import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
+import { SuhufRecitationRail } from '../sidebar/SuhufRecitationRail';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { recitableQuranSource } from '../../recitationSource';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import {
@@ -28,6 +31,14 @@ export const WorkspaceSidebar = ({
   const { activeTab, isOpen, toggleTab } = useSuhufSidebar();
   const { surface } = useSemanticColors();
   const { layout, panels, updateLayout } = useSuhufWorkspaceContext();
+  const player = useSuhufRecitationPlayer();
+  const hasRecitableBook = panels.some(({ tabs }) =>
+    tabs?.some(
+      ({ fileType, source }) =>
+        fileType === 'reading' && source === recitableQuranSource
+    )
+  );
+  const playback = player && hasRecitableBook && <SuhufRecitationRail />;
   const sidebarId = useId();
 
   const bgColor = surface.base;
@@ -97,6 +108,7 @@ export const WorkspaceSidebar = ({
         openSection={isOpen ? activeTab.key : undefined}
         selectedSection={selectedRailKey}
         onSelect={toggleTab}
+        playback={playback}
       />
 
       {/* Sidebar content */}

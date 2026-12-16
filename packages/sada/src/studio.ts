@@ -1,5 +1,6 @@
 import {
   SadaPlaybackModesPreview,
+  SadaRailWidgetPreview,
   SadaWidgetPreview,
   SadaWindowPreview,
 } from './components/SadaPreviews';
@@ -7,6 +8,8 @@ import { sadaIdentity, sadaWindowAppearance } from './sadaIdentity';
 import { sadaPalette } from './sadaColors';
 import { ReciterBackIcon } from './icons/ReciterBackIcon';
 import { sadaName } from './sadaName';
+
+export { SadaRailWidgetPreview };
 
 export const sadaStudio = {
   tokens: Object.entries(sadaPalette).map(
@@ -53,9 +56,9 @@ export const sadaStudio = {
       category: 'layout',
       name: `${sadaName} window`,
       variants:
-        'White glass · Black glass · Browse · Reciters · Playlists · Now Playing · Queue',
+        'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Queue',
       description:
-        'Open Up next to see whose recitations are queued, or create a playlist and drag its recitations into order.',
+        'Use the glass playback dock to seek or switch recitations. Open Up next to search the queue by surah or reciter. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },
@@ -67,6 +70,16 @@ export const sadaStudio = {
         'Play, pause, or seek from any variant and see the same session update in all three.',
       usage: '<SadaWidget variant="vertical" onOpenSada={openNowPlaying} />',
       Preview: SadaWidgetPreview,
+    },
+    {
+      category: 'patterns',
+      name: `${sadaName} sidebar rail widget`,
+      variants: 'Idle or playing · Inline controls for a narrow sidebar rail',
+      description:
+        'Show disabled controls while idle or play, pause, and seek. The brand-colored reference can follow the current ayah.',
+      usage:
+        '<SadaWidget variant="rail" showIdle onOpenSada={openNowPlaying}>{currentAyah}</SadaWidget>',
+      Preview: SadaRailWidgetPreview,
     },
   ],
 } as const;

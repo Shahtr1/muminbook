@@ -10,6 +10,7 @@ import { SadaBrowse } from '../components/SadaBrowse';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { useSadaPlayback } from '../hooks/useSadaPlayback';
 import { defaultSadaWorkspace } from '../sadaWorkspace';
+import { previewRecitations } from '../previewCatalog';
 
 function CurrentRecitation() {
   const { track } = useSadaPlayback();
@@ -19,8 +20,8 @@ function CurrentRecitation() {
 function renderBrowse(props: Partial<Parameters<typeof SadaBrowse>[0]> = {}) {
   return render(
     <DesignProvider>
-      <SadaPlaybackProvider>
-        <SadaBrowse hidden={false} {...props} />
+      <SadaPlaybackProvider preview>
+        <SadaBrowse hidden={false} catalog={previewRecitations} {...props} />
         <CurrentRecitation />
       </SadaPlaybackProvider>
     </DesignProvider>

@@ -1,3 +1,5 @@
+import { quranChapters } from './quranChapters';
+
 export interface Recitation {
   id: string;
   surah: number;
@@ -5,54 +7,86 @@ export interface Recitation {
   arabic: string;
   reciter: string;
   duration: number;
+  loadAudio?: () => Promise<string>;
+  recordingSetId?: string;
 }
 
-export const reciters = [
-  'Mishary Rashid Alafasy',
-  'Abdul Basit Abdus Samad',
-  'Mahmoud Khalil Al-Husary',
-  'Muhammad Siddiq Al-Minshawi',
-  'Maher Al-Muaiqly',
+const cdn = 'https://download.quranicaudio.com';
+// These paths match every file returned by Quran.com's chapter-recitation catalog.
+const recordings = [
+  {
+    id: 'alafasy-murattal',
+    name: 'Mishary Rashid Alafasy',
+    path: '/qdc/mishari_al_afasy/murattal/',
+    digits: 1,
+  },
+  {
+    id: 'abdul-basit-murattal',
+    name: 'Abdul Basit Abdus Samad',
+    path: '/qdc/abdul_baset/murattal/',
+    digits: 1,
+  },
+  {
+    id: 'al-husary-murattal',
+    name: 'Mahmoud Khalil Al-Husary',
+    path: '/qdc/khalil_al_husary/murattal/',
+    digits: 1,
+  },
+  {
+    id: 'al-minshawi-murattal',
+    name: 'Muhammad Siddiq Al-Minshawi',
+    path: '/qdc/siddiq_minshawi/murattal/',
+    digits: 1,
+  },
+  {
+    id: 'al-muaiqly-murattal',
+    name: 'Maher Al-Muaiqly',
+    path: '/quran/maher_almu3aiqly/year1440//',
+    digits: 3,
+  },
 ];
 
-const sampleDurations: Partial<Record<number, readonly number[]>> = {
-  1: [48, 52, 56, 45, 43],
-  18: [1540, 1704, 1868, 1514, 1420],
-  36: [1083, 1155, 1246, 1044, 990],
-  55: [665, 731, 780, 638, 615],
-  56: [601, 648, 703, 581, 565],
-  67: [522, 592, 619, 498, 476],
-  112: [22, 28, 32, 24, 19],
-  113: [28, 31, 36, 26, 23],
-  114: [30, 35, 40, 27, 25],
-};
+export const reciters = recordings.map(({ name }) => name);
 
-export const recitations: Recitation[] = sampleSurahs.flatMap(
-  ([surah, title, arabic, ayat]) =>
-    reciters.map((reciter, index) => ({
-      id: `sample-${surah}-${index + 1}`,
-      surah,
-      title,
-      arabic,
-      reciter,
-      duration: sampleDurations[surah]?.[index] ?? ayat * (10 + index),
-    }))
-);
+export const recitations = quranChapters.flatMap(([surah, title, arabic]) =>
+  recordings.map(({ id, name, path, digits }, index) => ({
+    // Previously saved playlists reference these IDs.
+    id: `sample-${surah}-${index + 1}`,
+    surah,
+    title,
+    arabic,
+    reciter: name,
+    recordingSetId: id,
+    duration: 0,
+    loadAudio: async () =>
+      `${cdn}${path}${String(surah).padStart(digits, '0')}.mp3`,
+  }))
+) satisfies Recitation[];
 
-export const playlists = [
-  { title: 'The last three Surahs', mark: '112–114', surahs: [112, 113, 114] },
-  { title: 'Al-Kahf and Al-Mulk', mark: '18 · 67', surahs: [18, 67] },
-].map(({ title, mark, surahs }) => ({
-  title,
-  mark,
-  tracks: recitations.filter(
-    (track) => track.reciter === reciters[0] && surahs.includes(track.surah)
-  ),
-}));
+const recordingsById = new Map(recitations.map((track) => [track.id, track]));
 
-export const sampleQueue = playlists[0].tracks;
+export function findSadaRecording(id: string) {
+  return recordingsById.get(id);
+}
+
+export function featuredPlaylists(catalog: readonly Recitation[]) {
+  return [
+    {
+      title: 'The last three Surahs',
+      mark: '112–114',
+      surahs: [112, 113, 114],
+    },
+    { title: 'Al-Kahf and Al-Mulk', mark: '18 · 67', surahs: [18, 67] },
+  ].map(({ title, mark, surahs }) => ({
+    title,
+    mark,
+    tracks: catalog.filter(
+      (track) => track.reciter === reciters[0] && surahs.includes(track.surah)
+    ),
+  }));
+}
 
 export function formatTime(seconds: number) {
+  seconds = Math.floor(seconds);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
-import { sampleSurahs } from './sampleSurahs';

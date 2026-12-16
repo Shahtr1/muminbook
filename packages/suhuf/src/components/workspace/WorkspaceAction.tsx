@@ -10,6 +10,7 @@ import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 
 export function WorkspaceAction({
   label,
+  tooltip = label,
   icon: Icon,
   onClick,
   close = false,
@@ -18,6 +19,7 @@ export function WorkspaceAction({
   ...accessibility
 }: Pick<ButtonProps, 'aria-controls' | 'aria-expanded' | 'aria-pressed'> & {
   label: string;
+  tooltip?: string;
   icon: IconType | ReactElement;
   onClick: () => void;
   close?: boolean;
@@ -26,7 +28,7 @@ export function WorkspaceAction({
 }) {
   const styles = useWorkspaceActionStyles(close);
   return (
-    <Tooltip content={label} positioning={{ placement: 'bottom' }}>
+    <Tooltip content={tooltip} positioning={{ placement: 'bottom' }}>
       <chakra.button
         {...accessibility}
         type="button"

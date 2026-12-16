@@ -3,6 +3,7 @@ import type { QuranPassage } from '@muminbook/core';
 import { Tooltip } from '../../../ui/tooltip';
 import {
   Fragment,
+  memo,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -145,6 +146,166 @@ function DivisionOpening({
   );
 }
 
+const ReadingRow = memo(function ReadingRow({
+  line,
+  items,
+  activeId,
+  activeWord,
+  direction,
+  lineHeight,
+  blockHeight,
+  rowShadow,
+  selectWholeItems,
+}: {
+  line: ReadingLine;
+  items: ReadingFlowItem[];
+  activeId?: string;
+  activeWord?: number;
+  direction: BoxProps['dir'];
+  lineHeight: number;
+  blockHeight: number;
+  rowShadow?: string;
+  selectWholeItems: boolean;
+}) {
+  if (line.kind === 'block') {
+    const item = items[line.item];
+    return (
+      <div
+        data-reading-header=""
+        style={{ height: blockHeight, boxShadow: rowShadow }}
+      >
+        {item.kind === 'block' && item.content}
+      </div>
+    );
+  }
+  return (
+    <div
+      data-reading-line=""
+      style={{
+        height: lineHeight,
+        boxShadow: rowShadow,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: line.centered ? 'center' : undefined,
+      }}
+    >
+      <span
+        data-reading-run=""
+        style={{
+          flexShrink: 0,
+          whiteSpace: 'pre',
+          transformOrigin: line.centered
+            ? 'center'
+            : direction === 'rtl'
+              ? 'right center'
+              : 'left center',
+        }}
+      >
+        {line.fragments.map((fragment, index) => {
+          const item = items[fragment.item];
+          const active = activeId === item.id;
+          const word = active ? activeWord : undefined;
+          const text =
+            active && word === undefined ? (
+              <span data-reading-active-text="">{fragment.text}</span>
+            ) : word !== undefined &&
+              word >= fragment.firstWord &&
+              word <= fragment.lastWord ? (
+              fragment.text.split(' ').map((part, offset) => (
+                <Fragment key={offset}>
+                  {offset > 0 && ' '}
+                  {offset + fragment.firstWord === word ? (
+                    <span data-reading-active-text="">{part}</span>
+                  ) : (
+                    part
+                  )}
+                </Fragment>
+              ))
+            ) : (
+              fragment.text
+            );
+          const ayah =
+            selectWholeItems && item.kind === 'text' && item.selectable
+              ? item.id
+              : undefined;
+          return (
+            <Fragment key={item.id}>
+              {index > 0 && ' '}
+              <span
+                data-reading-ayah={ayah}
+                data-reading-passage-uuid={item.passage?.uuid}
+              >
+                {item.kind === 'text' && item.opening ? (
+                  <DivisionOpening
+                    opening={item.opening}
+                    focusable={fragment.firstWord === 0}
+                    direction={direction}
+                  >
+                    {text}
+                  </DivisionOpening>
+                ) : (
+                  <span data-reading-text="">{text}</span>
+                )}
+                {fragment.endsItem && item.kind === 'text' && item.marker && (
+                  <>
+                    {'\u00a0'}
+                    <span
+                      data-reading-ayah-marker=""
+                      style={{ userSelect: 'none' }}
+                    >
+                      {item.marker.content}
+                    </span>
+                  </>
+                )}
+              </span>
+            </Fragment>
+          );
+        })}
+      </span>
+    </div>
+  );
+});
+
+function markHoveredAyah(flow: HTMLElement, ayah?: string) {
+  for (const part of flow.querySelectorAll(
+    '[data-reading-ayah][data-highlighted]'
+  ))
+    part.removeAttribute('data-highlighted');
+  if (ayah) {
+    for (const part of flow.querySelectorAll(
+      `[data-reading-ayah="${CSS.escape(ayah)}"]`
+    ))
+      part.setAttribute('data-highlighted', '');
+  }
+}
+
+function isWholeAyahSelection(flow: HTMLElement, selection: Selection) {
+  const getAyahId = (node: Node | null) => {
+    const element = node instanceof Element ? node : node?.parentElement;
+    return element?.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+      .readingAyah;
+  };
+  const anchorAyah = getAyahId(selection.anchorNode);
+  const focusAyah = getAyahId(selection.focusNode);
+  if (!anchorAyah || anchorAyah !== focusAyah) return false;
+  const parts = flow.querySelectorAll<HTMLElement>(
+    `[data-reading-ayah="${CSS.escape(anchorAyah)}"] > [data-reading-text]`
+  );
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (!first || !last) return false;
+  return (
+    (selection.anchorNode === first &&
+      selection.anchorOffset === 0 &&
+      selection.focusNode === last &&
+      selection.focusOffset === last.childNodes.length) ||
+    (selection.focusNode === first &&
+      selection.focusOffset === 0 &&
+      selection.anchorNode === last &&
+      selection.anchorOffset === last.childNodes.length)
+  );
+}
+
 function findAnchorLine(
   { itemIndexes, lines }: Layout,
   anchor: ReadingScrollPosition,
@@ -167,6 +328,7 @@ function findAnchorLine(
 }
 export function VirtualReadingFlow({
   items,
+  activeText,
   mode,
   viewport,
   onNearStart,
@@ -176,6 +338,7 @@ export function VirtualReadingFlow({
   recordInitialPosition,
   onPositionChange,
   onPassageChange,
+  onSelectWholeItem,
   hasMore,
   prefetchDistance = 0,
   selectWholeItems = false,
@@ -193,6 +356,8 @@ export function VirtualReadingFlow({
     blockHeight?: number;
     rowDividerColor?: string;
     selectWholeItems?: boolean;
+    onSelectWholeItem?: (itemId: string) => void;
+    activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
   const tailRef = useRef<HTMLDivElement>(null);
@@ -204,8 +369,10 @@ export function VirtualReadingFlow({
     wordSpacing: 0,
   });
   const [windowLine, setWindowLine] = useState(0);
-  const [hoveredAyah, setHoveredAyah] = useState<string>();
+  const hoveredAyah = useRef<string>(undefined);
   const lastScrollTop = useRef(0);
+  const scrollVelocity = useRef(0);
+  const lastScrollTime = useRef(0);
   const [initialAnchor] = useState(() => {
     if (initialPosition) return initialPosition;
     if (initialUuid === undefined) return;
@@ -308,6 +475,14 @@ export function VirtualReadingFlow({
       const top = viewport.scrollTop;
       if (lastScrollTop.current !== top) {
         const previousTop = lastScrollTop.current;
+        const now = performance.now();
+        const elapsed = now - lastScrollTime.current;
+        if (elapsed > 0) {
+          const instantaneous = Math.abs(top - previousTop) / elapsed;
+          scrollVelocity.current =
+            scrollVelocity.current * 0.7 + instantaneous * 0.3;
+        }
+        lastScrollTime.current = now;
         const contentHeight = layout.offsets[layout.lines.length];
         if (tailRef.current?.style.height && top + height <= contentHeight) {
           tailRef.current.style.height = '';
@@ -325,7 +500,11 @@ export function VirtualReadingFlow({
         )
           setWindowLine(nextWindowLine);
 
-        const distance = Math.max(prefetchDistance, height * 2);
+        const minimumLead = Math.max(prefetchDistance, height * 2);
+        const distance = Math.min(
+          Math.max(minimumLead, scrollVelocity.current * 900),
+          Math.max(minimumLead, height * 4)
+        );
         if (top <= distance && top < previousTop) {
           waitingForEarlierPage.current = loadBefore.current?.() === false;
         } else {
@@ -559,7 +738,14 @@ export function VirtualReadingFlow({
     }
     for (const { run, scale } of measures)
       run.style.transform = scale < 1 ? `scale(${scale})` : '';
+    if (hoveredAyah.current) markHoveredAyah(flow, hoveredAyah.current);
   }, [layout, width, start, end]);
+
+  function highlightAyah(flow: HTMLElement, ayah?: string) {
+    if (hoveredAyah.current === ayah) return;
+    hoveredAyah.current = ayah;
+    markHoveredAyah(flow, ayah);
+  }
 
   function ayahFromTarget(target: EventTarget | null) {
     if (
@@ -583,118 +769,80 @@ export function VirtualReadingFlow({
       flexShrink={0}
       onPointerOver={
         selectWholeItems
-          ? (event) => setHoveredAyah(ayahFromTarget(event.target))
+          ? (event) => {
+              if (event.pointerType === 'mouse')
+                highlightAyah(
+                  event.currentTarget,
+                  ayahFromTarget(event.target)
+                );
+            }
           : undefined
       }
       onPointerLeave={
-        selectWholeItems ? () => setHoveredAyah(undefined) : undefined
+        selectWholeItems
+          ? (event) => highlightAyah(event.currentTarget)
+          : undefined
       }
       onClick={
         selectWholeItems
           ? (event) => {
               const ayah = ayahFromTarget(event.target);
               const selection = window.getSelection();
-              if (!ayah || !selection?.isCollapsed) return;
+              if (
+                !ayah ||
+                !selection ||
+                (!selection.isCollapsed &&
+                  !isWholeAyahSelection(event.currentTarget, selection))
+              )
+                return;
               const parts = event.currentTarget.querySelectorAll(
                 `[data-reading-ayah="${CSS.escape(ayah)}"] > [data-reading-text]`
               );
               const first = parts[0];
               const last = parts[parts.length - 1];
-              if (first && last)
+              if (first && last) {
+                onSelectWholeItem?.(ayah);
                 selection.setBaseAndExtent(
                   first,
                   0,
                   last,
                   last.childNodes.length
                 );
+              }
             }
           : undefined
       }
     >
       <div aria-hidden="true" style={{ height: offsets[start] }} />
       {lines.slice(start, end).map((line) => {
-        if (line.kind === 'block') {
-          const item = items[line.item];
-          return (
-            <div
-              data-reading-header=""
-              key={item.id}
-              style={{ height: blockHeight, boxShadow: rowShadow }}
-            >
-              {item.kind === 'block' && item.content}
-            </div>
-          );
-        }
-        const first = line.fragments[0];
+        const key =
+          line.kind === 'block'
+            ? items[line.item].id
+            : `${items[line.fragments[0].item].id}:${line.fragments[0].firstWord}`;
+        const active =
+          line.kind === 'text' &&
+          activeText &&
+          line.fragments.some(
+            ({ item, firstWord, lastWord }) =>
+              items[item].id === activeText.id &&
+              (activeText.word === undefined ||
+                (activeText.word >= firstWord && activeText.word <= lastWord))
+          )
+            ? activeText
+            : undefined;
         return (
-          <div
-            data-reading-line=""
-            key={`${items[first.item].id}:${first.firstWord}`}
-            style={{
-              height: lineHeight,
-              boxShadow: rowShadow,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: line.centered ? 'center' : undefined,
-            }}
-          >
-            <span
-              data-reading-run=""
-              style={{
-                flexShrink: 0,
-                whiteSpace: 'pre',
-                transformOrigin: line.centered
-                  ? 'center'
-                  : styles.dir === 'rtl'
-                    ? 'right center'
-                    : 'left center',
-              }}
-            >
-              {line.fragments.map((fragment, index) => {
-                const item = items[fragment.item];
-                const ayah =
-                  selectWholeItems && item.kind === 'text' && item.selectable
-                    ? item.id
-                    : undefined;
-                return (
-                  <Fragment key={item.id}>
-                    {index > 0 && ' '}
-                    <span
-                      data-reading-ayah={ayah}
-                      data-highlighted={
-                        ayah && ayah === hoveredAyah ? '' : undefined
-                      }
-                    >
-                      {item.kind === 'text' && item.opening ? (
-                        <DivisionOpening
-                          opening={item.opening}
-                          focusable={fragment.firstWord === 0}
-                          direction={styles.dir}
-                        >
-                          {fragment.text}
-                        </DivisionOpening>
-                      ) : (
-                        <span data-reading-text="">{fragment.text}</span>
-                      )}
-                      {fragment.endsItem &&
-                        item.kind === 'text' &&
-                        item.marker && (
-                          <>
-                            {'\u00a0'}
-                            <span
-                              data-reading-ayah-marker=""
-                              style={{ userSelect: 'none' }}
-                            >
-                              {item.marker.content}
-                            </span>
-                          </>
-                        )}
-                    </span>
-                  </Fragment>
-                );
-              })}
-            </span>
-          </div>
+          <ReadingRow
+            key={key}
+            line={line}
+            items={items}
+            activeId={active?.id}
+            activeWord={active?.word}
+            direction={styles.dir}
+            lineHeight={lineHeight}
+            blockHeight={blockHeight}
+            rowShadow={rowShadow || undefined}
+            selectWholeItems={selectWholeItems}
+          />
         );
       })}
       <div

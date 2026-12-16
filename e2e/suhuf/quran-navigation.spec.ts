@@ -37,7 +37,7 @@ test('restores independent surah and juz selections in split panes', async ({
           active: direction === 'left',
           direction,
           fileType: 'reading',
-          source: direction === 'left' ? 'sahih' : 'uthmani',
+          source: direction === 'left' ? 'sahih' : 'indopak',
         })),
       },
     }
@@ -60,7 +60,7 @@ test('restores independent surah and juz selections in split panes', async ({
   await expect(arabicOpening).toBeInViewport();
 
   const waitForSave = (
-    source: 'sahih' | 'uthmani',
+    source: 'sahih' | 'indopak',
     divisionType: 'surah' | 'juz'
   ) =>
     page.waitForResponse((response) => {
@@ -91,7 +91,7 @@ test('restores independent surah and juz selections in split panes', async ({
     .getByText('Juz', { exact: true })
     .click();
 
-  const juzSaved = waitForSave('uthmani', 'juz');
+  const juzSaved = waitForSave('indopak', 'juz');
   await rightPane.getByText('2. Sayaqūl', { exact: true }).click();
   const saved = await juzSaved;
   expect(saved.ok()).toBe(true);

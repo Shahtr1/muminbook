@@ -1,4 +1,8 @@
-import type { WindowTab } from '@/app/windows/types';
+import type {
+  WindowTab,
+  WindowTabPlaybackSource,
+  WindowTabPlaybackState,
+} from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
 import { WindowCloseConfirmation } from '@/app/windows/WindowCloseConfirmation';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
@@ -13,8 +17,8 @@ import {
   suhufWindowAppearance,
 } from '@muminbook/suhuf';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { Box, Text } from '@chakra-ui/react';
-import { useState } from 'react';
+import { Box, Button, Text } from '@chakra-ui/react';
+import { createContext, useContext, useState } from 'react';
 
 const sampleWindows = [
   { id: 'reading', title: 'Reading notes', app: 'Suhuf' },
@@ -37,6 +41,14 @@ const apps = {
 
 type SampleWindow = { id: string; title: string; app: keyof typeof apps };
 
+const SamplePlayback = createContext<WindowTabPlaybackState | undefined>(
+  undefined
+);
+const SamplePlaybackSource: WindowTabPlaybackSource = ({ children }) => {
+  const playback = useContext(SamplePlayback);
+  return children(playback);
+};
+
 export function WindowTabBarPreview() {
   const [windows, setWindows] = useState<SampleWindow[]>([...sampleWindows]);
   const [activeId, setActiveId] = useState<string | undefined>(
@@ -44,6 +56,7 @@ export function WindowTabBarPreview() {
   );
   const [sampleAction, setSampleAction] = useState('');
   const [pendingCloseId, setPendingCloseId] = useState<string>();
+  const [sadaPlaying, setSadaPlaying] = useState(false);
 
   function close(id: string) {
     const remaining = windows.filter((window) => window.id !== id);
@@ -57,6 +70,11 @@ export function WindowTabBarPreview() {
     ...window,
     identity: apps[window.app].identity,
     local: window.app === 'Sada',
+    audioPlaying: window.app === 'Sada' && sadaPlaying,
+    audio:
+      window.app === 'Sada'
+        ? { sessionId: window.id, Source: SamplePlaybackSource }
+        : undefined,
     path: '',
     ...(window.app === 'Suhuf' && {
       rename: (title: string) => {
@@ -92,19 +110,40 @@ export function WindowTabBarPreview() {
           />
         )}
         <Box h="window-tab-bar-height" minW={0}>
-          <WindowTabBar
-            label="Sample window tab bar"
-            tabs={tabs}
-            tabAppearance={{
-              ...foreground?.tabs,
-              showDeleteOnActiveTab: activeWindow?.app === 'Suhuf',
+          <SamplePlayback.Provider
+            value={{
+              title: 'Al-Fatihah',
+              detail: 'Mishary Rashid Alafasy',
+              status: sadaPlaying ? 'playing' : 'paused',
+              toggle: () => setSadaPlaying((playing) => !playing),
             }}
-            accent={foreground?.identity.accent}
-            activeWindowId={activeId}
-            onOpen={(tab) => setActiveId(tab.id)}
-            onClose={setPendingCloseId}
-          />
+          >
+            <WindowTabBar
+              label="Sample window tab bar"
+              tabs={tabs}
+              closeConfirmationOpen={Boolean(pendingCloseId)}
+              tabAppearance={{
+                ...foreground?.tabs,
+                showDeleteOnActiveTab: activeWindow?.app === 'Suhuf',
+              }}
+              accent={foreground?.identity.accent}
+              activeWindowId={activeId}
+              onOpen={(tab) => setActiveId(tab.id)}
+              onClose={setPendingCloseId}
+            />
+          </SamplePlayback.Provider>
         </Box>
+        {windows.some((window) => window.app === 'Sada') && (
+          <Button
+            mt="2"
+            size="xs"
+            variant="outline"
+            aria-pressed={sadaPlaying}
+            onClick={() => setSadaPlaying((playing) => !playing)}
+          >
+            Simulate Sada playback
+          </Button>
+        )}
         <WindowCloseConfirmation
           tab={tabs.find((tab) => tab.id === pendingCloseId)}
           onCancel={() => setPendingCloseId(undefined)}

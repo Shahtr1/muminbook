@@ -5,6 +5,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
+import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
   const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
@@ -33,6 +34,7 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
     ...fixtures,
   };
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.route(isSadaMedia, recitationMedia(90));
   await page.route('https://api.aladhan.com/v1/gToH?**', (route) =>
     route.fulfill({
       json: {
@@ -89,6 +91,7 @@ async function expectNoOverflow(page: Page) {
 
 for (const mode of ['light', 'dark'] as const) {
   test(`Sada layouts and playback in ${mode} mode`, async ({ page }, info) => {
+    info.setTimeout(60_000);
     const mobile = info.project.name === 'mobile';
     const light = mode === 'light';
     await sadaSession(page);
@@ -198,6 +201,10 @@ for (const mode of ['light', 'dark'] as const) {
         .click();
     }
     await expect(now).toBeVisible();
+    await expect(now).toBeFocused();
+    await expect(now.getByRole('heading', { name: 'Now Playing' })).toHaveCount(
+      0
+    );
     await expect(now).toHaveCSS(
       'background-color',
       light ? 'rgb(250, 251, 248)' : 'rgb(19, 20, 21)'
@@ -209,6 +216,31 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(seek).not.toHaveValue('0');
     await expectNoOverflow(page);
     await capture(page, info, 'now-playing');
+
+    const dock = sada.locator('footer');
+    await expect(dock).toHaveCSS(
+      'backdrop-filter',
+      'blur(22px) saturate(1.35)'
+    );
+    if (!mobile)
+      await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+    await seek.fill('26');
+    await expect(seek).toHaveValue('26');
+    await seek.evaluate((element) => element.blur());
+    const controls = dock.getByRole('group', { name: 'Playback controls' });
+    const [dockBox, controlsBox] = await Promise.all([
+      dock.boundingBox(),
+      controls.boundingBox(),
+    ]);
+    expect(
+      Math.abs(
+        dockBox!.x +
+          dockBox!.width / 2 -
+          (controlsBox!.x + controlsBox!.width / 2)
+      )
+    ).toBeLessThan(2);
+    if (process.platform === 'linux')
+      await expect(dock).toHaveScreenshot(`sada-playback-dock-${mode}.png`);
 
     const queue = sada.getByRole('button', { name: 'Up next', exact: true });
     await expect(queue).toBeInViewport();
@@ -234,9 +266,10 @@ for (const mode of ['light', 'dark'] as const) {
       sheet.getByRole('button', { name: /Al-Fatihah/ }).first()
     ).toBeInViewport();
     const upcoming = sheet.getByRole('list', { name: 'Upcoming recitations' });
-    await expect(sheet).toHaveAccessibleDescription('Mishary Rashid Alafasy');
+    await expect(sheet.getByPlaceholder('Search queue')).toBeInViewport();
+    await expect(sheet).toHaveAccessibleDescription('');
     await expect(
-      sheet.getByText('Mishary Rashid Alafasy', { exact: true }).first()
+      upcoming.getByText('Mishary Rashid Alafasy', { exact: true }).first()
     ).toBeInViewport();
     await expect(upcoming.getByRole('listitem').first()).toHaveAttribute(
       'aria-setsize',
@@ -346,9 +379,17 @@ test('a buffering recording shows a spinner in its icon position', async ({
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   await expect(row).toBeVisible();
 
-  const now = new Date();
-  await page.clock.install({ time: now });
-  await page.clock.pauseAt(new Date(now.getTime() + 1_000));
+  let release = () => {};
+  const loading = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const sendMedia = recitationMedia(90);
+  let fail = true;
+  await page.route(isSadaMedia, async (route) => {
+    await loading;
+    if (fail) return route.abort('failed');
+    return sendMedia(route);
+  });
   await row.press('Enter');
 
   const icon = row.locator('.sada-track-number');
@@ -359,7 +400,13 @@ test('a buffering recording shows a spinner in its icon position', async ({
   await expect(row).not.toContainText('Loading');
   await capture(page, info, 'buffering-recording');
 
-  await page.clock.runFor(350);
+  release();
+  await expect(row).toContainText('Unavailable');
+  fail = false;
+  await row.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeVisible();
   await expect(row).not.toHaveAttribute('aria-busy');
   await expect(spinner).toHaveCount(0);
   await expect(icon.locator('svg')).toBeVisible();
@@ -468,6 +515,20 @@ test('window close confirmations use the foreground app from the header and tab 
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL('/sada');
+  if (info.project.name === 'desktop') {
+    await expect(headerClose).toBeFocused();
+    await expect(headerClose.and(page.locator(':focus-visible'))).toHaveCount(
+      0
+    );
+
+    await page.keyboard.press('Enter');
+    await expect(
+      dialog.getByText('Close Sada?', { exact: true })
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(headerClose.and(page.locator(':focus-visible'))).toBeFocused();
+  }
 
   await bar.getByRole('button', { name: 'Delete window' }).click();
   await expect(
@@ -516,10 +577,11 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
+  const pause = page
+    .getByRole('main', { name: 'Sada' })
+    .getByRole('button', { name: 'Pause', exact: true });
   await row.click();
-  await expect(
-    page.getByRole('button', { name: 'Pause', exact: true })
-  ).toBeVisible();
+  await expect(pause).toBeVisible();
   await page.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   const tab = page
@@ -530,14 +592,22 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await expect(page).toHaveURL('/sada');
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(row).toHaveAttribute('aria-current', 'true');
-  await expect(
-    page.getByRole('button', { name: 'Pause', exact: true })
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Close window', exact: true }).click();
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Close', exact: true })
-    .click();
+  await expect(pause).toBeVisible();
+  const headerClose = page
+    .getByRole('banner')
+    .getByRole('button', { name: 'Close window' });
+  await headerClose.hover();
+  const playbackTrigger = page.getByRole('button', {
+    name: 'Playback controls for Sada',
+  });
+  await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'false');
+  await tab.hover();
+  await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'true');
+  await headerClose.click();
+  const dialog = page.getByRole('dialog').filter({
+    hasText: 'Close Sada?',
+  });
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   await expect(tab).toHaveCount(0);
 });
@@ -660,6 +730,42 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     page.getByRole('region', { name: 'Now Playing' }).getByText('Al-Ikhlas')
   ).toBeVisible();
 });
+test('UI Studio previews the Suhuf playback styling in both themes', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.addInitScript(() =>
+    localStorage.setItem('chakra-ui-color-mode', 'light')
+  );
+  await page.goto('/admin/ui-studio', { waitUntil: 'domcontentloaded' });
+  await page
+    .getByPlaceholder('Search the studio')
+    .fill('Suhuf recitation controls');
+  const widget = page.getByRole('region', { name: 'rail playback widget' });
+  await expect(widget.getByRole('button', { name: 'Open Sada' })).toHaveCount(
+    0
+  );
+  await expect(
+    widget.getByRole('button', { name: 'Play', exact: true })
+  ).toHaveCSS('color', 'rgb(22, 101, 97)');
+  await capture(widget, info, 'suhuf-rail-light');
+  await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
+  await expect(
+    widget.getByRole('button', { name: 'Play', exact: true })
+  ).toHaveCSS('color', 'rgb(151, 237, 230)');
+  await capture(widget, info, 'suhuf-rail-dark');
+});
+
+test('opens and closes an empty queue from a direct link', async ({ page }) => {
+  await sadaSession(page);
+  await page.goto('/sada?queue=1', { waitUntil: 'domcontentloaded' });
+  const queue = page.getByRole('dialog', { name: 'Queue' });
+  await expect(queue.getByText('Choose a recitation in Browse.')).toBeVisible();
+  await queue.getByRole('button', { name: 'Close queue' }).click();
+  await expect(queue).toBeHidden();
+  await expect(page).toHaveURL('/sada');
+});
+
 test('Up next follows the selected reciter and keeps playlist order', async ({
   page,
 }, info) => {
@@ -687,21 +793,36 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
   const upNext = page.getByRole('button', { name: 'Up next', exact: true });
   await upNext.click();
   const sheet = page.getByRole('dialog', { name: 'Queue' });
-  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
-  await expect(
-    sheet.getByText('Maher Al-Muaiqly', { exact: true }).first()
-  ).toBeInViewport();
+  await expect(sheet).toHaveAccessibleDescription('');
   const queue = sheet.getByRole('list', { name: 'Upcoming recitations' });
+  await expect(
+    queue.getByText('Maher Al-Muaiqly', { exact: true }).first()
+  ).toBeInViewport();
   await expect(queue.getByRole('listitem').first()).toHaveAttribute(
     'aria-setsize',
     '114'
   );
+  const search = sheet.getByPlaceholder('Search queue');
+  const searchPosition = (await search.boundingBox())?.y;
+  await search.fill('no matching recitation');
+  await expect(sheet.getByRole('status')).toHaveText(
+    'No matching recitations.'
+  );
+  await search.fill('Maher Al-Muaiqly');
+  await expect(queue.getByRole('listitem').first()).toHaveAttribute(
+    'aria-setsize',
+    '114'
+  );
+  await search.fill('002');
+  await expect(queue.getByRole('button')).toHaveCount(1);
+  expect((await search.boundingBox())?.y).toBe(searchPosition);
   const next = queue.getByRole('button', {
     name: /Al-Baqarah.*Maher Al-Muaiqly/,
   });
   await next.click();
   await expect(next).toHaveAttribute('aria-current', 'true');
-  await expect(sheet).toHaveAccessibleDescription('Maher Al-Muaiqly');
+  await search.fill('Al-Baqarah');
+  await expect(next).toHaveAttribute('aria-current', 'true');
   await capture(sheet, info, 'reciter-up-next');
   await sheet.getByRole('button', { name: 'Close queue' }).click();
   await expect(now.getByText('Al-Baqarah')).toBeVisible();
@@ -721,6 +842,7 @@ test('Up next follows the selected reciter and keeps playlist order', async ({
     .click();
   await upNext.click();
   await expect(sheet).toHaveAccessibleDescription('');
+  await expect(search).toHaveValue('');
   const rows = sheet.locator('.sada-track');
   await expect(rows).toHaveText([/Al-Ikhlas/, /Al-Falaq/, /An-Nas/]);
 });
@@ -921,7 +1043,11 @@ test('all open tabs inherit the foreground window appearance', async ({
 test('Sada restores one saved workspace from both entry points', async ({
   page,
 }, info) => {
+  info.setTimeout(130_000);
   const saved = await sadaSession(page);
+  const live = process.env.MUMINBOOK_LIVE_SADA === '1';
+  if (live) await page.unroute(isSadaMedia);
+  const title = live ? 'Al-Fatihah' : 'Al-Kahf';
   const mobile = info.project.name === 'mobile';
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const launchTile = page.getByRole('button', { name: 'Sada', exact: true });
@@ -937,17 +1063,55 @@ test('Sada restores one saved workspace from both entry points', async ({
   await browse
     .getByRole('button', { name: 'Mishary Rashid Alafasy', exact: true })
     .click();
-  await filter.fill('Al-Kahf');
-  await browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ }).click();
-  await sada.getByRole('button', { name: /Open Now Playing, Al-Kahf/ }).click();
+  await filter.fill(title);
+  const recitation = browse.getByRole('button', {
+    name: new RegExp(`${title}.*Alafasy`),
+  });
+  await recitation.click();
+  await sada
+    .getByRole('button', { name: `Open Now Playing, ${title}` })
+    .click();
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect.poll(saved).toMatchObject({
     open: true,
     view: 'now-playing',
     category: 'Reciters',
     reciter: 'Mishary Rashid Alafasy',
-    search: 'Al-Kahf',
+    search: title,
   });
+  const pause = sada.getByRole('button', { name: 'Pause', exact: true });
+  const play = sada.getByRole('button', { name: 'Play', exact: true });
+  const seek = sada.getByRole('slider', { name: 'Playback position' });
+  const media = page.locator('audio');
+  await expect(media).toHaveAttribute(
+    'src',
+    `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${live ? 1 : 18}.mp3`
+  );
+  await expect
+    .poll(
+      () => media.evaluate((element: HTMLAudioElement) => element.currentTime),
+      { timeout: 25_000 }
+    )
+    .toBeGreaterThan(0);
+  await pause.click();
+  await seek.press('ArrowRight');
+  const position = await seek.inputValue();
+  await sada.getByRole('button', { name: 'No repeat' }).click();
+  await sada.getByRole('button', { name: 'Repeat all' }).click();
+  await sada.getByRole('button', { name: 'Shuffle off' }).click();
+  const volume = sada.getByRole('slider', { name: 'Volume' });
+  if (!mobile) {
+    await volume.press('End');
+    await volume.press('ArrowLeft');
+    await expect(volume).toHaveValue('99');
+  }
+  await sada.getByRole('button', { name: 'Mute playback' }).click();
+  const queue = page.getByRole('dialog', { name: 'Queue' });
+  const upcoming = queue.getByRole('listitem');
+  await sada.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(upcoming.first()).toBeVisible();
+  const order = await upcoming.allInnerTexts();
+  await queue.getByRole('button', { name: 'Close queue' }).click();
 
   await page.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL('/dashboard');
@@ -960,6 +1124,30 @@ test('Sada restores one saved workspace from both entry points', async ({
   await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect(sadaTab).toHaveCount(1);
+  await expect(play).toBeVisible();
+  await expect(media).toHaveCount(0);
+  await expect(seek).toHaveValue(position);
+  await expect(sada.getByRole('button', { name: 'Repeat one' })).toBeVisible();
+  await expect(sada.getByRole('button', { name: 'Shuffle on' })).toBeVisible();
+  const unmute = sada.getByRole('button', { name: 'Unmute playback' });
+  await expect(unmute).toBeVisible();
+  if (!mobile) {
+    await expect(volume).toHaveValue('0');
+    await unmute.click();
+    await expect(volume).toHaveValue('99');
+  }
+  await sada.getByRole('button', { name: 'Up next', exact: true }).click();
+  await expect(upcoming.first()).toBeVisible();
+  expect(await upcoming.allInnerTexts()).toEqual(order);
+  await queue.getByRole('button', { name: 'Close queue' }).click();
+  await play.click();
+  await expect(pause).toBeVisible();
+  await expect
+    .poll(() =>
+      media.evaluate((element: HTMLAudioElement) => element.currentTime)
+    )
+    .toBeGreaterThan(Number(position) - 1);
+  await pause.click();
 
   if (mobile) {
     await sada
@@ -972,13 +1160,11 @@ test('Sada restores one saved workspace from both entry points', async ({
       .getByRole('button', { name: 'Browse' })
       .click();
   }
-  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(filter).toHaveValue(title);
   await expect(
     browse.getByRole('button', { name: 'Reciters', exact: true })
   ).toHaveAttribute('aria-pressed', 'true');
-  await expect(
-    browse.getByRole('button', { name: /Al-Kahf.*Alafasy/ })
-  ).toBeVisible();
+  await expect(recitation).toBeVisible();
 
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
   await page
@@ -986,10 +1172,10 @@ test('Sada restores one saved workspace from both entry points', async ({
     .getByRole('button', { name: 'Close', exact: true })
     .click();
   await expect(page).toHaveURL('/dashboard');
-  await expect.poll(saved).toMatchObject({ open: false, search: 'Al-Kahf' });
+  await expect.poll(saved).toMatchObject({ open: false, search: title });
   await expect(sadaTab).toHaveCount(0);
   await launchTile.click();
-  await expect(filter).toHaveValue('Al-Kahf');
+  await expect(filter).toHaveValue(title);
   await expect(sadaTab).toHaveCount(1);
 });
 
