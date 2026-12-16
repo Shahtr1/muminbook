@@ -69,7 +69,66 @@ Start with warm switches between two Quran workspaces with distinct saved anchor
 
 For the first report, record at least 30 measured switches per primary condition after warm-up over several process runs and keep the raw measurements in CI artifacts. Repeat on the same runner class, record results against the same fixture revision, and publish percentiles together with failure counts. A provisional target is p95 below 500 ms on reference desktop and below 1.5 s on the agreed 4× profile. Validate feasibility against the reference devices and repeated runs. Begin with reporting and add blocking budgets after measuring variance. Keep functional failures independently blocking. Profile samples and browser polls are diagnostic overhead and should be excluded from the gate runs.
 
+### Playback progress experiment
+
+Run `npm run test:performance -- --repeat-each=3` to measure 30 warm switches per condition. This comparison used production builds on the same Windows machine with Chromium 159, fixed Quran fixtures, and mocked API and audio responses. The baseline at `99e2528` and the initial patch each passed all 120 switches. After correcting immediate seeks in preview playback, the final patch passed 30 more switches in the throttled playing case. Each switch verified the saved passage, cached book pages, and playback continuity.
+
+| Browser workload                    | Before median | Patch median | Before p95 | Patch p95 |
+| ----------------------------------- | ------------: | -----------: | ---------: | --------: |
+| Normal CPU, audio idle              |        154 ms |       229 ms |     274 ms |    375 ms |
+| Normal CPU, recitation playing      |        175 ms |       188 ms |     414 ms |    408 ms |
+| 4× CPU slowdown, audio idle         |        1.85 s |       2.09 s |     3.02 s |    2.53 s |
+| 4× CPU slowdown, recitation playing |        6.36 s |       2.63 s |     6.70 s |    6.50 s |
+
+In a six-switch diagnostic, suppressing browser progress events while the same audio kept playing brought the median to 1.88 s at 4× CPU slowdown. Isolating the tab popover seek control alone left the median at 6.13 s in a ten-switch trial. The change keeps progress in the playback store and coalesces display updates when the browser supports idle callbacks. Seeks and recording changes still update immediately. The tab popover subscribes to position only while its content is mounted.
+
+The final 4× playing median improved by 59%, while p95 remained above six seconds. Median click-to-feedback rose from 395 ms to 422 ms. The idle median also rose between runs, so use these figures as a local comparison and check the result on the reference desktop and a physical Android device before setting a gate.
+
 ### Remaining reader performance checks
+
+The follow-up alternated which of the two workspaces started recitation while keeping the two saved passages and 4× CPU setting fixed. All 60 measured switches passed, with 15 in each direction for each playback origin.
+
+| Recitation started in | A → B median | B → A median |
+| --------------------- | -----------: | -----------: |
+| Workspace A           |       6.47 s |       2.08 s |
+| Workspace B           |       2.17 s |       6.35 s |
+
+The slower direction followed the workspace playing recitation. Tab activation and passage readiness occurred in the same observed frame in all 60 switches.
+
+### Concurrent playback subscriptions
+
+The production browser traces captured four switches in each direction across both starting workspaces. Each slow switch spent about 2.24–2.45 s dispatching audio progress events, compared with 7–10 ms on return switches. CPU samples within those events showed synchronous React rendering, mostly Chakra and Emotion style work. The traced switches issued no reading-position saves. Delaying only playback display callbacks in a separate browser experiment preserved audio progress and storage writes, and the slow direction remained around seven seconds.
+
+The regression test holds the destination render open while the playing session receives a position update. The previous selector shared its cached value between the visible workspace and the destination being prepared. An update that changed only the position could then schedule a render for a component subscribed only to playback status. Sada now uses React’s external-store selector helper, which keeps those reads independent and preserves shallow comparison of selected values. [React selector API](https://legacy.reactjs.org/docs/hooks-reference.html#usesyncexternalstore)
+
+The same 60-switch benchmark after the selector change reproduced the improvement in both directions.
+
+| Recitation started in | A → B before | A → B after | B → A before | B → A after |
+| --------------------- | -----------: | ----------: | -----------: | ----------: |
+| Workspace A           |       6.47 s |      2.30 s |       2.08 s |      2.30 s |
+| Workspace B           |       2.17 s |      2.31 s |       6.35 s |      2.30 s |
+
+The combined time to readable text improved from 6.77 s to 3.15 s at p95. The median time to visible tab feedback moved from 465 ms to 496 ms. All switches restored the expected ayah, reused the cached book pages, and kept recitation playing. In a follow-up trace, audio progress dispatch took 9–11 ms on the two switches away from the playing workspace. The 4× CPU profile still exceeds the provisional 1.5 s p95 target. Verify the result on a physical Android device before setting a release budget.
+
+### Device and reader checks
+
+A physical Nothing A063 running Android 15 and Chrome 159.0.8154.58 passed 30 warm workspace switches on the production frontend from commit `869bce3`. The browser ran at its normal CPU speed, with a 411 × 734 CSS-pixel viewport and the same Quran and audio fixtures served locally over ADB. A touch started each run, and the page triggered the tab clicks. Every switch restored the expected ayah, preserved the audio state, and reused the two cached book pages.
+
+| Phone browser workload  | Median to readable text | Slowest switch |
+| ----------------------- | ----------------------: | -------------: |
+| Audio idle              |                  256 ms |         357 ms |
+| Recitation started in A |                  280 ms |         386 ms |
+| Recitation started in B |                  270 ms |         327 ms |
+
+The installed Muminbook 2.1 debug build also passed 30 warm switches on the same phone. The test loaded the installed frontend assets in the app’s WebView 158 and intercepted fixture requests in the test process. It used an isolated origin for test state and triggered tab clicks from the page.
+
+| Installed app workload  | Median to readable text | Slowest switch |
+| ----------------------- | ----------------------: | -------------: |
+| Audio idle              |                  603 ms |         738 ms |
+| Recitation started in A |                  713 ms |         852 ms |
+| Recitation started in B |                  579 ms |         733 ms |
+
+Both browser runs restored the saved ayah and reused the cached book pages. Recitation continued on every playing switch. These are single-device warm results. Live network conditions and paging while scrolling still need separate measurements.
 
 - Compare the existing 40-item initial and backward requests and 80-item forward requests on a physical mid-range phone, with cold and warm caches, a split workspace, and normal and throttled network conditions. Measure loaded-end stall count and duration, response-to-render time, transferred bytes, and dropped frames near page arrival. If transfer or repeated fetching still dominates, evaluate revision-keyed chunks without mixing published editions. [Reading page options](../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
 - During playback, check scrolling within already loaded text in Quran-plus-translation and Quran-plus-note panes. Run with the tab playback popover closed and open. Where a trace shows measurable cost, examine playback persistence and indicator painting. Verify that crossing ayah boundaries starts no book-page requests and that an explicit jump to an unloaded ayah does. [Reader tests](../../e2e/reading/virtual-reading.spec.ts) · [Ayah jump tests](../../e2e/visual/suhuf-ayah-jump.spec.ts)
@@ -89,6 +148,17 @@ Run a scriptable load tool such as k6 against a local production-like setup or a
 | Sada session and recitation metadata | `GET /windows/sada`, `PATCH /windows/sada`, and chapter metadata                    | Saved state, metadata success, and dependency time where available. Mock external audio for load tests and validate public playback separately. |
 
 Calibrate a low, expected, and peak request rate from available traffic or an agreed launch assumption. Begin with one virtual user, then add a steady ramp, short spike, and recovery period. Run a soak only after the steady test is stable. Report successful throughput, latency histograms, failures by outcome, event-loop delay, memory, and database service time if measured. Record fixture sizes, connection settings, hosting profile, and the observed saturation point. Avoid conclusions about production capacity from a laptop run.
+
+The first local Suhuf run passed 336 timed requests across one, two, and four concurrent readers, with zero errors or HTTP 429s. It also passed separate cross-account read and write checks. Express and MongoDB ran locally in test mode. The Quran fixture has a full set of passage IDs and short synthetic text, so it provides a functional concurrency baseline with smaller payloads than the published edition. [How to rerun the backend benchmark](../TESTING.md#local-suhuf-backend-benchmark)
+
+| Operation             | 1 reader p95 | 2 readers p95 | 4 readers p95 |
+| --------------------- | -----------: | ------------: | ------------: |
+| Workspace open        |      11.6 ms |       16.1 ms |       20.2 ms |
+| Initial Quran page    |       9.0 ms |       16.2 ms |       18.9 ms |
+| Forward Quran page    |      10.4 ms |       16.6 ms |       18.9 ms |
+| Anchored ayah jump    |      10.1 ms |       14.0 ms |       20.2 ms |
+| Reading position save |      15.5 ms |       14.6 ms |       21.1 ms |
+| Workspace readback    |      12.3 ms |       13.7 ms |       21.4 ms |
 
 Separate cold-start diagnostics from steady tests. A cold-start check measures a first real user request after an idle interval and records time until the app is usable, including any existing retries. A warm run begins after readiness and measures normal API response. The existing Render endpoint at `/` reports the service is responding. It does not establish that a representative authenticated database workflow succeeds. Use a test request through an actual app route for that check. [Health endpoint](../../packages/backend/src/app.routes.ts) · [Render health checks](https://render.com/docs/health-checks)
 
@@ -120,11 +190,9 @@ flowchart LR
   Board --> Reports
 ```
 
-Start with the first Suhuf synthetic report and its commit and CI link. Present that result as **Lab**, even if the test used a staging service. Add **Live** only after the aggregation design has a verified budget and the data policy is reviewed. Keep latest available data, timestamp, sample coverage, and release visible. Put the admin read endpoints inside the existing private, no-store admin mount. [SuperBoard placeholder](../../packages/admin/src/SuperBoard.tsx) · [Admin router registration](../../packages/backend/src/app.routes.ts) · [Workspace ownership](../ARCHITECTURE.md#repository-map)
+The first lab view shows Suhuf backend results at `/admin/superboard/performance`. GitHub Actions uses local fixtures and MongoDB on the runner, checks out `main` for the weekly job, and retains the full report as an artifact. Scheduled runs and manual runs on `main` publish a bounded history of 16 sanitized summaries to `feature/suhuf-performance-results`. Feature-branch runs keep their own reports in Actions. The published summaries contain commit IDs, workflow run IDs, timestamps, request counts, and timings from synthetic test data. [Backend performance workflow](../../.github/workflows/backend-performance.yml)
 
-For the first lab view, publish a reviewed, sanitized summary with the Admin server release. The CI job retains the full JSON and diagnostic traces as artifacts. SuperBoard can link to the relevant job using its existing access controls. It can display an imported lab result even when the artifact has expired. Later, automate summary publication if the manual step becomes a bottleneck. Keep artifact access credentials server-side if an integration is needed.
-
-Start with a summary endpoint such as `GET /admin/superboard/summary` and add a series endpoint once there is real history to chart. Return the data source, environment, release, metric unit, reporting window, sample count, and freshness with the value. Validate the requested operation and time range on the server. Treat source and release as part of a comparison key so a synthetic run or an older release cannot silently replace current live measurements.
+`GET /admin/superboard/performance` validates the history and serves it through the existing private, no-store Admin mount. SuperBoard shows the latest outcome, exact tested commit, the per-operation timings and errors, and a p95 chart for comparable successful runs. It links to the workflow run for logs and raw samples and keeps the cached history visible if a refresh fails. The history still works after raw artifacts expire. Add live measurements after the aggregation design has a verified budget and the data policy is reviewed. [SuperBoard](../../packages/admin/src/SuperBoard.tsx) · [Admin router registration](../../packages/backend/src/app.routes.ts)
 
 ### SuperBoard navigation
 

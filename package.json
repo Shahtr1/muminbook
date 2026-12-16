@@ -39,6 +39,7 @@
     "test:e2e:smoke": "playwright test --grep @smoke",
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "test:performance": "playwright test --config=playwright.performance.config.ts",
+    "test:performance:backend": "npm run build:backend && node --import tsx e2e/performance/backend-suhuf.ts",
     "postinstall": "npm run build --workspace=@muminbook/core"
   },
   "devDependencies": {

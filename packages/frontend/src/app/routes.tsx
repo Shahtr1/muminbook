@@ -28,6 +28,7 @@ import AdminGuard from './admin/AdminGuard';
 import {
   Admin,
   SuperBoard,
+  SuhufPerformance,
   AdminFamilyTree,
   AdminUsers,
   AdminInvitationsPage,
@@ -146,7 +147,10 @@ export function AppRoutes() {
           <Route path="admin" element={<Admin />}>
             {/* ADMIN ROUTES */}
             <Route index element={<Navigate to="superboard" />} />
-            <Route path="superboard" element={<SuperBoard />}></Route>
+            <Route path="superboard" element={<SuperBoard />}>
+              <Route index element={<Navigate to="performance" replace />} />
+              <Route path="performance" element={<SuhufPerformance />} />
+            </Route>
             <Route path="users" element={<AdminUsers />} />
             <Route path="invitations" element={<AdminInvitationsPage />} />
             <Route path="quran-sync" element={<AdminQuranSync />} />

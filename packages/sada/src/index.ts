@@ -6,9 +6,12 @@ export { defaultPlaybackSession as sadaPlaybackSessionId } from './playbackSessi
 export {
   useSadaPlayback,
   useSadaPlaybackDispatch,
+  useSadaPlaybackPosition,
   useSadaPlaybackSelector,
+  useSadaPlaybackTransport,
   useUpdatePlaybackSessions,
 } from './hooks/useSadaPlayback';
+export { SadaPlaybackSeek } from './components/SadaPlaybackSeek';
 export { SadaWindow } from './components/SadaWindow';
 export {
   defaultSadaWorkspace,

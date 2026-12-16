@@ -1,0 +1,115 @@
+name: Backend performance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  suhuf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      summary: ${{ steps.summary.outcome == 'success' }}
+    services:
+      mongo:
+        image: public.ecr.aws/docker/library/mongo:6.0
+        ports:
+          - 27028:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 5s
+          --health-timeout 4s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'main' || github.ref }}
+          persist-credentials: false
+      - name: Identify benchmark revision
+        id: revision
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [[ -f e2e/performance/backend-suhuf.ts && -f e2e/performance/suhuf-ci-summary.ts ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "The checked-out revision does not include the Suhuf CI benchmark yet." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/setup-node@v7
+        if: steps.revision.outputs.available == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        id: dependencies
+        if: steps.revision.outputs.available == 'true'
+      - run: npm run test:performance:backend
+        id: benchmark
+        if: steps.revision.outputs.available == 'true'
+      - name: Summarize benchmark
+        id: summary
+        if: always() && !cancelled() && steps.dependencies.outcome == 'success'
+        env:
+          BENCHMARK_COMMIT: ${{ steps.revision.outputs.commit }}
+          BENCHMARK_OUTCOME: ${{ steps.benchmark.outcome }}
+        run: |
+          mkdir -p test-results
+          node --import tsx e2e/performance/suhuf-ci-summary.ts
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled() && steps.summary.outcome == 'success'
+        with:
+          name: suhuf-backend-performance
+          path: |
+            test-results/backend-suhuf/report.json
+            test-results/suhuf-ci-summary.json
+          retention-days: 14
+
+  publish:
+    needs: suhuf
+    if: always() && !cancelled() && needs.suhuf.outputs.summary == 'true' && (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: suhuf-performance-history
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: suhuf-backend-performance
+          path: ${{ runner.temp }}/suhuf-performance
+      - name: Publish bounded benchmark history
+        env:
+          RESULTS_REF: feature/suhuf-performance-results
+          NEW_SUMMARY: ${{ runner.temp }}/suhuf-performance/suhuf-ci-summary.json
+        run: |
+          set -euo pipefail
+          existing=$(git ls-remote origin "refs/heads/$RESULTS_REF")
+          if [[ -n "$existing" ]]; then
+            git fetch --depth=1 origin "refs/heads/$RESULTS_REF"
+            git switch -c "$RESULTS_REF" FETCH_HEAD
+          else
+            git switch --orphan "$RESULTS_REF"
+          fi
+          node --input-type=module <<'JS'
+          import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+          const path = 'suhuf-backend.json';
+          const previous = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')).runs : [];
+          const current = JSON.parse(readFileSync(process.env.NEW_SUMMARY, 'utf8'));
+          const same = previous.find((run) => run.runId === current.runId);
+          if (!same || same.attempt <= current.attempt) {
+            const runs = [current, ...previous.filter((run) => run.runId !== current.runId)];
+            runs.sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
+            writeFileSync(path, JSON.stringify({ version: 1, runs: runs.slice(0, 16) }, null, 2) + '\n');
+          }
+          JS
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add suhuf-backend.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(performance): record Suhuf benchmark run"
+          git push origin "HEAD:refs/heads/$RESULTS_REF"

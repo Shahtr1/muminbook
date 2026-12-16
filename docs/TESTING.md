@@ -501,9 +501,27 @@ npx playwright install chromium
 npm run test:performance
 ```
 
-Playwright builds and serves the frontend with production React. It uses fixed Quran passages, saved workspace positions, and mocked API and audio responses. It measures ten warm switches per scenario with audio idle and playing at normal and 4× throttled CPU. Each switch checks that the saved passage is readable, that loaded book pages are reused, and that the expected audio state is preserved.
+Playwright builds and serves the frontend with production React. It uses fixed Quran passages, saved workspace positions, and mocked API and audio responses. It measures ten warm switches per scenario with audio idle and playing at normal and 4× throttled CPU. The throttled playback cases start recitation from each workspace in turn. Each switch checks that the saved passage is readable, that loaded book pages are reused, and that the expected audio state is preserved.
 
-Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
+Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report identifies the starting workspace and the direction of each switch. It measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
+
+### Local Suhuf backend benchmark
+
+Run the benchmark from the repository root with a dedicated local MongoDB instance.
+
+```sh
+docker run --rm -d --name muminbook-suhuf-benchmark -p 127.0.0.1:27028:27017 mongo:6.0 --bind_ip_all
+npm run test:performance:backend
+docker stop muminbook-suhuf-benchmark
+```
+
+The runner builds the backend and starts Express on a temporary loopback port. It seeds a disposable database and signs in with ordinary fixture accounts. At one, two, and four concurrent readers, it checks workspace reads, positions saved and read back, initial and forward Quran pages, and the expected ayah after a jump. It also verifies that a second account cannot read or write another reader's workspace.
+
+Read the per-request samples, response sizes, HTTP statuses, and event-loop delay in `test-results/backend-suhuf/report.json`. The terminal summary includes median and p95 response times and counts HTTP 429s separately. The runner drops only the database it created.
+
+The **Backend performance** workflow runs this benchmark in GitHub Actions with its own MongoDB service. Weekly runs check out `main`. Manual runs check out the selected branch. The job summary shows the commit, timings, and outcomes. The downloadable artifact includes the raw report and the dashboard summary. The GitHub **Run workflow** control becomes available after the workflow reaches `develop`, the default branch.
+
+Scheduled runs and manual runs on `main` publish the latest 16 summaries to `feature/suhuf-performance-results`. Only aggregate benchmark measurements and run metadata are published to that branch. **Admin → SuperBoard → Performance** shows the latest result and lets administrators compare p95 for one operation at the same reader count across recent successful runs.
 
 ## Best Practices
 

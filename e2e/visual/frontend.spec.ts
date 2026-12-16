@@ -1776,7 +1776,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(account).toBeHidden();
       await me.click();
       await account.getByRole('menuitem', { name: 'Admin' }).click();
-      await expect(page).toHaveURL('/admin/superboard');
+      await expect(page).toHaveURL('/admin/superboard/performance');
     });
 
     test('Library Books and Trash', async ({ page }, info) => {
