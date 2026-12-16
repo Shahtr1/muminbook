@@ -4,6 +4,7 @@ import { findSadaRecording } from '../catalog';
 import { sampleQueue } from '../previewCatalog';
 import { useSavePlaybackSessions } from '../hooks/useSavePlaybackSessions';
 import { initialPlayback } from '../playback';
+import { PlaybackStore } from '../playbackStore';
 import {
   loadPlaybackSessions,
   playbackStoragePrefix,
@@ -94,20 +95,21 @@ it('flushes current progress on reload without overwriting another tab’s sessi
       queue: sampleQueue.map(({ id }) => findSadaRecording(id)!),
       status: 'playing' as const,
     };
-    const initial = new Map([['sada', playing]]);
-    const hook = renderHook(
-      ({ sessions }) => useSavePlaybackSessions('reader', sessions),
-      {
-        initialProps: { sessions: initial },
-      }
-    );
+    const store = new PlaybackStore({
+      sessions: new Map([['sada', playing]]),
+      output: 'sada',
+    });
+    const hook = renderHook(() => useSavePlaybackSessions('reader', store));
     savePlaybackSession('reader', 'suhuf:other', {
       ...initialPlayback,
       volume: 30,
     });
-    hook.rerender({
-      sessions: new Map([['sada', { ...playing, position: 3.75 }]]),
-    });
+    act(() =>
+      store.dispatch({
+        session: 'sada',
+        action: { type: 'mediaTime', value: 3.75 },
+      })
+    );
     expect(loadPlaybackSessions('reader').get('sada')).toBeUndefined();
     act(() => window.dispatchEvent(new Event('pagehide')));
     const restored = loadPlaybackSessions('reader');
