@@ -126,7 +126,19 @@ For the first lab view, publish a reviewed, sanitized summary with the Admin ser
 
 Start with a summary endpoint such as `GET /admin/superboard/summary` and add a series endpoint once there is real history to chart. Return the data source, environment, release, metric unit, reporting window, sample count, and freshness with the value. Validate the requested operation and time range on the server. Treat source and release as part of a comparison key so a synthetic run or an older release cannot silently replace current live measurements.
 
-### Admin view
+### SuperBoard navigation
+
+Give **Performance** its own tab inside **Admin → SuperBoard**. Open that tab from the SuperBoard entry point while it is the only available view. Give it a route such as `/admin/superboard/performance` so an admin can bookmark the view and use browser navigation. Add future tabs as their dashboards become available.
+
+| SuperBoard tab     | Purpose                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Performance**    | App responsiveness, API health, synthetic performance checks, and regressions by release                                                               |
+| **Users** (future) | Aggregate account totals, signups, and counts by account state. The existing **Admin → Users** page continues to handle individual account operations. |
+| **Usage** (future) | Aggregate visits to app areas and completion of product workflows, subject to a separate review of event definitions and what data may be collected    |
+
+Share tab navigation and reusable display components. Each dashboard should own its data definitions, queries, permissions, and retention. The Performance telemetry contract covers operational measurements. Usage tracking requires its own purpose and policy review before any events are collected.
+
+### Performance tab
 
 1. **Overview** — One row per instrumented app with operation, p95, failure or cancellation rate, sample count, and last update. Show environment and source beside each result. Use states for healthy, degraded, unavailable, stale, and insufficient data. Display “insufficient data” before any metric has enough samples for a meaningful percentile.
 2. **Workflow detail** — Trend by time range and deployment, comparison with the preceding release, and links to the corresponding CI report or existing host dashboard. Use small, predefined filters and a maximum query window. Give keyboard and screen-reader users the same labels and values available in charts.
