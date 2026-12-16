@@ -1,4 +1,4 @@
-﻿import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
@@ -40,13 +40,6 @@ export function useQuranRecitation(
     player?.origin === origin &&
     !player.finished &&
     player.status !== 'failed';
-  const chapter = useQuery({
-    ...chapterRecitation(
-      player?.recordingSetId ?? recordingSetId,
-      player?.surah ?? 1
-    ),
-    enabled: Boolean(tracking && player?.surah),
-  });
   const request = useRef(0);
   const lastSelection = useRef<string | undefined>(undefined);
   const pendingSelection = useRef<
@@ -60,29 +53,6 @@ export function useQuranRecitation(
   );
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
-  const millis = (player?.position ?? 0) * 1000;
-  const ayah = tracking
-    ? chapter.data?.timings.find(
-        ({ startMs, endMs }) => millis >= startMs && millis < endMs
-      )
-    : undefined;
-  const word = ayah?.words?.find(
-    ([, startMs, endMs]) => millis >= startMs && millis < endMs
-  );
-  const surah = player?.surah;
-  const earlier = surahs.filter(
-    ({ uuid }) => surah !== undefined && uuid < surah
-  );
-  const ayahUuid =
-    ayah &&
-    surah &&
-    earlier.length === surah - 1 &&
-    earlier.every(
-      ({ totalAyat }) => Number.isSafeInteger(totalAyat) && totalAyat > 0
-    )
-      ? earlier.reduce((total, item) => total + item.totalAyat, ayah.ayah)
-      : undefined;
-
   const start = player?.start;
   const select = useCallback(
     async (
@@ -185,14 +155,8 @@ export function useQuranRecitation(
     if (!ayah) return;
     const targetSurah = surahs.find(({ _id }) => _id === ayah.surahId)?.uuid;
     if (player?.origin === origin && player.surah === targetSurah && tracking) {
-      if (chapter.isPending) return;
-      const currentAyah = chapter.data?.timings.find(
-        ({ startMs, endMs }) => millis >= startMs && millis < endMs
-      );
-      if (currentAyah?.ayah === ayah.ayahNumber) {
-        lastSelection.current = key;
-        return;
-      }
+      lastSelection.current = key;
+      return;
     }
     lastSelection.current = key;
     void select(ayah, true);
@@ -208,9 +172,6 @@ export function useQuranRecitation(
     surahs,
     select,
     tracking,
-    chapter.isPending,
-    chapter.data,
-    millis,
   ]);
 
   return {
@@ -218,15 +179,5 @@ export function useQuranRecitation(
       start && tabId && source === recitableQuranSource ? select : undefined,
     error,
     pending: pending || preferenceLoading,
-    ayahUuid,
-    active:
-      ayah && player?.surah
-        ? {
-            surahId: surahs.find(({ uuid }) => uuid === player.surah)?._id,
-            ayah: ayah.ayah,
-            word: word?.[0],
-            wordCount: ayah.words?.length,
-          }
-        : undefined,
   };
 }

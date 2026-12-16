@@ -12,7 +12,7 @@ import {
   SadaPlaybackSession,
   SadaWidget,
   useSadaPlaybackDispatch,
-  useSadaPlayback,
+  useSadaPlaybackSelector,
   useUpdatePlaybackSessions,
 } from '@muminbook/sada';
 import { useCallback } from 'react';
@@ -44,7 +44,12 @@ function SuhufWindow({
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
   const playbackAppearance = useSuhufPlaybackAppearance();
-  const playback = useSadaPlayback();
+  const playback = useSadaPlaybackSelector((state) => ({
+    origin: state.origin,
+    surah: state.queue[state.index]?.surah,
+    status: state.status,
+    finished: state.finished,
+  }));
   const dispatchPlayback = useSadaPlaybackDispatch();
   const queryClient = useQueryClient();
   const updatePlaybackSessions = useUpdatePlaybackSessions();
@@ -112,12 +117,7 @@ function SuhufWindow({
       onFocusModeChange={setWindowChromeHidden}
       onQuranReciterChanged={onQuranReciterChanged}
       recitationPlayer={{
-        origin: playback.state.origin,
-        surah: playback.track?.surah,
-        recordingSetId: playback.track?.recordingSetId,
-        position: playback.state.position,
-        status: playback.state.status,
-        finished: playback.state.finished,
+        ...playback,
         start: startRecitation,
         widget: (
           <SadaWidget variant="rail" appearance={playbackAppearance} showIdle />
