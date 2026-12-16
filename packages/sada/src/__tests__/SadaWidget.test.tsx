@@ -38,3 +38,19 @@ it('keeps idle widgets hidden unless the caller requests them', () => {
     screen.getByRole('button', { name: 'Next recitation' })
   ).toBeDisabled();
 });
+
+it('renders a caller supplied reference in the widget extension', () => {
+  render(
+    <DesignProvider>
+      <SadaPlaybackProvider preview>
+        <SadaWidget variant="rail" showIdle>
+          <span>2:2</span>
+        </SadaWidget>
+      </SadaPlaybackProvider>
+    </DesignProvider>
+  );
+
+  expect(screen.getByText('2:2').parentElement).toHaveClass(
+    'sada-widget-extension'
+  );
+});

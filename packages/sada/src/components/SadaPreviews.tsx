@@ -124,7 +124,9 @@ export function SadaWidgetPreview({
                 appearance={appearance}
                 showIdle={idle}
                 onOpenSada={showOpenSada ? openNowPlaying : undefined}
-              />
+              >
+                <span>2:255</span>
+              </SadaWidget>
             </Box>
           ) : (
             <>

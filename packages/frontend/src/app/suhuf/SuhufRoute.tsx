@@ -18,6 +18,7 @@ import {
 import { useCallback } from 'react';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
 import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
+import { QuranPlaybackReference } from './QuranPlaybackReference';
 import type { WindowOutletContext } from '../windows/types';
 
 export function SuhufRoute({
@@ -120,7 +121,9 @@ function SuhufWindow({
         ...playback,
         start: startRecitation,
         widget: (
-          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle />
+          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle>
+            <QuranPlaybackReference />
+          </SadaWidget>
         ),
       }}
       renderHeader={(controls) =>

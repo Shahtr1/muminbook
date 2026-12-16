@@ -76,9 +76,9 @@ export const sadaStudio = {
       name: `${sadaName} sidebar rail widget`,
       variants: 'Idle or playing · Inline controls for a narrow sidebar rail',
       description:
-        'Show disabled controls while idle or play, pause, seek, and open the current recitation in Sada.',
+        'Show disabled controls while idle or play, pause, and seek. The brand-colored reference can follow the current ayah.',
       usage:
-        '<SadaWidget variant="rail" showIdle onOpenSada={openNowPlaying} />',
+        '<SadaWidget variant="rail" showIdle onOpenSada={openNowPlaying}>{currentAyah}</SadaWidget>',
       Preview: SadaRailWidgetPreview,
     },
   ],

@@ -453,9 +453,9 @@ for (const { mode, synced, title } of scenarios) {
       const recitationWidget = page.locator('[data-sada-widget="rail"]');
       await expect(recitationWidget).toBeVisible();
       await expect(marker.getByRole('button')).toHaveCount(0);
-      const selectedAyah = reader.locator(
-        '[data-reading-ayah="2"] [data-reading-text]'
-      );
+      const selectedAyah = reader
+        .locator('[data-reading-ayah="2"] [data-reading-text]')
+        .first();
       const savedRecitationAyah = page.waitForResponse((response) => {
         if (
           response.request().method() !== 'PATCH' ||
@@ -467,16 +467,17 @@ for (const { mode, synced, title } of scenarios) {
           2
         );
       });
-      const loadedChapter = page.waitForRequest((request) => {
-        const url = new URL(request.url());
-        return (
-          url.pathname === '/suhuf/quran-recitations/alafasy-murattal/2' &&
-          request.method() === 'GET'
-        );
-      });
       await selectedAyah.click();
       await expect((await savedRecitationAyah).ok()).toBe(true);
-      await loadedChapter;
+      await expect(recitationWidget.getByLabel('Surah 1, ayah 2')).toHaveText(
+        '1:2'
+      );
+      const railScreenshot = info.outputPath(`recitation-rail-${mode}.png`);
+      await recitationWidget.screenshot({ path: railScreenshot });
+      await info.attach(`recitation-rail-${mode}`, {
+        path: railScreenshot,
+        contentType: 'image/png',
+      });
       await expect(
         recitationWidget.getByRole('button', { name: 'Play' })
       ).toBeEnabled();

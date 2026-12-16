@@ -4,6 +4,7 @@ import {
 } from '@muminbook/web/ui/PlaybackControls';
 import { formatTime } from '../catalog';
 import type { SystemStyleObject } from '@chakra-ui/react';
+import type { ReactNode } from 'react';
 import {
   useSadaPalette,
   type SadaPaletteOverrides,
@@ -28,11 +29,13 @@ export function SadaWidget({
   variant,
   onOpenSada,
   showIdle = false,
+  children,
 }: {
   variant: SadaWidgetVariant;
   appearance?: SadaWidgetAppearance;
   onOpenSada?: () => void;
   showIdle?: boolean;
+  children?: ReactNode;
 }) {
   const { track, controls } = useSadaPlayback();
   const palette = useSadaPalette(appearance?.palette);
@@ -73,6 +76,7 @@ export function SadaWidget({
             : `Could not play ${track.title}.`}
         </span>
       )}
+      {children && <div className="sada-widget-extension">{children}</div>}
     </section>
   );
 }
