@@ -66,7 +66,9 @@ The workspace has two work panes when split. While writing with a reference, kee
 
 The centered chevron hides or reveals the workspace name and the split and restore actions. When collapsed, the chevron floats over the top edge of the reading area.
 
-Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selection, tab order, and reading positions in the account's workspace. Divider drags preview locally and save at release. The frontend combines recent scroll positions with the next workspace update when it can.
+Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selection, tab order, and source positions in the account's workspace. Positions apply to both books and text files, keyed by their stable source identity (and, for books, the selected division), so each Suhuf workspace keeps its own location even when the same source is open in another workspace. Divider drags preview locally and save at release.
+
+**Position save policy.** Keep the latest position for each open source in memory while the user scrolls. Do not send workspace config updates during scrolling. Save a source's latest position when the user switches away from its tab or closes it; flush positions for open sources when the page is hidden or closed as a best effort. A browser crash or power loss can still lose positions changed since the last save point; crash-proof position recovery is not required. This is a design decision for the position-save implementation; the current hook still debounces config updates after scroll activity and must be changed to follow this policy.
 
 ### Read-only connections panel
 
