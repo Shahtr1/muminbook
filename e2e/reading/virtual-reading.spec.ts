@@ -158,10 +158,8 @@ for (const source of ['indopak', 'sahih'] as const) {
     page,
   }) => {
     const configPath = 'http://localhost:4005/suhuf/reading-test/config';
-    const saveStarted = Promise.withResolvers<void>();
     const releaseSave = Promise.withResolvers<void>();
     await page.route(configPath, async (route) => {
-      saveStarted.resolve();
       await releaseSave.promise;
       await route.fulfill({
         json: {
@@ -216,8 +214,9 @@ for (const source of ['indopak', 'sahih'] as const) {
       .toBeGreaterThan(0);
     await reader.hover();
     try {
-      // Wait for the idle save, then resume while the server is still holding it.
-      await saveStarted.promise;
+      const saveStarted = page.waitForRequest(configPath, { timeout: 5_000 });
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await saveStarted;
       await page.mouse.wheel(0, 4);
       await expect
         .poll(() => reader.evaluate((element) => element.scrollTop))

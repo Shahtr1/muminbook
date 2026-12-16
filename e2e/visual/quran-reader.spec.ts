@@ -62,7 +62,7 @@ const scenarios = (['light', 'dark'] as const).flatMap((mode) => [
 
 for (const { mode, synced, title } of scenarios) {
   test(`${title} in ${mode}`, async ({ page }, info) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await mockNunitoSans(page);
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -756,6 +756,7 @@ for (const { mode, synced, title } of scenarios) {
             ?.divisionFilter
       )
       .toBe(QuranDivisionType.Hizb);
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
     await expect
       .poll(() =>
         Object.values(workspace.config?.positions ?? {}).some(

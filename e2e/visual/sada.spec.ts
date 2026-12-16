@@ -563,10 +563,11 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
+  const pause = page
+    .getByRole('main', { name: 'Sada' })
+    .getByRole('button', { name: 'Pause', exact: true });
   await row.click();
-  await expect(
-    page.getByRole('button', { name: 'Pause', exact: true })
-  ).toBeVisible();
+  await expect(pause).toBeVisible();
   await page.getByRole('button', { name: 'Minimize window' }).click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   const tab = page
@@ -577,9 +578,7 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await expect(page).toHaveURL('/sada');
   await expect(tab).toHaveAttribute('aria-current', 'page');
   await expect(row).toHaveAttribute('aria-current', 'true');
-  await expect(
-    page.getByRole('button', { name: 'Pause', exact: true })
-  ).toBeVisible();
+  await expect(pause).toBeVisible();
   await page.getByRole('button', { name: 'Close window', exact: true }).click();
   await page
     .getByRole('dialog')
@@ -731,6 +730,16 @@ test('UI Studio previews the Suhuf playback styling in both themes', async ({
     widget.getByRole('button', { name: 'Play', exact: true })
   ).toHaveCSS('color', 'rgb(151, 237, 230)');
   await capture(widget, info, 'suhuf-rail-dark');
+});
+
+test('opens and closes an empty queue from a direct link', async ({ page }) => {
+  await sadaSession(page);
+  await page.goto('/sada?queue=1', { waitUntil: 'domcontentloaded' });
+  const queue = page.getByRole('dialog', { name: 'Queue' });
+  await expect(queue.getByText('Choose a recitation in Browse.')).toBeVisible();
+  await queue.getByRole('button', { name: 'Close queue' }).click();
+  await expect(queue).toBeHidden();
+  await expect(page).toHaveURL('/sada');
 });
 
 test('Up next follows the selected reciter and keeps playlist order', async ({

@@ -4635,6 +4635,13 @@ for (const mode of ['light', 'dark'] as const) {
           .getByRole('button', { name, exact: true });
       const firstTab = windowTab(first.title);
       const secondTab = windowTab(second.title);
+      const activateTab = async (tab: Locator) => {
+        await tab.click();
+        await expect(tab).toHaveAttribute('aria-current', 'page', {
+          timeout: 15_000,
+        });
+        await expect(tab).toBeEnabled();
+      };
       const playingDescription = 'Suhuf. Audio playing';
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
@@ -4699,6 +4706,12 @@ for (const mode of ['light', 'dark'] as const) {
         return element.scrollTop;
       });
       expect(readingScroll).toBeGreaterThan(0);
+      const readingPosition = page
+        .getByRole('navigation', { name: 'Reading tools' })
+        .getByRole('button', { name: /^Jump from Surah/ });
+      await expect(readingPosition).toHaveAccessibleName(
+        /^Jump from Surah (?:1, Ayah [3-7]|2, Ayah \d+)$/
+      );
       expect(savedReadingUuid).toBeUndefined();
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await expect.poll(() => savedReadingUuid ?? 0).toBeGreaterThan(2);
@@ -4740,7 +4753,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(async () => Number(await slider.inputValue()))
         .toBeGreaterThanOrEqual(5);
-      await secondTab.click();
+      await activateTab(secondTab);
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
       await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
@@ -4752,11 +4765,11 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(media).toHaveAttribute('src', url(1));
       await expect(secondTab).toHaveAccessibleDescription(playingDescription);
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
-      await firstTab.click();
+      await activateTab(firstTab);
       await expect(play).toBeVisible();
       const savedPosition = Number(await slider.inputValue());
       expect(savedPosition).toBeGreaterThanOrEqual(5);
-      await windowTab('Sada').click();
+      await activateTab(windowTab('Sada'));
       const browse = page.getByRole('region', { name: 'Browse recitations' });
       await expect(browse).toBeVisible();
       await expect(secondTab).toHaveAccessibleDescription(playingDescription);
@@ -4781,7 +4794,7 @@ for (const mode of ['light', 'dark'] as const) {
         'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3'
       );
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
-      await firstTab.click();
+      await activateTab(firstTab);
       await expect(play).toBeVisible();
       expect(Number(await slider.inputValue())).toBe(savedPosition);
       await play.click();
@@ -4820,13 +4833,13 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(reader).toHaveCSS('overflow-y', 'scroll');
       await expect(slider).toHaveValue(pausedPosition);
       await expect(media).toHaveCount(0);
-      await secondTab.click();
+      await activateTab(secondTab);
       await expect(play).toBeVisible();
       await expect(
         widget.getByText('Al-Fatihah', { exact: true })
       ).toBeAttached();
       await expect(media).toHaveCount(0);
-      await firstTab.click();
+      await activateTab(firstTab);
       await expect(slider).toHaveValue(pausedPosition);
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));

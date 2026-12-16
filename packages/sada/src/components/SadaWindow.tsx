@@ -263,21 +263,20 @@ function SadaQueueDialog({
 }
 
 function SadaQueue() {
-  const { state, track } = useSadaPlaybackSelector((playback) => ({
-    state: {
+  const { queue, currentIndex, mediaDuration, status } =
+    useSadaPlaybackSelector((playback) => ({
       queue: playback.queue,
-      index: playback.index,
+      currentIndex: playback.index,
       mediaDuration: playback.mediaDuration,
       status: playback.status,
-    },
-    track: playback.queue[playback.index],
-  }));
+    }));
+  const track = queue[currentIndex];
   const dispatch = useSadaPlaybackDispatch();
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase();
-  const upcoming = state.queue
-    .slice(state.index)
-    .map((item, offset) => ({ item, index: state.index + offset }))
+  const upcoming = queue
+    .slice(currentIndex)
+    .map((item, offset) => ({ item, index: currentIndex + offset }))
     .filter(({ item }) =>
       /^[0-9]+$/.test(search)
         ? item.surah === Number(search)
@@ -314,12 +313,12 @@ function SadaQueue() {
           tracks={upcoming.map(({ item }) => item)}
           renderTrack={(item, offset) => {
             const { index } = upcoming[offset];
-            const current = index === state.index;
+            const current = index === currentIndex;
             return (
               <TrackRow
                 track={item}
-                duration={current ? state.mediaDuration : undefined}
-                status={current ? state.status : undefined}
+                duration={current ? mediaDuration : undefined}
+                status={current ? status : undefined}
                 onSelect={() =>
                   dispatch(
                     current
