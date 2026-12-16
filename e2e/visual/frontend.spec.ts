@@ -5225,7 +5225,19 @@ for (const mode of ['light', 'dark'] as const) {
       const toolRail = quranPane.getByRole('navigation', {
         name: 'Reading tools',
       });
-      await expect(toolRail.getByRole('button')).toHaveCount(5);
+      for (const name of [
+        'Add a comment',
+        'Highlight text',
+        'Increase text size',
+        'Decrease text size',
+      ]) {
+        await expect(
+          toolRail.getByRole('button', { name, exact: true })
+        ).toBeVisible();
+      }
+      await expect(
+        toolRail.getByRole('button', { name: /^Jump from Surah/ })
+      ).toBeVisible();
       const selectText = toolRail.getByRole('button', { name: 'Select text' });
       await expect(selectText).toBeVisible();
       const toolRailBox = (await toolRail.boundingBox())!;

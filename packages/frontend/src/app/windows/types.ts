@@ -98,6 +98,7 @@ export interface WindowTab {
 
 export interface WindowTabBarProps {
   tabs: WindowTab[];
+  closeConfirmationOpen?: boolean;
   styles?: SystemStyleObject;
   tabAppearance?: WindowTabAppearance;
   accent?: WindowAppIdentity['accent'];

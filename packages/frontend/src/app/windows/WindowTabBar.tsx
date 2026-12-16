@@ -15,6 +15,7 @@ import type { WindowTab, WindowTabBarProps } from './types';
 
 export const WindowTabBar = ({
   tabs,
+  closeConfirmationOpen = false,
   styles,
   activeWindowId,
   tabAppearance: appearance,
@@ -295,7 +296,9 @@ export const WindowTabBar = ({
               <WindowTabPlaybackPopover
                 accent={accent}
                 appearance={appearance}
-                disabled={busy || isEditing}
+                // Close the playback layer as the confirmation opens so the
+                // dialog cannot be dismissed with the playback layer.
+                disabled={busy || isEditing || closeConfirmationOpen}
                 mode={playbackPanel?.id === id ? playbackPanel.mode : undefined}
                 onChange={(mode) =>
                   setPlaybackPanel((current) =>

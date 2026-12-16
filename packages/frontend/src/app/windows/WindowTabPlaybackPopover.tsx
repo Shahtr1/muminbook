@@ -54,11 +54,12 @@ export function WindowTabPlaybackPopover({
   useEffect(() => () => clearTimeout(timer.current), []);
 
   useEffect(() => {
+    if (disabled) clearTimeout(timer.current);
     if (!open && mode) {
       clearTimeout(timer.current);
       onChange();
     }
-  }, [mode, onChange, open]);
+  }, [disabled, mode, onChange, open]);
 
   function enterTab(event: PointerEvent) {
     if (event.pointerType !== 'mouse') return;
