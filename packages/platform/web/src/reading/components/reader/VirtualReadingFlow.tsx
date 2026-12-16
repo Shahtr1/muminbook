@@ -231,7 +231,10 @@ const ReadingRow = memo(function ReadingRow({
           return (
             <Fragment key={item.id}>
               {index > 0 && ' '}
-              <span data-reading-ayah={ayah}>
+              <span
+                data-reading-ayah={ayah}
+                data-reading-passage-uuid={item.passage?.uuid}
+              >
                 {item.kind === 'text' && item.opening ? (
                   <DivisionOpening
                     opening={item.opening}

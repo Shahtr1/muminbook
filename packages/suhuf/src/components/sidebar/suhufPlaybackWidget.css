@@ -9,3 +9,17 @@
 .suhuf-playback-widget .playback-primary {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 32%, transparent);
 }
+
+.suhuf-playback-widget .sada-widget-extension .suhuf-playback-ayah {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+
+.suhuf-playback-widget .sada-widget-extension .suhuf-playback-ayah:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

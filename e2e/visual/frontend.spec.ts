@@ -4638,6 +4638,10 @@ for (const mode of ['light', 'dark'] as const) {
       const playingDescription = 'Suhuf. Audio playing';
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const rail = page.getByRole('navigation', { name: 'Suhuf sidebar' });
+      const goToAyah = (surah: number, ayahNumber: number) =>
+        rail.getByRole('button', {
+          name: `Go to Surah ${surah}, ayah ${ayahNumber}`,
+        });
       const widget = rail.getByRole('region', { name: 'rail playback widget' });
       const play = widget.getByRole('button', { name: 'Play', exact: true });
       const media = page.locator('audio');
@@ -4647,7 +4651,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(media).toHaveCount(0);
       await firstAyahText.click();
-      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
+      await expect(goToAyah(1, 1)).toBeVisible();
       await expect(rail).not.toContainText(text);
       await expect(media).toHaveCount(0);
       await play.click();
@@ -4656,7 +4660,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
-      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
+      await expect(goToAyah(1, 1)).toBeVisible();
       const search = rail.getByRole('button', { name: 'Search' });
       await expect(
         widget.getByRole('button', { name: 'Open Sada' })
@@ -4665,6 +4669,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(pause).toBeVisible();
       const accent =
         mode === 'dark' ? 'rgb(151, 237, 230)' : 'rgb(22, 101, 97)';
+      await expect(goToAyah(1, 1)).toHaveCSS('color', accent);
       await expect(pause).toHaveCSS('color', accent);
       await expect(
         widget.getByRole('slider', { name: 'Playback position' })
@@ -4687,7 +4692,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(rail.getByLabel('Surah 1, ayah 2')).toBeVisible();
+      await expect(goToAyah(1, 2)).toBeVisible();
       const reader = page.getByRole('region', { name: 'Book text' });
       const readingScroll = await reader.evaluate((element) => {
         element.scrollTop = element.scrollHeight;
@@ -4697,18 +4702,32 @@ for (const mode of ['light', 'dark'] as const) {
       expect(savedReadingUuid).toBeUndefined();
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
       await expect.poll(() => savedReadingUuid ?? 0).toBeGreaterThan(2);
-      const readingUuidBeforeReload = savedReadingUuid;
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
-      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
+      await expect(goToAyah(1, 1)).toBeVisible();
       expect(await reader.evaluate((element) => element.scrollTop)).toBe(
         readingScroll
       );
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(rail.getByLabel('Surah 1, ayah 2')).toBeVisible();
+      await expect(goToAyah(1, 2)).toBeVisible();
+      const jumpRequest = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/books/indopak' &&
+          url.searchParams.get('atUuid') === '2'
+        );
+      });
+      await goToAyah(1, 2).click();
+      await jumpRequest;
+      await expect(
+        page.locator('[data-reading-passage-uuid="2"]').first()
+      ).toBeInViewport();
+      await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+      await expect.poll(() => savedReadingUuid ?? 0).toBe(2);
+      const readingUuidBeforeReload = savedReadingUuid;
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = element.duration - 0.05;
       });
@@ -4726,7 +4745,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await firstAyahText.click();
-      await expect(rail.getByLabel('Surah 1, ayah 1')).toBeVisible();
+      await expect(goToAyah(1, 1)).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await play.click();
       await expect(pause).toBeVisible();
@@ -4777,7 +4796,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 5;
       });
-      await expect(rail.getByLabel('Surah 2, ayah 1')).toBeVisible();
+      await expect(goToAyah(2, 1)).toBeVisible();
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       const pausedPosition = await slider.inputValue();
@@ -4825,7 +4844,7 @@ for (const mode of ['light', 'dark'] as const) {
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 12;
       });
-      await expect(rail.getByLabel('Surah 2, ayah 2')).toBeVisible();
+      await expect(goToAyah(2, 2)).toBeVisible();
       await expect(nextRecitedAyah).not.toBeInViewport();
       await expect(reader).toHaveJSProperty('scrollTop', listeningScroll);
       await expect(pause).toBeVisible();

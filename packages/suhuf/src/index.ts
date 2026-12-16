@@ -2,6 +2,7 @@ export { Suhuf } from './Suhuf';
 export { useSuhufPlaybackAppearance } from './hooks/useSuhufPlaybackAppearance';
 export { useSuhufRecitationSource } from './hooks/useSuhufRecitationSource';
 export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
+export { useSuhufRecitationPlayer } from './SuhufRecitationContext';
 export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
 export { loadSuhufChapterAudio } from './chapterRecitation';

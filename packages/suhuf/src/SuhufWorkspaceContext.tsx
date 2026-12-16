@@ -52,6 +52,24 @@ import {
   selectPaneTab,
   sidebarForPanel,
 } from './workspaceTabs';
+import { recitableQuranSource } from './recitationSource';
+
+interface QuranReaderJump {
+  direction: Direction;
+  tabId: string;
+  uuid: number;
+  revision: number;
+}
+
+function quranAyahUuid(surahs: Surah[], surahNumber: number, ayah: number) {
+  if (!Number.isSafeInteger(ayah) || ayah < 1) return;
+  let previousAyat = 0;
+  for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
+    if (surah.uuid === surahNumber)
+      return ayah <= surah.totalAyat ? previousAyat + ayah : undefined;
+    previousAyat += surah.totalAyat;
+  }
+}
 
 interface WorkspaceData {
   suhuf: Suhuf;
@@ -66,6 +84,10 @@ interface WorkspaceData {
 interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
+  readerJump?: QuranReaderJump;
+  canNavigateToAyah: (origin: string, surah: number, ayah: number) => boolean;
+  navigateToAyah: (origin: string, surah: number, ayah: number) => void;
+  clearReaderJump: (revision: number) => void;
   recitationAyah?: number;
   setRecitationAyah: (uuid: number) => void;
   updateLayout: (layout: SuhufLayout) => void;
@@ -114,7 +136,7 @@ export function SuhufProvider({
   children: ReactNode;
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
 }) {
-  const { suhuf } = data;
+  const { suhuf, surahs } = data;
   const { saveConfig, savePositions, recordPosition, getLocalPosition } =
     useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
@@ -175,7 +197,98 @@ export function SuhufProvider({
     readingFiles[key] = { ...migrated, ...readingFiles[key] };
   }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
+  const [readerJump, setReaderJump] = useState<QuranReaderJump>();
+  const clearReaderJump = useCallback((revision: number) => {
+    setReaderJump((current) =>
+      current?.revision === revision ? undefined : current
+    );
+  }, []);
   const openFile = useOpenFile(suhuf._id, updateConfig);
+
+  const resolveAyahTarget = useCallback(
+    (origin: string, surahNumber: number, ayah: number) => {
+      const prefix = `${suhuf._id}:`;
+      if (!origin.startsWith(prefix)) return;
+      const tabId = origin.slice(prefix.length);
+      const panels = getWorkspacePanels(currentConfig());
+      const panel = panels.find(({ tabs }) =>
+        tabs?.some(
+          (tab) =>
+            tab.id === tabId &&
+            tab.fileType === 'reading' &&
+            tab.source === recitableQuranSource
+        )
+      );
+      const uuid = quranAyahUuid(surahs, surahNumber, ayah);
+      if (!panel || !uuid) return;
+      return { direction: panel.direction, panel, panels, tabId, uuid };
+    },
+    [currentConfig, suhuf._id, surahs]
+  );
+
+  const navigateToAyah = useCallback(
+    (origin: string, surahNumber: number, ayah: number) => {
+      const target = resolveAyahTarget(origin, surahNumber, ayah);
+      if (!target) return;
+      const panels = focusPane(
+        target.panels.map((panel) =>
+          panel.direction === target.direction
+            ? selectPaneTab(panel, target.tabId)
+            : panel
+        ),
+        target.direction
+      );
+      const current = currentConfig();
+      const patch: SuhufConfig = {
+        ...(target.direction === 'right' && !current?.layout?.isSplit
+          ? { layout: { isSplit: true } }
+          : {}),
+        panels,
+      };
+      const selectedPanel = getWorkspacePanels({
+        ...current,
+        ...patch,
+        layout: { ...current?.layout, ...patch.layout },
+      }).find(({ direction }) => direction === target.direction)!;
+      if (
+        target.panel.activeTabId !== target.tabId ||
+        !target.panel.active ||
+        (target.direction === 'right' && !current?.layout?.isSplit)
+      )
+        updateConfig(patch);
+      const positionKeyForTarget = positionKey(
+        sourcePositionIdentity(selectedPanel)
+      );
+      recordPosition(positionKeyForTarget, {
+        id: `ayah-${target.uuid}`,
+        uuid: target.uuid,
+        offset: 0,
+      });
+      const renderedAyah =
+        target.panel.activeTabId === target.tabId
+          ? document.querySelector<HTMLElement>(
+              `[data-suhuf-pane="${target.direction}"] [data-reading-passage-uuid="${target.uuid}"]`
+            )
+          : null;
+      if (renderedAyah) {
+        renderedAyah.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      setReaderJump((previous) => ({
+        direction: target.direction,
+        tabId: target.tabId,
+        uuid: target.uuid,
+        revision: (previous?.revision ?? 0) + 1,
+      }));
+    },
+    [currentConfig, recordPosition, resolveAyahTarget, updateConfig]
+  );
+
+  const canNavigateToAyah = useCallback(
+    (origin: string, surahNumber: number, ayah: number) =>
+      Boolean(resolveAyahTarget(origin, surahNumber, ayah)),
+    [resolveAyahTarget]
+  );
 
   function updateReadingFile(
     source: string,
@@ -256,6 +369,10 @@ export function SuhufProvider({
     ...data,
     layout,
     panels,
+    readerJump,
+    canNavigateToAyah,
+    navigateToAyah,
+    clearReaderJump,
     recitationAyah: config?.recitationAyah,
     setRecitationAyah: (recitationAyah) => updateConfig({ recitationAyah }),
     updateLayout,

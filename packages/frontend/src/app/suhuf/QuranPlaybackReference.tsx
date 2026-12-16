@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { memo } from 'react';
-import { chapterRecitation } from '@muminbook/suhuf';
+import { memo, useMemo } from 'react';
+import { chapterRecitation, useSuhufRecitationPlayer } from '@muminbook/suhuf';
 import { useSadaPlaybackSelector } from '@muminbook/sada';
 
 export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
-  const { position, surah, recordingSetId } = useSadaPlaybackSelector(
+  const { position, surah, recordingSetId, origin } = useSadaPlaybackSelector(
     (state) => ({
       position: state.position,
       surah: state.queue[state.index]?.surah,
       recordingSetId: state.queue[state.index]?.recordingSetId,
+      origin: state.origin,
     })
   );
+  const player = useSuhufRecitationPlayer();
   const chapter = useQuery({
     ...chapterRecitation(recordingSetId ?? '', surah ?? 0),
     enabled: Boolean(recordingSetId && surah),
@@ -19,12 +21,34 @@ export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
     ({ startMs, endMs }) =>
       position * 1000 >= startMs && position * 1000 < endMs
   )?.ayah;
+  const canNavigate = useMemo(
+    () =>
+      Boolean(
+        origin &&
+        surah &&
+        currentAyah &&
+        player?.canNavigateToAyah?.(origin, surah, currentAyah)
+      ),
+    [currentAyah, origin, player?.canNavigateToAyah, surah]
+  );
 
   if (!surah || !currentAyah) return null;
+  const label = `Surah ${surah}, ayah ${currentAyah}`;
+  if (!origin || !canNavigate)
+    return (
+      <span aria-label={label}>
+        {surah}:{currentAyah}
+      </span>
+    );
 
   return (
-    <span aria-label={`Surah ${surah}, ayah ${currentAyah}`}>
+    <button
+      type="button"
+      className="suhuf-playback-ayah"
+      aria-label={`Go to ${label}`}
+      onClick={() => player?.navigateToAyah?.(origin, surah, currentAyah)}
+    >
       {surah}:{currentAyah}
-    </span>
+    </button>
   );
 });

@@ -17,6 +17,8 @@ export interface SuhufRecitationPlayer {
   status?: 'paused' | 'playing' | 'buffering' | 'failed';
   finished?: boolean;
   widget: ReactNode;
+  canNavigateToAyah?: (origin: string, surah: number, ayah: number) => boolean;
+  navigateToAyah?: (origin: string, surah: number, ayah: number) => void;
   start?: (
     queue: RecitationTrack[],
     index: number,

@@ -10,7 +10,7 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -60,6 +60,8 @@ function PanelContent({
     selectDivision,
     readingFiles,
     updateReadingFile,
+    readerJump,
+    clearReaderJump,
   } = useSuhufWorkspaceContext();
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,
@@ -68,6 +70,18 @@ function PanelContent({
   );
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
+  const [jumpRevision, setJumpRevision] = useState(0);
+  const pendingJump =
+    readerJump?.direction === panel.direction &&
+    readerJump.tabId === panel.activeTabId &&
+    readerJump.revision > jumpRevision
+      ? readerJump
+      : undefined;
+  useLayoutEffect(() => {
+    if (!pendingJump) return;
+    setJumpRevision(pendingJump.revision);
+    clearReaderJump(pendingJump.revision);
+  }, [clearReaderJump, pendingJump]);
   const identity = panelPositionIdentity(panel);
   const { position, savePosition } = useWorkspacePosition(
     identity,
@@ -119,9 +133,20 @@ function PanelContent({
           />
         }
         scrollbarClassName={suhufScrollbarClassName}
-        initialPosition={navigationRevision === 0 ? position : undefined}
+        initialPosition={
+          pendingJump
+            ? {
+                id: `ayah-${pendingJump.uuid}`,
+                uuid: pendingJump.uuid,
+                offset: 0,
+              }
+            : navigationRevision === 0
+              ? position
+              : undefined
+        }
         onPositionChange={savePosition}
         navigationRevision={navigationRevision}
+        jumpRevision={jumpRevision}
         passageStore={passageStore}
         filterType={filterType}
         divisionColors={divisionColors}
@@ -180,6 +205,7 @@ function WorkspacePane({
     <Flex
       as="section"
       aria-label={panel.direction === 'left' ? 'Left pane' : 'Right pane'}
+      data-suhuf-pane={panel.direction}
       data-active-pane={panel.active ? '' : undefined}
       ref={pane}
       id={id}

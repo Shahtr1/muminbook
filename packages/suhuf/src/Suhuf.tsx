@@ -14,7 +14,6 @@ import {
 import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
 import { getWorkspacePanels } from './workspaceTabs';
-import { SuhufRecitationContext } from './SuhufRecitationContext';
 
 export const Suhuf = ({
   suhufId,
@@ -78,15 +77,14 @@ export const Suhuf = ({
       quranStructure={quranStructure}
       onQuranReciterChanged={onQuranReciterChanged}
     >
-      <SuhufRecitationContext.Provider value={recitationPlayer}>
-        <SuhufContent
-          renderHeader={renderHeader}
-          workspaceHeight={workspaceHeight}
-          onOpenNewSuhuf={onOpenNewSuhuf}
-          onSuhufRenamed={onSuhufRenamed}
-          onFocusModeChange={onFocusModeChange}
-        />
-      </SuhufRecitationContext.Provider>
+      <SuhufContent
+        renderHeader={renderHeader}
+        workspaceHeight={workspaceHeight}
+        onOpenNewSuhuf={onOpenNewSuhuf}
+        onSuhufRenamed={onSuhufRenamed}
+        onFocusModeChange={onFocusModeChange}
+        recitationPlayer={recitationPlayer}
+      />
     </SuhufProvider>
   );
 };

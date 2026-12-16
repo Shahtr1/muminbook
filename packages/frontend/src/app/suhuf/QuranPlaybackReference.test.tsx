@@ -1,9 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { SadaPlaybackProvider, useSadaPlaybackDispatch } from '@muminbook/sada';
 import { QuranPlaybackReference } from './QuranPlaybackReference';
+
+const mocks = vi.hoisted(() => ({
+  canNavigateToAyah: vi.fn(() => true),
+  navigateToAyah: vi.fn(),
+}));
 
 vi.mock('@muminbook/suhuf', () => ({
   chapterRecitation: (recordingSetId: string, surah: number) => ({
@@ -15,6 +20,7 @@ vi.mock('@muminbook/suhuf', () => ({
       ],
     }),
   }),
+  useSuhufRecitationPlayer: () => mocks,
 }));
 
 function createWrapper() {
@@ -35,6 +41,7 @@ function createWrapper() {
     ],
     index: 0,
     position: 1,
+    origin: 'suhuf-1:book:indopak',
     status: 'paused' as const,
     repeat: 'off' as const,
     volume: 75,
@@ -58,6 +65,11 @@ function AdvancePlayback() {
   );
 }
 
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.canNavigateToAyah.mockReturnValue(true);
+});
+
 it('follows the currently playing ayah from local playback position updates', async () => {
   const wrapper = createWrapper();
   render(
@@ -68,15 +80,34 @@ it('follows the currently playing ayah from local playback position updates', as
     { wrapper }
   );
 
-  expect(await screen.findByText('2:1')).toHaveAttribute(
-    'aria-label',
-    'Surah 2, ayah 1'
+  const goToAyah = await screen.findByRole('button', {
+    name: 'Go to Surah 2, ayah 1',
+  });
+  expect(goToAyah).toHaveTextContent('2:1');
+  fireEvent.click(goToAyah);
+  expect(mocks.navigateToAyah).toHaveBeenCalledExactlyOnceWith(
+    'suhuf-1:book:indopak',
+    2,
+    1
   );
 
   fireEvent.click(screen.getByRole('button', { name: 'Advance playback' }));
 
-  expect(await screen.findByText('2:2')).toHaveAttribute(
+  expect(
+    await screen.findByRole('button', { name: 'Go to Surah 2, ayah 2' })
+  ).toHaveTextContent('2:2');
+});
+
+it('keeps the reference as text when this workspace has no matching open Quran tab', async () => {
+  mocks.canNavigateToAyah.mockReturnValue(false);
+  const wrapper = createWrapper();
+  render(<QuranPlaybackReference />, { wrapper });
+
+  expect(await screen.findByText('2:1')).toHaveAttribute(
     'aria-label',
-    'Surah 2, ayah 2'
+    'Surah 2, ayah 1'
   );
+  expect(
+    screen.queryByRole('button', { name: 'Go to Surah 2, ayah 1' })
+  ).not.toBeInTheDocument();
 });
