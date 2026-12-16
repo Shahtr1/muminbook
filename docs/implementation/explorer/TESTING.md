@@ -1,10 +1,6 @@
-# Explorer testing and CI plan
+# Explorer test follow-up
 
-[Explorer implementation plan](README.md) · [Current testing guide](../../TESTING.md)
-
-## Baseline
-
-Before the CI change, Playwright discovered 117 entries in the full suite and 112 in the Explorer suite. The CI runtime comparison is still pending.
+[Current testing guide](../../TESTING.md)
 
 ## Which tests belong where
 
@@ -22,3 +18,5 @@ Review existing coverage before moving an E2E case. Show that the lower-level te
 Some tests call bulk operations such as emptying Trash, and some suites use serial groups. Unique resource names help with collisions, but operations across an account can still affect another test. Give concurrent workers separate test accounts and authentication state. Use separate CI jobs or shards with independent Mongo databases when a test needs broader isolation. Preserve ordering within genuinely dependent flows. [Auth setup](../../../e2e/auth/auth.setup.ts) · [Bulk Trash tests](../../../e2e/explorer/lifecycle/trash-bulk-lifecycle.spec.ts) · [Restore tests](../../../e2e/explorer/lifecycle/restore-lifecycle.spec.ts)
 
 Measure browser setup, app startup, and suite execution separately. Compare typical PR duration, full Explorer runtime, and failures or retries before and after each rollout. Enable parallel execution only after repeated full runs show that fixtures are isolated. Keep visual coverage on its existing run path while changing Explorer's functional tests.
+
+Measure the current CI baseline before changing suite selection or worker counts. Verify the reusable Explorer interface with a mocked host if its integration changes. [Explorer architecture](../../ARCHITECTURE.md#repository-map)

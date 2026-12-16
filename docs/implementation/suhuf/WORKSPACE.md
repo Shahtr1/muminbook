@@ -62,11 +62,7 @@ The first delivery should prove the loop from a free-form file to a book and bac
 
 ## Panes and linked book tabs
 
-The workspace has two work panes when split. While writing with a reference, keep the note in one pane and the source in the other. On desktop they sit left and right. On mobile they stack top and bottom. Either position can hold the note. Each pane keeps its selected tab and as many complete tabs as will fit, aligned to the left. Extra tabs appear in the pane's overflow menu. The Connections panel uses the same tab pattern. A new document opens in the selected pane. Opening a document that is already open focuses and selects it. Move a document to the other pane from its header, or maximize the reading area or Connections panel and restore the previous layout afterward. The book toolbars and split divider stay usable in the maximized reading area, and the workspace keeps that split size on restore.
-
-The centered chevron hides or reveals the workspace name and the split and restore actions. When collapsed, the chevron floats over the top edge of the reading area.
-
-Suhuf saves the sidebar widths, split ratios, bottom panel height, pane selection, tab order, and source positions in the account's workspace. Positions apply to both books and text files, keyed by their stable source identity (and, for books, the selected division), so each Suhuf workspace keeps its own location even when the same source is open in another workspace. Divider drags preview locally and save at release.
+Use the existing split panes for the note and its source. Keep either side available for the note, with panes side by side on desktop and stacked on mobile. Apply the existing tab and overflow behavior to the Connections panel, and preserve both work panes when a connection opens.
 
 **Position save policy.** Keep the latest position for each open source in memory while the user scrolls. Do not send workspace config updates during scrolling. Save a source's latest position when the user switches away from its tab or division; flush dirty positions for open sources when the page is hidden, closed, or the workspace unmounts as a best effort. A browser crash or power loss can still lose positions changed since the last save point; crash-proof position recovery is not required.
 
@@ -95,7 +91,7 @@ When users read in a work pane, let them select words and choose **Highlight** o
 
 Store the edition, stable passage, and text range when an annotation points to specific words. A comment on a whole ayah or other passage follows that passage's identity. Keep an annotation tied to the reader independently of the user's optional links to longer files. Apply the source and annotation access rules when showing either kind of connection.
 
-The Suhuf Search entry currently displays a label only. Its planned job is to find text across accessible Library sources and personal files and open the result at its location. The existing Contents filter still finds a Surah, Juz, or other division within the Quran. [Search view](../../../packages/suhuf/src/components/sidebar/SearchSidebarContent.tsx) · [Reading sidebar](../../../packages/suhuf/src/components/sidebar/ReadingSidebarPanel.tsx)
+Search across accessible Library sources and personal files, and open each result at its location. Keep Contents for navigation within the open book.
 
 ## Creating and saving a link
 
@@ -122,4 +118,4 @@ Store connections independently of the workspace that displayed them. Use a stab
 | **Backend**  | Serve published sources and references, enforce access to files and annotations, and persist workspace state and user links.                      |
 | **Host app** | Connect these features to navigation, sign-in, and API clients. The host can be Muminbook or a standalone Suhuf app.                              |
 
-Give these features small public interfaces inside the existing frontend first. In particular, the reader should be able to render and emit selections through its inputs and callbacks, with Suhuf handling workspace state. The host handles what opening an item means in each screen. See the [standalone phase](README.md#5-reuse-the-workspaces-in-the-standalone-app).
+Extend the existing public interfaces for passage selection and source opening. Let Suhuf handle its workspace state and let the host decide where to open an item outside Suhuf. See the [standalone phase](README.md#5-reuse-the-workspaces-in-the-standalone-app).

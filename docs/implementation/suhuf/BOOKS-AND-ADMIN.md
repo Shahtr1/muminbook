@@ -20,9 +20,9 @@ When a bottom tab resolves a selection, it can show the matching text or the ava
 
 ## Admin Books workflow
 
-Today the backend seeds catalog metadata and imports its first Arabic Quran edition from Quran Foundation on startup. Add **Admin → Books** to manage sources through an authenticated admin workflow. Reuse the existing source identifiers where they are already used by open workspaces. [Catalog initialization](../../../packages/backend/src/features/books/seed/initBooks.ts) · [Book model](../../../packages/backend/src/features/books/models/book.model.ts)
+Add **Admin → Books** for reviewing and publishing additional sources and editorial references. Keep existing catalog identifiers stable and use the current Quran publication workflow as a reference. [Quran sync administration](../../../packages/backend/src/features/books/services/manage-quran-sync.service.ts) · [Book model](../../../packages/backend/src/features/books/models/book.model.ts)
 
-1. **Create or select a catalog entry.** Set the title, author, cover, source type, edition, language, and source attribution. Use the existing Bukhari catalog entry for the first hadith import.
+1. **Create or select a catalog entry.** Set the title, author, source type, edition, language, and source attribution. Use the existing Bukhari catalog entry for the first hadith import.
 2. **Import the text and structure.** Accept a source file with stable passage IDs, ordered table-of-contents entries, text, and any supplied references. Quran editions map to the shared ayah records. Hadith collections supply books, chapters, and narrations.
 3. **Validate and preview.** Show problems such as duplicate IDs, missing passages required by the source, or references with unknown targets. Preview the table of contents and sample passages in the same reader Suhuf uses.
 4. **Review a passage.** Let an admin find an ayah or hadith, view its existing connections, and add or edit a reference with its target and citation. Use bulk import for the source structure and known mappings so an admin can focus on individual corrections and curated links.
