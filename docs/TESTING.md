@@ -503,7 +503,7 @@ npm run test:performance
 
 Playwright builds and serves the frontend with production React. It uses fixed Quran passages, saved workspace positions, and mocked API and audio responses. It measures ten warm switches per scenario with audio idle and playing at normal and 4× throttled CPU. Each switch checks that the saved passage is readable, that loaded book pages are reused, and that the expected audio state is preserved.
 
-Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
+Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
 
 ## Best Practices
 

@@ -603,6 +603,13 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'false');
   await tab.hover();
   await expect(playbackTrigger).toHaveAttribute('aria-expanded', 'true');
+  const tabSeek = page
+    .getByRole('dialog', { name: 'Al-Fatihah' })
+    .getByRole('slider', { name: 'Playback position' });
+  await expect(tabSeek).toBeVisible();
+  await expect
+    .poll(async () => Number(await tabSeek.inputValue()))
+    .toBeGreaterThan(0);
   await headerClose.click();
   const dialog = page.getByRole('dialog').filter({
     hasText: 'Close Sada?',

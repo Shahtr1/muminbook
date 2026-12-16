@@ -9,7 +9,7 @@ import {
 import {
   SadaPlaybackContext,
   PlaybackSessionContext,
-  useSadaPlayback,
+  useSadaPlaybackSelector,
 } from './hooks/useSadaPlayback';
 import { StreamedRecitation } from './components/StreamedRecitation';
 import { useSavePlaybackSessions } from './hooks/useSavePlaybackSessions';
@@ -80,7 +80,13 @@ function PlaybackOutput({ preview }: { preview: boolean }) {
     store.getOutput,
     store.getOutput
   );
-  const { state, track } = useSadaPlayback(session);
+  useSadaPlaybackSelector(
+    ({ position: _position, ...media }) => media,
+    session
+  );
+  // Read the exact starting position when mounting a new audio element.
+  const state = store.getSession(session);
+  const track = state.queue[state.index];
   const dispatchOutput = useCallback(
     (action: PlaybackAction) =>
       store.dispatch({ session, action, fromOutput: true }),

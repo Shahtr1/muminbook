@@ -17,6 +17,7 @@ async function measureSwitch(
       // that can show each milestone. Test-runner polling stays out of it.
       const result = new Promise<{
         feedbackMs: number;
+        activationMs: number;
         readerReadyMs: number;
         playbackContinued: boolean;
       }>((resolve, reject) => {
@@ -34,6 +35,7 @@ async function measureSwitch(
           const audioTime = audio?.currentTime ?? 0;
           const wasPlaying = audio?.paused === false;
           let feedbackMs: number | undefined;
+          let activationMs: number | undefined;
 
           function observe() {
             const elapsed = performance.now() - start;
@@ -43,6 +45,7 @@ async function measureSwitch(
             }
 
             if (active) {
+              activationMs ??= elapsed;
               const reader = document.querySelector('[aria-label="Book text"]');
               const visibleArea = reader?.getBoundingClientRect();
               const passage = reader
@@ -64,6 +67,7 @@ async function measureSwitch(
                 const currentAudio = document.querySelector('audio');
                 resolve({
                   feedbackMs: Math.round(feedbackMs ?? elapsed),
+                  activationMs: Math.round(activationMs),
                   readerReadyMs: Math.round(elapsed),
                   playbackContinued: playing
                     ? wasPlaying &&
@@ -192,6 +196,9 @@ for (const cpuRate of [1, 4]) {
           completed,
           samples,
           feedbackMs: timingSummary(samples.map((sample) => sample.feedbackMs)),
+          activationMs: timingSummary(
+            samples.map((sample) => sample.activationMs)
+          ),
           readerReadyMs: timingSummary(
             samples.map((sample) => sample.readerReadyMs)
           ),

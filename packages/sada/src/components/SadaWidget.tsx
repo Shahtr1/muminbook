@@ -1,18 +1,15 @@
-import {
-  PlaybackSeek,
-  PlaybackTransport,
-} from '@muminbook/web/ui/PlaybackControls';
-import { formatTime } from '../catalog';
+import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
 import type { SystemStyleObject } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import {
   useSadaPalette,
   type SadaPaletteOverrides,
 } from '../hooks/useSadaPalette';
-import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import { useSadaPlaybackTransport } from '../hooks/useSadaPlayback';
 import { LuArrowUpRight } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
+import { SadaPlaybackSeek } from './SadaPlaybackSeek';
 import './sada.css';
 import { sadaName } from '../sadaName';
 
@@ -37,7 +34,7 @@ export function SadaWidget({
   showIdle?: boolean;
   children?: ReactNode;
 }) {
-  const { track, controls } = useSadaPlayback();
+  const { track, controls } = useSadaPlaybackTransport();
   const palette = useSadaPalette(appearance?.palette);
   if (!track && !showIdle) return null;
 
@@ -66,9 +63,7 @@ export function SadaWidget({
         )}
       </div>
       <PlaybackTransport {...controls} disabled={!track} />
-      {controls.seek && (
-        <PlaybackSeek {...controls.seek} formatTime={formatTime} />
-      )}
+      <SadaPlaybackSeek />
       {(controls.status === 'buffering' || controls.status === 'failed') && (
         <span role="status">
           {controls.status === 'buffering'

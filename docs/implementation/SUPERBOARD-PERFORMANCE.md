@@ -69,7 +69,24 @@ Start with warm switches between two Quran workspaces with distinct saved anchor
 
 For the first report, record at least 30 measured switches per primary condition after warm-up over several process runs and keep the raw measurements in CI artifacts. Repeat on the same runner class, record results against the same fixture revision, and publish percentiles together with failure counts. A provisional target is p95 below 500 ms on reference desktop and below 1.5 s on the agreed 4× profile. Validate feasibility against the reference devices and repeated runs. Begin with reporting and add blocking budgets after measuring variance. Keep functional failures independently blocking. Profile samples and browser polls are diagnostic overhead and should be excluded from the gate runs.
 
+### Playback progress experiment
+
+Run `npm run test:performance -- --repeat-each=3` to measure 30 warm switches per condition. This comparison used production builds on the same Windows machine with Chromium 159, fixed Quran fixtures, and mocked API and audio responses. The baseline at `99e2528` and the initial patch each passed all 120 switches. After correcting immediate seeks in preview playback, the final patch passed 30 more switches in the throttled playing case. Each switch verified the saved passage, cached book pages, and playback continuity.
+
+| Browser workload                    | Before median | Patch median | Before p95 | Patch p95 |
+| ----------------------------------- | ------------: | -----------: | ---------: | --------: |
+| Normal CPU, audio idle              |        154 ms |       229 ms |     274 ms |    375 ms |
+| Normal CPU, recitation playing      |        175 ms |       188 ms |     414 ms |    408 ms |
+| 4× CPU slowdown, audio idle         |        1.85 s |       2.09 s |     3.02 s |    2.53 s |
+| 4× CPU slowdown, recitation playing |        6.36 s |       2.63 s |     6.70 s |    6.50 s |
+
+In a six-switch diagnostic, suppressing browser progress events while the same audio kept playing brought the median to 1.88 s at 4× CPU slowdown. Isolating the tab popover seek control alone left the median at 6.13 s in a ten-switch trial. The change keeps progress in the playback store and coalesces display updates when the browser supports idle callbacks. Seeks and recording changes still update immediately. The tab popover subscribes to position only while its content is mounted.
+
+The final 4× playing median improved by 59%, while p95 remained above six seconds. Median click-to-feedback rose from 395 ms to 422 ms. The idle median also rose between runs, so use these figures as a local comparison and check the result on the reference desktop and a physical Android device before setting a gate.
+
 ### Remaining reader performance checks
+
+In all 30 final throttled playback switches, tab activation and passage readiness happened in the same observed frame. Leaving the workspace that started recitation took 6.16 s at the median. Returning to it took 1.94 s. Profile work before the destination appears, including React styling and reader measurement. Repeat with playback started from the other workspace to determine how much of the difference depends on the fixture passage.
 
 - Compare the existing 40-item initial and backward requests and 80-item forward requests on a physical mid-range phone, with cold and warm caches, a split workspace, and normal and throttled network conditions. Measure loaded-end stall count and duration, response-to-render time, transferred bytes, and dropped frames near page arrival. If transfer or repeated fetching still dominates, evaluate revision-keyed chunks without mixing published editions. [Reading page options](../../packages/platform/web/src/reading/api/readingPagesOptions.ts)
 - During playback, check scrolling within already loaded text in Quran-plus-translation and Quran-plus-note panes. Run with the tab playback popover closed and open. Where a trace shows measurable cost, examine playback persistence and indicator painting. Verify that crossing ayah boundaries starts no book-page requests and that an explicit jump to an unloaded ayah does. [Reader tests](../../e2e/reading/virtual-reading.spec.ts) · [Ayah jump tests](../../e2e/visual/suhuf-ayah-jump.spec.ts)
