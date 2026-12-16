@@ -1,0 +1,166 @@
+import { expect, test, type Page } from '@playwright/test';
+import {
+  suhufPerformanceOperations,
+  type SuhufPerformanceRun,
+} from '@muminbook/core';
+import { mockNunitoSans } from './fixtures/mock-nunito-sans';
+
+const apiOrigin = 'http://localhost:4005';
+const endpoint = '/admin/superboard/performance';
+const path = '/admin/superboard/performance';
+
+function run(id: number, daysAgo: number): SuhufPerformanceRun {
+  return {
+    runId: String(id),
+    attempt: 1,
+    commit: String(id).repeat(40),
+    measuredAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+    status: 'passed',
+    phases: [1, 2, 4].map((concurrentReaders) => ({
+      concurrentReaders,
+      metrics: suhufPerformanceOperations.map((operation, index) => ({
+        operation,
+        requests: 8 * concurrentReaders,
+        failed: 0,
+        throttled: 0,
+        p50Ms: 4 + id + index + concurrentReaders,
+        p95Ms: 10 + id * 2 + index + concurrentReaders * 2,
+      })),
+    })),
+  };
+}
+
+async function mockAdmin(page: Page, mode = 'light') {
+  await page.addInitScript(
+    (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+    mode
+  );
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await mockNunitoSans(page);
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })
+  );
+  await page.route(`${apiOrigin}/**`, (route) => {
+    if (new URL(route.request().url()).pathname === '/user') {
+      return route.fulfill({
+        json: {
+          _id: '607010acc512b81c11234567',
+          firstname: 'Sample',
+          lastname: 'Admin',
+          roles: ['admin'],
+        },
+      });
+    }
+    return route.fulfill({ json: [] });
+  });
+}
+
+for (const mode of ['light', 'dark']) {
+  test(`SuperBoard shows the latest benchmark and an operation trend in ${mode}`, async ({
+    page,
+    hasTouch,
+  }, info) => {
+    await mockAdmin(page, mode);
+    await page.route(apiOrigin + endpoint, (route) =>
+      route.fulfill({
+        json: {
+          version: 1,
+          sourceUnavailable: false,
+          runs: [run(3, 0), run(2, 7), run(1, 14)],
+        },
+      })
+    );
+    await page.goto('/admin/superboard', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(path);
+    const region = page.getByRole('region', {
+      name: 'Performance',
+      exact: true,
+    });
+    await expect(region.getByText('Passed', { exact: true })).toBeVisible();
+    await expect(
+      region.getByRole('link', { name: 'View GitHub run' })
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/Shahtr1/muminbook/actions/runs/3/attempts/1'
+    );
+    const trend = region.getByRole('region', { name: 'p95 trend' });
+    await expect(trend.getByText('28 ms')).toBeVisible();
+    const table = region.getByRole('table', {
+      name: 'Latest benchmark operations',
+    });
+    await expect(
+      table.getByRole('row', { name: /Save reading position/ })
+    ).toContainText('32');
+    await page.screenshot({
+      path: info.outputPath('performance.png'),
+      animations: 'disabled',
+    });
+    if (hasTouch) {
+      const scrollArea = region.getByLabel('Scroll benchmark table');
+      await scrollArea.scrollIntoViewIfNeeded();
+      await expect(scrollArea).toBeInViewport({ ratio: 0.9 });
+      await page.screenshot({
+        path: info.outputPath('performance-table.png'),
+        animations: 'disabled',
+      });
+      await scrollArea.focus();
+      for (let step = 0; step < 10; step++) {
+        await page.keyboard.press('ArrowRight');
+      }
+      await expect(
+        table.getByRole('columnheader', { name: 'HTTP 429' })
+      ).toBeInViewport();
+    }
+
+    await region.getByLabel('Concurrent readers').selectOption('1');
+    await region.getByLabel('Trend operation').selectOption('workspace-open');
+    await expect(trend.getByText('18 ms')).toBeVisible();
+    await expect(
+      table
+        .getByRole('row', { name: /Open workspace/ })
+        .getByRole('cell', { name: '8', exact: true })
+        .last()
+    ).toBeVisible();
+    expect(
+      await region.evaluate(
+        (element) => element.scrollWidth <= element.clientWidth + 1
+      )
+    ).toBe(true);
+  });
+}
+
+test('SuperBoard handles loading, unavailable, empty and stale reports', async ({
+  page,
+}) => {
+  await mockAdmin(page);
+  const release = Promise.withResolvers<void>();
+  let calls = 0;
+  await page.route(apiOrigin + endpoint, async (route) => {
+    calls++;
+    if (calls === 1) {
+      await release.promise;
+      return route.fulfill({ status: 503, json: { message: 'Unavailable' } });
+    }
+    if (calls === 2)
+      return route.fulfill({
+        json: { version: 1, runs: [], sourceUnavailable: false },
+      });
+    return route.fulfill({
+      json: { version: 1, runs: [run(1, 12)], sourceUnavailable: true },
+    });
+  });
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await expect(
+    page.getByRole('status', { name: 'Loading performance' })
+  ).toBeVisible();
+  release.resolve();
+  await page.getByRole('button', { name: 'Retry loading text' }).click();
+  await expect(
+    page.getByText('No benchmark runs have been published yet.')
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Refresh results' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Could not refresh reports');
+  await expect(
+    page.getByRole('table', { name: 'Latest benchmark operations' })
+  ).toBeVisible();
+});

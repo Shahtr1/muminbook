@@ -4,15 +4,12 @@ import type { SystemStyleObject } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import type { WindowAppearance } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowTabAppearance } from '@muminbook/web/ui/theme/WindowTabAppearance';
-import type {
-  PlaybackSeekProps,
-  PlaybackTransportProps,
-} from '@muminbook/web/ui/PlaybackControls';
+import type { PlaybackTransportProps } from '@muminbook/web/ui/PlaybackControls';
 
 export interface WindowTabPlaybackState extends PlaybackTransportProps {
   title: string;
   detail?: string;
-  seek?: PlaybackSeekProps;
+  seekControl?: ReactNode;
 }
 
 export type WindowTabPlaybackSource = ComponentType<{

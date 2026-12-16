@@ -13,6 +13,7 @@
     "build:server": "tsc"
   },
   "dependencies": {
+    "@muminbook/core": "*",
     "@muminbook/server": "*",
     "mongoose": "^9.13.4",
     "zod": "^4.6.7",

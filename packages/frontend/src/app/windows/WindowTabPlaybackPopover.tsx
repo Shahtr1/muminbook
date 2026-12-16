@@ -6,10 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import {
-  PlaybackSeek,
-  PlaybackTransport,
-} from '@muminbook/web/ui/PlaybackControls';
+import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import system from '@muminbook/web/ui/theme/system';
@@ -160,7 +157,7 @@ export function WindowTabPlaybackPopover({
                   }}
                 >
                   <PlaybackTransport {...playback} />
-                  {playback.seek && <PlaybackSeek {...playback.seek} />}
+                  {playback.seekControl}
                 </Box>
               </Stack>
             </XPopoverContent>

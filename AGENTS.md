@@ -122,6 +122,10 @@ Review coverage for important behavior whenever you add or change it. Prioritize
 
 Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
 
+# Performance testing
+
+Use [e2e/performance](e2e/performance) for repeatable checks when a change affects an important user workflow, API workload, or an identified bottleneck. Reuse the existing harness, use fixed fixtures, and compare the same workload before and after the change. Check correctness alongside timing. Keep load tests on disposable local or CI services, and distinguish those measurements from live production performance. See [performance testing](docs/TESTING.md#suhuf-performance-benchmark).
+
 # Reading text integrity
 
 Use `ayah` for one Quran verse and `ayat` for multiple verses in copy, documentation, and identifiers. Preserve existing storage and external API keys where compatibility requires their original spelling.

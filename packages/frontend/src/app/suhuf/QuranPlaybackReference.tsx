@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { memo, useMemo } from 'react';
 import { chapterRecitation, useSuhufRecitationPlayer } from '@muminbook/suhuf';
-import { useSadaPlaybackSelector } from '@muminbook/sada';
+import {
+  useSadaPlaybackPosition,
+  useSadaPlaybackSelector,
+} from '@muminbook/sada';
 
 export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
-  const { position, surah, recordingSetId, origin } = useSadaPlaybackSelector(
+  const position = useSadaPlaybackPosition();
+  const { surah, recordingSetId, origin } = useSadaPlaybackSelector(
     (state) => ({
-      position: state.position,
       surah: state.queue[state.index]?.surah,
       recordingSetId: state.queue[state.index]?.recordingSetId,
       origin: state.origin,

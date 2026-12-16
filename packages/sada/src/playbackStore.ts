@@ -17,7 +17,10 @@ export interface PlaybackSessionChange {
 
 export class PlaybackStore {
   private state: PlaybackSessions;
-  private readonly sessionListeners = new Map<string, Set<() => void>>();
+  private readonly sessionListeners = new Map<
+    string,
+    Set<(action: PlaybackAction) => void>
+  >();
   private readonly listeners = new Set<
     (changes: readonly PlaybackSessionChange[]) => void
   >();
@@ -44,8 +47,10 @@ export class PlaybackStore {
     }
   };
 
-  subscribe = (session: string, listener: () => void) => {
-    const listeners = this.sessionListeners.get(session) ?? new Set();
+  subscribe = (session: string, listener: (action: PlaybackAction) => void) => {
+    const listeners =
+      this.sessionListeners.get(session) ??
+      new Set<(action: PlaybackAction) => void>();
     listeners.add(listener);
     this.sessionListeners.set(session, listeners);
     return () => {
@@ -76,7 +81,9 @@ export class PlaybackStore {
       const lastState = previous.sessions.get(session) ?? initialPlayback;
       if (lastState !== state) {
         changes.push({ session, previous: lastState, state });
-        this.sessionListeners.get(session)?.forEach((listener) => listener());
+        this.sessionListeners
+          .get(session)
+          ?.forEach((listener) => listener(action.action));
       }
     }
     this.listeners.forEach((listener) => listener(changes));

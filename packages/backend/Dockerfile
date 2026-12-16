@@ -1,7 +1,7 @@
 # -------------------------
 # Stage 1: Builder
 # -------------------------
-FROM node:26.15.0-alpine AS builder
+FROM public.ecr.aws/docker/library/node:26.15.0-alpine AS builder
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ RUN npm run build --workspace=@muminbook/backend
 # -------------------------
 # Stage 2: Production Runner
 # -------------------------
-FROM node:26.15.0-alpine
+FROM public.ecr.aws/docker/library/node:26.15.0-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production
