@@ -99,17 +99,22 @@ export function SadaWindowPreview() {
 
 export function SadaWidgetPreview({
   rail = false,
+  idle = false,
   appearance,
   showOpenSada = true,
 }: {
   rail?: boolean;
+  idle?: boolean;
   appearance?: SadaWidgetAppearance;
   showOpenSada?: boolean;
 } = {}) {
   const [open, setOpen] = useState(false);
   const openNowPlaying = () => setOpen(true);
   return (
-    <SadaPlaybackProvider preview initial={previewState}>
+    <SadaPlaybackProvider
+      preview
+      initial={idle ? initialPlayback : previewState}
+    >
       <Stack gap="4">
         <Stack gap="4" role="group" aria-label={`${sadaName} widget previews`}>
           {rail ? (
@@ -117,6 +122,7 @@ export function SadaWidgetPreview({
               <SadaWidget
                 variant="rail"
                 appearance={appearance}
+                showIdle={idle}
                 onOpenSada={showOpenSada ? openNowPlaying : undefined}
               />
             </Box>
@@ -142,11 +148,25 @@ export function SadaRailWidgetPreview({
   appearance,
   showOpenSada,
 }: { appearance?: SadaWidgetAppearance; showOpenSada?: boolean } = {}) {
+  const [idle, setIdle] = useState(false);
   return (
-    <SadaWidgetPreview
-      rail
-      appearance={appearance}
-      showOpenSada={showOpenSada}
-    />
+    <Stack gap="3">
+      <label>
+        Playback sample{' '}
+        <select
+          value={idle ? 'idle' : 'playing'}
+          onChange={(event) => setIdle(event.currentTarget.value === 'idle')}
+        >
+          <option value="idle">Idle</option>
+          <option value="playing">Playing</option>
+        </select>
+      </label>
+      <SadaWidgetPreview
+        rail
+        idle={idle}
+        appearance={appearance}
+        showOpenSada={showOpenSada}
+      />
+    </Stack>
   );
 }

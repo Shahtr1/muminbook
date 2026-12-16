@@ -74,9 +74,11 @@ export const sadaStudio = {
     {
       category: 'patterns',
       name: `${sadaName} sidebar rail widget`,
-      variants: 'Inline controls for a narrow sidebar rail',
-      description: 'Play, pause, seek, or open the current recitation in Sada.',
-      usage: '<SadaWidget variant="rail" onOpenSada={openNowPlaying} />',
+      variants: 'Idle or playing · Inline controls for a narrow sidebar rail',
+      description:
+        'Show disabled controls while idle or play, pause, seek, and open the current recitation in Sada.',
+      usage:
+        '<SadaWidget variant="rail" showIdle onOpenSada={openNowPlaying} />',
       Preview: SadaRailWidgetPreview,
     },
   ],

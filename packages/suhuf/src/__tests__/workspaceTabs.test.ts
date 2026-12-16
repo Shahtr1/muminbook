@@ -27,7 +27,7 @@ const file = (source: string): SuhufTab => ({
   name: source,
 });
 const left = [book('sahih'), file('left.txt')];
-const right = [book('uthmani'), file('right.txt')];
+const right = [book('indopak'), file('right.txt')];
 
 it('switches an open sidebar to the selected pane document and respects a closed sidebar', () => {
   const config: SuhufConfig = {
@@ -82,12 +82,12 @@ it('gives the legacy sidebar to the active file and restores saved navigation af
         fileType: 'reading',
         active: true,
         direction: 'left',
-        tabs: [book('uthmani'), book('sahih')],
-        activeTabId: bookTabId('uthmani'),
+        tabs: [book('indopak'), book('sahih')],
+        activeTabId: bookTabId('indopak'),
       },
     ],
   };
-  const key = readingFileKey('uthmani');
+  const key = readingFileKey('indopak');
   expect(legacyReadingFiles(config)).toEqual({
     [key]: { sidebar: 'list', sidebarOpen: true },
   });

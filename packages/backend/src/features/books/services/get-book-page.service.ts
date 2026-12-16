@@ -56,7 +56,7 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     };
   }
 
-  const isArabicQuran = source === 'uthmani' && category === 'quran';
+  const isArabicQuran = source === 'indopak' && category === 'quran';
   const storedContent = isArabicQuran
     ? []
     : await QuranContentModel.find({

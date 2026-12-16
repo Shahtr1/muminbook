@@ -27,14 +27,16 @@ export function SadaWidget({
   appearance,
   variant,
   onOpenSada,
+  showIdle = false,
 }: {
   variant: SadaWidgetVariant;
   appearance?: SadaWidgetAppearance;
   onOpenSada?: () => void;
+  showIdle?: boolean;
 }) {
   const { track, controls } = useSadaPlayback();
   const palette = useSadaPalette(appearance?.palette);
-  if (!track) return null;
+  if (!track && !showIdle) return null;
 
   return (
     <section
@@ -60,7 +62,7 @@ export function SadaWidget({
           </SadaAction>
         )}
       </div>
-      <PlaybackTransport {...controls} />
+      <PlaybackTransport {...controls} disabled={!track} />
       {controls.seek && (
         <PlaybackSeek {...controls.seek} formatTime={formatTime} />
       )}

@@ -99,7 +99,7 @@ async function verifyPages(
 }
 
 for (const edition of [
-  { source: 'uthmani', category: 'quran' },
+  { source: 'indopak', category: 'quran' },
   { folder: 'sahih-international', source: 'sahih', category: 'translation' },
 ]) {
   test(`${edition.source} serves complete, ordered text in both paging directions`, async ({

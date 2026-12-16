@@ -24,7 +24,8 @@ export const suhufPlaybackSpecimen = {
   variants: 'Light and dark sidebar rail',
   description:
     'Play, pause, or seek with the controls used below Search in Suhuf.',
-  usage: '<SadaWidget variant="rail" appearance={playbackAppearance} />',
+  usage:
+    '<SadaWidget variant="rail" showIdle appearance={playbackAppearance} />',
 } as const;
 
 export const suhufStudio = {

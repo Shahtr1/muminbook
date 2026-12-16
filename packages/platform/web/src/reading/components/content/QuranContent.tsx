@@ -21,6 +21,7 @@ import type { ReactNode } from 'react';
 
 export interface QuranReaderInteraction {
   wrapMarker?: (ayah: AyahContent, marker: ReactNode) => ReactNode;
+  onAyahSelect?: (ayah: AyahContent) => void;
   active?: {
     surahId?: string;
     ayah: number;
@@ -184,6 +185,10 @@ export const QuranContent = memo(function QuranContent({
             }
           : undefined
       }
+      onSelectWholeItem={(id) => {
+        const ayah = data.find((item) => item._id === id);
+        if (ayah) interaction?.onAyahSelect?.(ayah);
+      }}
       mode="continuous"
       selectWholeItems
       {...viewport}

@@ -77,6 +77,7 @@ const panelSchema = z.object({
 });
 
 export const suhufConfigSchema = z.object({
+  recitationAyah: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
   panels: z
     .array(panelSchema)
     .max(2)

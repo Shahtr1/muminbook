@@ -89,7 +89,7 @@ Exact quotations can also carry a source edition, citation, and text location wh
 
 ### Example of one saved link
 
-In this illustration, the note contains the words **look up this passage** and the user linked those words to Al-Baqarah 2:142 while reading the Arabic Quran. `uthmani` is the existing catalog source key used by the reader. The example block shows a link mark and its matching embedded record.
+In this illustration, the note contains the words **look up this passage** and the user linked those words to Al-Baqarah 2:142 while reading the Arabic Quran. `indopak` is the existing catalog source key used by the reader. The example block shows a link mark and its matching embedded record.
 
 ```json
 {
@@ -115,7 +115,7 @@ In this illustration, the note contains the words **look up this passage** and t
       "targetKey": "quran:ayah:2:142",
       "target": {
         "type": "book",
-        "editionId": "uthmani",
+        "editionId": "indopak",
         "reference": { "type": "ayah", "surah": 2, "ayah": 142 }
       }
     }

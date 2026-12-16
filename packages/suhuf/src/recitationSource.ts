@@ -1,6 +1,6 @@
 import type { SuhufPanel } from './types';
 
-export const recitableQuranSource = 'uthmani';
+export const recitableQuranSource = 'indopak';
 
 export function hasOpenRecitationSource(
   panels: SuhufPanel[],

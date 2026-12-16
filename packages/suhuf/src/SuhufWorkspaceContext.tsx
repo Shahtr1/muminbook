@@ -65,6 +65,8 @@ interface WorkspaceData {
 interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
+  recitationAyah?: number;
+  setRecitationAyah: (uuid: number) => void;
   updateLayout: (layout: SuhufLayout) => void;
   readingFiles: Record<string, SuhufReadingFileSettings>;
   updateReadingFile: (
@@ -249,6 +251,8 @@ export function SuhufProvider({
     ...data,
     layout,
     panels,
+    recitationAyah: config?.recitationAyah,
+    setRecitationAyah: (recitationAyah) => updateConfig({ recitationAyah }),
     updateLayout,
     readingFiles,
     onQuranReciterChanged,

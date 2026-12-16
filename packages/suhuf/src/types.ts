@@ -74,6 +74,7 @@ export interface SuhufReadingFileSettings {
 }
 
 export interface SuhufConfig {
+  recitationAyah?: number;
   fileTreeFolders?: Record<string, boolean>;
   layout?: SuhufLayout;
   panels?: SuhufPanel[];

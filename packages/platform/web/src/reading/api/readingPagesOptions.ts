@@ -8,7 +8,7 @@ import type { QuranDivisionSelection, ReadingParams } from '../types';
 import { getReading } from './reading.service';
 
 const readingCategories = new Map([
-  ['uthmani', 'quran'],
+  ['indopak', 'quran'],
   ['sahih', 'translation'],
 ]);
 

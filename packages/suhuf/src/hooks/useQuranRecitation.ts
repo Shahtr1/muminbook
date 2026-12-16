@@ -5,11 +5,31 @@ import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 import { quranRecordingSets } from '@muminbook/core';
+import { recitableQuranSource } from '../recitationSource';
 
 import { chapterRecitation, loadSuhufChapterAudio } from '../chapterRecitation';
 
-export function useQuranRecitation(tabId: string | null | undefined) {
-  const { suhuf, surahs } = useSuhufWorkspaceContext();
+function ayahFromUuid(
+  uuid: number,
+  surahs: ReturnType<typeof useSuhufWorkspaceContext>['surahs']
+) {
+  let remaining = uuid;
+  for (const surah of [...surahs].sort(
+    (first, second) => first.uuid - second.uuid
+  )) {
+    if (remaining <= surah.totalAyat)
+      return { uuid, surahId: surah._id, ayahNumber: remaining };
+    remaining -= surah.totalAyat;
+  }
+}
+
+export function useQuranRecitation(
+  tabId: string | null | undefined,
+  source?: string,
+  active = true
+) {
+  const { suhuf, surahs, recitationAyah, setRecitationAyah } =
+    useSuhufWorkspaceContext();
   const player = useSuhufRecitationPlayer();
   const queryClient = useQueryClient();
   const { recordingSetId, loading: preferenceLoading } =
@@ -28,6 +48,10 @@ export function useQuranRecitation(tabId: string | null | undefined) {
     enabled: Boolean(tracking && player?.surah),
   });
   const request = useRef(0);
+  const lastSelection = useRef<string | undefined>(undefined);
+  const pendingSelection = useRef<
+    Pick<AyahContent, 'uuid' | 'surahId' | 'ayahNumber'> | undefined
+  >(undefined);
   useEffect(
     () => () => {
       request.current++;
@@ -62,7 +86,7 @@ export function useQuranRecitation(tabId: string | null | undefined) {
   const start = player?.start;
   const select = useCallback(
     async (
-      ayah: Pick<AyahContent, 'surahId' | 'ayahNumber'>,
+      ayah: Pick<AyahContent, 'uuid' | 'surahId' | 'ayahNumber'>,
       paused = true
     ) => {
       if (!start || !tabId) return;
@@ -70,7 +94,14 @@ export function useQuranRecitation(tabId: string | null | undefined) {
         ({ _id }) => _id === ayah.surahId
       )?.uuid;
       if (!chapterNumber) return;
+      if (recitationAyah !== ayah.uuid) setRecitationAyah(ayah.uuid);
+      if (preferenceLoading) {
+        pendingSelection.current = ayah;
+        return;
+      }
+      pendingSelection.current = undefined;
       const selection = ++request.current;
+      lastSelection.current = `${origin}:${ayah.uuid}`;
       setError(undefined);
       setPending(true);
       try {
@@ -115,11 +146,76 @@ export function useQuranRecitation(tabId: string | null | undefined) {
         if (selection === request.current) setPending(false);
       }
     },
-    [start, tabId, surahs, queryClient, origin, recordingSetId]
+    [
+      start,
+      tabId,
+      surahs,
+      queryClient,
+      origin,
+      recordingSetId,
+      preferenceLoading,
+      setRecitationAyah,
+      recitationAyah,
+    ]
   );
 
+  useEffect(() => {
+    if (
+      !preferenceLoading &&
+      pendingSelection.current &&
+      source === recitableQuranSource &&
+      tabId
+    ) {
+      const pending = pendingSelection.current;
+      pendingSelection.current = undefined;
+      void select(pending, true);
+      return;
+    }
+    if (
+      source !== recitableQuranSource ||
+      !active ||
+      !tabId ||
+      !recitationAyah ||
+      preferenceLoading
+    )
+      return;
+    const key = `${origin}:${recitationAyah}`;
+    if (lastSelection.current === key) return;
+    const ayah = ayahFromUuid(recitationAyah, surahs);
+    if (!ayah) return;
+    const targetSurah = surahs.find(({ _id }) => _id === ayah.surahId)?.uuid;
+    if (player?.origin === origin && player.surah === targetSurah && tracking) {
+      if (chapter.isPending) return;
+      const currentAyah = chapter.data?.timings.find(
+        ({ startMs, endMs }) => millis >= startMs && millis < endMs
+      );
+      if (currentAyah?.ayah === ayah.ayahNumber) {
+        lastSelection.current = key;
+        return;
+      }
+    }
+    lastSelection.current = key;
+    void select(ayah, true);
+  }, [
+    source,
+    active,
+    tabId,
+    recitationAyah,
+    preferenceLoading,
+    pendingSelection,
+    player?.origin,
+    origin,
+    surahs,
+    select,
+    tracking,
+    chapter.isPending,
+    chapter.data,
+    millis,
+  ]);
+
   return {
-    select: start && tabId ? select : undefined,
+    select:
+      start && tabId && source === recitableQuranSource ? select : undefined,
     error,
     pending: pending || preferenceLoading,
     ayahUuid,

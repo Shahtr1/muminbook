@@ -93,11 +93,11 @@ for (const { mode, synced, title } of scenarios) {
             active: true,
             direction: 'left',
             fileType: 'reading',
-            source: 'uthmani',
+            source: 'indopak',
             ...(synced && {
-              activeTabId: 'book:uthmani',
+              activeTabId: 'book:indopak',
               tabs: [
-                { id: 'book:uthmani', fileType: 'reading', source: 'uthmani' },
+                { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
                 { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
               ],
             }),
@@ -115,7 +115,7 @@ for (const { mode, synced, title } of scenarios) {
       '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
       '/windows': [],
       '/books': [
-        { uuid: 'uthmani', label: 'Quran' },
+        { uuid: 'indopak', label: 'Quran' },
         { uuid: 'sahih', label: 'Sahih International' },
       ],
       '/books/quran-structure': divisionTotals,
@@ -151,9 +151,8 @@ for (const { mode, synced, title } of scenarios) {
       if (pathname === `${translationPath}/config`)
         return route.fulfill({ json: fixtures[translationPath] });
       if (pathname === `${path}/config`) {
-        const { panels, positions, layout, readingFiles } = route
-          .request()
-          .postDataJSON() as SuhufConfig;
+        const { panels, positions, layout, readingFiles, recitationAyah } =
+          route.request().postDataJSON() as SuhufConfig;
         if (layout && 'showReadingToolbars' in layout) toolbarConfigWrites++;
         if (panels) workspace.config!.panels = panels;
         if (positions)
@@ -163,6 +162,8 @@ for (const { mode, synced, title } of scenarios) {
           };
         if (layout)
           workspace.config!.layout = { ...workspace.config!.layout, ...layout };
+        if (recitationAyah !== undefined)
+          workspace.config!.recitationAyah = recitationAyah;
         if (readingFiles) {
           const saved = (workspace.config!.readingFiles ??= {});
           for (const [key, patch] of Object.entries(readingFiles))
@@ -170,8 +171,18 @@ for (const { mode, synced, title } of scenarios) {
         }
         return route.fulfill({ json: workspace });
       }
+      if (/^\/suhuf\/quran-recitations\/[^/]+\/\d+$/u.test(pathname))
+        return route.fulfill({
+          json: {
+            audioUrl: 'https://example.test/quran-recitation.mp3',
+            timings: [
+              { ayah: 1, startMs: 0, endMs: 4_000 },
+              { ayah: 2, startMs: 4_000, endMs: 8_000 },
+            ],
+          },
+        });
       const translation = pathname === '/books/sahih';
-      if (pathname !== '/books/uthmani' && !translation) {
+      if (pathname !== '/books/indopak' && !translation) {
         return Object.hasOwn(fixtures, pathname)
           ? route.fulfill({ json: fixtures[pathname] })
           : route.fallback();
@@ -258,9 +269,7 @@ for (const { mode, synced, title } of scenarios) {
     if (synced) {
       const ayah = reader.locator('[data-reading-ayah="1"]');
       const marker = ayah.locator('[data-reading-ayah-marker]');
-      const markerIcon = marker
-        .getByRole('button', { name: 'Cue ayah 1' })
-        .locator(':scope > span');
+      const markerIcon = marker.locator(':scope > span');
       const compact = info.project.name === 'mobile';
       const expectedFontSize = compact ? '35px' : '44px';
       const expectedSize = compact ? 28 : 34;
@@ -291,8 +300,7 @@ for (const { mode, synced, title } of scenarios) {
       expect(originalMarkerSize.width).toBeGreaterThanOrEqual(expectedSize);
       const pauseMarker = reader
         .locator('[data-reading-ayah="2"]')
-        .getByRole('button', { name: 'Cue ayah 2' })
-        .locator(':scope > span');
+        .locator('[data-reading-ayah-marker] > span');
       await expect(pauseMarker).toHaveText(secondAyahMarker);
       if (compact) {
         const alignment = await pauseMarker.evaluate((element) => {
@@ -442,6 +450,40 @@ for (const { mode, synced, title } of scenarios) {
         path: screenshot,
         contentType: 'image/png',
       });
+      const recitationWidget = page.locator('[data-sada-widget="rail"]');
+      await expect(recitationWidget).toBeVisible();
+      await expect(marker.getByRole('button')).toHaveCount(0);
+      const selectedAyah = reader.locator(
+        '[data-reading-ayah="2"] [data-reading-text]'
+      );
+      const savedRecitationAyah = page.waitForResponse((response) => {
+        if (
+          response.request().method() !== 'PATCH' ||
+          new URL(response.url()).pathname !== `${path}/config`
+        )
+          return false;
+        return (
+          (response.request().postDataJSON() as SuhufConfig).recitationAyah ===
+          2
+        );
+      });
+      const loadedChapter = page.waitForRequest((request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname === '/suhuf/quran-recitations/alafasy-murattal/2' &&
+          request.method() === 'GET'
+        );
+      });
+      await selectedAyah.click();
+      await expect((await savedRecitationAyah).ok()).toBe(true);
+      await loadedChapter;
+      const ticker = page.locator('[data-suhuf-recitation-ayah]');
+      await expect(ticker).toContainText(ayatByUuid.get(2)!.ayah);
+      await expect(ticker).toHaveCSS('animation-duration', '24s');
+      await expect(
+        recitationWidget.getByRole('button', { name: 'Play' })
+      ).toBeEnabled();
+      await expect(page.locator('audio')).toHaveCount(0);
       await tools.getByRole('button', { name: 'Increase text size' }).click();
       await page.getByRole('button', { name: 'List', exact: true }).click();
       const leftPane = page.getByRole('region', { name: 'Left pane' });
@@ -712,7 +754,7 @@ for (const { mode, synced, title } of scenarios) {
     await expect
       .poll(
         () =>
-          workspace.config?.readingFiles?.[readingFileKey('uthmani')]
+          workspace.config?.readingFiles?.[readingFileKey('indopak')]
             ?.divisionFilter
       )
       .toBe(QuranDivisionType.Hizb);

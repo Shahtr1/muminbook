@@ -36,6 +36,7 @@ import {
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
+import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -60,6 +61,11 @@ function PanelContent({
     readingFiles,
     updateReadingFile,
   } = useSuhufWorkspaceContext();
+  const recitation = useQuranRecitation(
+    panel.fileType === 'reading' ? panel.activeTabId : null,
+    panel.source,
+    panel.active
+  );
   const [passageStore] = useState(createReadingPassageStore);
   const [navigationRevision, setNavigationRevision] = useState(0);
   const identity = panelPositionIdentity(panel);
@@ -121,6 +127,9 @@ function PanelContent({
         divisionColors={divisionColors}
         quranInteraction={{
           backgrounds: suhufAyahBackgrounds,
+          onAyahSelect: (ayah) => {
+            void recitation.select?.(ayah);
+          },
         }}
       />
     );

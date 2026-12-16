@@ -18,6 +18,9 @@ function applyPatch(
 ): SuhufConfig {
   return {
     ...base,
+    ...(patch.recitationAyah !== undefined && {
+      recitationAyah: patch.recitationAyah,
+    }),
     ...(patch.layout && { layout: { ...base?.layout, ...patch.layout } }),
     ...(patch.panels && { panels: patch.panels }),
     ...(patch.fileTreeFolders && {

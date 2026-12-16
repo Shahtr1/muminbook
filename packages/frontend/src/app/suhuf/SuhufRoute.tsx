@@ -6,10 +6,13 @@ import {
   loadSuhufChapterAudio,
   Suhuf,
   useSuhufPlaybackAppearance,
+  type SuhufRecitationPlayer,
 } from '@muminbook/suhuf';
 import {
   SadaPlaybackSession,
   SadaWidget,
+  useSadaPlaybackDispatch,
+  useSadaPlayback,
   useUpdatePlaybackSessions,
 } from '@muminbook/sada';
 import { useCallback } from 'react';
@@ -41,8 +44,31 @@ function SuhufWindow({
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
   const playbackAppearance = useSuhufPlaybackAppearance();
+  const playback = useSadaPlayback();
+  const dispatchPlayback = useSadaPlaybackDispatch();
   const queryClient = useQueryClient();
   const updatePlaybackSessions = useUpdatePlaybackSessions();
+  const startRecitation = useCallback<
+    NonNullable<SuhufRecitationPlayer['start']>
+  >(
+    (
+      queue,
+      index: number,
+      position: number,
+      origin: string,
+      paused?: boolean
+    ) => {
+      dispatchPlayback({
+        type: 'start',
+        queue,
+        index,
+        position,
+        origin,
+        paused,
+      });
+    },
+    [dispatchPlayback]
+  );
   const onQuranReciterChanged = useCallback(
     (recordingSetId: QuranRecordingSetId) => {
       updatePlaybackSessions((session, state) => {
@@ -86,7 +112,16 @@ function SuhufWindow({
       onFocusModeChange={setWindowChromeHidden}
       onQuranReciterChanged={onQuranReciterChanged}
       recitationPlayer={{
-        widget: <SadaWidget variant="rail" appearance={playbackAppearance} />,
+        origin: playback.state.origin,
+        surah: playback.track?.surah,
+        recordingSetId: playback.track?.recordingSetId,
+        position: playback.state.position,
+        status: playback.state.status,
+        finished: playback.state.finished,
+        start: startRecitation,
+        widget: (
+          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle />
+        ),
       }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null

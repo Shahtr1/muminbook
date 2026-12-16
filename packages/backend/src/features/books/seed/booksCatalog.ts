@@ -2,7 +2,7 @@ import type { BookDocument } from '../models/book.model.js';
 
 export const booksCatalog = [
   {
-    uuid: 'uthmani',
+    uuid: 'indopak',
     label: "The Holy Qur'an",
     coverColor: '#0d2019',
     image: 'quran-cover.jpg',

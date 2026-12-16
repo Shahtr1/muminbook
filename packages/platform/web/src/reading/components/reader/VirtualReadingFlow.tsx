@@ -276,6 +276,33 @@ function markHoveredAyah(flow: HTMLElement, ayah?: string) {
   }
 }
 
+function isWholeAyahSelection(flow: HTMLElement, selection: Selection) {
+  const getAyahId = (node: Node | null) => {
+    const element = node instanceof Element ? node : node?.parentElement;
+    return element?.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+      .readingAyah;
+  };
+  const anchorAyah = getAyahId(selection.anchorNode);
+  const focusAyah = getAyahId(selection.focusNode);
+  if (!anchorAyah || anchorAyah !== focusAyah) return false;
+  const parts = flow.querySelectorAll<HTMLElement>(
+    `[data-reading-ayah="${CSS.escape(anchorAyah)}"] > [data-reading-text]`
+  );
+  const first = parts[0];
+  const last = parts[parts.length - 1];
+  if (!first || !last) return false;
+  return (
+    (selection.anchorNode === first &&
+      selection.anchorOffset === 0 &&
+      selection.focusNode === last &&
+      selection.focusOffset === last.childNodes.length) ||
+    (selection.focusNode === first &&
+      selection.focusOffset === 0 &&
+      selection.anchorNode === last &&
+      selection.anchorOffset === last.childNodes.length)
+  );
+}
+
 function findAnchorLine(
   { itemIndexes, lines }: Layout,
   anchor: ReadingScrollPosition,
@@ -308,6 +335,7 @@ export function VirtualReadingFlow({
   recordInitialPosition,
   onPositionChange,
   onPassageChange,
+  onSelectWholeItem,
   hasMore,
   prefetchDistance = 0,
   selectWholeItems = false,
@@ -325,6 +353,7 @@ export function VirtualReadingFlow({
     blockHeight?: number;
     rowDividerColor?: string;
     selectWholeItems?: boolean;
+    onSelectWholeItem?: (itemId: string) => void;
     activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
@@ -756,19 +785,27 @@ export function VirtualReadingFlow({
           ? (event) => {
               const ayah = ayahFromTarget(event.target);
               const selection = window.getSelection();
-              if (!ayah || !selection?.isCollapsed) return;
+              if (
+                !ayah ||
+                !selection ||
+                (!selection.isCollapsed &&
+                  !isWholeAyahSelection(event.currentTarget, selection))
+              )
+                return;
               const parts = event.currentTarget.querySelectorAll(
                 `[data-reading-ayah="${CSS.escape(ayah)}"] > [data-reading-text]`
               );
               const first = parts[0];
               const last = parts[parts.length - 1];
-              if (first && last)
+              if (first && last) {
+                onSelectWholeItem?.(ayah);
                 selection.setBaseAndExtent(
                   first,
                   0,
                   last,
                   last.childNodes.length
                 );
+              }
             }
           : undefined
       }

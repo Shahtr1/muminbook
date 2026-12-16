@@ -15,7 +15,7 @@ function verse(uuid: number, text: string, surahStart = false) {
 
 async function openReading(
   page: Page,
-  source: 'uthmani' | 'sahih',
+  source: 'indopak' | 'sahih',
   respond: (route: Route) => Promise<void>,
   split = false
 ) {
@@ -93,7 +93,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   const pendingResponse = new Promise<void>((resolve) => {
     releasePage = resolve;
   });
-  const reader = await openReading(page, 'uthmani', async (route) => {
+  const reader = await openReading(page, 'indopak', async (route) => {
     const after = new URL(route.request().url()).searchParams.get('afterUuid');
     if (after) {
       cursorRequests.push(after);
@@ -153,7 +153,7 @@ test('prefetches Quran text without moving the viewport and wraps across the fet
   await expect(initialVerse).toBeVisible();
 });
 
-for (const source of ['uthmani', 'sahih'] as const) {
+for (const source of ['indopak', 'sahih'] as const) {
   test(`resumes ${source} scrolling during a position save without measuring visible lines again`, async ({
     page,
   }) => {
@@ -181,7 +181,7 @@ for (const source of ['uthmani', 'sahih'] as const) {
           data: Array.from({ length: 120 }, (_, index) =>
             verse(
               index + 1,
-              (source === 'uthmani'
+              (source === 'indopak'
                 ? 'ٱلْحَمْدُ لِلَّهِ '
                 : 'Praise belongs to Allah. '
               ).repeat(16)
@@ -257,7 +257,7 @@ test('keeps nearby Quran lines mounted while the counter follows the scroll', as
       },
     };
   });
-  const reader = await openReading(page, 'uthmani', (route) =>
+  const reader = await openReading(page, 'indopak', (route) =>
     route.fulfill({ json: { data, hasNext: false } })
   );
   const tools = page.getByRole('navigation', { name: 'Reading tools' });
@@ -295,7 +295,7 @@ test('keeps the visible text anchored when the Quran reader narrows', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1060, height: 650 });
-  const reader = await openReading(page, 'uthmani', (route) =>
+  const reader = await openReading(page, 'indopak', (route) =>
     route.fulfill({
       json: {
         data: Array.from({ length: 40 }, (_, i) =>
@@ -374,7 +374,7 @@ test('a word wider than a narrow Arabic reader fits without a horizontal scrollb
 }) => {
   await page.setViewportSize({ width: 320, height: 650 });
   const word = 'الرَّحْمَٰنِ'.repeat(16);
-  const reader = await openReading(page, 'uthmani', (route) =>
+  const reader = await openReading(page, 'indopak', (route) =>
     route.fulfill({
       json: { data: [verse(1, word, true)], hasNext: false },
     })
@@ -396,7 +396,7 @@ test('centers ayah numbers and fits up to three digits inside the marker', async
   page,
 }) => {
   const numbers = [9, 99, 286];
-  const reader = await openReading(page, 'uthmani', (route) =>
+  const reader = await openReading(page, 'indopak', (route) =>
     route.fulfill({
       json: {
         data: numbers.map((number, index) => ({
@@ -467,7 +467,7 @@ test('highlights and selects the whole wrapped ayah without its number', async (
 }) => {
   await page.setViewportSize({ width: 390, height: 650 });
   const text = Array.from({ length: 8 }, () => 'قُلْ هُوَ اللَّهُ أَحَدٌ').join(' ');
-  const reader = await openReading(page, 'uthmani', (route) =>
+  const reader = await openReading(page, 'indopak', (route) =>
     route.fulfill({
       json: { data: [verse(1, text), verse(2, 'اللَّهُ الصَّمَدُ')], hasNext: false },
     })
@@ -524,7 +524,7 @@ test('split Suhuf panes scroll independently and share the themed scrollbar', as
   await page.setViewportSize({ width: 1160, height: 880 });
   const readers = await openReading(
     page,
-    'uthmani',
+    'indopak',
     (route) =>
       route.fulfill({
         json: {

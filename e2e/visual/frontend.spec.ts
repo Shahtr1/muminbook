@@ -545,7 +545,7 @@ for (const mode of ['light', 'dark'] as const) {
         json: [
           {
             _id: 'quran',
-            uuid: 'uthmani',
+            uuid: 'indopak',
             label: 'The Quran',
             image: 'quran-cover.jpg',
             coverColor: '#164c41',
@@ -1786,7 +1786,7 @@ for (const mode of ['light', 'dark'] as const) {
         '/books': [
           {
             _id: 'quran',
-            uuid: 'uthmani',
+            uuid: 'indopak',
             label: 'The Quran',
             image: 'quran-cover.jpg',
             createdAt: '2026-01-01T00:00:00Z',
@@ -3372,7 +3372,7 @@ for (const mode of ['light', 'dark'] as const) {
           {
             direction: 'right',
             active: false,
-            source: 'uthmani',
+            source: 'indopak',
             fileType: 'reading',
             division: {
               divisionType: QuranDivisionType.Surah,
@@ -3387,7 +3387,7 @@ for (const mode of ['light', 'dark'] as const) {
         [path]: workspace,
         '/books': [
           { uuid: 'sahih', label: 'Sample reading' },
-          { uuid: 'uthmani', label: 'Sample Quran' },
+          { uuid: 'indopak', label: 'Sample Quran' },
         ],
         '/books/quran-structure': {},
         '/books/surahs': [],
@@ -3413,7 +3413,7 @@ for (const mode of ['light', 'dark'] as const) {
         await route.fulfill({ json: workspace });
       });
       await page.route(
-        /^http:\/\/localhost:4005\/books\/(sahih|uthmani)\?/,
+        /^http:\/\/localhost:4005\/books\/(sahih|indopak)\?/,
         async (route) => {
           const params = new URL(route.request().url()).searchParams;
           const after = Number(params.get('afterUuid'));
@@ -3829,10 +3829,10 @@ for (const mode of ['light', 'dark'] as const) {
         [path]: workspace,
         '/books': [
           { uuid: 'sahih', label: 'Quran translation' },
-          { uuid: 'uthmani', label: 'Arabic Quran' },
+          { uuid: 'indopak', label: 'Arabic Quran' },
         ],
         '/books/sahih': pageData,
-        '/books/uthmani': pageData,
+        '/books/indopak': pageData,
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
@@ -4532,7 +4532,7 @@ for (const mode of ['light', 'dark'] as const) {
             active: true,
             direction: 'left',
             fileType: 'reading',
-            source: 'uthmani',
+            source: 'indopak',
           },
         ],
       };
@@ -4565,7 +4565,7 @@ for (const mode of ['light', 'dark'] as const) {
           reciter: '',
           search: '',
         },
-        '/books': [{ uuid: 'uthmani', label: 'The Quran' }],
+        '/books': [{ uuid: 'indopak', label: 'The Quran' }],
         '/books/quran-structure': {},
         '/books/surahs': surahs,
         '/books/juz': [],
@@ -4586,7 +4586,7 @@ for (const mode of ['light', 'dark'] as const) {
           return route.fulfill({ json: { ...first, config } });
         }
       );
-      await page.route('http://localhost:4005/books/uthmani?**', (route) => {
+      await page.route('http://localhost:4005/books/indopak?**', (route) => {
         const params = new URL(route.request().url()).searchParams;
         const anchorUuid = Number(params.get('atUuid') ?? 1);
         return route.fulfill({
@@ -4805,7 +4805,7 @@ for (const mode of ['light', 'dark'] as const) {
       const readerRestore = page.waitForRequest((request) => {
         const url = new URL(request.url());
         return (
-          url.pathname === '/books/uthmani' &&
+          url.pathname === '/books/indopak' &&
           url.searchParams.get('limit') === '40' &&
           url.searchParams.get('atUuid') === String(readingUuidBeforeJump)
         );
@@ -4873,17 +4873,17 @@ for (const mode of ['light', 'dark'] as const) {
                 active: true,
                 direction: 'left',
                 fileType: 'reading',
-                source: 'uthmani',
+                source: 'indopak',
               },
             ],
           },
         },
         '/suhuf/global-reading-settings/config': {},
-        '/books': [{ uuid: 'uthmani', label: 'The Quran' }],
+        '/books': [{ uuid: 'indopak', label: 'The Quran' }],
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
-        '/books/uthmani': {
+        '/books/indopak': {
           anchorUuid: 1,
           data: [
             {
@@ -4986,7 +4986,7 @@ for (const mode of ['light', 'dark'] as const) {
           active: true,
           direction: 'left',
           fileType: 'reading',
-          source: 'uthmani',
+          source: 'indopak',
         },
         {
           active: false,
@@ -5026,11 +5026,11 @@ for (const mode of ['light', 'dark'] as const) {
         },
         '/suhuf/reading-test/config': {},
         '/books': [
-          { uuid: 'uthmani', label: 'The Quran' },
+          { uuid: 'indopak', label: 'The Quran' },
           { uuid: 'sahih', label: 'Translation' },
         ],
         '/books/quran-structure': {},
-        '/books/uthmani': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
+        '/books/indopak': reading('ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ'),
         '/books/sahih': reading('All praise is for Allah, Lord of all worlds.'),
         '/books/surahs': [
           {

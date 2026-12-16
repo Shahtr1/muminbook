@@ -117,7 +117,7 @@ export const ReadingViewPanel = ({
 
       {showToolbars && (
         <ReadingToolSidebar
-          passageStore={source === 'uthmani' ? passageStore : undefined}
+          passageStore={source === 'indopak' ? passageStore : undefined}
           textScale={textScale}
           onTextScaleChange={onTextScaleChange}
         />

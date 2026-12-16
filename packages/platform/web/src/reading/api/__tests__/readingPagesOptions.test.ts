@@ -58,7 +58,7 @@ it.each([
     const observer = new InfiniteQueryObserver(
       client,
       readingPagesOptions({
-        source: 'uthmani',
+        source: 'indopak',
         divisionType: 'surah',
         divisionNumber: 1,
         category: 'quran',
@@ -97,7 +97,7 @@ it('keeps the visible page and retries the same earlier cursor when text is miss
   const observer = new InfiniteQueryObserver(
     client,
     readingPagesOptions({
-      source: 'uthmani',
+      source: 'indopak',
       divisionType: QuranDivisionType.Surah,
       divisionNumber: 1,
       category: 'quran',
@@ -134,7 +134,7 @@ it('keeps the visible page and retries the same earlier cursor when text is miss
 
 it('falls back to the first real Ruku when an older workspace stored an unavailable Ruku', () => {
   expect(
-    getReadingPanelParams('uthmani', {
+    getReadingPanelParams('indopak', {
       divisionType: QuranDivisionType.Ruku,
       divisionNumber: 558,
     })
@@ -144,7 +144,7 @@ it('falls back to the first real Ruku when an older workspace stored an unavaila
 it('opens Ruku 558 when it exists in the current Quran dataset', () => {
   expect(
     getReadingPanelParams(
-      'uthmani',
+      'indopak',
       { divisionType: QuranDivisionType.Ruku, divisionNumber: 558 },
       { ruku: [{ ruku: 558, totalAyat: 6 }] }
     )

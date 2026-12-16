@@ -106,6 +106,27 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     });
   });
 
+  it('optimistically saves the selected Quran ayah without replacing other config', async () => {
+    const suhufId = 'id-recitation';
+    testQueryClient.setQueryData(['suhuf', suhufId], {
+      id: suhufId,
+      config: { layout: { isSplit: true }, recitationAyah: 1 },
+    });
+    services.updateSuhufConfig.mockResolvedValue({});
+
+    const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
+      wrapper,
+    });
+    result.current.mutate({ recitationAyah: 255 });
+
+    await waitFor(() => {
+      expect(testQueryClient.getQueryData(['suhuf', suhufId]).config).toEqual({
+        layout: { isSplit: true },
+        recitationAyah: 255,
+      });
+    });
+  });
+
   /* ------------------------------------------------------------------ */
   /* PANELS REPLACEMENT */
   /* ------------------------------------------------------------------ */
