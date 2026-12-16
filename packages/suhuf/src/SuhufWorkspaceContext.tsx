@@ -16,6 +16,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -198,6 +199,7 @@ export function SuhufProvider({
   }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
   const [readerJump, setReaderJump] = useState<QuranReaderJump>();
+  const jumpSequence = useRef(0);
   const clearReaderJump = useCallback((revision: number) => {
     setReaderJump((current) =>
       current?.revision === revision ? undefined : current
@@ -271,15 +273,15 @@ export function SuhufProvider({
             )
           : null;
       if (renderedAyah) {
-        renderedAyah.scrollIntoView({ block: 'nearest' });
+        renderedAyah.scrollIntoView({ block: 'start', inline: 'nearest' });
         return;
       }
-      setReaderJump((previous) => ({
+      setReaderJump({
         direction: target.direction,
         tabId: target.tabId,
         uuid: target.uuid,
-        revision: (previous?.revision ?? 0) + 1,
-      }));
+        revision: ++jumpSequence.current,
+      });
     },
     [currentConfig, recordPosition, resolveAyahTarget, updateConfig]
   );

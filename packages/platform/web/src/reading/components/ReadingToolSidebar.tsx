@@ -4,7 +4,7 @@ import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
 import { useContext, useSyncExternalStore, type ReactNode } from 'react';
-import { READING_TEXT_SCALE } from '@muminbook/core';
+import { READING_TEXT_SCALE, type QuranPassage } from '@muminbook/core';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
 import type { ReadingPassageStore } from '../readingPassageStore';
@@ -12,15 +12,18 @@ import type { ReadingPassageStore } from '../readingPassageStore';
 function ReadingPositionIndicator({
   passageStore,
   color,
+  renderPosition,
 }: {
   passageStore: ReadingPassageStore;
   color: string;
+  renderPosition?: (passage: QuranPassage) => ReactNode;
 }) {
   const passage = useSyncExternalStore(
     passageStore.subscribe,
     passageStore.getPassage
   );
   if (!passage) return null;
+  if (renderPosition) return renderPosition(passage);
   return (
     <ReadingPassageNumber
       surah={passage.divisions.surah}
@@ -68,11 +71,13 @@ export function ReadingPassageNumber({
 export const ReadingToolSidebar = ({
   onToolSelect,
   passageStore,
+  renderPosition,
   textScale,
   onTextScaleChange,
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
+  renderPosition?: (passage: QuranPassage) => ReactNode;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
 }) => {
@@ -189,6 +194,7 @@ export const ReadingToolSidebar = ({
           <ReadingPositionIndicator
             passageStore={passageStore}
             color={iconColor}
+            renderPosition={renderPosition}
           />
         )}
       </Flex>

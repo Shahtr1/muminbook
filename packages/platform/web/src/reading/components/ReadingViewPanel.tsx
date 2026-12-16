@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type {
   QuranDivisionColors,
   QuranDivisionType,
+  QuranPassage,
   QuranStructure,
 } from '@muminbook/core';
 import type { ReadingPassageStore } from '../readingPassageStore';
@@ -37,6 +38,7 @@ export const ReadingViewPanel = ({
   jumpRevision = 0,
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
+  renderPosition,
   quranInteraction,
 }: {
   source?: string;
@@ -53,6 +55,7 @@ export const ReadingViewPanel = ({
   jumpRevision?: number;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
+  renderPosition?: (passage: QuranPassage) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
@@ -118,6 +121,7 @@ export const ReadingViewPanel = ({
       {showToolbars && (
         <ReadingToolSidebar
           passageStore={source === 'indopak' ? passageStore : undefined}
+          renderPosition={renderPosition}
           textScale={textScale}
           onTextScaleChange={onTextScaleChange}
         />

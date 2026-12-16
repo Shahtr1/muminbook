@@ -15,6 +15,8 @@ import { useState } from 'react';
 import { defaultQuranDivisionColors } from '../../quranDivisionColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { suhufAyahBackgrounds } from '../../suhufColors';
+import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
+import { AyahJumpPopover } from './AyahJumpPopover';
 import { QuranReadingSettings } from './QuranReadingSettings';
 
 const previewText = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ';
@@ -48,6 +50,10 @@ const previewAyat: AyahContent[] = [
   },
 ];
 const previewSurahs = [{ _id: 'preview-surah', name: 'سُورَةُ الْفَاتِحَةِ', uuid: 1 }];
+const previewSurahLengths = [
+  { uuid: 1, totalAyat: 7 },
+  { uuid: 2, totalAyat: 286 },
+];
 
 export function QuranReadingPreview() {
   const [colors, setColors] = useState<QuranDivisionColors>(
@@ -57,6 +63,11 @@ export function QuranReadingPreview() {
     READING_TEXT_SCALE.default
   );
   const [filterType, setFilterType] = useState(QuranDivisionType.Juz);
+  const [passageStore] = useState(() => {
+    const store = createReadingPassageStore();
+    store.setPassage(previewAyat[0].passage);
+    return store;
+  });
   const [recordingSetId, setRecordingSetId] = useState<QuranRecordingSetId>(
     defaultQuranRecordingSetId
   );
@@ -75,6 +86,21 @@ export function QuranReadingPreview() {
             />
           </Box>
           <ReadingToolSidebar
+            passageStore={passageStore}
+            renderPosition={(passage) => (
+              <AyahJumpPopover
+                surah={passage.divisions.surah}
+                ayah={passage.ayahNumber}
+                surahs={previewSurahLengths}
+                onJump={(surah, ayah) =>
+                  passageStore.setPassage({
+                    ...passage,
+                    ayahNumber: ayah,
+                    divisions: { ...passage.divisions, surah },
+                  })
+                }
+              />
+            )}
             textScale={textScale}
             onTextScaleChange={(change) =>
               setTextScale((current) =>

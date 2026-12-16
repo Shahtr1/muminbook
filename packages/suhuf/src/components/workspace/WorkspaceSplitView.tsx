@@ -37,6 +37,8 @@ import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './QuranReadingSettings';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { AyahJumpPopover } from './AyahJumpPopover';
+import { recitableQuranSource } from '../../recitationSource';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -54,6 +56,7 @@ function PanelContent({
   divisionColors?: QuranDivisionColors;
 }) {
   const {
+    suhuf,
     showReadingToolbars,
     surahs,
     quranStructure,
@@ -62,6 +65,7 @@ function PanelContent({
     updateReadingFile,
     readerJump,
     clearReaderJump,
+    navigateToAyah,
   } = useSuhufWorkspaceContext();
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,
@@ -91,6 +95,7 @@ function PanelContent({
 
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
+    const tabId = panel.activeTabId;
     const textScale =
       readingFiles[readingFileKey(source)]?.textScale ??
       READING_TEXT_SCALE.default;
@@ -146,8 +151,22 @@ function PanelContent({
         }
         onPositionChange={savePosition}
         navigationRevision={navigationRevision}
-        jumpRevision={jumpRevision}
+        jumpRevision={pendingJump?.revision ?? jumpRevision}
         passageStore={passageStore}
+        renderPosition={
+          source === recitableQuranSource && tabId && surahs.length
+            ? (passage) => (
+                <AyahJumpPopover
+                  surah={passage.divisions.surah}
+                  ayah={passage.ayahNumber}
+                  surahs={surahs}
+                  onJump={(surah, ayah) =>
+                    navigateToAyah(`${suhuf._id}:${tabId}`, surah, ayah)
+                  }
+                />
+              )
+            : undefined
+        }
         filterType={filterType}
         divisionColors={divisionColors}
         quranInteraction={{

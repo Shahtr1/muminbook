@@ -101,11 +101,11 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf Quran reading',
       variants:
-        'Light, dark, global reading settings, text size, recitation word highlight, jump to recitation ayah',
+        'Light, dark, global reading settings, text size, ayah jump, recitation word highlight',
       description:
-        'Open Quran reading settings to search reciters and adjust division colors. The sidebar includes a jump action for the current recitation ayah. In this preview, the ayah marker steps through sample word highlights.',
+        'Open Quran reading settings to search reciters and adjust division colors. Select the reading position to try the ayah jump, including its range errors, with sample positions in surahs 1 and 2.',
       usage:
-        '<ReadingToolSidebar textScale={textScale} onTextScaleChange={onTextScaleChange} />',
+        '<AyahJumpPopover surah={surah} ayah={ayah} surahs={surahs} onJump={navigate} />',
       Preview: QuranReadingPreview,
     },
     {
