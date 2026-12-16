@@ -8,6 +8,7 @@
     "./studio": "./src/ui-studio/index.ts"
   },
   "dependencies": {
+    "@muminbook/core": "*",
     "@muminbook/web": "*"
   },
   "peerDependencies": {

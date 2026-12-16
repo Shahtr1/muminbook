@@ -519,6 +519,10 @@ The runner builds the backend and starts Express on a temporary loopback port. I
 
 Read the per-request samples, response sizes, HTTP statuses, and event-loop delay in `test-results/backend-suhuf/report.json`. The terminal summary includes median and p95 response times and counts HTTP 429s separately. The runner drops only the database it created.
 
+The **Backend performance** workflow runs this benchmark in GitHub Actions with its own MongoDB service. Weekly runs check out `main`. Manual runs check out the selected branch. The job summary shows the commit, timings, and outcomes. The downloadable artifact includes the raw report and the dashboard summary. The GitHub **Run workflow** control becomes available after the workflow reaches `develop`, the default branch.
+
+Scheduled runs and manual runs on `main` publish the latest 16 summaries to `feature/suhuf-performance-results`. Only aggregate benchmark measurements and run metadata are published to that branch. **Admin → SuperBoard → Performance** shows the latest result and lets administrators compare p95 for one operation at the same reader count across recent successful runs.
+
 ## Best Practices
 
 ### General

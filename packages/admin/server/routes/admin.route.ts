@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { createAdminInvitationHandlers } from '../controllers/admin-invitations.controller.js';
 import { createAdminUserHandlers } from '../controllers/admin.controller.js';
+import { getSuhufPerformance } from '../controllers/suhuf-performance.controller.js';
 import type { AdminOperations } from '../types.js';
 
 export function createAdminRouter(operations: AdminOperations) {
   const router = Router();
   const invitations = createAdminInvitationHandlers(operations);
   const users = createAdminUserHandlers(operations);
+  router.get('/superboard/performance', getSuhufPerformance);
   router.get('/invitations', invitations.list);
   router.post('/invitations', invitations.invite);
   router.get('/users', users.list);

@@ -233,6 +233,7 @@ try {
     )
   );
   const foreign = readers[1];
+  await ok(await foreign.client.get('/admin/superboard/performance'), 403);
   const foreignRoute = `/suhuf/${readers[0].workspace}`;
   await ok(await foreign.client.get(foreignRoute), 404);
   await ok(
