@@ -153,6 +153,8 @@ const ReadingRow = memo(function ReadingRow({
   activeWord,
   direction,
   lineHeight,
+  paragraphGap,
+  leadingLabelWidth,
   blockHeight,
   rowShadow,
   selectWholeItems,
@@ -163,6 +165,8 @@ const ReadingRow = memo(function ReadingRow({
   activeWord?: number;
   direction: BoxProps['dir'];
   lineHeight: number;
+  paragraphGap: number;
+  leadingLabelWidth: number;
   blockHeight: number;
   rowShadow?: string;
   selectWholeItems: boolean;
@@ -182,13 +186,39 @@ const ReadingRow = memo(function ReadingRow({
     <div
       data-reading-line=""
       style={{
-        height: lineHeight,
+        height: lineHeight + paragraphGap,
+        paddingBlockEnd: paragraphGap,
+        paddingInlineStart: leadingLabelWidth,
+        position: leadingLabelWidth ? 'relative' : undefined,
         boxShadow: rowShadow,
         display: 'flex',
         alignItems: 'center',
         justifyContent: line.centered ? 'center' : undefined,
       }}
     >
+      {leadingLabelWidth > 0 &&
+        line.fragments.map(({ item: index, firstWord }) => {
+          const item = items[index];
+          return firstWord === 0 &&
+            item.kind === 'text' &&
+            item.leadingLabel ? (
+            <span
+              key={item.id}
+              style={{
+                position: 'absolute',
+                insetInlineStart: 0,
+                insetBlockStart: 0,
+                height: lineHeight,
+                width: leadingLabelWidth - 16,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+              }}
+            >
+              {item.leadingLabel}
+            </span>
+          ) : null;
+        })}
       <span
         data-reading-run=""
         style={{
@@ -224,6 +254,25 @@ const ReadingRow = memo(function ReadingRow({
             ) : (
               fragment.text
             );
+          let offset = 0;
+          const markedText =
+            item.kind === 'text' && fragment.inlineMarkers ? (
+              <>
+                {fragment.inlineMarkers.map((marker) => {
+                  const before = fragment.text.slice(offset, marker.offset);
+                  offset = marker.offset;
+                  return (
+                    <Fragment key={marker.index}>
+                      {before}
+                      {item.inlineMarkers?.[marker.index].content}
+                    </Fragment>
+                  );
+                })}
+                {fragment.text.slice(offset)}
+              </>
+            ) : (
+              text
+            );
           const ayah =
             selectWholeItems && item.kind === 'text' && item.selectable
               ? item.id
@@ -241,10 +290,10 @@ const ReadingRow = memo(function ReadingRow({
                     focusable={fragment.firstWord === 0}
                     direction={direction}
                   >
-                    {text}
+                    {markedText}
                   </DivisionOpening>
                 ) : (
-                  <span data-reading-text="">{text}</span>
+                  <span data-reading-text="">{markedText}</span>
                 )}
                 {fragment.endsItem && item.kind === 'text' && item.marker && (
                   <>
@@ -343,6 +392,9 @@ export function VirtualReadingFlow({
   prefetchDistance = 0,
   selectWholeItems = false,
   lineHeight,
+  paragraphGap = 0,
+  leadingLabelWidth = 0,
+  endPadding = 0,
   blockHeight = lineHeight,
   rowDividerColor,
   fontFamily,
@@ -353,6 +405,9 @@ export function VirtualReadingFlow({
     items: ReadingFlowItem[];
     mode: ReadingFlowMode;
     lineHeight: number;
+    paragraphGap?: number;
+    leadingLabelWidth?: number;
+    endPadding?: number;
     blockHeight?: number;
     rowDividerColor?: string;
     selectWholeItems?: boolean;
@@ -548,9 +603,11 @@ export function VirtualReadingFlow({
     () => ({
       ...fontMetrics,
       fontSize: fontSizePx,
-      width: width ? Math.max(1, width - readingInlineInset * 2 - 1) : Infinity,
+      width: width
+        ? Math.max(1, width - readingInlineInset * 2 - leadingLabelWidth - 1)
+        : Infinity,
     }),
-    [fontMetrics, fontSizePx, width]
+    [fontMetrics, fontSizePx, width, leadingLabelWidth]
   );
   const itemIndexes = useMemo(
     () => new Map(items.map(({ id }, index) => [id, index])),
@@ -572,10 +629,21 @@ export function VirtualReadingFlow({
     for (const line of lines)
       offsets.push(
         offsets[offsets.length - 1] +
-          (line.kind === 'block' ? blockHeight : lineHeight)
+          (line.kind === 'block'
+            ? blockHeight
+            : lineHeight + (line.fragments.at(-1)?.endsItem ? paragraphGap : 0))
       );
     return { items, itemIndexes, lines, metrics, mode, offsets };
-  }, [isMeasured, items, itemIndexes, metrics, mode, lineHeight, blockHeight]);
+  }, [
+    isMeasured,
+    items,
+    itemIndexes,
+    metrics,
+    mode,
+    lineHeight,
+    blockHeight,
+    paragraphGap,
+  ]);
 
   useLayoutEffect(() => {
     const previous = lastLayout.current;
@@ -632,7 +700,8 @@ export function VirtualReadingFlow({
     const nextTop = legacy
       ? anchor.offset
       : start + Math.min(anchor.offset, Math.max(0, rowHeight - 1));
-    const maxTop = layout.offsets[layout.lines.length] - height;
+    const maxTop =
+      layout.offsets[layout.lines.length] + (hasMore ? 0 : endPadding) - height;
     if ((index < 0 && !legacy) || (restoring && nextTop > maxTop)) {
       if (restoring && index < 0 && hasMore) {
         onNearEnd?.();
@@ -665,6 +734,7 @@ export function VirtualReadingFlow({
     width,
     height,
     hasMore,
+    endPadding,
     onNearEnd,
     recordInitialPosition,
   ]);
@@ -719,7 +789,10 @@ export function VirtualReadingFlow({
   useLayoutEffect(() => {
     const flow = flowRef.current;
     if (!flow || !width) return;
-    const available = Math.max(1, flow.clientWidth - readingInlineInset * 2);
+    const available = Math.max(
+      1,
+      flow.clientWidth - readingInlineInset * 2 - leadingLabelWidth
+    );
     const runs = flow.querySelectorAll<HTMLSpanElement>('[data-reading-run]');
     const measures: { run: HTMLSpanElement; scale: number }[] = [];
     let runIndex = 0;
@@ -739,7 +812,7 @@ export function VirtualReadingFlow({
     for (const { run, scale } of measures)
       run.style.transform = scale < 1 ? `scale(${scale})` : '';
     if (hoveredAyah.current) markHoveredAyah(flow, hoveredAyah.current);
-  }, [layout, width, start, end]);
+  }, [layout, width, start, end, leadingLabelWidth]);
 
   function highlightAyah(flow: HTMLElement, ayah?: string) {
     if (hoveredAyah.current === ayah) return;
@@ -839,6 +912,12 @@ export function VirtualReadingFlow({
             activeWord={active?.word}
             direction={styles.dir}
             lineHeight={lineHeight}
+            leadingLabelWidth={leadingLabelWidth}
+            paragraphGap={
+              line.kind === 'text' && line.fragments.at(-1)?.endsItem
+                ? paragraphGap
+                : 0
+            }
             blockHeight={blockHeight}
             rowShadow={rowShadow || undefined}
             selectWholeItems={selectWholeItems}
@@ -850,6 +929,13 @@ export function VirtualReadingFlow({
         style={{ height: offsets[lines.length] - offsets[end] }}
       />
       <div aria-hidden="true" ref={tailRef} />
+      {!hasMore && endPadding > 0 && (
+        <div
+          aria-hidden="true"
+          data-reading-end-padding=""
+          style={{ height: endPadding }}
+        />
+      )}
     </Box>
   );
 }

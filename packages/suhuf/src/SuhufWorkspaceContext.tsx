@@ -53,7 +53,7 @@ import {
   selectPaneTab,
   sidebarForPanel,
 } from './workspaceTabs';
-import { recitableQuranSource } from './recitationSource';
+import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -218,7 +218,7 @@ export function SuhufProvider({
           (tab) =>
             tab.id === tabId &&
             tab.fileType === 'reading' &&
-            tab.source === recitableQuranSource
+            isQuranReadingSource(tab.source)
         )
       );
       const uuid = quranAyahUuid(surahs, surahNumber, ayah);

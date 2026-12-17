@@ -8,6 +8,7 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
+import { SahihReadingPreview } from './components/workspace/SahihReadingPreview';
 import {
   SuhufSidebarRailPreview,
   SuhufTreePreview,
@@ -107,6 +108,16 @@ export const suhufStudio = {
       usage:
         '<AyahJumpPopover surah={surah} ayah={ayah} surahs={surahs} onJump={navigate} />',
       Preview: QuranReadingPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf translation reading',
+      variants: 'Light and dark, surah headings and numbered ayat',
+      description:
+        'Select an ayah under a surah heading, or select an inline footnote number to open its note in the bottom bar.',
+      usage:
+        '<EnglishContent data={ayat} surahs={surahs} appearance={sahihReadingAppearance} />',
+      Preview: SahihReadingPreview,
     },
     {
       category: 'patterns',

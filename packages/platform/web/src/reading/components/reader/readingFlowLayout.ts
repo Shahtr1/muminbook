@@ -10,6 +10,14 @@ type ReadingMarker = {
   source?: SourceAyahMarker;
 };
 
+type InlineMarker = {
+  offset: number;
+  label: string;
+  content: ReactNode;
+  sizing?: { scale: number; padding: number; minWidth: number };
+};
+type PositionedMarker = { index: number; offset: number };
+
 export type ReadingFlowItem = { passage?: QuranPassage } & (
   | { id: string; kind: 'block'; content: ReactNode }
   | {
@@ -20,6 +28,8 @@ export type ReadingFlowItem = { passage?: QuranPassage } & (
       centered?: boolean;
       selectable?: boolean;
       marker?: ReadingMarker;
+      leadingLabel?: ReactNode;
+      inlineMarkers?: InlineMarker[];
     }
 );
 
@@ -29,6 +39,7 @@ type TextFragment = {
   lastWord: number;
   text: string;
   endsItem: boolean;
+  inlineMarkers?: PositionedMarker[];
 };
 
 export type ReadingLine =
@@ -45,8 +56,76 @@ export type ReadingLayoutMetrics = {
 
 const wordsByItem = new WeakMap<
   ReadingFlowItem,
-  { text: string; words: string[] }
+  {
+    text: string;
+    words: string[];
+    inlineMarkers: Map<number, PositionedMarker[]>;
+  }
 >();
+
+function getWords(item: Extract<ReadingFlowItem, { kind: 'text' }>) {
+  const cached = wordsByItem.get(item);
+  if (cached?.text === item.text) return cached;
+  const markers = item.inlineMarkers ?? [];
+  const inlineMarkers = new Map<number, PositionedMarker[]>();
+  if (!markers.length) {
+    const result = {
+      text: item.text,
+      words: item.text.split(/[ \t\r\n\f]+/u).filter(Boolean),
+      inlineMarkers,
+    };
+    wordsByItem.set(item, result);
+    return result;
+  }
+  const words: string[] = [];
+  let markerIndex = 0;
+  for (const match of item.text.matchAll(/[^ \t\r\n\f]+/gu)) {
+    const word = match[0];
+    const wordMarkers: PositionedMarker[] = [];
+    while (
+      markerIndex < markers.length &&
+      markers[markerIndex].offset <= match.index + word.length
+    ) {
+      wordMarkers.push({
+        index: markerIndex,
+        offset: Math.max(0, markers[markerIndex].offset - match.index),
+      });
+      markerIndex++;
+    }
+    if (wordMarkers.length) inlineMarkers.set(words.length, wordMarkers);
+    words.push(word);
+  }
+  const last = words.length - 1;
+  if (last >= 0 && markerIndex < markers.length) {
+    const remaining = inlineMarkers.get(last) ?? [];
+    while (markerIndex < markers.length) {
+      remaining.push({ index: markerIndex++, offset: words[last].length });
+    }
+    inlineMarkers.set(last, remaining);
+  }
+  const result = { text: item.text, words, inlineMarkers };
+  wordsByItem.set(item, result);
+  return result;
+}
+
+function sameInlineMarkers(
+  first: InlineMarker[] = [],
+  second: InlineMarker[] = []
+) {
+  return (
+    first.length === second.length &&
+    first.every(({ offset, label, sizing }, index) => {
+      const next = second[index];
+      return (
+        offset === next.offset &&
+        label === next.label &&
+        sizing?.scale === next.sizing?.scale &&
+        sizing?.padding === next.sizing?.padding &&
+        sizing?.minWidth === next.sizing?.minWidth
+      );
+    })
+  );
+}
 
 function sameMarkerWidth(first?: ReadingMarker, second?: ReadingMarker) {
   if (!first || !second) return first === second;
@@ -71,6 +150,7 @@ function matchesLayoutItems(
       (next.kind === 'text' &&
         old.text === next.text &&
         old.centered === next.centered &&
+        sameInlineMarkers(old.inlineMarkers, next.inlineMarkers) &&
         sameMarkerWidth(old.marker, next.marker))
     );
   });
@@ -137,15 +217,7 @@ export function layoutReadingLines(
     const separate = mode === 'paragraphs' || !!item.centered;
     if (separate) finishLine();
 
-    let cached = wordsByItem.get(item);
-    if (!cached || cached.text !== item.text) {
-      cached = {
-        text: item.text,
-        words: item.text.split(/[ \t\r\n\f]+/u).filter(Boolean),
-      };
-      wordsByItem.set(item, cached);
-    }
-    const { words } = cached;
+    const { words, inlineMarkers } = getWords(item);
     const marker = item.marker;
     const source = marker?.source;
     const sourceWidth = source
@@ -161,7 +233,22 @@ export function layoutReadingLines(
     for (let wordIndex = startWord; wordIndex < words.length; wordIndex++) {
       const word = words[wordIndex];
       const endsItem = wordIndex === words.length - 1;
-      const wordWidth = measure(word) + (endsItem ? markerWidth : 0);
+      const wordMarkers = inlineMarkers.get(wordIndex);
+      const inlineWidth =
+        wordMarkers?.reduce((width, marker) => {
+          const inline = item.inlineMarkers![marker.index];
+          const { scale, padding, minWidth } = inline.sizing ?? {
+            scale: 1,
+            padding: 0,
+            minWidth: 0,
+          };
+          return (
+            width +
+            Math.max(minWidth, measure(inline.label) * scale + 2 * padding)
+          );
+        }, 0) ?? 0;
+      const wordWidth =
+        measure(word) + inlineWidth + (endsItem ? markerWidth : 0);
       // Older reading positions could point to the marker as the last word.
       const lastWord = endsItem && source ? wordIndex + 1 : wordIndex;
       if (fragments.length && usedWidth + spaceWidth + wordWidth > width) {
@@ -172,6 +259,15 @@ export function layoutReadingLines(
       usedWidth += wordWidth;
       const fragment = fragments[fragments.length - 1];
       if (fragment?.item === itemIndex) {
+        if (wordMarkers) {
+          const offset = fragment.text.length + 1;
+          (fragment.inlineMarkers ??= []).push(
+            ...wordMarkers.map((marker) => ({
+              ...marker,
+              offset: marker.offset + offset,
+            }))
+          );
+        }
         fragment.text += ` ${word}`;
         fragment.lastWord = lastWord;
         fragment.endsItem = endsItem;
@@ -182,6 +278,7 @@ export function layoutReadingLines(
           lastWord,
           text: word,
           endsItem,
+          ...(wordMarkers && { inlineMarkers: [...wordMarkers] }),
         });
       }
     }

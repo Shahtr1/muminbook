@@ -244,7 +244,8 @@ backend can retry on its next start.
 Saheeh International is imported from Quran Foundation Content Sync resource
 `translations:20` after the Arabic edition is available. The backend checks
 for updates daily and retries a failed refresh. The book page API includes
-translator footnotes alongside the text. Suhuf currently displays the text.
+translator footnotes alongside the text. In Suhuf, select a footnote number
+to open its note in the translation reader’s bottom bar.
 
 From the repository root, verify the live data without writing to MongoDB, then
 publish it to the database configured by `MONGO_URI`.

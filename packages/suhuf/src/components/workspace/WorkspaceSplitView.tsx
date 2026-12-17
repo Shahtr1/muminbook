@@ -10,7 +10,14 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -36,7 +43,8 @@ import {
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 import { AyahJumpPopover } from './AyahJumpPopover';
-import { recitableQuranSource } from '../../recitationSource';
+import { sahihReadingAppearance } from './sahihReadingAppearance';
+import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -71,6 +79,20 @@ function PanelContent({
     panel.active
   );
   const [passageStore] = useState(createReadingPassageStore);
+  const [footnotesOpen, setFootnotesOpen] = useState(true);
+  const [footnoteSelection, setFootnoteSelection] =
+    useState<FootnoteSelection>();
+  const openFootnote = useCallback(
+    (uuid: number, id: number) => {
+      setFootnoteSelection({
+        uuid,
+        id,
+        readingUuid: passageStore.getPassage()?.uuid,
+      });
+      setFootnotesOpen(true);
+    },
+    [passageStore]
+  );
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [jumpRevision, setJumpRevision] = useState(0);
   const pendingJump =
@@ -151,8 +173,26 @@ function PanelContent({
         navigationRevision={navigationRevision}
         jumpRevision={pendingJump?.revision ?? jumpRevision}
         passageStore={passageStore}
+        translationAppearance={sahihReadingAppearance}
+        onFootnoteSelect={source === 'sahih' ? openFootnote : undefined}
+        renderTranslationFooter={
+          source === 'sahih'
+            ? (ayat) => (
+                <SahihFootnotes
+                  ayat={ayat}
+                  passageStore={passageStore}
+                  selection={footnoteSelection}
+                  expanded={footnotesOpen}
+                  onToggle={() => {
+                    setFootnoteSelection(undefined);
+                    setFootnotesOpen((open) => !open);
+                  }}
+                />
+              )
+            : undefined
+        }
         renderPosition={
-          source === recitableQuranSource && tabId && surahs.length
+          tabId && surahs.length
             ? (passage) => (
                 <AyahJumpPopover
                   surah={passage.divisions.surah}

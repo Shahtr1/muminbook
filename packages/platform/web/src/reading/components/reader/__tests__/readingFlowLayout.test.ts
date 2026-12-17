@@ -56,6 +56,34 @@ it('reserves room for wider source markers and retains their saved positions', (
   ]);
 });
 
+it('keeps inline footnote markers at their source offsets when text wraps', () => {
+  const lines = layoutReadingLines(
+    [
+      {
+        id: '1',
+        kind: 'text',
+        text: 'one  two three',
+        inlineMarkers: [
+          { offset: 3, label: '1', content: '1' },
+          { offset: 7, label: '2', content: '2' },
+        ],
+      },
+    ],
+    'paragraphs',
+    {
+      width: 8,
+      measure: (word) => word.length,
+      spaceWidth: 1,
+      nonBreakingSpaceWidth: 1,
+    }
+  );
+  expect(fragments(lines)).toMatchObject([
+    { text: 'one', inlineMarkers: [{ index: 0, offset: 3 }] },
+    { text: 'two', inlineMarkers: [{ index: 1, offset: 2 }] },
+    { text: 'three' },
+  ]);
+});
+
 it.each(['continuous', 'paragraphs'] as const)(
   'preserves every word and every ayah boundary when %s text wraps or a page appends',
   (mode) => {

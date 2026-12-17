@@ -6,9 +6,8 @@ import {
 } from '@muminbook/core';
 import type { AyahContent, Surah } from '../../types';
 import { memo, useMemo } from 'react';
-import { useBreakpointValue, type SystemStyleObject } from '@chakra-ui/react';
+import { useBreakpointValue } from '@chakra-ui/react';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
-import { useColorModeValue } from '../../../ui/theme/ColorMode';
 import { AyahMarker } from './AyahMarker';
 import { SurahHeader } from './SurahHeader';
 import {
@@ -18,6 +17,10 @@ import {
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 import { getDivisionOpening } from '../../divisions/quranDivisionLabels';
 import type { ReactNode } from 'react';
+import {
+  useAyahSelectionStyles,
+  type AyahSelectionBackgrounds,
+} from '../reader/hooks/useAyahSelectionStyles';
 
 export interface QuranReaderInteraction {
   wrapMarker?: (ayah: AyahContent, marker: ReactNode) => ReactNode;
@@ -29,10 +32,7 @@ export interface QuranReaderInteraction {
     wordCount?: number;
   };
   highlightColor?: string;
-  backgrounds?: {
-    hover: SystemStyleObject['backgroundColor'];
-    selected: SystemStyleObject['backgroundColor'];
-  };
+  backgrounds?: AyahSelectionBackgrounds;
 }
 
 const bismalah = 'بِّسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
@@ -55,8 +55,8 @@ export const QuranContent = memo(function QuranContent({
   textScale?: number;
   interaction?: QuranReaderInteraction;
 } & ReadingFlowViewport) {
-  const { overlay, icon } = useSemanticColors();
-  const selectionBackground = useColorModeValue('brand.100', 'brand.800');
+  const { overlay } = useSemanticColors();
+  const selectionStyles = useAyahSelectionStyles(interaction?.backgrounds);
   const compact = useBreakpointValue({ base: true, md: false }) ?? true;
   const ayahMarkerSize = compact ? 30 : 40;
   const sourceAyahMarkerSize = compact ? 28 : 34;
@@ -201,22 +201,11 @@ export const QuranContent = memo(function QuranContent({
       rowDividerColor={overlay.strong}
       fontSize={`${fontSize}px`}
       css={{
+        ...selectionStyles,
         wordSpacing: '3px',
         '& [data-reading-active-text]': {
           color: interaction?.highlightColor,
         },
-        '@media (hover: hover)': {
-          '& [data-reading-ayah][data-highlighted] > [data-reading-text]': {
-            backgroundColor: interaction?.backgrounds?.hover ?? icon.hover,
-          },
-        },
-        '& [data-reading-text]::selection': {
-          backgroundColor:
-            interaction?.backgrounds?.selected ?? selectionBackground,
-          color: 'currentColor',
-        },
-        '& [data-reading-ayah-marker]::selection, & [data-reading-ayah-marker] *::selection':
-          { backgroundColor: 'transparent', color: 'currentColor' },
       }}
     />
   );

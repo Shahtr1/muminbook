@@ -12,6 +12,10 @@ const readingCategories = new Map([
   ['sahih', 'translation'],
 ]);
 
+export function isQuranReadingSource(source?: string) {
+  return source !== undefined && readingCategories.has(source.toLowerCase());
+}
+
 export function getReadingPanelParams(
   source?: string,
   division?: QuranDivisionSelection,
