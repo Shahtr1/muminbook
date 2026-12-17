@@ -16,6 +16,7 @@ const initialStatus = {
 for (const colorMode of ['light', 'dark']) {
   test(`admin checks and syncs the Quran dataset in ${colorMode} mode`, async ({
     page,
+    hasTouch,
   }, testInfo) => {
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -85,6 +86,27 @@ for (const colorMode of ['light', 'dark']) {
 
     await page.goto(syncPath, { waitUntil: 'domcontentloaded' });
     const main = page.getByRole('main', { name: 'Quran sync' });
+    const sidebar = page.getByRole('complementary', {
+      name: 'Admin navigation',
+    });
+    const destination = sidebar.getByRole('link', {
+      name: 'Quran sync',
+      exact: true,
+    });
+    if (!hasTouch) {
+      await expect(destination.locator('svg')).toBeVisible();
+      await expect(destination.locator('svg path')).toHaveCount(2);
+      await expect(destination.locator('svg')).toHaveCSS(
+        'fill',
+        await destination
+          .getByText('Quran sync')
+          .evaluate((label) => getComputedStyle(label).color)
+      );
+      await sidebar.screenshot({
+        path: testInfo.outputPath('quran-sync-navigation.png'),
+        animations: 'disabled',
+      });
+    }
     const check = main.getByRole('button', { name: 'Check dataset' });
     const sync = main.getByRole('button', { name: 'Sync now' });
 

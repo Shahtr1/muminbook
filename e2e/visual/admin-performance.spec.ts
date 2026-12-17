@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   suhufPerformanceOperations,
+  type AppAnalyticsSummary,
   type SuhufPerformanceRun,
 } from '@muminbook/core';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
@@ -8,6 +9,24 @@ import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 const apiOrigin = 'http://localhost:4005';
 const endpoint = '/admin/superboard/performance';
 const path = '/admin/superboard/performance';
+const analyticsPath = '/admin/superboard/analytics';
+
+const analytics: AppAnalyticsSummary = {
+  accounts: {
+    total: 240,
+    verified: 216,
+    createdLast30Days: 36,
+    createdPrevious30Days: 28,
+    signedInLast30Days: 98,
+  },
+  registrations: [5, 9, 6, 12, 8, 13, 11, 4].map((count, index) => ({
+    weekOf: new Date(Date.UTC(2026, 9, 26 + index * 7))
+      .toISOString()
+      .slice(0, 10),
+    count,
+  })),
+  appUsage: { explorer: 44, sada: 27, suhuf: 68 },
+};
 
 function run(id: number, daysAgo: number): SuhufPerformanceRun {
   return {
@@ -56,6 +75,76 @@ async function mockAdmin(page: Page, mode = 'light') {
 }
 
 for (const mode of ['light', 'dark']) {
+  test(`SuperBoard defaults to Analytics and keeps its tabs visible in ${mode}`, async ({
+    page,
+    hasTouch,
+  }, info) => {
+    await mockAdmin(page, mode);
+    await page.route(apiOrigin + analyticsPath, (route) =>
+      route.fulfill({ json: analytics })
+    );
+    await page.route(apiOrigin + endpoint, (route) =>
+      route.fulfill({
+        json: { version: 1, runs: [], sourceUnavailable: false },
+      })
+    );
+    await page.goto('/admin/superboard', { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(analyticsPath);
+    const nav = page.getByRole('navigation', { name: 'SuperBoard views' });
+    await expect(nav.getByRole('link')).toHaveText([
+      'Analytics',
+      'Performance',
+    ]);
+    await expect(nav.getByRole('link', { name: 'Analytics' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await expect(
+      page
+        .getByRole('region', { name: 'Registrations by week' })
+        .getByRole('listitem')
+    ).toHaveCount(8);
+    const usage = page.getByRole('region', { name: 'App usage' });
+    await expect(usage.getByRole('listitem')).toHaveText([
+      'Suhuf68',
+      'Explorer44',
+      'Sada27',
+    ]);
+    await expect(
+      page.getByRole('link', { name: 'View users' })
+    ).toHaveAttribute('href', '/admin/users');
+    await page.screenshot({
+      path: info.outputPath('analytics.png'),
+      animations: 'disabled',
+    });
+
+    await page.setViewportSize({ ...page.viewportSize()!, height: 460 });
+    const adminContent = page.getByRole('region', { name: 'Admin content' });
+    await usage.scrollIntoViewIfNeeded();
+    await expect(
+      page.getByRole('heading', { name: 'SuperBoard', exact: true })
+    ).not.toBeInViewport();
+    await expect
+      .poll(async () =>
+        Math.abs(
+          (await nav.boundingBox())!.y - (await adminContent.boundingBox())!.y
+        )
+      )
+      .toBeLessThanOrEqual(1);
+    await expect(usage).toBeInViewport();
+    if (hasTouch) {
+      await page.screenshot({
+        path: info.outputPath('analytics-apps.png'),
+        animations: 'disabled',
+      });
+    }
+    await nav.getByRole('link', { name: 'Performance' }).click();
+    await expect(page).toHaveURL(path);
+    await expect(
+      nav.getByRole('link', { name: 'Performance' })
+    ).toHaveAttribute('aria-current', 'page');
+  });
+
   test(`SuperBoard shows the latest benchmark and an operation trend in ${mode}`, async ({
     page,
     hasTouch,
@@ -70,7 +159,7 @@ for (const mode of ['light', 'dark']) {
         },
       })
     );
-    await page.goto('/admin/superboard', { waitUntil: 'domcontentloaded' });
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(path);
     const region = page.getByRole('region', {
       name: 'Performance',
@@ -128,6 +217,23 @@ for (const mode of ['light', 'dark']) {
     ).toBe(true);
   });
 }
+
+test('Analytics can retry and show zero app opens', async ({ page }) => {
+  await mockAdmin(page);
+  await page.route(apiOrigin + analyticsPath, (route) =>
+    route.fulfill({
+      json: { ...analytics, appUsage: { explorer: 0, sada: 0, suhuf: 0 } },
+    })
+  );
+  await page.route(
+    apiOrigin + analyticsPath,
+    (route) => route.fulfill({ status: 503, json: { message: 'Unavailable' } }),
+    { times: 1 }
+  );
+  await page.goto(analyticsPath, { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Retry loading text' }).click();
+  await expect(page.getByText('No app opens recorded yet.')).toBeVisible();
+});
 
 test('SuperBoard handles loading, unavailable, empty and stale reports', async ({
   page,

@@ -15,6 +15,17 @@ export function PrivacyPolicy() {
           workspaces.
         </Text>
       </PolicySection>
+      <PolicySection title="App usage analytics">
+        <Text>
+          We use account creation, email verification, and last sign-in dates to
+          show aggregate account trends to administrators. When you open an app,
+          we may record your account, the app name, and the UTC date once per
+          app per day. These usage records expire after 30 days and help us
+          understand which apps people use. The analytics dashboard shows
+          aggregate counts. Usage records do not include files, workspaces,
+          passages, or recitations.
+        </Text>
+      </PolicySection>
       <PolicySection title="Administrator access">
         <Text>
           Authorized administrators can view account details and may access
@@ -45,11 +56,12 @@ export function PrivacyPolicy() {
         </Text>
         <Text>
           Permanent deletion blocks account access immediately and schedules
-          removal of your profile, stored Explorer and Suhuf data, sessions, and
-          identifying references from admin history. Copies stored on external
-          services are managed there. Backups and email delivery records follow
-          their infrastructure retention schedules. To request a review of an
-          account suspension, use the contact in your suspension email.
+          removal of your profile, stored Explorer and Suhuf data, sessions, app
+          usage records, and identifying references from admin history. Copies
+          stored on external services are managed there. Backups and email
+          delivery records follow their infrastructure retention schedules. To
+          request a review of an account suspension, use the contact in your
+          suspension email.
         </Text>
       </PolicySection>
     </PolicyPage>

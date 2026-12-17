@@ -10,6 +10,7 @@ import {
 import authRoutes from './features/auth/routes/auth.route.js';
 import userRoutes from './features/account/routes/user.route.js';
 import { createAdminRouter } from '@muminbook/admin-server';
+import { getAppAnalytics } from './features/account/services/account-analytics.service.js';
 import {
   adminUsersQuerySchema,
   getAdminUser,
@@ -52,6 +53,7 @@ export function registerRoutes(app: Express) {
     authenticate(true),
     resolveFeatureOwner,
     createAdminRouter({
+      getAppAnalytics: () => getAppAnalytics(),
       listUsers: (query) => listAdminUsers(adminUsersQuerySchema.parse(query)),
       getUser: getAdminUser,
       performSupportAction: performAdminSupportAction,

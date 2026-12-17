@@ -583,6 +583,10 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   await expect(
     page.locator('figure').filter({ hasText: 'FolderSVG' }).locator('svg')
   ).toHaveCSS('width', '40px');
+  await search.fill('quran sync');
+  await expect(
+    page.locator('figure').filter({ hasText: 'Quran sync' }).locator('svg')
+  ).toBeVisible();
   await search.fill('cardsvg');
   await expect(
     page.locator('figure').filter({ hasText: 'CardSVG' }).locator('svg')

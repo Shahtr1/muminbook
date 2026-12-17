@@ -1,4 +1,5 @@
 import type { QueryKey } from '@tanstack/react-query';
+import type { AnalyticsApp } from '@muminbook/core';
 import type { ComponentType, ReactNode, Ref } from 'react';
 import type { SystemStyleObject } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -52,6 +53,7 @@ export type {
 
 interface WindowRegistration {
   identity: WindowAppIdentity;
+  analyticsApp?: AnalyticsApp;
   appearance?: WindowAppearance;
   header?: ComponentType<WindowHeaderProps> | null;
   /** Appearance for every tab while this app is in the foreground. */

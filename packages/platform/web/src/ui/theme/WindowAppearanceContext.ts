@@ -26,6 +26,7 @@ export interface WindowAppearance {
   };
   menu?: {
     variant?: Menu.RootProps['variant'];
+    showItemIcons?: boolean;
     content?: SystemStyleObject;
     item?: SystemStyleObject;
     labelColor?: TextProps['color'];

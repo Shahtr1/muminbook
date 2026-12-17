@@ -1321,9 +1321,18 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Window navigation',
       });
       if (!hasTouch) {
-        await expect(
-          windowHeader.getByRole('button', { name: 'Features' })
-        ).toBeVisible();
+        const featuresTrigger = windowHeader.getByRole('button', {
+          name: 'Features',
+        });
+        await featuresTrigger.click();
+        const features = page.getByRole('menu', { name: 'Features' });
+        await expect(features.getByRole('menuitem')).toHaveText([
+          'Family Tree',
+          'Suhuf',
+          'Sada',
+        ]);
+        await expect(features.locator('svg, img')).toHaveCount(0);
+        await page.keyboard.press('Escape');
         expect((await suhufSearch.boundingBox())?.width).toBeGreaterThanOrEqual(
           150
         );
@@ -1382,6 +1391,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
       ).toHaveText(['Family Tree', 'Suhuf', 'Sada']);
+      await expect(
+        page.getByRole('menu', { name: 'Features' }).locator('svg, img')
+      ).toHaveCount(0);
       await selectSubmenu('Notifications');
       const notification = page.getByRole('menuitem', {
         name: 'Notification 1',
@@ -1785,7 +1797,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(account).toBeHidden();
       await me.click();
       await account.getByRole('menuitem', { name: 'Admin' }).click();
-      await expect(page).toHaveURL('/admin/superboard/performance');
+      await expect(page).toHaveURL('/admin/superboard/analytics');
     });
 
     test('Library Books and Trash', async ({ page }, info) => {
