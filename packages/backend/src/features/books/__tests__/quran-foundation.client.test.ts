@@ -23,7 +23,7 @@ it('authenticates and reads pagination through the final checkpoint', async () =
   const coreChange = { type: 'RESOURCE_UPSERT', resource_group: 'quran_core' };
   const recitationChange = {
     type: 'ROW_UPSERT',
-    resource_group: 'recitations',
+    resource_group: 'quran_core',
   };
   const fetch = vi
     .fn<typeof globalThis.fetch>()
@@ -52,7 +52,7 @@ it('authenticates and reads pagination through the final checkpoint', async () =
   expect(new URLSearchParams(String(oauth?.body)).get('scope')).toBe('content');
   const [firstSyncUrl, firstSync] = fetch.mock.calls[1];
   const query = new URL(String(firstSyncUrl)).searchParams;
-  expect(query.get('resources')).toBe('quran_core:1;recitations:7');
+  expect(query.get('resources')).toBe('quran_core:1');
   expect(query.get('bootstrap')).toBe('true');
   expect(new Headers(firstSync?.headers).get('x-auth-token')).toBe(
     'test-access-token'
@@ -62,7 +62,7 @@ it('authenticates and reads pagination through the final checkpoint', async () =
   );
 });
 
-it('restarts a sync with an expired checkpoint and accepts unavailable recitation audio', async () => {
+it('restarts a sync with an expired checkpoint and surfaces unavailable text', async () => {
   const fetch = vi
     .fn<typeof globalThis.fetch>()
     .mockResolvedValueOnce(tokenResponse())
@@ -82,7 +82,7 @@ it('restarts a sync with an expired checkpoint and accepts unavailable recitatio
   expect(
     new URL(String(fetch.mock.calls[1][0])).searchParams.get('sync_token')
   ).toBe('expired');
-  await expect(client.snapshot('recitations', 7)).resolves.toEqual([]);
+  await expect(client.snapshot('quran_core', 1)).rejects.toThrow('HTTP 404');
 });
 
 it.each([
@@ -90,7 +90,7 @@ it.each([
   ['for a different endpoint', '/content/api/v4/chapters'],
   [
     'that repeats a visited page',
-    '/content/api/v4/resources/sync?resources=quran_core%3A1%3Brecitations%3A7&bootstrap=true',
+    '/content/api/v4/resources/sync?resources=quran_core%3A1&bootstrap=true',
   ],
 ])('rejects a pagination URL %s before requesting it', async (_, link) => {
   const fetch = vi

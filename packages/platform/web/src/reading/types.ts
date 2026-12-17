@@ -52,9 +52,6 @@ export interface AyahContent {
   passage?: QuranPassage;
   content: { text: string; footnotes?: string; script?: 'indopak-nastaleeq' };
   words?: { position: number; text: string; char_type_name: 'word' | 'end' }[];
-  audioUrl?: string;
-  audioRecitationId?: number;
-  audioSegments?: number[][];
 }
 
 export type SourceAyahMarker = {

@@ -91,9 +91,6 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
       sajda,
       ayah: text,
       words,
-      audioUrl,
-      audioRecitationId,
-      audioSegments,
     } = ayah;
     const content = isArabicQuran
       ? {
@@ -129,7 +126,6 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
       content,
       ...(isArabicQuran && {
         words,
-        ...(audioUrl && { audioUrl, audioRecitationId, audioSegments }),
       }),
       ...(context && { passage: structure.passages[uuid - 1] }),
     };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recitations, reciters } from '../catalog';
+import { createSadaCatalog } from '../catalog';
 import { sampleQueue } from '../previewCatalog';
 import {
   defaultPlaybackSession,
@@ -8,6 +8,15 @@ import {
 import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
 
 it('includes a stream URL for each surah in Quran order for every reciter', async () => {
+  const sets = [
+    { id: '7', name: 'Alafasy', style: null, qiraat: null, beta: false },
+    { id: '174', name: 'Dussary', style: null, qiraat: null, beta: true },
+  ];
+  const recitations = createSadaCatalog(
+    sets,
+    async (id, surah) => `https://audio.example.test/${id}/${surah}.mp3`
+  );
+  const reciters = ['Alafasy', 'Dussary · Beta'];
   const surahs = Array.from({ length: 114 }, (_, index) => index + 1);
   for (const reciter of reciters) {
     expect(
@@ -19,13 +28,14 @@ it('includes a stream URL for each surah in Quran order for every reciter', asyn
   expect(new Set(recitations.map((track) => track.id)).size).toBe(
     recitations.length
   );
-  const urls = await Promise.all(recitations.map((track) => track.loadAudio()));
+  const urls = await Promise.all(
+    recitations.map((track) => track.loadAudio?.())
+  );
   expect(new Set(urls).size).toBe(recitations.length);
   expect(
     urls.every(
       (url) =>
-        url.startsWith('https://download.quranicaudio.com/') &&
-        url.endsWith('.mp3')
+        url?.startsWith('https://audio.example.test/') && url.endsWith('.mp3')
     )
   ).toBe(true);
   expect(recitations.every((track) => track.duration === 0)).toBe(true);

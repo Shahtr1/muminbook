@@ -4,10 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
-import { quranRecordingSets } from '@muminbook/core';
 import { recitableQuranSource } from '../recitationSource';
 
-import { chapterRecitation, loadSuhufChapterAudio } from '../chapterRecitation';
+import {
+  chapterRecitation,
+  loadQuranChapterAudio,
+  quranChapterRecordingId,
+} from '@muminbook/web/reading/api/quranRecitations';
 
 function ayahFromUuid(
   uuid: number,
@@ -32,8 +35,11 @@ export function useQuranRecitation(
     useSuhufWorkspaceContext();
   const player = useSuhufRecitationPlayer();
   const queryClient = useQueryClient();
-  const { recordingSetId, loading: preferenceLoading } =
-    useQuranReadingPreferences();
+  const {
+    recordingSet,
+    recordingSetId,
+    loading: preferenceLoading,
+  } = useQuranReadingPreferences();
   const origin = `${suhuf._id}:${tabId}`;
   const tracking =
     !!tabId &&
@@ -89,15 +95,15 @@ export function useQuranRecitation(
         const queue = [...surahs]
           .sort((first, second) => first.uuid - second.uuid)
           .map((surah) => ({
-            id: `suhuf-${recordingSetId}-${surah.uuid}`,
+            id: quranChapterRecordingId(recordingSetId, surah.uuid),
             surah: surah.uuid,
             title: surah.transliteration || surah.name,
             arabic: surah.name,
-            reciter: quranRecordingSets[recordingSetId].name,
+            reciter: recordingSet?.name ?? 'Quran recitation',
             recordingSetId,
             duration: 0,
             loadAudio: () =>
-              loadSuhufChapterAudio(queryClient, {
+              loadQuranChapterAudio(queryClient, {
                 recordingSetId,
                 surah: surah.uuid,
               }),
@@ -123,6 +129,7 @@ export function useQuranRecitation(
       queryClient,
       origin,
       recordingSetId,
+      recordingSet,
       preferenceLoading,
       setRecitationAyah,
       recitationAyah,

@@ -15,7 +15,7 @@ export const sadaPlaylistSchema = z.strictObject({
   id: z.uuid(),
   title: z.string().trim().min(1).max(80),
   trackIds: z
-    .array(z.string().regex(/^sample-([1-9][0-9]?|10[0-9]|11[0-4])-[1-5]$/))
+    .array(z.string().regex(/^[1-9][0-9]{0,14}:([1-9][0-9]?|10[0-9]|11[0-4])$/))
     .min(1)
     .max(570)
     .refine(

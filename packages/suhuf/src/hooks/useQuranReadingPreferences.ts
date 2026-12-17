@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { defaultQuranRecordingSetId } from '@muminbook/core';
+import { quranRecitationCatalog } from '@muminbook/web/reading/api/quranRecitations';
 import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
@@ -17,6 +18,12 @@ export function useQuranReadingPreferences() {
     retry: false,
     staleTime: 60_000,
   });
+  const catalog = useQuery(quranRecitationCatalog);
+  const sets = catalog.data ?? [];
+  const recordingSet =
+    sets.find(({ id }) => id === query.data?.recordingSetId) ??
+    sets.find(({ id }) => id === defaultQuranRecordingSetId) ??
+    sets[0];
   const save = useMutation({
     scope: { id: 'suhuf-quran-reading-preferences' },
     mutationFn: saveQuranReadingPreferences,
@@ -31,8 +38,9 @@ export function useQuranReadingPreferences() {
   }, [query.data]);
   return {
     colors,
-    recordingSetId: query.data?.recordingSetId ?? defaultQuranRecordingSetId,
+    recordingSet,
+    recordingSetId: recordingSet?.id ?? defaultQuranRecordingSetId,
     save,
-    loading: query.isPending && query.isFetching,
+    loading: (query.isPending && query.isFetching) || catalog.isLoading,
   };
 }

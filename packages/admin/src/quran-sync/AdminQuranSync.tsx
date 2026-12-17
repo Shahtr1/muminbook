@@ -29,10 +29,24 @@ type QuranSyncStatus = {
   running: boolean;
   activeOperation: Operation | null;
   lastResult: keyof typeof resultMessage | null;
-  verification: { ayat: number; invalidAudioSegments: number } | null;
+  verification: { ayat: number } | null;
 };
 
 const syncPath = '/admin/quran-sync';
+const recitationPath = `${syncPath}/recitations`;
+type RecitationSyncStatus = {
+  configured: boolean;
+  syncedAt: string | null;
+  count: number;
+  checkedCount: number | null;
+  due: boolean;
+};
+const recitationStatusQuery = queryOptions({
+  queryKey: ['admin', 'quran-recitation-sync'],
+  queryFn: ({ signal }) =>
+    API.get<RecitationSyncStatus>(recitationPath, { signal }),
+  retry: false,
+});
 const statusQuery = queryOptions({
   queryKey: ['admin', 'quran-sync'],
   queryFn: ({ signal }) => API.get<QuranSyncStatus>(syncPath, { signal }),
@@ -219,14 +233,6 @@ export function AdminQuranSync() {
                 {count.format(verification.ayat)}
               </Text>
             </Box>
-            <Box>
-              <Text as="dt" color={text.secondary} fontSize="sm">
-                Audio timing segments skipped
-              </Text>
-              <Text as="dd" fontSize="2xl" fontWeight="semibold">
-                {count.format(verification.invalidAudioSegments)}
-              </Text>
-            </Box>
           </SimpleGrid>
         )}
         {run.isError && <Text role="alert">{run.error.message}</Text>}
@@ -252,6 +258,84 @@ export function AdminQuranSync() {
               : 'Check dataset'}
         </Button>
       </Stack>
+      <RecitationSync />
+    </Stack>
+  );
+}
+
+function RecitationSync() {
+  const queryClient = useQueryClient();
+  const status = useQuery(recitationStatusQuery);
+  const action = useMutation({
+    mutationFn: (operation: Operation) =>
+      API.post<RecitationSyncStatus>(
+        operation === 'check' ? `${recitationPath}/check` : recitationPath,
+        {}
+      ),
+    onSuccess: (data, operation) => {
+      queryClient.setQueryData(recitationStatusQuery.queryKey, data);
+      if (operation === 'sync') {
+        void queryClient.invalidateQueries({
+          queryKey: ['quran-recitation-catalog'],
+        });
+        void queryClient.invalidateQueries({
+          queryKey: ['quran-chapter-recitation'],
+        });
+      }
+    },
+  });
+  const { border, surface } = useSemanticColors();
+  const data = status.data;
+  const ready = data?.checkedCount != null;
+
+  return (
+    <Stack
+      as="section"
+      aria-labelledby="quran-recitation-catalog"
+      gap={4}
+      p={{ base: 4, md: 6 }}
+      borderWidth="1px"
+      borderColor={border.subtle}
+      borderRadius="xl"
+      bg={surface.elevated}
+    >
+      <Heading as="h2" id="quran-recitation-catalog" size="lg">
+        Chapter recitations
+      </Heading>
+      {status.isPending && (
+        <Text role="status">Loading recitation sync status…</Text>
+      )}
+      {status.isError && (
+        <SomethingWentWrong onRetry={() => void status.refetch()} />
+      )}
+      {data && (
+        <>
+          <Text>
+            {data.syncedAt
+              ? `${count.format(data.count)} recording sets · Last synced ${syncDate.format(new Date(data.syncedAt))}`
+              : 'No recitation catalog published yet.'}
+          </Text>
+          {data.due && <Text>Recitation sync is due.</Text>}
+          {!data.configured && (
+            <Text>Set Quran Foundation credentials to sync recitations.</Text>
+          )}
+          {ready && (
+            <Text role="status">
+              {count.format(data.checkedCount ?? 0)} recording sets verified.
+            </Text>
+          )}
+          {action.isError && <Text role="alert">{action.error.message}</Text>}
+          <Button
+            type="button"
+            alignSelf={{ base: 'stretch', sm: 'start' }}
+            loading={action.isPending}
+            disabled={!data.configured}
+            onClick={() => action.mutate(ready ? 'sync' : 'check')}
+          >
+            {ready ? 'Sync recitations now' : 'Check recitations'}
+          </Button>
+        </>
+      )}
     </Stack>
   );
 }

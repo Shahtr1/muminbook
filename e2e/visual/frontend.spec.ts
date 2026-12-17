@@ -26,6 +26,22 @@ test.beforeEach(async ({ page }) => {
 
 async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   const responses: Record<string, unknown> = {
+    '/books/quran-recitations': [
+      {
+        id: '7',
+        name: 'Mishary Rashid Alafasy',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: false,
+      },
+      {
+        id: '174',
+        name: 'Yasser ad-Dussary',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: true,
+      },
+    ],
     '/user': {
       _id: 'reader',
       name: 'Reader',
@@ -40,6 +56,16 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   };
   await page.route('http://localhost:4005/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (
+      !Object.hasOwn(responses, path) &&
+      /^\/books\/quran-recitations\/7\/\d+$/u.test(path)
+    )
+      return route.fulfill({
+        json: {
+          audioUrl: `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${path.split('/').at(-1)}.mp3`,
+          timings: [],
+        },
+      });
     return Object.hasOwn(responses, path)
       ? route.fulfill({ json: responses[path] })
       : route.fallback();
@@ -4555,7 +4581,7 @@ for (const mode of ['light', 'dark'] as const) {
       const url = (surah: number) => `https://audio.example.test/${surah}.wav`;
       const recordings = Object.fromEntries(
         surahs.map(({ uuid }) => [
-          `/suhuf/quran-recitations/alafasy-murattal/${uuid}`,
+          `/books/quran-recitations/7/${uuid}`,
           {
             audioUrl: url(uuid),
             timings: [

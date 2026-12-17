@@ -68,27 +68,18 @@ it('rejects invalid config and unexpected request fields', () => {
 const playlist = {
   id: '92a405e6-7b6e-4351-9d23-b2ab7375bdc2',
   title: 'Study recitations',
-  trackIds: ['sample-112-1', 'sample-1-1'],
+  trackIds: ['1:112', '1:1'],
 };
 
 it('accepts only selected sample recitations and keeps their order', () => {
   expect(sadaPlaylistSchema.parse(playlist)).toEqual(playlist);
   const fullCatalog = Array.from({ length: 114 }, (_, index) =>
-    Array.from(
-      { length: 5 },
-      (_, reciter) => `sample-${index + 1}-${reciter + 1}`
-    )
+    Array.from({ length: 5 }, (_, reciter) => `${reciter + 1}:${index + 1}`)
   ).flat();
   expect(
     sadaPlaylistSchema.parse({ ...playlist, trackIds: fullCatalog }).trackIds
   ).toEqual(fullCatalog);
-  for (const trackIds of [
-    [],
-    ['sample-0-1'],
-    ['sample-115-1'],
-    ['sample-114-6'],
-    ['sample-1-1', 'sample-1-1'],
-  ]) {
+  for (const trackIds of [[], ['1:0'], ['1:115'], ['0:114'], ['1:1', '1:1']]) {
     expect(
       sadaPlaylistSchema.safeParse({ ...playlist, trackIds }).success
     ).toBe(false);

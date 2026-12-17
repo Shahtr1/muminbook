@@ -1,12 +1,28 @@
-import { sadaName, SadaWindow } from '@muminbook/sada';
+import { createSadaCatalog, sadaName, SadaWindow } from '@muminbook/sada';
 import { Loader } from '@muminbook/web/ui/Loader';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  loadQuranChapterAudio,
+  quranRecitationCatalog,
+} from '@muminbook/web/reading/api/quranRecitations';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSadaWorkspace } from './hooks/useSadaWorkspace';
 import { sadaRoute, sadaWindowPath } from './sadaPaths';
 
 export function SadaRoute() {
   const location = useLocation();
+  const queryClient = useQueryClient();
+  const reciters = useQuery(quranRecitationCatalog);
+  const catalog = useMemo(
+    () =>
+      createSadaCatalog(reciters.data ?? [], (recordingSetId, surah) =>
+        loadQuranChapterAudio(queryClient, { recordingSetId, surah })
+      ),
+    [reciters.data, queryClient]
+  );
+
   const navigate = useNavigate();
   const { config, isPending, isSuccess, save, savePlaylist } =
     useSadaWorkspace();
@@ -42,9 +58,12 @@ export function SadaRoute() {
     );
   }
 
-  if (isPending) {
+  if (isPending || reciters.isPending) {
     return <Loader role="status" aria-label={`Loading ${sadaName}`} />;
   }
+
+  if (reciters.isError && !reciters.data)
+    return <SomethingWentWrong onRetry={() => void reciters.refetch()} />;
 
   if (restoringView) {
     return <Navigate to={sadaWindowPath(config.view)} replace />;
@@ -52,6 +71,7 @@ export function SadaRoute() {
 
   return (
     <SadaWindow
+      catalog={catalog}
       nowPlaying={nowPlaying}
       queueOpen={queueOpen}
       workspace={config}

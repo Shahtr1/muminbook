@@ -5,8 +5,6 @@ export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 export { useSuhufRecitationPlayer } from './SuhufRecitationContext';
 export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
-export { loadSuhufChapterAudio } from './chapterRecitation';
-export { chapterRecitation } from './chapterRecitation';
 export { createSuhufMutationKey, useCreateSuhuf } from './hooks/useCreateSuhuf';
 export { renameSuhufMutationKey, useRenameSuhuf } from './hooks/useRenameSuhuf';
 export { suhufColors } from './suhufColors';

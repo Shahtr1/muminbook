@@ -18,9 +18,6 @@ export interface SyncedQuranAyah {
   sajda: number | null;
   ayah: string;
   words: SyncedQuranWord[];
-  audioUrl?: string;
-  audioRecitationId?: number;
-  audioSegments?: number[][];
 }
 
 interface StoredQuranAyah extends SyncedQuranAyah {
@@ -50,9 +47,6 @@ const ayahSchema = new Schema<StoredQuranAyah>({
   sajda: { type: Number, default: null },
   ayah: { type: String, required: true },
   words: { type: [wordSchema], required: true },
-  audioUrl: String,
-  audioRecitationId: Number,
-  audioSegments: { type: [[Number]], default: undefined },
   expiresAt: Date,
 });
 ayahSchema.index({ generation: 1, uuid: 1 }, { unique: true });
@@ -107,7 +101,7 @@ interface QuranSyncRun {
   runningUntil?: Date;
   operation?: QuranSyncOperation;
   result?: QuranSyncResult;
-  verification?: { ayat: number; invalidAudioSegments: number };
+  verification?: { ayat: number };
 }
 
 const runSchema = new Schema<QuranSyncRun>({
@@ -118,10 +112,7 @@ const runSchema = new Schema<QuranSyncRun>({
   operation: { type: String, enum: ['check', 'sync'] },
   result: { type: String, enum: quranSyncResults },
   verification: {
-    type: new Schema(
-      { ayat: Number, invalidAudioSegments: Number },
-      { _id: false }
-    ),
+    type: new Schema({ ayat: Number }, { _id: false }),
   },
 });
 

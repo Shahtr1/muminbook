@@ -32,6 +32,8 @@ for (const colorMode of ['light', 'dark']) {
     let attempts = 0;
     let checking = false;
     let synced = false;
+    let checkedCount: number | null = null;
+    let recitationCount = 0;
     await page.route(`${apiOrigin}/**`, (route) => {
       const request = route.request();
       const { pathname } = new URL(request.url());
@@ -54,6 +56,22 @@ for (const colorMode of ['light', 'dark']) {
         synced = true;
         return route.fulfill({ status: 202, json: { started: true } });
       }
+      if (pathname.startsWith(`${syncPath}/recitations`)) {
+        if (pathname.endsWith('/check')) checkedCount = 21;
+        else if (request.method() === 'POST') {
+          recitationCount = 21;
+          checkedCount = null;
+        }
+        return route.fulfill({
+          json: {
+            configured: true,
+            count: recitationCount,
+            syncedAt: recitationCount ? '2026-12-17T10:00:00.000Z' : null,
+            checkedCount,
+            due: !recitationCount,
+          },
+        });
+      }
       if (pathname === syncPath) {
         if (synced) {
           return route.fulfill({
@@ -75,7 +93,7 @@ for (const colorMode of ['light', 'dark']) {
             json: {
               ...initialStatus,
               lastResult: 'verified',
-              verification: { ayat: 6236, invalidAudioSegments: 12 },
+              verification: { ayat: 6236 },
             },
           });
         }
@@ -130,8 +148,12 @@ for (const colorMode of ['light', 'dark']) {
     await expect(sync).toBeEnabled();
     await expect(main.getByText('Ayat verified')).toBeVisible();
     await expect(main.getByText('6,236', { exact: true })).toBeVisible();
-    await expect(main.getByText('12', { exact: true })).toBeVisible();
-    await expect(main.getByText('Audio timing segments skipped')).toBeVisible();
+    await main.getByRole('button', { name: 'Check recitations' }).click();
+    await expect(main.getByText('21 recording sets verified.')).toBeVisible();
+    await main.getByRole('button', { name: 'Sync recitations now' }).click();
+    await expect(
+      main.getByText(/21 recording sets · Last synced/)
+    ).toBeVisible();
     expect(
       await main.evaluate(
         (element) => element.scrollWidth <= element.clientWidth + 1

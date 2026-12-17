@@ -67,6 +67,22 @@ async function openReader(
     },
   };
   const responses: Record<string, unknown> = {
+    '/books/quran-recitations': [
+      {
+        id: '7',
+        name: 'Mishary Rashid Alafasy',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: false,
+      },
+      {
+        id: '174',
+        name: 'Yasser ad-Dussary',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: true,
+      },
+    ],
     '/auth/csrf': { csrfToken: 'visual-test-token' },
     '/user': {
       _id: 'reader',
@@ -81,7 +97,7 @@ async function openReader(
     '/suhuf/ayah-jump': workspace,
     '/suhuf/ayah-jump/config': workspace,
     '/suhuf/quran-reading-preferences': {},
-    '/suhuf/quran-recitations/alafasy-murattal/2': {
+    '/books/quran-recitations/7/2': {
       audioUrl: 'https://audio.example.test/2.wav',
       timings: [{ ayah: 90, startMs: 1000, endMs: 10000 }],
     },

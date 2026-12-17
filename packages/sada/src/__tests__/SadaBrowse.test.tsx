@@ -135,7 +135,7 @@ it('retries a failed create with the same playlist ID and preserves the selectio
   expect(saved).toMatchObject({
     id: expect.any(String),
     title: 'Evening reading',
-    trackIds: ['sample-112-1'],
+    trackIds: ['preview-112-1'],
   });
   expect(onSavePlaylist.mock.calls).toEqual([
     [saved, false],

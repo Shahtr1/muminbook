@@ -39,16 +39,17 @@ vi.mock('../../SuhufWorkspaceContext', () => ({
 }));
 vi.mock('../useQuranReadingPreferences', () => ({
   useQuranReadingPreferences: () => ({
-    recordingSetId: 'alafasy-murattal',
+    recordingSetId: '7',
     loading: false,
   }),
 }));
-vi.mock('../../chapterRecitation', () => ({
+vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
   chapterRecitation: (recordingSetId: string, surah: number) => ({
     queryKey: ['chapter-recitation', recordingSetId, surah],
     queryFn: vi.fn(),
   }),
-  loadSuhufChapterAudio: vi.fn(),
+  loadQuranChapterAudio: vi.fn(),
+  quranChapterRecordingId: (id: string, surah: number) => `${id}:${surah}`,
 }));
 
 function setup() {

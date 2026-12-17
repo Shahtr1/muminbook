@@ -1,4 +1,4 @@
-import { featuredPlaylists, recitations, type Recitation } from './catalog';
+import { featuredPlaylists, type Recitation } from './catalog';
 import { quranChapters } from './quranChapters';
 
 const sampleDurations: Partial<Record<number, readonly number[]>> = {
@@ -13,17 +13,24 @@ const sampleDurations: Partial<Record<number, readonly number[]>> = {
   114: [30, 35, 40, 27, 25],
 };
 
-export const previewRecitations: Recitation[] = recitations.map(
-  ({ id, surah, title, arabic, reciter }, index) => ({
-    id,
-    surah,
-    title,
-    arabic,
-    reciter,
-    duration:
-      sampleDurations[surah]?.[index % 5] ??
-      quranChapters[surah - 1][3] * (10 + (index % 5)),
-  })
+const sampleReciters = [
+  'Mishary Rashid Alafasy',
+  'Abdul Basit Abdus Samad',
+  'Mahmoud Khalil Al-Husary',
+  'Muhammad Siddiq Al-Minshawi',
+  'Maher Al-Muaiqly',
+];
+
+export const previewRecitations: Recitation[] = quranChapters.flatMap(
+  ([surah, title, arabic, ayat]) =>
+    sampleReciters.map((reciter, index) => ({
+      id: `preview-${surah}-${index + 1}`,
+      surah,
+      title,
+      arabic,
+      reciter,
+      duration: sampleDurations[surah]?.[index] ?? ayat * (10 + index),
+    }))
 );
 
 export const sampleQueue = featuredPlaylists(previewRecitations)[0].tracks;

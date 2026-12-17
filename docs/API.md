@@ -409,6 +409,14 @@ For a book page, use `divisionType` and `divisionNumber` to start at a division,
 
 Quran reading and division counts return `503` while a published Quran Foundation edition is unavailable.
 
+`GET /books/quran-recitations` returns the shared catalog of chapter recording
+sets, with the provider ID, reciter name, style, qiraat, and beta status.
+`GET /books/quran-recitations/:recordingSetId/:surah` returns the CDN URL,
+duration when available, and ayah and word timings. An unknown or withdrawn
+recording set returns `404`. Admin can check the catalog with
+`POST /admin/quran-sync/recitations/check` and publish the checked catalog with
+`POST /admin/quran-sync/recitations`.
+
 ---
 
 ## 🧪 Testing with cURL
