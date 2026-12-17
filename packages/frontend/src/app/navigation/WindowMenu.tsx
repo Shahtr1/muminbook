@@ -30,6 +30,7 @@ const menuRow = {
   w: 'full',
   gap: 2,
   p: '3px',
+  minH: { mdDown: '32px' },
   whiteSpace: 'nowrap',
 } as const;
 
@@ -148,15 +149,30 @@ export const WindowMenu = ({
             alignItems="center"
             justifyContent="center"
             cursor="pointer"
-            height="100%"
+            h={{
+              base: 'var(--window-header-control-height, 36px)',
+              md: '100%',
+            }}
             asChild
           >
             <chakra.button
               type="button"
               aria-label={label ?? 'Window navigation'}
+              data-window-header-control={label ? undefined : 'menu'}
               flexShrink={0}
             >
-              <Flex align="center" justify="center" w={label ? 'auto' : '28px'}>
+              <Flex
+                align="center"
+                justify="center"
+                w={
+                  label
+                    ? 'auto'
+                    : {
+                        base: 'var(--window-header-control-width, 32px)',
+                        md: '28px',
+                      }
+                }
+              >
                 {label ? (
                   <Text
                     color={menuAppearance?.labelColor}

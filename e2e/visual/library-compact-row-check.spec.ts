@@ -31,7 +31,7 @@ test('Books and My Files controls fit and search their own views', async ({
       ? route.fulfill({ json: responses[path] })
       : route.fallback();
   });
-  await page.goto('/library');
+  await page.goto('/library', { waitUntil: 'domcontentloaded' });
   await expect(page).toHaveURL('/library/books');
   const nav = page.getByRole('navigation', { name: 'Library views' });
   const booksTab = nav.getByRole('link', { name: 'Books' });
@@ -45,6 +45,10 @@ test('Books and My Files controls fit and search their own views', async ({
   await expect(folderIcon).toHaveCSS('fill', 'rgba(255, 255, 255, 0.7)');
   await expect(search).toHaveCSS('height', '24px');
   await expect(favourites).toHaveCSS('height', '24px');
+  await expect(favourites.locator('svg')).toHaveCSS(
+    'width',
+    mobile ? '16px' : '14px'
+  );
   const bookList = page.getByTestId('explorer-list');
   await expect(bookList).toHaveCSS('padding-top', mobile ? '32px' : '48px');
   await expect(bookList).toHaveCSS('row-gap', mobile ? '56px' : '128px');

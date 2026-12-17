@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
+import { Box, chakra, Flex, Icon, useBreakpointValue } from '@chakra-ui/react';
 import { useContext, useState } from 'react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { useNavigate } from 'react-router-dom';
@@ -11,6 +11,7 @@ import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import type { WindowHeaderProps } from '@/app/windows/types';
 import { muminbookSearchPlaceholder } from '@/app/brand';
+import { MobileSearchButton } from './MobileSearchButton';
 
 export const WindowNavbar = ({
   contentRef,
@@ -31,6 +32,10 @@ export const WindowNavbar = ({
   const compactNavigation =
     navigationWidth < (appearance?.fullNavigationMinWidth ?? 560);
   const [searchOpen, setSearchOpen] = useState(false);
+  const searchSize = useBreakpointValue(
+    { base: 'sm', md: 'xs' },
+    { ssr: false }
+  );
   const goHome = () =>
     onSampleAction ? onSampleAction('Dashboard') : navigate('/');
 
@@ -38,11 +43,52 @@ export const WindowNavbar = ({
     <Flex
       as="header"
       data-window-header=""
-      css={[{ pl: 2, borderBottomColor: border.default }, appearance?.styles]}
+      data-window-header-search-open={searchOpen ? '' : undefined}
+      css={[
+        {
+          '--window-header-control-width': '32px',
+          '--window-header-control-height': '36px',
+          '--window-header-control-gap': '4px',
+          '--window-header-icon-size': '22px',
+          '--window-header-navigation-padding': '2px',
+          '--window-header-border-width': '1px',
+          '--window-header-height': {
+            base: 'calc(var(--window-header-control-height) + 2 * var(--window-header-navigation-padding) + var(--window-header-border-width))',
+            md: '30px',
+          },
+          pl: { base: 1, md: 2 },
+          borderBottomColor: border.default,
+          '& [data-window-header-control]': {
+            mdDown: {
+              color: iconActiveColor,
+              borderRadius: 'sm',
+              _hover: { bg: iconHoverGray },
+              _active: { bg: iconHoverGray },
+              '&[data-window-header-control="menu"]': {
+                '--window-header-icon-size':
+                  'min(24px, var(--window-header-control-width))',
+              },
+              '&[data-window-header-control="search"]': {
+                '--window-header-icon-size': '20px',
+              },
+              '&[data-window-header-control="appearance"]': {
+                '--window-header-icon-size': '18px',
+              },
+              '& svg': { boxSize: 'var(--window-header-icon-size)' },
+              '&:not([data-window-header-control="appearance"]) svg': {
+                color: 'inherit',
+              },
+            },
+          },
+        },
+        appearance?.styles,
+      ]}
       bgColor={bgColor}
       align="center"
+      minH={{ mdDown: 'var(--window-header-height)' }}
+      flexShrink={0}
       zIndex={2}
-      borderBottomWidth="1px"
+      borderBottomWidth="var(--window-header-border-width)"
       borderBottomStyle="solid"
     >
       <Flex
@@ -50,10 +96,10 @@ export const WindowNavbar = ({
         data-window-header-navigation=""
         flex={{ base: searchOpen ? '1' : '0 1 600px', md: '0 1 600px' }}
         minW={0}
-        gap={2}
-        py="2px"
+        gap={{ base: 'var(--window-header-control-gap)', md: 2 }}
+        py="var(--window-header-navigation-padding)"
         align="center"
-        pr={2}
+        pr={{ base: 1, md: 2 }}
       >
         {HomeMark ? (
           <chakra.button
@@ -93,9 +139,21 @@ export const WindowNavbar = ({
             onSampleAction={onSampleAction}
           />
         </Box>
+        {!searchOpen && (
+          <MobileSearchButton
+            data-window-header-control="search"
+            w="var(--window-header-control-width)"
+            h="var(--window-header-control-height)"
+            flexShrink={0}
+            onClick={() => setSearchOpen(true)}
+          />
+        )}
         <XSearch
+          display={{ base: searchOpen ? 'flex' : 'none', md: 'flex' }}
+          focused={searchOpen}
           placeholder={muminbookSearchPlaceholder}
-          size="xs"
+          size={searchSize}
+          height={{ base: 'var(--window-header-control-height)', md: 6 }}
           width="100%"
           variant="dropdown"
           isNavSearch={!onSampleAction}
@@ -112,14 +170,24 @@ export const WindowNavbar = ({
 
       <Flex
         h="100%"
+        align={{ base: 'center', md: 'stretch' }}
+        gap={{ base: 'var(--window-header-control-gap)', md: 0 }}
         data-window-header-actions=""
         flexShrink={0}
         display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
+        css={{
+          '& > [data-window-header-control]': {
+            w: { mdDown: 'var(--window-header-control-width)' },
+            minW: { mdDown: 0 },
+            h: { mdDown: 'var(--window-header-control-height)' },
+          },
+        }}
       >
         <DarkModeToggle variant="window" height="100%" />
         <chakra.button
           type="button"
           aria-label="Minimize window"
+          data-window-header-control=""
           disabled={isWindowBusy}
           _hover={{ bg: iconHoverGray }}
           cursor="pointer"
@@ -136,8 +204,9 @@ export const WindowNavbar = ({
         <chakra.button
           type="button"
           aria-label="Close window"
+          data-window-header-control=""
           disabled={isWindowBusy}
-          _hover={{ bg: 'red.600' }}
+          _hover={{ bg: { md: 'red.600' } }}
           cursor="pointer"
           display="flex"
           alignItems="center"
@@ -149,8 +218,8 @@ export const WindowNavbar = ({
           <Icon
             boxSize={5}
             color={iconActiveColor}
-            _hover={{ bg: 'red.600' }}
-            _groupHover={{ color: invertedIconActiveColor }}
+            _hover={{ bg: { md: 'red.600' } }}
+            _groupHover={{ color: { md: invertedIconActiveColor } }}
             asChild
           >
             <IoCloseOutline />

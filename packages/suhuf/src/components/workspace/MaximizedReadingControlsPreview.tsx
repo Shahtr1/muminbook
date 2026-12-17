@@ -22,7 +22,7 @@ export function MaximizedReadingControlsPreview() {
       label="Toggle split"
       icon={SplitHorizontalSVG}
       pressed={split}
-      compact={!maximized}
+      inWindowHeader={!maximized}
       onToggle={() => setSplit((open) => !open)}
     />
   );

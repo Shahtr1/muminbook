@@ -5,7 +5,12 @@ import { useId, useState } from 'react';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
-import { workspaceFrame, workspacePaneBasis } from './workspaceAppearance';
+import {
+  workspaceDividerSize,
+  workspaceFrame,
+  workspaceInlineGap,
+  workspacePaneBasis,
+} from './workspaceAppearance';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
 const previewTabs = [
@@ -23,6 +28,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const { surface } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
   const id = useId();
+  const gutter = vertical ? workspaceInlineGap : workspaceDividerSize;
   return (
     <Flex
       h="112px"
@@ -32,7 +38,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
     >
       <Flex
         id={id}
-        flex={workspacePaneBasis(saved)}
+        flex={workspacePaneBasis(saved, gutter)}
         align="center"
         justify="center"
         bg={surface.content}
@@ -45,6 +51,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
         label={vertical ? 'Resize sample sidebar' : 'Resize sample book pane'}
         controls={id}
         vertical={vertical}
+        gutter={gutter}
         value={saved}
         min={15}
         max={85}

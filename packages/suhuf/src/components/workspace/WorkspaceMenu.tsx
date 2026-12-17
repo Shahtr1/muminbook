@@ -80,12 +80,19 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
         <chakra.button
           type="button"
           aria-label="Suhuf options"
+          data-window-header-control=""
           display="flex"
           cursor="pointer"
           alignItems="center"
           justifyContent="center"
-          boxSize="24px"
-          mr={1}
+          w={{ base: 'var(--window-header-control-width, 32px)', md: '24px' }}
+          h={{ base: 'var(--window-header-control-height, 36px)', md: '24px' }}
+          css={{
+            '& img': {
+              boxSize: { mdDown: 'var(--window-header-icon-size, 22px)' },
+            },
+          }}
+          mr={{ base: 0, md: 1 }}
           p={0}
         >
           <suhufIdentity.icon dimensions="20px" />
@@ -228,7 +235,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
               {onOpenNewSuhuf && (
                 <Button
                   size="xs"
-                  h="22px"
+                  h={{ base: '32px', md: '22px' }}
                   gap={3}
                   color={addButtonColor}
                   onClick={handleAddSuhuf}

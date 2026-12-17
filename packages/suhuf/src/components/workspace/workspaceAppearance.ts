@@ -1,14 +1,31 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
 
 export const workspaceDividerSize = 8;
+export const workspaceInlineGap = 4;
 export const workspaceSidebarRailWidth = { base: 40, sm: 48 };
 export const workspaceTabMaxWidth = 180;
 const workspaceHeaderHeight = 40;
 export const workspacePaneMinHeight = workspaceHeaderHeight + 3;
-export const workspaceHeaderActionWidth = { base: 26, md: 32 };
-// Reserve space for the full action group, a tab label, and the overflow menu.
+export const workspaceHeaderActionWidth = { base: 28, md: 32 };
+const mobileHeaderActionGap = 2;
+export const workspaceHeaderActions = {
+  alignItems: 'center',
+  alignSelf: 'center',
+  flexShrink: 0,
+  h: '32px',
+  pe: 1,
+  gap: { base: `${mobileHeaderActionGap}px`, md: 0 },
+} satisfies SystemStyleObject;
+export const workspaceWindowHeaderAction = {
+  w: { base: 'var(--window-header-control-width, 32px)', md: '20px' },
+  h: { base: 'var(--window-header-control-height, 36px)', md: '20px' },
+  '& svg': {
+    boxSize: { base: 'var(--window-header-icon-size, 22px)', md: '20px' },
+  },
+} satisfies SystemStyleObject;
+// Leave room for pane actions, tabs, and the text column when resizing.
 export const workspacePaneMinWidth = {
-  base: workspaceHeaderActionWidth.base * 5 + 54,
+  base: 184,
   md: workspaceHeaderActionWidth.md * 5 + 54,
 };
 
@@ -32,8 +49,11 @@ export function workspaceResizeRange(
   return { min: Math.min(max, Math.max(15, leading)), max };
 }
 
-export function workspacePaneBasis(percent: number) {
-  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * workspaceDividerSize) / 100}px))`;
+export function workspacePaneBasis(
+  percent: number,
+  gutter = workspaceDividerSize
+) {
+  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * gutter) / 100}px))`;
 }
 
 export const workspaceFrame = {

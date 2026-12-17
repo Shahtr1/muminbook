@@ -34,8 +34,6 @@ import {
   workspaceResizeRange,
 } from './workspaceAppearance';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
-import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
-import { QuranReadingSettings } from './QuranReadingSettings';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { recitableQuranSource } from '../../recitationSource';
@@ -201,17 +199,16 @@ function WorkspacePane({
   panel,
   id,
   basis,
-  preferences,
+  divisionColors,
 }: {
   panel: SuhufPanel;
   id?: string;
   basis?: string;
-  preferences: ReturnType<typeof useQuranReadingPreferences>;
+  divisionColors: QuranDivisionColors;
 }) {
-  const { focusPanel, onQuranReciterChanged } = useSuhufWorkspaceContext();
+  const { focusPanel } = useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const { colors, save, loading, recordingSetId } = preferences;
   const focus = (event: { target: EventTarget }) => {
     if (
       event.target instanceof Element &&
@@ -240,33 +237,12 @@ function WorkspacePane({
       onFocus={focus}
       onPointerDown={focus}
     >
-      <PaneTabs
-        panel={panel}
-        readingSettings={
-          panel.active ? (
-            <QuranReadingSettings
-              key={panel.activeTabId}
-              colors={colors}
-              recordingSetId={recordingSetId}
-              loading={loading}
-              onSave={async (patch) => {
-                const result = await save.mutateAsync(patch);
-                if (
-                  patch.recordingSetId &&
-                  patch.recordingSetId !== recordingSetId
-                )
-                  onQuranReciterChanged?.(patch.recordingSetId);
-                return result;
-              }}
-            />
-          ) : undefined
-        }
-      >
+      <PaneTabs panel={panel}>
         <PanelContent
           key={panel.activeTabId}
           panel={panel}
           width={width}
-          divisionColors={colors}
+          divisionColors={divisionColors}
         />
       </PaneTabs>
     </Flex>
@@ -276,13 +252,14 @@ function WorkspacePane({
 export function WorkspaceSplitView({
   stacked,
   paneMinimum,
+  divisionColors,
 }: {
   stacked: boolean;
   paneMinimum: number;
+  divisionColors: QuranDivisionColors;
 }) {
   const { layout, panels, updateLayout, focusMode } =
     useSuhufWorkspaceContext();
-  const preferences = useQuranReadingPreferences();
   const [split, { width, height }] = useWorkspacePaneSize(
     stacked ? 'height' : 'width'
   );
@@ -316,7 +293,7 @@ export function WorkspaceSplitView({
     >
       <WorkspacePane
         panel={panels[0]}
-        preferences={preferences}
+        divisionColors={divisionColors}
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
@@ -333,7 +310,7 @@ export function WorkspaceSplitView({
         />
       )}
       {secondPanel && (
-        <WorkspacePane panel={secondPanel} preferences={preferences} />
+        <WorkspacePane panel={secondPanel} divisionColors={divisionColors} />
       )}
     </Flex>
   );
