@@ -15,6 +15,7 @@ export function WorkspaceAction({
   onClick,
   close = false,
   iconSize = 20,
+  windowHeaderControl = false,
   css,
   ...accessibility
 }: Pick<ButtonProps, 'aria-controls' | 'aria-expanded' | 'aria-pressed'> & {
@@ -24,6 +25,7 @@ export function WorkspaceAction({
   onClick: () => void;
   close?: boolean;
   iconSize?: number;
+  windowHeaderControl?: boolean;
   css?: SystemStyleObject;
 }) {
   const styles = useWorkspaceActionStyles(close);
@@ -33,6 +35,7 @@ export function WorkspaceAction({
         {...accessibility}
         type="button"
         aria-label={label}
+        data-window-header-control={windowHeaderControl ? '' : undefined}
         css={[styles, css]}
         onClick={onClick}
       >

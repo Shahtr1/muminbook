@@ -123,7 +123,8 @@ export const suhufStudio = {
       variants: 'Vertical ? horizontal ? hover ? drag ? keyboard focus',
       description:
         'Drag the dotted grip or use the arrow keys to resize the rounded panes. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
-      usage: '<WorkspaceResizeHandle label="Resize sidebar" vertical ? />',
+      usage:
+        '<WorkspaceResizeHandle label="Resize sidebar" vertical gutter={workspaceInlineGap} ? />',
       Preview: SuhufResizePreview,
     },
   ],

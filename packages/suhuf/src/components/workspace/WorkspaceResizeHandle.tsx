@@ -13,6 +13,7 @@ export function WorkspaceResizeHandle({
   max,
   pixels = false,
   reverse = false,
+  gutter = workspaceDividerSize,
   onCommit,
 }: {
   label: string;
@@ -23,6 +24,7 @@ export function WorkspaceResizeHandle({
   max: number;
   pixels?: boolean;
   reverse?: boolean;
+  gutter?: number;
   onCommit: (value: number) => void;
 }) {
   const { icon } = useSemanticColors();
@@ -54,6 +56,8 @@ export function WorkspaceResizeHandle({
     '&::before': { bg: suhufActiveAccent },
     '& > span': { visibility: 'hidden' },
   };
+  const hitInset = 6 + (workspaceDividerSize - gutter) / 2;
+  const highlightInset = gutter < workspaceDividerSize ? '1px' : '2px';
   const clamp = (next: number) =>
     Math.round(Math.max(min, Math.min(max, next)));
   const finish = () => {
@@ -78,7 +82,7 @@ export function WorkspaceResizeHandle({
       tabIndex={0}
       position="relative"
       zIndex={4}
-      flex={`0 0 ${workspaceDividerSize}px`}
+      flex={`0 0 ${gutter}px`}
       data-dragging={preview !== undefined ? '' : undefined}
       data-pointer-focused={pointerFocused ? '' : undefined}
       touchAction="none"
@@ -86,14 +90,14 @@ export function WorkspaceResizeHandle({
       _after={{
         content: '""',
         position: 'absolute',
-        inset: vertical ? '0 -6px' : '-6px 0',
+        inset: vertical ? `0 -${hitInset}px` : `-${hitInset}px 0`,
       }}
       outline="none"
       css={{
         '&::before': {
           content: '""',
           position: 'absolute',
-          inset: '2px',
+          inset: vertical ? `2px ${highlightInset}` : `${highlightInset} 2px`,
           borderRadius: 'full',
           bg: 'transparent',
         },

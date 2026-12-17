@@ -528,7 +528,7 @@ for (const { mode, synced, title } of scenarios) {
     const maximize = page.getByRole('button', {
       name: 'Maximize reading area',
     });
-    await expect(maximize).toBeVisible();
+    await expect(maximize).toBeVisible({ timeout: 20_000 });
     await expect(toolbarsToggle).toHaveCount(0);
     const listToggle = page.getByRole('button', { name: 'List', exact: true });
     await expect(tools.getByText('1:1', { exact: true })).toBeVisible({

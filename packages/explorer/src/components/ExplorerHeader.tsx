@@ -128,7 +128,7 @@ export const ExplorerHeader = () => {
           onClick={() => setFavouritesSelected((selected) => !selected)}
           cursor="pointer"
         >
-          <StarIcon boxSize={{ base: '12px', md: '14px' }} />
+          <StarIcon boxSize={{ base: '16px', md: '14px' }} />
           <Box as="span" display={{ base: 'none', md: 'inline' }}>
             Favourites
           </Box>

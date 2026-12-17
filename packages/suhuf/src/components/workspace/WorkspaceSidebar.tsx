@@ -16,8 +16,8 @@ import { recitableQuranSource } from '../../recitationSource';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import {
-  workspaceDividerSize,
   workspaceFrame,
+  workspaceInlineGap,
   workspaceSidebarRailWidth,
 } from './workspaceAppearance';
 
@@ -54,9 +54,9 @@ export const WorkspaceSidebar = ({
           480,
           Math.floor(workspaceWidth * (mobile ? 0.65 : 0.58)) -
             railWidth -
-            workspaceDividerSize,
+            workspaceInlineGap,
           Math.floor(
-            workspaceWidth - railWidth - workspaceDividerSize - paneMinimum
+            workspaceWidth - railWidth - workspaceInlineGap - paneMinimum
           )
         )
       )
@@ -103,7 +103,13 @@ export const WorkspaceSidebar = ({
   ) : null;
 
   return (
-    <Flex h="100%" minW={0} maxW={{ base: '65%', sm: '58%' }} flexShrink={0}>
+    <Flex
+      h="100%"
+      minW={0}
+      maxW={{ base: '65%', sm: '58%' }}
+      flexShrink={0}
+      me={isOpen ? undefined : `${workspaceInlineGap}px`}
+    >
       <WorkspaceSidebarRail
         openSection={isOpen ? activeTab.key : undefined}
         selectedSection={selectedRailKey}
@@ -136,6 +142,7 @@ export const WorkspaceSidebar = ({
             controls={sidebarId}
             vertical
             pixels
+            gutter={workspaceInlineGap}
             value={width}
             min={96}
             max={maxWidth}

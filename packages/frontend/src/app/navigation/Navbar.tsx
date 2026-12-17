@@ -1,4 +1,4 @@
-import { chakra, Flex, Image, useBreakpointValue } from '@chakra-ui/react';
+import { Flex, Image, useBreakpointValue } from '@chakra-ui/react';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
@@ -7,7 +7,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AUTH } from '@/features/auth/useAuth';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { Search2Icon } from '@muminbook/web/ui/icons/chakraIcons';
 import { XDivider } from '@muminbook/web/ui/XDivider';
 import { NavMenuItem } from '@/app/navigation/NavMenuItem';
 import { NotificationMenu } from '@/app/navigation/menus/NotificationMenu';
@@ -17,6 +16,7 @@ import { navItems } from '@/app/navigation/navbarData';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { muminbookSearchPlaceholder } from '@/app/brand';
+import { MobileSearchButton } from './MobileSearchButton';
 
 export const Navbar = () => {
   const queryClient = useQueryClient();
@@ -98,19 +98,13 @@ export const Navbar = () => {
           }}
           align="center"
         >
-          <chakra.button
-            type="button"
-            aria-label="Open search"
+          <MobileSearchButton
+            iconSize="25px"
             w={{ base: '45px', sm: '65px' }}
             color={defaultColor}
-            cursor="pointer"
-            display={{ base: 'grid', md: 'none' }}
-            placeItems="center"
             _hover={{ color: activeColor }}
             onClick={() => setIsFocused(true)}
-          >
-            <Search2Icon boxSize="25px" />
-          </chakra.button>
+          />
 
           {navItems(user).map((item) => {
             const isActive = location.pathname.startsWith(item.link);
