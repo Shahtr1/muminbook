@@ -529,6 +529,8 @@ Run `npm run test:performance -- sada.spec.ts` with Playwright Chromium installe
 
 Compare the median, slowest, and raw samples in `test-results/performance/*/report.json` using the same machine and Chromium version. These timings establish a baseline. Functional assertions fail the run if a workflow breaks, including when queue operations interrupt playback or fail to restore focus. The manual **Frontend performance** workflow runs both app benchmarks and uploads the reports.
 
+The **Frontend performance** workflow also runs weekly against `main`. Scheduled runs and manual runs on `main` publish the latest 16 aggregate Sada summaries to `feature/sada-performance-results`. Open **Admin → SuperBoard → Performance → Sada playback** to see the latest run and compare median timings by operation for desktop or throttled mobile. Manual runs on other branches provide the same downloadable reports for branch comparisons.
+
 ## Best Practices
 
 ### General

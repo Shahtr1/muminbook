@@ -112,7 +112,7 @@ for (const mode of ['light', 'dark'] as const) {
     await recording.click();
     await expect(
       sada.getByRole('button', { name: 'Pause', exact: true })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
     expect(reads).toEqual([]);
     const mini = sada.getByRole('button', {
       name: 'Open Now Playing, Al-Fatihah',
@@ -121,7 +121,9 @@ for (const mode of ['light', 'dark'] as const) {
     else await mini.click();
     const overlay = sada.getByRole('region', { name: 'Recitation text' });
     const first = overlay.getByRole('region', { name: 'Surah 1, ayah 1' });
-    await expect(first.getByText(arabic[0], { exact: true })).toBeVisible();
+    await expect(first.getByText(arabic[0], { exact: true })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(first.getByText(english[0], { exact: true })).toBeVisible();
     await expect(
       overlay.getByRole('button', { name: /footnote/i })

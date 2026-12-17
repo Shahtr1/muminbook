@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import type { SadaPerformanceOperation } from '@muminbook/core';
 import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { sadaSession } from '../visual/fixtures/sada-session';
@@ -127,7 +128,7 @@ for (const profile of [
       }
     );
     const samples: Record<string, number[]> = {};
-    const record = (name: string, value: number) =>
+    const record = (name: SadaPerformanceOperation, value: number) =>
       (samples[name] ??= []).push(value);
     let completed = false;
     try {
@@ -162,7 +163,8 @@ for (const profile of [
       const first = catalog.getByRole('button', { name: /^Al-Fatihah/ });
       record('startPlayback', await measure(first, pause));
       const audio = await page.locator('audio').elementHandle();
-      const playing = () => audio!.evaluate((element) => !element.paused);
+      const playing = () =>
+        audio!.evaluate((element) => element.isConnected && !element.paused);
       expect(await playing()).toBe(true);
       record(
         'nowPlaying',
@@ -175,9 +177,9 @@ for (const profile of [
         'Translation sample 1'
       );
       const seek = app.getByRole('slider', { name: 'Playback position' });
-      await seek.press('Home');
-      for (let second = 0; second < 12; second++)
-        await seek.press('ArrowRight');
+      await audio!.evaluate((element) => {
+        element.currentTime = 12;
+      });
       await expect(
         app.getByRole('region', { name: 'Surah 1, ayah 2', exact: true })
       ).toBeVisible();
@@ -186,6 +188,7 @@ for (const profile of [
       const close = dialog.getByRole('button', { name: 'Close queue' });
       for (let index = 0; index < sampleCount; index++) {
         record('queueOpenDuringPlayback', await measure(upNext, queue));
+        await expect(page).toHaveURL(/(?:[?&])queue=1(?:&|$)/);
         record(
           'queueSearch',
           await measure(

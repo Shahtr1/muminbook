@@ -1,7 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   suhufPerformanceOperations,
+  sadaPerformanceOperations,
   type AppAnalyticsSummary,
+  type SadaPerformanceOperation,
+  type SadaPerformanceRun,
   type SuhufPerformanceRun,
 } from '@muminbook/core';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
@@ -10,6 +13,28 @@ const apiOrigin = 'http://localhost:4005';
 const endpoint = '/admin/superboard/performance';
 const path = '/admin/superboard/performance';
 const analyticsPath = '/admin/superboard/analytics';
+
+function sadaRun(id: number, daysAgo: number): SadaPerformanceRun {
+  const commit = String(id).repeat(40);
+  return {
+    runId: String(id),
+    attempt: 1,
+    commit,
+    measuredAt: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+    status: 'passed',
+    profiles: (['desktop', 'mobile'] as const).map((name) => ({
+      name,
+      metrics: (
+        Object.keys(sadaPerformanceOperations) as SadaPerformanceOperation[]
+      ).map((operation) => ({
+        operation,
+        medianMs: 42 * id * (name === 'mobile' ? 4 : 1),
+        maxMs: 60 * id * (name === 'mobile' ? 4 : 1),
+        samples: 5,
+      })),
+    })),
+  };
+}
 
 const analytics: AppAnalyticsSummary = {
   accounts: {
@@ -75,6 +100,52 @@ async function mockAdmin(page: Page, mode = 'light') {
 }
 
 for (const mode of ['light', 'dark']) {
+  test(`SuperBoard compares Sada playback timings in ${mode}`, async ({
+    page,
+  }, info) => {
+    await mockAdmin(page, mode);
+    await page.route(apiOrigin + endpoint, (route) =>
+      route.fulfill({
+        json: { version: 1, runs: [], sourceUnavailable: false },
+      })
+    );
+    await page.route(apiOrigin + endpoint + '/sada', (route) =>
+      route.fulfill({
+        json: {
+          version: 1,
+          runs: [sadaRun(3, 0), sadaRun(2, 7)],
+          sourceUnavailable: false,
+        },
+      })
+    );
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('tab', { name: 'Sada playback' }).click();
+    const region = page.getByRole('region', { name: 'Sada performance' });
+    const table = region.getByRole('table', { name: 'Latest Sada timings' });
+    const queue = table.getByRole('row', {
+      name: /Open queue during playback/,
+    });
+    await expect(
+      queue.getByRole('cell', { name: '126', exact: true })
+    ).toBeVisible();
+    await region.getByLabel('Browser profile').selectOption('mobile');
+    await expect(
+      queue.getByRole('cell', { name: '504', exact: true })
+    ).toBeVisible();
+    const trend = region.getByRole('region', { name: 'Recent Sada timings' });
+    await expect(trend.getByRole('listitem')).toHaveText([/504 ms/, /336 ms/]);
+    await expect(
+      region.getByRole('link', { name: 'View GitHub run' })
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/Shahtr1/muminbook/actions/runs/3/attempts/1'
+    );
+    await page.screenshot({
+      path: info.outputPath('sada-performance.png'),
+      animations: 'disabled',
+    });
+  });
+
   test(`SuperBoard defaults to Analytics and keeps its tabs visible in ${mode}`, async ({
     page,
     hasTouch,

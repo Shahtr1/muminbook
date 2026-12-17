@@ -3,6 +3,7 @@ import { createGetAppAnalytics } from '../controllers/app-analytics.controller.j
 import { createAdminInvitationHandlers } from '../controllers/admin-invitations.controller.js';
 import { createAdminUserHandlers } from '../controllers/admin.controller.js';
 import { getSuhufPerformance } from '../controllers/suhuf-performance.controller.js';
+import { getSadaPerformance } from '../controllers/sada-performance.controller.js';
 import type { AdminOperations } from '../types.js';
 
 export function createAdminRouter(operations: AdminOperations) {
@@ -14,6 +15,7 @@ export function createAdminRouter(operations: AdminOperations) {
     createGetAppAnalytics(operations.getAppAnalytics)
   );
   router.get('/superboard/performance', getSuhufPerformance);
+  router.get('/superboard/performance/sada', getSadaPerformance);
   router.get('/invitations', invitations.list);
   router.post('/invitations', invitations.invite);
   router.get('/users', users.list);
