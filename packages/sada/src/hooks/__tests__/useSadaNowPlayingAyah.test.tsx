@@ -1,0 +1,138 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SadaPlaybackProvider } from '../../SadaPlaybackProvider';
+import { initialPlayback } from '../../playback';
+import { useSadaPlaybackDispatch } from '../useSadaPlayback';
+import { useSadaNowPlayingAyah } from '../useSadaNowPlayingAyah';
+
+const { getReading, getRecording, getSurahs } = vi.hoisted(() => ({
+  getReading: vi.fn(),
+  getRecording: vi.fn(),
+  getSurahs: vi.fn(),
+}));
+vi.mock('@muminbook/web/reading/api/reading.service', () => ({ getReading }));
+vi.mock(
+  import('@muminbook/web/reading/api/quranRecitations'),
+  async (original) => ({
+    ...(await original()),
+    chapterRecitation: (set: string, surah: number) => ({
+      queryKey: ['quran-chapter-recitation', set, surah],
+      queryFn: getRecording,
+    }),
+  })
+);
+vi.mock('@muminbook/web/reading/hooks/useSurahs', () => ({
+  surahsOptions: { queryKey: ['surahs'], queryFn: getSurahs },
+}));
+
+function renderPlayback() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return renderHook(
+    () => ({
+      ...useSadaNowPlayingAyah('7', 2),
+      dispatch: useSadaPlaybackDispatch(),
+    }),
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>
+          <SadaPlaybackProvider initial={initialPlayback}>
+            {children}
+          </SadaPlaybackProvider>
+        </QueryClientProvider>
+      ),
+    }
+  );
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  getRecording.mockResolvedValue({
+    timings: [
+      { ayah: 1, startMs: 0, endMs: 2000 },
+      { ayah: 2, startMs: 2000, endMs: 4000 },
+    ],
+  });
+  getSurahs.mockResolvedValue([
+    { uuid: 1, totalAyat: 7, _id: 'opening' },
+    { uuid: 2, totalAyat: 2, _id: 'cow' },
+  ]);
+  getReading.mockImplementation(async (source: string) => ({
+    data: [8, 9].map((uuid) => ({
+      uuid,
+      ayahNumber: uuid - 7,
+      surahId: 'cow',
+      content: { text: `${source} text ${uuid}` },
+    })),
+  }));
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+it('pairs Quran and Saheeh by canonical ayah and follows seeks within the cached page', async () => {
+  const { result } = renderPlayback();
+  await waitFor(() =>
+    expect(result.current.passages?.[0]).toEqual({
+      number: 1,
+      arabic: 'indopak text 8',
+      translation: 'sahih text 8',
+    })
+  );
+  expect(getReading).toHaveBeenCalledWith(
+    'sahih',
+    { category: 'translation', afterUuid: 7, limit: 2 },
+    expect.any(AbortSignal)
+  );
+  act(() => result.current.dispatch({ type: 'mediaTime', value: 2 }));
+  expect(result.current.current).toBe(2);
+  expect(getReading).toHaveBeenCalledTimes(2);
+});
+
+it('retries an incomplete pair without displaying mismatched text', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  getReading.mockResolvedValueOnce({ data: [] });
+  const { result } = renderPlayback();
+  await waitFor(() => expect(result.current.retry).toBeTypeOf('function'));
+  expect(result.current.passages).toBeUndefined();
+  expect(warn).toHaveBeenCalledWith(
+    '[Sada] Could not load synchronized ayah text',
+    expect.objectContaining({
+      endpoint: '/books/indopak',
+      firstAyah: 1,
+      requestedAyat: 2,
+      reason: 'Expected 2 ayat, received 0',
+    })
+  );
+  act(() => result.current.retry?.());
+  await waitFor(() => expect(result.current.passages).toHaveLength(2));
+});
+
+it('logs the failing edition and HTTP status without logging the response', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  getReading.mockRejectedValueOnce({ status: 401, message: 'Not authorized' });
+  renderPlayback();
+  await waitFor(() =>
+    expect(warn).toHaveBeenCalledWith(
+      '[Sada] Could not load synchronized ayah text',
+      {
+        recordingSetId: '7',
+        surah: 2,
+        endpoint: '/books/indopak',
+        status: 401,
+        reason: 'Book text request failed',
+        firstAyah: 1,
+        requestedAyat: 2,
+      }
+    )
+  );
+});
+
+it('does not fetch text for recordings with no timings', async () => {
+  getRecording.mockResolvedValue({ timings: [] });
+  const { result } = renderPlayback();
+  await waitFor(() => expect(result.current.unavailable).toBe(true));
+  expect(getReading).not.toHaveBeenCalled();
+});

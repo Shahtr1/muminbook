@@ -1,4 +1,6 @@
 import {
+  SadaAyahOverlayPreview,
+  SadaLoaderPreview,
   SadaPlaybackModesPreview,
   SadaRailWidgetPreview,
   SadaWidgetPreview,
@@ -44,6 +46,26 @@ export const sadaStudio = {
   ],
   specimens: [
     {
+      category: 'feedback',
+      name: `${sadaName} loader`,
+      variants: 'Light and dark',
+      description:
+        'The Sada waveform and accent ring appear while the window or recitation text loads.',
+      usage: '<Loader role="status" aria-label="Loading Sada" />',
+      Preview: SadaLoaderPreview,
+    },
+    {
+      category: 'patterns',
+      name: `${sadaName} recitation text`,
+      variants:
+        'Light and dark · Active ayah and Saheeh International translation',
+      description:
+        'Change the ayah to preview how the highlighted pair moves between its surrounding passages.',
+      usage:
+        '<SadaAyahOverlay surah={surah} current={ayah} passages={passages} />',
+      Preview: SadaAyahOverlayPreview,
+    },
+    {
       category: 'components',
       name: `${sadaName} playback icons`,
       variants: 'Shuffle on and off · Repeat off, all, and one · Mute',
@@ -56,9 +78,9 @@ export const sadaStudio = {
       category: 'layout',
       name: `${sadaName} window`,
       variants:
-        'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Queue',
+        'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
-        'Use the glass playback dock to seek or switch recitations. Open Up next to search the queue by surah or reciter. The sample selector exposes the retry state.',
+        'Use the glass playback dock to seek or switch recitations. Open the recitation list to select any recording from the active reciter or playlist. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

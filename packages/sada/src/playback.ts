@@ -2,7 +2,6 @@ import type { Recitation } from './catalog';
 
 export type PlaybackStatus = 'paused' | 'playing' | 'buffering' | 'failed';
 export const playbackFeedback: Partial<Record<PlaybackStatus, string>> = {
-  buffering: 'Loading',
   failed: 'Unavailable',
 };
 export const repeats = ['off', 'all', 'current'] as const;
@@ -55,7 +54,7 @@ export type PlaybackAction =
   | { type: 'repeat'; value: RepeatMode }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
   | { type: 'mediaTime' | 'mediaDuration'; value: number }
-  | { type: 'ended' | 'failed' | 'waiting' | 'pause' }
+  | { type: 'ended' | 'failed' | 'waiting' | 'pause' | 'reset' }
   | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
 
 export function shuffledQueue(
@@ -95,6 +94,8 @@ export function playbackReducer(
         : undefined;
 
   switch (action.type) {
+    case 'reset':
+      return initialPlayback;
     case 'start':
       return {
         ...select(action.index),

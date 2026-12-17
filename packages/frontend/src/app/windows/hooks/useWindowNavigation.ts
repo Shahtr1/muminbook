@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { maxWindowTabs } from '@muminbook/core';
 import {
   generatePath,
   parsePath,
@@ -19,7 +20,8 @@ type TabMutation = 'closing' | 'renaming';
 
 export function useWindowNavigation(
   windowApps: Partial<Record<string, WindowApp>>,
-  preparingPath?: string
+  preparingPath?: string,
+  clearPlayback?: (sessionId: string) => void
 ) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
@@ -98,14 +100,25 @@ export function useWindowNavigation(
     ];
   });
   for (const app of Object.values(windowApps)) {
-    if (!app?.singleton || (!app.singleton.open && windowApp !== app)) continue;
+    if (
+      !app?.singleton ||
+      (!app.singleton.open &&
+        (windowApp !== app || tabs.length >= maxWindowTabs))
+    )
+      continue;
+    const { singleton } = app;
     tabs.push({
       id: app.route,
       path: app.singleton.path,
       local: true,
       identity: app.identity,
       ...windowAudio(app),
-      delete: app.singleton.close,
+      delete: async () => {
+        await singleton.close();
+        const sessionId = app.audioSessionId?.();
+        if (singleton.clearPlaybackOnClose && sessionId)
+          clearPlayback?.(sessionId);
+      },
       pending:
         pendingMutations.get(app.route) ??
         (isTabOpening(app.route, app.singleton.path) ? 'opening' : undefined),

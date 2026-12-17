@@ -351,22 +351,30 @@ test('keeps the visible text anchored when the Quran reader narrows', async ({
     .toEqual({ anchored: true, narrowed: true, offset: 7 });
 });
 
-test('the English reading uses separate lines for separate verses', async ({
+test('the English reader gives each ayah its own numbered line', async ({
   page,
 }) => {
   const reader = await openReading(page, 'sahih', (route) =>
     route.fulfill({
       json: {
-        data: [verse(1, 'First verse.'), verse(2, 'Second verse.')],
+        data: [verse(1, 'First ayah.'), verse(2, 'Second ayah.')],
         hasNext: false,
         nextCursor: null,
       },
     })
   );
-  await expect(reader.locator('[data-reading-line]')).toHaveText([
-    'First verse.',
-    'Second verse.',
+  const lines = reader.locator('[data-reading-line]');
+  await expect(lines).toHaveCount(2);
+  await expect(lines.locator('[data-reading-text]')).toHaveText([
+    'First ayah.',
+    'Second ayah.',
   ]);
+  await expect(lines.nth(0).getByLabel('Ayah 1', { exact: true })).toHaveText(
+    '1'
+  );
+  await expect(lines.nth(1).getByLabel('Ayah 2', { exact: true })).toHaveText(
+    '2'
+  );
 });
 
 test('a word wider than a narrow Arabic reader fits without a horizontal scrollbar', async ({

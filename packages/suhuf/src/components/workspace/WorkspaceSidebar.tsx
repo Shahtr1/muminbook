@@ -17,7 +17,7 @@ import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import {
   workspaceFrame,
-  workspaceInlineGap,
+  workspaceGutter,
   workspaceSidebarRailWidth,
 } from './workspaceAppearance';
 
@@ -54,10 +54,8 @@ export const WorkspaceSidebar = ({
           480,
           Math.floor(workspaceWidth * (mobile ? 0.65 : 0.58)) -
             railWidth -
-            workspaceInlineGap,
-          Math.floor(
-            workspaceWidth - railWidth - workspaceInlineGap - paneMinimum
-          )
+            workspaceGutter,
+          Math.floor(workspaceWidth - railWidth - workspaceGutter - paneMinimum)
         )
       )
     : 480;
@@ -108,7 +106,7 @@ export const WorkspaceSidebar = ({
       minW={0}
       maxW={{ base: '65%', sm: '58%' }}
       flexShrink={0}
-      me={isOpen ? undefined : `${workspaceInlineGap}px`}
+      me={isOpen ? undefined : `${workspaceGutter}px`}
     >
       <WorkspaceSidebarRail
         openSection={isOpen ? activeTab.key : undefined}
@@ -142,7 +140,6 @@ export const WorkspaceSidebar = ({
             controls={sidebarId}
             vertical
             pixels
-            gutter={workspaceInlineGap}
             value={width}
             min={96}
             max={maxWidth}

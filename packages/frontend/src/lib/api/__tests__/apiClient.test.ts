@@ -133,10 +133,12 @@ describe('apiClient', () => {
       const mockError = {
         config: { url: '/api/test' },
         message: 'Network Error',
+        code: 'ERR_NETWORK',
       };
 
       await expect(responseErrorHandler(mockError)).rejects.toEqual({
         status: undefined,
+        code: 'ERR_NETWORK',
       });
     });
 

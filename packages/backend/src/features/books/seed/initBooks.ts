@@ -33,17 +33,27 @@ const initBooks = async () => {
       log.success('Books initialized successfully.');
     } else {
       await BookModel.bulkWrite(
-        booksCatalog.map(({ uuid, image, coverColor, ...book }) => ({
-          updateOne: {
-            filter: { uuid },
-            update: {
-              $set: { coverColor },
-              $setOnInsert: { ...book, uuid, image },
+        booksCatalog.map(
+          ({ uuid, image, coverColor, description, pageText, ...book }) => ({
+            updateOne: {
+              filter: { uuid },
+              update: {
+                $set: {
+                  coverColor,
+                  ...(uuid === 'sahih' && { description, pageText }),
+                },
+                $setOnInsert: {
+                  ...book,
+                  uuid,
+                  image,
+                  ...(uuid !== 'sahih' && { description, pageText }),
+                },
+              },
+              upsert: true,
+              timestamps: false,
             },
-            upsert: true,
-            timestamps: false,
-          },
-        }))
+          })
+        )
       );
       log.info(`Books already initialized (${existing} entries found).`);
     }

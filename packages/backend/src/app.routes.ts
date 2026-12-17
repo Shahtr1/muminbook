@@ -27,6 +27,11 @@ import booksRoutes from './features/books/routes/books.route.js';
 import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
 import quranSyncAdminRoutes from './features/books/routes/quran-sync.route.js';
 import WindowModel from './features/windows/models/window.model.js';
+import { getSadaWindow } from './features/windows/services/sada-window.service.js';
+import {
+  assertWindowSlot,
+  withWindowOpening,
+} from './features/windows/services/window-limit.service.js';
 import { createWindowRouter } from './features/windows/routes/window.route.js';
 import authenticate from './middleware/authenticate.js';
 import { getUserId } from './utils/getUserId.js';
@@ -76,12 +81,15 @@ export function registerRoutes(app: Express) {
     authenticate(),
     resolveFeatureOwner,
     createSuhufRouter(async ({ userId, suhufId }) => {
-      const window = await WindowModel.create({
-        userId,
-        type: WindowType.Suhuf,
-        typeId: suhufId,
+      return withWindowOpening(userId, async () => {
+        await assertWindowSlot(userId, (await getSadaWindow(userId)).open);
+        const window = await WindowModel.create({
+          userId,
+          type: WindowType.Suhuf,
+          typeId: suhufId,
+        });
+        return window._id;
       });
-      return window._id;
     })
   );
 

@@ -1,6 +1,7 @@
 ﻿import { Types } from 'mongoose';
 import { beforeEach, expect, it, vi } from 'vitest';
 import UserModel from '../../account/models/user.model.js';
+import WindowModel from '../models/window.model.js';
 import {
   defaultSadaWindow,
   sadaPlaylistSchema,
@@ -15,6 +16,9 @@ import {
 
 vi.mock('../../account/models/user.model.js', () => ({
   default: { findOne: vi.fn(), findOneAndUpdate: vi.fn(), updateOne: vi.fn() },
+}));
+vi.mock('../models/window.model.js', () => ({
+  default: { countDocuments: vi.fn() },
 }));
 
 const owner = new Types.ObjectId();
@@ -38,21 +42,43 @@ it('loads the signed-in account settings and supplies defaults for existing acco
 
 it('updates only supplied window settings without inserting another record', async () => {
   lean.mockResolvedValue({
-    sadaWindow: { open: false, category: 'Reciters' },
+    sadaWindow: { open: true, category: 'Reciters' },
   });
-  await expect(saveSadaWindow(owner, { open: false })).resolves.toMatchObject({
-    open: false,
+  await expect(saveSadaWindow(owner, { open: true })).resolves.toMatchObject({
+    open: true,
     category: 'Reciters',
   });
   expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
     { _id: { $eq: owner } },
-    { $set: { 'sadaWindow.open': false } },
+    { $set: { 'sadaWindow.open': true } },
     {
       returnDocument: 'after',
       projection: { sadaWindow: 1 },
       timestamps: false,
     }
   );
+});
+
+it('rejects opening Sada as a sixth window and allows opening it as the fifth', async () => {
+  lean
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({
+      sadaWindow: { open: true },
+    });
+  vi.mocked(WindowModel.countDocuments)
+    .mockResolvedValueOnce(5)
+    .mockResolvedValueOnce(4);
+  await expect(saveSadaWindow(owner, { open: true })).rejects.toMatchObject({
+    statusCode: 409,
+  });
+  expect(UserModel.findOneAndUpdate).not.toHaveBeenCalled();
+  await expect(saveSadaWindow(owner, { open: true })).resolves.toMatchObject({
+    open: true,
+  });
+  expect(WindowModel.countDocuments).toHaveBeenCalledWith({
+    userId: { $eq: owner },
+  });
 });
 
 it('rejects invalid config and unexpected request fields', () => {
@@ -70,6 +96,27 @@ const playlist = {
   title: 'Study recitations',
   trackIds: ['1:112', '1:1'],
 };
+
+it('removes window fields on close and preserves playlists', async () => {
+  lean.mockResolvedValue({ sadaWindow: { playlists: [playlist] } });
+  await expect(saveSadaWindow(owner, { open: false })).resolves.toEqual({
+    ...defaultSadaWindow,
+    playlists: [playlist],
+  });
+  expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+    { _id: { $eq: owner } },
+    {
+      $unset: {
+        'sadaWindow.open': 1,
+        'sadaWindow.view': 1,
+        'sadaWindow.category': 1,
+        'sadaWindow.reciter': 1,
+        'sadaWindow.search': 1,
+      },
+    },
+    expect.objectContaining({ returnDocument: 'after' })
+  );
+});
 
 it('accepts only selected sample recitations and keeps their order', () => {
   expect(sadaPlaylistSchema.parse(playlist)).toEqual(playlist);

@@ -3,6 +3,7 @@ import type {
   QuranRecordingSetId,
   QuranStructure,
 } from '@muminbook/core';
+import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -53,7 +54,7 @@ import {
   selectPaneTab,
   sidebarForPanel,
 } from './workspaceTabs';
-import { recitableQuranSource } from './recitationSource';
+import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -218,7 +219,7 @@ export function SuhufProvider({
           (tab) =>
             tab.id === tabId &&
             tab.fileType === 'reading' &&
-            tab.source === recitableQuranSource
+            isQuranReadingSource(tab.source)
         )
       );
       const uuid = quranAyahUuid(surahs, surahNumber, ayah);
@@ -314,7 +315,7 @@ export function SuhufProvider({
     });
     if (!result) {
       toast.error({
-        message: 'Close a tab in this pane before opening another.',
+        message: suhufFileTabLimitMessage,
       });
       return;
     }

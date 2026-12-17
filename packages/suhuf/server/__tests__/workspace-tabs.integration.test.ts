@@ -91,6 +91,44 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     });
   });
 
+  it('accepts five saved tabs across both panes and rejects a sixth', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const { _id } = await SuhufModel.create({ userId });
+    const panel = (direction: Direction, size: number) => ({
+      direction,
+      active: direction === Direction.Left,
+      fileType: FileType.User,
+      tabs: Array.from({ length: size }, (_, index) => ({
+        id: `${direction}-${index}`,
+        fileType: FileType.User,
+      })),
+    });
+    const panels = [panel(Direction.Left, 3), panel(Direction.Right, 2)];
+    const request = {
+      params: { id: String(_id) },
+      body: { panels },
+    } as Request;
+    const json = vi.fn();
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json,
+    } as unknown as Response;
+    withRequestOwner(async () => userId)(request, response, vi.fn());
+    const next = vi.fn();
+    await configSuhufHandler(request, response, next);
+    expect(next).not.toHaveBeenCalled();
+    expect(json).toHaveBeenCalledOnce();
+
+    request.body = { panels: [panels[0], panel(Direction.Right, 3)] };
+    await configSuhufHandler(request, response, next);
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 409 })
+    );
+    expect((await SuhufModel.findById(_id).lean())?.config.panels).toEqual(
+      panels
+    );
+  });
+
   it('stores folder changes independently and restores closed and open states on read', async () => {
     const userId = new mongoose.Types.ObjectId();
     const { _id } = await SuhufModel.create({ userId });

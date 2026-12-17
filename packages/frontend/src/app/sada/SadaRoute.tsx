@@ -1,6 +1,8 @@
 import { createSadaCatalog, sadaName, SadaWindow } from '@muminbook/sada';
+import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
-import { useEffect, useMemo, useRef } from 'react';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadQuranChapterAudio,
@@ -10,6 +12,8 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSadaWorkspace } from './hooks/useSadaWorkspace';
 import { sadaRoute, sadaWindowPath } from './sadaPaths';
+import { useWindows } from '../windows/hooks/useWindows';
+import { getPreviousNonWindowPath } from '../navigation/updateNavigationPath';
 
 export function SadaRoute() {
   const location = useLocation();
@@ -24,29 +28,68 @@ export function SadaRoute() {
   );
 
   const navigate = useNavigate();
+  const toast = useXToast();
+  const { windows, isPending: windowsPending } = useWindows();
   const { config, isPending, isSuccess, save, savePlaylist } =
     useSadaWorkspace();
   const restoringView = location.state?.restoreSadaView === true;
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
-  const queueOpen = params.has('queue');
+  const [listIntent, setListIntent] = useState<{
+    locationKey: string;
+    open: boolean;
+  }>();
+  if (listIntent && listIntent.locationKey !== location.key)
+    setListIntent(undefined);
+  const listOpen =
+    listIntent?.locationKey === location.key
+      ? listIntent.open
+      : params.has('list');
+  const atWindowLimit =
+    isSuccess && !config.open && windows.length >= maxWindowTabs;
 
   useEffect(() => {
+    if (atWindowLimit) {
+      const redirect = window.setTimeout(() => {
+        toast.error({ message: windowTabLimitMessage });
+        void navigate(getPreviousNonWindowPath(), { replace: true });
+      }, 0);
+      return () => window.clearTimeout(redirect);
+    }
     const view = nowPlaying ? 'now-playing' : 'browse';
-    if (restoringView || !isSuccess || savedView.current === view) return;
+    if (
+      windowsPending ||
+      restoringView ||
+      !isSuccess ||
+      savedView.current === view
+    )
+      return;
     const opening = savedView.current === undefined;
     savedView.current = view;
-    save({ ...(opening && { open: true }), view });
-  }, [isSuccess, nowPlaying, restoringView, save]);
+    save({ ...(opening && { open: true }), view }, () => {
+      void navigate(getPreviousNonWindowPath(), { replace: true });
+    });
+  }, [
+    atWindowLimit,
+    isSuccess,
+    navigate,
+    nowPlaying,
+    restoringView,
+    save,
+    toast,
+    windowsPending,
+  ]);
 
-  function changeOverlay(key: 'view' | 'queue', open: boolean) {
-    if (params.has(key) === open) return;
-    if (!open && location.state?.sadaOverlay === key) {
+  function changeOverlay(key: 'view' | 'list', open: boolean) {
+    if ((key === 'list' ? listOpen : params.has(key)) === open) return;
+    if (key === 'list') setListIntent({ locationKey: location.key, open });
+    if (!open && params.has(key) && location.state?.sadaOverlay === key) {
       void navigate(-1);
       return;
     }
     const next = new URLSearchParams(params);
+    if (key === 'view' && !listOpen) next.delete('list');
     if (open) next.set(key, key === 'view' ? 'now-playing' : '1');
     else next.delete(key);
     void navigate(
@@ -58,12 +101,17 @@ export function SadaRoute() {
     );
   }
 
-  if (isPending || reciters.isPending) {
+  if (isPending || reciters.isPending || windowsPending || atWindowLimit) {
     return <Loader role="status" aria-label={`Loading ${sadaName}`} />;
   }
 
   if (reciters.isError && !reciters.data)
-    return <SomethingWentWrong onRetry={() => void reciters.refetch()} />;
+    return (
+      <SomethingWentWrong
+        retryTarget="page"
+        onRetry={() => void reciters.refetch()}
+      />
+    );
 
   if (restoringView) {
     return <Navigate to={sadaWindowPath(config.view)} replace />;
@@ -73,12 +121,12 @@ export function SadaRoute() {
     <SadaWindow
       catalog={catalog}
       nowPlaying={nowPlaying}
-      queueOpen={queueOpen}
+      listOpen={listOpen}
       workspace={config}
       onWorkspaceChange={save}
       onSavePlaylist={savePlaylist}
       onViewChange={(open) => changeOverlay('view', open)}
-      onQueueChange={(open) => changeOverlay('queue', open)}
+      onListChange={(open) => changeOverlay('list', open)}
     />
   );
 }

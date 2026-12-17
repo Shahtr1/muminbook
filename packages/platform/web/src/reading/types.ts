@@ -1,4 +1,8 @@
-import type { QuranDivisionType, QuranPassage } from '@muminbook/core';
+import type {
+  QuranDivisionType,
+  QuranPassage,
+  TranslationFootnote,
+} from '@muminbook/core';
 
 export interface BookCatalogEntry {
   _id: string;
@@ -50,7 +54,11 @@ export interface AyahContent {
   surahStart: boolean;
   ayahNumber: number;
   passage?: QuranPassage;
-  content: { text: string; footnotes?: string; script?: 'indopak-nastaleeq' };
+  content: {
+    text: string;
+    footnotes?: TranslationFootnote[];
+    script?: 'indopak-nastaleeq';
+  };
   words?: { position: number; text: string; char_type_name: 'word' | 'end' }[];
 }
 

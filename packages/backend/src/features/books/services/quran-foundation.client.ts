@@ -9,8 +9,12 @@ const RESOURCE_PATH = CONTENT_PATH + '/resources/';
 const SYNC_PATH = RESOURCE_PATH + 'sync';
 
 export const QURAN_RESOURCE_FILTER = 'quran_core:1';
+export const SAHIH_RESOURCE_ID = 20;
+export const SAHIH_RESOURCE_FILTER = 'translations:20';
 
-const resourceGroupSchema = z.literal('quran_core');
+const resourceGroupSchema = z.enum(['quran_core', 'translations']);
+type ResourceFilter =
+  typeof QURAN_RESOURCE_FILTER | typeof SAHIH_RESOURCE_FILTER;
 
 const syncPageSchema = z.object({
   sync: z.object({
@@ -32,7 +36,9 @@ type SyncMutations = z.infer<typeof syncPageSchema>['sync']['mutations'];
 const snapshotSchema = z.object({
   resource_group: z.string(),
   resource_id: z.number(),
-  records: z.array(z.object({ record_type: z.string() }).passthrough()),
+  records: z.array(
+    z.object({ record_type: z.string().optional() }).passthrough()
+  ),
 });
 
 export class QuranFoundationError extends Error {
@@ -111,9 +117,9 @@ async function requestAccessToken(
   return access_token;
 }
 
-function createFirstSyncPageUrl(syncToken?: string) {
+function createFirstSyncPageUrl(resource: ResourceFilter, syncToken?: string) {
   const url = new URL(SYNC_PATH, API_ORIGIN);
-  url.searchParams.set('resources', QURAN_RESOURCE_FILTER);
+  url.searchParams.set('resources', resource);
 
   // Resume from the saved checkpoint or request a baseline on the first sync.
   if (syncToken) {
@@ -143,8 +149,12 @@ function resolveNextSyncPageUrl(
   return url;
 }
 
-async function readChanges(headers: HeadersInit, syncToken?: string) {
-  let pageUrl = createFirstSyncPageUrl(syncToken);
+async function readChanges(
+  headers: HeadersInit,
+  resource: ResourceFilter,
+  syncToken?: string
+) {
+  let pageUrl = createFirstSyncPageUrl(resource, syncToken);
   const visitedPages = new Set<string>();
   const mutations: SyncMutations = [];
 
@@ -166,9 +176,13 @@ async function readChanges(headers: HeadersInit, syncToken?: string) {
   }
 }
 
-async function syncResources(headers: HeadersInit, previousToken?: string) {
+async function syncResources(
+  headers: HeadersInit,
+  resource: ResourceFilter,
+  previousToken?: string
+) {
   try {
-    const changes = await readChanges(headers, previousToken);
+    const changes = await readChanges(headers, resource, previousToken);
     return { ...changes, bootstrap: !previousToken };
   } catch (error) {
     // A 410 means the saved checkpoint expired. Start over with a fresh baseline.
@@ -177,7 +191,7 @@ async function syncResources(headers: HeadersInit, previousToken?: string) {
       error instanceof QuranFoundationError &&
       error.status === 410
     ) {
-      const changes = await readChanges(headers);
+      const changes = await readChanges(headers, resource);
       return { ...changes, bootstrap: true };
     }
     throw error;
@@ -224,7 +238,16 @@ export async function createQuranFoundationClient(
       url.searchParams.set('segments', 'true');
       return request(url, 'chapter audio', { headers });
     },
-    sync: (previousToken?: string) => syncResources(headers, previousToken),
+    sync: (
+      previousToken?: string,
+      resource: ResourceFilter = QURAN_RESOURCE_FILTER
+    ) => syncResources(headers, resource, previousToken),
+    translationResources: () =>
+      request(
+        new URL(RESOURCE_PATH + 'translations?language=en', API_ORIGIN),
+        'translation resources',
+        { headers }
+      ),
     snapshot: (group: ResourceGroup, id: number) =>
       readSnapshot(headers, group, id),
   };

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   LuLoaderCircle,
   LuPause,
@@ -54,6 +55,10 @@ export function PlaybackSeek({
   onChange,
   formatTime,
 }: PlaybackSeekProps) {
+  const [showRemaining, setShowRemaining] = useState(false);
+  const elapsed = formatTime(position);
+  const total = formatTime(duration);
+  const remaining = formatTime(Math.max(0, Math.ceil(duration - position)));
   return (
     <div className="playback-seek">
       <input
@@ -62,11 +67,19 @@ export function PlaybackSeek({
         min={0}
         max={duration}
         value={position}
-        aria-valuetext={`${formatTime(position)} of ${formatTime(duration)}`}
+        aria-valuetext={`${elapsed} of ${total}`}
         onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
       />
-      <span>{formatTime(position)}</span>
-      <span>{formatTime(duration)}</span>
+      <span>{elapsed}</span>
+      <button
+        type="button"
+        className="playback-duration"
+        aria-label="Show time remaining"
+        aria-pressed={showRemaining}
+        onClick={() => setShowRemaining((shown) => !shown)}
+      >
+        {showRemaining ? `-${remaining}` : total}
+      </button>
     </div>
   );
 }

@@ -15,6 +15,10 @@ vi.mock('../models/suhuf.model');
 vi.mock('@muminbook/server/requestOwner');
 
 describe('workspace configuration', () => {
+  const emptyTabGuard = {
+    'config.panels': { $exists: false },
+    'config.layout.fileTabs': { $exists: false },
+  };
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
   let mockNext: any;
@@ -40,6 +44,9 @@ describe('workspace configuration', () => {
     mockNext = vi.fn();
 
     vi.mocked(getUserIdUtil.getUserId).mockResolvedValue(mockUserId);
+    vi.mocked(SuhufModel.findOne).mockReturnValue({
+      select: () => ({ lean: async () => ({ config: {} }) }),
+    } as never);
   });
 
   it('omits the old toolbar preference from an owned workspace response', async () => {
@@ -145,7 +152,11 @@ describe('workspace configuration', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        _id: { $eq: mockSuhufId.toString() },
+        userId: mockUserId,
+        ...emptyTabGuard,
+      },
       {
         $set: {
           'config.panels': mockRequest.body.panels,
@@ -191,7 +202,11 @@ describe('workspace configuration', () => {
     );
 
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        _id: { $eq: mockSuhufId.toString() },
+        userId: mockUserId,
+        ...emptyTabGuard,
+      },
       {
         $set: {
           'config.layout.isSplit': true,
@@ -296,7 +311,11 @@ describe('workspace configuration', () => {
       mockNext
     );
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        _id: { $eq: mockSuhufId.toString() },
+        userId: mockUserId,
+        ...emptyTabGuard,
+      },
       {
         $set: {
           'config.layout.sidebarWidth': 240,
@@ -352,7 +371,11 @@ describe('workspace configuration', () => {
       mockNext
     );
     expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledExactlyOnceWith(
-      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        _id: { $eq: mockSuhufId.toString() },
+        userId: mockUserId,
+        ...emptyTabGuard,
+      },
       {
         $set: {
           'config.panels': panels,

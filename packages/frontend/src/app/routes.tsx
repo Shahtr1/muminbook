@@ -29,7 +29,7 @@ import {
   Admin,
   SuperBoard,
   SuperBoardAnalytics,
-  SuhufPerformance,
+  PerformanceDashboard,
   AdminFamilyTree,
   AdminUsers,
   AdminInvitationsPage,
@@ -156,7 +156,7 @@ export function AppRoutes() {
             <Route path="superboard" element={<SuperBoard />}>
               <Route index element={<Navigate to="analytics" replace />} />
               <Route path="analytics" element={<SuperBoardAnalytics />} />
-              <Route path="performance" element={<SuhufPerformance />} />
+              <Route path="performance" element={<PerformanceDashboard />} />
             </Route>
             <Route path="users" element={<AdminUsers />} />
             <Route path="invitations" element={<AdminInvitationsPage />} />

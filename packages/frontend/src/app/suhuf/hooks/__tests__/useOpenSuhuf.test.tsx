@@ -102,4 +102,17 @@ describe('useOpenSuhuf', () => {
     // Since base exists, the hook should choose '(1) Untitled Suhuf'
     expect(payload).toEqual({ title: '(1) Untitled Suhuf' });
   });
+
+  it('counts an open Sada window against the window tab limit', async () => {
+    getQueryDataMock.mockImplementation((key: string[]) =>
+      key[0] === 'sada'
+        ? { open: true }
+        : Array.from({ length: 4 }, () => ({ type: 'Suhuf' }))
+    );
+    let openFn;
+    render(<TestComponent onReady={(fn) => (openFn = fn)} />);
+    await act(async () => openFn());
+    expect(mutateMock).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
+  });
 });

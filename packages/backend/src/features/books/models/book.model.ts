@@ -38,7 +38,7 @@ const BookSchema = new Schema<BookDocument>(
     },
     description: {
       type: String,
-      required: true,
+      default: '',
     },
     image: {
       type: String,
@@ -46,7 +46,7 @@ const BookSchema = new Schema<BookDocument>(
     },
     pageText: {
       type: String,
-      required: true,
+      default: '',
     },
   },
   { timestamps: true }

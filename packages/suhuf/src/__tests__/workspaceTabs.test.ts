@@ -359,4 +359,25 @@ describe('pane tab selection and persistence', () => {
       openWorkspaceTab(config, tabs[5])?.patch?.panels?.[0].activeTabId
     ).toBe(tabs[5].id);
   });
+
+  it('counts books and files in both panes, including a hidden pane', () => {
+    const existing = book('sahih');
+    const left = [existing, file('left.txt')];
+    const right = [file('right.txt'), book('indopak'), file('hidden.txt')];
+    const config: SuhufConfig = {
+      layout: { isSplit: false },
+      panels: [
+        { active: true, direction: 'left', fileType: 'reading', tabs: left },
+        { active: false, direction: 'right', fileType: 'user', tabs: right },
+      ],
+    };
+    const incoming = file('extra.txt');
+    expect(openWorkspaceTab(config, incoming)).toBeUndefined();
+    expect(openWorkspaceTab(config, right[2])?.direction).toBe('right');
+    const panels = getWorkspacePanels(config);
+    panels[1] = closePaneTab(panels[1], right[2].id);
+    expect(openWorkspaceTab({ ...config, panels }, incoming)?.direction).toBe(
+      'left'
+    );
+  });
 });

@@ -418,7 +418,15 @@ for (const { mode, synced, title } of scenarios) {
         page.getByRole('region', { name: 'Book sidebar' })
       ).toBeVisible();
       await page.getByRole('tab', { name: 'Sahih International' }).click();
-      await expect(reader.getByText('Translation of ayah 1.')).toBeVisible();
+      const openingTranslation = reader.locator(
+        '[data-reading-ayah="1"] [data-reading-text]'
+      );
+      await expect(openingTranslation.first()).toBeInViewport();
+      await expect
+        .poll(async () =>
+          (await openingTranslation.allTextContents()).join(' ')
+        )
+        .toBe('Translation of ayah 1.');
       await expect(
         page.getByRole('region', { name: 'Book sidebar' })
       ).toHaveCount(0);
@@ -530,7 +538,7 @@ for (const { mode, synced, title } of scenarios) {
           '[data-reading-division="Start of Juz 1"]'
         );
         await expect(translationOpening).toHaveText('Translation of ayah 1.');
-        await expect(translationOpening).toHaveCSS('color', 'rgb(22, 92, 150)');
+        await expect(translationOpening).toHaveCSS('color', 'rgb(64, 64, 64)');
         await expect(translationOpening).toHaveCSS(
           'background-color',
           'rgba(0, 0, 0, 0)'

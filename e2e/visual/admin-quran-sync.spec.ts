@@ -34,6 +34,7 @@ for (const colorMode of ['light', 'dark']) {
     let synced = false;
     let checkedCount: number | null = null;
     let recitationCount = 0;
+    let translationResult: 'verified' | 'updated' | null = null;
     await page.route(`${apiOrigin}/**`, (route) => {
       const request = route.request();
       const { pathname } = new URL(request.url());
@@ -69,6 +70,23 @@ for (const colorMode of ['light', 'dark']) {
             syncedAt: recitationCount ? '2026-12-17T10:00:00.000Z' : null,
             checkedCount,
             due: !recitationCount,
+          },
+        });
+      }
+      if (pathname.startsWith(`${syncPath}/sahih`)) {
+        if (request.method() === 'POST') {
+          translationResult = pathname.endsWith('/check')
+            ? 'verified'
+            : 'updated';
+          return route.fulfill({ status: 202, json: { started: true } });
+        }
+        return route.fulfill({
+          json: {
+            ...initialStatus,
+            due: translationResult !== 'updated',
+            lastResult: translationResult,
+            verification:
+              translationResult === 'verified' ? { ayat: 6236 } : null,
           },
         });
       }
@@ -169,5 +187,24 @@ for (const colorMode of ['light', 'dark']) {
       main.getByText('Published the latest Quran dataset.')
     ).toBeVisible();
     await expect(check).toBeEnabled();
+    const translation = main.getByRole('region', {
+      name: 'Saheeh International',
+    });
+    await translation
+      .getByRole('button', { name: 'Check translation' })
+      .click();
+    await expect(translation.getByText('6,236', { exact: true })).toBeVisible();
+    await translation.screenshot({
+      path: testInfo.outputPath('verified-translation.png'),
+      animations: 'disabled',
+    });
+    await translation
+      .getByRole('button', { name: 'Sync translation now' })
+      .click();
+    await expect(
+      translation.getByText(
+        'Published the latest Saheeh International dataset.'
+      )
+    ).toBeVisible();
   });
 }

@@ -1,3 +1,4 @@
+import { maxSuhufFileTabs } from '@muminbook/core';
 import { positionKey, sourcePositionIdentity } from './workspacePositionKey';
 import type {
   Direction,
@@ -210,6 +211,12 @@ export function openWorkspaceTab(
   const focused = panels.find(({ active }) => active)!;
   const hasTab = (panel: SuhufPanel) =>
     panel.tabs?.some(({ id }) => id === tab.id);
+  if (
+    !panels.some(hasTab) &&
+    panels.reduce((total, panel) => total + (panel.tabs?.length ?? 0), 0) >=
+      maxSuhufFileTabs
+  )
+    return undefined;
   const destination = hasTab(focused)
     ? focused
     : (panels.find(hasTab) ?? focused);

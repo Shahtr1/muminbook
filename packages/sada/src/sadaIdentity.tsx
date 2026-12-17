@@ -43,6 +43,7 @@ const headerCapsule = {
 
 export const sadaWindowAppearance = {
   loadingIcon: SadaLoadingIcon,
+  loadingIndicatorColor: sadaColor('accent'),
   colors: {
     frame: sadaPalette.frame,
     content: sadaPalette.content,
@@ -120,6 +121,7 @@ export const sadaWindowAppearance = {
   },
   menu: {
     variant: 'plain',
+    showItemIcons: false,
     content: {
       ...overlay,
       '--window-menu-background': sadaColor('content'),

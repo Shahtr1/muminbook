@@ -1,7 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
-import { formatTime, featuredPlaylists, type Recitation } from '../catalog';
+import {
+  formatTime,
+  featuredPlaylists,
+  recordingSetKey,
+  type Recitation,
+} from '../catalog';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
@@ -68,21 +73,22 @@ export function TrackRow({
   );
 }
 
-function recordingSetKey(track: Recitation) {
-  return track.recordingSetId ?? track.reciter;
-}
-
 export function SadaBrowse({
   hidden,
   catalog = [],
   workspace,
   onWorkspaceChange,
   onSavePlaylist,
+  onOpenPlaylist,
 }: {
   hidden: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
+  onOpenPlaylist: (
+    playlist: { id: string; title: string; tracks: readonly Recitation[] },
+    trigger: HTMLButtonElement
+  ) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
     editing: boolean
@@ -289,14 +295,10 @@ export function SadaBrowse({
                   <div className="sada-playlist" key={list.id}>
                     <button
                       type="button"
-                      className="sada-playlist-play"
+                      className="sada-playlist-open"
                       disabled={!list.tracks.length}
-                      onClick={() =>
-                        dispatch({
-                          type: 'start',
-                          queue: list.tracks,
-                          index: 0,
-                        })
+                      onClick={(event) =>
+                        onOpenPlaylist(list, event.currentTarget)
                       }
                     >
                       <span className="sada-mark" aria-hidden="true">

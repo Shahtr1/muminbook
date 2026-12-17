@@ -1013,6 +1013,10 @@ for (const mode of ['light', 'dark'] as const) {
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',
     });
+    await expect(suhufDivider).toHaveCSS('width', '6px');
+    await expect(
+      layout.getByRole('separator', { name: 'Resize sample book pane' })
+    ).toHaveCSS('height', '6px');
     await suhufDivider.press('ArrowRight');
     await expect(suhufDivider).toHaveAttribute('aria-valuenow', '55');
     const sampleTabs = layout.getByRole('tablist', {

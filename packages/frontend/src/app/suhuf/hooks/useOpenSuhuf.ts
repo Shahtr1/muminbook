@@ -4,6 +4,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createSuhufMutationKey, useCreateSuhuf } from '@muminbook/suhuf';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { windowsQueryKey } from '@/app/windows/window.service';
+import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
+import { AUTH } from '@/features/auth/useAuth';
+import type { User } from '@/features/account/types';
+import { sadaWorkspaceOptions } from '@/app/sada/hooks/useSadaWorkspace';
 
 export const suhufRoute = '/suhuf/:id';
 
@@ -62,6 +66,14 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
     // Read currently open windows from the cache (synchronous)
     const windows =
       queryClient.getQueryData<WorkspaceWindow[]>(windowsQueryKey) || [];
+    const user = queryClient.getQueryData<User>([AUTH]);
+    const sada = queryClient.getQueryData(
+      sadaWorkspaceOptions(user?._id).queryKey
+    );
+    if (windows.length + Number(Boolean(sada?.open)) >= maxWindowTabs) {
+      toast.error({ message: windowTabLimitMessage });
+      return;
+    }
     const baseTitle = 'Untitled Suhuf';
 
     // Collect titles of open Suhuf windows that have a title
@@ -82,7 +94,14 @@ export const useOpenSuhuf = (onSuccess?: (suhufId: string) => void) => {
             navigate(generatePath(suhufRoute, { id: suhufId }));
             if (typeof onSuccess === 'function') onSuccess(suhufId);
           },
-          onError: () => {
+          onError: (error) => {
+            if (
+              error &&
+              typeof error === 'object' &&
+              'status' in error &&
+              error.status === 409
+            )
+              return;
             toast.errorWithRetry('Failed to create suhuf', () => {
               // re-attempt creation
               doCreate();

@@ -6,15 +6,17 @@ import {
   publishRecitations,
 } from '../services/quran-recitation-catalog.service.js';
 import {
-  getQuranSyncStatusHandler,
-  startQuranSyncCheckHandler,
-  startQuranSyncHandler,
+  quranSyncHandlers,
+  sahihSyncHandlers,
 } from '../controllers/quran-sync.controller.js';
 
 const quranSyncAdminRoutes = Router();
-quranSyncAdminRoutes.get('/quran-sync', getQuranSyncStatusHandler);
-quranSyncAdminRoutes.post('/quran-sync/check', startQuranSyncCheckHandler);
-quranSyncAdminRoutes.post('/quran-sync', startQuranSyncHandler);
+quranSyncAdminRoutes.get('/quran-sync', quranSyncHandlers.status);
+quranSyncAdminRoutes.post('/quran-sync/check', quranSyncHandlers.check);
+quranSyncAdminRoutes.post('/quran-sync', quranSyncHandlers.publish);
+quranSyncAdminRoutes.get('/quran-sync/sahih', sahihSyncHandlers.status);
+quranSyncAdminRoutes.post('/quran-sync/sahih/check', sahihSyncHandlers.check);
+quranSyncAdminRoutes.post('/quran-sync/sahih', sahihSyncHandlers.publish);
 
 quranSyncAdminRoutes.get(
   '/quran-sync/recitations',

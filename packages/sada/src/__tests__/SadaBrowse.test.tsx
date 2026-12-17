@@ -21,7 +21,12 @@ function renderBrowse(props: Partial<Parameters<typeof SadaBrowse>[0]> = {}) {
   return render(
     <DesignProvider>
       <SadaPlaybackProvider preview>
-        <SadaBrowse hidden={false} catalog={previewRecitations} {...props} />
+        <SadaBrowse
+          hidden={false}
+          catalog={previewRecitations}
+          onOpenPlaylist={vi.fn()}
+          {...props}
+        />
         <CurrentRecitation />
       </SadaPlaybackProvider>
     </DesignProvider>
@@ -33,8 +38,9 @@ function createPlaylist() {
   return within(screen.getByRole('dialog', { name: 'Create playlist' }));
 }
 
-it('clears the playlist filter after saving and plays the edited order', async () => {
-  renderBrowse();
+it('clears the playlist filter after saving and opens the edited order', async () => {
+  const onOpenPlaylist = vi.fn();
+  renderBrowse({ onOpenPlaylist });
   fireEvent.click(screen.getByRole('button', { name: 'Playlists' }));
   const search = screen.getByPlaceholderText('Search playlists');
   fireEvent.change(search, { target: { value: 'unmatched playlist' } });
@@ -87,8 +93,13 @@ it('clears the playlist filter after saving and plays the edited order', async (
     screen.getByRole('button', { name: /Morning reading\s*2 recitations/ })
   );
   expect(
+    onOpenPlaylist.mock.calls[0][0].tracks.map(
+      ({ title }: { title: string }) => title
+    )
+  ).toEqual(['Al-Mulk', 'Al-Kahf']);
+  expect(
     screen.getByRole('status', { name: 'Current recitation' })
-  ).toHaveTextContent('Al-Mulk');
+  ).toBeEmptyDOMElement();
 }, 15_000);
 
 it('retries a failed create with the same playlist ID and preserves the selection', async () => {

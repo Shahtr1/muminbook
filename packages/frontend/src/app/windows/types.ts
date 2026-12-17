@@ -74,7 +74,14 @@ interface WindowRegistration {
 
 export type WindowApp = WindowRegistration &
   (
-    | { singleton: { open: boolean; path: string; close: () => void } }
+    | {
+        singleton: {
+          open: boolean;
+          path: string;
+          close: () => void | Promise<unknown>;
+          clearPlaybackOnClose?: boolean;
+        };
+      }
     | {
         singleton?: undefined;
         contentQueryKey: (id: string) => QueryKey;

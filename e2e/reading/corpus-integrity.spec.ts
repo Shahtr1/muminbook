@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { readFileSync, readdirSync } from 'node:fs';
-import { QURAN_AYAH_COUNT } from '../../packages/platform/core/src/quran';
+import {
+  QURAN_AYAH_COUNT,
+  type TranslationFootnote,
+} from '../../packages/platform/core/src/quran';
 import { apiMutation } from '../auth/api-mutation';
 
 const apiOrigin = 'http://localhost:4005';
@@ -15,11 +17,14 @@ test.beforeEach(async ({ request }) => {
   expect(response.status(), 'Corpus API session refresh').toBe(200);
 });
 
-type BundledAyah = { uuid: number; ayah: string };
 type ReadingPage = {
   data: {
     uuid: number;
-    content: { text: string; script?: string };
+    content: {
+      text: string;
+      script?: string;
+      footnotes?: TranslationFootnote[];
+    };
     words?: { text: string }[];
   }[];
   nextCursor: number | null;
@@ -28,28 +33,11 @@ type ReadingPage = {
   hasPrevious: boolean;
 };
 
-function readEdition(folder: string): BundledAyah[] {
-  const directory = new URL(
-    `../../packages/backend/json/${folder}/`,
-    import.meta.url
-  );
-  return readdirSync(directory)
-    .filter((file) => file.endsWith('.json'))
-    .sort()
-    .flatMap(
-      (file) =>
-        JSON.parse(
-          readFileSync(new URL(file, directory), 'utf8')
-        ) as BundledAyah[]
-    );
-}
-
 async function verifyPages(
   request: APIRequestContext,
-  edition: { folder?: string; source: string; category: string },
+  edition: { source: string; category: string },
   backward: boolean
 ) {
-  const canonical = edition.folder && readEdition(edition.folder);
   const limit = 100;
   let checked = 0;
   let cursor = backward ? QURAN_AYAH_COUNT + 1 : 0;
@@ -79,11 +67,21 @@ async function verifyPages(
     expect(page.data.map(({ uuid }) => uuid)).toEqual(expected);
     expect(
       page.data.flatMap(({ uuid, content, words }) => {
-        const matches = canonical
-          ? content.text === canonical[uuid - 1].ayah
-          : content.script === 'indopak-nastaleeq' &&
-            Boolean(words?.length) &&
-            content.text === words?.map(({ text }) => text).join(' ');
+        const matches =
+          edition.category === 'quran'
+            ? content.script === 'indopak-nastaleeq' &&
+              Boolean(words?.length) &&
+              content.text === words?.map(({ text }) => text).join(' ')
+            : Boolean(content.text.trim()) &&
+              !content.text.includes('<sup') &&
+              Array.isArray(content.footnotes) &&
+              content.footnotes.every(
+                ({ id, text, offset, marker }) =>
+                  Number.isInteger(id) &&
+                  Boolean(text.trim() && marker) &&
+                  offset >= 0 &&
+                  offset <= content.text.length
+              );
         return matches ? [] : [uuid];
       }),
       'Ayah IDs with incomplete or unexpected text'
@@ -100,7 +98,7 @@ async function verifyPages(
 
 for (const edition of [
   { source: 'indopak', category: 'quran' },
-  { folder: 'sahih-international', source: 'sahih', category: 'translation' },
+  { source: 'sahih', category: 'translation' },
 ]) {
   test(`${edition.source} serves complete, ordered text in both paging directions`, async ({
     request,

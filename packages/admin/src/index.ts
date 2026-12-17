@@ -3,7 +3,7 @@ export { AdminFamilyTree } from './AdminFamilyTree';
 export { Forbidden } from './Forbidden';
 export { SuperBoard } from './SuperBoard';
 export { SuperBoardAnalytics } from './analytics/SuperBoardAnalytics';
-export { SuhufPerformance } from './performance/SuhufPerformance';
+export { PerformanceDashboard } from './performance/PerformanceDashboard';
 export { AdminInvitationsPage } from './users/AdminInvitationsPage';
 export { AdminUserDetailsPage } from './users/AdminUserDetailsPage';
 export { AdminUsers } from './users/AdminUsers';

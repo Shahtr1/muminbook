@@ -13,8 +13,13 @@ export const SomethingWentWrong = ({
   width = '100%',
   transparent = false,
   onRetry,
+  retryTarget = 'text',
   ...rest
-}: FlexProps & { transparent?: boolean; onRetry?: () => void }) => {
+}: FlexProps & {
+  transparent?: boolean;
+  onRetry?: () => void;
+  retryTarget?: 'text' | 'page';
+}) => {
   const { text } = useSemanticColors();
   const handleRefresh = () => {
     window.location.reload();
@@ -48,13 +53,13 @@ export const SomethingWentWrong = ({
         <Alert.Description mb={4}>
           <Text>
             {onRetry
-              ? 'Please try loading the text again.'
+              ? `Please try loading the ${retryTarget} again.`
               : 'Please try refreshing the page or check back later.'}
           </Text>
         </Alert.Description>
 
         <IconButton
-          aria-label={onRetry ? 'Retry loading text' : 'Refresh Page'}
+          aria-label={onRetry ? `Retry loading ${retryTarget}` : 'Refresh Page'}
           size="sm"
           variant="outline"
           color={iconColor}
