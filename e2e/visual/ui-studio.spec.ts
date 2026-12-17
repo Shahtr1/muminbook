@@ -800,9 +800,13 @@ for (const mode of ['light', 'dark'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     if (info.project.use.hasTouch) await sada.tap();
-    else await sada.click();
+    else {
+      await sada.click();
+      await page.mouse.move(0, 0);
+    }
     await expect(sada).toHaveAttribute('aria-current', 'page');
     await expect.poll(paint).not.toBe(suhufPaint);
+    await expect(controls).toBeHidden();
     await audioTrigger.scrollIntoViewIfNeeded();
     await expect(audioTrigger).toBeInViewport();
     await audioTrigger.focus();

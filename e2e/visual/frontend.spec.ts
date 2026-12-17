@@ -4861,10 +4861,7 @@ for (const mode of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await expect(tabPlayer).toBeHidden();
       await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
-      await expect(media).toHaveAttribute(
-        'src',
-        'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3'
-      );
+      await expect(media).toHaveAttribute('src', url(1));
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
@@ -4949,7 +4946,38 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }, testInfo) => {
       testInfo.setTimeout(75_000);
+      const recordingSets = [
+        {
+          id: '7',
+          name: 'Mishary Rashid Alafasy',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '1',
+          name: 'Abdul Basit Abdus Samad',
+          style: 'Mujawwad',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '2',
+          name: 'Abdul Basit Abdus Samad',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '174',
+          name: 'Yasser ad-Dussary',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: true,
+        },
+      ];
       await mockAccount(page, {
+        '/books/quran-recitations': recordingSets,
         '/suhuf/global-reading-settings': {
           _id: 'global-reading-settings',
           title: 'Quran study',
@@ -5042,7 +5070,7 @@ for (const mode of ['light', 'dark'] as const) {
         path: testInfo.outputPath('global-reading-settings.png'),
       });
       await reciter.click();
-      await expect(page.getByRole('option')).toHaveCount(21);
+      await expect(page.getByRole('option')).toHaveCount(recordingSets.length);
       await reciter.fill('Abdul Basit');
       await expect(page.getByRole('option')).toHaveCount(2);
       await expect(
@@ -5070,7 +5098,7 @@ for (const mode of ['light', 'dark'] as const) {
       await save.click();
       await expect(dialog).toBeHidden();
       expect(preferences).toEqual({
-        recordingSetId: 'qf-174',
+        recordingSetId: '174',
         juz: '#12767a',
       });
       await expect(trigger).toBeFocused();
