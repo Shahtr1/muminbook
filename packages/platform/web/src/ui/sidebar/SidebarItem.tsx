@@ -4,6 +4,7 @@ import { Flex, Menu, Portal, Text, useBreakpointValue } from '@chakra-ui/react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { forwardRef } from 'react';
 import { useSemanticColors } from '../theme/hooks/useSemanticColors';
+import { SidebarTab } from './SidebarTab';
 
 export interface SidebarEntry {
   label: string;
@@ -55,11 +56,11 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
     const subItems = item.items || [];
 
     if (!fontSize) {
-      fontSize = isSmallScreen ? 'text12' : isOpen ? '18px' : '11px';
+      fontSize = isSmallScreen ? undefined : isOpen ? '18px' : '11px';
     }
 
     if (!fontWeight) {
-      fontWeight = isSmallScreen ? '500' : '600';
+      fontWeight = isSmallScreen ? undefined : '600';
     }
 
     const getPadding = () => {
@@ -75,7 +76,7 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       }
 
       if (!isSubItem && isSmallScreen) {
-        padding = '10px';
+        return undefined;
       }
       return padding;
     };
@@ -102,8 +103,10 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
       const isButton = isMenu || isActionButton;
 
       return (
-        <Flex
+        <SidebarTab
           ref={ref}
+          active={active}
+          horizontal={isSmallScreen}
           as={link ? Link : isButton ? 'button' : undefined}
           {...(link
             ? {
@@ -113,26 +116,15 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
             : isButton
               ? { type: 'button' }
               : {})}
-          align="center"
           justify={isOpen ? 'flex-start' : 'center'}
           gap={2}
-          cursor="pointer"
-          padding={padding}
-          borderLeft={
-            !isSubItem && !isSmallScreen
-              ? active
-                ? '4px solid'
-                : '4px solid transparent'
-              : undefined
-          }
-          borderBottom={
-            isSmallScreen
-              ? active
-                ? '2px solid'
-                : '2px solid transparent'
-              : undefined
-          }
-          borderColor={active ? 'brand.500' : 'transparent'}
+          {...(padding && { p: padding })}
+          {...(!isSubItem &&
+            !isSmallScreen && {
+              borderLeftWidth: '4px',
+              borderLeftStyle: 'solid',
+              borderLeftColor: active ? 'brand.500' : 'transparent',
+            })}
           onClick={
             link
               ? undefined
@@ -156,7 +148,7 @@ export const SidebarItem = forwardRef<HTMLDivElement, SidebarItemProps>(
           >
             {item.label}
           </Text>
-        </Flex>
+        </SidebarTab>
       );
     };
 

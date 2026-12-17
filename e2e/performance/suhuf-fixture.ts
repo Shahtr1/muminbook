@@ -74,7 +74,7 @@ export async function mockSuhuf(page: Page, appOrigin: string) {
     '/books/juz': [],
     '/books/quran-structure': {},
     '/suhuf/quran-reading-preferences': {},
-    '/suhuf/quran-recitations/alafasy-murattal/2': {
+    '/books/quran-recitations/7/2': {
       audioUrl,
       timings: Array.from({ length: 286 }, (_, index) => ({
         ayah: index + 1,

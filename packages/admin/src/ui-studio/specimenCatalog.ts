@@ -9,9 +9,11 @@ import {
   ResponsiveGridPreview,
   ScrollFadePreview,
   SidebarPreview,
+  SidebarTabPreview,
   TabsPreview,
 } from './Layouts';
 import { Dialogs } from './Patterns';
+import { TablePreview } from './TablePreview';
 
 export interface Specimen {
   category: Category;
@@ -89,6 +91,16 @@ const specimens: Specimen[] = [
   },
   {
     category: 'layout',
+    name: 'Sidebar tab',
+    variants: 'Current · default · sticky bar',
+    description:
+      'Horizontal navigation shared by the mobile sidebar and SuperBoard.',
+    usage:
+      '<SidebarTabBar sticky><SidebarTab active={selected}>Overview</SidebarTab></SidebarTabBar>',
+    Preview: SidebarTabPreview,
+  },
+  {
+    category: 'layout',
     name: 'Scroll fade',
     variants: 'Top, bottom, left, right',
     description: 'Scroll the schedule to see which edges have more content.',
@@ -98,9 +110,10 @@ const specimens: Specimen[] = [
   {
     category: 'layout',
     name: 'Tabs',
-    variants: 'Line · selected · disabled',
+    variants: 'Default · selected · disabled',
     description: 'Switch between panels with the same tabs UI Studio uses.',
-    usage: '<Tabs.Root defaultValue="overview" variant="line">…</Tabs.Root>',
+    usage:
+      '<SidebarTab asChild><Tabs.Trigger value="overview">Overview</Tabs.Trigger></SidebarTab>',
     Preview: TabsPreview,
   },
   {
@@ -110,6 +123,17 @@ const specimens: Specimen[] = [
     description: 'Arrange cards in columns that adjust to the available width.',
     usage: '<SimpleGrid minChildWidth="8rem" gap={2}>…</SimpleGrid>',
     Preview: ResponsiveGridPreview,
+  },
+  {
+    category: 'layout',
+    name: 'Data table',
+    variants:
+      'Sticky columns headings · sorting · column search · optional pagination',
+    description:
+      'Scroll the rows, search or sort the book column, and toggle pagination.',
+    usage:
+      '<XTable columns={columns} rows={rows} rowKey={getKey} scrollLabel="Books" />',
+    Preview: TablePreview,
   },
   {
     category: 'forms',

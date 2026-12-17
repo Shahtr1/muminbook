@@ -10,13 +10,13 @@ import {
   Link,
   NativeSelect,
   Stack,
-  Table,
   Text,
 } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   suhufPerformanceOperations,
+  type SuhufPerformanceMetric,
   type SuhufPerformanceOperation,
   type SuhufPerformanceResponse,
   type SuhufPerformanceRun,
@@ -25,6 +25,8 @@ import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { XTable, type XTableColumn } from '@muminbook/web/ui/table/XTable';
+import { DashboardPanel } from '../components/DashboardPanel';
 
 const labels: Record<SuhufPerformanceOperation, string> = {
   'workspace-open': 'Open workspace',
@@ -34,6 +36,30 @@ const labels: Record<SuhufPerformanceOperation, string> = {
   'workspace-save': 'Save reading position',
   'workspace-readback': 'Read saved position',
 };
+
+const operationColumns: XTableColumn<SuhufPerformanceMetric>[] = [
+  {
+    id: 'operation',
+    label: 'Operation',
+    render: ({ operation }) => (
+      <Text fontWeight="medium">{labels[operation]}</Text>
+    ),
+  },
+  ...(
+    [
+      ['p50Ms', 'Median (ms)'],
+      ['p95Ms', 'p95 (ms)'],
+      ['requests', 'Requests'],
+      ['failed', 'Failures'],
+      ['throttled', 'HTTP 429'],
+    ] as const
+  ).map(([id, label]) => ({
+    id,
+    label,
+    align: 'end' as const,
+    render: (row: SuhufPerformanceMetric) => row[id] ?? '—',
+  })),
+];
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const dateTime = new Intl.DateTimeFormat(undefined, {
@@ -55,7 +81,7 @@ function LatencyTrend({
   operation: SuhufPerformanceOperation;
   onOperationChange: (operation: SuhufPerformanceOperation) => void;
 }) {
-  const { brand, border, surface, text } = useSemanticColors();
+  const { brand, surface, text } = useSemanticColors();
   const points = runs
     .filter(({ status }) => status === 'passed')
     .flatMap((run) => {
@@ -69,16 +95,7 @@ function LatencyTrend({
   const max = Math.max(1, ...points.map(({ value }) => value));
 
   return (
-    <Stack
-      as="section"
-      aria-label="p95 trend"
-      gap={4}
-      borderWidth="1px"
-      borderColor={border.default}
-      borderRadius="lg"
-      bg={surface.content}
-      p={{ base: 4, md: 5 }}
-    >
+    <DashboardPanel as="section" aria-label="p95 trend" gap={4}>
       <Flex
         justify="space-between"
         align={{ base: 'stretch', md: 'center' }}
@@ -118,7 +135,7 @@ function LatencyTrend({
         </Text>
       ) : (
         <Stack as="ol" listStyle="none" m={0} p={0} gap={3}>
-          {points.map(({ run, value }) => (
+          {points.map(({ run, value }, index) => (
             <Grid
               as="li"
               key={run.runId}
@@ -146,6 +163,7 @@ function LatencyTrend({
                 <Box
                   h="full"
                   bg={brand.solid}
+                  opacity={index === points.length - 1 ? 1 : 0.6}
                   borderRadius="full"
                   w={`${(value / max) * 100}%`}
                 />
@@ -154,7 +172,7 @@ function LatencyTrend({
                 minW="4.5rem"
                 textAlign="end"
                 fontSize="sm"
-                fontWeight="medium"
+                fontWeight={index === points.length - 1 ? 'semibold' : 'medium'}
                 fontVariantNumeric="tabular-nums"
               >
                 {value} ms
@@ -163,12 +181,12 @@ function LatencyTrend({
           ))}
         </Stack>
       )}
-    </Stack>
+    </DashboardPanel>
   );
 }
 
 export function SuhufPerformance() {
-  const { border, surface, text } = useSemanticColors();
+  const { border, brand, surface, text } = useSemanticColors();
   const [readers, setReaders] = useState(4);
   const [operation, setOperation] =
     useState<SuhufPerformanceOperation>('workspace-save');
@@ -250,22 +268,15 @@ export function SuhufPerformance() {
         </Alert.Root>
       )}
       {!latest ? (
-        <Stack gap={2} align="start">
+        <DashboardPanel gap={2} align="start">
           <Text>No benchmark runs have been published yet.</Text>
           <Link href={workflowUrl} target="_blank" rel="noreferrer">
             Open benchmark workflow
           </Link>
-        </Stack>
+        </DashboardPanel>
       ) : (
         <>
-          <Stack
-            gap={4}
-            borderWidth="1px"
-            borderColor={border.default}
-            borderRadius="lg"
-            bg={surface.content}
-            p={{ base: 4, md: 5 }}
-          >
+          <DashboardPanel gap={5}>
             <Flex
               align={{ base: 'start', md: 'center' }}
               justify="space-between"
@@ -276,6 +287,9 @@ export function SuhufPerformance() {
                 <Flex align="center" gap={2} wrap="wrap">
                   <Heading size="md">Latest benchmark</Heading>
                   <Badge
+                    variant="subtle"
+                    borderRadius="full"
+                    px={2}
                     colorPalette={latest.status === 'passed' ? 'green' : 'red'}
                   >
                     {latest.status === 'passed' ? 'Passed' : 'Failed'}
@@ -305,6 +319,7 @@ export function SuhufPerformance() {
                     {latest.commit.slice(0, 7)}
                   </Text>
                   <Link
+                    color={brand.primary}
                     href={`https://github.com/Shahtr1/muminbook/actions/runs/${latest.runId}/attempts/${latest.attempt}`}
                     target="_blank"
                     rel="noreferrer"
@@ -313,7 +328,7 @@ export function SuhufPerformance() {
                   </Link>
                 </Flex>
               </Stack>
-              <Field.Root maxW="10rem">
+              <Field.Root w={{ base: 'full', md: '10rem' }}>
                 <Field.Label>Concurrent readers</Field.Label>
                 <NativeSelect.Root size="sm">
                   <NativeSelect.Field
@@ -336,8 +351,12 @@ export function SuhufPerformance() {
               <Grid
                 as="dl"
                 templateColumns="repeat(3, minmax(0, 1fr))"
-                gap={2}
+                gap={0}
                 m={0}
+                borderWidth="1px"
+                borderColor={border.default}
+                borderRadius="lg"
+                bg={surface.subtle}
               >
                 {(
                   [
@@ -345,20 +364,20 @@ export function SuhufPerformance() {
                     ['Failures', totals.failed],
                     ['Throttled', totals.throttled],
                   ] as const
-                ).map(([label, count]) => (
+                ).map(([label, count], index) => (
                   <Box
                     key={label}
-                    bg={surface.subtle}
-                    borderRadius="md"
+                    borderInlineStartWidth={index ? '1px' : 0}
+                    borderColor={border.default}
                     px={{ base: 2, md: 4 }}
-                    py={2}
+                    py={3}
                   >
                     <Text as="dt" fontSize="xs" color={text.secondary}>
                       {label}
                     </Text>
                     <Text
                       as="dd"
-                      fontSize="xl"
+                      textStyle="xl"
                       fontWeight="semibold"
                       fontVariantNumeric="tabular-nums"
                     >
@@ -368,92 +387,31 @@ export function SuhufPerformance() {
                 ))}
               </Grid>
             )}
-          </Stack>
+          </DashboardPanel>
           <LatencyTrend
             runs={data.runs}
             readers={readers}
             operation={operation}
             onOperationChange={setOperation}
           />
-          <Stack
+          <XTable
             as="section"
             aria-label="Latest run"
-            gap={0}
-            borderWidth="1px"
-            borderColor={border.default}
-            borderRadius="lg"
-            bg={surface.content}
-            overflow="hidden"
-          >
-            <Heading px={4} py={3} size="md">
-              Latest run by operation
-            </Heading>
-            {rows ? (
-              <Table.ScrollArea
-                tabIndex={0}
-                aria-label="Scroll benchmark table"
-              >
-                <Table.Root
-                  aria-label="Latest benchmark operations"
-                  size="sm"
-                  variant="line"
-                  minW="35rem"
-                >
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.ColumnHeader>Operation</Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Median (ms)
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        p95 (ms)
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Requests
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Failures
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        HTTP 429
-                      </Table.ColumnHeader>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {rows.map(
-                      ({
-                        operation,
-                        p50Ms,
-                        p95Ms,
-                        requests,
-                        failed,
-                        throttled,
-                      }) => (
-                        <Table.Row key={operation}>
-                          <Table.Cell>{labels[operation]}</Table.Cell>
-                          {[p50Ms, p95Ms, requests, failed, throttled].map(
-                            (value, index) => (
-                              <Table.Cell
-                                key={index}
-                                textAlign="end"
-                                fontVariantNumeric="tabular-nums"
-                              >
-                                {value ?? '—'}
-                              </Table.Cell>
-                            )
-                          )}
-                        </Table.Row>
-                      )
-                    )}
-                  </Table.Body>
-                </Table.Root>
-              </Table.ScrollArea>
-            ) : (
-              <Text color={text.secondary} px={4} pb={4}>
+            scrollLabel="Scroll benchmark table"
+            tableProps={{
+              'aria-label': 'Latest benchmark operations',
+              minW: '35rem',
+            }}
+            header={<Heading size="md">Latest run by operation</Heading>}
+            columns={operationColumns}
+            rows={rows ?? []}
+            rowKey={({ operation }) => operation}
+            emptyContent={
+              <Text color={text.secondary} px={4} py={4}>
                 The latest run has no measurements for this reader count.
               </Text>
-            )}
-          </Stack>
+            }
+          />
         </>
       )}
     </Stack>

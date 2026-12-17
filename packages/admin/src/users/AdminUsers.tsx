@@ -1,4 +1,4 @@
-import {
+﻿import {
   Alert,
   Avatar,
   Badge,
@@ -6,20 +6,34 @@ import {
   Button,
   Flex,
   Heading,
-  Input,
   NativeSelect,
   SimpleGrid,
-  Skeleton,
   Stack,
   Text,
-  chakra,
 } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
+import { useLayoutEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { formatAccountDate, getAdminUsers } from './adminUsers.service';
+import { ArrowForwardIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
+import { Loader } from '@muminbook/web/ui/Loader';
+import {
+  XTable,
+  type XTableColumn,
+  type TableSortDirection,
+} from '@muminbook/web/ui/table/XTable';
+import { TablePagination } from '@muminbook/web/ui/table/TablePagination';
+import { getAdminUsers, type AdminUser } from './adminUsers.service';
 
-const accountTime = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+const accountDate = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+});
+const accountTime = new Intl.DateTimeFormat(undefined, {
+  timeStyle: 'short',
+  timeZone: 'UTC',
+});
 
 const filters = [
   {
@@ -50,13 +64,36 @@ const filters = [
   },
 ];
 
+function AccountTimestamp({ value }: { value?: string }) {
+  const { text } = useSemanticColors();
+  if (!value) return <Text color={text.secondary}>Unknown</Text>;
+  return (
+    <Text asChild whiteSpace="nowrap">
+      <time dateTime={value}>
+        <Text as="span" display="block" fontWeight="medium">
+          {accountDate.format(new Date(value))}
+        </Text>
+        <Text as="span" display="block" fontSize="xs" color={text.secondary}>
+          {accountTime.format(new Date(value))} UTC
+        </Text>
+      </time>
+    </Text>
+  );
+}
+
 export function AdminUsers() {
-  const { surface, border, text, state, brand } = useSemanticColors();
+  const { surface, text, brand } = useSemanticColors();
   const [params, setParams] = useSearchParams();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const query = params.toString();
   const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['admin', 'users', params.toString()],
+    queryKey: ['admin', 'users', query],
     queryFn: ({ signal }) => getAdminUsers(params, signal),
   });
+
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [query]);
 
   function changeParam(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -66,62 +103,206 @@ export function AdminUsers() {
     setParams(next);
   }
 
+  function sortColumn(key: string, defaultDirection?: TableSortDirection) {
+    const direction = params.get('direction');
+    return {
+      direction:
+        params.get('sort') === key
+          ? direction === 'asc'
+            ? ('asc' as const)
+            : ('desc' as const)
+          : !params.has('sort')
+            ? defaultDirection
+            : undefined,
+      onChange: (direction: TableSortDirection) => {
+        const next = new URLSearchParams(params);
+        next.delete('page');
+        next.set('sort', key);
+        next.set('direction', direction);
+        setParams(next);
+      },
+    };
+  }
+
+  function searchColumn(
+    field: string,
+    inputLabel: string,
+    inputType: 'text' | 'date' = 'text'
+  ) {
+    const active = (params.get('searchField') ?? 'account') === field;
+    return {
+      value: active ? (params.get('search') ?? '') : '',
+      inputLabel,
+      inputType,
+      maxLength: 120,
+      onChange: (value: string) => {
+        const next = new URLSearchParams(params);
+        next.delete('page');
+        next.delete('search');
+        next.delete('searchField');
+        if (value) {
+          next.set('search', value);
+          if (field !== 'account') next.set('searchField', field);
+        }
+        setParams(next);
+      },
+    };
+  }
+
+  const columns: XTableColumn<AdminUser>[] = [
+    {
+      id: 'account',
+      label: 'Account',
+      width: '32%',
+      sort: sortColumn('name'),
+      search: {
+        ...searchColumn('account', 'Search by name, email, or account ID'),
+        placeholder: 'Name, email, or account ID',
+      },
+      render: (user) => {
+        const name = `${user.firstname} ${user.lastname}`;
+        return (
+          <Flex align="center" gap={3} minW="12rem">
+            <Avatar.Root
+              size="sm"
+              flexShrink={0}
+              bg={surface.subtle}
+              color={brand.primary}
+            >
+              <Avatar.Fallback name={name} />
+            </Avatar.Root>
+            <Box minW={0}>
+              <Text
+                asChild
+                fontWeight="semibold"
+                overflowWrap="anywhere"
+                _after={{ content: '""', position: 'absolute', inset: 0 }}
+              >
+                <Link to={`${user._id}${query ? `?${query}` : ''}`}>
+                  {name}
+                  <ArrowForwardIcon
+                    aria-hidden="true"
+                    ms={2}
+                    color={brand.primary}
+                  />
+                </Link>
+              </Text>
+              <Text
+                fontSize="xs"
+                color={text.secondary}
+                overflowWrap="anywhere"
+              >
+                {user.email}
+              </Text>
+            </Box>
+          </Flex>
+        );
+      },
+    },
+    {
+      id: 'access',
+      label: 'Access',
+      sort: sortColumn('access'),
+      search: {
+        ...searchColumn(
+          'access',
+          'Search by role, verification, or account status'
+        ),
+        placeholder: 'Role, verification, or account status',
+      },
+      render: (user) => (
+        <Flex gap={1} wrap="wrap">
+          {user.roles.map((role) => (
+            <Badge key={role} textTransform="capitalize" borderRadius="full">
+              {role}
+            </Badge>
+          ))}
+          <Badge
+            colorPalette={user.verified ? 'green' : 'orange'}
+            borderRadius="full"
+          >
+            {user.verified ? 'Verified' : 'Unverified'}
+          </Badge>
+          <Badge textTransform="capitalize" borderRadius="full">
+            {user.accountStatus}
+          </Badge>
+        </Flex>
+      ),
+    },
+    {
+      id: 'createdAt',
+      label: 'Signed up',
+      sort: sortColumn('createdAt', 'desc'),
+      search: searchColumn('createdAt', 'Search signed-up date in UTC', 'date'),
+      render: ({ createdAt }) => <AccountTimestamp value={createdAt} />,
+    },
+    {
+      id: 'lastSignInAt',
+      label: 'Last sign-in',
+      sort: sortColumn('lastSignInAt'),
+      search: searchColumn(
+        'lastSignInAt',
+        'Search last sign-in date in UTC',
+        'date'
+      ),
+      render: ({ lastSignInAt }) => <AccountTimestamp value={lastSignInAt} />,
+    },
+    {
+      id: 'accountStatusChangedAt',
+      label: 'Status since',
+      sort: sortColumn('accountStatusChangedAt'),
+      search: searchColumn(
+        'accountStatusChangedAt',
+        'Search status date in UTC',
+        'date'
+      ),
+      render: ({ accountStatusChangedAt }) => (
+        <AccountTimestamp value={accountStatusChangedAt} />
+      ),
+    },
+  ];
+
   return (
-    <Stack as="main" aria-label="Users" gap={5} maxW="76rem" mx="auto">
-      <Flex justify="space-between" align="start" gap={3} wrap="wrap">
-        <Box>
-          <Heading as="h1" size="2xl">
-            Users
-          </Heading>
-          <Text mt={1} color={text.secondary}>
-            Find accounts and review account access.
-          </Text>
-        </Box>
+    <Stack
+      as="main"
+      aria-label="Users"
+      h="full"
+      minH={0}
+      minW={0}
+      gap={{ base: 3, md: 5 }}
+      maxW="76rem"
+      mx="auto"
+    >
+      <Flex justify="space-between" align="center" gap={3} flexShrink={0}>
+        <Heading as="h1" size="2xl">
+          Users
+        </Heading>
         <Button asChild size="sm" variant="outline">
-          <Link to="/admin/invitations">Invitations</Link>
+          <Link to="/admin/invitations">
+            Invitations <ArrowForwardIcon aria-hidden="true" />
+          </Link>
         </Button>
       </Flex>
-      <Stack
-        gap={0}
-        bg={surface.elevated}
-        borderWidth="1px"
-        borderColor={border.subtle}
-        borderRadius="xl"
-        overflow="hidden"
-      >
-        <Stack
-          p={4}
-          gap={3}
-          borderBottomWidth="1px"
-          borderColor={border.subtle}
-        >
-          <Flex asChild gap={2}>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                changeParam(
-                  'search',
-                  String(
-                    new FormData(event.currentTarget).get('search') ?? ''
-                  ).trim()
-                );
-              }}
-            >
-              <Input
-                key={params.get('search')}
-                name="search"
-                aria-label="Search by name, email, or account ID"
-                placeholder="Search by name, email, or account ID"
-                defaultValue={params.get('search') ?? ''}
-                maxLength={120}
-                minW={0}
-              />
-              <Button type="submit" flexShrink={0}>
-                Search
-              </Button>
-            </form>
-          </Flex>
-          <SimpleGrid columns={{ base: 1, sm: 3 }} gap={2}>
+      <XTable
+        flex="1"
+        scrollRef={scrollRef}
+        scrollLabel="Users table scroll area"
+        tableProps={{
+          'aria-label': 'Users',
+          minW: '45rem',
+          'aria-busy': isPending,
+        }}
+        columns={columns}
+        rows={data?.users ?? []}
+        rowKey={(user) => user._id}
+        rowProps={() => ({ position: 'relative', 'data-interactive': '' })}
+        header={
+          <SimpleGrid
+            columns={{ base: 2, sm: 3 }}
+            gap={2}
+            aria-label="Account filters"
+            role="group"
+          >
             {filters.map(({ key, label, options }) => (
               <NativeSelect.Root key={key} size="sm">
                 <NativeSelect.Field
@@ -136,166 +317,45 @@ export function AdminUsers() {
                     </option>
                   ))}
                 </NativeSelect.Field>
-                <NativeSelect.Indicator />
+                <XNativeSelectIndicator />
               </NativeSelect.Root>
             ))}
           </SimpleGrid>
-        </Stack>
-        {isPending && (
-          <Stack p={4} aria-label="Loading users">
-            <Skeleton height="12" />
-            <Skeleton height="12" />
-            <Skeleton height="12" />
-          </Stack>
-        )}
-        {isError && (
-          <Alert.Root status="error">
-            <Alert.Indicator />
-            <Alert.Title>Couldn’t load users.</Alert.Title>
-            <Button size="sm" variant="outline" onClick={() => void refetch()}>
-              Try again
-            </Button>
-          </Alert.Root>
-        )}
-        {data?.users.length === 0 && (
-          <Text color={text.secondary} p={5}>
-            No accounts match your search.
-          </Text>
-        )}
-        {data?.users.map((user) => {
-          const name = `${user.firstname} ${user.lastname}`;
-          const timestamps = [
-            { label: 'Signed up', value: user.createdAt },
-            { label: 'Last sign-in', value: user.lastSignInAt },
-            { label: 'Status since', value: user.accountStatusChangedAt },
-          ];
-          return (
-            <Box
-              key={user._id}
-              asChild
-              display="grid"
-              gridTemplateColumns={{
-                base: 'minmax(0, 1fr)',
-                lg: 'minmax(0, 2fr) minmax(0, 3fr)',
-              }}
-              gap={{ base: 3, lg: 6 }}
-              alignItems="center"
-              py={4}
-              px={4}
-              borderBottomWidth="1px"
-              borderColor={border.subtle}
-              _hover={{ bg: state.hoverSurface }}
-            >
-              <Link to={`${user._id}${params.size ? `?${params}` : ''}`}>
-                <Flex gap={3} align="center" minW={0}>
-                  <Avatar.Root
-                    size="md"
-                    flexShrink={0}
-                    bg={surface.subtle}
-                    color={brand.primary}
-                  >
-                    <Avatar.Fallback name={name} />
-                  </Avatar.Root>
-                  <Box minW={0}>
-                    <Text fontWeight="semibold" overflowWrap="anywhere">
-                      {name}
-                    </Text>
-                    <Text
-                      fontSize="sm"
-                      color={text.secondary}
-                      overflowWrap="anywhere"
-                    >
-                      {user.email}
-                    </Text>
-                    <Flex gap={1} mt={1} wrap="wrap">
-                      {user.roles.map((role) => (
-                        <Badge key={role} textTransform="capitalize">
-                          {role}
-                        </Badge>
-                      ))}
-                      <Badge colorPalette={user.verified ? 'green' : 'orange'}>
-                        {user.verified ? 'Verified' : 'Unverified'}
-                      </Badge>
-                      <Badge textTransform="capitalize">
-                        {user.accountStatus}
-                      </Badge>
-                    </Flex>
-                  </Box>
-                </Flex>
-                <SimpleGrid
-                  as="dl"
-                  aria-label="Account timestamps"
-                  columns={3}
-                  gap={{ base: 2, lg: 4 }}
-                  minW={0}
-                  borderTopWidth={{ base: '1px', lg: '0' }}
-                  borderInlineStartWidth={{ base: '0', lg: '1px' }}
-                  borderColor={border.light}
-                  pt={{ base: 3, lg: 0 }}
-                  ps={{ lg: 5 }}
-                >
-                  {timestamps.map(({ label, value }) => (
-                    <Box as="div" key={label} minW={0}>
-                      <Text as="dt" fontSize="xs" color={text.secondary} mb={1}>
-                        {label}
-                      </Text>
-                      <Box as="dd" m={0}>
-                        {value ? (
-                          <chakra.time dateTime={value} display="block">
-                            <Text
-                              as="span"
-                              display="block"
-                              fontSize="sm"
-                              fontWeight="semibold"
-                              lineHeight="shorter"
-                            >
-                              {formatAccountDate(value)}
-                            </Text>
-                            <Text
-                              as="span"
-                              display="block"
-                              fontSize="xs"
-                              color={text.secondary}
-                              mt={1}
-                            >
-                              {accountTime.format(new Date(value))}
-                            </Text>
-                          </chakra.time>
-                        ) : (
-                          <Text fontSize="sm" color={text.secondary}>
-                            Unknown
-                          </Text>
-                        )}
-                      </Box>
-                    </Box>
-                  ))}
-                </SimpleGrid>
-              </Link>
-            </Box>
-          );
-        })}
-        {data && (data.page > 1 || data.hasNextPage) && (
-          <Flex p={3} justify="space-between" align="center">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={data.page <= 1}
-              onClick={() => changeParam('page', String(data.page - 1))}
-            >
-              Previous
-            </Button>
-            <Text fontSize="sm">Page {data.page}</Text>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!data.hasNextPage}
-              onClick={() => changeParam('page', String(data.page + 1))}
-            >
-              Next
-            </Button>
-          </Flex>
-        )}
-      </Stack>
+        }
+        footer={
+          data &&
+          (data.page > 1 || data.hasNextPage) && (
+            <TablePagination
+              page={data.page}
+              hasNextPage={data.hasNextPage}
+              onPageChange={(page) => changeParam('page', String(page))}
+            />
+          )
+        }
+        emptyContent={
+          isPending ? (
+            <Flex minH="32">
+              <Loader role="status" aria-label="Loading users" />
+            </Flex>
+          ) : isError ? (
+            <Alert.Root status="error" justifyContent="center">
+              <Alert.Indicator />
+              <Alert.Title>Couldn’t load users.</Alert.Title>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void refetch()}
+              >
+                Try again
+              </Button>
+            </Alert.Root>
+          ) : (
+            <Text color={text.secondary} p={5} textAlign="center">
+              No accounts match your search.
+            </Text>
+          )
+        }
+      />
     </Stack>
   );
 }

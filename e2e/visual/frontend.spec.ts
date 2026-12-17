@@ -26,6 +26,22 @@ test.beforeEach(async ({ page }) => {
 
 async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   const responses: Record<string, unknown> = {
+    '/books/quran-recitations': [
+      {
+        id: '7',
+        name: 'Mishary Rashid Alafasy',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: false,
+      },
+      {
+        id: '174',
+        name: 'Yasser ad-Dussary',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: true,
+      },
+    ],
     '/user': {
       _id: 'reader',
       name: 'Reader',
@@ -40,6 +56,16 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   };
   await page.route('http://localhost:4005/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (
+      !Object.hasOwn(responses, path) &&
+      /^\/books\/quran-recitations\/7\/\d+$/u.test(path)
+    )
+      return route.fulfill({
+        json: {
+          audioUrl: `https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/${path.split('/').at(-1)}.mp3`,
+          timings: [],
+        },
+      });
     return Object.hasOwn(responses, path)
       ? route.fulfill({ json: responses[path] })
       : route.fallback();
@@ -1321,9 +1347,18 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Window navigation',
       });
       if (!hasTouch) {
-        await expect(
-          windowHeader.getByRole('button', { name: 'Features' })
-        ).toBeVisible();
+        const featuresTrigger = windowHeader.getByRole('button', {
+          name: 'Features',
+        });
+        await featuresTrigger.click();
+        const features = page.getByRole('menu', { name: 'Features' });
+        await expect(features.getByRole('menuitem')).toHaveText([
+          'Family Tree',
+          'Suhuf',
+          'Sada',
+        ]);
+        await expect(features.locator('svg, img')).toHaveCount(0);
+        await page.keyboard.press('Escape');
         expect((await suhufSearch.boundingBox())?.width).toBeGreaterThanOrEqual(
           150
         );
@@ -1382,6 +1417,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
       ).toHaveText(['Family Tree', 'Suhuf', 'Sada']);
+      await expect(
+        page.getByRole('menu', { name: 'Features' }).locator('svg, img')
+      ).toHaveCount(0);
       await selectSubmenu('Notifications');
       const notification = page.getByRole('menuitem', {
         name: 'Notification 1',
@@ -1785,7 +1823,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(account).toBeHidden();
       await me.click();
       await account.getByRole('menuitem', { name: 'Admin' }).click();
-      await expect(page).toHaveURL('/admin/superboard/performance');
+      await expect(page).toHaveURL('/admin/superboard/analytics');
     });
 
     test('Library Books and Trash', async ({ page }, info) => {
@@ -4543,7 +4581,7 @@ for (const mode of ['light', 'dark'] as const) {
       const url = (surah: number) => `https://audio.example.test/${surah}.wav`;
       const recordings = Object.fromEntries(
         surahs.map(({ uuid }) => [
-          `/suhuf/quran-recitations/alafasy-murattal/${uuid}`,
+          `/books/quran-recitations/7/${uuid}`,
           {
             audioUrl: url(uuid),
             timings: [
@@ -4823,10 +4861,7 @@ for (const mode of ['light', 'dark'] as const) {
       await page.keyboard.press('Escape');
       await expect(tabPlayer).toBeHidden();
       await browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }).click();
-      await expect(media).toHaveAttribute(
-        'src',
-        'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3'
-      );
+      await expect(media).toHaveAttribute('src', url(1));
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
@@ -4911,7 +4946,38 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }, testInfo) => {
       testInfo.setTimeout(75_000);
+      const recordingSets = [
+        {
+          id: '7',
+          name: 'Mishary Rashid Alafasy',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '1',
+          name: 'Abdul Basit Abdus Samad',
+          style: 'Mujawwad',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '2',
+          name: 'Abdul Basit Abdus Samad',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '174',
+          name: 'Yasser ad-Dussary',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: true,
+        },
+      ];
       await mockAccount(page, {
+        '/books/quran-recitations': recordingSets,
         '/suhuf/global-reading-settings': {
           _id: 'global-reading-settings',
           title: 'Quran study',
@@ -5004,7 +5070,7 @@ for (const mode of ['light', 'dark'] as const) {
         path: testInfo.outputPath('global-reading-settings.png'),
       });
       await reciter.click();
-      await expect(page.getByRole('option')).toHaveCount(21);
+      await expect(page.getByRole('option')).toHaveCount(recordingSets.length);
       await reciter.fill('Abdul Basit');
       await expect(page.getByRole('option')).toHaveCount(2);
       await expect(
@@ -5032,7 +5098,7 @@ for (const mode of ['light', 'dark'] as const) {
       await save.click();
       await expect(dialog).toBeHidden();
       expect(preferences).toEqual({
-        recordingSetId: 'qf-174',
+        recordingSetId: '174',
         juz: '#12767a',
       });
       await expect(trigger).toBeFocused();

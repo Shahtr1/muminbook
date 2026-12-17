@@ -8,10 +8,9 @@ const CONTENT_PATH = '/content/api/v4';
 const RESOURCE_PATH = CONTENT_PATH + '/resources/';
 const SYNC_PATH = RESOURCE_PATH + 'sync';
 
-export const QURAN_RESOURCE_FILTER = 'quran_core:1;recitations:7';
-export const QURAN_RECITATION_ID = 7;
+export const QURAN_RESOURCE_FILTER = 'quran_core:1';
 
-const resourceGroupSchema = z.enum(['quran_core', 'recitations']);
+const resourceGroupSchema = z.literal('quran_core');
 
 const syncPageSchema = z.object({
   sync: z.object({
@@ -36,7 +35,7 @@ const snapshotSchema = z.object({
   records: z.array(z.object({ record_type: z.string() }).passthrough()),
 });
 
-class QuranFoundationError extends Error {
+export class QuranFoundationError extends Error {
   constructor(
     readonly status: number,
     operation: string
@@ -191,27 +190,12 @@ async function readSnapshot(
   id: number
 ) {
   const url = new URL(`${RESOURCE_PATH}snapshots/${group}/${id}`, API_ORIGIN);
-  try {
-    const snapshot = snapshotSchema.parse(
-      await request(url, `${group} snapshot`, { headers })
-    );
-    if (snapshot.resource_group !== group || snapshot.resource_id !== id) {
-      throw new Error(
-        'Quran Foundation returned a different snapshot resource.'
-      );
-    }
-    return snapshot.records;
-  } catch (error) {
-    // A missing recitation still lets us publish the Quran text.
-    if (
-      group === 'recitations' &&
-      error instanceof QuranFoundationError &&
-      error.status === 404
-    ) {
-      return [];
-    }
-    throw error;
-  }
+  const snapshot = snapshotSchema.parse(
+    await request(url, `${group} snapshot`, { headers })
+  );
+  if (snapshot.resource_group !== group || snapshot.resource_id !== id)
+    throw new Error('Quran Foundation returned a different snapshot resource.');
+  return snapshot.records;
 }
 
 export async function createQuranFoundationClient(
@@ -226,6 +210,12 @@ export async function createQuranFoundationClient(
   };
 
   return {
+    chapterReciters: () =>
+      request(
+        new URL(RESOURCE_PATH + 'chapter_reciters', API_ORIGIN),
+        'chapter reciters',
+        { headers }
+      ),
     chapterAudio: (reciter: number, surah: number) => {
       const url = new URL(
         `${CONTENT_PATH}/chapter_recitations/${reciter}/${surah}`,

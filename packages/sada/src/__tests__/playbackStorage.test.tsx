@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { findSadaRecording } from '../catalog';
 import { sampleQueue } from '../previewCatalog';
 import { useSavePlaybackSessions } from '../hooks/useSavePlaybackSessions';
 import { initialPlayback } from '../playback';
@@ -13,45 +12,12 @@ import {
 
 beforeEach(() => window.localStorage.clear());
 
-it('upgrades saved sample queues to live audio and preserves the order and settings', async () => {
-  const queue = [...sampleQueue].reverse();
-  savePlaybackSession('reader', 'sada', {
-    ...initialPlayback,
-    queue,
-    originalQueue: sampleQueue,
-    index: 1,
-    position: 13,
-    status: 'playing',
-    queueReciter: queue[0].reciter,
-    muted: true,
-    volume: 18,
-    repeat: 'current',
-  });
-
-  expect(loadPlaybackSessions('guest').size).toBe(0);
-  const restored = loadPlaybackSessions('reader').get('sada');
-  expect(restored).toMatchObject({
-    ...initialPlayback,
-    queue: queue.map(({ id }) => findSadaRecording(id)),
-    originalQueue: sampleQueue.map(({ id }) => findSadaRecording(id)),
-    index: 1,
-    position: 0,
-    queueReciter: queue[0].reciter,
-    muted: true,
-    volume: 18,
-    repeat: 'current',
-  });
-  await expect(restored?.queue[1].loadAudio?.()).resolves.toMatch(
-    /\/113\.mp3$/
-  );
-});
-
 it('rebinds a stream on demand and keeps other sessions when an entry is damaged', async () => {
   const source = 'https://audio.example.test/quran.mp3';
   const recitation = {
     ...sampleQueue[0],
-    id: 'suhuf-alafasy-murattal-112',
-    recordingSetId: 'alafasy-murattal',
+    id: 'suhuf-7-112',
+    recordingSetId: '7',
   };
   const loadAudio = vi.fn(async () => source);
   const resolveAudio = vi.fn(async () => source);
@@ -92,7 +58,11 @@ it('flushes current progress on reload without overwriting another tab’s sessi
   try {
     const playing = {
       ...initialPlayback,
-      queue: sampleQueue.map(({ id }) => findSadaRecording(id)!),
+      queue: sampleQueue.map((track) => ({
+        ...track,
+        recordingSetId: '7',
+        loadAudio: async () => 'https://audio.example.test/quran.mp3',
+      })),
       status: 'playing' as const,
     };
     const store = new PlaybackStore({
@@ -112,7 +82,10 @@ it('flushes current progress on reload without overwriting another tab’s sessi
     );
     expect(loadPlaybackSessions('reader').get('sada')).toBeUndefined();
     act(() => window.dispatchEvent(new Event('pagehide')));
-    const restored = loadPlaybackSessions('reader');
+    const restored = loadPlaybackSessions(
+      'reader',
+      async () => 'https://audio.example.test/quran.mp3'
+    );
     expect(restored.get('sada')?.position).toBe(3.75);
     expect(restored.get('suhuf:other')?.volume).toBe(30);
     hook.unmount();

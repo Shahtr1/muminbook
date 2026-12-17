@@ -4,33 +4,46 @@
   Text,
   useFilter,
 } from '@chakra-ui/react';
-import { quranRecordingSets, type QuranRecordingSetId } from '@muminbook/core';
+import {
+  type QuranRecordingSet,
+  type QuranRecordingSetId,
+} from '@muminbook/core';
+import { useQuery } from '@tanstack/react-query';
+import {
+  quranRecitationCatalog,
+  quranRecordingSetLabel,
+} from '@muminbook/web/reading/api/quranRecitations';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState } from 'react';
-
-const reciters = (Object.keys(quranRecordingSets) as QuranRecordingSetId[]).map(
-  (value) => {
-    const recording = quranRecordingSets[value];
-    const detail =
-      'beta' in recording ? `${recording.style} · Beta` : recording.style;
-    return {
-      value,
-      name: recording.name,
-      detail,
-      label: `${recording.name} · ${detail}`,
-    };
-  }
-);
 
 export function QuranReciterSelect({
   value,
   disabled,
   onChange,
+  previewSets,
 }: {
   value: QuranRecordingSetId;
   disabled: boolean;
+  previewSets?: readonly QuranRecordingSet[];
   onChange: (value: QuranRecordingSetId) => void;
 }) {
+  const catalog = useQuery({
+    ...quranRecitationCatalog,
+    enabled: !previewSets,
+  });
+  const reciters =
+    (previewSets ?? catalog.data)?.map((recording) => ({
+      value: recording.id,
+      name: recording.name,
+      detail: [
+        recording.style,
+        recording.qiraat,
+        recording.beta ? 'Beta' : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      label: quranRecordingSetLabel(recording),
+    })) ?? [];
   const { contains } = useFilter({ sensitivity: 'base' });
   const { border, icon, surface } = useSemanticColors();
   const [open, setOpen] = useState(false);
@@ -72,7 +85,13 @@ export function QuranReciterSelect({
       </Combobox.Label>
       <Combobox.Control>
         <Combobox.Input
-          placeholder="Search reciters"
+          placeholder={
+            catalog.isLoading
+              ? 'Loading reciters…'
+              : !previewSets && catalog.isError
+                ? 'Reciters unavailable'
+                : 'Search reciters'
+          }
           bg={surface.content}
           _dark={{ bg: surface.content }}
           borderColor={border.default}
@@ -84,6 +103,11 @@ export function QuranReciterSelect({
           <Combobox.Trigger color={icon.default} />
         </Combobox.IndicatorGroup>
       </Combobox.Control>
+      {!previewSets && catalog.isError && (
+        <button type="button" onClick={() => void catalog.refetch()}>
+          Retry reciters
+        </button>
+      )}
       <Combobox.Positioner>
         <Combobox.Content
           bg={surface.content}

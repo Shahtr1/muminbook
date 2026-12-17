@@ -31,6 +31,50 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
     '/resources/is-trash-empty': true,
     '/resources/overview': { pinned: [], quickAccess: [] },
     '/books': [],
+    '/books/quran-recitations': [
+      {
+        id: '7',
+        name: 'Mishary Rashid Alafasy',
+        style: null,
+        qiraat: null,
+        beta: false,
+      },
+      {
+        id: '2',
+        name: 'Abdul Basit Abdus Samad',
+        style: null,
+        qiraat: null,
+        beta: false,
+      },
+      {
+        id: '6',
+        name: 'Mahmoud Khalil Al-Husary',
+        style: null,
+        qiraat: null,
+        beta: false,
+      },
+      {
+        id: '9',
+        name: 'Muhammad Siddiq Al-Minshawi',
+        style: null,
+        qiraat: null,
+        beta: false,
+      },
+      {
+        id: '159',
+        name: 'Maher Al-Muaiqly',
+        style: null,
+        qiraat: null,
+        beta: false,
+      },
+      {
+        id: '174',
+        name: 'Yasser ad-Dussary',
+        style: 'Murattal',
+        qiraat: 'Hafs',
+        beta: true,
+      },
+    ],
     ...fixtures,
   };
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
@@ -51,6 +95,14 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
   );
   await page.route(`${apiOrigin}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
+    const chapter = /^\/books\/quran-recitations\/(\d+)\/(\d+)$/u.exec(path);
+    if (chapter)
+      return route.fulfill({
+        json: {
+          audioUrl: `https://download.quranicaudio.com/qdc/${chapter[1] === '7' ? 'mishari_al_afasy' : chapter[1]}/murattal/${chapter[2]}.mp3`,
+          timings: [],
+        },
+      });
     if (path === '/windows/sada/playlists') {
       const playlist = route.request().postDataJSON();
       const index = personalPlaylists.findIndex(({ id }) => id === playlist.id);
@@ -1083,7 +1135,7 @@ test('Sada restores one saved workspace from both entry points', async ({
     open: true,
     view: 'now-playing',
     category: 'Reciters',
-    reciter: 'Mishary Rashid Alafasy',
+    reciter: '7',
     search: title,
   });
   const pause = sada.getByRole('button', { name: 'Pause', exact: true });
@@ -1194,7 +1246,7 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const recordings = browse.getByRole('list', { name: 'Recordings' });
   const rows = recordings.getByRole('listitem');
-  await expect(rows.first()).toHaveAttribute('aria-setsize', '570');
+  await expect(rows.first()).toHaveAttribute('aria-setsize', '684');
   await expect(
     browse.getByRole('button', { name: /^An-Nas\s.*Alafasy/ })
   ).toHaveCount(0);
@@ -1320,7 +1372,7 @@ test('creates a playlist in the chosen order and plays it after reload', async (
   const available = edit.getByRole('list', { name: 'Recitations to add' });
   await expect(available.getByRole('listitem').first()).toHaveAttribute(
     'aria-setsize',
-    '570'
+    '684'
   );
   expect(await available.getByRole('listitem').count()).toBeLessThan(30);
   await expect(

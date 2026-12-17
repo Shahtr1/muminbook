@@ -55,6 +55,23 @@ const previewSurahLengths = [
   { uuid: 2, totalAyat: 286 },
 ];
 
+const previewReciters = [
+  {
+    id: '7',
+    name: 'Mishary Rashid Alafasy',
+    style: 'Murattal',
+    qiraat: 'Hafs',
+    beta: false,
+  },
+  {
+    id: '174',
+    name: 'Yasser ad-Dussary',
+    style: 'Murattal',
+    qiraat: 'Hafs',
+    beta: true,
+  },
+];
+
 export function QuranReadingPreview() {
   const [colors, setColors] = useState<QuranDivisionColors>(
     defaultQuranDivisionColors
@@ -114,6 +131,7 @@ export function QuranReadingPreview() {
           <QuranReadingSettings
             colors={colors}
             recordingSetId={recordingSetId}
+            previewReciters={previewReciters}
             onSave={async ({ recordingSetId, ...patch }) => {
               setColors((current) => ({ ...current, ...patch }));
               if (recordingSetId) setRecordingSetId(recordingSetId);

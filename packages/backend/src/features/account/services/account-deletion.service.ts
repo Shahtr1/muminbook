@@ -10,6 +10,7 @@ import AccountChallengeModel from '../models/account-challenge.model.js';
 import UserRoleModel from '../../auth/models/user-role.model.js';
 import VerificationCodeModel from '../../auth/models/verification-code.model.js';
 import WindowModel from '../../windows/models/window.model.js';
+import { AppUsage } from '../../windows/models/app-usage.model.js';
 import { deleteAdminAuditForUser } from '@muminbook/admin-server';
 import AccountInvitationModel from '../../auth/models/account-invitation.model.js';
 import { consumeAccountChallenge } from './account-challenge.service.js';
@@ -63,6 +64,7 @@ export async function purgeAccountData(userId: PrimaryId) {
     deleteOwnedExplorerData(userId),
     deleteOwnedSuhufData(userId),
     WindowModel.deleteMany({ userId: { $eq: userId } }),
+    AppUsage.deleteMany({ userId: { $eq: userId } }),
     SessionModel.deleteMany({ userId: { $eq: userId } }),
     UserRoleModel.deleteMany({ userId: { $eq: userId } }),
     VerificationCodeModel.deleteMany({ userId: { $eq: userId } }),

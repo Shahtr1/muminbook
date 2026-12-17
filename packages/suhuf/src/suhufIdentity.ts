@@ -123,6 +123,7 @@ export const suhufWindowAppearance = {
   },
   menu: {
     variant: 'plain',
+    showItemIcons: false,
     content: {
       ...suhufOverlayStyles,
       '--window-menu-background': {

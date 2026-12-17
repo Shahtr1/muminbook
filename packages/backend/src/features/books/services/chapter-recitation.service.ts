@@ -1,6 +1,12 @@
 ﻿import { z } from 'zod';
-import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
-import { quranRecordingSets, type QuranRecordingSetId } from '@muminbook/core';
+import { mongo } from 'mongoose';
+import {
+  NOT_FOUND,
+  SERVICE_UNAVAILABLE,
+} from '@muminbook/server/constants/http';
+import { requireRecitationCatalog } from './quran-recitation-catalog.service.js';
+import { readChapterRecitation } from './read-chapter-recitation.service.js';
+import { resolveQuranAudioUrl } from './quran-foundation.client.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import {
   ChapterRecitationModel,
@@ -35,29 +41,22 @@ const chapterAudio = z.object({
 const pending = new Map<string, ReturnType<typeof loadChapterRecitation>>();
 
 async function loadChapterRecitation(
-  recordingSetId: QuranRecordingSetId,
+  recordingSetId: string,
   surah: number,
-  read: ReadChapterRecitation
+  read: ReadChapterRecitation,
+  syncedAt: Date
 ) {
   const id = `${recordingSetId}:${surah}`;
   const stored = await ChapterRecitationModel.findById(id).lean();
-  if (stored) return stored;
+  if (stored?.catalogSyncedAt && stored.catalogSyncedAt >= syncedAt)
+    return stored;
 
-  const { response, wordCounts } = await read(
-    quranRecordingSets[recordingSetId].providerId,
-    surah
-  );
+  const { response, wordCounts } = await read(Number(recordingSetId), surah);
   const { audio_file: audio } = chapterAudio.parse(response);
   appAssert(
     audio.chapter_id === surah,
     SERVICE_UNAVAILABLE,
     'Recording does not match the requested Surah'
-  );
-  const url = new URL(audio.audio_url, 'https://verses.quran.foundation');
-  appAssert(
-    url.protocol === 'https:' && !url.username && !url.password,
-    SERVICE_UNAVAILABLE,
-    'Invalid recitation audio URL'
   );
   const timings = (audio.timestamps ?? []).flatMap((raw) => {
     const parsed = timestamp.safeParse(raw);
@@ -82,28 +81,47 @@ async function loadChapterRecitation(
     return [{ ayah, startMs, endMs, ...(matchedWords && { words }) }];
   });
   return ChapterRecitationModel.findOneAndUpdate(
-    { _id: { $eq: id } },
     {
-      $setOnInsert: {
-        audioUrl: url.href,
+      _id: { $eq: id },
+      $or: [
+        { catalogSyncedAt: { $exists: false } },
+        { catalogSyncedAt: { $lte: syncedAt } },
+      ],
+    },
+    {
+      $set: {
+        catalogSyncedAt: syncedAt,
+        audioUrl: resolveQuranAudioUrl(audio.audio_url),
         providerFileId: audio.id,
-        durationMs: audio.duration ?? undefined,
+        durationMs: audio.duration ?? null,
         timings,
       },
     },
     { upsert: true, returnDocument: 'after' }
-  ).lean();
+  )
+    .lean()
+    .catch((error: unknown) => {
+      if (error instanceof mongo.MongoServerError && error.code === 11000)
+        return ChapterRecitationModel.findById(id).lean();
+      throw error;
+    });
 }
 
 export async function getChapterRecitation(
-  recordingSetId: QuranRecordingSetId,
+  recordingSetId: string,
   surah: number,
-  read: ReadChapterRecitation
+  read: ReadChapterRecitation = readChapterRecitation
 ): Promise<ChapterRecitation | null> {
-  const key = `${recordingSetId}:${surah}`;
+  const { sets, syncedAt } = await requireRecitationCatalog();
+  appAssert(
+    sets.some(({ id }) => id === recordingSetId),
+    NOT_FOUND,
+    'Unknown Quran recording set'
+  );
+  const key = `${recordingSetId}:${surah}:${syncedAt.getTime()}`;
   let request = pending.get(key);
   if (!request) {
-    request = loadChapterRecitation(recordingSetId, surah, read);
+    request = loadChapterRecitation(recordingSetId, surah, read, syncedAt);
     pending.set(key, request);
   }
   try {

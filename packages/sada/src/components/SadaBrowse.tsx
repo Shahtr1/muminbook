@@ -1,13 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
-import {
-  formatTime,
-  featuredPlaylists,
-  recitations,
-  reciters,
-  type Recitation,
-} from '../catalog';
+import { formatTime, featuredPlaylists, type Recitation } from '../catalog';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
@@ -74,9 +68,13 @@ export function TrackRow({
   );
 }
 
+function recordingSetKey(track: Recitation) {
+  return track.recordingSetId ?? track.reciter;
+}
+
 export function SadaBrowse({
   hidden,
-  catalog = recitations,
+  catalog = [],
   workspace,
   onWorkspaceChange,
   onSavePlaylist,
@@ -115,12 +113,18 @@ export function SadaBrowse({
       : setSample((current) => ({ ...current, ...patch }));
   const search = query.trim().toLowerCase();
   const matches = (value: string) => value.toLowerCase().includes(search);
-  const selectedReciter = category === 'Reciters' ? reciter : '';
+  const recitersById = useMemo(
+    () =>
+      new Map(catalog.map((track) => [recordingSetKey(track), track.reciter])),
+    [catalog]
+  );
+  const selectedReciter =
+    category === 'Reciters' && recitersById.has(reciter) ? reciter : '';
   const showReciters = category === 'Reciters' && !selectedReciter;
   const showRecordings = category === 'Surahs' || Boolean(selectedReciter);
   const listed = catalog.filter(
     (item) =>
-      (!selectedReciter || item.reciter === selectedReciter) &&
+      (!selectedReciter || recordingSetKey(item) === selectedReciter) &&
       matches(
         `${item.surah} ${item.title} ${item.arabic} ${selectedReciter ? '' : item.reciter}`
       )
@@ -147,7 +151,7 @@ export function SadaBrowse({
       playlist: undefined,
     })),
   ].filter((list) => matches(list.title));
-  const visibleReciters = reciters.filter(matches);
+  const visibleReciters = [...recitersById].filter(([, name]) => matches(name));
   const heading = showReciters
     ? 'Reciters'
     : category === 'Playlists'
@@ -224,7 +228,7 @@ export function SadaBrowse({
               >
                 <ReciterBackIcon />
               </SadaAction>
-              <h2>{selectedReciter}</h2>
+              <h2>{recitersById.get(selectedReciter)}</h2>
             </div>
             {searchInput}
           </div>
@@ -259,18 +263,19 @@ export function SadaBrowse({
                   duration={active ? mediaDuration : undefined}
                   status={active ? status : undefined}
                   onSelect={() => {
-                    if (active && queueReciter === item.reciter) {
+                    if (active && queueReciter === recordingSetKey(item)) {
                       dispatch({ type: 'toggle' });
                       return;
                     }
                     const queue = catalog.filter(
-                      ({ reciter }) => reciter === item.reciter
+                      (candidate) =>
+                        recordingSetKey(candidate) === recordingSetKey(item)
                     );
                     dispatch({
                       type: 'start',
                       queue,
                       index: queue.indexOf(item),
-                      queueReciter: item.reciter,
+                      queueReciter: recordingSetKey(item),
                     });
                   }}
                 />
@@ -317,14 +322,14 @@ export function SadaBrowse({
                     )}
                   </div>
                 ))
-              : visibleReciters.map((name) => (
+              : visibleReciters.map(([id, name]) => (
                   <button
-                    key={name}
+                    key={id}
                     type="button"
                     className="sada-track"
                     onClick={() => {
                       reciterSearch.current = query;
-                      updateWorkspace({ reciter: name, search: '' });
+                      updateWorkspace({ reciter: id, search: '' });
                     }}
                   >
                     <span className="sada-details">

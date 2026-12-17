@@ -66,24 +66,8 @@ function coreRecords() {
   ];
 }
 
-it('preserves IndoPak words and markers and keeps audio when a timing is invalid', () => {
-  const { ayat, invalidAudioSegments } = buildSyncedQuranDataset(
-    coreRecords(),
-    [
-      {
-        record_type: 'audio_file',
-        verse_id: 1,
-        verse_key: '1:1',
-        recitation_id: 7,
-        url: 'Alafasy/mp3/001001.mp3',
-        segments: [
-          [0, 1, 10, 220],
-          [0, 1, 300, 240],
-          [0, 2, 550, 750],
-        ],
-      },
-    ]
-  );
+it('preserves IndoPak words and markers in the text-only import', () => {
+  const { ayat } = buildSyncedQuranDataset(coreRecords());
 
   expect(ayat).toHaveLength(6236);
   expect(ayat[0]).toMatchObject({
@@ -94,17 +78,12 @@ it('preserves IndoPak words and markers and keeps audio when a timing is invalid
       { position: 1, text: 'بِسْمِ', char_type_name: 'word' },
       { position: 2, text: '۝', char_type_name: 'end' },
     ],
-    audioUrl: 'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
-    audioRecitationId: 7,
-    audioSegments: [[0, 1, 10, 220]],
   });
-  expect(ayat[1].audioUrl).toBeUndefined();
-  expect(invalidAudioSegments).toBe(2);
 });
 
 it('rejects the dataset when an IndoPak word is missing', () => {
   const incomplete = coreRecords().filter((_, index) => index !== 1);
-  expect(() => buildSyncedQuranDataset(incomplete, [])).toThrow(
+  expect(() => buildSyncedQuranDataset(incomplete)).toThrow(
     'Incomplete IndoPak word sequence at 1:1.'
   );
 });
@@ -113,23 +92,9 @@ it('rejects an ayah assigned to the wrong position even when the total count mat
   const [first, ...remaining] = coreRecords();
   const records = [{ ...first, verse_key: '1:2' }, ...remaining];
 
-  expect(() => buildSyncedQuranDataset(records, [])).toThrow(
+  expect(() => buildSyncedQuranDataset(records)).toThrow(
     'Unexpected Quran ayah 1:2 at ID 1.'
   );
-});
-
-it('rejects audio assigned to a different ayah', () => {
-  expect(() =>
-    buildSyncedQuranDataset(coreRecords(), [
-      {
-        record_type: 'audio_file',
-        verse_id: 1,
-        verse_key: '1:2',
-        recitation_id: 7,
-        url: 'Alafasy/mp3/001001.mp3',
-      },
-    ])
-  ).toThrow('Mismatched recitation audio for 1:1.');
 });
 
 it('recognizes a withdrawal without requesting the removed snapshot', async () => {
@@ -168,13 +133,6 @@ function stubQuranDownload() {
         resource_group: 'quran_core',
         resource_id: 1,
         records: coreRecords(),
-      })
-    )
-    .mockResolvedValueOnce(
-      Response.json({
-        resource_group: 'recitations',
-        resource_id: 7,
-        records: [],
       })
     );
   vi.stubEnv('QF_CLIENT_ID', 'test-id');
@@ -233,7 +191,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     try {
       await ensureQuranImported();
       await ensureQuranImported();
-      expect(fetch).toHaveBeenCalledTimes(4);
+      expect(fetch).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
@@ -315,13 +273,6 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
             records: coreRecords(),
           })
         )
-        .mockResolvedValueOnce(
-          Response.json({
-            resource_group: 'recitations',
-            resource_id: 7,
-            records: [],
-          })
-        )
         .mockResolvedValueOnce(accessToken())
         .mockResolvedValueOnce(feed('refreshed'))
     );
@@ -344,7 +295,7 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
             due: true,
             running: false,
             lastResult: 'verified',
-            verification: { ayat: 6236, invalidAudioSegments: 0 },
+            verification: { ayat: 6236 },
           });
         },
         { timeout: 10_000 }

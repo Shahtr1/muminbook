@@ -217,12 +217,13 @@ export const WindowMenu = ({
                       value={String(it.id)}
                     >
                       <Flex as="span" align="center" gap={2}>
-                        {it.windowMenuIcon && (
-                          <it.windowMenuIcon
-                            dimensions="18px"
-                            activeColor={iconActiveColor}
-                          />
-                        )}
+                        {menuAppearance?.showItemIcons !== false &&
+                          it.windowMenuIcon && (
+                            <it.windowMenuIcon
+                              dimensions="18px"
+                              activeColor={iconActiveColor}
+                            />
+                          )}
                         <Text
                           fontSize="text12"
                           color={

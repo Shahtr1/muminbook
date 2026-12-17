@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   navigateToAyah: vi.fn(),
 }));
 
-vi.mock('@muminbook/suhuf', () => ({
+vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
   chapterRecitation: (recordingSetId: string, surah: number) => ({
     queryKey: ['chapter-recitation', recordingSetId, surah],
     queryFn: async () => ({
@@ -20,6 +20,9 @@ vi.mock('@muminbook/suhuf', () => ({
       ],
     }),
   }),
+}));
+
+vi.mock('@muminbook/suhuf', () => ({
   useSuhufRecitationPlayer: () => mocks,
 }));
 
@@ -36,7 +39,7 @@ function createWrapper() {
         arabic: 'Al-Baqarah',
         reciter: 'Reciter',
         duration: 100,
-        recordingSetId: 'alafasy-murattal',
+        recordingSetId: '7',
       },
     ],
     index: 0,

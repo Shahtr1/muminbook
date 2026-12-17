@@ -30,7 +30,8 @@ export const Admin = () => {
         flex="1"
         minW={0}
         minH={0}
-        p={5}
+        css={{ '--admin-content-padding': 'var(--chakra-spacing-5)' }}
+        p="var(--admin-content-padding)"
         overflow="auto"
       >
         <Outlet />

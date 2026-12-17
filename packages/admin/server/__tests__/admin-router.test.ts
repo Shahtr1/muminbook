@@ -18,6 +18,7 @@ const querySchema = createAdminUsersQuerySchema(
   ['active', 'suspended']
 );
 const operations = {
+  getAppAnalytics: vi.fn(),
   listUsers: vi.fn(async (query: unknown) => querySchema.parse(query)),
   getUser: vi.fn(async () => ({ _id: target })),
   performSupportAction: vi.fn(async () => {}),
@@ -65,6 +66,8 @@ describe('Admin’s host operation boundary', () => {
         verification: 'verified',
         status: 'suspended',
         page: '2',
+        sort: 'name',
+        direction: 'asc',
       },
     });
     await users.list(valid.req, valid.res, valid.next);
@@ -74,6 +77,8 @@ describe('Admin’s host operation boundary', () => {
       verification: 'verified',
       status: 'suspended',
       page: 2,
+      sort: 'name',
+      direction: 'asc',
     });
 
     for (const query of [
@@ -81,6 +86,9 @@ describe('Admin’s host operation boundary', () => {
       { page: ['1', '2'] },
       { role: 'owner' },
       { status: 'unknown' },
+      { sort: 'password' },
+      { searchField: 'password' },
+      { direction: 'sideways' },
       { search: 'x'.repeat(121) },
     ]) {
       const invalid = exchange({ query });

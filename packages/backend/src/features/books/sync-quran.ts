@@ -29,9 +29,7 @@ async function main() {
     if (verification.withdrawn) {
       log.info('Quran Foundation withdrew the Quran dataset.');
     } else {
-      log.info(
-        `Verified ${verification.ayat} Quran ayat. Skipped ${verification.invalidAudioSegments} invalid audio timing segments.`
-      );
+      log.info(`Verified ${verification.ayat} Quran ayat.`);
     }
     return;
   }
@@ -43,9 +41,7 @@ async function main() {
     if (result.withdrawn)
       log.info('Quran Foundation withdrew the Quran dataset.');
     else if (result.changed) {
-      log.success(
-        `Published ${result.ayat} Quran ayat. Skipped ${result.invalidAudioSegments} invalid audio timing segments.`
-      );
+      log.success(`Published ${result.ayat} Quran ayat.`);
     } else log.info('Quran data is current.');
   } finally {
     await mongoose.disconnect();

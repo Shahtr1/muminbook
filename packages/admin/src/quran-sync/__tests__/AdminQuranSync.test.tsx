@@ -20,17 +20,31 @@ it('checks the dataset first and clears the Profile notice after syncing', async
     lastResult: null,
     verification: null,
   };
-  get.mockResolvedValue(overdue);
+  let status: Omit<typeof overdue, 'lastResult' | 'verification'> & {
+    lastResult: string | null;
+    verification: { ayat: number } | null;
+  } = overdue;
+  get.mockImplementation(async (url: string) =>
+    url.endsWith('/recitations')
+      ? {
+          configured: true,
+          syncedAt: null,
+          count: 0,
+          checkedCount: null,
+          due: true,
+        }
+      : status
+  );
   post.mockImplementation(async (url: string) => {
     if (url.endsWith('/check')) {
-      get.mockResolvedValue({
+      status = {
         ...overdue,
         lastResult: 'verified',
-        verification: { ayat: 6236, invalidAudioSegments: 3 },
-      });
+        verification: { ayat: 6236 },
+      };
       return;
     }
-    get.mockResolvedValue({ ...overdue, due: false, lastResult: 'current' });
+    status = { ...overdue, due: false, lastResult: 'current' };
   });
   const client = new QueryClient();
   const view = render(
@@ -54,7 +68,6 @@ it('checks the dataset first and clears the Profile notice after syncing', async
     const syncButton = await screen.findByRole('button', { name: 'Sync now' });
     expect(post).toHaveBeenNthCalledWith(1, '/admin/quran-sync/check', {});
     expect(screen.getByText('6,236')).toBeVisible();
-    expect(screen.getByText('3')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Open Quran sync' })).toBeVisible();
     fireEvent.click(syncButton);
     await screen.findByText('The Quran dataset is current.');

@@ -1,9 +1,13 @@
 import { createPortal } from 'react-dom';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { quranRecordingSets, type QuranRecordingSetId } from '@muminbook/core';
+import type { QuranRecordingSetId } from '@muminbook/core';
 import {
-  loadSuhufChapterAudio,
+  loadQuranChapterAudio,
+  quranChapterRecordingId,
+  quranRecitationCatalog,
+} from '@muminbook/web/reading/api/quranRecitations';
+import {
   Suhuf,
   useSuhufPlaybackAppearance,
   type SuhufRecitationPlayer,
@@ -77,6 +81,10 @@ function SuhufWindow({
   );
   const onQuranReciterChanged = useCallback(
     (recordingSetId: QuranRecordingSetId) => {
+      const reciter = queryClient
+        .getQueryData(quranRecitationCatalog.queryKey)
+        ?.find(({ id }) => id === recordingSetId);
+      if (!reciter) return;
       updatePlaybackSessions((session, state) => {
         const current = state.queue[state.index];
         if (
@@ -88,11 +96,11 @@ function SuhufWindow({
           return;
         const queue = state.queue.map((track) => ({
           ...track,
-          id: `suhuf-${recordingSetId}-${track.surah}`,
-          reciter: quranRecordingSets[recordingSetId].name,
+          id: quranChapterRecordingId(recordingSetId, track.surah),
+          reciter: reciter.name,
           recordingSetId,
           loadAudio: () =>
-            loadSuhufChapterAudio(queryClient, {
+            loadQuranChapterAudio(queryClient, {
               recordingSetId,
               surah: track.surah,
             }),

@@ -19,6 +19,8 @@ import { IconGallery } from './IconGallery';
 import { findSpecimens, type Specimen } from './specimenCatalog';
 import { Specimens } from './Specimens';
 import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
+import { SidebarTab } from '@muminbook/web/ui/sidebar/SidebarTab';
+import { SidebarTabBar } from '@muminbook/web/ui/sidebar/SidebarTabBar';
 
 const searchPlaceholder = 'Search the studio';
 
@@ -180,8 +182,7 @@ export function UiStudio({
 
       <Tabs.Root
         minW={0}
-        size="sm"
-        variant="line"
+        unstyled
         activationMode="manual"
         value={query ? null : category}
         onValueChange={({ value }) => {
@@ -189,30 +190,27 @@ export function UiStudio({
           setCategory(value);
         }}
       >
-        <Box overflowX="auto">
-          <Tabs.List
-            aria-label="UI Studio categories"
-            colorPalette="teal"
-            w="full"
-            minW="max-content"
-          >
+        <SidebarTabBar
+          asChild
+          sticky
+          stickyTop="calc(-1 * var(--admin-content-padding, 0px))"
+        >
+          <Tabs.List aria-label="UI Studio categories">
             {categories.map(({ id, label }) => (
-              <Tabs.Trigger
-                key={id}
-                value={id}
-                flexShrink={0}
-                whiteSpace="nowrap"
-                outlineOffset="-2px"
-                {...(query && id === category ? { tabIndex: 0 } : {})}
-                onClick={() => {
-                  if (id === category) setSearch('');
-                }}
-              >
-                {label}
-              </Tabs.Trigger>
+              <SidebarTab key={id} asChild flexShrink={0} outlineOffset="-2px">
+                <Tabs.Trigger
+                  value={id}
+                  {...(query && id === category ? { tabIndex: 0 } : {})}
+                  onClick={() => {
+                    if (id === category) setSearch('');
+                  }}
+                >
+                  {label}
+                </Tabs.Trigger>
+              </SidebarTab>
             ))}
           </Tabs.List>
-        </Box>
+        </SidebarTabBar>
         {query ? (
           <Stack pt={{ base: 5, md: 7 }} gap={4}>
             <Text role="status" fontSize="sm" color={icon.muted}>

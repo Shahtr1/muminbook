@@ -2,3 +2,4 @@ export * from './utils/date.js';
 export * from './quran.js';
 export * from './quranRecitations.js';
 export * from './suhufPerformance.js';
+export * from './appAnalytics.js';

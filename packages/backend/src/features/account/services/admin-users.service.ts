@@ -89,7 +89,7 @@ export async function listAdminUsers(
     filter.accountStatus =
       query.status === 'active' ? { $in: ['active', null] } : query.status;
   }
-  if (query.search) {
+  if (query.search && !query.searchField) {
     const prefix = (value: string) =>
       new RegExp(`^${value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
     const search = prefix(query.search);
@@ -111,17 +111,109 @@ export async function listAdminUsers(
   }
 
   const page = query.page ?? 1;
+  const direction = query.direction === 'asc' ? 1 : -1;
+  const sortField = query.sort ?? 'createdAt';
+  const columnFilters: PipelineStage[] = [];
+  const accessSearch =
+    query.search && query.searchField === 'access'
+      ? query.search.toLowerCase()
+      : undefined;
+  if (accessSearch) {
+    const statuses = accountStatuses.filter((status) =>
+      status.startsWith(accessSearch)
+    );
+    const verification = ['verified', 'unverified'].filter((status) =>
+      status.startsWith(accessSearch)
+    );
+    const roles = Object.values(RoleType).filter((role) =>
+      role.startsWith(accessSearch)
+    );
+    columnFilters.push({
+      $match: {
+        $or: [
+          {
+            accountStatus: {
+              $in: statuses.includes('active') ? [...statuses, null] : statuses,
+            },
+          },
+          {
+            verified: {
+              $in: verification.map((status) => status === 'verified'),
+            },
+          },
+          { 'roles.type': { $in: roles } },
+        ],
+      },
+    });
+  }
+  if (query.search && query.searchField && query.searchField !== 'access') {
+    const date = new Date(query.search);
+    const validDate =
+      !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === query.search;
+    const field = {
+      createdAt: 'createdAt',
+      lastSignInAt: 'lastSignInAt',
+      accountStatusChangedAt: 'statusDate',
+    }[query.searchField];
+    columnFilters.push({
+      $match: validDate
+        ? {
+            [field]: { $gte: date, $lt: new Date(date.getTime() + 86_400_000) },
+          }
+        : { _id: { $in: [] } },
+    });
+  }
+  const sorts = {
+    name: { firstname: direction, lastname: direction, _id: direction },
+    access: { accessStatus: direction, _id: direction },
+    createdAt: { createdAt: direction, _id: direction },
+    lastSignInAt: { lastSignInAt: direction, _id: direction },
+    accountStatusChangedAt: { statusDate: direction, _id: direction },
+  } satisfies Record<string, PipelineStage.Sort['$sort']>;
+  const statusDate: PipelineStage.Set = {
+    $set: {
+      statusDate: {
+        $ifNull: [
+          '$accountStatusChangedAt',
+          {
+            $switch: {
+              branches: [
+                {
+                  case: { $eq: ['$accountStatus', 'deleting'] },
+                  then: '$deletionRequestedAt',
+                },
+                {
+                  case: { $eq: [{ $ifNull: ['$accountStatus', null] }, null] },
+                  then: '$createdAt',
+                },
+              ],
+              default: null,
+            },
+          },
+        ],
+      },
+    },
+  };
+  const needsRoles = Boolean(query.role || accessSearch);
+  const needsStatusDate =
+    sortField === 'accountStatusChangedAt' ||
+    query.searchField === 'accountStatusChangedAt';
   const users = await UserModel.aggregate<
     Pick<UserDocument, keyof typeof accountFields | '_id'> & { roles: string[] }
   >([
     { $match: filter },
-    { $sort: { createdAt: -1, _id: -1 } },
-    ...(query.role
-      ? [...includeRoles, { $match: { 'roles.type': { $eq: query.role } } }]
+    ...(needsStatusDate ? [statusDate] : []),
+    ...(sortField === 'access'
+      ? [{ $set: { accessStatus: { $ifNull: ['$accountStatus', 'active'] } } }]
       : []),
+    ...(needsRoles ? includeRoles : []),
+    ...(query.role ? [{ $match: { 'roles.type': { $eq: query.role } } }] : []),
+    ...columnFilters,
+    { $sort: sorts[sortField] },
     { $skip: (page - 1) * pageSize },
     { $limit: pageSize + 1 },
-    ...(query.role ? [] : includeRoles),
+    ...(needsRoles ? [] : includeRoles),
     {
       $project: {
         ...accountFields,

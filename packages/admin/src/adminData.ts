@@ -2,7 +2,7 @@ import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { DashboardSVG } from '@muminbook/web/ui/icons/DashboardSVG';
 import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
 import { GroupSVG } from '@muminbook/web/ui/icons/GroupSVG';
-import { QuranSVG } from '@muminbook/web/ui/icons/QuranSVG';
+import { QuranSyncSVG } from './icons/QuranSyncSVG';
 
 export const adminData = () => [
   {
@@ -21,7 +21,7 @@ export const adminData = () => [
   {
     id: 'quran-sync',
     label: 'Quran sync',
-    icon: QuranSVG,
+    icon: QuranSyncSVG,
     link: '/admin/quran-sync',
     asLink: true,
   },

@@ -49,6 +49,7 @@ async function openReading(
     },
     '/books': [{ uuid: source, label: 'Reading fixture' }],
     '/books/quran-structure': {},
+    '/books/quran-recitations': [],
     '/books/surahs': [{ _id: 'surah', name: 'Surah fixture' }],
     '/books/juz': [],
     '/suhuf/quran-reading-preferences': {},

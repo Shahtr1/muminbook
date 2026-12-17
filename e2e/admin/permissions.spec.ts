@@ -20,6 +20,21 @@ test('the host authorizes and protects the registered Admin routes', async ({
       'private, no-store'
     );
 
+    const analyticsUrl = 'http://localhost:4005/admin/superboard/analytics';
+    expect((await anonymous.get(analyticsUrl)).status()).toBe(401);
+    const analytics = await request.get(analyticsUrl);
+    expect(analytics.status()).toBe(200);
+    expect(analytics.headers()['cache-control']).toBe('private, no-store');
+    expect(await analytics.json()).toMatchObject({
+      accounts: expect.objectContaining({ total: expect.any(Number) }),
+      registrations: expect.any(Array),
+      appUsage: {
+        explorer: expect.any(Number),
+        sada: expect.any(Number),
+        suhuf: expect.any(Number),
+      },
+    });
+
     const allowed = await request.get(url);
     expect(allowed.ok()).toBe(true);
     expect(allowed.headers()['cache-control']).toBe('private, no-store');

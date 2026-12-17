@@ -10,6 +10,7 @@ import {
 import {
   QURAN_COLORED_DIVISIONS,
   type QuranDivisionColors,
+  type QuranRecordingSet,
   type QuranRecordingSetId,
 } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
@@ -27,11 +28,13 @@ export function QuranReadingSettings({
   colors,
   recordingSetId,
   loading = false,
+  previewReciters,
   onSave,
 }: {
   colors: QuranDivisionColors;
   recordingSetId?: QuranRecordingSetId;
   loading?: boolean;
+  previewReciters?: readonly QuranRecordingSet[];
   onSave: (patch: QuranReadingPreferences) => Promise<unknown>;
 }) {
   const styles = useWorkspaceActionStyles();
@@ -129,6 +132,7 @@ export function QuranReadingSettings({
                 <QuranReciterSelect
                   value={draft.recordingSetId ?? recordingSetId}
                   disabled={loading || pending}
+                  previewSets={previewReciters}
                   onChange={(recordingSetId) =>
                     setDraft({ ...draft, recordingSetId })
                   }

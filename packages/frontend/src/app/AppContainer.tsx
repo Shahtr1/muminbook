@@ -1,11 +1,14 @@
 import spacings from '@muminbook/web/ui/theme/spacings';
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
+import type { AnalyticsApp } from '@muminbook/core';
+import useAuth from '@/features/auth/useAuth';
 import { Navbar } from '@/app/navigation/Navbar';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import { WindowTabBar } from './windows/WindowTabBar';
 import { WindowCloseConfirmation } from './windows/WindowCloseConfirmation';
 import { useWindowNavigation } from './windows/hooks/useWindowNavigation';
+import { useAppUsage } from './windows/hooks/useAppUsage';
 import {
   useWindowTransition,
   windowEntrance,
@@ -23,10 +26,12 @@ export const AppContainer = ({
   windowApps,
   animateWindow,
   preparingPath,
+  nonWindowAnalyticsApp,
 }: {
   windowApps: Partial<Record<string, WindowApp>>;
   animateWindow: boolean;
   preparingPath?: string;
+  nonWindowAnalyticsApp?: AnalyticsApp;
 }) => {
   const { surface } = useSemanticColors();
   const waitingForBackend = useSyncExternalStore(
@@ -44,6 +49,8 @@ export const AppContainer = ({
     minimizeWindow,
     closeWindow,
   } = useWindowNavigation(windowApps, preparingPath);
+  const { user } = useAuth({ enabled: false });
+  useAppUsage(user?._id, windowApp?.analyticsApp ?? nonWindowAnalyticsApp);
   const { frameRef, tabBarRef, leaveWindow } = useWindowTransition(
     isWindowRoute && animateWindow
   );
