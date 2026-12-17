@@ -277,22 +277,23 @@ returns an unavailable state until a new edition is published.
 Rerun the same publish command for refreshes. It checks the saved Content Sync
 token and downloads fresh snapshots when the tracked data changes. Run it at
 least every seven days where Quran Foundation Content is served. The import job
-and manual publishes share a database lease. Keep snapshots
-and credentials out of source control. An administrator can also select
-**Quran sync** in Admin or follow the Profile notice once a check is due. Select
-**Check dataset** to verify the ayat, then **Sync now** to apply changes to the
-reader. The Saheeh International section has its own status, check, and publish
-controls. The Admin workflow uses the running backend's database and its
-`QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.
-The app bundles the compatible font.
-The text sync imports ayat independently of the chapter recitations. The
-backend imports the shared chapter-reciter catalog at startup if it is missing,
-and checks it at least every seven days while running. Admin → Quran sync →
-Chapter recitations also supports checking and publishing it manually. Sada and
-Suhuf use the same catalog, including Quran Foundation’s beta labels. Chapter
-audio URLs and timing data are fetched and cached at first playback, and
-revalidated on the next request after a catalog refresh. The audio streams from
-the provider?s CDN.
+and single-edition publish commands share a database lease. Keep snapshots and
+credentials out of source control.
+
+In production, run **Quran content sync** from GitHub Actions. The workflow
+logs the outcome for each edition and the recitation catalog. To refresh the
+chapter recitation catalog from a separate process, run this command from the
+repository root.
+
+```bash
+npm run quran:sync -w @muminbook/backend -- --recitations
+```
+
+The command refreshes a missing catalog or one at least seven days old. Sada
+and Suhuf use the same catalog, including Quran Foundation?s beta labels.
+Chapter audio URLs and timings are fetched and cached at first playback.
+They are revalidated on the next request after a catalog refresh. Audio is
+streamed from Quran Foundation?s CDN.
 
 Quran data, chapter recitations, and the IndoPak Nastaleeq font are provided by Quran Foundation.
 [Content Sync documentation](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/),

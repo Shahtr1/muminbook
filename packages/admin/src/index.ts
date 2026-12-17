@@ -7,4 +7,3 @@ export { PerformanceDashboard } from './performance/PerformanceDashboard';
 export { AdminInvitationsPage } from './users/AdminInvitationsPage';
 export { AdminUserDetailsPage } from './users/AdminUserDetailsPage';
 export { AdminUsers } from './users/AdminUsers';
-export { AdminQuranSync, QuranSyncNotice } from './quran-sync/AdminQuranSync';

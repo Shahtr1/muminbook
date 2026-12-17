@@ -411,10 +411,8 @@ Foundation translation snapshot. Each ayah has plain translation text and a
 offset into the plain text. Offsets are zero-based JavaScript string indices.
 The endpoint returns `503` when there is no published translation.
 
-Administrators can check and publish this translation through
-`GET /admin/quran-sync/sahih` for status,
-`POST /admin/quran-sync/sahih/check` to verify the dataset, and
-`POST /admin/quran-sync/sahih` to publish it.
+The [Quran content sync workflow](DEPLOYMENT.md#schedule-quran-content-sync)
+publishes the Arabic and Saheeh International editions.
 
 For a book page, use `divisionType` and `divisionNumber` to start at a division, or `afterUuid` or `beforeUuid` to request an adjacent page. Supply at most one cursor and use a limit between 1 and 100.
 
@@ -424,9 +422,8 @@ Quran reading and division counts return `503` while a published Quran Foundatio
 sets, with the provider ID, reciter name, style, qiraat, and beta status.
 `GET /books/quran-recitations/:recordingSetId/:surah` returns the CDN URL,
 duration when available, and ayah and word timings. An unknown or withdrawn
-recording set returns `404`. Admin can check the catalog with
-`POST /admin/quran-sync/recitations/check` and publish the checked catalog with
-`POST /admin/quran-sync/recitations`.
+recording set returns `404`. The Quran content sync workflow refreshes the
+catalog when it is due.
 
 ---
 

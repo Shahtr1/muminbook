@@ -1,39 +1,62 @@
-name: Import Quran editions
+name: Quran content sync
 
 on:
   workflow_dispatch:
   schedule:
     - cron: '37 2 * * *'
 
-permissions:
-  contents: read
-
-concurrency:
-  group: quran-import-production
-  cancel-in-progress: false
+permissions: {}
 
 jobs:
-  import:
+  schedule:
+    if: github.event_name == 'schedule' && vars.QURAN_IMPORT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start Quran content sync on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run quran-import.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  sync:
     if: >-
       vars.QURAN_IMPORT_ENABLED == 'true' &&
-      (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+    concurrency:
+      group: quran-import-production
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     environment: quran-import-production
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - id: dependencies
+        run: npm ci
       - name: Import both Quran editions
+        timeout-minutes: 25
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
           QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
           QF_SCOPE: ${{ vars.QF_SCOPE || 'content' }}
         run: npm run quran:sync:job -w @muminbook/backend
+      - name: Refresh chapter recitation catalog
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        timeout-minutes: 7
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          QF_SCOPE: ${{ vars.QF_SCOPE || 'content' }}
+        run: npm run quran:sync -w @muminbook/backend -- --recitations

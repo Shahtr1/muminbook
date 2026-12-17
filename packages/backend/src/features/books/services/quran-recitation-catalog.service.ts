@@ -1,8 +1,5 @@
 import { z } from 'zod';
-import {
-  SERVICE_UNAVAILABLE,
-  CONFLICT,
-} from '@muminbook/server/constants/http';
+import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { log } from '../../../utils/log.js';
 import { QuranRecitationCatalogModel } from '../models/quran-recitation-catalog.model.js';
@@ -36,19 +33,6 @@ export async function requireRecitationCatalog() {
   return { sets: catalog.sets, syncedAt: catalog.syncedAt };
 }
 
-export async function getRecitationSyncStatus() {
-  const catalog = await readCatalog();
-  return {
-    configured: Boolean(
-      process.env.QF_CLIENT_ID && process.env.QF_CLIENT_SECRET
-    ),
-    syncedAt: catalog?.syncedAt ?? null,
-    count: catalog?.sets?.length ?? 0,
-    checkedCount: catalog?.checked?.length ?? null,
-    due: !catalog?.syncedAt || Date.now() - catalog.syncedAt.getTime() >= week,
-  };
-}
-
 async function fetchCatalog() {
   const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
   appAssert(
@@ -73,45 +57,16 @@ async function fetchCatalog() {
   }));
 }
 
-export async function checkRecitations() {
-  const checkedAt = new Date();
-  const checked = await fetchCatalog();
-  await QuranRecitationCatalogModel.updateOne(
-    { _id: source },
-    { $set: { checked, checkedAt } },
-    { upsert: true }
-  );
-  return getRecitationSyncStatus();
-}
-
-export async function publishRecitations() {
-  const catalog = await readCatalog();
-  appAssert(
-    catalog?.checked && catalog.checkedAt,
-    CONFLICT,
-    'Check the chapter reciters before syncing.'
-  );
-  const result = await QuranRecitationCatalogModel.updateOne(
-    { _id: source, checkedAt: { $eq: catalog.checkedAt } },
-    {
-      $set: { sets: catalog.checked, syncedAt: new Date() },
-      $unset: { checked: 1, checkedAt: 1 },
-    }
-  );
-  appAssert(
-    result.modifiedCount,
-    CONFLICT,
-    'The reciter check changed. Try again.'
-  );
-  return getRecitationSyncStatus();
-}
-
 export async function refreshRecitationsIfDue() {
-  if (!process.env.QF_CLIENT_ID || !process.env.QF_CLIENT_SECRET) return;
   const now = new Date();
   const previous = await readCatalog();
-  if (previous?.syncedAt && now.getTime() - previous.syncedAt.getTime() < week)
+  if (
+    previous?.syncedAt &&
+    now.getTime() - previous.syncedAt.getTime() < week
+  ) {
+    log.info('The chapter recitation catalog is current.');
     return;
+  }
   const sets = await fetchCatalog();
   try {
     const published = await QuranRecitationCatalogModel.updateOne(
@@ -130,13 +85,4 @@ export async function refreshRecitationsIfDue() {
     if (!(error instanceof Error && 'code' in error && error.code === 11000))
       throw error;
   }
-}
-
-export function startRecitationCatalogRefresh() {
-  const run = () =>
-    void refreshRecitationsIfDue().catch((error: unknown) =>
-      log.error('Quran recitation catalog refresh failed.', error)
-    );
-  run();
-  setInterval(run, 60 * 60_000).unref();
 }

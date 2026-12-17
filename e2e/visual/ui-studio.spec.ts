@@ -622,7 +622,7 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   ).toHaveCSS('width', '40px');
   await search.fill('quran sync');
   await expect(
-    page.locator('figure').filter({ hasText: 'Quran sync' }).locator('svg')
+    page.getByText('No matching results', { exact: true })
   ).toBeVisible();
   await search.fill('cardsvg');
   await expect(
