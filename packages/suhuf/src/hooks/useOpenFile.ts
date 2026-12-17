@@ -1,4 +1,5 @@
 import type { Suhuf, SuhufConfig } from '../types';
+import { suhufFileTabLimitMessage } from '@muminbook/core';
 import { useCallback } from 'react';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 import { useQueryClient } from '@tanstack/react-query';
@@ -39,7 +40,7 @@ export const useOpenFile = (
       });
       if (!result) {
         toast.error({
-          message: 'Close a tab in this pane before opening another.',
+          message: suhufFileTabLimitMessage,
         });
         return;
       }

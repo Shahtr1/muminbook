@@ -3,6 +3,7 @@ import type {
   QuranRecordingSetId,
   QuranStructure,
 } from '@muminbook/core';
+import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { Resource } from '@muminbook/web/files/types';
 import type {
   Juz,
@@ -314,7 +315,7 @@ export function SuhufProvider({
     });
     if (!result) {
       toast.error({
-        message: 'Close a tab in this pane before opening another.',
+        message: suhufFileTabLimitMessage,
       });
       return;
     }

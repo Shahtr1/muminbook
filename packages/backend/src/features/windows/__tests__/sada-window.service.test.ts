@@ -1,6 +1,7 @@
 ﻿import { Types } from 'mongoose';
 import { beforeEach, expect, it, vi } from 'vitest';
 import UserModel from '../../account/models/user.model.js';
+import WindowModel from '../models/window.model.js';
 import {
   defaultSadaWindow,
   sadaPlaylistSchema,
@@ -15,6 +16,9 @@ import {
 
 vi.mock('../../account/models/user.model.js', () => ({
   default: { findOne: vi.fn(), findOneAndUpdate: vi.fn(), updateOne: vi.fn() },
+}));
+vi.mock('../models/window.model.js', () => ({
+  default: { countDocuments: vi.fn() },
 }));
 
 const owner = new Types.ObjectId();
@@ -53,6 +57,28 @@ it('updates only supplied window settings without inserting another record', asy
       timestamps: false,
     }
   );
+});
+
+it('rejects opening Sada as a sixth window and allows opening it as the fifth', async () => {
+  lean
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({
+      sadaWindow: { open: true },
+    });
+  vi.mocked(WindowModel.countDocuments)
+    .mockResolvedValueOnce(5)
+    .mockResolvedValueOnce(4);
+  await expect(saveSadaWindow(owner, { open: true })).rejects.toMatchObject({
+    statusCode: 409,
+  });
+  expect(UserModel.findOneAndUpdate).not.toHaveBeenCalled();
+  await expect(saveSadaWindow(owner, { open: true })).resolves.toMatchObject({
+    open: true,
+  });
+  expect(WindowModel.countDocuments).toHaveBeenCalledWith({
+    userId: { $eq: owner },
+  });
 });
 
 it('rejects invalid config and unexpected request fields', () => {

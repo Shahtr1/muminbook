@@ -1,4 +1,5 @@
 import { Box, Stack } from '@chakra-ui/react';
+import { Loader } from '@muminbook/web/ui/Loader';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
 import { previewRecitations, sampleQueue } from '../previewCatalog';
@@ -52,6 +53,14 @@ const windowPreviewState = {
   queueReciter,
   index: reciterQueue.indexOf(sampleQueue[0]),
 };
+
+export function SadaLoaderPreview() {
+  return (
+    <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
+      <Loader height="5rem" role="status" aria-label="Loading Sada" />
+    </WindowAppearanceContext.Provider>
+  );
+}
 
 export function SadaPlaybackModesPreview() {
   const palette = useSadaPalette();

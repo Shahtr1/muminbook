@@ -8,6 +8,7 @@ import {
   type SadaWindowConfig,
   type SadaPlaylist,
 } from '../schemas/sada-window.schema.js';
+import { assertWindowSlot, withWindowOpening } from './window-limit.service.js';
 
 export async function getSadaWindow(userId: PrimaryId) {
   const user = await UserModel.findOne({ _id: { $eq: userId } })
@@ -17,6 +18,18 @@ export async function getSadaWindow(userId: PrimaryId) {
 }
 
 export async function saveSadaWindow(
+  userId: PrimaryId,
+  patch: Partial<SadaWindowConfig>
+) {
+  if (patch.open === undefined) return updateSadaWindow(userId, patch);
+  return withWindowOpening(userId, async () => {
+    if (patch.open && !(await getSadaWindow(userId)).open)
+      await assertWindowSlot(userId, false);
+    return updateSadaWindow(userId, patch);
+  });
+}
+
+async function updateSadaWindow(
   userId: PrimaryId,
   patch: Partial<SadaWindowConfig>
 ) {
@@ -36,7 +49,10 @@ export async function saveSadaWindow(
           ),
         };
   const user = await UserModel.findOneAndUpdate(
-    { _id: { $eq: userId } },
+    {
+      _id: { $eq: userId },
+      ...(patch.open === undefined && { 'sadaWindow.open': { $eq: true } }),
+    },
     updates,
     {
       returnDocument: 'after',
@@ -44,6 +60,7 @@ export async function saveSadaWindow(
       timestamps: false,
     }
   ).lean();
+  if (!user && patch.open === undefined) return getSadaWindow(userId);
   return { ...defaultSadaWindow, ...user?.sadaWindow };
 }
 

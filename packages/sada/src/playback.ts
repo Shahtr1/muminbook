@@ -2,7 +2,6 @@ import type { Recitation } from './catalog';
 
 export type PlaybackStatus = 'paused' | 'playing' | 'buffering' | 'failed';
 export const playbackFeedback: Partial<Record<PlaybackStatus, string>> = {
-  buffering: 'Loading',
   failed: 'Unavailable',
 };
 export const repeats = ['off', 'all', 'current'] as const;

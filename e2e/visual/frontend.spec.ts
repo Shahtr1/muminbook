@@ -3860,7 +3860,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
       page,
     }, testInfo) => {
-      test.setTimeout(90_000);
+      test.setTimeout(120_000);
       const path = '/suhuf/independent-tabs';
       const names = (side: string) =>
         Array.from({ length: 6 }, (_, index) => {
@@ -4046,6 +4046,19 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(fileTree).toBeVisible();
 
       await expect.poll(() => config.layout?.leftTab).toBe('files');
+      await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
+      await expect(
+        page.getByText(
+          'You can open up to 5 files or books in a Suhuf. Close one to open another.'
+        )
+      ).toBeVisible();
+      await expect(
+        rightList.getByRole('tab', { name: 'Shared notes.txt' })
+      ).toHaveCount(0);
+      config.panels![0].tabs = config.panels![0].tabs!.slice(0, 2);
+      config.panels![1].tabs = rightTabs.slice(0, 1);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(right).toHaveAttribute('data-active-pane', '');
       const firstSaveCount = saved;
       delayed = new Promise<void>((resolve) => {
         releaseSave = resolve;
@@ -4152,6 +4165,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => saved).toBeGreaterThanOrEqual(pendingStart + 3);
       await expect.poll(() => config.layout?.isBottomTabOpen).toBe(true);
       expect(config.panels?.[1].active).toBe(true);
+      if (testInfo.project.name === 'desktop') {
+        await page.setViewportSize({ width: 850, height: 900 });
+      }
       await overflow.click();
       const hidden = overflowMenu.getByRole('button').first();
       const hiddenName = await hidden.innerText();

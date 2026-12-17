@@ -1,5 +1,7 @@
 import { createSadaCatalog, sadaName, SadaWindow } from '@muminbook/sada';
+import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -10,6 +12,8 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSadaWorkspace } from './hooks/useSadaWorkspace';
 import { sadaRoute, sadaWindowPath } from './sadaPaths';
+import { useWindows } from '../windows/hooks/useWindows';
+import { getPreviousNonWindowPath } from '../navigation/updateNavigationPath';
 
 export function SadaRoute() {
   const location = useLocation();
@@ -24,6 +28,8 @@ export function SadaRoute() {
   );
 
   const navigate = useNavigate();
+  const toast = useXToast();
+  const { windows, isPending: windowsPending } = useWindows();
   const { config, isPending, isSuccess, save, savePlaylist } =
     useSadaWorkspace();
   const restoringView = location.state?.restoreSadaView === true;
@@ -31,14 +37,38 @@ export function SadaRoute() {
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
   const queueOpen = params.has('queue');
+  const atWindowLimit =
+    isSuccess && !config.open && windows.length >= maxWindowTabs;
 
   useEffect(() => {
+    if (atWindowLimit) {
+      toast.error({ message: windowTabLimitMessage });
+      void navigate(getPreviousNonWindowPath(), { replace: true });
+      return;
+    }
     const view = nowPlaying ? 'now-playing' : 'browse';
-    if (restoringView || !isSuccess || savedView.current === view) return;
+    if (
+      windowsPending ||
+      restoringView ||
+      !isSuccess ||
+      savedView.current === view
+    )
+      return;
     const opening = savedView.current === undefined;
     savedView.current = view;
-    save({ ...(opening && { open: true }), view });
-  }, [isSuccess, nowPlaying, restoringView, save]);
+    save({ ...(opening && { open: true }), view }, () => {
+      void navigate(getPreviousNonWindowPath(), { replace: true });
+    });
+  }, [
+    atWindowLimit,
+    isSuccess,
+    navigate,
+    nowPlaying,
+    restoringView,
+    save,
+    toast,
+    windowsPending,
+  ]);
 
   function changeOverlay(key: 'view' | 'queue', open: boolean) {
     if (params.has(key) === open) return;
@@ -58,7 +88,7 @@ export function SadaRoute() {
     );
   }
 
-  if (isPending || reciters.isPending) {
+  if (isPending || reciters.isPending || windowsPending || atWindowLimit) {
     return <Loader role="status" aria-label={`Loading ${sadaName}`} />;
   }
 

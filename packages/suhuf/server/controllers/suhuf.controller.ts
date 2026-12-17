@@ -1,5 +1,10 @@
 import catchErrors from '@muminbook/server/utils/catchErrors';
-import { CREATED, NOT_FOUND, OK } from '@muminbook/server/constants/http';
+import {
+  CONFLICT,
+  CREATED,
+  NOT_FOUND,
+  OK,
+} from '@muminbook/server/constants/http';
 import { getUserId } from '@muminbook/server/requestOwner';
 import {
   createSuhuf,
@@ -11,6 +16,7 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import { renameSuhuf } from '../services/rename-suhuf.service.js';
 import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
 import { createSuhufSchema, titleSchema } from '../schemas/suhuf.schema.js';
+import { guardWorkspaceTabUpdate } from '../services/suhuf-tab-limit.service.js';
 
 const legacyToolbarSetting = 'config.layout.showReadingToolbars';
 
@@ -105,12 +111,21 @@ export const configSuhufHandler = catchErrors(async (req, res) => {
     }
   }
 
+  const tabGuard =
+    (panels || layout?.fileTabs) &&
+    (await guardWorkspaceTabUpdate(id, userId, { panels, layout }));
   const updated = await SuhufModel.findOneAndUpdate(
-    { _id: { $eq: id }, userId },
+    { _id: { $eq: id }, userId, ...tabGuard },
     { $set: update, $unset: { [legacyToolbarSetting]: '' } },
     { new: true }
   );
 
+  if (tabGuard)
+    appAssert(
+      updated,
+      CONFLICT,
+      'Suhuf tabs changed. Reload the workspace and try again.'
+    );
   appAssert(updated, NOT_FOUND, 'Suhuf not found');
 
   return res.status(OK).json(updated);

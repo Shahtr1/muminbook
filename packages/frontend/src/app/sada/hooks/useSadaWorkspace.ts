@@ -94,14 +94,24 @@ export function useSadaWorkspace() {
     }));
   }
 
-  function save(patch: Partial<SadaWorkspaceConfig>) {
+  function save(patch: Partial<SadaWorkspaceConfig>, onConflict?: () => void) {
     if (!user) return;
     const current =
       client.getQueryData(options.queryKey) ?? defaultSadaWorkspace;
     if (Object.entries(patch).every(([key, value]) => current[key] === value))
       return;
     updateCachedWindow(patch);
-    mutate(patch);
+    mutate(patch, {
+      onError: (error) => {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          error.status === 409
+        )
+          onConflict?.();
+      },
+    });
   }
 
   return {

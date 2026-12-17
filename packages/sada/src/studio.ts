@@ -1,5 +1,6 @@
 import {
   SadaAyahOverlayPreview,
+  SadaLoaderPreview,
   SadaPlaybackModesPreview,
   SadaRailWidgetPreview,
   SadaWidgetPreview,
@@ -44,6 +45,15 @@ export const sadaStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'feedback',
+      name: `${sadaName} loader`,
+      variants: 'Light and dark',
+      description:
+        'The Sada waveform and accent ring appear while the window or recitation text loads.',
+      usage: '<Loader role="status" aria-label="Loading Sada" />',
+      Preview: SadaLoaderPreview,
+    },
     {
       category: 'patterns',
       name: `${sadaName} recitation text`,

@@ -625,6 +625,16 @@ test('a buffering recording shows a spinner in its icon position', async ({
   await expect(icon.locator('svg')).toHaveCount(0);
   await expect(row).not.toContainText('Loading');
   await capture(page, info, 'buffering-recording');
+  await page
+    .getByRole('button', { name: 'Open Now Playing, Al-Fatihah' })
+    .click();
+  const now = page.getByRole('region', { name: 'Now Playing' });
+  await expect(now.getByText('Al-Fatihah', { exact: true })).toBeVisible();
+  await expect(
+    now.getByText('Mishary Rashid Alafasy', { exact: true })
+  ).toBeVisible();
+  await expect(now.getByText('Loading', { exact: true })).toHaveCount(0);
+  await page.goBack();
 
   release();
   await expect(row).toContainText('Unavailable');
@@ -891,6 +901,10 @@ test('Sada opens its shared window and tab while restoring a saved view', async 
       'color',
       dark ? 'rgb(245, 245, 239)' : 'rgb(32, 39, 30)'
     );
+    await expect(loader.locator('[data-loading-ring]')).toHaveCSS(
+      'color',
+      dark ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)'
+    );
     await expect(loader.locator('[data-sada-mark]')).toHaveCount(0);
     const frameBox = (await frame.boundingBox())!;
     const headerBox = (await frame.getByRole('banner').boundingBox())!;
@@ -997,6 +1011,33 @@ test('opens and closes an empty queue from a direct link', async ({ page }) => {
   await queue.getByRole('button', { name: 'Close queue' }).click();
   await expect(queue).toBeHidden();
   await expect(page).toHaveURL('/sada');
+});
+
+test('alerts at five window tabs before opening Sada or a new Suhuf', async ({
+  page,
+}) => {
+  await sadaSession(page, {
+    '/windows': Array.from({ length: 5 }, (_, index) => ({
+      _id: `window-${index}`,
+      type: 'Suhuf',
+      typeId: { _id: `study-${index}`, title: `Study ${index + 1}` },
+    })),
+  });
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Open windows' })
+      .getByRole('button', { name: 'Study 5', exact: true })
+  ).toHaveCount(1);
+  for (const app of ['Sada', 'Suhuf']) {
+    await page.getByRole('button', { name: app, exact: true }).click();
+    const alert = page.getByText(
+      'You can open up to 5 windows. Close one to open another.'
+    );
+    await expect(alert).toBeVisible();
+    await expect(page).toHaveURL('/dashboard');
+    await expect(alert).toBeHidden();
+  }
 });
 
 test('Up next follows the selected reciter and keeps playlist order', async ({
@@ -1425,9 +1466,10 @@ test('Sada restores one saved workspace from both entry points', async ({
   await expect(
     browse.getByPlaceholder('Search by surah or reciter')
   ).toHaveValue('');
-  await expect(
-    sada.getByRole('button', { name: 'Play', exact: true })
-  ).toBeDisabled();
+  await expect(sada.locator('.sada-dock')).toHaveAttribute(
+    'data-active-track',
+    'false'
+  );
   await expect(sadaTab).toHaveCount(1);
 });
 
