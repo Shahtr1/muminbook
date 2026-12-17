@@ -224,24 +224,26 @@ The build runs from the repository root so npm can install all workspaces and bu
 
 The [backend hosting switch](../packages/frontend/public/backend-hosting.json) enables startup checks and waiting tips for the configured Render Free API. When moving to always-on hosting, set `wakeUpEnabled` to `false` and deploy the frontend to Cloudflare Pages. Android builds with this feature fetch the same file from `muminbook.com`. Open clients check for updates on their next API use after the five-minute settings cache expires. Local development skips the startup checks.
 
-### Schedule the Quran import
+### Schedule Quran content sync
 
-The [Import Quran editions workflow](../.github/workflows/quran-import.yml)
-runs daily at 02:37 UTC from the default branch, `develop`, and can be
-started manually from `main`. Both use the import code on `main`, outside
-the Render web service. The job uses the
-[same import command as local recovery](SETUP.md#sync-quran-content).
+The [Quran content sync workflow](../.github/workflows/quran-import.yml)
+checks the Arabic Quran and Saheeh International, then refreshes the chapter
+recitation catalog when due. To sync manually, select `main` in **Run workflow**.
+The daily schedule at 02:37 UTC dispatches a run on `main` with GitHub's
+workflow token. Only the dispatched run connects to Atlas or Quran Foundation.
+The workflow uses the [same commands as local recovery](SETUP.md#sync-quran-content).
 
 Create the GitHub environment `quran-import-production` and restrict it to
-`develop` and `main`. Add the environment secrets `MONGO_URI`, `QF_CLIENT_ID`, and
+`main`. Add the environment secrets `MONGO_URI`, `QF_CLIENT_ID`, and
 `QF_CLIENT_SECRET` and, if needed, the environment variable `QF_SCOPE`.
 Use the database serving Render and its approved network access. If the
 GitHub runner cannot reach Atlas through that network, schedule the same
 command on a trusted host with Atlas access.
 
 When the runner and secrets are ready, set the repository variable
-`QURAN_IMPORT_ENABLED` to `true` and run the workflow manually once. Verify
-that both editions publish an active generation in `quran_sync_state`.
+`QURAN_IMPORT_ENABLED` to `true` and run the workflow manually once. Check the
+workflow logs for the results of each step. Verify that both editions have an active
+generation in `quran_sync_state` and the recitation catalog is available in Sada.
 If the job stops partway through an import, a new run resumes from the last
 published checkpoint. An interrupted run's database lease expires after
 30 minutes, after which another run can acquire it.

@@ -4,8 +4,6 @@ import { afterAll, beforeAll, describe, it, expect, vi } from 'vitest';
 import { QuranRecitationCatalogModel } from '../models/quran-recitation-catalog.model.js';
 import { getChapterRecitation } from '../services/chapter-recitation.service.js';
 import {
-  checkRecitations,
-  publishRecitations,
   refreshRecitationsIfDue,
   requireRecitationCatalog,
 } from '../services/quran-recitation-catalog.service.js';
@@ -162,7 +160,6 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       },
     }));
     await getChapterRecitation('7', 114, read);
-    const before = await requireRecitationCatalog();
     const response = (entries: { id: number; name: string; beta: boolean }[]) =>
       Response.json({
         reciters: entries.map((entry) => ({
@@ -191,14 +188,13 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
     vi.stubEnv('QF_CLIENT_SECRET', 'test-secret');
     vi.stubGlobal('fetch', fetch);
     try {
-      await expect(checkRecitations()).resolves.toMatchObject({
-        checkedCount: 2,
-      });
-      await expect(requireRecitationCatalog()).resolves.toEqual(before);
-      await expect(publishRecitations()).resolves.toMatchObject({
-        count: 2,
-        checkedCount: null,
-      });
+      await refreshRecitationsIfDue();
+      expect(fetch).not.toHaveBeenCalled();
+      await QuranRecitationCatalogModel.updateOne(
+        { _id: 'quran-foundation' },
+        { $set: { syncedAt: new Date('2020-01-01') } }
+      );
+      await refreshRecitationsIfDue();
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
         sets: [{ id: '7' }, { id: '158', beta: true }],
       });
@@ -207,18 +203,15 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       ).rejects.toMatchObject({ statusCode: 404 });
       await getChapterRecitation('7', 114, read);
       expect(read).toHaveBeenCalledTimes(2);
-      await expect(checkRecitations()).rejects.toThrow();
+      await QuranRecitationCatalogModel.updateOne(
+        { _id: 'quran-foundation' },
+        { $set: { syncedAt: new Date('2020-01-01') } }
+      );
+      await expect(refreshRecitationsIfDue()).rejects.toThrow();
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
         sets: [{ id: '7' }, { id: '158' }],
       });
-      await refreshRecitationsIfDue();
       expect(fetch).toHaveBeenCalledTimes(4);
-      await QuranRecitationCatalogModel.updateOne(
-        { _id: 'quran-foundation' },
-        {
-          $set: { syncedAt: new Date('2020-01-01') },
-        }
-      );
       await refreshRecitationsIfDue();
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
         sets: [{ id: '158', beta: false }],

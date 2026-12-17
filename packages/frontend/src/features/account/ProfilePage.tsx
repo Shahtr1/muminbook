@@ -20,7 +20,6 @@ import type { User } from './types';
 import { updateProfile } from './user.service';
 import { ProfileDownloads } from './ProfileDownloads';
 import { BackupEmailSettings } from './BackupEmailSettings';
-import { QuranSyncNotice } from '@muminbook/admin';
 
 export function ProfilePage() {
   const { user } = useAuth();
@@ -67,7 +66,6 @@ export function ProfilePage() {
           {user.firstname} {user.lastname}
         </Text>
       </Box>
-      {user.roles?.includes('admin') && <QuranSyncNotice />}
       <Stack
         p={{ base: 4, md: 6 }}
         gap={4}
