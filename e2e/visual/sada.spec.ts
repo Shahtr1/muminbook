@@ -1038,6 +1038,13 @@ test('alerts at five window tabs before opening Sada or a new Suhuf', async ({
     await expect(page).toHaveURL('/dashboard');
     await expect(alert).toBeHidden();
   }
+  await page.goto('/sada?view=now-playing', { waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL('/dashboard');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Open windows' })
+      .getByRole('button', { name: 'Sada', exact: true })
+  ).toHaveCount(0);
 });
 
 test('Up next follows the selected reciter and keeps playlist order', async ({

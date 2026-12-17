@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { maxWindowTabs } from '@muminbook/core';
 import {
   generatePath,
   parsePath,
@@ -99,7 +100,12 @@ export function useWindowNavigation(
     ];
   });
   for (const app of Object.values(windowApps)) {
-    if (!app?.singleton || (!app.singleton.open && windowApp !== app)) continue;
+    if (
+      !app?.singleton ||
+      (!app.singleton.open &&
+        (windowApp !== app || tabs.length >= maxWindowTabs))
+    )
+      continue;
     const { singleton } = app;
     tabs.push({
       id: app.route,
