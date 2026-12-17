@@ -3,6 +3,7 @@ import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
+import { SidebarTab } from '@muminbook/web/ui/sidebar/SidebarTab';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { XDivider } from '@muminbook/web/ui/XDivider';
@@ -66,6 +67,31 @@ export function SidebarPreview() {
         action: () => setSelected(item),
       }))}
     />
+  );
+}
+
+export function SidebarTabPreview() {
+  const [active, setActive] = useState('Overview');
+  const { surface } = useSemanticColors();
+  return (
+    <Flex
+      as="nav"
+      aria-label="Sample sidebar tab links"
+      bg={surface.elevated}
+      gap={5}
+    >
+      {['Overview', 'Reports'].map((label) => (
+        <SidebarTab key={label} active={active === label} asChild>
+          <button
+            type="button"
+            aria-pressed={active === label}
+            onClick={() => setActive(label)}
+          >
+            {label}
+          </button>
+        </SidebarTab>
+      ))}
+    </Flex>
   );
 }
 

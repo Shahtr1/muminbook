@@ -9,6 +9,7 @@ import {
   ResponsiveGridPreview,
   ScrollFadePreview,
   SidebarPreview,
+  SidebarTabPreview,
   TabsPreview,
 } from './Layouts';
 import { Dialogs } from './Patterns';
@@ -86,6 +87,16 @@ const specimens: Specimen[] = [
     usage:
       '<Sidebar label="Admin" items={[{ label: "Features", items: featureItems }]} />',
     Preview: NestedSidebarPreview,
+  },
+  {
+    category: 'layout',
+    name: 'Sidebar tab',
+    variants: 'Current · default',
+    description:
+      'Horizontal navigation shared by the mobile sidebar and SuperBoard.',
+    usage:
+      '<SidebarTab active={selected} asChild><Link to="/overview">Overview</Link></SidebarTab>',
+    Preview: SidebarTabPreview,
   },
   {
     category: 'layout',

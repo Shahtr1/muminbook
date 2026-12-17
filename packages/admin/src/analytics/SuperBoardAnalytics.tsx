@@ -1,4 +1,13 @@
-import { Box, Flex, Grid, Heading, Link, Stack, Text } from '@chakra-ui/react';
+import {
+  Box,
+  Flex,
+  Grid,
+  Heading,
+  Link,
+  Stack,
+  Text,
+  useToken,
+} from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import { analyticsApps, type AppAnalyticsSummary } from '@muminbook/core';
@@ -6,6 +15,7 @@ import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { DashboardPanel } from '../components/DashboardPanel';
 
 const formatNumber = new Intl.NumberFormat();
 const formatChange = new Intl.NumberFormat(undefined, {
@@ -16,9 +26,14 @@ const formatWeek = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   timeZone: 'UTC',
 });
+const formatMonth = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  timeZone: 'UTC',
+});
 
 export function SuperBoardAnalytics() {
   const { border, brand, surface, text } = useSemanticColors();
+  const [chartLine] = useToken('colors', [border.default]);
   const { data, isPending, refetch } = useQuery({
     queryKey: ['admin', 'superboard', 'analytics'],
     queryFn: ({ signal }) =>
@@ -65,9 +80,9 @@ export function SuperBoardAnalytics() {
       detail: 'All current accounts',
     },
     {
-      label: 'New accounts · Last 30 days',
+      label: 'New accounts',
       value: accounts.createdLast30Days,
-      detail: `${formatChange.format(accounts.createdLast30Days - accounts.createdPrevious30Days)} vs. previous 30 days`,
+      detail: `Last 30 days · ${formatChange.format(accounts.createdLast30Days - accounts.createdPrevious30Days)} vs. prior period`,
     },
     {
       label: 'Signed in',
@@ -75,14 +90,6 @@ export function SuperBoardAnalytics() {
       detail: 'Last 30 days',
     },
   ];
-  const card = {
-    bg: surface.content,
-    borderColor: border.default,
-    borderWidth: '1px',
-    borderRadius: 'lg',
-    p: { base: 4, md: 5 },
-  };
-
   return (
     <Stack as="section" aria-label="Analytics" gap={5} pb={5}>
       <Heading as="h2" size="xl">
@@ -94,17 +101,37 @@ export function SuperBoardAnalytics() {
         gap={3}
       >
         {accountMetrics.map(({ label, value, detail }) => (
-          <Stack key={label} {...card} gap={1}>
-            <Text as="dt" fontWeight="medium">
+          <DashboardPanel
+            key={label}
+            display="grid"
+            gridTemplateColumns={{ base: '1fr auto', sm: '1fr' }}
+            gridTemplateAreas={{
+              base: '"label value" "detail value"',
+              sm: '"label" "value" "detail"',
+            }}
+            alignItems="center"
+            gap={1}
+          >
+            <Text as="dt" gridArea="label" fontSize="sm" fontWeight="semibold">
               {label}
             </Text>
-            <Heading as="dd" size="2xl" fontVariantNumeric="tabular-nums">
+            <Heading
+              as="dd"
+              gridArea="value"
+              size={{ base: 'xl', md: '2xl' }}
+              fontVariantNumeric="tabular-nums"
+            >
               {formatNumber.format(value)}
             </Heading>
-            <Text fontSize="sm" color={text.secondary}>
+            <Text
+              as="dd"
+              gridArea="detail"
+              fontSize="xs"
+              color={text.secondary}
+            >
               {detail}
             </Text>
-          </Stack>
+          </DashboardPanel>
         ))}
       </Grid>
 
@@ -112,12 +139,7 @@ export function SuperBoardAnalytics() {
         templateColumns={{ base: '1fr', xl: 'minmax(0, 2fr) minmax(0, 1fr)' }}
         gap={4}
       >
-        <Stack
-          {...card}
-          as="section"
-          aria-label="Registrations by week"
-          gap={4}
-        >
+        <DashboardPanel as="section" aria-label="Registrations by week" gap={4}>
           <Stack gap={1}>
             <Heading size="md">Registrations by week</Heading>
             <Text color={text.secondary} fontSize="sm">
@@ -137,31 +159,56 @@ export function SuperBoardAnalytics() {
                 </Text>
                 <Flex
                   h="24"
-                  bg={surface.subtle}
                   align="end"
-                  borderRadius="sm"
-                  overflow="hidden"
+                  justify="center"
+                  borderBottomWidth="1px"
+                  borderColor={border.default}
+                  backgroundImage={`linear-gradient(to bottom, ${chartLine} 1px, transparent 1px)`}
+                  backgroundSize="100% 25%"
                   aria-hidden="true"
                 >
                   <Box
-                    w="full"
+                    w="70%"
+                    maxW="2.75rem"
                     h={`${(count / maxRegistrations) * 100}%`}
                     bg={brand.solid}
+                    borderTopRadius="sm"
                     opacity={index === registrations.length - 1 ? 0.55 : 1}
                   />
                 </Flex>
                 <Text asChild fontSize="xs" color={text.secondary}>
                   <time dateTime={weekOf}>
-                    {formatWeek.format(new Date(weekOf))}
+                    <Box as="span" display={{ base: 'none', sm: 'inline' }}>
+                      {formatWeek.format(new Date(weekOf))}
+                    </Box>
+                    <Box as="span" display={{ base: 'block', sm: 'none' }}>
+                      {formatMonth.format(new Date(weekOf))}
+                      <br />
+                      {formatNumber.format(Number(weekOf.slice(-2)))}
+                    </Box>
                   </time>
                 </Text>
               </Stack>
             ))}
           </Grid>
-        </Stack>
+        </DashboardPanel>
 
-        <Stack {...card} as="section" aria-label="Email verification" gap={4}>
+        <DashboardPanel as="section" aria-label="Email verification" gap={4}>
           <Heading size="md">Email verification</Heading>
+          {accounts.total > 0 && (
+            <Flex align="baseline" gap={2}>
+              <Text
+                textStyle="2xl"
+                fontWeight="semibold"
+                fontVariantNumeric="tabular-nums"
+              >
+                {formatNumber.format(Math.round(verificationPercent))}%
+              </Text>
+              <Text fontSize="sm" color={text.secondary}>
+                verified
+              </Text>
+            </Flex>
+          )}
           <Box
             bg={surface.subtle}
             h={2.5}
@@ -184,10 +231,10 @@ export function SuperBoardAnalytics() {
           <Link asChild color={brand.primary} alignSelf="start">
             <RouterLink to="/admin/users">View users</RouterLink>
           </Link>
-        </Stack>
+        </DashboardPanel>
       </Grid>
 
-      <Stack {...card} as="section" aria-label="App usage" gap={4}>
+      <DashboardPanel as="section" aria-label="App usage" gap={4}>
         <Stack gap={1}>
           <Heading size="md">Unique accounts by app</Heading>
           <Text color={text.secondary} fontSize="sm">
@@ -219,6 +266,7 @@ export function SuperBoardAnalytics() {
                 <Box
                   bg={brand.solid}
                   h="full"
+                  borderRadius="full"
                   w={maxUsage ? `${(count / maxUsage) * 100}%` : 0}
                 />
               </Box>
@@ -232,7 +280,7 @@ export function SuperBoardAnalytics() {
             </Grid>
           ))}
         </Stack>
-      </Stack>
+      </DashboardPanel>
     </Stack>
   );
 }

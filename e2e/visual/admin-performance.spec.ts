@@ -99,6 +99,38 @@ for (const mode of ['light', 'dark']) {
       'aria-current',
       'page'
     );
+    if (hasTouch) {
+      const sidebar = page.getByRole('complementary', {
+        name: 'Admin navigation',
+      });
+      const users = sidebar.getByRole('link', { name: 'Users', exact: true });
+      const performance = nav.getByRole('link', { name: 'Performance' });
+      for (const property of [
+        'color',
+        'font-size',
+        'font-weight',
+        'padding',
+        'border-bottom-width',
+      ]) {
+        await expect(performance).toHaveCSS(
+          property,
+          await users.evaluate(
+            (tab, name) => getComputedStyle(tab).getPropertyValue(name),
+            property
+          )
+        );
+      }
+      const sidebarActiveLabel = sidebar.getByText('Superboard', {
+        exact: true,
+      });
+      const analyticsTab = nav.getByRole('link', { name: 'Analytics' });
+      await expect(analyticsTab).toHaveCSS(
+        'border-bottom-color',
+        await sidebarActiveLabel
+          .locator('..')
+          .evaluate((tab) => getComputedStyle(tab).borderBottomColor)
+      );
+    }
     await expect(
       page
         .getByRole('region', { name: 'Registrations by week' })
