@@ -503,7 +503,7 @@ npm run test:performance
 
 Playwright builds and serves the frontend with production React. It uses fixed Quran passages, saved workspace positions, and mocked API and audio responses. It measures ten warm switches per scenario with audio idle and playing at normal and 4× throttled CPU. The throttled playback cases start recitation from each workspace in turn. Each switch checks that the saved passage is readable, that loaded book pages are reused, and that the expected audio state is preserved.
 
-Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report identifies the starting workspace and the direction of each switch. It measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `suhuf-performance` artifact.
+Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report identifies the starting workspace and the direction of each switch. It measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `frontend-performance` artifact.
 
 ### Local Suhuf backend benchmark
 
@@ -522,6 +522,12 @@ Read the per-request samples, response sizes, HTTP statuses, and event-loop dela
 The **Backend performance** workflow runs this benchmark in GitHub Actions with its own MongoDB service. Weekly runs check out `main`. Manual runs check out the selected branch. The job summary shows the commit, timings, and outcomes. The downloadable artifact includes the raw report and the dashboard summary. The GitHub **Run workflow** control becomes available after the workflow reaches `develop`, the default branch.
 
 Scheduled runs and manual runs on `main` publish the latest 16 summaries to `feature/suhuf-performance-results`. Only aggregate benchmark measurements and run metadata are published to that branch. **Admin → SuperBoard → Performance** shows the latest result and lets administrators compare p95 for one operation at the same reader count across recent successful runs.
+
+## Sada performance benchmark
+
+Run `npm run test:performance -- sada.spec.ts` with Playwright Chromium installed. It uses the same production build as the Suhuf benchmark and serves a fixed recitation catalog, ayah pages, and local audio fixtures. It covers opening Sada, browsing and searching, playback, synchronized text and seeking, queue search and selection, and playlist creation. It samples queue opening and closing five times during playback on desktop and on a mobile viewport with 4× CPU throttling.
+
+Compare the median, slowest, and raw samples in `test-results/performance/*/report.json` using the same machine and Chromium version. These timings establish a baseline. Functional assertions fail the run if a workflow breaks, including when queue operations interrupt playback or fail to restore focus. The manual **Frontend performance** workflow runs both app benchmarks and uploads the reports.
 
 ## Best Practices
 
