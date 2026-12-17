@@ -60,7 +60,7 @@ export const sadaStudio = {
       variants:
         'Light and dark · Active ayah and Saheeh International translation',
       description:
-        'Change the ayah to preview the highlighted pair and its surrounding passages.',
+        'Change the ayah to preview how the highlighted pair moves between its surrounding passages.',
       usage:
         '<SadaAyahOverlay surah={surah} current={ayah} passages={passages} />',
       Preview: SadaAyahOverlayPreview,

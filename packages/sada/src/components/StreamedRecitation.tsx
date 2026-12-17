@@ -12,11 +12,13 @@ import { useReportWindowAudio } from '@muminbook/web/ui/windows/hooks/useWindowA
 export const StreamedRecitation = memo(
   function StreamedRecitation({
     sessionId,
+    recordingId,
     loadAudio,
     state,
     dispatch,
   }: {
     sessionId: string;
+    recordingId: string;
     loadAudio: () => Promise<string>;
     state: PlaybackState;
     dispatch: Dispatch<PlaybackAction>;
@@ -46,14 +48,24 @@ export const StreamedRecitation = memo(
         (source) => {
           if (current) setUrl(source);
         },
-        () => {
-          if (current) dispatch({ type: 'failed' });
+        (error: unknown) => {
+          if (!current) return;
+          if (import.meta.env.DEV)
+            console.warn('[Sada] Recitation audio unavailable', {
+              recordingId,
+              stage: 'recording request',
+              status:
+                typeof error === 'object' && error && 'status' in error
+                  ? error.status
+                  : undefined,
+            });
+          dispatch({ type: 'failed' });
         }
       );
       return () => {
         current = false;
       };
-    }, [dispatch, loadAudio]);
+    }, [dispatch, loadAudio, recordingId]);
 
     useEffect(() => {
       const audio = media.current;
@@ -63,13 +75,20 @@ export const StreamedRecitation = memo(
         return;
       }
       let current = true;
-      void audio.play().catch(() => {
-        if (current) dispatch({ type: 'failed' });
+      void audio.play().catch((error: unknown) => {
+        if (!current) return;
+        if (import.meta.env.DEV)
+          console.warn('[Sada] Recitation audio unavailable', {
+            recordingId,
+            stage: 'playback',
+            reason: error instanceof DOMException ? error.name : undefined,
+          });
+        dispatch({ type: 'failed' });
       });
       return () => {
         current = false;
       };
-    }, [active, dispatch, ready]);
+    }, [active, dispatch, ready, recordingId]);
 
     useEffect(() => {
       if (media.current && ready && state.seekRequest)
@@ -107,7 +126,15 @@ export const StreamedRecitation = memo(
           dispatch({ type: 'mediaTime', value: currentTarget.currentTime })
         }
         onEnded={() => dispatch({ type: 'ended' })}
-        onError={() => dispatch({ type: 'failed' })}
+        onError={({ currentTarget }) => {
+          if (import.meta.env.DEV)
+            console.warn('[Sada] Recitation audio unavailable', {
+              recordingId,
+              stage: 'media stream',
+              mediaErrorCode: currentTarget.error?.code,
+            });
+          dispatch({ type: 'failed' });
+        }}
       />
     );
   },
@@ -116,6 +143,7 @@ export const StreamedRecitation = memo(
     const second = next.state;
     return (
       previous.sessionId === next.sessionId &&
+      previous.recordingId === next.recordingId &&
       previous.loadAudio === next.loadAudio &&
       previous.dispatch === next.dispatch &&
       first.queue === second.queue &&

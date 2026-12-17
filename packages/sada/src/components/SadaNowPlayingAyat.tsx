@@ -26,7 +26,7 @@ export function SadaNowPlayingAyat({
     return (
       <div className="sada-ayat-message">
         {retry ? (
-          <SomethingWentWrong onRetry={retry} />
+          <SomethingWentWrong retryTarget="page" onRetry={retry} />
         ) : loading ? (
           <Loader role="status" aria-label="Loading recitation text" />
         ) : (
@@ -66,6 +66,11 @@ export function SadaAyahOverlay({
   const text = useRef<HTMLDivElement>(null);
   const beforeContext = useRef<HTMLDivElement>(null);
   const afterContext = useRef<HTMLDivElement>(null);
+  const previous = useRef<{
+    surah: number;
+    current: number;
+    pair: HTMLDivElement;
+  }>(undefined);
   const index = passages.findIndex(({ number }) => number === current);
   const passage = passages[index];
   const before = passages[index - 1];
@@ -75,6 +80,10 @@ export function SadaAyahOverlay({
     const area = viewport.current;
     const content = text.current;
     if (!area || !content) return;
+    const previousAyah = previous.current;
+    let outgoing: Animation | undefined;
+    let incoming: Animation | undefined;
+    let departing: HTMLDivElement | undefined;
     function fit() {
       if (!area || !content) return;
       for (const scale of [1, 0.9, 0.8]) {
@@ -92,17 +101,53 @@ export function SadaAyahOverlay({
         );
       }
     }
+    const refit = () => {
+      fit();
+      previous.current = {
+        surah,
+        current,
+        pair: content.cloneNode(true) as HTMLDivElement,
+      };
+    };
+    const finish = () => {
+      departing?.remove();
+      area.removeAttribute('data-sliding');
+    };
     let mounted = true;
-    const observer = new ResizeObserver(fit);
+    const observer = new ResizeObserver(refit);
     observer.observe(area.parentElement ?? area);
-    fit();
-    void document.fonts.ready.then(() => {
-      if (mounted) fit();
-    });
     area.scrollTop = 0;
+    refit();
+    if (
+      previousAyah?.surah === surah &&
+      Math.abs(current - previousAyah.current) === 1 &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const travel =
+        Math.sign(current - previousAyah.current) * area.clientHeight;
+      departing = document.createElement('div');
+      departing.className = 'sada-ayah-departing';
+      departing.setAttribute('aria-hidden', 'true');
+      departing.append(previousAyah.pair);
+      area.append(departing);
+      area.setAttribute('data-sliding', '');
+      const timing = { duration: 350, easing: 'ease-in-out' };
+      const transform = (distance: number) => ({
+        transform: `translateY(${distance}px)`,
+      });
+      outgoing = departing.animate([transform(0), transform(-travel)], timing);
+      incoming = content.animate([transform(travel), transform(0)], timing);
+      incoming.onfinish = finish;
+    }
+    void document.fonts.ready.then(() => {
+      if (mounted) refit();
+    });
     return () => {
       mounted = false;
       observer.disconnect();
+      outgoing?.cancel();
+      incoming?.cancel();
+      finish();
     };
   }, [current, surah, passage, before, after]);
 

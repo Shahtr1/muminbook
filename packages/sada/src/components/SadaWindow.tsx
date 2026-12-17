@@ -8,6 +8,7 @@ import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -294,16 +295,20 @@ function SadaQueue() {
   const dispatch = useSadaPlaybackDispatch();
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase();
-  const upcoming = queue
-    .slice(currentIndex)
-    .map((item, offset) => ({ item, index: currentIndex + offset }))
-    .filter(({ item }) =>
-      /^[0-9]+$/.test(search)
-        ? item.surah === Number(search)
-        : `${item.title} ${item.arabic} ${item.reciter}`
-            .toLowerCase()
-            .includes(search)
-    );
+  const { upcoming, tracks } = useMemo(() => {
+    const chapter = /^[0-9]+$/.test(search) ? Number(search) : undefined;
+    const upcoming = queue
+      .slice(currentIndex)
+      .map((item, offset) => ({ item, index: currentIndex + offset }))
+      .filter(({ item }) =>
+        chapter === undefined
+          ? `${item.title} ${item.arabic} ${item.reciter}`
+              .toLowerCase()
+              .includes(search)
+          : item.surah === chapter
+      );
+    return { upcoming, tracks: upcoming.map(({ item }) => item) };
+  }, [queue, currentIndex, search]);
 
   return (
     <>
@@ -330,7 +335,7 @@ function SadaQueue() {
           key={`${track.id}:${search}`}
           className="sada-queue-list"
           label="Upcoming recitations"
-          tracks={upcoming.map(({ item }) => item)}
+          tracks={tracks}
           renderTrack={(item, offset) => {
             const { index } = upcoming[offset];
             const current = index === currentIndex;

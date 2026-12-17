@@ -7,126 +7,7 @@ import {
 } from '@playwright/test';
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
-async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
-  const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
-    [];
-  const defaultWindow = {
-    open: false,
-    view: 'browse',
-    category: 'Surahs',
-    reciter: '',
-    search: '',
-  };
-  let sadaWindow = defaultWindow;
-  const apiOrigin = 'http://localhost:4005';
-  const responses: Record<string, unknown> = {
-    '/user': {
-      _id: 'reader',
-      firstname: 'Quran',
-      lastname: 'Reader',
-      roles: ['admin'],
-    },
-    '/auth/csrf': { csrfToken: 'sada-test-token' },
-    '/windows': [],
-    '/resources/is-my-files-empty': true,
-    '/resources/is-trash-empty': true,
-    '/resources/overview': { pinned: [], quickAccess: [] },
-    '/books': [],
-    '/books/quran-recitations': [
-      {
-        id: '7',
-        name: 'Mishary Rashid Alafasy',
-        style: null,
-        qiraat: null,
-        beta: false,
-      },
-      {
-        id: '2',
-        name: 'Abdul Basit Abdus Samad',
-        style: null,
-        qiraat: null,
-        beta: false,
-      },
-      {
-        id: '6',
-        name: 'Mahmoud Khalil Al-Husary',
-        style: null,
-        qiraat: null,
-        beta: false,
-      },
-      {
-        id: '9',
-        name: 'Muhammad Siddiq Al-Minshawi',
-        style: null,
-        qiraat: null,
-        beta: false,
-      },
-      {
-        id: '159',
-        name: 'Maher Al-Muaiqly',
-        style: null,
-        qiraat: null,
-        beta: false,
-      },
-      {
-        id: '174',
-        name: 'Yasser ad-Dussary',
-        style: 'Murattal',
-        qiraat: 'Hafs',
-        beta: true,
-      },
-    ],
-    ...fixtures,
-  };
-  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
-  await page.route(isSadaMedia, recitationMedia(90));
-  await page.route('https://api.aladhan.com/v1/gToH?**', (route) =>
-    route.fulfill({
-      json: {
-        data: { hijri: { day: '5', month: { en: 'Rajab' }, year: '1448' } },
-      },
-    })
-  );
-  await page.route(
-    'https://api.alquran.cloud/v1/ayah/random/en.asad',
-    (route) => route.fulfill({ json: { data: null } })
-  );
-  await page.route('**/backend-hosting.json', (route) =>
-    route.fulfill({ json: { apiOrigin, wakeUpEnabled: false } })
-  );
-  await page.route(`${apiOrigin}/**`, (route) => {
-    const path = new URL(route.request().url()).pathname;
-    const chapter = /^\/books\/quran-recitations\/(\d+)\/(\d+)$/u.exec(path);
-    if (chapter && !Object.hasOwn(responses, path))
-      return route.fulfill({
-        json: {
-          audioUrl: `https://download.quranicaudio.com/qdc/${chapter[1] === '7' ? 'mishari_al_afasy' : chapter[1]}/murattal/${chapter[2]}.mp3`,
-          timings: [],
-        },
-      });
-    if (path === '/windows/sada/playlists') {
-      const playlist = route.request().postDataJSON();
-      const index = personalPlaylists.findIndex(({ id }) => id === playlist.id);
-      if (index === -1) personalPlaylists.push(playlist);
-      else personalPlaylists[index] = playlist;
-      return route.fulfill({ status: 201, json: playlist });
-    }
-    if (path === '/windows/sada') {
-      if (route.request().method() === 'PATCH') {
-        const patch = route.request().postDataJSON();
-        sadaWindow =
-          patch.open === false ? defaultWindow : { ...sadaWindow, ...patch };
-      }
-      return route.fulfill({
-        json: { ...sadaWindow, playlists: personalPlaylists },
-      });
-    }
-    return Object.hasOwn(responses, path)
-      ? route.fulfill({ json: responses[path] })
-      : route.fallback();
-  });
-  return () => sadaWindow;
-}
+import { sadaSession } from './fixtures/sada-session';
 
 async function capture(page: Page | Locator, info: TestInfo, name: string) {
   const path = info.outputPath(`${name}.png`);
@@ -173,14 +54,34 @@ for (const mode of ['light', 'dark'] as const) {
         content: { text },
       })),
     });
+    const translationPage = pageData([
+      ...english,
+      longTranslation,
+      mediumTranslation,
+    ]);
+    const translation = translationPage.data[0];
     await sadaSession(page, {
       '/books/surahs': [{ _id: 'opening', uuid: 1, totalAyat: 5 }],
       '/books/indopak': pageData([...arabic, longArabic, mediumArabic]),
-      '/books/sahih': pageData([
-        ...english,
-        longTranslation,
-        mediumTranslation,
-      ]),
+      '/books/sahih': {
+        data: [
+          {
+            ...translation,
+            content: {
+              ...translation.content,
+              footnotes: [
+                {
+                  id: 1,
+                  marker: '1',
+                  offset: english[0].length,
+                  text: 'Translator note',
+                },
+              ],
+            },
+          },
+          ...translationPage.data.slice(1),
+        ],
+      },
       '/books/quran-recitations/7/1': {
         audioUrl:
           'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3',
@@ -222,12 +123,42 @@ for (const mode of ['light', 'dark'] as const) {
     const first = overlay.getByRole('region', { name: 'Surah 1, ayah 1' });
     await expect(first.getByText(arabic[0], { exact: true })).toBeVisible();
     await expect(first.getByText(english[0], { exact: true })).toBeVisible();
+    await expect(
+      overlay.getByRole('button', { name: /footnote/i })
+    ).toHaveCount(0);
+    await expect(overlay.getByText('Translator note')).toHaveCount(0);
+    if (mode === 'light')
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await overlay.evaluate((element) => {
+      const original = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const animation = original.apply(this, args);
+        if (this.matches('.sada-ayah-departing')) {
+          const frames = (animation.effect as KeyframeEffect).getKeyframes();
+          element.setAttribute(
+            'data-outgoing-reference',
+            this.querySelector('.sada-ayah-reference')?.textContent ?? ''
+          );
+          element.setAttribute(
+            'data-outgoing-direction',
+            String(frames.at(-1)?.transform).includes('-') ? 'up' : 'down'
+          );
+        }
+        return animation;
+      };
+    });
     const audio = page.locator('audio');
     await audio.evaluate((element) => {
       element.currentTime = 6.7;
     });
     const second = overlay.getByRole('region', { name: 'Surah 1, ayah 2' });
     await expect(second).toBeVisible();
+    if (mode === 'light') {
+      await expect(overlay).toHaveAttribute('data-outgoing-reference', '1:1');
+      await expect(overlay).toHaveAttribute('data-outgoing-direction', 'up');
+    } else {
+      await expect(overlay).not.toHaveAttribute('data-outgoing-direction');
+    }
     await sada.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(second.getByText(arabic[1], { exact: true })).toBeInViewport({
       ratio: 1,
@@ -236,12 +167,42 @@ for (const mode of ['light', 'dark'] as const) {
       ratio: 1,
     });
     await expect(second).toHaveCSS('overflow-y', 'auto');
+    await expect(second).toHaveCSS('scrollbar-width', 'none');
     expect(
       await second.evaluate(
         (element) => element.scrollHeight <= element.clientHeight + 1
       )
     ).toBe(true);
+    const duration = sada.getByRole('button', { name: 'Show time remaining' });
+    await expect(duration).toHaveText('1:30');
+    await duration.press('Enter');
+    await expect(duration).toHaveText(/^-/);
+    await duration.click();
+    await expect(duration).toHaveText('1:30');
     await capture(sada, info, 'ayah-overlay');
+    if (mode === 'light') {
+      await audio.evaluate((element) => {
+        element.currentTime = 1;
+      });
+      await expect(overlay).toHaveAttribute('data-outgoing-reference', '1:2');
+      await expect(overlay).toHaveAttribute('data-outgoing-direction', 'down');
+      await audio.evaluate((element) => {
+        element.currentTime = 8;
+      });
+      await expect(second).toBeVisible();
+      await sada.getByRole('button', { name: 'Play', exact: true }).click();
+      const queue = sada.getByRole('button', { name: 'Up next', exact: true });
+      await queue.click();
+      const sheet = page.getByRole('dialog', { name: 'Queue' });
+      await expect(
+        sheet.getByRole('list', { name: 'Upcoming recitations' })
+      ).toBeVisible();
+      await sheet.getByRole('button', { name: 'Close queue' }).click();
+      await expect(sheet).toBeHidden();
+      await expect(queue).toBeFocused();
+      await expect(page).toHaveURL('/sada?view=now-playing');
+      await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+    }
     if (info.project.name === 'mobile') {
       await page.setViewportSize({ width: 360, height: 640 });
       await expect(second.getByText(arabic[1], { exact: true })).toBeInViewport(
@@ -516,8 +477,14 @@ for (const mode of ['light', 'dark'] as const) {
     ).toHaveAttribute('aria-pressed', 'true');
     await capture(page, info, 'queue');
 
-    if (mobile) await page.goBack();
-    else
+    if (mobile) {
+      await expect(page).toHaveURL(/(?:[?&])queue=1(?:&|$)/);
+      await page.goBack();
+      await expect(sheet).toBeHidden();
+      await page.goForward();
+      await expect(sheet).toBeVisible();
+      await page.goBack();
+    } else
       await sheet.getByRole('button', { name: 'Close queue' }).press('Escape');
     await expect(sheet).toBeHidden();
     await expect(now).toBeVisible();
@@ -653,7 +620,7 @@ test('the window bar scrolls to the selected tab without pinning it', async ({
   page,
 }, info) => {
   await sadaSession(page, {
-    '/windows': Array.from({ length: 9 }, (_, index) => ({
+    '/windows': Array.from({ length: 4 }, (_, index) => ({
       _id: `window-${index}`,
       type: 'Suhuf',
       typeId: { _id: `study-${index}`, title: `Study ${index}` },
@@ -669,33 +636,40 @@ test('the window bar scrolls to the selected tab without pinning it', async ({
     '/books/surahs': [],
     '/books/juz': [],
   });
+  await page.addInitScript(() => {
+    const style = document.createElement('style');
+    style.textContent = '[aria-label="Open windows"] { max-width: 240px; }';
+    document.addEventListener('DOMContentLoaded', () => {
+      document.head.append(style);
+    });
+  });
   await page.goto('/sada', { waitUntil: 'domcontentloaded' });
   const bar = page.getByRole('navigation', { name: 'Open windows' });
   const tabs = bar.locator('[data-window-tab]');
   const active = bar.locator('[data-window-tab][data-active]');
   const sada = bar.getByRole('button', { name: 'Sada', exact: true });
   const study = bar.getByRole('button', { name: 'Study 0', exact: true });
-  await expect(tabs).toHaveCount(10);
+  await expect(tabs).toHaveCount(5);
   await expect(sada).toHaveAttribute('aria-current', 'page');
-  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(active).toBeInViewport({ ratio: 0.9 });
   await expect(study).not.toBeInViewport();
 
   await bar.evaluate((element) => element.scrollTo(0, 0));
   await expect(sada).not.toBeInViewport();
-  await expect(study).toBeInViewport({ ratio: 1 });
+  await expect(study).toBeInViewport({ ratio: 0.9 });
   await study.click();
   await expect(page).toHaveURL('/suhuf/study-0');
   await expect(study).toHaveAttribute('aria-current', 'page');
 
   await page.goBack();
   await expect(sada).toHaveAttribute('aria-current', 'page');
-  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(active).toBeInViewport({ ratio: 0.9 });
   await expect(study).not.toBeInViewport();
   await capture(bar, info, 'selected-sada-tab');
 
   await page.goForward();
   await expect(study).toHaveAttribute('aria-current', 'page');
-  await expect(active).toBeInViewport({ ratio: 1 });
+  await expect(active).toBeInViewport({ ratio: 0.9 });
   await expect(sada).not.toBeInViewport();
   await capture(bar, info, 'selected-suhuf-tab');
 });

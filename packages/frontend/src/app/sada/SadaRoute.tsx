@@ -2,7 +2,7 @@ import { createSadaCatalog, sadaName, SadaWindow } from '@muminbook/sada';
 import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadQuranChapterAudio,
@@ -36,7 +36,16 @@ export function SadaRoute() {
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
-  const queueOpen = params.has('queue');
+  const [queueIntent, setQueueIntent] = useState<{
+    locationKey: string;
+    open: boolean;
+  }>();
+  if (queueIntent && queueIntent.locationKey !== location.key)
+    setQueueIntent(undefined);
+  const queueOpen =
+    queueIntent?.locationKey === location.key
+      ? queueIntent.open
+      : params.has('queue');
   const atWindowLimit =
     isSuccess && !config.open && windows.length >= maxWindowTabs;
 
@@ -73,8 +82,9 @@ export function SadaRoute() {
   ]);
 
   function changeOverlay(key: 'view' | 'queue', open: boolean) {
-    if (params.has(key) === open) return;
-    if (!open && location.state?.sadaOverlay === key) {
+    if ((key === 'queue' ? queueOpen : params.has(key)) === open) return;
+    if (key === 'queue') setQueueIntent({ locationKey: location.key, open });
+    if (!open && params.has(key) && location.state?.sadaOverlay === key) {
       void navigate(-1);
       return;
     }
@@ -95,7 +105,12 @@ export function SadaRoute() {
   }
 
   if (reciters.isError && !reciters.data)
-    return <SomethingWentWrong onRetry={() => void reciters.refetch()} />;
+    return (
+      <SomethingWentWrong
+        retryTarget="page"
+        onRetry={() => void reciters.refetch()}
+      />
+    );
 
   if (restoringView) {
     return <Navigate to={sadaWindowPath(config.view)} replace />;
