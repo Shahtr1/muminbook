@@ -63,7 +63,7 @@ export function useSadaWorkspace() {
       );
     },
   });
-  const { mutate } = useMutation({
+  const { mutate, mutateAsync } = useMutation({
     mutationKey,
     scope: { id: `sada-window-${user?._id}` },
     mutationFn: (patch: Partial<SadaWorkspaceConfig>) => {
@@ -83,17 +83,24 @@ export function useSadaWorkspace() {
     },
   });
 
+  function updateCachedWindow(patch: Partial<SadaWorkspaceConfig>) {
+    void client.cancelQueries(
+      { queryKey: options.queryKey, exact: true },
+      { revert: false }
+    );
+    client.setQueryData<SadaWorkspace>(options.queryKey, (current) => ({
+      ...(current ?? defaultSadaWorkspace),
+      ...patch,
+    }));
+  }
+
   function save(patch: Partial<SadaWorkspaceConfig>) {
     if (!user) return;
     const current =
       client.getQueryData(options.queryKey) ?? defaultSadaWorkspace;
     if (Object.entries(patch).every(([key, value]) => current[key] === value))
       return;
-    void client.cancelQueries(
-      { queryKey: options.queryKey, exact: true },
-      { revert: false }
-    );
-    client.setQueryData(options.queryKey, { ...current, ...patch });
+    updateCachedWindow(patch);
     mutate(patch);
   }
 
@@ -101,6 +108,11 @@ export function useSadaWorkspace() {
     ...workspace,
     config: workspace.data ?? defaultSadaWorkspace,
     save,
+    close: () => {
+      if (!user) return;
+      updateCachedWindow(defaultSadaWorkspace);
+      return mutateAsync({ open: false });
+    },
     savePlaylist: (playlist: SadaPlaylist, editing: boolean) =>
       savePlaylist.mutateAsync({ playlist, editing }),
   };

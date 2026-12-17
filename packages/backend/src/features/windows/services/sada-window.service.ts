@@ -20,16 +20,24 @@ export async function saveSadaWindow(
   userId: PrimaryId,
   patch: Partial<SadaWindowConfig>
 ) {
-  const updates = Object.fromEntries(
-    sadaWindowSchema
-      .keyof()
-      .options.filter((field) => patch[field] !== undefined)
-      .map((field) => [`sadaWindow.${field}`, patch[field]])
-  );
-  if (!Object.keys(updates).length) return getSadaWindow(userId);
+  const fields = sadaWindowSchema.keyof().options;
+  const supplied = fields.filter((field) => patch[field] !== undefined);
+  if (!supplied.length) return getSadaWindow(userId);
+  const updates =
+    patch.open === false
+      ? {
+          $unset: Object.fromEntries(
+            fields.map((field) => [`sadaWindow.${field}`, 1])
+          ),
+        }
+      : {
+          $set: Object.fromEntries(
+            supplied.map((field) => [`sadaWindow.${field}`, patch[field]])
+          ),
+        };
   const user = await UserModel.findOneAndUpdate(
     { _id: { $eq: userId } },
-    { $set: updates },
+    updates,
     {
       returnDocument: 'after',
       projection: { sadaWindow: 1 },

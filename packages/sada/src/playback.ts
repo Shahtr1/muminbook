@@ -55,7 +55,7 @@ export type PlaybackAction =
   | { type: 'repeat'; value: RepeatMode }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
   | { type: 'mediaTime' | 'mediaDuration'; value: number }
-  | { type: 'ended' | 'failed' | 'waiting' | 'pause' }
+  | { type: 'ended' | 'failed' | 'waiting' | 'pause' | 'reset' }
   | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
 
 export function shuffledQueue(
@@ -95,6 +95,8 @@ export function playbackReducer(
         : undefined;
 
   switch (action.type) {
+    case 'reset':
+      return initialPlayback;
     case 'start':
       return {
         ...select(action.index),

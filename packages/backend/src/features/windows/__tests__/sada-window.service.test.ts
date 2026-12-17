@@ -38,15 +38,15 @@ it('loads the signed-in account settings and supplies defaults for existing acco
 
 it('updates only supplied window settings without inserting another record', async () => {
   lean.mockResolvedValue({
-    sadaWindow: { open: false, category: 'Reciters' },
+    sadaWindow: { open: true, category: 'Reciters' },
   });
-  await expect(saveSadaWindow(owner, { open: false })).resolves.toMatchObject({
-    open: false,
+  await expect(saveSadaWindow(owner, { open: true })).resolves.toMatchObject({
+    open: true,
     category: 'Reciters',
   });
   expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
     { _id: { $eq: owner } },
-    { $set: { 'sadaWindow.open': false } },
+    { $set: { 'sadaWindow.open': true } },
     {
       returnDocument: 'after',
       projection: { sadaWindow: 1 },
@@ -70,6 +70,27 @@ const playlist = {
   title: 'Study recitations',
   trackIds: ['1:112', '1:1'],
 };
+
+it('removes window fields on close and preserves playlists', async () => {
+  lean.mockResolvedValue({ sadaWindow: { playlists: [playlist] } });
+  await expect(saveSadaWindow(owner, { open: false })).resolves.toEqual({
+    ...defaultSadaWindow,
+    playlists: [playlist],
+  });
+  expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+    { _id: { $eq: owner } },
+    {
+      $unset: {
+        'sadaWindow.open': 1,
+        'sadaWindow.view': 1,
+        'sadaWindow.category': 1,
+        'sadaWindow.reciter': 1,
+        'sadaWindow.search': 1,
+      },
+    },
+    expect.objectContaining({ returnDocument: 'after' })
+  );
+});
 
 it('accepts only selected sample recitations and keeps their order', () => {
   expect(sadaPlaylistSchema.parse(playlist)).toEqual(playlist);

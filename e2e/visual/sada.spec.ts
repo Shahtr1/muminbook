@@ -10,13 +10,14 @@ import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
   const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
     [];
-  let sadaWindow = {
+  const defaultWindow = {
     open: false,
     view: 'browse',
     category: 'Surahs',
     reciter: '',
     search: '',
   };
+  let sadaWindow = defaultWindow;
   const apiOrigin = 'http://localhost:4005';
   const responses: Record<string, unknown> = {
     '/user': {
@@ -111,8 +112,11 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
       return route.fulfill({ status: 201, json: playlist });
     }
     if (path === '/windows/sada') {
-      if (route.request().method() === 'PATCH')
-        sadaWindow = { ...sadaWindow, ...route.request().postDataJSON() };
+      if (route.request().method() === 'PATCH') {
+        const patch = route.request().postDataJSON();
+        sadaWindow =
+          patch.open === false ? defaultWindow : { ...sadaWindow, ...patch };
+      }
       return route.fulfill({
         json: { ...sadaWindow, playlists: personalPlaylists },
       });
@@ -1402,10 +1406,28 @@ test('Sada restores one saved workspace from both entry points', async ({
     .getByRole('button', { name: 'Close', exact: true })
     .click();
   await expect(page).toHaveURL('/dashboard');
-  await expect.poll(saved).toMatchObject({ open: false, search: title });
+  await expect.poll(saved).toMatchObject({
+    open: false,
+    view: 'browse',
+    category: 'Surahs',
+    reciter: '',
+    search: '',
+  });
   await expect(sadaTab).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        localStorage.getItem('muminbook-playback-v1:reader:sada')
+      )
+    )
+    .toBeNull();
   await launchTile.click();
-  await expect(filter).toHaveValue(title);
+  await expect(
+    browse.getByPlaceholder('Search by surah or reciter')
+  ).toHaveValue('');
+  await expect(
+    sada.getByRole('button', { name: 'Play', exact: true })
+  ).toBeDisabled();
   await expect(sadaTab).toHaveCount(1);
 });
 
@@ -1465,7 +1487,7 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
   await expect(reciterSearch).toHaveValue('alafasy');
 });
 
-test('creates a playlist in the chosen order and plays it after reload', async ({
+test('keeps a saved playlist in the chosen order after closing Sada', async ({
   page,
 }, info) => {
   await sadaSession(page);
@@ -1537,7 +1559,20 @@ test('creates a playlist in the chosen order and plays it after reload', async (
   });
   await expect(dialog).toBeHidden();
   await expect(playlist).toBeVisible();
+  await page.getByRole('button', { name: 'Close window', exact: true }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Close', exact: true })
+    .click();
+  await expect(page).toHaveURL('/dashboard');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Open windows' })
+      .getByRole('button', { name: 'Sada', exact: true })
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sada', exact: true }).click();
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Edit Study recitations' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit playlist' });
   const available = edit.getByRole('list', { name: 'Recitations to add' });

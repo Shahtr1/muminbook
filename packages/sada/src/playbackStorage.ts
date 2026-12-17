@@ -179,8 +179,13 @@ export function savePlaybackSession(
     finished,
   } = state;
   try {
+    const key = `${storagePrefix(accountId)}${session}`;
+    if (state === initialPlayback) {
+      window.localStorage.removeItem(key);
+      return;
+    }
     window.localStorage.setItem(
-      `${storagePrefix(accountId)}${session}`,
+      key,
       JSON.stringify({
         queue: queue.map(saveTrack),
         originalQueue: originalQueue?.map(saveTrack),

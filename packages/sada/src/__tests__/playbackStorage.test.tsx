@@ -144,3 +144,39 @@ it('restores older recording IDs without losing the current surah or progress', 
     expect.objectContaining({ id: '7:2', recordingSetId: '7' })
   );
 });
+
+it('removes the closed playback session and ignores remaining media events', () => {
+  const resolveAudio = async () => 'https://audio.example.test/quran.mp3';
+  const playing = {
+    ...initialPlayback,
+    queue: sampleQueue.map((track) => ({
+      ...track,
+      recordingSetId: '7',
+      loadAudio: resolveAudio,
+    })),
+    status: 'playing' as const,
+  };
+  savePlaybackSession('reader', 'sada', playing);
+  savePlaybackSession('reader', 'suhuf:other', playing);
+  const store = new PlaybackStore({
+    sessions: loadPlaybackSessions('reader', resolveAudio),
+    output: 'sada',
+  });
+  const hook = renderHook(() => useSavePlaybackSessions('reader', store));
+
+  act(() => {
+    store.dispatch({ session: 'sada', action: { type: 'reset' } });
+    store.dispatch({
+      session: 'sada',
+      fromOutput: true,
+      action: { type: 'mediaTime', value: 10 },
+    });
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  expect(store.getSession('sada')).toBe(initialPlayback);
+  expect(loadPlaybackSessions('reader', resolveAudio).has('sada')).toBe(false);
+  expect(loadPlaybackSessions('reader', resolveAudio).has('suhuf:other')).toBe(
+    true
+  );
+  hook.unmount();
+});

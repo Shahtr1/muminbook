@@ -70,7 +70,8 @@ export function useWindowApps() {
       singleton: {
         open: sada.config.open,
         path: sadaWindowPath(sada.config.view),
-        close: () => sada.save({ open: false }),
+        close: sada.close,
+        clearPlaybackOnClose: true,
       },
     },
     Suhuf: {
