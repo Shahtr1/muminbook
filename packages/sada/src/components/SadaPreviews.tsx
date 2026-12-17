@@ -10,6 +10,7 @@ import { SadaWindow } from './SadaWindow';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { sadaName } from '../sadaName';
+import { SadaAyahOverlay } from './SadaNowPlayingAyat';
 
 function WindowPreview({
   now,
@@ -61,6 +62,48 @@ export function SadaPlaybackModesPreview() {
         <SadaVolumeControl />
       </Box>
     </SadaPlaybackProvider>
+  );
+}
+
+const openingPreview = [
+  {
+    number: 1,
+    arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+    translation:
+      'In the name of Allāh, the Entirely Merciful, the Especially Merciful.',
+  },
+  {
+    number: 2,
+    arabic: 'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَ',
+    translation: '[All] praise is [due] to Allāh, Lord of the worlds.',
+  },
+  {
+    number: 3,
+    arabic: 'الرَّحْمٰنِ الرَّحِيْمِ',
+    translation: 'The Entirely Merciful, the Especially Merciful,',
+  },
+];
+
+export function SadaAyahOverlayPreview() {
+  const palette = useSadaPalette();
+  const [current, setCurrent] = useState(2);
+  return (
+    <Box className="sada-ui sada-window sada-now" style={palette} h="420px">
+      <label className="sada-now-recording">
+        Ayah
+        <select
+          value={current}
+          onChange={(event) => setCurrent(Number(event.target.value))}
+        >
+          {openingPreview.map(({ number }) => (
+            <option key={number} value={number}>
+              {number}
+            </option>
+          ))}
+        </select>
+      </label>
+      <SadaAyahOverlay surah={1} current={current} passages={openingPreview} />
+    </Box>
   );
 }
 

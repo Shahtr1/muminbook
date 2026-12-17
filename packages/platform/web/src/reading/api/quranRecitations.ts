@@ -31,6 +31,16 @@ interface ChapterRecitation {
   }[];
 }
 
+export function getRecitedAyah(
+  timings: ChapterRecitation['timings'],
+  position: number
+) {
+  const milliseconds = position * 1000;
+  return timings.find(
+    ({ startMs, endMs }) => milliseconds >= startMs && milliseconds < endMs
+  )?.ayah;
+}
+
 export const chapterRecitation = (set: string, surah: number) =>
   queryOptions({
     queryKey: ['quran-chapter-recitation', set, surah],

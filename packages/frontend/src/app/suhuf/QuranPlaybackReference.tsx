@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { memo, useMemo } from 'react';
 import { useSuhufRecitationPlayer } from '@muminbook/suhuf';
-import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
+import {
+  chapterRecitation,
+  getRecitedAyah,
+} from '@muminbook/web/reading/api/quranRecitations';
 import {
   useSadaPlaybackPosition,
   useSadaPlaybackSelector,
@@ -21,10 +24,8 @@ export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
     ...chapterRecitation(recordingSetId ?? '', surah ?? 0),
     enabled: Boolean(recordingSetId && surah),
   });
-  const currentAyah = chapter.data?.timings.find(
-    ({ startMs, endMs }) =>
-      position * 1000 >= startMs && position * 1000 < endMs
-  )?.ayah;
+  const currentAyah =
+    chapter.data && getRecitedAyah(chapter.data.timings, position);
   const canNavigate = useMemo(
     () =>
       Boolean(

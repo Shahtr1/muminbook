@@ -96,7 +96,7 @@ async function sadaSession(page: Page, fixtures: Record<string, unknown> = {}) {
   await page.route(`${apiOrigin}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     const chapter = /^\/books\/quran-recitations\/(\d+)\/(\d+)$/u.exec(path);
-    if (chapter)
+    if (chapter && !Object.hasOwn(responses, path))
       return route.fulfill({
         json: {
           audioUrl: `https://download.quranicaudio.com/qdc/${chapter[1] === '7' ? 'mishari_al_afasy' : chapter[1]}/murattal/${chapter[2]}.mp3`,
@@ -142,6 +142,155 @@ async function expectNoOverflow(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Sada follows the recited ayah and fits its translation in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    const arabic = [
+      'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+      'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَ',
+      'الرَّحْمٰنِ الرَّحِيْمِ',
+    ];
+    const english = [
+      'In the name of Allāh, the Entirely Merciful, the Especially Merciful.',
+      '[All] praise is [due] to Allāh, Lord of the worlds.',
+      'The Entirely Merciful, the Especially Merciful,',
+    ];
+    const longTranslation =
+      'Long translation sample. '.repeat(130) + 'End of the long ayah.';
+    const longArabic = Array(22).fill(arabic[2]).join(' ');
+    const mediumArabic = Array(3).fill(arabic[1]).join(' ');
+    const mediumTranslation =
+      'A complete translation can wrap onto several lines. '.repeat(4).trim();
+    const pageData = (texts: string[]) => ({
+      data: texts.map((text, index) => ({
+        uuid: index + 1,
+        ayahNumber: index + 1,
+        surahId: 'opening',
+        content: { text },
+      })),
+    });
+    await sadaSession(page, {
+      '/books/surahs': [{ _id: 'opening', uuid: 1, totalAyat: 5 }],
+      '/books/indopak': pageData([...arabic, longArabic, mediumArabic]),
+      '/books/sahih': pageData([
+        ...english,
+        longTranslation,
+        mediumTranslation,
+      ]),
+      '/books/quran-recitations/7/1': {
+        audioUrl:
+          'https://download.quranicaudio.com/qdc/mishari_al_afasy/murattal/1.mp3',
+        timings: [
+          { ayah: 1, startMs: 0, endMs: 7000 },
+          { ayah: 2, startMs: 7000, endMs: 30000 },
+          { ayah: 3, startMs: 30000, endMs: 50000 },
+          { ayah: 4, startMs: 50000, endMs: 70000 },
+          { ayah: 5, startMs: 70000, endMs: 90000 },
+        ],
+      },
+    });
+    await page.addInitScript(
+      (value) => localStorage.setItem('chakra-ui-color-mode', value),
+      mode
+    );
+    const reads: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname === '/books/indopak' || pathname === '/books/sahih')
+        reads.push(pathname);
+    });
+    await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+    const sada = page.getByRole('main', { name: 'Sada' });
+    const recording = sada
+      .getByRole('list', { name: 'Recordings' })
+      .getByRole('button', { name: /Al-Fatihah.*Mishary Rashid Alafasy/ });
+    await recording.click();
+    await expect(
+      sada.getByRole('button', { name: 'Pause', exact: true })
+    ).toBeVisible();
+    expect(reads).toEqual([]);
+    const mini = sada.getByRole('button', {
+      name: 'Open Now Playing, Al-Fatihah',
+    });
+    if (info.project.name === 'mobile') await mini.tap();
+    else await mini.click();
+    const overlay = sada.getByRole('region', { name: 'Recitation text' });
+    const first = overlay.getByRole('region', { name: 'Surah 1, ayah 1' });
+    await expect(first.getByText(arabic[0], { exact: true })).toBeVisible();
+    await expect(first.getByText(english[0], { exact: true })).toBeVisible();
+    const audio = page.locator('audio');
+    await audio.evaluate((element) => {
+      element.currentTime = 6.7;
+    });
+    const second = overlay.getByRole('region', { name: 'Surah 1, ayah 2' });
+    await expect(second).toBeVisible();
+    await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+    await expect(second.getByText(arabic[1], { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(second.getByText(english[1], { exact: true })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(second).toHaveCSS('overflow-y', 'auto');
+    expect(
+      await second.evaluate(
+        (element) => element.scrollHeight <= element.clientHeight + 1
+      )
+    ).toBe(true);
+    await capture(sada, info, 'ayah-overlay');
+    if (info.project.name === 'mobile') {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await expect(second.getByText(arabic[1], { exact: true })).toBeInViewport(
+        { ratio: 1 }
+      );
+      await expect(
+        second.getByText(english[1], { exact: true })
+      ).toBeInViewport({ ratio: 1 });
+    }
+    await audio.evaluate((element) => {
+      element.currentTime = 51;
+    });
+    const long = overlay.getByRole('region', { name: 'Surah 1, ayah 4' });
+    await expect(long).toBeVisible();
+    await expect(long.locator('.sada-ayah-arabic')).toHaveText(longArabic);
+    await expect(long.locator('.sada-ayah-translation')).toHaveText(
+      longTranslation
+    );
+    await expect
+      .poll(() =>
+        long.evaluate((element) => element.scrollHeight - element.clientHeight)
+      )
+      .toBeGreaterThan(0);
+    expect(
+      await long.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+        const text = element.querySelector('.sada-ayah-translation')!;
+        return (
+          text.getBoundingClientRect().bottom <=
+          element.getBoundingClientRect().bottom
+        );
+      })
+    ).toBe(true);
+    await audio.evaluate((element) => {
+      element.currentTime = 71;
+    });
+    const medium = overlay.getByRole('region', { name: 'Surah 1, ayah 5' });
+    await expect(
+      medium.getByText(mediumArabic, { exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      medium.getByText(mediumTranslation, { exact: true })
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      overlay.locator('[data-neighbor="before"] > div')
+    ).toBeHidden();
+    await audio.evaluate((element) => {
+      element.currentTime = 1;
+    });
+    await expect(first).toBeVisible();
+    expect(reads.sort()).toEqual(['/books/indopak', '/books/sahih']);
+  });
+
   test(`Sada layouts and playback in ${mode} mode`, async ({ page }, info) => {
     info.setTimeout(60_000);
     const mobile = info.project.name === 'mobile';

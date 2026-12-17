@@ -35,6 +35,7 @@ import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
+import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
 
 export function SadaWindow({
   nowPlaying,
@@ -117,7 +118,7 @@ export function SadaWindow({
                 <LuChevronDown />
               </SadaAction>
             </header>
-            <SadaNowPlayingHero />
+            {nowPlaying && <SadaNowPlayingHero />}
           </section>
         </div>
         <SadaDock
@@ -158,6 +159,25 @@ function SadaNowPlayingHero() {
   const feedback = track
     ? playbackFeedback[status]
     : 'Choose a recording in Browse';
+  if (track?.recordingSetId && status !== 'failed') {
+    return (
+      <div className="sada-now-text">
+        <div className="sada-now-recording">
+          <RecitationDetails track={track} />
+          {feedback && (
+            <span className="sada-now-status" role="status">
+              {feedback}
+            </span>
+          )}
+        </div>
+        <SadaNowPlayingAyat
+          key={track.id}
+          recordingSetId={track.recordingSetId}
+          surah={track.surah}
+        />
+      </div>
+    );
+  }
   return (
     <div className="sada-hero">
       <RecitationMark track={track} />
