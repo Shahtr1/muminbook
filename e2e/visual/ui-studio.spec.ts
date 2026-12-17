@@ -843,7 +843,10 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto(studioPath);
     await page.getByRole('tab', { name: 'Layout', exact: true }).click();
     const layout = page.getByRole('tabpanel', { name: 'Layout' });
-    const sidebar = layout.getByRole('navigation', { name: 'Sample sidebar' });
+    const sidebar = layout.getByRole('navigation', {
+      name: 'Sample sidebar',
+      exact: true,
+    });
     const tabs = layout.getByRole('tablist', { name: 'Sample content tabs' });
     const windows = layout.getByRole('navigation', {
       name: 'Sample window tab bar',
