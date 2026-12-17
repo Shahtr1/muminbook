@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SadaPlaybackProvider } from '../../SadaPlaybackProvider';
 import { initialPlayback } from '../../playback';
 import { useSadaPlaybackDispatch } from '../useSadaPlayback';
@@ -70,6 +70,8 @@ beforeEach(() => {
   }));
 });
 
+afterEach(() => vi.restoreAllMocks());
+
 it('pairs Quran and Saheeh by canonical ayah and follows seeks within the cached page', async () => {
   const { result } = renderPlayback();
   await waitFor(() =>
@@ -90,12 +92,42 @@ it('pairs Quran and Saheeh by canonical ayah and follows seeks within the cached
 });
 
 it('retries an incomplete pair without displaying mismatched text', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   getReading.mockResolvedValueOnce({ data: [] });
   const { result } = renderPlayback();
   await waitFor(() => expect(result.current.retry).toBeTypeOf('function'));
   expect(result.current.passages).toBeUndefined();
+  expect(warn).toHaveBeenCalledWith(
+    '[Sada] Could not load synchronized ayah text',
+    expect.objectContaining({
+      endpoint: '/books/indopak',
+      firstAyah: 1,
+      requestedAyat: 2,
+      reason: 'Expected 2 ayat, received 0',
+    })
+  );
   act(() => result.current.retry?.());
   await waitFor(() => expect(result.current.passages).toHaveLength(2));
+});
+
+it('logs the failing edition and HTTP status without logging the response', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  getReading.mockRejectedValueOnce({ status: 401, message: 'Not authorized' });
+  renderPlayback();
+  await waitFor(() =>
+    expect(warn).toHaveBeenCalledWith(
+      '[Sada] Could not load synchronized ayah text',
+      {
+        recordingSetId: '7',
+        surah: 2,
+        endpoint: '/books/indopak',
+        status: 401,
+        reason: 'Book text request failed',
+        firstAyah: 1,
+        requestedAyat: 2,
+      }
+    )
+  );
 });
 
 it('does not fetch text for recordings with no timings', async () => {

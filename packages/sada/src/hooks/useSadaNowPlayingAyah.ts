@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import { getReading } from '@muminbook/web/reading/api/reading.service';
 import {
   chapterRecitation,
@@ -20,6 +21,25 @@ const sources = [
   { source: 'sahih', category: 'translation' },
 ] as const;
 
+function httpStatus(error: unknown) {
+  return error &&
+    typeof error === 'object' &&
+    'status' in error &&
+    typeof error.status === 'number'
+    ? error.status
+    : undefined;
+}
+
+class PassageLoadError extends Error {
+  constructor(
+    readonly endpoint: string,
+    message: string,
+    readonly status?: number
+  ) {
+    super(message);
+  }
+}
+
 function chapterRange(surahs: Surah[], surah: number) {
   const preceding = surahs.filter(({ uuid }) => uuid < surah);
   const chapter = surahs.find(({ uuid }) => uuid === surah);
@@ -39,33 +59,51 @@ async function readPassages(
 ): Promise<SadaAyah[]> {
   const afterUuid = chapter.offset + start - 1;
   const [quran, translation] = await Promise.all(
-    sources.map(({ source, category }) =>
-      getReading(source, { category, afterUuid, limit }, signal)
-    )
+    sources.map(async ({ source, category }) => {
+      try {
+        return await getReading(source, { category, afterUuid, limit }, signal);
+      } catch (error) {
+        throw new PassageLoadError(
+          `/books/${source}`,
+          'Book text request failed',
+          httpStatus(error)
+        );
+      }
+    })
   );
-  if (quran.data.length !== limit || translation.data.length !== limit) {
-    throw new Error('Incomplete recitation text');
+  for (const [page, source] of [
+    [quran, 'indopak'],
+    [translation, 'sahih'],
+  ] as const) {
+    const endpoint = `/books/${source}`;
+    if (!Array.isArray(page?.data) || page.data.length !== limit) {
+      throw new PassageLoadError(
+        endpoint,
+        `Expected ${limit} ayat, received ${Array.isArray(page?.data) ? page.data.length : 'an invalid page'}`
+      );
+    }
+    page.data.forEach((ayah, index) => {
+      const uuid = afterUuid + index + 1;
+      const number = start + index;
+      if (
+        ayah?.uuid !== uuid ||
+        ayah.surahId !== chapter.id ||
+        ayah.ayahNumber !== number ||
+        typeof ayah.content?.text !== 'string' ||
+        !ayah.content.text.trim()
+      ) {
+        throw new PassageLoadError(
+          endpoint,
+          `Missing or mismatched text for ayah ${number} (Quran ID ${uuid})`
+        );
+      }
+    });
   }
   return quran.data.map((ayah, index) => {
-    const translated = translation.data[index];
-    const uuid = afterUuid + index + 1;
-    const number = start + index;
-    if (
-      ayah.uuid !== uuid ||
-      translated.uuid !== uuid ||
-      ayah.surahId !== chapter.id ||
-      translated.surahId !== chapter.id ||
-      ayah.ayahNumber !== number ||
-      translated.ayahNumber !== number ||
-      !ayah.content.text.trim() ||
-      !translated.content.text.trim()
-    ) {
-      throw new Error('Incomplete recitation text');
-    }
     return {
-      number,
+      number: ayah.ayahNumber,
       arabic: ayah.content.text,
-      translation: translated.content.text,
+      translation: translation.data[index].content.text,
     };
   });
 }
@@ -120,6 +158,25 @@ export function useSadaNowPlayingAyah(recordingSetId: string, surah: number) {
       : passages.isError
         ? passages
         : undefined;
+  const failure = error?.error;
+  const failedEndpoint = recording.isError
+    ? `/books/quran-recitations/${recordingSetId}/${surah}`
+    : surahs.isError
+      ? '/books/surahs'
+      : undefined;
+  useEffect(() => {
+    if (!import.meta.env.DEV || !failure) return;
+    const passageFailure =
+      failure instanceof PassageLoadError ? failure : undefined;
+    console.warn('[Sada] Could not load synchronized ayah text', {
+      recordingSetId,
+      surah,
+      endpoint: passageFailure?.endpoint ?? failedEndpoint,
+      status: passageFailure?.status ?? httpStatus(failure),
+      reason: passageFailure?.message ?? 'Request failed',
+      ...(passageFailure && { firstAyah: first, requestedAyat: limit }),
+    });
+  }, [failure, failedEndpoint, recordingSetId, surah, first, limit]);
   const unavailable = Boolean(
     (timings && !timings.length) ||
     (surahs.data && (!chapter || (anchor && anchor > chapter.count)))

@@ -1,9 +1,19 @@
+import { quranChapterRecordingId } from '@muminbook/web/reading/api/quranRecitations';
 import type { Recitation } from './catalog';
 import { initialPlayback, repeats, type PlaybackState } from './playback';
 
 export const playbackStoragePrefix = 'muminbook-playback-v1:';
 
 export type ResolvePlaybackAudio = (track: Recitation) => Promise<string>;
+
+// These saved recording sets predate the switch to Quran Foundation's IDs.
+const savedRecordingSetIds = new Map([
+  ['abdul-basit-murattal', '2'],
+  ['al-husary-murattal', '6'],
+  ['alafasy-murattal', '7'],
+  ['al-minshawi-murattal', '9'],
+  ['al-muaiqly-murattal', '159'],
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -47,8 +57,24 @@ function restoreTrack(value: unknown, resolveAudio?: ResolvePlaybackAudio) {
     typeof recordingSetId !== 'string'
   )
     return;
-  if (!resolveAudio) return;
-  const track = { id, surah, title, arabic, reciter, duration, recordingSetId };
+  const currentSet =
+    savedRecordingSetIds.get(recordingSetId) ??
+    (recordingSetId.startsWith('qf-')
+      ? recordingSetId.slice(3)
+      : recordingSetId);
+  if (!resolveAudio || !/^[1-9][0-9]{0,14}$/u.test(currentSet)) return;
+  const track = {
+    id:
+      currentSet === recordingSetId
+        ? id
+        : quranChapterRecordingId(currentSet, surah),
+    surah,
+    title,
+    arabic,
+    reciter,
+    duration,
+    recordingSetId: currentSet,
+  };
   return { ...track, loadAudio: () => resolveAudio(track) };
 }
 
@@ -66,7 +92,6 @@ function restorePlayback(
       ? value.index
       : 0;
   const track = entries[index];
-  const legacyRecording = typeof value.queue[index] === 'string';
   const originalQueue = Array.isArray(value.originalQueue)
     ? value.originalQueue
         .map((item: unknown) => restoreTrack(item, resolveAudio))
@@ -78,7 +103,7 @@ function restorePlayback(
       : undefined;
   const duration = mediaDuration ?? track?.duration;
   const position =
-    track && !legacyRecording && isTime(value.position)
+    track && isTime(value.position)
       ? Math.min(value.position, duration || value.position)
       : 0;
 
@@ -86,7 +111,9 @@ function restorePlayback(
     ...initialPlayback,
     queue,
     queueReciter:
-      typeof value.queueReciter === 'string' ? value.queueReciter : undefined,
+      typeof value.queueReciter === 'string'
+        ? track?.recordingSetId
+        : undefined,
     originalQueue:
       originalQueue?.length === queue.length && queue.length > 1
         ? originalQueue
