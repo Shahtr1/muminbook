@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
+  SAHIH_SYNC_STATE_ID,
   SyncedQuranAyahModel,
 } from '../models/quran-sync.model.js';
 import initQuranCatalogs from '../seed/initQuranCatalogs.js';
@@ -21,6 +22,7 @@ import {
   startQuranSync,
   startQuranSyncCheck,
 } from '../services/manage-quran-sync.service.js';
+import { syncSahih } from '../services/sync-sahih.service.js';
 
 function coreRecords() {
   const chapters = new Map<number, number>();
@@ -338,5 +340,86 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }
+  }, 60_000);
+
+  it('publishes Saheeh separately and keeps its active snapshot on failed refresh', async () => {
+    const core = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
+    const records = quranAyat.map(({ uuid, surahId, sno }) => ({
+      resource_content_id: 20,
+      verse_id: uuid,
+      verse_key: `${surahId}:${sno}`,
+      text: uuid === 1 ? 'Translation<sup foot_note=10>1</sup>' : 'Translation',
+      foot_notes: uuid === 1 ? [{ id: 10, text: 'Footnote' }] : [],
+    }));
+    const stored = mongoose.connection.collection('quran_content');
+    await stored.insertMany([
+      { source: 'sahih', category: 'translation' },
+      { source: 'test-other', category: 'translation' },
+    ]);
+    const client = {
+      sync: vi
+        .fn()
+        .mockResolvedValueOnce({
+          bootstrap: true,
+          syncToken: 'sahih-first',
+          mutations: [],
+        })
+        .mockResolvedValueOnce({
+          bootstrap: true,
+          syncToken: 'sahih-bad',
+          mutations: [],
+        })
+        .mockResolvedValueOnce({
+          bootstrap: false,
+          syncToken: 'sahih-withdrawn',
+          mutations: [
+            { type: 'RESOURCE_DELETE', resource_group: 'translations' },
+          ],
+        }),
+      snapshot: vi
+        .fn()
+        .mockResolvedValueOnce(records)
+        .mockResolvedValueOnce(records.slice(1)),
+      translationResources: vi.fn().mockResolvedValue({
+        translations: [
+          {
+            id: 20,
+            name: 'Saheeh International',
+            author_name: 'Saheeh International',
+          },
+        ],
+      }),
+      chapterReciters: vi.fn(),
+      chapterAudio: vi.fn(),
+    };
+
+    await expect(syncSahih(client)).resolves.toMatchObject({ ayat: 6236 });
+    expect(client.sync).toHaveBeenCalledWith(undefined, 'translations:20');
+    expect(client.snapshot).toHaveBeenCalledWith('translations', 20);
+    expect(await stored.countDocuments()).toBe(1);
+    await expect(getBookPage('sahih', { limit: 1 })).resolves.toMatchObject({
+      data: [
+        {
+          uuid: 1,
+          content: {
+            text: 'Translation',
+            footnotes: [{ id: 10, text: 'Footnote', marker: '1', offset: 11 }],
+          },
+        },
+      ],
+    });
+    await expect(syncSahih(client)).rejects.toThrow(
+      'Missing Saheeh International ayah'
+    );
+    expect(
+      await QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID).lean()
+    ).toMatchObject({ syncToken: 'sahih-first' });
+    await expect(syncSahih(client)).resolves.toMatchObject({ withdrawn: true });
+    await expect(getBookPage('sahih', { limit: 1 })).rejects.toMatchObject({
+      statusCode: 503,
+    });
+    expect(
+      await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean()
+    ).toEqual(core);
   }, 60_000);
 });

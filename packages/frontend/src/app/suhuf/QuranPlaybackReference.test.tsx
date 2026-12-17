@@ -10,17 +10,22 @@ const mocks = vi.hoisted(() => ({
   navigateToAyah: vi.fn(),
 }));
 
-vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
-  chapterRecitation: (recordingSetId: string, surah: number) => ({
-    queryKey: ['chapter-recitation', recordingSetId, surah],
-    queryFn: async () => ({
-      timings: [
-        { ayah: 1, startMs: 0, endMs: 2000 },
-        { ayah: 2, startMs: 2000, endMs: 4000 },
-      ],
+vi.mock(
+  import('@muminbook/web/reading/api/quranRecitations'),
+  async (original) => ({
+    ...(await original()),
+    chapterRecitation: (recordingSetId: string, surah: number) => ({
+      queryKey: ['chapter-recitation', recordingSetId, surah],
+      queryFn: async () => ({
+        audioUrl: 'https://audio.example.test/2.mp3',
+        timings: [
+          { ayah: 1, startMs: 0, endMs: 2000 },
+          { ayah: 2, startMs: 2000, endMs: 4000 },
+        ],
+      }),
     }),
-  }),
-}));
+  })
+);
 
 vi.mock('@muminbook/suhuf', () => ({
   useSuhufRecitationPlayer: () => mocks,

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   QuranDivisionColors,
   QuranDivisionType,
@@ -6,7 +7,7 @@ import type {
   QuranStructure,
 } from '@muminbook/core';
 import type { ReadingPassageStore } from '../readingPassageStore';
-import type { QuranDivisionSelection, Surah } from '../types';
+import type { AyahContent, QuranDivisionSelection, Surah } from '../types';
 import { Box, Flex } from '@chakra-ui/react';
 import { SomethingWentWrong } from '../../ui/SomethingWentWrong';
 import { getReadingPanelParams } from '../api/readingPagesOptions';
@@ -39,13 +40,19 @@ export const ReadingViewPanel = ({
   textScale = READING_TEXT_SCALE.default,
   onTextScaleChange,
   renderPosition,
+  translationAppearance,
+  onFootnoteSelect,
+  renderTranslationFooter,
   quranInteraction,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   showToolbars?: boolean;
-  surahs: readonly Pick<Surah, '_id' | 'name'>[];
+  surahs: readonly Pick<
+    Surah,
+    '_id' | 'name' | 'transliteration' | 'meaning'
+  >[];
   quranStructure?: QuranStructure;
   scrollbarClassName?: string;
   filterType?: QuranDivisionType;
@@ -56,9 +63,14 @@ export const ReadingViewPanel = ({
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
   renderPosition?: (passage: QuranPassage) => ReactNode;
+  translationAppearance?: ComponentProps<typeof EnglishContent>['appearance'];
+  onFootnoteSelect?: (uuid: number, id: number) => void;
+  renderTranslationFooter?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
+  // The keyed loader owns page data. The footer sits below the entire reader row.
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
   const bgContentColor = surface.content;
 
   const renderContent = () => {
@@ -75,10 +87,21 @@ export const ReadingViewPanel = ({
         key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
         className={scrollbarClassName}
+        viewportStyles={
+          category === 'translation'
+            ? translationAppearance?.viewport
+            : undefined
+        }
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
         onPassageChange={passageStore.setPassage}
         recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
+        renderFooter={
+          category === 'translation' && renderTranslationFooter && footerSlot
+            ? (items) =>
+                createPortal(renderTranslationFooter(items), footerSlot)
+            : undefined
+        }
         render={(data, viewport) =>
           category === 'quran' ? (
             <QuranContent
@@ -93,6 +116,10 @@ export const ReadingViewPanel = ({
           ) : (
             <EnglishContent
               data={data}
+              surahs={surahs}
+              appearance={translationAppearance}
+              onFootnoteSelect={onFootnoteSelect}
+              selectionBackgrounds={quranInteraction?.backgrounds}
               textScale={textScale}
               filterType={filterType}
               divisionColors={divisionColors}
@@ -112,20 +139,26 @@ export const ReadingViewPanel = ({
       overflow="hidden"
       bgColor={bgContentColor}
       w="100%"
+      direction="column"
     >
-      {sidebar && (
-        <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
-      )}
-      {renderContent()}
+      <Flex flex={1} minH={0} minW={0}>
+        {sidebar && (
+          <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
+        )}
+        {renderContent()}
 
-      {showToolbars && (
-        <ReadingToolSidebar
-          passageStore={source === 'indopak' ? passageStore : undefined}
-          renderPosition={renderPosition}
-          textScale={textScale}
-          onTextScaleChange={onTextScaleChange}
-        />
-      )}
+        {showToolbars && (
+          <ReadingToolSidebar
+            passageStore={
+              source === 'indopak' || renderPosition ? passageStore : undefined
+            }
+            renderPosition={renderPosition}
+            textScale={textScale}
+            onTextScaleChange={onTextScaleChange}
+          />
+        )}
+      </Flex>
+      {renderTranslationFooter && <Box ref={setFooterSlot} flexShrink={0} />}
     </Flex>
   );
 };

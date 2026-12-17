@@ -405,6 +405,17 @@ These routes require authentication. The Library screen uses the catalog and Suh
 | `GET /books/surahs`          | Surahs in canonical order                                          |
 | `GET /books/juz`             | Juz divisions in canonical order                                   |
 
+Saheeh International pages (`GET /books/sahih`) use the published Quran
+Foundation translation snapshot. Each ayah has plain translation text and a
+`content.footnotes` array with the provider's footnote ID, text, marker, and
+offset into the plain text. Offsets are zero-based JavaScript string indices.
+The endpoint returns `503` when there is no published translation.
+
+Administrators can check and publish this translation through
+`GET /admin/quran-sync/sahih` for status,
+`POST /admin/quran-sync/sahih/check` to verify the dataset, and
+`POST /admin/quran-sync/sahih` to publish it.
+
 For a book page, use `divisionType` and `divisionNumber` to start at a division, or `afterUuid` or `beforeUuid` to request an adjacent page. Supply at most one cursor and use a limit between 1 and 100.
 
 Quran reading and division counts return `503` while a published Quran Foundation edition is unavailable.

@@ -8,6 +8,7 @@ import {
 import { log } from '../../../utils/log.js';
 import {
   QURAN_SYNC_STATE_ID,
+  SAHIH_SYNC_STATE_ID,
   QuranSyncRunModel,
   QuranSyncStateModel,
   type QuranSyncOperation,
@@ -16,15 +17,15 @@ import {
 import { createQuranFoundationClient } from './quran-foundation.client.js';
 import { syncQuran, verifyQuranDataset } from './sync-quran.service.js';
 
+import { syncSahih, verifySahihDataset } from './sync-sahih.service.js';
+
 const refreshInterval = 7 * 24 * 60 * 60_000;
 const runTimeout = 10 * 60_000;
 
-export async function getQuranSyncStatus() {
+export async function getQuranSyncStatus(stateId = QURAN_SYNC_STATE_ID) {
   const [state, run] = await Promise.all([
-    QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
-      .select('generation syncedAt')
-      .lean(),
-    QuranSyncRunModel.findById(QURAN_SYNC_STATE_ID).lean(),
+    QuranSyncStateModel.findById(stateId).select('generation syncedAt').lean(),
+    QuranSyncRunModel.findById(stateId).lean(),
   ]);
   const now = Date.now();
   const running = Boolean(
@@ -50,7 +51,13 @@ function failedResult(operation: QuranSyncOperation): QuranSyncResult {
   return operation === 'check' ? 'check-failed' : 'failed';
 }
 
-async function startQuranSyncRun(operation: QuranSyncOperation) {
+async function startQuranSyncRun(
+  operation: QuranSyncOperation,
+  stateId: string
+) {
+  const isSahih = stateId === SAHIH_SYNC_STATE_ID;
+  const verify = isSahih ? verifySahihDataset : verifyQuranDataset;
+  const syncEdition = isSahih ? syncSahih : syncQuran;
   const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
   appAssert(
     QF_CLIENT_ID && QF_CLIENT_SECRET,
@@ -61,7 +68,7 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
   const startedAt = new Date();
   const lease = await QuranSyncRunModel.updateOne(
     {
-      _id: QURAN_SYNC_STATE_ID,
+      _id: stateId,
       $or: [
         { runningUntil: { $exists: false } },
         { runningUntil: { $lte: startedAt } },
@@ -108,10 +115,10 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
         QF_SCOPE
       );
       if (operation === 'check') {
-        const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
+        const state = await QuranSyncStateModel.findById(stateId)
           .select('syncToken')
           .lean();
-        const check = await verifyQuranDataset(client, state?.syncToken);
+        const check = await verify(client, state?.syncToken);
         if (check.withdrawn) {
           result = 'withdrawal-ready';
         } else {
@@ -120,7 +127,7 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
           result = 'verified';
         }
       } else {
-        const sync = await syncQuran(client);
+        const sync = await syncEdition(client);
         result = sync.withdrawn
           ? 'withdrawn'
           : sync.changed
@@ -132,7 +139,7 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
       log.error(`The manual Quran Foundation ${operation} failed.`);
     }
     await QuranSyncRunModel.updateOne(
-      { _id: QURAN_SYNC_STATE_ID, runId },
+      { _id: stateId, runId },
       {
         $set: { result, ...(verification && { verification }) },
         $unset: { runningUntil: 1 },
@@ -145,10 +152,10 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
   );
 }
 
-export function startQuranSyncCheck() {
-  return startQuranSyncRun('check');
+export function startQuranSyncCheck(stateId = QURAN_SYNC_STATE_ID) {
+  return startQuranSyncRun('check', stateId);
 }
 
-export function startQuranSync() {
-  return startQuranSyncRun('sync');
+export function startQuranSync(stateId = QURAN_SYNC_STATE_ID) {
+  return startQuranSyncRun('sync', stateId);
 }

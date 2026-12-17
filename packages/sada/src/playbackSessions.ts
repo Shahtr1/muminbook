@@ -22,9 +22,9 @@ export function reducePlaybackSessions(
   state: PlaybackSessions,
   { session, action, fromOutput }: SessionAction
 ): PlaybackSessions {
-  if (fromOutput && state.output !== session) return state;
-
   const current = state.sessions.get(session) ?? initialPlayback;
+  if (fromOutput && (state.output !== session || !current.queue.length))
+    return state;
   const next = playbackReducer(current, action);
   if (next === current) return state;
 

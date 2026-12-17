@@ -9,6 +9,7 @@ import type { IconProps } from '../icons/SVG';
 
 export interface WindowAppearance {
   loadingIcon?: LoadingIcon;
+  loadingIndicatorColor?: TextProps['color'];
   input?: Pick<InputProps, 'variant' | 'css'>;
   searchAdornmentColor?: TextProps['color'];
   searchActionStyles?: SystemStyleObject;

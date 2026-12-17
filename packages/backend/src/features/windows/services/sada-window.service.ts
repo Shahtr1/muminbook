@@ -8,6 +8,7 @@ import {
   type SadaWindowConfig,
   type SadaPlaylist,
 } from '../schemas/sada-window.schema.js';
+import { assertWindowSlot, withWindowOpening } from './window-limit.service.js';
 
 export async function getSadaWindow(userId: PrimaryId) {
   const user = await UserModel.findOne({ _id: { $eq: userId } })
@@ -20,22 +21,46 @@ export async function saveSadaWindow(
   userId: PrimaryId,
   patch: Partial<SadaWindowConfig>
 ) {
-  const updates = Object.fromEntries(
-    sadaWindowSchema
-      .keyof()
-      .options.filter((field) => patch[field] !== undefined)
-      .map((field) => [`sadaWindow.${field}`, patch[field]])
-  );
-  if (!Object.keys(updates).length) return getSadaWindow(userId);
+  if (patch.open === undefined) return updateSadaWindow(userId, patch);
+  return withWindowOpening(userId, async () => {
+    if (patch.open && !(await getSadaWindow(userId)).open)
+      await assertWindowSlot(userId, false);
+    return updateSadaWindow(userId, patch);
+  });
+}
+
+async function updateSadaWindow(
+  userId: PrimaryId,
+  patch: Partial<SadaWindowConfig>
+) {
+  const fields = sadaWindowSchema.keyof().options;
+  const supplied = fields.filter((field) => patch[field] !== undefined);
+  if (!supplied.length) return getSadaWindow(userId);
+  const updates =
+    patch.open === false
+      ? {
+          $unset: Object.fromEntries(
+            fields.map((field) => [`sadaWindow.${field}`, 1])
+          ),
+        }
+      : {
+          $set: Object.fromEntries(
+            supplied.map((field) => [`sadaWindow.${field}`, patch[field]])
+          ),
+        };
   const user = await UserModel.findOneAndUpdate(
-    { _id: { $eq: userId } },
-    { $set: updates },
+    {
+      _id: { $eq: userId },
+      ...(patch.open === undefined && { 'sadaWindow.open': { $eq: true } }),
+    },
+    updates,
     {
       returnDocument: 'after',
       projection: { sadaWindow: 1 },
       timestamps: false,
     }
   ).lean();
+  if (!user && patch.open === undefined) return getSadaWindow(userId);
   return { ...defaultSadaWindow, ...user?.sadaWindow };
 }
 

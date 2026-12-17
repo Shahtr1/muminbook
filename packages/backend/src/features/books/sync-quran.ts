@@ -7,6 +7,11 @@ import {
   verifyQuranDataset,
 } from './services/sync-quran.service.js';
 
+import {
+  syncSahih,
+  verifySahihDataset,
+} from './services/sync-sahih.service.js';
+
 async function main() {
   const {
     QF_CLIENT_ID,
@@ -23,6 +28,29 @@ async function main() {
     QF_CLIENT_SECRET,
     QF_SCOPE
   );
+
+  if (process.argv.includes('--sahih')) {
+    if (!MONGO_URI)
+      throw new Error('Set MONGO_URI for Saheeh International sync.');
+    await mongoose.connect(MONGO_URI);
+    try {
+      const result = checkOnly
+        ? await verifySahihDataset(client)
+        : await syncSahih(client);
+      if (result.withdrawn) {
+        log.info('Quran Foundation withdrew Saheeh International.');
+      } else if (result.ayat) {
+        log.success(
+          `${checkOnly ? 'Verified' : 'Published'} ${result.ayat} Saheeh International ayat.`
+        );
+      } else {
+        log.info('Saheeh International is current.');
+      }
+    } finally {
+      await mongoose.disconnect();
+    }
+    return;
+  }
 
   if (checkOnly) {
     const verification = await verifyQuranDataset(client);

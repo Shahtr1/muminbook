@@ -34,7 +34,8 @@ button.playback-primary:hover:not(:disabled) {
 
 .playback-transport button:focus-visible,
 .playback-primary:focus-visible,
-.playback-seek input:focus-visible {
+.playback-seek input:focus-visible,
+.playback-duration:focus-visible {
   outline: 2px solid var(--playback-focus, var(--chakra-colors-brand-500));
   outline-offset: -2px;
 }
@@ -61,6 +62,10 @@ button.playback-primary:hover:not(:disabled) {
   accent-color: var(--playback-accent, var(--chakra-colors-brand-500));
 }
 
-.playback-seek span:last-child {
+.playback-duration {
+  justify-self: end;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
   text-align: end;
 }

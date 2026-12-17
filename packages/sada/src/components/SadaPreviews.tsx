@@ -1,4 +1,5 @@
 import { Box, Stack } from '@chakra-ui/react';
+import { Loader } from '@muminbook/web/ui/Loader';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
 import { previewRecitations, sampleQueue } from '../previewCatalog';
@@ -10,6 +11,7 @@ import { SadaWindow } from './SadaWindow';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { sadaName } from '../sadaName';
+import { SadaAyahOverlay } from './SadaNowPlayingAyat';
 
 function WindowPreview({
   now,
@@ -18,7 +20,7 @@ function WindowPreview({
   now: boolean;
   onViewChange: (view: boolean) => void;
 }) {
-  const [queue, setQueue] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   return (
     <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
       <Box
@@ -31,9 +33,9 @@ function WindowPreview({
         <SadaWindow
           catalog={previewRecitations}
           nowPlaying={now}
-          queueOpen={queue}
+          listOpen={listOpen}
           onViewChange={onViewChange}
-          onQueueChange={setQueue}
+          onListChange={setListOpen}
         />
       </Box>
     </WindowAppearanceContext.Provider>
@@ -52,6 +54,14 @@ const windowPreviewState = {
   index: reciterQueue.indexOf(sampleQueue[0]),
 };
 
+export function SadaLoaderPreview() {
+  return (
+    <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
+      <Loader height="5rem" role="status" aria-label="Loading Sada" />
+    </WindowAppearanceContext.Provider>
+  );
+}
+
 export function SadaPlaybackModesPreview() {
   const palette = useSadaPalette();
   return (
@@ -61,6 +71,48 @@ export function SadaPlaybackModesPreview() {
         <SadaVolumeControl />
       </Box>
     </SadaPlaybackProvider>
+  );
+}
+
+const openingPreview = [
+  {
+    number: 1,
+    arabic: 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ',
+    translation:
+      'In the name of Allāh, the Entirely Merciful, the Especially Merciful.',
+  },
+  {
+    number: 2,
+    arabic: 'اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِيْنَ',
+    translation: '[All] praise is [due] to Allāh, Lord of the worlds.',
+  },
+  {
+    number: 3,
+    arabic: 'الرَّحْمٰنِ الرَّحِيْمِ',
+    translation: 'The Entirely Merciful, the Especially Merciful,',
+  },
+];
+
+export function SadaAyahOverlayPreview() {
+  const palette = useSadaPalette();
+  const [current, setCurrent] = useState(2);
+  return (
+    <Box className="sada-ui sada-window sada-now" style={palette} h="420px">
+      <label className="sada-now-recording">
+        Ayah
+        <select
+          value={current}
+          onChange={(event) => setCurrent(Number(event.target.value))}
+        >
+          {openingPreview.map(({ number }) => (
+            <option key={number} value={number}>
+              {number}
+            </option>
+          ))}
+        </select>
+      </label>
+      <SadaAyahOverlay surah={1} current={current} passages={openingPreview} />
+    </Box>
   );
 }
 

@@ -33,6 +33,7 @@ type QuranSyncStatus = {
 };
 
 const syncPath = '/admin/quran-sync';
+const sahihPath = `${syncPath}/sahih`;
 const recitationPath = `${syncPath}/recitations`;
 type RecitationSyncStatus = {
   configured: boolean;
@@ -47,11 +48,12 @@ const recitationStatusQuery = queryOptions({
     API.get<RecitationSyncStatus>(recitationPath, { signal }),
   retry: false,
 });
-const statusQuery = queryOptions({
-  queryKey: ['admin', 'quran-sync'],
-  queryFn: ({ signal }) => API.get<QuranSyncStatus>(syncPath, { signal }),
-  retry: false,
-});
+const editionStatusQuery = (path: string) =>
+  queryOptions({
+    queryKey: ['admin', 'quran-sync', path],
+    queryFn: ({ signal }) => API.get<QuranSyncStatus>(path, { signal }),
+    retry: false,
+  });
 
 const resultMessage = {
   verified: { status: 'success', title: 'Dataset verified' },
@@ -85,7 +87,7 @@ const syncDate = new Intl.DateTimeFormat(undefined, {
 const count = new Intl.NumberFormat();
 
 export function QuranSyncNotice() {
-  const { data } = useQuery(statusQuery);
+  const { data } = useQuery(editionStatusQuery(syncPath));
   if (!data?.due || data.running) return null;
   return (
     <Alert.Root status="warning">
@@ -101,6 +103,24 @@ export function QuranSyncNotice() {
 }
 
 export function AdminQuranSync() {
+  return (
+    <Stack as="main" aria-label="Quran sync" gap={5} maxW="48rem" mx="auto">
+      <Heading as="h1" size="2xl">
+        Quran sync
+      </Heading>
+      <EditionSync path={syncPath} name="IndoPak Nastaleeq" />
+      <EditionSync path={sahihPath} name="Saheeh International" />
+      <RecitationSync />
+    </Stack>
+  );
+}
+
+function EditionSync({ path, name }: { path: string; name: string }) {
+  const isSahih = path === sahihPath;
+  const statusQuery = editionStatusQuery(path);
+  const headingId = isSahih
+    ? 'saheeh-international-dataset'
+    : 'quran-foundation-dataset';
   const { border, surface, text } = useSemanticColors();
   const queryClient = useQueryClient();
   const status = useQuery({
@@ -109,14 +129,28 @@ export function AdminQuranSync() {
   });
   const run = useMutation({
     mutationFn: (operation: Operation) =>
-      API.post(operation === 'check' ? `${syncPath}/check` : syncPath, {}),
+      API.post(operation === 'check' ? `${path}/check` : path, {}),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: statusQuery.queryKey }),
   });
 
-  if (status.isPending) return <Loader />;
-  if (!status.data)
-    return <SomethingWentWrong onRetry={() => void status.refetch()} />;
+  if (status.isPending || !status.data) {
+    return (
+      <Box
+        as="section"
+        aria-label={name}
+        minH="8rem"
+        display="grid"
+        placeItems="center"
+      >
+        {status.isPending ? (
+          <Loader />
+        ) : (
+          <SomethingWentWrong onRetry={() => void status.refetch()} />
+        )}
+      </Box>
+    );
+  }
 
   const {
     lastCheckedAt,
@@ -137,17 +171,14 @@ export function AdminQuranSync() {
   const result = lastResult && resultMessage[lastResult];
 
   return (
-    <Stack as="main" aria-label="Quran sync" gap={5} maxW="48rem" mx="auto">
-      <Heading as="h1" size="2xl">
-        Quran sync
-      </Heading>
+    <Stack gap={4}>
       <SimpleGrid as="dl" columns={{ base: 1, sm: 2 }} gap={4} m={0}>
         <Box>
           <Text as="dt" fontSize="sm" color={text.secondary}>
             Active edition
           </Text>
           <Text as="dd" fontWeight="semibold">
-            {hasActiveEdition ? 'IndoPak Nastaleeq' : 'Unavailable'}
+            {hasActiveEdition ? name : 'Unavailable'}
           </Text>
         </Box>
         <Box>
@@ -163,7 +194,7 @@ export function AdminQuranSync() {
       </SimpleGrid>
       <Stack
         as="section"
-        aria-labelledby="quran-foundation-dataset"
+        aria-labelledby={headingId}
         gap={4}
         p={{ base: 4, md: 6 }}
         borderWidth="1px"
@@ -172,17 +203,21 @@ export function AdminQuranSync() {
         bg={surface.elevated}
       >
         <Box>
-          <Heading as="h2" id="quran-foundation-dataset" size="lg">
-            Quran Foundation dataset
+          <Heading as="h2" id={headingId} size="lg">
+            {isSahih ? name : 'Quran Foundation dataset'}
           </Heading>
           <Text mt={1} color={text.secondary}>
-            Verify the source data before applying changes to the Quran reader.
+            {isSahih
+              ? 'Check or refresh the translation that Suhuf reads from Quran Foundation.'
+              : 'Verify the source data before applying changes to the Quran reader.'}
           </Text>
         </Box>
         {due && !busy && operation === 'check' && (
           <Alert.Root status="warning" role="status">
             <Alert.Indicator />
-            <Alert.Title>Quran sync is due</Alert.Title>
+            <Alert.Title>
+              {isSahih ? 'Translation sync is due' : 'Quran sync is due'}
+            </Alert.Title>
           </Alert.Root>
         )}
         {!configured && (
@@ -205,11 +240,20 @@ export function AdminQuranSync() {
           >
             <Alert.Indicator />
             <Alert.Content>
-              <Alert.Title>{result.title}</Alert.Title>
+              <Alert.Title>
+                {isSahih
+                  ? result.title
+                      .replace('The Quran', name)
+                      .replace(
+                        'the latest Quran dataset',
+                        'the latest Saheeh International dataset'
+                      )
+                  : result.title}
+              </Alert.Title>
               {readyToWithdraw && (
                 <Alert.Description>
-                  Applying the withdrawal makes the Quran unavailable until a
-                  new edition is published.
+                  Applying the withdrawal makes {isSahih ? name : 'the Quran'}{' '}
+                  unavailable until a new edition is published.
                 </Alert.Description>
               )}
             </Alert.Content>
@@ -252,13 +296,18 @@ export function AdminQuranSync() {
           onClick={() => run.mutate(operation)}
         >
           {readyToWithdraw
-            ? 'Apply withdrawal'
+            ? isSahih
+              ? 'Apply translation withdrawal'
+              : 'Apply withdrawal'
             : operation === 'sync'
-              ? 'Sync now'
-              : 'Check dataset'}
+              ? isSahih
+                ? 'Sync translation now'
+                : 'Sync now'
+              : isSahih
+                ? 'Check translation'
+                : 'Check dataset'}
         </Button>
       </Stack>
-      <RecitationSync />
     </Stack>
   );
 }

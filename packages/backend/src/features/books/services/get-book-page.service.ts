@@ -2,12 +2,19 @@
 import {
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
+  SERVICE_UNAVAILABLE,
 } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
-import QuranContentModel from '../models/quran-content.model.js';
+import {
+  SyncedQuranTranslationModel,
+  type SyncedQuranTranslation,
+} from '../models/synced-quran-translation.model.js';
+import {
+  QuranSyncStateModel,
+  SAHIH_SYNC_STATE_ID,
+} from '../models/quran-sync.model.js';
 import type { BookPageQuery } from '../schemas/book-page.schema.js';
 import { requireActiveQuranDataset } from './get-active-quran-dataset.service.js';
-import { bundledReadingEditions, readBundledText } from './quran-source.js';
 
 export const getBookPage = async (source: string, query: BookPageQuery) => {
   const {
@@ -21,6 +28,13 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     atUuid,
   } = query;
   const { structure, surahIds, juzIds } = await requireActiveQuranDataset();
+
+  const isArabicQuran = source === 'indopak' && category === 'quran';
+  appAssert(
+    isArabicQuran || (source === 'sahih' && category === 'translation'),
+    NOT_FOUND,
+    'Reading edition not found'
+  );
 
   let anchorUuid = atUuid;
   if (divisionType && divisionNumber !== undefined) {
@@ -56,24 +70,13 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     };
   }
 
-  const isArabicQuran = source === 'indopak' && category === 'quran';
-  const storedContent = isArabicQuran
+  const translations = isArabicQuran
     ? []
-    : await QuranContentModel.find({
-        uuid: { $gte: startUuid, $lte: endUuid },
-        source: { $eq: source },
-        category: { $eq: category },
-      })
-        .sort({ uuid: 1 })
-        .lean({ flattenMaps: true });
-  const edition = bundledReadingEditions.find(
-    (entry) => entry.source === source && entry.category === category
-  );
-  const bundledText = edition && readBundledText(edition.folder);
+    : await readSahihPage(startUuid, endUuid);
 
   appAssert(
     ayat.length === endUuid - startUuid + 1 &&
-      (isArabicQuran || storedContent.length === ayat.length),
+      (isArabicQuran || translations.length === ayat.length),
     INTERNAL_SERVER_ERROR,
     'Book text is incomplete'
   );
@@ -101,13 +104,17 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
           text,
           script: 'indopak-nastaleeq',
         }
-      : storedContent[index];
+      : translations[index] && {
+          ...translations[index],
+          category,
+          source,
+          locale: 'en',
+        };
     appAssert(
       uuid === startUuid + index &&
         content?.uuid === uuid &&
         typeof content.text === 'string' &&
-        content.text.trim().length > 0 &&
-        (!bundledText || content.text === bundledText.get(uuid)?.ayah),
+        content.text.trim().length > 0,
       INTERNAL_SERVER_ERROR,
       'Book text is incomplete'
     );
@@ -140,3 +147,19 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     hasPrevious: startUuid > 1,
   };
 };
+
+async function readSahihPage(startUuid: number, endUuid: number) {
+  const state = await QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID).lean();
+  appAssert(
+    state?.generation,
+    SERVICE_UNAVAILABLE,
+    'Saheeh International is unavailable'
+  );
+  return SyncedQuranTranslationModel.find({
+    generation: { $eq: state.generation },
+    uuid: { $gte: startUuid, $lte: endUuid },
+  })
+    .sort({ uuid: 1 })
+    .select('uuid text footnotes -_id')
+    .lean<Pick<SyncedQuranTranslation, 'uuid' | 'text' | 'footnotes'>[]>();
+}

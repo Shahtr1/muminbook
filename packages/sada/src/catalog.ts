@@ -16,6 +16,10 @@ export interface Recitation {
   recordingSetId?: string;
 }
 
+export function recordingSetKey(track: Recitation) {
+  return track.recordingSetId ?? track.reciter;
+}
+
 export function createSadaCatalog(
   sets: readonly QuranRecordingSet[],
   resolveAudio: (recordingSetId: string, surah: number) => Promise<string>
@@ -56,5 +60,10 @@ export function featuredPlaylists(catalog: readonly Recitation[]) {
 
 export function formatTime(seconds: number) {
   seconds = Math.floor(seconds);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  const remainder = String(seconds % 60).padStart(2, '0');
+  return hours
+    ? `${hours}:${String(minutes).padStart(2, '0')}:${remainder}`
+    : `${minutes}:${remainder}`;
 }

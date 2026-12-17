@@ -8,6 +8,7 @@ import { SuhufResizePreview } from './components/workspace/SuhufResizePreview';
 import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview';
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
+import { SahihReadingPreview } from './components/workspace/SahihReadingPreview';
 import {
   SuhufSidebarRailPreview,
   SuhufTreePreview,
@@ -110,6 +111,16 @@ export const suhufStudio = {
     },
     {
       category: 'patterns',
+      name: 'Suhuf translation reading',
+      variants: 'Light and dark, surah headings and numbered ayat',
+      description:
+        'Select an ayah under a surah heading, or select an inline footnote number to open its note in the bottom bar.',
+      usage:
+        '<EnglishContent data={ayat} surahs={surahs} appearance={sahihReadingAppearance} />',
+      Preview: SahihReadingPreview,
+    },
+    {
+      category: 'patterns',
       name: 'Suhuf popover',
       variants: 'Small, medium, large, optional arrow',
       description:
@@ -122,9 +133,9 @@ export const suhufStudio = {
       name: 'Suhuf pane dividers',
       variants: 'Vertical ? horizontal ? hover ? drag ? keyboard focus',
       description:
-        'Drag the dotted grip or use the arrow keys to resize the rounded panes. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
+        'Drag the dotted grip or use the arrow keys to resize panes with the shared workspace gutter. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
       usage:
-        '<WorkspaceResizeHandle label="Resize sidebar" vertical gutter={workspaceInlineGap} ? />',
+        '<WorkspaceResizeHandle label="Resize sidebar" vertical {...props} />',
       Preview: SuhufResizePreview,
     },
   ],

@@ -102,6 +102,41 @@
   overscroll-behavior: contain;
 }
 
+@supports selector(::-webkit-scrollbar) {
+  .sada-scroll {
+    /* Chromium applies the custom scrollbar when these properties are auto. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .sada-scroll::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+
+  .sada-scroll::-webkit-scrollbar-track,
+  .sada-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .sada-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--sada-scrollbarThumb) padding-box;
+  }
+}
+
+@media (forced-colors: active) {
+  .sada-scroll {
+    scrollbar-color: auto;
+  }
+
+  .sada-scroll::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+}
+
 .sada-browse {
   display: flex;
   flex-direction: column;
@@ -174,7 +209,7 @@
 }
 
 .sada-library > header,
-.sada-queue > header {
+.sada-playing-list > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -209,7 +244,7 @@
   border-color: var(--sada-muted);
 }
 
-.sada-playlist-play {
+.sada-playlist-open {
   display: flex;
   align-items: center;
   flex: 1;
@@ -331,6 +366,7 @@
 }
 
 .sada-now {
+  position: relative;
   display: flex;
   flex-direction: column;
   background:
@@ -344,6 +380,155 @@
 
 .sada-now:focus {
   outline: none;
+}
+
+.sada-now-text,
+.sada-ayat-overlay {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sada-now-recording {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px 4px;
+  text-align: center;
+}
+
+.sada-now-recording .sada-details strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.sada-ayat-overlay {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr) auto;
+  justify-items: stretch;
+  width: min(100%, 54rem);
+  margin-inline: auto;
+  padding: 0 clamp(16px, 4cqw, 40px) 7px;
+  text-align: center;
+}
+
+.sada-ayah-active {
+  position: relative;
+  min-height: 0;
+  max-height: 100%;
+  text-wrap: pretty;
+  scrollbar-width: none;
+  border-block: 1px solid var(--sada-divider);
+  background: color-mix(in srgb, var(--sada-content) 42%, transparent);
+}
+
+.sada-ayah-active::-webkit-scrollbar {
+  display: none;
+}
+
+.sada-ayah-active[data-sliding] {
+  overflow: hidden;
+}
+
+.sada-ayah-departing {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sada-ayah-active:focus-visible {
+  outline: 2px solid var(--sada-focus);
+  outline-offset: -2px;
+}
+
+.sada-ayah-pair {
+  --sada-ayah-scale: 1;
+  display: grid;
+  justify-items: center;
+  gap: clamp(4px, 1dvh, 10px);
+  padding: clamp(8px, 2dvh, 20px) clamp(4px, 3cqw, 28px);
+}
+
+.sada-ayah-reference {
+  color: var(--sada-accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+}
+
+.sada-ayah-arabic,
+.sada-ayah-translation {
+  overflow-wrap: anywhere;
+}
+
+.sada-ayah-arabic {
+  font-family: IndoPakNastaleeq, ArabicFont, serif;
+  font-size: calc(clamp(26px, 4.5cqw, 46px) * var(--sada-ayah-scale, 1));
+  line-height: 2.05;
+}
+
+.sada-ayah-translation {
+  max-width: 58ch;
+  margin-inline: auto;
+  font-family: QuattrocentoRegular, Georgia, serif;
+  font-size: calc(clamp(17px, 2.65cqw, 23px) * var(--sada-ayah-scale, 1));
+  line-height: 1.45;
+}
+
+.sada-ayah-neighbor {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--sada-muted);
+  opacity: 0.58;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sada-ayah-neighbor:not([data-fits]) > div {
+  visibility: hidden;
+}
+
+.sada-ayah-neighbor[data-neighbor='before'] {
+  align-items: flex-end;
+  padding-bottom: min(12px, 1.5dvh);
+  mask-image: linear-gradient(transparent 2%, #000 88%);
+}
+
+.sada-ayah-neighbor[data-neighbor='after'] {
+  align-items: flex-start;
+  padding-top: min(12px, 1.5dvh);
+  mask-image: linear-gradient(#000 12%, transparent 98%);
+}
+
+.sada-ayah-neighbor .sada-ayah-arabic {
+  font-size: clamp(20px, 2.7cqw, 32px);
+}
+
+.sada-ayah-neighbor .sada-ayah-translation {
+  font-size: 15px;
+}
+
+.sada-ayat-credit {
+  color: var(--sada-muted);
+  font-size: 11px;
+  padding-top: 4px;
+}
+
+.sada-ayat-message {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  padding: 12px;
+  color: var(--sada-muted);
+  text-align: center;
 }
 
 .sada-mini-play {
@@ -535,7 +720,10 @@
 .sada-dock .playback-seek {
   grid-column: 1 / -1;
   grid-row: 2;
-  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  grid-template-columns: minmax(38px, max-content) minmax(0, 1fr) minmax(
+      38px,
+      max-content
+    );
   grid-template-areas: 'elapsed seek duration';
   gap: 10px;
   align-items: center;
@@ -548,7 +736,7 @@
   color: var(--sada-iconActive);
 }
 
-.sada-dock .playback-seek span:last-of-type {
+.sada-dock .playback-seek .playback-duration {
   grid-area: duration;
 }
 
@@ -716,23 +904,22 @@
   width: clamp(40px, 5cqw, 80px);
 }
 
-.sada-queue-backdrop[data-part='backdrop'] {
+.sada-dialog-backdrop[data-part='backdrop'] {
   background: var(--sada-backdrop);
   backdrop-filter: none;
 }
-.sada-queue-positioner[data-part='positioner'] {
+.sada-playing-list-positioner[data-part='positioner'] {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   padding: 0 max(16px, calc((100vw - 1120px) / 2)) 132px 16px;
 }
 
-.sada-queue-positioner .sada-queue {
+.sada-playing-list-positioner .sada-playing-list {
   width: min(100%, 460px);
-  --sada-queue-height: min(62dvh, 600px);
-  max-height: var(--sada-queue-height);
+  --sada-playing-list-height: min(62dvh, 600px);
+  max-height: var(--sada-playing-list-height);
   margin: 0;
-  backdrop-filter: blur(18px);
   border: 1px solid var(--sada-divider);
   border-radius: var(--sada-radius);
   padding: 6px 10px 12px;
@@ -742,20 +929,20 @@
     0 20px 50px var(--sada-shadow);
 }
 
-.sada-queue[data-has-queue] {
-  height: var(--sada-queue-height);
+.sada-playing-list[data-has-recitations] {
+  height: var(--sada-playing-list-height);
 }
 
-.sada-queue-positioner .sada-queue[data-part='content'] {
+.sada-playing-list-positioner .sada-playing-list[data-part='content'] {
   background: var(--sada-glass-background);
 }
 
-.sada-queue-search {
+.sada-playing-list-search {
   flex-shrink: 0;
   padding: 4px 2px 8px;
 }
 
-.sada-queue-list {
+.sada-playing-list-list {
   min-height: 0;
   flex-shrink: 1;
 }
@@ -842,6 +1029,10 @@
   justify-content: center;
 }
 
+.sada-widget[data-sada-widget='rail'] .playback-duration {
+  display: none;
+}
+
 .sada-widget[data-sada-widget='rail'] .playback-seek input {
   writing-mode: vertical-lr;
   direction: rtl;
@@ -890,7 +1081,24 @@
 
   .sada-now-header {
     display: block;
-    padding: 6px var(--sada-mobile-gap);
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: var(--sada-mobile-gap);
+    z-index: 1;
+  }
+
+  .sada-now-recording {
+    min-height: 38px;
+    padding: 5px 58px 4px;
+  }
+
+  .sada-ayat-overlay {
+    padding-inline: 12px;
+  }
+
+  .sada-ayah-neighbor[data-neighbor='before'],
+  .sada-ayah-neighbor[data-neighbor='after'] {
+    padding-block: 0;
   }
 
   .sada-mini-play {
@@ -954,14 +1162,14 @@
 }
 
 @media (max-width: 680px) {
-  .sada-queue-positioner[data-part='positioner'] {
+  .sada-playing-list-positioner[data-part='positioner'] {
     padding: 0;
   }
 
-  .sada-queue-positioner .sada-queue {
+  .sada-playing-list-positioner .sada-playing-list {
     width: 100%;
-    --sada-queue-height: 75dvh;
-    height: var(--sada-queue-height);
+    --sada-playing-list-height: 75dvh;
+    height: var(--sada-playing-list-height);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: var(--sada-radius) var(--sada-radius) 0 0;
   }

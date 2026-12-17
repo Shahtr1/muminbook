@@ -18,12 +18,13 @@ export const Loader = ({ height = '100%', width = '100%', ...rest }) => {
       {...rest}
     >
       <Spinner
+        data-loading-ring=""
         size="xl"
         w="50px"
         h="50px"
         borderWidth="1px"
         animationDuration="0.6s"
-        color="brand.500"
+        color={appearance?.loadingIndicatorColor ?? 'brand.500'}
       />
 
       <Box

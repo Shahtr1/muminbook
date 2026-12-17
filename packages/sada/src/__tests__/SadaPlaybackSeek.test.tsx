@@ -99,3 +99,28 @@ it('coalesces playing progress and lets a seek supersede a pending update', () =
   unmount();
   expect(cancelIdle).toHaveBeenCalledWith(1);
 });
+
+it('shows hours in long recordings and retains minutes and seconds below one hour', () => {
+  const track = { ...previewRecitations[0], duration: 7264 };
+  render(
+    <SadaPlaybackProvider
+      initial={{ ...initialPlayback, queue: [track], position: 3599 }}
+    >
+      <SadaPlaybackSeek />
+    </SadaPlaybackProvider>
+  );
+  const seek = screen.getByRole('slider', { name: 'Playback position' });
+  expect(seek).toHaveAttribute('aria-valuetext', '59:59 of 2:01:04');
+  expect(screen.getByText('2:01:04')).toBeVisible();
+  fireEvent.change(seek, { target: { value: '3600' } });
+  expect(seek).toHaveAttribute('aria-valuetext', '1:00:00 of 2:01:04');
+  const time = screen.getByRole('button', { name: 'Show time remaining' });
+  fireEvent.click(time);
+  expect(time).toHaveTextContent('-1:01:04');
+  expect(time).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.change(seek, { target: { value: '7264' } });
+  expect(time).toHaveTextContent('-0:00');
+  fireEvent.click(time);
+  expect(time).toHaveTextContent('2:01:04');
+  expect(time).toHaveAttribute('aria-pressed', 'false');
+});

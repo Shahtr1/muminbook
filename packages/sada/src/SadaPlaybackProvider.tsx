@@ -87,10 +87,18 @@ function PlaybackOutput({ preview }: { preview: boolean }) {
   // Read the exact starting position when mounting a new audio element.
   const state = store.getSession(session);
   const track = state.queue[state.index];
+  const { mediaRevision } = state;
   const dispatchOutput = useCallback(
-    (action: PlaybackAction) =>
-      store.dispatch({ session, action, fromOutput: true }),
-    [store, session]
+    (action: PlaybackAction) => {
+      const selected = store.getSession(session);
+      if (
+        selected.queue[selected.index] !== track ||
+        selected.mediaRevision !== mediaRevision
+      )
+        return;
+      store.dispatch({ session, action, fromOutput: true });
+    },
+    [store, session, track, mediaRevision]
   );
   const nextTrack = state.queue[state.index + 1];
   const streamPlaying = Boolean(track?.loadAudio && state.status === 'playing');
@@ -120,6 +128,7 @@ function PlaybackOutput({ preview }: { preview: boolean }) {
     <StreamedRecitation
       key={`${track.id}:${state.mediaRevision}`}
       sessionId={session}
+      recordingId={track.id}
       loadAudio={track.loadAudio}
       state={state}
       dispatch={dispatchOutput}

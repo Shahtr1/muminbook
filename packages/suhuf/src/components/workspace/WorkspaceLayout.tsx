@@ -11,9 +11,8 @@ import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import {
-  workspaceDividerSize,
   workspaceFrame,
-  workspaceInlineGap,
+  workspaceGutter,
   workspacePaneBasis,
   workspacePaneMinHeight,
   workspacePaneMinWidth,
@@ -37,18 +36,17 @@ export function WorkspaceLayout({
     useSafeBreakpointValue(workspacePaneMinWidth) ?? workspacePaneMinWidth.base;
   const stacked =
     narrowScreen ||
-    (paneSize.width > 0 &&
-      paneSize.width < paneMinimum * 2 + workspaceDividerSize);
+    (paneSize.width > 0 && paneSize.width < paneMinimum * 2 + workspaceGutter);
   const upperMinimum =
     stacked && layout.isSplit
-      ? workspacePaneMinHeight * 2 + workspaceDividerSize
+      ? workspacePaneMinHeight * 2 + workspaceGutter
       : workspacePaneMinHeight;
   const minimumHeight =
     focusMode === 'bottom'
       ? workspacePaneMinHeight
       : focusMode === 'reader'
         ? upperMinimum
-        : upperMinimum + workspacePaneMinHeight + workspaceDividerSize;
+        : upperMinimum + workspacePaneMinHeight + workspaceGutter;
   const { min, max } = workspaceResizeRange(
     paneSize.height,
     workspacePaneMinHeight,
@@ -64,8 +62,8 @@ export function WorkspaceLayout({
       minH={0}
       w="100%"
       bg={surface.base}
-      pt="4px"
-      pe={`${workspaceInlineGap}px`}
+      pt={`${workspaceGutter}px`}
+      pe={`${workspaceGutter}px`}
       overflowX="auto"
       overflowY="hidden"
       isolation="isolate"
@@ -110,7 +108,7 @@ export function WorkspaceLayout({
             }
             minH={0}
             direction="column"
-            mt={open || focusMode ? undefined : `${workspaceDividerSize}px`}
+            mt={open || focusMode ? undefined : `${workspaceGutter}px`}
             {...workspaceFrame}
             borderColor={surface.gutter}
           >

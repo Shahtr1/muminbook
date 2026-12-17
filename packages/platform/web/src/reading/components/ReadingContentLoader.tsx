@@ -1,4 +1,4 @@
-import { Box, Button } from '@chakra-ui/react';
+import { Box, Button, type SystemStyleObject } from '@chakra-ui/react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { readingPagesOptions } from '../api/readingPagesOptions';
@@ -14,12 +14,14 @@ export function ReadingContentLoader({
   category,
   context,
   className,
+  viewportStyles,
   prefetchDistance = 800,
   initialPosition,
   onPositionChange,
   onPassageChange,
   recordInitialPosition,
   render,
+  renderFooter,
 }: {
   source: string;
   divisionType: string;
@@ -27,8 +29,10 @@ export function ReadingContentLoader({
   category: string;
   context?: 'true';
   className?: string;
+  viewportStyles?: SystemStyleObject;
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
+  renderFooter?: (items: AyahContent[]) => ReactNode;
 } & Pick<
   ReadingFlowViewport,
   | 'initialPosition'
@@ -88,56 +92,61 @@ export function ReadingContentLoader({
   )?.anchorUuid;
 
   return (
-    <Box position="relative" flex={1} display="flex" minW={0} minH={0}>
-      <Box
-        ref={setViewport}
-        className={className}
-        dir={category === 'quran' ? 'rtl' : undefined}
-        role="region"
-        aria-label="Book text"
-        tabIndex={0}
-        flex={1}
-        minW={0}
-        minH={0}
-        overflowY="scroll"
-        overflowX="hidden"
-        css={{ overflowAnchor: 'none' }}
-      >
-        {isPending && <Loader role="status" aria-label="Loading book text" />}
-        {isError && !data && (
-          <SomethingWentWrong onRetry={() => void refetch()} />
-        )}
-        {data &&
-          viewport &&
-          render(items, {
-            viewport,
-            prefetchDistance,
-            onNearStart: loadBefore,
-            onNearEnd: loadMore,
-            hasMore: hasNextPage,
-            initialPosition: restoredPosition,
-            initialUuid: anchorUuid,
-            recordInitialPosition,
-            onPositionChange,
-            onPassageChange,
-          })}
-        {isFetchNextPageError && (
-          <Button onClick={() => void fetchNextPage({ cancelRefetch: false })}>
-            Retry loading more text
+    <>
+      <Box position="relative" flex={1} display="flex" minW={0} minH={0}>
+        <Box
+          ref={setViewport}
+          className={className}
+          dir={category === 'quran' ? 'rtl' : undefined}
+          role="region"
+          aria-label="Book text"
+          tabIndex={0}
+          flex={1}
+          minW={0}
+          minH={0}
+          overflowY="scroll"
+          overflowX="hidden"
+          css={[viewportStyles, { overflowAnchor: 'none' }]}
+        >
+          {isPending && <Loader role="status" aria-label="Loading book text" />}
+          {isError && !data && (
+            <SomethingWentWrong onRetry={() => void refetch()} />
+          )}
+          {data &&
+            viewport &&
+            render(items, {
+              viewport,
+              prefetchDistance,
+              onNearStart: loadBefore,
+              onNearEnd: loadMore,
+              hasMore: hasNextPage,
+              initialPosition: restoredPosition,
+              initialUuid: anchorUuid,
+              recordInitialPosition,
+              onPositionChange,
+              onPassageChange,
+            })}
+          {isFetchNextPageError && (
+            <Button
+              onClick={() => void fetchNextPage({ cancelRefetch: false })}
+            >
+              Retry loading more text
+            </Button>
+          )}
+        </Box>
+        {isFetchPreviousPageError && (
+          <Button
+            position="absolute"
+            top="2"
+            left="50%"
+            transform="translateX(-50%)"
+            onClick={() => void fetchPreviousPage({ cancelRefetch: false })}
+          >
+            Retry loading earlier text
           </Button>
         )}
       </Box>
-      {isFetchPreviousPageError && (
-        <Button
-          position="absolute"
-          top="2"
-          left="50%"
-          transform="translateX(-50%)"
-          onClick={() => void fetchPreviousPage({ cancelRefetch: false })}
-        >
-          Retry loading earlier text
-        </Button>
-      )}
-    </Box>
+      {renderFooter?.(items)}
+    </>
   );
 }

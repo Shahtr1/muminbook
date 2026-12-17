@@ -64,12 +64,8 @@ export function SadaWidget({
       </div>
       <PlaybackTransport {...controls} disabled={!track} />
       <SadaPlaybackSeek />
-      {(controls.status === 'buffering' || controls.status === 'failed') && (
-        <span role="status">
-          {controls.status === 'buffering'
-            ? 'Loading recitation…'
-            : `Could not play ${track.title}.`}
-        </span>
+      {controls.status === 'failed' && track && (
+        <span role="status">Could not play {track.title}.</span>
       )}
       {children && <div className="sada-widget-extension">{children}</div>}
     </section>

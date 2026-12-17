@@ -1,16 +1,18 @@
 import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 import { beforeEach, expect, it, vi } from 'vitest';
-import QuranContentModel from '../models/quran-content.model.js';
+import { QuranSyncStateModel } from '../models/quran-sync.model.js';
+import { SyncedQuranTranslationModel } from '../models/synced-quran-translation.model.js';
 import { requireActiveQuranDataset } from '../services/get-active-quran-dataset.service.js';
 import { getBookPage } from '../services/get-book-page.service.js';
-import {
-  indexQuranStructure,
-  readBundledText,
-} from '../services/quran-source.js';
+import { indexQuranStructure } from '../services/quran-source.js';
 import { quranAyat } from './fixtures/quran-ayat.js';
 
-vi.mock('../models/quran-content.model.js', () => ({
-  default: { find: vi.fn() },
+vi.mock('../models/quran-sync.model.js', () => ({
+  SAHIH_SYNC_STATE_ID: 'quran-foundation:sahih',
+  QuranSyncStateModel: { findById: vi.fn() },
+}));
+vi.mock('../models/synced-quran-translation.model.js', () => ({
+  SyncedQuranTranslationModel: { find: vi.fn() },
 }));
 vi.mock('../services/get-active-quran-dataset.service.js', () => ({
   requireActiveQuranDataset: vi.fn(),
@@ -22,23 +24,26 @@ const dataset = {
   juzIds: new Map(),
   counts: { surah: [], juz: [], manzil: [], ruku: [], hizb: [] },
 };
-const find = vi.mocked(QuranContentModel.find);
-const translation = readBundledText('json/sahih-international');
+const find = vi.mocked(SyncedQuranTranslationModel.find);
 const translatedAyah = (uuid: number) => ({
   uuid,
-  text: translation.get(uuid)?.ayah,
+  text: `Translation ${uuid}`,
+  footnotes: [{ id: uuid, text: `Note ${uuid}`, offset: 1, marker: '1' }],
 });
 const storedPage = (page: object[]) => {
   const sort = vi.fn().mockReturnValue({
-    lean: vi.fn().mockResolvedValue(page),
+    select: vi.fn().mockReturnValue({ lean: vi.fn().mockResolvedValue(page) }),
   });
   find.mockReturnValue({ sort } as unknown as ReturnType<
-    typeof QuranContentModel.find
+    typeof SyncedQuranTranslationModel.find
   >);
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(QuranSyncStateModel.findById).mockReturnValue({
+    lean: vi.fn().mockResolvedValue({ generation: 'synced-sahih' }),
+  } as unknown as ReturnType<typeof QuranSyncStateModel.findById>);
   vi.mocked(requireActiveQuranDataset).mockResolvedValue(dataset);
 });
 
@@ -141,8 +146,7 @@ it('fetches Sahih text by the ayah IDs in the synced page', async () => {
   });
   expect(find).toHaveBeenCalledWith({
     uuid: { $gte: 149, $lte: 150 },
-    source: { $eq: 'sahih' },
-    category: { $eq: 'translation' },
+    generation: { $eq: 'synced-sahih' },
   });
 });
 
@@ -151,7 +155,6 @@ it.each([
   [[translatedAyah(11), translatedAyah(11)]],
   [[translatedAyah(12), translatedAyah(11)]],
   [[translatedAyah(11), { uuid: 12, text: ' ' }]],
-  [[translatedAyah(11), { uuid: 12, text: 'Changed' }]],
   [[translatedAyah(11)]],
 ])('rejects an incomplete translation page', async (rows) => {
   storedPage(rows);
@@ -161,4 +164,14 @@ it.each([
     statusCode: 500,
     message: 'Book text is incomplete',
   });
+});
+
+it('returns a retryable response when the translation has no active snapshot', async () => {
+  vi.mocked(QuranSyncStateModel.findById).mockReturnValue({
+    lean: vi.fn().mockResolvedValue(null),
+  } as unknown as ReturnType<typeof QuranSyncStateModel.findById>);
+  await expect(getBookPage('sahih', { limit: 1 })).rejects.toMatchObject({
+    statusCode: 503,
+  });
+  expect(find).not.toHaveBeenCalled();
 });

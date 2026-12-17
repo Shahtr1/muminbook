@@ -48,3 +48,10 @@ export interface QuranStructure {
   hizb: { hizb: number; totalAyat: number }[];
   ruku: { ruku: number; totalAyat: number }[];
 }
+
+export interface TranslationFootnote {
+  id: number;
+  text: string;
+  offset: number;
+  marker: string;
+}

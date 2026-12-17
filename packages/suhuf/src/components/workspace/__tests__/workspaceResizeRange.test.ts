@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import {
+  workspaceGutter,
   workspacePaneMinHeight,
   workspacePaneMinWidth,
   workspaceResizeRange,
@@ -17,9 +18,9 @@ it('reserves the same space on both sides when a split narrows', () => {
 });
 
 it('leaves both upper headers visible above the bottom pane in a short workspace', () => {
-  const upper = workspacePaneMinHeight * 2 + 8;
+  const upper = workspacePaneMinHeight * 2 + workspaceGutter;
   expect(workspaceResizeRange(180, workspacePaneMinHeight, upper, 65)).toEqual({
     min: 25,
-    max: 45,
+    max: 47,
   });
 });

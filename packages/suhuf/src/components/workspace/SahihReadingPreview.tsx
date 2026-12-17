@@ -1,0 +1,117 @@
+import { Box } from '@chakra-ui/react';
+import { QuranDivisionType } from '@muminbook/core';
+import { EnglishContent } from '@muminbook/web/reading/components/content/EnglishContent';
+import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
+import type { AyahContent } from '@muminbook/web/reading/types';
+import { useState } from 'react';
+import { sahihReadingAppearance } from './sahihReadingAppearance';
+import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
+import { suhufAyahBackgrounds } from '../../suhufColors';
+
+const surahs = [
+  {
+    _id: 'opening',
+    name: 'Al-Fatihah',
+    transliteration: 'Al-Fatihah',
+    meaning: 'The Opening',
+  },
+  {
+    _id: 'cow',
+    name: 'Al-Baqarah',
+    transliteration: 'Al-Baqarah',
+    meaning: 'The Cow',
+  },
+];
+const ayat: AyahContent[] = [
+  {
+    _id: '1',
+    uuid: 1,
+    surahId: 'opening',
+    surahStart: true,
+    ayahNumber: 1,
+    passage: {
+      uuid: 1,
+      ayahNumber: 1,
+      starts: [QuranDivisionType.Surah],
+      divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+    },
+    content: {
+      text: 'In the name of Allah, the Entirely Merciful, the Especially Merciful.',
+      footnotes: [
+        { id: 1, marker: '1', offset: 20, text: 'Sample translator’s note.' },
+      ],
+    },
+  },
+  {
+    _id: '2',
+    uuid: 2,
+    surahId: 'opening',
+    surahStart: false,
+    ayahNumber: 2,
+    content: { text: '[All] praise is [due] to Allah, Lord of the worlds.' },
+  },
+  {
+    _id: '8',
+    uuid: 8,
+    surahId: 'cow',
+    surahStart: true,
+    ayahNumber: 1,
+    content: { text: 'Alif, Lam, Meem.' },
+  },
+  {
+    _id: '9',
+    uuid: 9,
+    surahId: 'cow',
+    surahStart: false,
+    ayahNumber: 2,
+    content: {
+      text: 'This is the Book about which there is no doubt, a guidance for those conscious of Allah.',
+    },
+  },
+];
+
+export function SahihReadingPreview() {
+  const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
+  const [passageStore] = useState(createReadingPassageStore);
+  const [expanded, setExpanded] = useState(true);
+  const [selection, setSelection] = useState<FootnoteSelection>();
+  return (
+    <Box>
+      <Box
+        ref={setViewport}
+        css={sahihReadingAppearance.viewport}
+        maxH="24rem"
+        overflow="auto"
+      >
+        {viewport && (
+          <EnglishContent
+            data={ayat}
+            surahs={surahs}
+            appearance={sahihReadingAppearance}
+            selectionBackgrounds={suhufAyahBackgrounds}
+            viewport={viewport}
+            onPassageChange={passageStore.setPassage}
+            onFootnoteSelect={(uuid, id) => {
+              setExpanded(true);
+              setSelection({
+                uuid,
+                id,
+                readingUuid: passageStore.getPassage()?.uuid,
+              });
+            }}
+          />
+        )}
+      </Box>
+      <SahihFootnotes
+        ayat={ayat}
+        passageStore={passageStore}
+        expanded={expanded}
+        selection={selection}
+        onToggle={() => {
+          setSelection(undefined);
+          setExpanded((open) => !open);
+        }}
+      />
+    </Box>
+  );
+}

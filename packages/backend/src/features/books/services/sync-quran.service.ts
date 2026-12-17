@@ -6,11 +6,13 @@ import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
   SyncedQuranAyahModel,
+  type SyncedQuranAyah,
+  type SyncedTranslationMetadata,
 } from '../models/quran-sync.model.js';
 import { buildSyncedQuranDataset } from './build-synced-quran-dataset.service.js';
 import { createQuranFoundationClient } from './quran-foundation.client.js';
 
-type QuranFoundationClient = Pick<
+export type QuranFoundationClient = Pick<
   Awaited<ReturnType<typeof createQuranFoundationClient>>,
   'sync' | 'snapshot'
 >;
@@ -47,15 +49,16 @@ export async function ensureQuranImported() {
   if (result.ayat) log.success(`Imported ${result.ayat} Quran ayat.`);
 }
 
-async function readQuranChanges(
+export async function readQuranChanges(
   client: QuranFoundationClient,
-  previousToken?: string
+  previousToken?: string,
+  group: 'quran_core' | 'translations' = 'quran_core'
 ) {
   const changes = await client.sync(previousToken);
   const [lastCoreResourceChange] = changes.mutations
     .filter(
       ({ resource_group, type }) =>
-        resource_group === 'quran_core' && type.startsWith('RESOURCE_')
+        resource_group === group && type.startsWith('RESOURCE_')
     )
     .slice(-1);
 
@@ -84,15 +87,51 @@ export async function syncQuran(
   client: QuranFoundationClient,
   incompleteGeneration?: string
 ) {
-  const previous =
-    await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
+  return syncQuranEdition(
+    client,
+    {
+      stateId: QURAN_SYNC_STATE_ID,
+      group: 'quran_core',
+      fetch: () => fetchQuranDataset(client),
+      insert: (generation, ayat: SyncedQuranAyah[]) =>
+        SyncedQuranAyahModel.insertMany(
+          ayat.map((ayah) => ({ ...ayah, generation }))
+        ),
+      remove: (generation) => SyncedQuranAyahModel.deleteMany({ generation }),
+      expire: (generation, expiresAt) =>
+        SyncedQuranAyahModel.updateMany(
+          { generation },
+          { $set: { expiresAt } }
+        ),
+    },
+    incompleteGeneration
+  );
+}
+
+export async function syncQuranEdition<Ayah>(
+  client: QuranFoundationClient,
+  edition: {
+    stateId: string;
+    group: 'quran_core' | 'translations';
+    fetch: () => Promise<{
+      ayat: Ayah[];
+      translation?: SyncedTranslationMetadata;
+    }>;
+    insert: (generation: string, ayat: Ayah[]) => PromiseLike<unknown>;
+    remove: (generation: string) => PromiseLike<unknown>;
+    expire: (generation: string, expiresAt: Date) => PromiseLike<unknown>;
+  },
+  incompleteGeneration?: string
+) {
+  const previous = await QuranSyncStateModel.findById(edition.stateId).lean();
   const replaceIncomplete =
     incompleteGeneration !== undefined &&
     incompleteGeneration === previous?.generation;
   const { mutations, syncToken, bootstrap, coreResourceChanged, withdrawn } =
     await readQuranChanges(
       client,
-      replaceIncomplete ? undefined : previous?.syncToken
+      replaceIncomplete ? undefined : previous?.syncToken,
+      edition.group
     );
   // Refresh a whole validated generation when tracked resources change. The
   // checkpoint still skips snapshot downloads on ordinary no-change runs.
@@ -105,14 +144,12 @@ export async function syncQuran(
   if (withdrawn) {
     generation = undefined;
   } else if (changed) {
-    downloaded = await fetchQuranDataset(client);
+    downloaded = await edition.fetch();
     generation = randomUUID();
     try {
-      await SyncedQuranAyahModel.insertMany(
-        downloaded.ayat.map((ayah) => ({ ...ayah, generation }))
-      );
+      await edition.insert(generation, downloaded.ayat);
     } catch (error) {
-      await SyncedQuranAyahModel.deleteMany({ generation });
+      await edition.remove(generation);
       throw error;
     }
   }
@@ -121,7 +158,7 @@ export async function syncQuran(
   // without depending on a MongoDB replica set or restarting the reader.
   const update = await QuranSyncStateModel.updateOne(
     {
-      _id: QURAN_SYNC_STATE_ID,
+      _id: edition.stateId,
       revision: previous ? { $eq: previous.revision } : { $exists: false },
     },
     {
@@ -130,8 +167,14 @@ export async function syncQuran(
         revision: randomUUID(),
         syncedAt: new Date(),
         ...(generation && { generation }),
+        ...(downloaded?.translation && { translation: downloaded.translation }),
       },
-      ...(!generation && { $unset: { generation: 1 } }),
+      ...(!generation && {
+        $unset: {
+          generation: 1,
+          ...(edition.group === 'translations' && { translation: 1 }),
+        },
+      }),
     },
     { upsert: !previous }
   ).catch((error: unknown) => {
@@ -146,16 +189,20 @@ export async function syncQuran(
     throw error;
   });
   if (!update?.matchedCount && !update?.upsertedCount) {
-    if (downloaded) await SyncedQuranAyahModel.deleteMany({ generation });
+    if (downloaded && generation) await edition.remove(generation);
     throw new Error('Another Quran sync finished first. Run the sync again.');
   }
 
   if (previous?.generation && previous.generation !== generation) {
     // Give requests that read the old generation time to finish.
-    await SyncedQuranAyahModel.updateMany(
-      { generation: previous.generation },
-      { $set: { expiresAt: new Date(Date.now() + 5 * 60_000) } }
-    ).catch(() => log.error('Could not expire the previous Quran generation.'));
+    try {
+      await edition.expire(
+        previous.generation,
+        new Date(Date.now() + 5 * 60_000)
+      );
+    } catch {
+      log.error('Could not expire the previous Quran generation.');
+    }
   }
 
   return {

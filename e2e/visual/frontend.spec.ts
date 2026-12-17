@@ -115,7 +115,7 @@ async function dragSuhufDivider(
   divider: Locator,
   delta: { x: number; y: number },
   touch: boolean,
-  { reverse = false, gutter = 8 }: { reverse?: boolean; gutter?: number } = {}
+  { reverse = false }: { reverse?: boolean } = {}
 ) {
   const box = (await divider.boundingBox())!;
   const x = box.x + box.width / 2;
@@ -194,12 +194,14 @@ async function dragSuhufDivider(
       .poll(async () => Math.abs((await paneSize()) - sizeBeforeRelease))
       .toBeLessThanOrEqual(1);
   };
-  expect(Math.min(box.width, box.height)).toBe(gutter);
+  const vertical =
+    (await divider.getAttribute('aria-orientation')) === 'vertical';
+  expect(vertical ? box.width : box.height).toBe(6);
   expect(
     await divider.evaluate(
       (element) => getComputedStyle(element, '::before').inset
     )
-  ).toBe(gutter === 4 ? '2px 1px' : '2px');
+  ).toBe(vertical ? '2px 1px' : '1px 2px');
   if (!touch) {
     await page.mouse.move(0, 0);
     await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
@@ -259,6 +261,7 @@ async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
         thumb: style.getPropertyValue('--explorer-scrollbar-thumb').trim(),
         expectedThumb: `color-mix(in srgb, ${expectedColor[0]} 75%, ${expectedColor[1]})`,
         display: getComputedStyle(element, '::-webkit-scrollbar').display,
+        button: getComputedStyle(element, '::-webkit-scrollbar-button').display,
         track: getComputedStyle(element, '::-webkit-scrollbar-track')
           .backgroundColor,
       };
@@ -269,6 +272,7 @@ async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
     styles.expectedThumb.replaceAll(/\s/g, '')
   );
   expect(styles.display).toBe('block');
+  expect(styles.button).toBe('none');
   expect(styles.track).toBe('rgba(0, 0, 0, 0)');
 }
 
@@ -904,7 +908,11 @@ test('window opens while its first reading is pending and restores its tab contr
   }
   const reader = page.getByRole('region', { name: 'Book text' });
   await expect(reader).toBeVisible();
-  await expect(reader).toContainText('All praise is for Allah');
+  await expect
+    .poll(async () =>
+      (await reader.locator('[data-reading-text]').allTextContents()).join(' ')
+    )
+    .toBe(readingText);
   await expect(backdrop).not.toHaveCSS('background-color', outgoingColor);
   await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
   await expect(open).toBeEnabled();
@@ -2787,6 +2795,12 @@ for (const mode of ['light', 'dark'] as const) {
         const viewport = region.locator('[data-scroll-fade]');
         await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom');
         await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
+        expect(
+          await viewport.evaluate(
+            (element) =>
+              getComputedStyle(element, '::-webkit-scrollbar-button').display
+          )
+        ).toBe('none');
         await viewport.evaluate((element) => {
           element.scrollTop = 100;
         });
@@ -3227,7 +3241,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Resize sidebar',
       });
       const resizeBox = (await sidebarResize.boundingBox())!;
-      expect(resizeBox.width).toBe(4);
+      expect(resizeBox.width).toBe(6);
       const frameBox = (await page
         .locator('[data-window-frame]')
         .boundingBox())!;
@@ -3319,6 +3333,10 @@ for (const mode of ['light', 'dark'] as const) {
       const tabs = page.getByRole('navigation', { name: 'Open windows' });
       await expect(panelHeader).toBeVisible();
       await expect(tabs).toBeVisible();
+      await expect(panelHeader.locator('xpath=../..')).toHaveCSS(
+        'margin-top',
+        '6px'
+      );
 
       // The workspace should also fit when its host header needs extra space.
       await header.evaluate((element) => {
@@ -3559,6 +3577,9 @@ for (const mode of ['light', 'dark'] as const) {
         'aria-orientation',
         mobile ? 'horizontal' : 'vertical'
       );
+      await expect(sidebar).toHaveCSS('width', '6px');
+      await expect(split).toHaveCSS(mobile ? 'height' : 'width', '6px');
+      await expect(bottom).toHaveCSS('height', '6px');
       const railIcon = page
         .getByRole('navigation', { name: 'Suhuf sidebar' })
         .getByRole('button', { name: 'Library' })
@@ -3666,7 +3687,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
       const sidebarMax = Number(await sidebar.getAttribute('aria-valuemax'));
       const resizedSidebar = Math.min(sidebarAtStart + 24, sidebarMax);
-      await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 }, { gutter: 4 });
+      await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 });
       await expect.poll(() => config.layout?.sidebarWidth).toBe(resizedSidebar);
       await dragWhileSaveIsPending(
         split,
@@ -3839,7 +3860,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
       page,
     }, testInfo) => {
-      test.setTimeout(90_000);
+      test.setTimeout(120_000);
       const path = '/suhuf/independent-tabs';
       const names = (side: string) =>
         Array.from({ length: 6 }, (_, index) => {
@@ -4025,6 +4046,19 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(fileTree).toBeVisible();
 
       await expect.poll(() => config.layout?.leftTab).toBe('files');
+      await fileTree.getByRole('button', { name: 'Shared notes.txt' }).click();
+      await expect(
+        page.getByText(
+          'You can open up to 5 files or books in a Suhuf. Close one to open another.'
+        )
+      ).toBeVisible();
+      await expect(
+        rightList.getByRole('tab', { name: 'Shared notes.txt' })
+      ).toHaveCount(0);
+      config.panels![0].tabs = config.panels![0].tabs!.slice(0, 2);
+      config.panels![1].tabs = rightTabs.slice(0, 1);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(right).toHaveAttribute('data-active-pane', '');
       const firstSaveCount = saved;
       delayed = new Promise<void>((resolve) => {
         releaseSave = resolve;
@@ -4131,6 +4165,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => saved).toBeGreaterThanOrEqual(pendingStart + 3);
       await expect.poll(() => config.layout?.isBottomTabOpen).toBe(true);
       expect(config.panels?.[1].active).toBe(true);
+      if (testInfo.project.name === 'desktop') {
+        await page.setViewportSize({ width: 850, height: 900 });
+      }
       await overflow.click();
       const hidden = overflowMenu.getByRole('button').first();
       const hiddenName = await hidden.innerText();
