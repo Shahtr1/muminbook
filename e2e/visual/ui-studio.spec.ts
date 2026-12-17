@@ -795,9 +795,16 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(controls).toBeHidden();
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
-    await sada.click();
+    if (info.project.use.hasTouch) await sada.tap();
+    else await sada.click();
+    await expect(sada).toHaveAttribute('aria-current', 'page');
     await expect.poll(paint).not.toBe(suhufPaint);
-    await audioTrigger.press('Enter');
+    await audioTrigger.scrollIntoViewIfNeeded();
+    await expect(audioTrigger).toBeInViewport();
+    await audioTrigger.focus();
+    await expect(audioTrigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(controls).toBeVisible();
     await expect(
       controls.getByRole('button', { name: 'Pause', exact: true })
     ).not.toHaveCSS('border-radius', '2px');

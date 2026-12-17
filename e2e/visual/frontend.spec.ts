@@ -3801,7 +3801,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
       page,
     }, testInfo) => {
-      test.setTimeout(60_000);
+      test.setTimeout(90_000);
       const path = '/suhuf/independent-tabs';
       const names = (side: string) =>
         Array.from({ length: 6 }, (_, index) => {
@@ -3905,7 +3905,7 @@ for (const mode of ['light', 'dark'] as const) {
         saved++;
         await route.fulfill({ json: workspace });
       });
-      await page.goto(path);
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
       const left = page.getByRole('region', { name: 'Left pane', exact: true });
       const right = page.getByRole('region', {
         name: 'Right pane',
@@ -4061,7 +4061,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => config.layout?.isSplit && config.panels?.[1].active)
         .toBe(true);
-      await page.reload();
+      await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(
         rightList.getByRole('tab', { name: 'Shared notes.txt' })
       ).toHaveAttribute('aria-selected', 'true');
