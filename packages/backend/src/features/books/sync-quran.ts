@@ -6,6 +6,7 @@ import {
   runQuranImportJob,
 } from './services/quran-import-job.service.js';
 import { withQuranImportLease } from './services/quran-import-lease.service.js';
+import { refreshRecitationsIfDue } from './services/quran-recitation-catalog.service.js';
 import { createQuranFoundationClient } from './services/quran-foundation.client.js';
 import {
   syncQuran,
@@ -28,18 +29,30 @@ async function main() {
     throw new Error('Set QF_CLIENT_ID and QF_CLIENT_SECRET for Quran sync.');
   }
   const checkOnly = process.argv.includes('--check');
+  const recitations = process.argv.includes('--recitations');
+  const all = process.argv.includes('--all');
+  const sahih = process.argv.includes('--sahih');
   const createClient = () =>
     createQuranFoundationClient(QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE);
 
-  if (process.argv.includes('--all')) {
-    if (checkOnly || process.argv.includes('--sahih'))
-      throw new Error('--all cannot be combined with --check or --sahih.');
+  if (all || recitations) {
+    if ((all && recitations) || checkOnly || sahih)
+      throw new Error(
+        'Use --all or --recitations as a standalone sync option.'
+      );
     if (!MONGO_URI) throw new Error('Set MONGO_URI for the Quran import job.');
     try {
       await retryQuranImportStep('MongoDB connection', () =>
         mongoose.connect(MONGO_URI)
       );
-      await runQuranImportJob(createClient);
+      if (recitations) {
+        await retryQuranImportStep(
+          'Chapter recitation catalog refresh',
+          refreshRecitationsIfDue
+        );
+      } else {
+        await runQuranImportJob(createClient);
+      }
     } finally {
       await mongoose.disconnect();
     }
@@ -48,7 +61,7 @@ async function main() {
 
   const client = await createClient();
 
-  if (process.argv.includes('--sahih')) {
+  if (sahih) {
     if (!MONGO_URI)
       throw new Error('Set MONGO_URI for Saheeh International sync.');
     await mongoose.connect(MONGO_URI);

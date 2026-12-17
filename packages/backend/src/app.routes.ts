@@ -25,7 +25,6 @@ import {
 import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
 import booksRoutes from './features/books/routes/books.route.js';
 import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
-import quranSyncAdminRoutes from './features/books/routes/quran-sync.route.js';
 import WindowModel from './features/windows/models/window.model.js';
 import { getSadaWindow } from './features/windows/services/sada-window.service.js';
 import {
@@ -64,8 +63,7 @@ export function registerRoutes(app: Express) {
       changeAccountState: changeAdminAccountState,
       listInvitations: listAccountInvitations,
       inviteAccount,
-    }),
-    quranSyncAdminRoutes
+    })
   );
   app.use('/user', authenticate(), userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);

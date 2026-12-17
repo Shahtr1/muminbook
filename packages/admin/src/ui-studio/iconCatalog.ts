@@ -20,7 +20,6 @@ import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import { createElement, lazy, type ComponentType } from 'react';
 import { matchesSearch } from './catalog';
 import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
-import { QuranSyncSVG } from '../icons/QuranSyncSVG';
 
 // Load the large illustrations only when the icon gallery renders them.
 const CardSVG = lazy(async () => {
@@ -77,11 +76,6 @@ const icons: StudioIcon[] = [
     name,
     chakra: Icon,
   })),
-  {
-    name: 'Quran sync',
-    app: QuranSyncSVG,
-    searchTerms: 'refresh repeat admin',
-  },
   {
     name: 'Recycle bin (empty)',
     app: TrashSVG,

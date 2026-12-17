@@ -19,11 +19,6 @@ import {
 } from '../services/sync-quran.service.js';
 import { createQuranFoundationClient } from '../services/quran-foundation.client.js';
 import { withQuranImportLease } from '../services/quran-import-lease.service.js';
-import {
-  getQuranSyncStatus,
-  startQuranSync,
-  startQuranSyncCheck,
-} from '../services/manage-quran-sync.service.js';
 import { syncSahih } from '../services/sync-sahih.service.js';
 
 function coreRecords() {
@@ -234,98 +229,6 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       })
     ).toBe(6236);
   }, 60_000);
-
-  it('verifies an overdue dataset before letting one manual sync publish it', async () => {
-    await QuranSyncStateModel.updateOne(
-      { _id: QURAN_SYNC_STATE_ID },
-      {
-        $set: {
-          syncedAt: new Date(Date.now() - 7 * 24 * 60 * 60_000),
-          revision: 'overdue',
-          syncToken: 'previous',
-        },
-      },
-      { upsert: true }
-    );
-    vi.stubEnv('QF_CLIENT_ID', 'test-id');
-    vi.stubEnv('QF_CLIENT_SECRET', 'test-secret');
-    let completeTokenRequest!: (response: Response) => void;
-    const feed = (token: string) =>
-      Response.json({
-        sync: {
-          has_more: false,
-          next_page_url: null,
-          next_sync_token: token,
-          mutations: [],
-        },
-      });
-    const accessToken = () => Response.json({ access_token: 'test-token' });
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockImplementationOnce(
-          () =>
-            new Promise<Response>((resolve) => {
-              completeTokenRequest = resolve;
-            })
-        )
-        .mockResolvedValueOnce(feed('checked'))
-        .mockResolvedValueOnce(
-          Response.json({
-            resource_group: 'quran_core',
-            resource_id: 1,
-            records: coreRecords(),
-          })
-        )
-        .mockResolvedValueOnce(accessToken())
-        .mockResolvedValueOnce(feed('refreshed'))
-    );
-    try {
-      await expect(getQuranSyncStatus()).resolves.toMatchObject({ due: true });
-      await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
-      await startQuranSyncCheck();
-      await expect(getQuranSyncStatus()).resolves.toMatchObject({
-        running: true,
-        activeOperation: 'check',
-      });
-      await expect(startQuranSyncCheck()).rejects.toMatchObject({
-        statusCode: 409,
-      });
-      await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
-      completeTokenRequest(accessToken());
-      await vi.waitFor(
-        async () => {
-          await expect(getQuranSyncStatus()).resolves.toMatchObject({
-            due: true,
-            running: false,
-            lastResult: 'verified',
-            verification: { ayat: 6236 },
-          });
-        },
-        { timeout: 10_000 }
-      );
-      await expect(
-        QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean()
-      ).resolves.toMatchObject({ syncToken: 'previous' });
-      await startQuranSync();
-      await expect(startQuranSync()).rejects.toMatchObject({ statusCode: 409 });
-      await vi.waitFor(
-        async () => {
-          await expect(getQuranSyncStatus()).resolves.toMatchObject({
-            due: false,
-            running: false,
-            lastResult: 'current',
-            verification: null,
-          });
-        },
-        { timeout: 10_000 }
-      );
-    } finally {
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-    }
-  }, 30_000);
 
   it('reimports when the saved checkpoint points to a missing dataset', async () => {
     await QuranSyncStateModel.updateOne(

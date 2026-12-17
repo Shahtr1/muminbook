@@ -63,6 +63,9 @@ for (const colorMode of ['light', 'dark']) {
     const table = main.getByRole('table', { name: 'Users' });
     const accountHeader = table.getByRole('columnheader', { name: /Account/ });
     await expect(table.getByRole('row')).toHaveCount(26);
+    await expect(
+      page.getByRole('link', { name: 'Quran sync', exact: true })
+    ).toHaveCount(0);
     await page.screenshot({
       path: testInfo.outputPath('users.png'),
       animations: 'disabled',
