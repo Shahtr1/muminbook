@@ -10,13 +10,13 @@ import {
   Link,
   NativeSelect,
   Stack,
-  Table,
   Text,
 } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   suhufPerformanceOperations,
+  type SuhufPerformanceMetric,
   type SuhufPerformanceOperation,
   type SuhufPerformanceResponse,
   type SuhufPerformanceRun,
@@ -25,6 +25,7 @@ import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { XTable, type XTableColumn } from '@muminbook/web/ui/table/XTable';
 import { DashboardPanel } from '../components/DashboardPanel';
 
 const labels: Record<SuhufPerformanceOperation, string> = {
@@ -35,6 +36,30 @@ const labels: Record<SuhufPerformanceOperation, string> = {
   'workspace-save': 'Save reading position',
   'workspace-readback': 'Read saved position',
 };
+
+const operationColumns: XTableColumn<SuhufPerformanceMetric>[] = [
+  {
+    id: 'operation',
+    label: 'Operation',
+    render: ({ operation }) => (
+      <Text fontWeight="medium">{labels[operation]}</Text>
+    ),
+  },
+  ...(
+    [
+      ['p50Ms', 'Median (ms)'],
+      ['p95Ms', 'p95 (ms)'],
+      ['requests', 'Requests'],
+      ['failed', 'Failures'],
+      ['throttled', 'HTTP 429'],
+    ] as const
+  ).map(([id, label]) => ({
+    id,
+    label,
+    align: 'end' as const,
+    render: (row: SuhufPerformanceMetric) => row[id] ?? '—',
+  })),
+];
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const dateTime = new Intl.DateTimeFormat(undefined, {
@@ -369,87 +394,24 @@ export function SuhufPerformance() {
             operation={operation}
             onOperationChange={setOperation}
           />
-          <DashboardPanel
+          <XTable
             as="section"
             aria-label="Latest run"
-            gap={0}
-            p={0}
-            overflow="hidden"
-          >
-            <Heading px={{ base: 4, md: 5 }} py={4} size="md">
-              Latest run by operation
-            </Heading>
-            {rows ? (
-              <Table.ScrollArea
-                tabIndex={0}
-                aria-label="Scroll benchmark table"
-              >
-                <Table.Root
-                  aria-label="Latest benchmark operations"
-                  size="sm"
-                  variant="line"
-                  minW="35rem"
-                >
-                  <Table.Header bg={surface.subtle}>
-                    <Table.Row>
-                      <Table.ColumnHeader>Operation</Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Median (ms)
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end" color={brand.primary}>
-                        p95 (ms)
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Requests
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        Failures
-                      </Table.ColumnHeader>
-                      <Table.ColumnHeader textAlign="end">
-                        HTTP 429
-                      </Table.ColumnHeader>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {rows.map(
-                      ({
-                        operation,
-                        p50Ms,
-                        p95Ms,
-                        requests,
-                        failed,
-                        throttled,
-                      }) => (
-                        <Table.Row key={operation}>
-                          <Table.Cell fontWeight="medium">
-                            {labels[operation]}
-                          </Table.Cell>
-                          {[p50Ms, p95Ms, requests, failed, throttled].map(
-                            (value, index) => (
-                              <Table.Cell
-                                key={index}
-                                textAlign="end"
-                                fontWeight={
-                                  index === 1 ? 'semibold' : undefined
-                                }
-                                fontVariantNumeric="tabular-nums"
-                              >
-                                {value ?? '—'}
-                              </Table.Cell>
-                            )
-                          )}
-                        </Table.Row>
-                      )
-                    )}
-                  </Table.Body>
-                </Table.Root>
-              </Table.ScrollArea>
-            ) : (
-              <Text color={text.secondary} px={4} pb={4}>
+            scrollLabel="Scroll benchmark table"
+            tableProps={{
+              'aria-label': 'Latest benchmark operations',
+              minW: '35rem',
+            }}
+            header={<Heading size="md">Latest run by operation</Heading>}
+            columns={operationColumns}
+            rows={rows ?? []}
+            rowKey={({ operation }) => operation}
+            emptyContent={
+              <Text color={text.secondary} px={4} py={4}>
                 The latest run has no measurements for this reader count.
               </Text>
-            )}
-          </DashboardPanel>
+            }
+          />
         </>
       )}
     </Stack>

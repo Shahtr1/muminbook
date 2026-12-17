@@ -137,6 +137,70 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     });
   });
 
+  it('sorts matching accounts before pagination and honors the legacy status date', async () => {
+    const createdAt = new Date('2026-01-01T12:00:00Z');
+    await UserModel.collection.insertMany(
+      Array.from({ length: 26 }, (_, index) => ({
+        ...accountDetails,
+        firstname: `Reader ${String(25 - index).padStart(2, '0')}`,
+        email: `table-sort-${index}@example.test`,
+        createdAt: new Date(createdAt.getTime() + index * 60_000),
+        verified: true,
+      }))
+    );
+    const search = 'table-sort-';
+    const first = await listAdminUsers({
+      search,
+      sort: 'name',
+      direction: 'asc',
+    });
+    const second = await listAdminUsers({
+      search,
+      sort: 'name',
+      direction: 'asc',
+      page: 2,
+    });
+    expect(first.users).toHaveLength(25);
+    expect(first.users[0]?.firstname).toBe('Reader 00');
+    expect(first.hasNextPage).toBe(true);
+    expect(second.users.map(({ firstname }) => firstname)).toEqual([
+      'Reader 25',
+    ]);
+    expect(second.hasNextPage).toBe(false);
+    const statuses = await listAdminUsers({
+      search,
+      sort: 'accountStatusChangedAt',
+      direction: 'asc',
+    });
+    expect(statuses.users[0]?.accountStatusChangedAt).toEqual(createdAt);
+    const signedUp = await listAdminUsers({
+      search: '2026-01-01',
+      searchField: 'createdAt',
+    });
+    expect(signedUp.users.some(({ email }) => email.startsWith(search))).toBe(
+      true
+    );
+    const legacyDate = await listAdminUsers({
+      search: '2026-01-01',
+      searchField: 'accountStatusChangedAt',
+    });
+    expect(legacyDate.users.some(({ email }) => email.startsWith(search))).toBe(
+      true
+    );
+    const invalidDate = await listAdminUsers({
+      search: '2026-02-30',
+      searchField: 'lastSignInAt',
+    });
+    expect(invalidDate.users).toEqual([]);
+    const verified = await listAdminUsers({
+      search: 'verif',
+      searchField: 'access',
+      sort: 'access',
+    });
+    expect(verified.users.length).toBeGreaterThan(0);
+    expect(verified.users.every(({ verified }) => verified)).toBe(true);
+  });
+
   it('invites, deactivates, restores, and permanently deletes only the target account', async () => {
     const actor = await UserModel.create({
       ...accountDetails,

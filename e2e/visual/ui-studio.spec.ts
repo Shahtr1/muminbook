@@ -3,6 +3,32 @@ import { expect, test, type Page } from '@playwright/test';
 const studioPath = '/admin/ui-studio';
 const title = 'Muminbook UI Studio';
 
+test('data table preview can sort, search and turn pagination off', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Data table');
+  const table = page.getByRole('table', { name: 'Sample books' });
+  await expect(table.getByRole('row')).toHaveCount(6);
+  const pagination = page.getByRole('navigation', { name: 'Pagination' });
+  await pagination.getByRole('button', { name: 'Next' }).click();
+  await expect(pagination.getByText('Page 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Pagination', exact: true }).click();
+  await expect(pagination).toHaveCount(0);
+  await expect(table.getByRole('row')).toHaveCount(11);
+  await table.getByRole('button', { name: 'Sort Book descending' }).click();
+  await expect(
+    table.getByRole('columnheader', { name: /Book/ })
+  ).toHaveAttribute('aria-sort', 'descending');
+  await expect(table.getByRole('row').nth(1)).toContainText('Translations');
+  await table.getByRole('button', { name: 'Search Book', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Filter Book' }).fill('Quran');
+  await page.getByRole('button', { name: 'Apply Book search' }).click();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table.getByRole('row').nth(1)).toContainText('Quran Vocabulary');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
 });

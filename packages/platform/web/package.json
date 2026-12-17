@@ -74,6 +74,8 @@
     "./ui/modals/useModal": "./src/ui/modals/useModal.ts",
     "./ui/sidebar/Sidebar": "./src/ui/sidebar/Sidebar.tsx",
     "./ui/sidebar/SidebarTab": "./src/ui/sidebar/SidebarTab.tsx",
+    "./ui/table/XTable": "./src/ui/table/XTable.tsx",
+    "./ui/table/TablePagination": "./src/ui/table/TablePagination.tsx",
     "./ui/theme/ColorMode": "./src/ui/theme/ColorMode.tsx",
     "./ui/theme/Provider": "./src/ui/theme/Provider.tsx",
     "./ui/theme/WindowAppearanceContext": "./src/ui/theme/WindowAppearanceContext.ts",

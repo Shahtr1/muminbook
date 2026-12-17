@@ -13,6 +13,7 @@ import {
   TabsPreview,
 } from './Layouts';
 import { Dialogs } from './Patterns';
+import { TablePreview } from './TablePreview';
 
 export interface Specimen {
   category: Category;
@@ -121,6 +122,17 @@ const specimens: Specimen[] = [
     description: 'Arrange cards in columns that adjust to the available width.',
     usage: '<SimpleGrid minChildWidth="8rem" gap={2}>…</SimpleGrid>',
     Preview: ResponsiveGridPreview,
+  },
+  {
+    category: 'layout',
+    name: 'Data table',
+    variants:
+      'Sticky columns headings · sorting · column search · optional pagination',
+    description:
+      'Scroll the rows, search or sort the book column, and toggle pagination.',
+    usage:
+      '<XTable columns={columns} rows={rows} rowKey={getKey} scrollLabel="Books" />',
+    Preview: TablePreview,
   },
   {
     category: 'forms',
