@@ -24,22 +24,29 @@ const parse = (entry: unknown) =>
 describe('Sada performance history', () => {
   it('accepts completed runs and retains partial timings from failed runs', () => {
     expect(parse(run).success).toBe(true);
-    expect(parse({
-      ...run,
-      status: 'failed',
-      profiles: [{ ...mobile, metrics: metrics.slice(0, 1) }],
-    }).success).toBe(true);
+    expect(
+      parse({
+        ...run,
+        status: 'failed',
+        profiles: [{ ...mobile, metrics: metrics.slice(0, 1) }],
+      }).success
+    ).toBe(true);
   });
 
   it('rejects incomplete or contradictory benchmark timings', () => {
     expect(parse({ ...run, profiles: [desktop] }).success).toBe(false);
     expect(parse({ ...run, profiles: [desktop, desktop] }).success).toBe(false);
-    expect(parse({
-      ...run,
-      profiles: [desktop, {
-        ...mobile,
-        metrics: [{ ...metrics[0], medianMs: 100 }, ...metrics.slice(1)],
-      }],
-    }).success).toBe(false);
+    expect(
+      parse({
+        ...run,
+        profiles: [
+          desktop,
+          {
+            ...mobile,
+            metrics: [{ ...metrics[0], medianMs: 100 }, ...metrics.slice(1)],
+          },
+        ],
+      }).success
+    ).toBe(false);
   });
 });
