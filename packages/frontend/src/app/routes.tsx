@@ -28,6 +28,7 @@ import AdminGuard from './admin/AdminGuard';
 import {
   Admin,
   SuperBoard,
+  SuperBoardAnalytics,
   SuhufPerformance,
   AdminFamilyTree,
   AdminUsers,
@@ -105,6 +106,11 @@ export function AppRoutes() {
                       windowApps={windowApps}
                       animateWindow={animateWindow}
                       preparingPath={preparingPath}
+                      nonWindowAnalyticsApp={
+                        matchPath(`/${explorerRoute}/*`, location.pathname)
+                          ? 'explorer'
+                          : undefined
+                      }
                     />
                   </ExplorerRoutesProvider>
                 </AccountPlaybackProvider>
@@ -148,7 +154,8 @@ export function AppRoutes() {
             {/* ADMIN ROUTES */}
             <Route index element={<Navigate to="superboard" />} />
             <Route path="superboard" element={<SuperBoard />}>
-              <Route index element={<Navigate to="performance" replace />} />
+              <Route index element={<Navigate to="analytics" replace />} />
+              <Route path="analytics" element={<SuperBoardAnalytics />} />
               <Route path="performance" element={<SuhufPerformance />} />
             </Route>
             <Route path="users" element={<AdminUsers />} />

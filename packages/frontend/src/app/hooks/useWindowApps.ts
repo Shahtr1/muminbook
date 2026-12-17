@@ -1,4 +1,5 @@
 import { useMutationState, useQueryClient } from '@tanstack/react-query';
+import type { AnalyticsApp } from '@muminbook/core';
 import { useCallback } from 'react';
 import { matchPath } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
@@ -59,6 +60,7 @@ export function useWindowApps() {
   const windowApps = {
     Sada: {
       identity: sadaIdentity,
+      analyticsApp: 'sada',
       appearance: sadaWindowAppearance,
       tabAppearance: sadaTabAppearance,
       audioSessionId: () => sadaPlaybackSessionId,
@@ -73,6 +75,7 @@ export function useWindowApps() {
     },
     Suhuf: {
       identity: suhufIdentity,
+      analyticsApp: 'suhuf',
       appearance: suhufWindowAppearance,
       tabAppearance: suhufTabAppearance,
       audioSessionId: suhufPlaybackSessionId,
@@ -84,7 +87,10 @@ export function useWindowApps() {
       creatingTitle: creation?.title,
       contentQueryKey: (id) => ['suhuf', id],
     },
-  } satisfies Record<string, WindowApp>;
+  } satisfies Record<
+    string,
+    WindowApp & { analyticsApp: Exclude<AnalyticsApp, 'explorer'> }
+  >;
 
   return { windowApps, refreshWindows };
 }

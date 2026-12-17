@@ -1,9 +1,10 @@
-import { Flex, Heading, Link as ChakraLink } from '@chakra-ui/react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { Flex, Heading } from '@chakra-ui/react';
+import { matchPath, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { SidebarTab } from '@muminbook/web/ui/sidebar/SidebarTab';
+import { SidebarTabBar } from '@muminbook/web/ui/sidebar/SidebarTabBar';
 
 export const SuperBoard = () => {
-  const { border, text } = useSemanticColors();
+  const { pathname } = useLocation();
   return (
     <Flex
       as="main"
@@ -17,29 +18,27 @@ export const SuperBoard = () => {
       <Heading as="h1" size="2xl">
         SuperBoard
       </Heading>
-      <Flex
+      <SidebarTabBar
         as="nav"
         aria-label="SuperBoard views"
-        borderBottomWidth="1px"
-        borderColor={border.default}
+        sticky
+        stickyTop="calc(-1 * var(--admin-content-padding, 0px))"
       >
-        <ChakraLink
-          asChild
-          px={3}
-          py={2}
-          color={text.primary}
-          css={{
-            '&[aria-current="page"]': {
-              fontWeight: 'semibold',
-              borderBottom: '2px solid currentColor',
-            },
-          }}
-        >
-          <NavLink to="/admin/superboard/performance" end>
-            Performance
-          </NavLink>
-        </ChakraLink>
-      </Flex>
+        {['Analytics', 'Performance'].map((view) => {
+          const path = `/admin/superboard/${view.toLowerCase()}`;
+          return (
+            <SidebarTab
+              key={view}
+              active={Boolean(matchPath(path, pathname))}
+              asChild
+            >
+              <NavLink to={path} end>
+                {view}
+              </NavLink>
+            </SidebarTab>
+          );
+        })}
+      </SidebarTabBar>
       <Outlet />
     </Flex>
   );

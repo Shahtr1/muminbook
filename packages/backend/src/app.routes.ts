@@ -10,6 +10,7 @@ import {
 import authRoutes from './features/auth/routes/auth.route.js';
 import userRoutes from './features/account/routes/user.route.js';
 import { createAdminRouter } from '@muminbook/admin-server';
+import { getAppAnalytics } from './features/account/services/account-analytics.service.js';
 import {
   adminUsersQuerySchema,
   getAdminUser,
@@ -29,7 +30,6 @@ import WindowModel from './features/windows/models/window.model.js';
 import { createWindowRouter } from './features/windows/routes/window.route.js';
 import authenticate from './middleware/authenticate.js';
 import { getUserId } from './utils/getUserId.js';
-import { readChapterRecitation } from './features/books/services/read-chapter-recitation.service.js';
 
 // Register one content-deletion function per window type. The windows service
 // looks it up and passes the ID of the workspace linked to the window.
@@ -52,6 +52,7 @@ export function registerRoutes(app: Express) {
     authenticate(true),
     resolveFeatureOwner,
     createAdminRouter({
+      getAppAnalytics: () => getAppAnalytics(),
       listUsers: (query) => listAdminUsers(adminUsersQuerySchema.parse(query)),
       getUser: getAdminUser,
       performSupportAction: performAdminSupportAction,
@@ -81,7 +82,7 @@ export function registerRoutes(app: Express) {
         typeId: suhufId,
       });
       return window._id;
-    }, readChapterRecitation)
+    })
   );
 
   // Released clients continue to use the former catalog and division paths.

@@ -100,8 +100,7 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
 
   async function run() {
     let result: QuranSyncResult;
-    let verification:
-      { ayat: number; invalidAudioSegments: number } | undefined;
+    let verification: { ayat: number } | undefined;
     try {
       const client = await createQuranFoundationClient(
         QF_CLIENT_ID!,
@@ -116,8 +115,8 @@ async function startQuranSyncRun(operation: QuranSyncOperation) {
         if (check.withdrawn) {
           result = 'withdrawal-ready';
         } else {
-          const { ayat, invalidAudioSegments } = check;
-          verification = { ayat, invalidAudioSegments };
+          const { ayat } = check;
+          verification = { ayat };
           result = 'verified';
         }
       } else {

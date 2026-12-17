@@ -1,4 +1,5 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
+import type { AppAnalyticsSummary } from '@muminbook/core';
 
 export const supportActions = [
   'send-verification',
@@ -11,6 +12,7 @@ export type AdminSupportAction = (typeof supportActions)[number];
 export type AdminAccountState = (typeof adminAccountStates)[number];
 
 export interface AdminOperations {
+  getAppAnalytics(): Promise<AppAnalyticsSummary>;
   listUsers(query: unknown): Promise<unknown>;
   getUser(id: string): Promise<unknown>;
   performSupportAction(

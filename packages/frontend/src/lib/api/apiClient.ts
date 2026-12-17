@@ -211,3 +211,29 @@ type BodyClient = Omit<AxiosInstance, 'get' | 'post' | 'patch' | 'delete'> & {
 };
 
 export default API as BodyClient;
+
+const backgroundClient = axios.create({
+  baseURL: options.baseURL,
+  withCredentials: true,
+  timeout: 5000,
+});
+
+export async function postInBackground(
+  path: string,
+  body: unknown,
+  signal: AbortSignal
+) {
+  const token =
+    (await csrfToken) ??
+    (
+      await backgroundClient.get<{ csrfToken: string }>('/auth/csrf', {
+        headers: { [csrfHeader]: 'fetch' },
+        signal,
+      })
+    ).data?.csrfToken;
+  if (!token) throw new Error('CSRF token unavailable');
+  await backgroundClient.post(path, body, {
+    headers: { [csrfHeader]: token },
+    signal,
+  });
+}

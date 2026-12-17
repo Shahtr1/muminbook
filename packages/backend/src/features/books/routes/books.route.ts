@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  getChapterRecitationHandler,
+  getRecitationCatalogHandler,
+} from '../controllers/chapter-recitation.controller.js';
+import {
   getBooksHandler,
   getBookPageHandler,
 } from '../controllers/books.controller.js';
@@ -15,6 +19,11 @@ booksRoutes.get('/', getBooksHandler);
 booksRoutes.get('/quran-structure', getQuranStructureHandler);
 booksRoutes.get('/surahs', getSurahHandler);
 booksRoutes.get('/juz', getJuzHandler);
+booksRoutes.get('/quran-recitations', getRecitationCatalogHandler);
+booksRoutes.get(
+  '/quran-recitations/:recordingSetId/:surah',
+  getChapterRecitationHandler
+);
 booksRoutes.get('/:source', getBookPageHandler);
 
 export default booksRoutes;

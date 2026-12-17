@@ -3,6 +3,7 @@
 export interface ChapterRecitation {
   _id: string;
   audioUrl: string;
+  catalogSyncedAt: Date;
   durationMs?: number;
   providerFileId: number;
   timings: {
@@ -18,6 +19,7 @@ export const ChapterRecitationModel = model<ChapterRecitation>(
   new Schema<ChapterRecitation>(
     {
       _id: { type: String, required: true },
+      catalogSyncedAt: { type: Date, required: true },
       audioUrl: { type: String, required: true },
       durationMs: Number,
       providerFileId: { type: Number, required: true },

@@ -50,9 +50,6 @@ it('serves Arabic words and audio directly from the synced dataset', async () =>
           ...ayah,
           ayah: 'بِسْمِ',
           words,
-          audioUrl: 'https://verses.quran.foundation/Alafasy/mp3/001001.mp3',
-          audioRecitationId: 7,
-          audioSegments: [[0, 1, 5, 50]],
         }
       : ayah
   );
@@ -65,8 +62,6 @@ it('serves Arabic words and audio directly from the synced dataset', async () =>
     _id: '1',
     content: { text: 'بِسْمِ', script: 'indopak-nastaleeq' },
     words,
-    audioRecitationId: 7,
-    audioSegments: [[0, 1, 5, 50]],
     passage: { divisions: { surah: 1 } },
   });
   expect(find).not.toHaveBeenCalled();

@@ -3,6 +3,32 @@ import { expect, test, type Page } from '@playwright/test';
 const studioPath = '/admin/ui-studio';
 const title = 'Muminbook UI Studio';
 
+test('data table preview can sort, search and turn pagination off', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Data table');
+  const table = page.getByRole('table', { name: 'Sample books' });
+  await expect(table.getByRole('row')).toHaveCount(6);
+  const pagination = page.getByRole('navigation', { name: 'Pagination' });
+  await pagination.getByRole('button', { name: 'Next' }).click();
+  await expect(pagination.getByText('Page 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Pagination', exact: true }).click();
+  await expect(pagination).toHaveCount(0);
+  await expect(table.getByRole('row')).toHaveCount(11);
+  await table.getByRole('button', { name: 'Sort Book descending' }).click();
+  await expect(
+    table.getByRole('columnheader', { name: /Book/ })
+  ).toHaveAttribute('aria-sort', 'descending');
+  await expect(table.getByRole('row').nth(1)).toContainText('Translations');
+  await table.getByRole('button', { name: 'Search Book', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Filter Book' }).fill('Quran');
+  await page.getByRole('button', { name: 'Apply Book search' }).click();
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table.getByRole('row').nth(1)).toContainText('Quran Vocabulary');
+});
+
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
 });
@@ -356,6 +382,9 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
   const sidebar = page.getByRole('complementary', { name: 'Admin navigation' });
   const pane = page.getByRole('region', { name: 'Admin content' });
   const heading = pane.getByRole('heading', { name: title });
+  const categories = pane.getByRole('tablist', {
+    name: 'UI Studio categories',
+  });
   await expect(heading).toBeVisible();
   const initial = (await sidebar.boundingBox())!;
   const desktop = testInfo.project.name === 'desktop';
@@ -387,6 +416,14 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
     .poll(() => pane.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
   await expect(heading).not.toBeInViewport();
+  await expect(categories).toBeInViewport();
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await categories.boundingBox())!.y - (await pane.boundingBox())!.y
+      )
+    )
+    .toBeLessThanOrEqual(1);
   expect((await sidebar.boundingBox())?.y).toBe(initial.y);
   await expect(
     sidebar.getByRole('link', { name: 'UI Studio' })
@@ -583,6 +620,10 @@ test('search reaches components, icons and tokens and copies theme values', asyn
   await expect(
     page.locator('figure').filter({ hasText: 'FolderSVG' }).locator('svg')
   ).toHaveCSS('width', '40px');
+  await search.fill('quran sync');
+  await expect(
+    page.locator('figure').filter({ hasText: 'Quran sync' }).locator('svg')
+  ).toBeVisible();
   await search.fill('cardsvg');
   await expect(
     page.locator('figure').filter({ hasText: 'CardSVG' }).locator('svg')
@@ -796,9 +837,13 @@ for (const mode of ['light', 'dark'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
 
     if (info.project.use.hasTouch) await sada.tap();
-    else await sada.click();
+    else {
+      await sada.click();
+      await page.mouse.move(0, 0);
+    }
     await expect(sada).toHaveAttribute('aria-current', 'page');
     await expect.poll(paint).not.toBe(suhufPaint);
+    await expect(controls).toBeHidden();
     await audioTrigger.scrollIntoViewIfNeeded();
     await expect(audioTrigger).toBeInViewport();
     await audioTrigger.focus();
@@ -835,7 +880,10 @@ for (const mode of ['light', 'dark'] as const) {
     await page.goto(studioPath);
     await page.getByRole('tab', { name: 'Layout', exact: true }).click();
     const layout = page.getByRole('tabpanel', { name: 'Layout' });
-    const sidebar = layout.getByRole('navigation', { name: 'Sample sidebar' });
+    const sidebar = layout.getByRole('navigation', {
+      name: 'Sample sidebar',
+      exact: true,
+    });
     const tabs = layout.getByRole('tablist', { name: 'Sample content tabs' });
     const windows = layout.getByRole('navigation', {
       name: 'Sample window tab bar',

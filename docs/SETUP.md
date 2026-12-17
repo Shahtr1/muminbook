@@ -264,11 +264,16 @@ were skipped. Then select **Sync now** to apply the available changes to the
 reader. The Admin workflow uses the running backend's database and its
 `QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.
 The app bundles the compatible font.
-The sync stores the Quran Foundation CDN recording URLs and timing data for
-playback and future word highlighting.
+The text sync imports ayat independently of the chapter recitations. The
+backend imports the shared chapter-reciter catalog at startup if it is missing,
+and checks it at least every seven days while running. Admin → Quran sync →
+Chapter recitations also supports checking and publishing it manually. Sada and
+Suhuf use the same catalog, including Quran Foundation’s beta labels. Chapter
+audio URLs and timing data are fetched and cached at first playback, and
+revalidated on the next request after a catalog refresh. The audio streams from
+the provider?s CDN.
 
-Quran data and the IndoPak Nastaleeq font are provided by Quran Foundation, with
-recitation by Mishary Rashid Alafasy.
+Quran data, chapter recitations, and the IndoPak Nastaleeq font are provided by Quran Foundation.
 [Content Sync documentation](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/),
 [font rendering guide](https://api-docs.quran.foundation/docs/tutorials/fonts/font-rendering/),
 and [Developer Terms](https://api-docs.quran.foundation/legal/developer-terms/).

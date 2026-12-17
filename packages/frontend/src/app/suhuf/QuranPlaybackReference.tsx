@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { memo, useMemo } from 'react';
-import { chapterRecitation, useSuhufRecitationPlayer } from '@muminbook/suhuf';
+import { useSuhufRecitationPlayer } from '@muminbook/suhuf';
+import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
 import {
   useSadaPlaybackPosition,
   useSadaPlaybackSelector,

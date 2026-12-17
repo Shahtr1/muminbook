@@ -126,9 +126,14 @@ describe('Admin account workflows', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Role' }), {
       target: { value: '' },
     });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Search Account', exact: true })
+    );
     const search = screen.getByRole('textbox', { name: /Search by name/ });
     fireEvent.change(search, { target: { value: ' missing ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Apply Account search' })
+    );
     expect(
       await screen.findByText('No accounts match your search.')
     ).toBeVisible();

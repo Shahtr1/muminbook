@@ -8,10 +8,7 @@ import {
   SyncedQuranAyahModel,
 } from '../models/quran-sync.model.js';
 import { buildSyncedQuranDataset } from './build-synced-quran-dataset.service.js';
-import {
-  createQuranFoundationClient,
-  QURAN_RECITATION_ID,
-} from './quran-foundation.client.js';
+import { createQuranFoundationClient } from './quran-foundation.client.js';
 
 type QuranFoundationClient = Pick<
   Awaited<ReturnType<typeof createQuranFoundationClient>>,
@@ -19,11 +16,7 @@ type QuranFoundationClient = Pick<
 >;
 
 export async function fetchQuranDataset(client: QuranFoundationClient) {
-  const [core, recitation] = await Promise.all([
-    client.snapshot('quran_core', 1),
-    client.snapshot('recitations', QURAN_RECITATION_ID),
-  ]);
-  return buildSyncedQuranDataset(core, recitation);
+  return buildSyncedQuranDataset(await client.snapshot('quran_core', 1));
 }
 
 export async function ensureQuranImported() {
@@ -80,11 +73,10 @@ export async function verifyQuranDataset(
   const { withdrawn } = await readQuranChanges(client, previousToken);
   if (withdrawn) return { withdrawn: true } as const;
 
-  const { ayat, invalidAudioSegments } = await fetchQuranDataset(client);
+  const { ayat } = await fetchQuranDataset(client);
   return {
     withdrawn: false,
     ayat: ayat.length,
-    invalidAudioSegments,
   } as const;
 }
 
@@ -170,6 +162,5 @@ export async function syncQuran(
     changed,
     withdrawn,
     ayat: downloaded?.ayat.length,
-    invalidAudioSegments: downloaded?.invalidAudioSegments ?? 0,
   };
 }

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { SadaPlaybackProvider } from '@muminbook/sada';
-import { loadSuhufChapterAudio } from '@muminbook/suhuf';
+import { loadQuranChapterAudio } from '@muminbook/web/reading/api/quranRecitations';
 import type { ReactNode } from 'react';
 import useAuth from '@/features/auth/useAuth';
 
@@ -11,7 +11,7 @@ export function AccountPlaybackProvider({ children }: { children: ReactNode }) {
     <SadaPlaybackProvider
       key={user?._id}
       accountId={user?._id}
-      resolveAudio={(track) => loadSuhufChapterAudio(queryClient, track)}
+      resolveAudio={(track) => loadQuranChapterAudio(queryClient, track)}
     >
       {children}
     </SadaPlaybackProvider>

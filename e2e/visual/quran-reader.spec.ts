@@ -171,7 +171,26 @@ for (const { mode, synced, title } of scenarios) {
         }
         return route.fulfill({ json: workspace });
       }
-      if (/^\/suhuf\/quran-recitations\/[^/]+\/\d+$/u.test(pathname))
+      if (pathname === '/books/quran-recitations')
+        return route.fulfill({
+          json: [
+            {
+              id: '7',
+              name: 'Mishary Rashid Alafasy',
+              style: 'Murattal',
+              qiraat: 'Hafs',
+              beta: false,
+            },
+            {
+              id: '174',
+              name: 'Yasser ad-Dussary',
+              style: 'Murattal',
+              qiraat: 'Hafs',
+              beta: true,
+            },
+          ],
+        });
+      if (/^\/books\/quran-recitations\/[^/]+\/\d+$/u.test(pathname))
         return route.fulfill({
           json: {
             audioUrl: 'https://example.test/quran-recitation.mp3',

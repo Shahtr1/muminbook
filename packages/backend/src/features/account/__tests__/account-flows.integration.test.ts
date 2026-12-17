@@ -22,6 +22,8 @@ import { updateProfileHandler } from '../controllers/user.controller.js';
 import GenderType from '../genderType.js';
 import UserModel from '../models/user.model.js';
 import SessionModel from '../models/session.model.js';
+import { AppUsage } from '../../windows/models/app-usage.model.js';
+import { recordAppUsage } from '../../windows/services/app-usage.service.js';
 import AccountChallengeModel from '../models/account-challenge.model.js';
 import AccountInvitationModel from '../../auth/models/account-invitation.model.js';
 import { isCurrentSessionVersion } from '../services/session.service.js';
@@ -135,6 +137,70 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     });
   });
 
+  it('sorts matching accounts before pagination and honors the legacy status date', async () => {
+    const createdAt = new Date('2026-01-01T12:00:00Z');
+    await UserModel.collection.insertMany(
+      Array.from({ length: 26 }, (_, index) => ({
+        ...accountDetails,
+        firstname: `Reader ${String(25 - index).padStart(2, '0')}`,
+        email: `table-sort-${index}@example.test`,
+        createdAt: new Date(createdAt.getTime() + index * 60_000),
+        verified: true,
+      }))
+    );
+    const search = 'table-sort-';
+    const first = await listAdminUsers({
+      search,
+      sort: 'name',
+      direction: 'asc',
+    });
+    const second = await listAdminUsers({
+      search,
+      sort: 'name',
+      direction: 'asc',
+      page: 2,
+    });
+    expect(first.users).toHaveLength(25);
+    expect(first.users[0]?.firstname).toBe('Reader 00');
+    expect(first.hasNextPage).toBe(true);
+    expect(second.users.map(({ firstname }) => firstname)).toEqual([
+      'Reader 25',
+    ]);
+    expect(second.hasNextPage).toBe(false);
+    const statuses = await listAdminUsers({
+      search,
+      sort: 'accountStatusChangedAt',
+      direction: 'asc',
+    });
+    expect(statuses.users[0]?.accountStatusChangedAt).toEqual(createdAt);
+    const signedUp = await listAdminUsers({
+      search: '2026-01-01',
+      searchField: 'createdAt',
+    });
+    expect(signedUp.users.some(({ email }) => email.startsWith(search))).toBe(
+      true
+    );
+    const legacyDate = await listAdminUsers({
+      search: '2026-01-01',
+      searchField: 'accountStatusChangedAt',
+    });
+    expect(legacyDate.users.some(({ email }) => email.startsWith(search))).toBe(
+      true
+    );
+    const invalidDate = await listAdminUsers({
+      search: '2026-02-30',
+      searchField: 'lastSignInAt',
+    });
+    expect(invalidDate.users).toEqual([]);
+    const verified = await listAdminUsers({
+      search: 'verif',
+      searchField: 'access',
+      sort: 'access',
+    });
+    expect(verified.users.length).toBeGreaterThan(0);
+    expect(verified.users.every(({ verified }) => verified)).toBe(true);
+  });
+
   it('invites, deactivates, restores, and permanently deletes only the target account', async () => {
     const actor = await UserModel.create({
       ...accountDetails,
@@ -188,6 +254,8 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     await mongoose.connection
       .collection('Suhuf')
       .insertOne({ userId: active._id, title: 'My workbook' });
+    await recordAppUsage(active._id, 'suhuf');
+    await recordAppUsage(actor._id, 'suhuf');
     await requestLifecycleCode(active, 'delete-account', choosePassword);
     await requestAccountDeletion(active, sentCode());
     await expect(getAdminUser(active._id.toString())).resolves.toMatchObject({
@@ -202,6 +270,8 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     await purgeAccountData(active._id);
     expect(await UserModel.exists({ _id: active._id })).toBeNull();
     expect(await SessionModel.countDocuments({ userId: active._id })).toBe(0);
+    expect(await AppUsage.countDocuments({ userId: active._id })).toBe(0);
+    expect(await AppUsage.countDocuments({ userId: actor._id })).toBe(1);
     expect(await listAdminAudit(active._id)).toEqual([]);
     expect(await AccountInvitationModel.countDocuments({ email })).toBe(0);
     expect(

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { recordAppUsageHandler } from '../controllers/app-usage.controller.js';
 import {
   createDeleteWindowHandler,
   getWindowsHandler,
@@ -15,6 +16,7 @@ export function createWindowRouter(contentHandlers: WindowContentHandlers) {
   const router = Router();
 
   router.get('/', getWindowsHandler);
+  router.post('/usage', recordAppUsageHandler);
   router.get('/sada', getSadaWindowHandler);
   router.patch('/sada', saveSadaWindowHandler);
   router.post('/sada/playlists', createSadaPlaylistHandler);

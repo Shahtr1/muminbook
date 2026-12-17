@@ -3,6 +3,8 @@ import { FeaturesSVG } from '@muminbook/web/ui/icons/FeaturesSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
+import { SidebarTab } from '@muminbook/web/ui/sidebar/SidebarTab';
+import { SidebarTabBar } from '@muminbook/web/ui/sidebar/SidebarTabBar';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { XDivider } from '@muminbook/web/ui/XDivider';
@@ -66,6 +68,25 @@ export function SidebarPreview() {
         action: () => setSelected(item),
       }))}
     />
+  );
+}
+
+export function SidebarTabPreview() {
+  const [active, setActive] = useState('Overview');
+  return (
+    <SidebarTabBar as="nav" aria-label="Sample sidebar tab links" sticky>
+      {['Overview', 'Reports'].map((label) => (
+        <SidebarTab key={label} active={active === label} asChild>
+          <button
+            type="button"
+            aria-pressed={active === label}
+            onClick={() => setActive(label)}
+          >
+            {label}
+          </button>
+        </SidebarTab>
+      ))}
+    </SidebarTabBar>
   );
 }
 
@@ -150,18 +171,26 @@ function SidebarExample({
 
 export function TabsPreview() {
   return (
-    <Tabs.Root defaultValue="overview" variant="line" size="sm">
-      <Tabs.List aria-label="Sample content tabs" colorPalette="teal">
-        <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-        <Tabs.Trigger value="notes">Notes</Tabs.Trigger>
-        <Tabs.Trigger value="history" disabled>
-          History
-        </Tabs.Trigger>
-      </Tabs.List>
-      <Tabs.Content value="overview">
+    <Tabs.Root defaultValue="overview" unstyled>
+      <SidebarTabBar asChild gap={{ base: 2, sm: 5 }}>
+        <Tabs.List aria-label="Sample content tabs">
+          <SidebarTab asChild>
+            <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+          </SidebarTab>
+          <SidebarTab asChild>
+            <Tabs.Trigger value="notes">Notes</Tabs.Trigger>
+          </SidebarTab>
+          <SidebarTab asChild>
+            <Tabs.Trigger value="history" disabled>
+              History
+            </Tabs.Trigger>
+          </SidebarTab>
+        </Tabs.List>
+      </SidebarTabBar>
+      <Tabs.Content value="overview" pt={3}>
         <Text fontSize="sm">Books and references for this collection.</Text>
       </Tabs.Content>
-      <Tabs.Content value="notes">
+      <Tabs.Content value="notes" pt={3}>
         <Text fontSize="sm">Reflections from your last study session.</Text>
       </Tabs.Content>
       <Tabs.Content value="history" />
