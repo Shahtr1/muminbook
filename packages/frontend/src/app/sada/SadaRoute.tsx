@@ -42,9 +42,11 @@ export function SadaRoute() {
 
   useEffect(() => {
     if (atWindowLimit) {
-      toast.error({ message: windowTabLimitMessage });
-      void navigate(getPreviousNonWindowPath(), { replace: true });
-      return;
+      const redirect = window.setTimeout(() => {
+        toast.error({ message: windowTabLimitMessage });
+        void navigate(getPreviousNonWindowPath(), { replace: true });
+      }, 0);
+      return () => window.clearTimeout(redirect);
     }
     const view = nowPlaying ? 'now-playing' : 'browse';
     if (
