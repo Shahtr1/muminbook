@@ -1,7 +1,6 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
 
-export const workspaceDividerSize = 8;
-export const workspaceInlineGap = 4;
+export const workspaceGutter = 6;
 export const workspaceSidebarRailWidth = { base: 40, sm: 48 };
 export const workspaceTabMaxWidth = 180;
 const workspaceHeaderHeight = 40;
@@ -35,7 +34,7 @@ export function workspaceResizeRange(
   minimumTrailingSize: number,
   maximum = 85
 ) {
-  const available = extent - workspaceDividerSize;
+  const available = extent - workspaceGutter;
   if (available <= 0) return { min: 15, max: maximum };
   const leading = Math.ceil((100 * minimumLeadingSize) / available);
   const trailing = 100 - Math.ceil((100 * minimumTrailingSize) / available);
@@ -49,11 +48,8 @@ export function workspaceResizeRange(
   return { min: Math.min(max, Math.max(15, leading)), max };
 }
 
-export function workspacePaneBasis(
-  percent: number,
-  gutter = workspaceDividerSize
-) {
-  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * gutter) / 100}px))`;
+export function workspacePaneBasis(percent: number) {
+  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * workspaceGutter) / 100}px))`;
 }
 
 export const workspaceFrame = {

@@ -133,9 +133,9 @@ export const suhufStudio = {
       name: 'Suhuf pane dividers',
       variants: 'Vertical ? horizontal ? hover ? drag ? keyboard focus',
       description:
-        'Drag the dotted grip or use the arrow keys to resize the rounded panes. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
+        'Drag the dotted grip or use the arrow keys to resize panes with the shared workspace gutter. Select a tab to see how it joins the panel. Hover over a truncated title to read it in full.',
       usage:
-        '<WorkspaceResizeHandle label="Resize sidebar" vertical gutter={workspaceInlineGap} ? />',
+        '<WorkspaceResizeHandle label="Resize sidebar" vertical {...props} />',
       Preview: SuhufResizePreview,
     },
   ],

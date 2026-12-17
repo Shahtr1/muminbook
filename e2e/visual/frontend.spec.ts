@@ -115,7 +115,7 @@ async function dragSuhufDivider(
   divider: Locator,
   delta: { x: number; y: number },
   touch: boolean,
-  { reverse = false, gutter = 8 }: { reverse?: boolean; gutter?: number } = {}
+  { reverse = false }: { reverse?: boolean } = {}
 ) {
   const box = (await divider.boundingBox())!;
   const x = box.x + box.width / 2;
@@ -194,12 +194,14 @@ async function dragSuhufDivider(
       .poll(async () => Math.abs((await paneSize()) - sizeBeforeRelease))
       .toBeLessThanOrEqual(1);
   };
-  expect(Math.min(box.width, box.height)).toBe(gutter);
+  const vertical =
+    (await divider.getAttribute('aria-orientation')) === 'vertical';
+  expect(vertical ? box.width : box.height).toBe(6);
   expect(
     await divider.evaluate(
       (element) => getComputedStyle(element, '::before').inset
     )
-  ).toBe(gutter === 4 ? '2px 1px' : '2px');
+  ).toBe(vertical ? '2px 1px' : '1px 2px');
   if (!touch) {
     await page.mouse.move(0, 0);
     await expect.poll(lineColor).toBe('rgba(0, 0, 0, 0)');
@@ -3239,7 +3241,7 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Resize sidebar',
       });
       const resizeBox = (await sidebarResize.boundingBox())!;
-      expect(resizeBox.width).toBe(4);
+      expect(resizeBox.width).toBe(6);
       const frameBox = (await page
         .locator('[data-window-frame]')
         .boundingBox())!;
@@ -3331,6 +3333,10 @@ for (const mode of ['light', 'dark'] as const) {
       const tabs = page.getByRole('navigation', { name: 'Open windows' });
       await expect(panelHeader).toBeVisible();
       await expect(tabs).toBeVisible();
+      await expect(panelHeader.locator('xpath=../..')).toHaveCSS(
+        'margin-top',
+        '6px'
+      );
 
       // The workspace should also fit when its host header needs extra space.
       await header.evaluate((element) => {
@@ -3571,6 +3577,9 @@ for (const mode of ['light', 'dark'] as const) {
         'aria-orientation',
         mobile ? 'horizontal' : 'vertical'
       );
+      await expect(sidebar).toHaveCSS('width', '6px');
+      await expect(split).toHaveCSS(mobile ? 'height' : 'width', '6px');
+      await expect(bottom).toHaveCSS('height', '6px');
       const railIcon = page
         .getByRole('navigation', { name: 'Suhuf sidebar' })
         .getByRole('button', { name: 'Library' })
@@ -3678,7 +3687,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
       const sidebarMax = Number(await sidebar.getAttribute('aria-valuemax'));
       const resizedSidebar = Math.min(sidebarAtStart + 24, sidebarMax);
-      await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 }, { gutter: 4 });
+      await dragWhileSaveIsPending(sidebar, { x: 24, y: 0 });
       await expect.poll(() => config.layout?.sidebarWidth).toBe(resizedSidebar);
       await dragWhileSaveIsPending(
         split,

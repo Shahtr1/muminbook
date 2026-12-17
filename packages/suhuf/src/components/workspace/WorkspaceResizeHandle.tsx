@@ -2,7 +2,9 @@ import { chakra, type SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { suhufActiveAccent } from '../../suhufIdentity';
-import { workspaceDividerSize } from './workspaceAppearance';
+import { workspaceGutter } from './workspaceAppearance';
+
+const resizeTargetSize = 20;
 
 export function WorkspaceResizeHandle({
   label,
@@ -13,7 +15,6 @@ export function WorkspaceResizeHandle({
   max,
   pixels = false,
   reverse = false,
-  gutter = workspaceDividerSize,
   onCommit,
 }: {
   label: string;
@@ -24,7 +25,6 @@ export function WorkspaceResizeHandle({
   max: number;
   pixels?: boolean;
   reverse?: boolean;
-  gutter?: number;
   onCommit: (value: number) => void;
 }) {
   const { icon } = useSemanticColors();
@@ -56,8 +56,7 @@ export function WorkspaceResizeHandle({
     '&::before': { bg: suhufActiveAccent },
     '& > span': { visibility: 'hidden' },
   };
-  const hitInset = 6 + (workspaceDividerSize - gutter) / 2;
-  const highlightInset = gutter < workspaceDividerSize ? '1px' : '2px';
+  const hitInset = (resizeTargetSize - workspaceGutter) / 2;
   const clamp = (next: number) =>
     Math.round(Math.max(min, Math.min(max, next)));
   const finish = () => {
@@ -82,7 +81,7 @@ export function WorkspaceResizeHandle({
       tabIndex={0}
       position="relative"
       zIndex={4}
-      flex={`0 0 ${gutter}px`}
+      flex={`0 0 ${workspaceGutter}px`}
       data-dragging={preview !== undefined ? '' : undefined}
       data-pointer-focused={pointerFocused ? '' : undefined}
       touchAction="none"
@@ -97,7 +96,7 @@ export function WorkspaceResizeHandle({
         '&::before': {
           content: '""',
           position: 'absolute',
-          inset: vertical ? `2px ${highlightInset}` : `${highlightInset} 2px`,
+          inset: vertical ? '2px 1px' : '1px 2px',
           borderRadius: 'full',
           bg: 'transparent',
         },
