@@ -1,0 +1,39 @@
+name: Import Quran editions
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quran-import-production
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: >-
+      vars.QURAN_IMPORT_ENABLED == 'true' &&
+      (github.event_name == 'schedule' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    environment: quran-import-production
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Import both Quran editions
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          QF_CLIENT_ID: ${{ secrets.QF_CLIENT_ID }}
+          QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
+          QF_SCOPE: ${{ vars.QF_SCOPE || 'content' }}
+        run: npm run quran:sync:job -w @muminbook/backend

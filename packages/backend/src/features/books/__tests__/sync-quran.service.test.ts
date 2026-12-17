@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   QURAN_SYNC_STATE_ID,
+  QuranSyncRunModel,
   QuranSyncStateModel,
   SAHIH_SYNC_STATE_ID,
   SyncedQuranAyahModel,
@@ -13,10 +14,11 @@ import { getActiveQuranDataset } from '../services/get-active-quran-dataset.serv
 import { getBookPage } from '../services/get-book-page.service.js';
 import { quranAyat } from './fixtures/quran-ayat.js';
 import {
-  ensureQuranImported,
   syncQuran,
   verifyQuranDataset,
 } from '../services/sync-quran.service.js';
+import { createQuranFoundationClient } from '../services/quran-foundation.client.js';
+import { withQuranImportLease } from '../services/quran-import-lease.service.js';
 import {
   getQuranSyncStatus,
   startQuranSync,
@@ -191,8 +193,9 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     });
     const fetch = stubQuranDownload();
     try {
-      await ensureQuranImported();
-      await ensureQuranImported();
+      await syncQuran(
+        await createQuranFoundationClient('test-id', 'test-secret', 'content')
+      );
       expect(fetch).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
@@ -331,7 +334,9 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
     );
     const fetch = stubQuranDownload();
     try {
-      await ensureQuranImported();
+      await syncQuran(
+        await createQuranFoundationClient('test-id', 'test-secret', 'content')
+      );
       const syncUrl = new URL(String(fetch.mock.calls[1][0]));
       expect(syncUrl.searchParams.has('sync_token')).toBe(false);
       const active = await getActiveQuranDataset();
@@ -341,6 +346,49 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       vi.unstubAllEnvs();
     }
   }, 60_000);
+
+  it('keeps one publisher active and releases the lease after a failure', async () => {
+    let interrupt!: (error: Error) => void;
+    let markStarted!: () => void;
+    const publishing = new Promise<void>((_resolve, reject) => {
+      interrupt = reject;
+    });
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const first = withQuranImportLease(() => {
+      markStarted();
+      return publishing;
+    });
+    const result = expect(first).rejects.toThrow('interrupted import');
+    await started;
+    const second = vi.fn().mockResolvedValue('published');
+    try {
+      await expect(withQuranImportLease(second)).rejects.toMatchObject({
+        statusCode: 409,
+      });
+      expect(second).not.toHaveBeenCalled();
+    } finally {
+      interrupt(new Error('interrupted import'));
+      await result;
+    }
+    await expect(withQuranImportLease(second)).resolves.toBe('published');
+  });
+
+  it('recovers a lease left by a terminated importer after it expires', async () => {
+    await QuranSyncRunModel.create({
+      _id: 'quran-import',
+      runId: 'terminated-import',
+      startedAt: new Date(0),
+      runningUntil: new Date(1),
+    });
+    await expect(withQuranImportLease(async () => 'published')).resolves.toBe(
+      'published'
+    );
+    await expect(
+      QuranSyncRunModel.findById('quran-import')
+    ).resolves.toBeNull();
+  });
 
   it('publishes Saheeh separately and keeps its active snapshot on failed refresh', async () => {
     const core = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();

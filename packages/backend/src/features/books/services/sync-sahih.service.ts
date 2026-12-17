@@ -1,18 +1,14 @@
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { QURAN_AYAH_COUNT, type TranslationFootnote } from '@muminbook/core';
-import { log } from '../../../utils/log.js';
-import {
-  QuranSyncStateModel,
-  SAHIH_SYNC_STATE_ID,
-} from '../models/quran-sync.model.js';
+import type { TranslationFootnote } from '@muminbook/core';
+import { SAHIH_SYNC_STATE_ID } from '../models/quran-sync.model.js';
 import {
   SyncedQuranTranslationModel,
   type SyncedQuranTranslation,
 } from '../models/synced-quran-translation.model.js';
 import { requireActiveQuranDataset } from './get-active-quran-dataset.service.js';
 import {
-  createQuranFoundationClient,
+  type createQuranFoundationClient,
   SAHIH_RESOURCE_FILTER,
   SAHIH_RESOURCE_ID,
 } from './quran-foundation.client.js';
@@ -135,65 +131,28 @@ export async function verifySahihDataset(
 }
 
 export async function syncSahih(client: SahihClient) {
-  const state = await QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID).lean();
-  const incomplete =
-    state?.generation &&
-    (await SyncedQuranTranslationModel.countDocuments({
-      generation: { $eq: state.generation },
-    })) !== QURAN_AYAH_COUNT;
-  const result = await syncQuranEdition(
-    sahihChanges(client),
-    {
-      stateId: SAHIH_SYNC_STATE_ID,
-      group: 'translations',
-      fetch: () => fetchSahihDataset(client),
-      insert: (generation, ayat) =>
-        SyncedQuranTranslationModel.insertMany(
-          ayat.map((ayah) => ({ ...ayah, generation }))
-        ),
-      remove: (generation) =>
-        SyncedQuranTranslationModel.deleteMany({ generation }),
-      expire: (generation, expiresAt) =>
-        SyncedQuranTranslationModel.updateMany(
-          { generation },
-          { $set: { expiresAt } }
-        ),
-    },
-    incomplete ? state.generation : undefined
-  );
+  const result = await syncQuranEdition(sahihChanges(client), {
+    stateId: SAHIH_SYNC_STATE_ID,
+    group: 'translations',
+    fetch: () => fetchSahihDataset(client),
+    count: (generation) =>
+      SyncedQuranTranslationModel.countDocuments({ generation }),
+    insert: (generation, ayat) =>
+      SyncedQuranTranslationModel.insertMany(
+        ayat.map((ayah) => ({ ...ayah, generation }))
+      ),
+    remove: (generation) =>
+      SyncedQuranTranslationModel.deleteMany({ generation }),
+    expire: (generation, expiresAt) =>
+      SyncedQuranTranslationModel.updateMany(
+        { generation },
+        { $set: { expiresAt } }
+      ),
+  });
   // Remove only the superseded bundled edition after a successful sync.
   await mongoose.connection.collection('quran_content').deleteMany({
     category: 'translation',
     source: 'sahih',
   });
   return result;
-}
-
-export function startSahihRefresh() {
-  const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
-  if (!QF_CLIENT_ID || !QF_CLIENT_SECRET) return;
-
-  let running = false;
-  const refresh = async () => {
-    if (running) return;
-    running = true;
-    try {
-      const state =
-        await QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID).lean();
-      if (state && Date.now() - state.syncedAt.getTime() < 24 * 60 * 60_000)
-        return;
-      const client = await createQuranFoundationClient(
-        QF_CLIENT_ID,
-        QF_CLIENT_SECRET,
-        QF_SCOPE
-      );
-      await syncSahih(client);
-    } catch (error) {
-      log.error('Saheeh International sync failed.', error);
-    } finally {
-      running = false;
-    }
-  };
-  void refresh();
-  setInterval(() => void refresh(), 60 * 60_000).unref();
 }

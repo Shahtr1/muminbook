@@ -235,15 +235,21 @@ Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` in `packages/backend/.env` or in the
 backend environment. The default scope is `content`. If your Developer Console
 assigns a different content scope, set `QF_SCOPE` to that value.
 
-Start the backend. It seeds the Surah and Juz catalogs.
-If MongoDB has no complete Quran Foundation import, startup downloads and
-validates all 6,236 ayat before publishing the edition. Later starts reuse the
-saved edition. If the first import fails, Quran reading is unavailable and the
-backend can retry on its next start.
+The web server seeds the Surah and Juz catalogs at startup. The Quran import
+runs as a separate command from the repository root.
+
+```bash
+npm run quran:sync:job -w @muminbook/backend
+```
+
+The job also seeds the division catalogs so it can run against an empty
+database. It publishes the Arabic edition before it imports Saheeh International
+and retries a failed step after 30 seconds and then after two minutes. The web
+server can run before the import finishes. Quran reading becomes available when
+the first complete edition is published.
 
 Saheeh International is imported from Quran Foundation Content Sync resource
-`translations:20` after the Arabic edition is available. The backend checks
-for updates daily and retries a failed refresh. The book page API includes
+`translations:20` after the Arabic edition is available. The book page API includes
 translator footnotes alongside the text. In Suhuf, select a footnote number
 to open its note in the translation reader’s bottom bar.
 
@@ -270,7 +276,8 @@ returns an unavailable state until a new edition is published.
 
 Rerun the same publish command for refreshes. It checks the saved Content Sync
 token and downloads fresh snapshots when the tracked data changes. Run it at
-least every seven days where Quran Foundation Content is served. Keep snapshots
+least every seven days where Quran Foundation Content is served. The import job
+and manual publishes share a database lease. Keep snapshots
 and credentials out of source control. An administrator can also select
 **Quran sync** in Admin or follow the Profile notice once a check is due. Select
 **Check dataset** to verify the ayat, then **Sync now** to apply changes to the

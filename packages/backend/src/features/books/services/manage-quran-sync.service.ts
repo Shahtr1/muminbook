@@ -18,6 +18,7 @@ import { createQuranFoundationClient } from './quran-foundation.client.js';
 import { syncQuran, verifyQuranDataset } from './sync-quran.service.js';
 
 import { syncSahih, verifySahihDataset } from './sync-sahih.service.js';
+import { withQuranImportLease } from './quran-import-lease.service.js';
 
 const refreshInterval = 7 * 24 * 60 * 60_000;
 const runTimeout = 10 * 60_000;
@@ -127,7 +128,7 @@ async function startQuranSyncRun(
           result = 'verified';
         }
       } else {
-        const sync = await syncEdition(client);
+        const sync = await withQuranImportLease(() => syncEdition(client));
         result = sync.withdrawn
           ? 'withdrawn'
           : sync.changed

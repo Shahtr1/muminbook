@@ -10,7 +10,7 @@ import {
   type SyncedTranslationMetadata,
 } from '../models/quran-sync.model.js';
 import { buildSyncedQuranDataset } from './build-synced-quran-dataset.service.js';
-import { createQuranFoundationClient } from './quran-foundation.client.js';
+import type { createQuranFoundationClient } from './quran-foundation.client.js';
 
 export type QuranFoundationClient = Pick<
   Awaited<ReturnType<typeof createQuranFoundationClient>>,
@@ -19,34 +19,6 @@ export type QuranFoundationClient = Pick<
 
 export async function fetchQuranDataset(client: QuranFoundationClient) {
   return buildSyncedQuranDataset(await client.snapshot('quran_core', 1));
-}
-
-export async function ensureQuranImported() {
-  const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean();
-  if (state) {
-    // A checkpoint without a generation records an upstream withdrawal.
-    if (!state.generation) return;
-    const count = await SyncedQuranAyahModel.countDocuments({
-      generation: { $eq: state.generation },
-    });
-    if (count === QURAN_AYAH_COUNT) return;
-  }
-
-  const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
-  if (!QF_CLIENT_ID || !QF_CLIENT_SECRET) {
-    log.info(
-      'Set Quran Foundation credentials to import the Quran on startup.'
-    );
-    return;
-  }
-
-  const client = await createQuranFoundationClient(
-    QF_CLIENT_ID,
-    QF_CLIENT_SECRET,
-    QF_SCOPE
-  );
-  const result = await syncQuran(client, state?.generation);
-  if (result.ayat) log.success(`Imported ${result.ayat} Quran ayat.`);
 }
 
 export async function readQuranChanges(
@@ -83,29 +55,20 @@ export async function verifyQuranDataset(
   } as const;
 }
 
-export async function syncQuran(
-  client: QuranFoundationClient,
-  incompleteGeneration?: string
-) {
-  return syncQuranEdition(
-    client,
-    {
-      stateId: QURAN_SYNC_STATE_ID,
-      group: 'quran_core',
-      fetch: () => fetchQuranDataset(client),
-      insert: (generation, ayat: SyncedQuranAyah[]) =>
-        SyncedQuranAyahModel.insertMany(
-          ayat.map((ayah) => ({ ...ayah, generation }))
-        ),
-      remove: (generation) => SyncedQuranAyahModel.deleteMany({ generation }),
-      expire: (generation, expiresAt) =>
-        SyncedQuranAyahModel.updateMany(
-          { generation },
-          { $set: { expiresAt } }
-        ),
-    },
-    incompleteGeneration
-  );
+export async function syncQuran(client: QuranFoundationClient) {
+  return syncQuranEdition(client, {
+    stateId: QURAN_SYNC_STATE_ID,
+    group: 'quran_core',
+    fetch: () => fetchQuranDataset(client),
+    count: (generation) => SyncedQuranAyahModel.countDocuments({ generation }),
+    insert: (generation, ayat: SyncedQuranAyah[]) =>
+      SyncedQuranAyahModel.insertMany(
+        ayat.map((ayah) => ({ ...ayah, generation }))
+      ),
+    remove: (generation) => SyncedQuranAyahModel.deleteMany({ generation }),
+    expire: (generation, expiresAt) =>
+      SyncedQuranAyahModel.updateMany({ generation }, { $set: { expiresAt } }),
+  });
 }
 
 export async function syncQuranEdition<Ayah>(
@@ -117,16 +80,16 @@ export async function syncQuranEdition<Ayah>(
       ayat: Ayah[];
       translation?: SyncedTranslationMetadata;
     }>;
+    count: (generation: string) => PromiseLike<number>;
     insert: (generation: string, ayat: Ayah[]) => PromiseLike<unknown>;
     remove: (generation: string) => PromiseLike<unknown>;
     expire: (generation: string, expiresAt: Date) => PromiseLike<unknown>;
-  },
-  incompleteGeneration?: string
+  }
 ) {
   const previous = await QuranSyncStateModel.findById(edition.stateId).lean();
   const replaceIncomplete =
-    incompleteGeneration !== undefined &&
-    incompleteGeneration === previous?.generation;
+    previous?.generation &&
+    (await edition.count(previous.generation)) !== QURAN_AYAH_COUNT;
   const { mutations, syncToken, bootstrap, coreResourceChanged, withdrawn } =
     await readQuranChanges(
       client,
@@ -208,6 +171,7 @@ export async function syncQuranEdition<Ayah>(
   return {
     changed,
     withdrawn,
+    hasActiveEdition: Boolean(generation),
     ayat: downloaded?.ayat.length,
   };
 }
