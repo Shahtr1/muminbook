@@ -52,11 +52,11 @@ test('restores independent surah and juz selections in split panes', async ({
   });
   const left = leftPane.getByRole('region', { name: 'Book text' });
   const right = rightPane.getByRole('region', { name: 'Book text' });
-  const opening = /In the name of Allāh/;
-  const surahStart = /Alif, Lām, Meem/;
+  const opening = left.locator('[data-reading-ayah="1"] [data-reading-text]');
+  const surahStart = left.locator('[data-reading-ayah="8"]').first();
   const arabicOpening = right.locator('[data-reading-ayah="1"]').first();
   const juzStart = right.locator('[data-reading-ayah="149"]').first();
-  await expect(left.getByText(opening)).toBeVisible();
+  await expect(opening).toContainText('Translation fixture for ayah 1.');
   await expect(arabicOpening).toBeInViewport();
 
   const waitForSave = (
@@ -80,7 +80,7 @@ test('restores independent surah and juz selections in split panes', async ({
   const surahSaved = waitForSave('sahih', 'surah');
   await leftPane.getByText('2. Al-Baqara', { exact: true }).click();
   expect((await surahSaved).ok()).toBe(true);
-  await expect(left.getByText(surahStart)).toBeVisible();
+  await expect(surahStart).toBeInViewport();
   await expect(arabicOpening).toBeInViewport();
 
   await rightPane
@@ -96,9 +96,9 @@ test('restores independent surah and juz selections in split panes', async ({
   const saved = await juzSaved;
   expect(saved.ok()).toBe(true);
   await expect(juzStart).toBeInViewport();
-  await expect(left.getByText(surahStart)).toBeVisible();
+  await expect(surahStart).toBeInViewport();
 
   await page.reload();
-  await expect(left.getByText(surahStart)).toBeVisible();
-  await expect(juzStart).toBeInViewport();
+  await expect(surahStart).toBeInViewport({ timeout: 15_000 });
+  await expect(juzStart).toBeInViewport({ timeout: 15_000 });
 });

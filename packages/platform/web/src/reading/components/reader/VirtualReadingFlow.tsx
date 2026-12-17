@@ -209,7 +209,7 @@ const ReadingRow = memo(function ReadingRow({
                 insetInlineStart: 0,
                 insetBlockStart: 0,
                 height: lineHeight,
-                width: leadingLabelWidth - 16,
+                width: leadingLabelWidth - Math.min(16, leadingLabelWidth / 2),
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'flex-end',
@@ -595,6 +595,9 @@ export function VirtualReadingFlow({
 
   const { width, height, font, fontSizePx, wordSpacing } = size;
   const isMeasured = width > 0 || !viewport;
+  const labelWidth = width
+    ? Math.min(leadingLabelWidth, Math.floor(width / 3))
+    : leadingLabelWidth;
   const fontMetrics = useMemo(
     () => getFontMetrics(font, wordSpacing),
     [font, wordSpacing]
@@ -604,10 +607,10 @@ export function VirtualReadingFlow({
       ...fontMetrics,
       fontSize: fontSizePx,
       width: width
-        ? Math.max(1, width - readingInlineInset * 2 - leadingLabelWidth - 1)
+        ? Math.max(1, width - readingInlineInset * 2 - labelWidth - 1)
         : Infinity,
     }),
-    [fontMetrics, fontSizePx, width, leadingLabelWidth]
+    [fontMetrics, fontSizePx, width, labelWidth]
   );
   const itemIndexes = useMemo(
     () => new Map(items.map(({ id }, index) => [id, index])),
@@ -791,7 +794,7 @@ export function VirtualReadingFlow({
     if (!flow || !width) return;
     const available = Math.max(
       1,
-      flow.clientWidth - readingInlineInset * 2 - leadingLabelWidth
+      flow.clientWidth - readingInlineInset * 2 - labelWidth
     );
     const runs = flow.querySelectorAll<HTMLSpanElement>('[data-reading-run]');
     const measures: { run: HTMLSpanElement; scale: number }[] = [];
@@ -812,7 +815,7 @@ export function VirtualReadingFlow({
     for (const { run, scale } of measures)
       run.style.transform = scale < 1 ? `scale(${scale})` : '';
     if (hoveredAyah.current) markHoveredAyah(flow, hoveredAyah.current);
-  }, [layout, width, start, end, leadingLabelWidth]);
+  }, [layout, width, start, end, labelWidth]);
 
   function highlightAyah(flow: HTMLElement, ayah?: string) {
     if (hoveredAyah.current === ayah) return;
@@ -912,7 +915,7 @@ export function VirtualReadingFlow({
             activeWord={active?.word}
             direction={styles.dir}
             lineHeight={lineHeight}
-            leadingLabelWidth={leadingLabelWidth}
+            leadingLabelWidth={labelWidth}
             paragraphGap={
               line.kind === 'text' && line.fragments.at(-1)?.endsItem
                 ? paragraphGap

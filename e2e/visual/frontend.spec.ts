@@ -906,7 +906,11 @@ test('window opens while its first reading is pending and restores its tab contr
   }
   const reader = page.getByRole('region', { name: 'Book text' });
   await expect(reader).toBeVisible();
-  await expect(reader).toContainText('All praise is for Allah');
+  await expect
+    .poll(async () =>
+      (await reader.locator('[data-reading-text]').allTextContents()).join(' ')
+    )
+    .toBe(readingText);
   await expect(backdrop).not.toHaveCSS('background-color', outgoingColor);
   await expect(tab.locator('[data-window-tab-loading]')).toHaveCount(0);
   await expect(open).toBeEnabled();

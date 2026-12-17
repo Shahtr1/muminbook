@@ -10,7 +10,7 @@ export const sahihReadingAppearance = {
     bg: { base: '#fafafa', _dark: '#171717' },
   },
   page: {
-    w: 'calc(100% - clamp(32px, 9%, 112px))',
+    w: 'calc(100% - max(clamp(8px, 16%, 32px), min(9%, 112px)))',
     maxW: '62ch',
     mx: 'auto',
     color: { base: '#202020', _dark: '#ededed' },

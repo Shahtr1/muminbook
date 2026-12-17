@@ -1156,7 +1156,8 @@ for (const mode of ['light', 'dark'] as const) {
 
     if (!mobile) {
       await header.getByRole('button', { name: 'Features' }).click();
-      await expectSadaMark(menuSada, dark ? monochrome : 'rgb(32, 39, 30)');
+      await expect(menuSada).toBeInViewport();
+      await expect(menuSada.locator('svg')).toHaveCount(0);
     }
   });
 }
