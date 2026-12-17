@@ -4,7 +4,8 @@ import { isSadaMedia, recitationMedia } from './recitation-media';
 export async function sadaSession(
   page: Page,
   fixtures: Record<string, unknown> = {},
-  apiOrigin = 'http://localhost:4005'
+  apiOrigin = 'http://localhost:4005',
+  audioSeconds = 90
 ) {
   const personalPlaylists: { id: string; title: string; trackIds: string[] }[] =
     [];
@@ -76,7 +77,7 @@ export async function sadaSession(
     ...fixtures,
   };
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
-  await page.route(isSadaMedia, recitationMedia(90));
+  await page.route(isSadaMedia, recitationMedia(audioSeconds));
   await page.route('https://api.aladhan.com/v1/gToH?**', (route) =>
     route.fulfill({
       json: {

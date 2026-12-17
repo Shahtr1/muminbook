@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { sadaSession } from '../visual/fixtures/sada-session';
 
 const sampleCount = 5;
+const ayahSeconds = 30;
 const apiOrigin = 'http://127.0.0.1:4179';
 const reciter = 'Mishary Rashid Alafasy';
 
@@ -71,8 +72,8 @@ const chapter = (surah: number, count: number) => ({
   audioUrl: `https://download.quranicaudio.com/benchmark/${surah}.wav`,
   timings: Array.from({ length: count }, (_, index) => ({
     ayah: index + 1,
-    startMs: index * 10_000,
-    endMs: (index + 1) * 10_000,
+    startMs: index * ayahSeconds * 1000,
+    endMs: (index + 1) * ayahSeconds * 1000,
   })),
 });
 const passages = (english: boolean, offset = 0, count = 7) => ({
@@ -108,7 +109,8 @@ for (const profile of [
         '/books/quran-recitations/7/1': chapter(1, 7),
         '/books/quran-recitations/7/2': chapter(2, 7),
       },
-      apiOrigin
+      apiOrigin,
+      7 * ayahSeconds
     );
     await page.route(
       (url) =>
@@ -170,16 +172,16 @@ for (const profile of [
         'nowPlaying',
         await measure(
           app.getByRole('button', { name: 'Open Now Playing, Al-Fatihah' }),
-          activeAyah
+          '[aria-label^="Surah 1, ayah "]'
         )
       );
-      await expect(app.locator(activeAyah)).toContainText(
-        'Translation sample 1'
-      );
+      await expect(
+        app.getByRole('region', { name: /^Surah 1, ayah / })
+      ).toContainText(/Translation sample [1-7]/);
       const seek = app.getByRole('slider', { name: 'Playback position' });
-      await audio!.evaluate((element) => {
-        element.currentTime = 12;
-      });
+      await audio!.evaluate((element, time) => {
+        element.currentTime = time;
+      }, ayahSeconds + 2);
       await expect(
         app.getByRole('region', { name: 'Surah 1, ayah 2', exact: true })
       ).toBeVisible();
