@@ -1,10 +1,9 @@
 import { Flex, Heading } from '@chakra-ui/react';
 import { matchPath, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SidebarTab } from '@muminbook/web/ui/sidebar/SidebarTab';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { SidebarTabBar } from '@muminbook/web/ui/sidebar/SidebarTabBar';
 
 export const SuperBoard = () => {
-  const { surface } = useSemanticColors();
   const { pathname } = useLocation();
   return (
     <Flex
@@ -19,14 +18,11 @@ export const SuperBoard = () => {
       <Heading as="h1" size="2xl">
         SuperBoard
       </Heading>
-      <Flex
+      <SidebarTabBar
         as="nav"
         aria-label="SuperBoard views"
-        position="sticky"
-        top="calc(-1 * var(--admin-content-padding))"
-        zIndex={1}
-        bg={surface.elevated}
-        gap={5}
+        sticky
+        stickyTop="calc(-1 * var(--admin-content-padding, 0px))"
       >
         {['Analytics', 'Performance'].map((view) => {
           const path = `/admin/superboard/${view.toLowerCase()}`;
@@ -42,7 +38,7 @@ export const SuperBoard = () => {
             </SidebarTab>
           );
         })}
-      </Flex>
+      </SidebarTabBar>
       <Outlet />
     </Flex>
   );

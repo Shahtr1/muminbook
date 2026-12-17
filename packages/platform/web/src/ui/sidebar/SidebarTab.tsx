@@ -2,10 +2,10 @@ import { Flex, type FlexProps } from '@chakra-ui/react';
 import { useSemanticColors } from '../theme/hooks/useSemanticColors';
 
 export function SidebarTab({
-  active,
+  active = false,
   horizontal = true,
   ...props
-}: FlexProps & { active: boolean; horizontal?: boolean }) {
+}: FlexProps & { active?: boolean; horizontal?: boolean }) {
   const { text } = useSemanticColors();
   return (
     <Flex
@@ -20,6 +20,11 @@ export function SidebarTab({
         fontSize: 'text12',
         fontWeight: '500',
         whiteSpace: 'nowrap',
+        _selected: {
+          color: 'brand.500',
+          borderBottomColor: 'brand.500',
+        },
+        _disabled: { cursor: 'not-allowed', opacity: 0.5 },
       })}
       {...props}
     />

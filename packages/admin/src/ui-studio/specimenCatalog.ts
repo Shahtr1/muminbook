@@ -92,11 +92,11 @@ const specimens: Specimen[] = [
   {
     category: 'layout',
     name: 'Sidebar tab',
-    variants: 'Current · default',
+    variants: 'Current · default · sticky bar',
     description:
       'Horizontal navigation shared by the mobile sidebar and SuperBoard.',
     usage:
-      '<SidebarTab active={selected} asChild><Link to="/overview">Overview</Link></SidebarTab>',
+      '<SidebarTabBar sticky><SidebarTab active={selected}>Overview</SidebarTab></SidebarTabBar>',
     Preview: SidebarTabPreview,
   },
   {
@@ -110,9 +110,10 @@ const specimens: Specimen[] = [
   {
     category: 'layout',
     name: 'Tabs',
-    variants: 'Line · selected · disabled',
+    variants: 'Default · selected · disabled',
     description: 'Switch between panels with the same tabs UI Studio uses.',
-    usage: '<Tabs.Root defaultValue="overview" variant="line">…</Tabs.Root>',
+    usage:
+      '<SidebarTab asChild><Tabs.Trigger value="overview">Overview</Tabs.Trigger></SidebarTab>',
     Preview: TabsPreview,
   },
   {

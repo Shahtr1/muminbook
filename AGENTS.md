@@ -94,6 +94,10 @@ Use descriptive names for feature components and providers, and the `use` prefix
 
 Place standalone React hooks in the owning feature or module's `hooks/` folder. Keep their tests alongside them under `hooks/__tests__/`.
 
+# Shared components
+
+Reuse shared components whenever feasible. Check the owning workspace and the platform design system before creating a component. Compose existing components for app-specific layouts and appearance, and extend a shared component at its source when multiple callers need the same behavior or style.
+
 # Frontend colors
 
 Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).

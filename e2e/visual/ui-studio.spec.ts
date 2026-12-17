@@ -382,6 +382,9 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
   const sidebar = page.getByRole('complementary', { name: 'Admin navigation' });
   const pane = page.getByRole('region', { name: 'Admin content' });
   const heading = pane.getByRole('heading', { name: title });
+  const categories = pane.getByRole('tablist', {
+    name: 'UI Studio categories',
+  });
   await expect(heading).toBeVisible();
   const initial = (await sidebar.boundingBox())!;
   const desktop = testInfo.project.name === 'desktop';
@@ -413,6 +416,14 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
     .poll(() => pane.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(0);
   await expect(heading).not.toBeInViewport();
+  await expect(categories).toBeInViewport();
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await categories.boundingBox())!.y - (await pane.boundingBox())!.y
+      )
+    )
+    .toBeLessThanOrEqual(1);
   expect((await sidebar.boundingBox())?.y).toBe(initial.y);
   await expect(
     sidebar.getByRole('link', { name: 'UI Studio' })
