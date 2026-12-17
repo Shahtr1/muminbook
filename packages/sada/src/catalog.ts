@@ -16,6 +16,10 @@ export interface Recitation {
   recordingSetId?: string;
 }
 
+export function recordingSetKey(track: Recitation) {
+  return track.recordingSetId ?? track.reciter;
+}
+
 export function createSadaCatalog(
   sets: readonly QuranRecordingSet[],
   resolveAudio: (recordingSetId: string, surah: number) => Promise<string>

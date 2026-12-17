@@ -13,9 +13,8 @@ import {
   useState,
   type CSSProperties,
   type RefObject,
-  type ReactNode,
 } from 'react';
-import { formatTime, type Recitation } from '../catalog';
+import { formatTime, recordingSetKey, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
   useSadaPlayback,
@@ -38,18 +37,24 @@ import './sada.css';
 import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
 
+type PlaylistSelection = {
+  id: string;
+  title: string;
+  tracks: readonly Recitation[];
+};
+
 export function SadaWindow({
   nowPlaying,
-  queueOpen,
-  catalog,
+  listOpen,
+  catalog = [],
   workspace,
   onWorkspaceChange,
   onSavePlaylist,
   onViewChange,
-  onQueueChange,
+  onListChange,
 }: {
   nowPlaying: boolean;
-  queueOpen: boolean;
+  listOpen: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
@@ -58,11 +63,13 @@ export function SadaWindow({
     editing: boolean
   ) => Promise<unknown>;
   onViewChange: (nowPlaying: boolean) => void;
-  onQueueChange: (open: boolean) => void;
+  onListChange: (open: boolean) => void;
 }) {
   const palette = useSadaPalette();
-  const queueId = useId();
-  const queueTrigger = useRef<HTMLButtonElement>(null);
+  const listId = useId();
+  const listTrigger = useRef<HTMLButtonElement>(null);
+  const playlistTrigger = useRef<HTMLButtonElement>(null);
+  const [playlist, setPlaylist] = useState<PlaylistSelection>();
   const browseTrigger = useRef<HTMLButtonElement>(null);
   const nowPanel = useRef<HTMLElement>(null);
   const viewChanged = useRef(nowPlaying);
@@ -106,6 +113,11 @@ export function SadaWindow({
             workspace={workspace}
             onWorkspaceChange={onWorkspaceChange}
             onSavePlaylist={onSavePlaylist}
+            onOpenPlaylist={(selection, trigger) => {
+              playlistTrigger.current = trigger;
+              setPlaylist(selection);
+              onListChange(true);
+            }}
           />
           <section
             className="sada-now sada-scroll"
@@ -123,28 +135,36 @@ export function SadaWindow({
           </section>
         </div>
         <SadaDock
-          queueOpen={queueOpen}
-          onQueueChange={onQueueChange}
+          listOpen={listOpen}
+          onListChange={(open) => {
+            if (open) {
+              playlistTrigger.current = null;
+              setPlaylist(undefined);
+            }
+            onListChange(open);
+          }}
           onViewChange={onViewChange}
           browseTrigger={browseTrigger}
-          queueTrigger={queueTrigger}
+          listTrigger={listTrigger}
         />
       </div>
       <Dialog.Root
-        open={queueOpen}
-        ids={{ content: queueId }}
+        open={listOpen}
+        ids={{ content: listId }}
         motionPreset="none"
-        onOpenChange={({ open }) => onQueueChange(open)}
-        finalFocusEl={() => queueTrigger.current}
+        onOpenChange={({ open }) => onListChange(open)}
+        finalFocusEl={() => playlistTrigger.current ?? listTrigger.current}
         unmountOnExit
         lazyMount
       >
         <Portal>
-          <Dialog.Backdrop className="sada-queue-backdrop" style={palette} />
-          <Dialog.Positioner className="sada-queue-positioner">
-            <SadaQueueDialog palette={palette}>
-              <SadaQueue />
-            </SadaQueueDialog>
+          <Dialog.Backdrop className="sada-dialog-backdrop" style={palette} />
+          <Dialog.Positioner className="sada-playing-list-positioner">
+            <SadaRecitations
+              catalog={catalog}
+              playlist={playlist}
+              palette={palette}
+            />
           </Dialog.Positioner>
         </Portal>
       </Dialog.Root>
@@ -193,17 +213,17 @@ function SadaNowPlayingHero() {
 }
 
 function SadaDock({
-  queueOpen,
-  onQueueChange,
+  listOpen,
+  onListChange,
   onViewChange,
   browseTrigger,
-  queueTrigger,
+  listTrigger,
 }: {
-  queueOpen: boolean;
-  onQueueChange: (open: boolean) => void;
+  listOpen: boolean;
+  onListChange: (open: boolean) => void;
   onViewChange: (nowPlaying: boolean) => void;
   browseTrigger: RefObject<HTMLButtonElement | null>;
-  queueTrigger: RefObject<HTMLButtonElement | null>;
+  listTrigger: RefObject<HTMLButtonElement | null>;
 }) {
   const { track, controls } = useSadaPlayback();
   const progress = controls.seek
@@ -248,11 +268,11 @@ function SadaDock({
         <div className="sada-dock-output">
           <SadaVolumeControl />
           <SadaAction
-            ref={queueTrigger}
-            label="Up next"
-            highlighted={queueOpen}
-            aria-expanded={queueOpen}
-            onClick={() => onQueueChange(!queueOpen)}
+            ref={listTrigger}
+            label="Recitation list"
+            highlighted={listOpen}
+            aria-expanded={listOpen}
+            onClick={() => onListChange(!listOpen)}
           >
             <LuListOrdered />
           </SadaAction>
@@ -262,106 +282,124 @@ function SadaDock({
   );
 }
 
-function SadaQueueDialog({
+function SadaRecitations({
+  catalog,
+  playlist,
   palette,
-  children,
 }: {
+  catalog: readonly Recitation[];
+  playlist?: PlaylistSelection;
   palette: CSSProperties;
-  children: ReactNode;
 }) {
-  const hasTrack = useSadaPlaybackSelector((state) =>
-    Boolean(state.queue[state.index])
-  );
-  return (
-    <Dialog.Content
-      className="sada-ui sada-queue"
-      data-has-queue={hasTrack ? '' : undefined}
-      style={palette}
-    >
-      {children}
-    </Dialog.Content>
-  );
-}
-
-function SadaQueue() {
-  const { queue, currentIndex, mediaDuration, status } =
+  const { queue, originalOrder, currentIndex, mediaDuration, status, origin } =
     useSadaPlaybackSelector((playback) => ({
       queue: playback.queue,
+      originalOrder: playback.originalQueue ?? playback.queue,
       currentIndex: playback.index,
       mediaDuration: playback.mediaDuration,
       status: playback.status,
+      origin: playback.origin,
     }));
-  const track = queue[currentIndex];
   const dispatch = useSadaPlaybackDispatch();
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase();
-  const { upcoming, tracks } = useMemo(() => {
+  const collection =
+    playlist?.tracks ?? (queue.length ? originalOrder : catalog);
+  const playlistOrigin = playlist ? `playlist:${playlist.id}` : undefined;
+  const playsCollection = playlist
+    ? origin === playlistOrigin &&
+      originalOrder.length === playlist.tracks.length &&
+      originalOrder.every(
+        (track, index) => track.id === playlist.tracks[index].id
+      )
+    : queue.length > 0;
+  const positions = useMemo(
+    () => new Map(queue.map((item, index) => [item.id, index])),
+    [queue]
+  );
+  const tracks = useMemo(() => {
     const chapter = /^[0-9]+$/.test(search) ? Number(search) : undefined;
-    const upcoming = queue
-      .slice(currentIndex)
-      .map((item, offset) => ({ item, index: currentIndex + offset }))
-      .filter(({ item }) =>
-        chapter === undefined
-          ? `${item.title} ${item.arabic} ${item.reciter}`
-              .toLowerCase()
-              .includes(search)
-          : item.surah === chapter
-      );
-    return { upcoming, tracks: upcoming.map(({ item }) => item) };
-  }, [queue, currentIndex, search]);
+    return collection.filter((item) =>
+      chapter === undefined
+        ? `${item.title} ${item.arabic} ${item.reciter}`
+            .toLowerCase()
+            .includes(search)
+        : item.surah === chapter
+    );
+  }, [collection, search]);
 
   return (
-    <>
+    <Dialog.Content
+      className="sada-ui sada-playing-list"
+      data-has-recitations={collection.length ? '' : undefined}
+      style={palette}
+    >
       <header>
-        <Dialog.Title srOnly>Queue</Dialog.Title>
-        <SadaPlaybackModes />
+        <Dialog.Title srOnly>Recitation list</Dialog.Title>
+        {playlist ? <strong>{playlist.title}</strong> : <SadaPlaybackModes />}
         <Dialog.CloseTrigger asChild>
-          <SadaAction label="Close queue">
+          <SadaAction label="Close recitation list">
             <LuX />
           </SadaAction>
         </Dialog.CloseTrigger>
       </header>
-      {track && (
-        <div className="sada-queue-search">
+      {collection.length > 0 && (
+        <div className="sada-playing-list-search">
           <XSearch
-            placeholder="Search queue"
+            placeholder="Search recitations"
             value={query}
             onChange={setQuery}
           />
         </div>
       )}
-      {track && upcoming.length > 0 ? (
+      {tracks.length > 0 ? (
         <RecitationList
-          key={`${track.id}:${search}`}
-          className="sada-queue-list"
-          label="Upcoming recitations"
+          key={search}
+          className="sada-playing-list-list"
+          label="Recitations"
           tracks={tracks}
-          renderTrack={(item, offset) => {
-            const { index } = upcoming[offset];
+          renderTrack={(item) => {
+            const index = playsCollection ? positions.get(item.id) : undefined;
             const current = index === currentIndex;
             return (
               <TrackRow
                 track={item}
                 duration={current ? mediaDuration : undefined}
                 status={current ? status : undefined}
-                onSelect={() =>
-                  dispatch(
-                    current
-                      ? { type: 'toggle' }
-                      : { type: 'select', value: index }
-                  )
-                }
+                onSelect={() => {
+                  if (index !== undefined) {
+                    dispatch(
+                      current
+                        ? { type: 'toggle' }
+                        : { type: 'select', value: index }
+                    );
+                    return;
+                  }
+                  const reciter = recordingSetKey(item);
+                  const recordings =
+                    playlist?.tracks ??
+                    catalog.filter(
+                      (recording) => recordingSetKey(recording) === reciter
+                    );
+                  dispatch({
+                    type: 'start',
+                    queue: recordings,
+                    index: recordings.indexOf(item),
+                    queueReciter: playlist ? undefined : reciter,
+                    origin: playlistOrigin,
+                  });
+                }}
               />
             );
           }}
         />
       ) : (
-        <p className="sada-empty" role={track ? 'status' : undefined}>
-          {track
+        <p className="sada-empty" role="status">
+          {collection.length
             ? 'No matching recitations.'
-            : 'Choose a recitation in Browse.'}
+            : 'No recitations available.'}
         </p>
       )}
-    </>
+    </Dialog.Content>
   );
 }

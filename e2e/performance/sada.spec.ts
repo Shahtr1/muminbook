@@ -59,8 +59,8 @@ async function measure(
 const browse = '[aria-label="Browse recitations"]';
 const nowPlaying = '[aria-label="Now Playing"]';
 const activeAyah = '[aria-label="Surah 1, ayah 1"]';
-const queue = '[aria-label="Upcoming recitations"]';
-const closeQueue = '[aria-label="Close queue"]';
+const queue = '[aria-label="Recitations"]';
+const closeQueue = '[aria-label="Close recitation list"]';
 const pause = '[aria-label="Pause"]';
 const play = '[aria-label="Play"]';
 
@@ -185,16 +185,21 @@ for (const profile of [
       await expect(
         app.getByRole('region', { name: 'Surah 1, ayah 2', exact: true })
       ).toBeVisible();
-      const upNext = app.getByRole('button', { name: 'Up next', exact: true });
-      const dialog = page.getByRole('dialog', { name: 'Queue' });
-      const close = dialog.getByRole('button', { name: 'Close queue' });
+      const upNext = app.getByRole('button', {
+        name: 'Recitation list',
+        exact: true,
+      });
+      const dialog = page.getByRole('dialog', { name: 'Recitation list' });
+      const close = dialog.getByRole('button', {
+        name: 'Close recitation list',
+      });
       for (let index = 0; index < sampleCount; index++) {
         record('queueOpenDuringPlayback', await measure(upNext, queue));
-        await expect(page).toHaveURL(/(?:[?&])queue=1(?:&|$)/);
+        await expect(page).toHaveURL(/(?:[?&])list=1(?:&|$)/);
         record(
           'queueSearch',
           await measure(
-            dialog.getByPlaceholder('Search queue'),
+            dialog.getByPlaceholder('Search recitations'),
             `${queue} [aria-setsize="1"]`,
             { input: '002' }
           )
@@ -279,9 +284,12 @@ for (const profile of [
           { hidden: true }
         )
       );
+      await catalog
+        .getByRole('button', { name: /^Benchmark playlist/ })
+        .click();
       await expect(
-        catalog.getByRole('button', { name: /^Benchmark playlist/ })
-      ).toBeVisible();
+        dialog.getByRole('list', { name: 'Recitations' }).getByRole('button')
+      ).toHaveText([/Al-Fatihah/]);
       completed = true;
     } finally {
       const timings = Object.fromEntries(

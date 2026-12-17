@@ -54,6 +54,10 @@ export const StreamedRecitation = memo(
             console.warn('[Sada] Recitation audio unavailable', {
               recordingId,
               stage: 'recording request',
+              code:
+                typeof error === 'object' && error && 'code' in error
+                  ? error.code
+                  : undefined,
               status:
                 typeof error === 'object' && error && 'status' in error
                   ? error.status

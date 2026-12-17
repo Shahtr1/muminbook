@@ -1,4 +1,4 @@
-﻿import { Dialog, Portal } from '@chakra-ui/react';
+import { Dialog, Portal } from '@chakra-ui/react';
 import {
   useLayoutEffect,
   useRef,
@@ -111,7 +111,7 @@ export function PlaylistEditor({
       }}
     >
       <Portal>
-        <Dialog.Backdrop className="sada-queue-backdrop" style={palette} />
+        <Dialog.Backdrop className="sada-dialog-backdrop" style={palette} />
         <Dialog.Positioner className="sada-playlist-positioner">
           <Dialog.Content
             className="sada-ui sada-playlist-dialog sada-scroll"

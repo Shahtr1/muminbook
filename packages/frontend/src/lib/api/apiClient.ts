@@ -190,7 +190,11 @@ API.interceptors.response.use(
       }
     }
 
-    return Promise.reject({ status, ...data });
+    return Promise.reject({
+      ...(status === undefined && error.code && { code: error.code }),
+      status,
+      ...data,
+    });
   }
 );
 

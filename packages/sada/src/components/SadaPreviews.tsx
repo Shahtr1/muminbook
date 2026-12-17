@@ -20,7 +20,7 @@ function WindowPreview({
   now: boolean;
   onViewChange: (view: boolean) => void;
 }) {
-  const [queue, setQueue] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   return (
     <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
       <Box
@@ -33,9 +33,9 @@ function WindowPreview({
         <SadaWindow
           catalog={previewRecitations}
           nowPlaying={now}
-          queueOpen={queue}
+          listOpen={listOpen}
           onViewChange={onViewChange}
-          onQueueChange={setQueue}
+          onListChange={setListOpen}
         />
       </Box>
     </WindowAppearanceContext.Provider>

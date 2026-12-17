@@ -36,16 +36,16 @@ export function SadaRoute() {
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
   const nowPlaying = params.get('view') === 'now-playing';
-  const [queueIntent, setQueueIntent] = useState<{
+  const [listIntent, setListIntent] = useState<{
     locationKey: string;
     open: boolean;
   }>();
-  if (queueIntent && queueIntent.locationKey !== location.key)
-    setQueueIntent(undefined);
-  const queueOpen =
-    queueIntent?.locationKey === location.key
-      ? queueIntent.open
-      : params.has('queue');
+  if (listIntent && listIntent.locationKey !== location.key)
+    setListIntent(undefined);
+  const listOpen =
+    listIntent?.locationKey === location.key
+      ? listIntent.open
+      : params.has('list');
   const atWindowLimit =
     isSuccess && !config.open && windows.length >= maxWindowTabs;
 
@@ -81,14 +81,15 @@ export function SadaRoute() {
     windowsPending,
   ]);
 
-  function changeOverlay(key: 'view' | 'queue', open: boolean) {
-    if ((key === 'queue' ? queueOpen : params.has(key)) === open) return;
-    if (key === 'queue') setQueueIntent({ locationKey: location.key, open });
+  function changeOverlay(key: 'view' | 'list', open: boolean) {
+    if ((key === 'list' ? listOpen : params.has(key)) === open) return;
+    if (key === 'list') setListIntent({ locationKey: location.key, open });
     if (!open && params.has(key) && location.state?.sadaOverlay === key) {
       void navigate(-1);
       return;
     }
     const next = new URLSearchParams(params);
+    if (key === 'view' && !listOpen) next.delete('list');
     if (open) next.set(key, key === 'view' ? 'now-playing' : '1');
     else next.delete(key);
     void navigate(
@@ -120,12 +121,12 @@ export function SadaRoute() {
     <SadaWindow
       catalog={catalog}
       nowPlaying={nowPlaying}
-      queueOpen={queueOpen}
+      listOpen={listOpen}
       workspace={config}
       onWorkspaceChange={save}
       onSavePlaylist={savePlaylist}
       onViewChange={(open) => changeOverlay('view', open)}
-      onQueueChange={(open) => changeOverlay('queue', open)}
+      onListChange={(open) => changeOverlay('list', open)}
     />
   );
 }

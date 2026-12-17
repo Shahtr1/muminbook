@@ -209,7 +209,7 @@
 }
 
 .sada-library > header,
-.sada-queue > header {
+.sada-playing-list > header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -244,7 +244,7 @@
   border-color: var(--sada-muted);
 }
 
-.sada-playlist-play {
+.sada-playlist-open {
   display: flex;
   align-items: center;
   flex: 1;
@@ -904,21 +904,21 @@
   width: clamp(40px, 5cqw, 80px);
 }
 
-.sada-queue-backdrop[data-part='backdrop'] {
+.sada-dialog-backdrop[data-part='backdrop'] {
   background: var(--sada-backdrop);
   backdrop-filter: none;
 }
-.sada-queue-positioner[data-part='positioner'] {
+.sada-playing-list-positioner[data-part='positioner'] {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   padding: 0 max(16px, calc((100vw - 1120px) / 2)) 132px 16px;
 }
 
-.sada-queue-positioner .sada-queue {
+.sada-playing-list-positioner .sada-playing-list {
   width: min(100%, 460px);
-  --sada-queue-height: min(62dvh, 600px);
-  max-height: var(--sada-queue-height);
+  --sada-playing-list-height: min(62dvh, 600px);
+  max-height: var(--sada-playing-list-height);
   margin: 0;
   border: 1px solid var(--sada-divider);
   border-radius: var(--sada-radius);
@@ -929,20 +929,20 @@
     0 20px 50px var(--sada-shadow);
 }
 
-.sada-queue[data-has-queue] {
-  height: var(--sada-queue-height);
+.sada-playing-list[data-has-recitations] {
+  height: var(--sada-playing-list-height);
 }
 
-.sada-queue-positioner .sada-queue[data-part='content'] {
+.sada-playing-list-positioner .sada-playing-list[data-part='content'] {
   background: var(--sada-glass-background);
 }
 
-.sada-queue-search {
+.sada-playing-list-search {
   flex-shrink: 0;
   padding: 4px 2px 8px;
 }
 
-.sada-queue-list {
+.sada-playing-list-list {
   min-height: 0;
   flex-shrink: 1;
 }
@@ -1162,14 +1162,14 @@
 }
 
 @media (max-width: 680px) {
-  .sada-queue-positioner[data-part='positioner'] {
+  .sada-playing-list-positioner[data-part='positioner'] {
     padding: 0;
   }
 
-  .sada-queue-positioner .sada-queue {
+  .sada-playing-list-positioner .sada-playing-list {
     width: 100%;
-    --sada-queue-height: 75dvh;
-    height: var(--sada-queue-height);
+    --sada-playing-list-height: 75dvh;
+    height: var(--sada-playing-list-height);
     padding-bottom: max(12px, env(safe-area-inset-bottom));
     border-radius: var(--sada-radius) var(--sada-radius) 0 0;
   }

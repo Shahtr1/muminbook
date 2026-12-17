@@ -525,9 +525,9 @@ Scheduled runs and manual runs on `main` publish the latest 16 summaries to `fea
 
 ## Sada performance benchmark
 
-Run `npm run test:performance -- sada.spec.ts` with Playwright Chromium installed. It uses the same production build as the Suhuf benchmark and serves a fixed recitation catalog, ayah pages, and local audio fixtures. It covers opening Sada, browsing and searching, playback, synchronized text and seeking, queue search and selection, and playlist creation. It samples queue opening and closing five times during playback on desktop and on a mobile viewport with 4× CPU throttling.
+Run `npm run test:performance -- sada.spec.ts` with Playwright Chromium installed. It uses the same production build as the Suhuf benchmark and serves a fixed recitation catalog, ayah pages, and local audio fixtures. It covers opening Sada, browsing and searching, playback, synchronized text and seeking, recitation list search and selection, and playlist creation. It samples recitation list opening and closing five times during playback on desktop and on a mobile viewport with 4× CPU throttling.
 
-Compare the median, slowest, and raw samples in `test-results/performance/*/report.json` using the same machine and Chromium version. These timings establish a baseline. Functional assertions fail the run if a workflow breaks, including when queue operations interrupt playback or fail to restore focus. The manual **Frontend performance** workflow runs both app benchmarks and uploads the reports.
+Compare the median, slowest, and raw samples in `test-results/performance/*/report.json` using the same machine and Chromium version. These timings establish a baseline. Functional assertions fail the run if a workflow breaks, including when list operations interrupt playback or fail to restore focus. The manual **Frontend performance** workflow runs both app benchmarks and uploads the reports.
 
 The **Frontend performance** workflow also runs weekly against `main`. Scheduled runs and manual runs on `main` publish the latest 16 aggregate Sada summaries to `feature/sada-performance-results`. Open **Admin → SuperBoard → Performance → Sada playback** to see the latest run and compare median timings by operation for desktop or throttled mobile. Manual runs on other branches provide the same downloadable reports for branch comparisons.
 

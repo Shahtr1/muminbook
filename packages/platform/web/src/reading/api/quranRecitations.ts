@@ -44,7 +44,7 @@ export function getRecitedAyah(
 export const chapterRecitation = (set: string, surah: number) =>
   queryOptions({
     queryKey: ['quran-chapter-recitation', set, surah],
-    queryFn: ({ signal }) => {
+    queryFn: async () => {
       if (
         !/^[1-9][0-9]{0,14}$/u.test(set) ||
         !Number.isInteger(surah) ||
@@ -52,11 +52,27 @@ export const chapterRecitation = (set: string, surah: number) =>
         surah > 114
       )
         throw new Error('Unknown Quran recording');
-      return API.get<ChapterRecitation>(
-        `/books/quran-recitations/${set}/${surah}`,
-        { signal }
-      );
+      // Keep the request and its retry available to playback if the text view closes.
+      const path = `/books/quran-recitations/${set}/${surah}`;
+      try {
+        return await API.get<ChapterRecitation>(path);
+      } catch (error) {
+        if (!error || typeof error !== 'object') throw error;
+        const status = 'status' in error ? error.status : undefined;
+        const code = 'code' in error ? error.code : undefined;
+        if (
+          status === 502 ||
+          status === 503 ||
+          status === 504 ||
+          code === 'ERR_NETWORK' ||
+          code === 'ECONNABORTED' ||
+          code === 'ETIMEDOUT'
+        )
+          return API.get<ChapterRecitation>(path);
+        throw error;
+      }
     },
+    retry: false,
     staleTime: 60_000,
   });
 

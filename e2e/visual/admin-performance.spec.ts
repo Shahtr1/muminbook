@@ -123,7 +123,7 @@ for (const mode of ['light', 'dark']) {
     const region = page.getByRole('region', { name: 'Sada performance' });
     const table = region.getByRole('table', { name: 'Latest Sada timings' });
     const queue = table.getByRole('row', {
-      name: /Open queue during playback/,
+      name: /Open recitation list during playback/,
     });
     await expect(
       queue.getByRole('cell', { name: '126', exact: true })
