@@ -6,20 +6,29 @@ import { bookPageSchema } from '../schemas/book-page.schema.js';
 import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
+  SAHIH_SYNC_STATE_ID,
 } from '../models/quran-sync.model.js';
 
 export const getBooksHandler = catchErrors(async (_req, res) => {
-  const [books, synced] = await Promise.all([
+  const [books, synced, sahihState] = await Promise.all([
     BookModel.find().sort({ order: 1 }).lean(),
     QuranSyncStateModel.exists({
       _id: QURAN_SYNC_STATE_ID,
       generation: { $exists: true },
     }),
+    QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID)
+      .select('generation translation')
+      .lean(),
   ]);
   const quran = synced && books.find(({ uuid }) => uuid === 'indopak');
   if (quran) {
     quran.description +=
       ' IndoPak Nastaleeq text and font provided by Quran Foundation. Recitation by Mishary Rashid Alafasy.';
+  }
+  const sahih = books.find(({ uuid }) => uuid === 'sahih');
+  if (sahih && sahihState?.generation && sahihState.translation) {
+    sahih.label = sahihState.translation.label;
+    sahih.author = sahihState.translation.author;
   }
   return res.status(OK).json(books);
 });

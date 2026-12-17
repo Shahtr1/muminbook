@@ -6,16 +6,26 @@ import {
   startQuranSyncCheck,
 } from '../services/manage-quran-sync.service.js';
 
-export const getQuranSyncStatusHandler = catchErrors(async (_req, res) => {
-  return res.status(OK).json(await getQuranSyncStatus());
-});
+import {
+  QURAN_SYNC_STATE_ID,
+  SAHIH_SYNC_STATE_ID,
+} from '../models/quran-sync.model.js';
 
-export const startQuranSyncCheckHandler = catchErrors(async (_req, res) => {
-  await startQuranSyncCheck();
-  return res.status(202).json({ started: true });
-});
+function editionSyncHandlers(stateId: string) {
+  return {
+    status: catchErrors(async (_req, res) =>
+      res.status(OK).json(await getQuranSyncStatus(stateId))
+    ),
+    check: catchErrors(async (_req, res) => {
+      await startQuranSyncCheck(stateId);
+      return res.status(202).json({ started: true });
+    }),
+    publish: catchErrors(async (_req, res) => {
+      await startQuranSync(stateId);
+      return res.status(202).json({ started: true });
+    }),
+  };
+}
 
-export const startQuranSyncHandler = catchErrors(async (_req, res) => {
-  await startQuranSync();
-  return res.status(202).json({ started: true });
-});
+export const quranSyncHandlers = editionSyncHandlers(QURAN_SYNC_STATE_ID);
+export const sahihSyncHandlers = editionSyncHandlers(SAHIH_SYNC_STATE_ID);

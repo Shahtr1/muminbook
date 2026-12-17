@@ -27,7 +27,7 @@ const wordSchema = z.object({
   char_type_name: z.enum(['word', 'end']),
   text_indopak_nastaleeq: z.string().refine((text) => text.trim().length > 0),
 });
-type SyncRecord = { record_type: string; [key: string]: unknown };
+type SyncRecord = { record_type?: string; [key: string]: unknown };
 
 export function buildSyncedQuranDataset(coreRecords: SyncRecord[]) {
   const chapters = new Map<number, number>();

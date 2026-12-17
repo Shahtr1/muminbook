@@ -64,6 +64,7 @@ interface QuranSyncState {
   revision: string;
   syncToken: string;
   syncedAt: Date;
+  translation?: SyncedTranslationMetadata;
 }
 
 const stateSchema = new Schema<QuranSyncState>({
@@ -72,9 +73,22 @@ const stateSchema = new Schema<QuranSyncState>({
   revision: { type: String, required: true },
   syncToken: { type: String, required: true },
   syncedAt: { type: Date, required: true },
+  translation: new Schema<SyncedTranslationMetadata>(
+    {
+      label: { type: String, required: true },
+      author: { type: String, required: true },
+    },
+    { _id: false }
+  ),
 });
 
 export const QURAN_SYNC_STATE_ID = 'quran-foundation';
+export const SAHIH_SYNC_STATE_ID = 'quran-foundation:sahih';
+
+export interface SyncedTranslationMetadata {
+  label: string;
+  author: string;
+}
 export const QuranSyncStateModel = mongoose.model<QuranSyncState>(
   'QuranSyncState',
   stateSchema,

@@ -51,9 +51,6 @@ COPY --from=builder /app/packages/suhuf/server/dist ./packages/suhuf/server/dist
 COPY --from=builder /app/packages/backend/dist ./dist
 COPY --from=builder /app/packages/backend/package.json ./package.json
 
-# Copy JSON data
-COPY --from=builder /app/packages/backend/json ./json
-
 USER appuser
 
 EXPOSE 4004

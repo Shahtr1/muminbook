@@ -235,11 +235,16 @@ Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` in `packages/backend/.env` or in the
 backend environment. The default scope is `content`. If your Developer Console
 assigns a different content scope, set `QF_SCOPE` to that value.
 
-Start the backend. It seeds the Surah and Juz catalogs and Sahih International.
+Start the backend. It seeds the Surah and Juz catalogs.
 If MongoDB has no complete Quran Foundation import, startup downloads and
 validates all 6,236 ayat before publishing the edition. Later starts reuse the
 saved edition. If the first import fails, Quran reading is unavailable and the
 backend can retry on its next start.
+
+Saheeh International is imported from Quran Foundation Content Sync resource
+`translations:20` after the Arabic edition is available. The backend checks
+for updates daily and retries a failed refresh. The book page API includes
+translator footnotes alongside the text. Suhuf currently displays the text.
 
 From the repository root, verify the live data without writing to MongoDB, then
 publish it to the database configured by `MONGO_URI`.
@@ -247,6 +252,14 @@ publish it to the database configured by `MONGO_URI`.
 ```bash
 npm run quran:sync -w @muminbook/backend -- --check
 npm run quran:sync -w @muminbook/backend
+```
+
+To check or publish Saheeh International separately, use these commands.
+The check reads canonical ayah keys from the database named by `MONGO_URI`.
+
+```bash
+npm run quran:sync -w @muminbook/backend -- --sahih --check
+npm run quran:sync -w @muminbook/backend -- --sahih
 ```
 
 The reader uses IndoPak Nastaleeq from the published `quran_synced_ayat`
@@ -259,9 +272,9 @@ token and downloads fresh snapshots when the tracked data changes. Run it at
 least every seven days where Quran Foundation Content is served. Keep snapshots
 and credentials out of source control. An administrator can also select
 **Quran sync** in Admin or follow the Profile notice once a check is due. Select
-**Check dataset** to verify the ayat and see how many audio timing segments
-were skipped. Then select **Sync now** to apply the available changes to the
-reader. The Admin workflow uses the running backend's database and its
+**Check dataset** to verify the ayat, then **Sync now** to apply changes to the
+reader. The Saheeh International section has its own status, check, and publish
+controls. The Admin workflow uses the running backend's database and its
 `QF_CLIENT_ID` and `QF_CLIENT_SECRET` environment variables.
 The app bundles the compatible font.
 The text sync imports ayat independently of the chapter recitations. The

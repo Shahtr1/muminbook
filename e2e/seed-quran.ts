@@ -4,8 +4,10 @@ import { quranAyat } from '../packages/backend/src/features/books/__tests__/fixt
 import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
+  SAHIH_SYNC_STATE_ID,
   SyncedQuranAyahModel,
 } from '../packages/backend/src/features/books/models/quran-sync.model.js';
+import { SyncedQuranTranslationModel } from '../packages/backend/src/features/books/models/synced-quran-translation.model.js';
 
 const uri = process.env.MONGO_URI && new URL(process.env.MONGO_URI);
 if (
@@ -45,6 +47,51 @@ try {
       revision: generation,
       syncToken: generation,
       syncedAt: new Date(),
+    });
+  }
+  if (!(await QuranSyncStateModel.exists({ _id: SAHIH_SYNC_STATE_ID }))) {
+    const generation = 'playwright-fixture';
+    await SyncedQuranTranslationModel.bulkWrite(
+      quranAyat.map(({ uuid }) => {
+        const text = `Translation fixture for ayah ${uuid}.`;
+        return {
+          updateOne: {
+            filter: { generation, uuid },
+            update: {
+              $set: {
+                uuid,
+                generation,
+                text,
+                sourceText:
+                  uuid === 1 ? `${text}<sup foot_note=1>1</sup>` : text,
+                footnotes:
+                  uuid === 1
+                    ? [
+                        {
+                          id: 1,
+                          text: 'Translator footnote fixture.',
+                          marker: '1',
+                          offset: text.length,
+                        },
+                      ]
+                    : [],
+              },
+            },
+            upsert: true,
+          },
+        };
+      })
+    );
+    await QuranSyncStateModel.create({
+      _id: SAHIH_SYNC_STATE_ID,
+      generation,
+      revision: generation,
+      syncToken: generation,
+      syncedAt: new Date(),
+      translation: {
+        label: 'Saheeh International',
+        author: 'Saheeh International',
+      },
     });
   }
 } finally {

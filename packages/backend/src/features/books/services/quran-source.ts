@@ -3,17 +3,6 @@ import {
   QuranDivisionType,
   type QuranPassage,
 } from '@muminbook/core';
-import { loadJSONFiles } from '../../../utils/loadJSONFiles.js';
-
-export const bundledReadingEditions = [
-  {
-    folder: 'json/sahih-international',
-    category: 'translation',
-    source: 'sahih',
-    locale: 'en',
-    parseFootnotes: true,
-  },
-] as const;
 
 type QuranAyahStructure = {
   uuid: number;
@@ -59,37 +48,4 @@ export function indexQuranStructure<T extends QuranAyahStructure>(ayat: T[]) {
     });
   }
   return { ayat, divisionStarts, passages };
-}
-
-type BundledText = { uuid: number; ayah: string; footnotes?: string };
-
-const bundledTextByFolder = new Map<string, Map<number, BundledText>>();
-
-export function readBundledText(folder: string) {
-  const cached = bundledTextByFolder.get(folder);
-  if (cached) return cached;
-
-  const rows: BundledText[] = loadJSONFiles(folder);
-  const byUuid = new Map<number, BundledText>();
-  for (const ayah of rows) {
-    if (
-      !Number.isSafeInteger(ayah.uuid) ||
-      ayah.uuid < 1 ||
-      ayah.uuid > QURAN_AYAH_COUNT ||
-      byUuid.has(ayah.uuid)
-    ) {
-      throw new Error(
-        `Unexpected or duplicate ayah ${ayah.uuid} in "${folder}".`
-      );
-    }
-    if (typeof ayah.ayah !== 'string' || !ayah.ayah.trim()) {
-      throw new Error(`Missing ayah text at ${ayah.uuid} in "${folder}".`);
-    }
-    byUuid.set(ayah.uuid, ayah);
-  }
-  if (byUuid.size !== QURAN_AYAH_COUNT) {
-    throw new Error(`Missing ayah IDs in "${folder}".`);
-  }
-  bundledTextByFolder.set(folder, byUuid);
-  return byUuid;
 }

@@ -1,16 +1,6 @@
-﻿import { QURAN_AYAH_COUNT } from '@muminbook/core';
-import { expect, it } from 'vitest';
-import {
-  indexQuranStructure,
-  readBundledText,
-} from '../services/quran-source.js';
+﻿import { expect, it } from 'vitest';
+import { indexQuranStructure } from '../services/quran-source.js';
 import { quranAyat } from './fixtures/quran-ayat.js';
-
-it('loads exactly one nonblank Sahih International entry per ayah', () => {
-  const text = readBundledText('json/sahih-international');
-  expect(text.size).toBe(QURAN_AYAH_COUNT);
-  expect(text.get(6236)?.ayah.trim()).toBeTruthy();
-});
 
 it('rejects gaps and duplicate ayah IDs', () => {
   expect(() => indexQuranStructure(quranAyat.slice(1))).toThrow(
