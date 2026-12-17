@@ -259,6 +259,7 @@ async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
         thumb: style.getPropertyValue('--explorer-scrollbar-thumb').trim(),
         expectedThumb: `color-mix(in srgb, ${expectedColor[0]} 75%, ${expectedColor[1]})`,
         display: getComputedStyle(element, '::-webkit-scrollbar').display,
+        button: getComputedStyle(element, '::-webkit-scrollbar-button').display,
         track: getComputedStyle(element, '::-webkit-scrollbar-track')
           .backgroundColor,
       };
@@ -269,6 +270,7 @@ async function expectExplorerScrollbar(area: Locator, mode: 'light' | 'dark') {
     styles.expectedThumb.replaceAll(/\s/g, '')
   );
   expect(styles.display).toBe('block');
+  expect(styles.button).toBe('none');
   expect(styles.track).toBe('rgba(0, 0, 0, 0)');
 }
 
@@ -2787,6 +2789,12 @@ for (const mode of ['light', 'dark'] as const) {
         const viewport = region.locator('[data-scroll-fade]');
         await expect(viewport).toHaveAttribute('data-scroll-fade', 'bottom');
         await expect(viewport).toHaveCSS('mask-image', /linear-gradient/);
+        expect(
+          await viewport.evaluate(
+            (element) =>
+              getComputedStyle(element, '::-webkit-scrollbar-button').display
+          )
+        ).toBe('none');
         await viewport.evaluate((element) => {
           element.scrollTop = 100;
         });

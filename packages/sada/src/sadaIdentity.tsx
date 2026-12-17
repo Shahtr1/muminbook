@@ -120,6 +120,7 @@ export const sadaWindowAppearance = {
   },
   menu: {
     variant: 'plain',
+    showItemIcons: false,
     content: {
       ...overlay,
       '--window-menu-background': sadaColor('content'),

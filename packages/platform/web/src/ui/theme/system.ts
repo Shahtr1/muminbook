@@ -63,9 +63,10 @@ const system = createSystem(
         fontFamily: "'Nunito Sans', sans-serif",
         scrollbarWidth: 'none',
       },
-      'body::-webkit-scrollbar, *::-webkit-scrollbar': {
-        display: 'none',
-      },
+      'body::-webkit-scrollbar, *::-webkit-scrollbar, *::-webkit-scrollbar-button':
+        {
+          display: 'none',
+        },
     },
     theme: {
       semanticTokens: {

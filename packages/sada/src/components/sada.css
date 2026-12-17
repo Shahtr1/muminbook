@@ -102,6 +102,41 @@
   overscroll-behavior: contain;
 }
 
+@supports selector(::-webkit-scrollbar) {
+  .sada-scroll {
+    /* Chromium applies the custom scrollbar when these properties are auto. */
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .sada-scroll::-webkit-scrollbar {
+    display: block;
+    width: 8px;
+    height: 8px;
+  }
+
+  .sada-scroll::-webkit-scrollbar-track,
+  .sada-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .sada-scroll::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--sada-scrollbarThumb) padding-box;
+  }
+}
+
+@media (forced-colors: active) {
+  .sada-scroll {
+    scrollbar-color: auto;
+  }
+
+  .sada-scroll::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+}
+
 .sada-browse {
   display: flex;
   flex-direction: column;

@@ -185,6 +185,22 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(headerSearch).toHaveCSS('border-top-color', focusBorder);
       await headerSearch.press('Escape');
     }
+    if (mobile) {
+      await header.getByRole('button', { name: 'Window navigation' }).tap();
+      await page.getByRole('menuitem', { name: 'Features' }).tap();
+    } else {
+      await header.getByRole('button', { name: 'Features' }).click();
+    }
+    const sadaMenuItem = page.getByRole('menuitem', {
+      name: 'Sada',
+      exact: true,
+    });
+    await expect(sadaMenuItem).toBeVisible();
+    await expect(sadaMenuItem.locator('svg')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    if (mobile) await page.keyboard.press('Escape');
+    await expect(sadaMenuItem).toBeHidden();
+
     const browse = sada.getByRole('region', { name: 'Browse recitations' });
     const now = sada.getByRole('region', { name: 'Now Playing' });
     const search = browse.getByPlaceholder('Search by surah or reciter');
@@ -199,13 +215,18 @@ for (const mode of ['light', 'dark'] as const) {
     } else {
       await expect(viewSwitcher).toBeVisible();
     }
-    await expect(recordings).toHaveCSS('scrollbar-width', 'thin');
-    await expect(recordings).toHaveCSS(
-      'scrollbar-color',
-      light
-        ? 'rgb(132, 146, 125) rgba(0, 0, 0, 0)'
-        : 'rgb(104, 116, 102) rgba(0, 0, 0, 0)'
-    );
+    expect(
+      await recordings.evaluate((element) => ({
+        scrollbar: getComputedStyle(element, '::-webkit-scrollbar').display,
+        button: getComputedStyle(element, '::-webkit-scrollbar-button').display,
+        thumb: getComputedStyle(element, '::-webkit-scrollbar-thumb')
+          .backgroundColor,
+      }))
+    ).toEqual({
+      scrollbar: 'block',
+      button: 'none',
+      thumb: light ? 'rgb(132, 146, 125)' : 'rgb(104, 116, 102)',
+    });
     await expect(browse.locator('.sada-library')).toHaveCSS(
       'border-bottom-width',
       '0px'
