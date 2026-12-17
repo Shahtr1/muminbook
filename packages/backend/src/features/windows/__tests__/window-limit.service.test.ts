@@ -1,31 +1,35 @@
 import { Types } from 'mongoose';
 import { expect, it, vi } from 'vitest';
-import WindowModel from '../models/window.model.js';
 import {
   assertWindowSlot,
   withWindowOpening,
 } from '../services/window-limit.service.js';
 
+const { countDocuments } = vi.hoisted(() => ({
+  countDocuments: vi.fn<() => Promise<number>>(),
+}));
+
 vi.mock('../models/window.model.js', () => ({
-  default: { countDocuments: vi.fn() },
+  default: { countDocuments },
 }));
 
 it('serializes opening requests for the same account so only one can take the last slot', async () => {
   const owner = new Types.ObjectId();
-  const release = Promise.withResolvers<void>();
+  let release!: () => void;
+  const firstOpening = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   let suhufWindows = 3;
-  vi.mocked(WindowModel.countDocuments).mockImplementation(
-    async () => suhufWindows
-  );
+  countDocuments.mockImplementation(async () => suhufWindows);
   const open = () =>
     withWindowOpening(owner, async () => {
       await assertWindowSlot(owner, true);
-      await release.promise;
+      await firstOpening;
       suhufWindows++;
     });
 
   const results = Promise.allSettled([open(), open()]);
-  release.resolve();
+  release();
   expect(await results).toEqual([
     { status: 'fulfilled', value: undefined },
     {
