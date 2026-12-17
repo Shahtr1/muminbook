@@ -11,8 +11,6 @@ import initFamilyTree from './features/family-tree/seed/initFamilyTree.js';
 import initBooks from './features/books/seed/initBooks.js';
 import initQuranCatalogs from './features/books/seed/initQuranCatalogs.js';
 import { startRecitationCatalogRefresh } from './features/books/services/quran-recitation-catalog.service.js';
-import { ensureQuranImported } from './features/books/services/sync-quran.service.js';
-import { startSahihRefresh } from './features/books/services/sync-sahih.service.js';
 import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
 
 const initServer = async () => {
@@ -24,11 +22,6 @@ const initServer = async () => {
   await initQuranCatalogs();
 
   startRecitationCatalogRefresh();
-  void ensureQuranImported()
-    .catch((error: unknown) => {
-      log.error('Initial Quran Foundation import failed.', error);
-    })
-    .finally(startSahihRefresh);
 
   app.listen(Number(PORT), '0.0.0.0', async (error) => {
     if (error) throw error;

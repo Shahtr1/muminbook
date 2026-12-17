@@ -1,6 +1,11 @@
 import '../../config/loadEnv.js';
 import mongoose from 'mongoose';
 import { log } from '../../utils/log.js';
+import {
+  retryQuranImportStep,
+  runQuranImportJob,
+} from './services/quran-import-job.service.js';
+import { withQuranImportLease } from './services/quran-import-lease.service.js';
 import { createQuranFoundationClient } from './services/quran-foundation.client.js';
 import {
   syncQuran,
@@ -23,11 +28,25 @@ async function main() {
     throw new Error('Set QF_CLIENT_ID and QF_CLIENT_SECRET for Quran sync.');
   }
   const checkOnly = process.argv.includes('--check');
-  const client = await createQuranFoundationClient(
-    QF_CLIENT_ID,
-    QF_CLIENT_SECRET,
-    QF_SCOPE
-  );
+  const createClient = () =>
+    createQuranFoundationClient(QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE);
+
+  if (process.argv.includes('--all')) {
+    if (checkOnly || process.argv.includes('--sahih'))
+      throw new Error('--all cannot be combined with --check or --sahih.');
+    if (!MONGO_URI) throw new Error('Set MONGO_URI for the Quran import job.');
+    try {
+      await retryQuranImportStep('MongoDB connection', () =>
+        mongoose.connect(MONGO_URI)
+      );
+      await runQuranImportJob(createClient);
+    } finally {
+      await mongoose.disconnect();
+    }
+    return;
+  }
+
+  const client = await createClient();
 
   if (process.argv.includes('--sahih')) {
     if (!MONGO_URI)
@@ -36,7 +55,7 @@ async function main() {
     try {
       const result = checkOnly
         ? await verifySahihDataset(client)
-        : await syncSahih(client);
+        : await withQuranImportLease(() => syncSahih(client));
       if (result.withdrawn) {
         log.info('Quran Foundation withdrew Saheeh International.');
       } else if (result.ayat) {
@@ -65,7 +84,7 @@ async function main() {
   if (!MONGO_URI) throw new Error('Set MONGO_URI for Quran sync.');
   try {
     await mongoose.connect(MONGO_URI);
-    const result = await syncQuran(client);
+    const result = await withQuranImportLease(() => syncQuran(client));
     if (result.withdrawn)
       log.info('Quran Foundation withdrew the Quran dataset.');
     else if (result.changed) {
