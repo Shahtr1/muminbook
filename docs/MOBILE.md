@@ -52,7 +52,7 @@ Use the existing release key if the app has already been distributed. For a firs
 
 In GitHub, open **Actions → Publish Android APK → Run workflow**, select `main`, and run it. The workflow uses the Android `versionName` as the tag suffix, for example `android-v1.0`. Increase both `versionCode` and `versionName` in `packages/frontend/android/app/build.gradle` before publishing an update.
 
-The **Mobile Android** workflow still verifies qualifying pushes and pull requests with a debug build. People who can access a published release can download its APK at any time.
+The CI Pipeline calls the **Mobile Android** workflow to verify qualifying pushes and pull requests with a debug build. Protected branch pushes, manual runs, and unavailable comparisons select the full Android checks. The workflow can also run independently from the Actions tab. People who can access a published release can download its APK at any time.
 
 ### iOS
 
