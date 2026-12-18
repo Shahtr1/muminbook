@@ -490,7 +490,9 @@ services:
 
 CI runs Playwright in headless mode automatically.
 
-PRs to `main` and `develop` run smoke coverage. Explorer, Reading, or Suhuf changes also select the Explorer regression suite. Changes with a wider or unclear impact run the full functional suite, which includes the smoke tests. Feature-branch pushes use the same path selection and skip functional E2E for docs-only or other unrelated changes. Pushes to `main` and `develop` and manual runs of the CI Pipeline run the full suite.
+PRs to `main` and `develop` run smoke coverage. Changes confined to Explorer E2E files run smoke and Explorer regression tests. Production changes in Explorer, Reading, or Suhuf run the full functional suite, which includes smoke coverage. Feature-branch pushes use the same path selection and skip functional E2E for docs-only changes. Pushes to `main` and `develop` and manual runs of the CI Pipeline run the full suite.
+
+The **Select E2E Suites** job also publishes an advisory summary for frontend, backend, visual, and Android jobs. The preview does not control those jobs. It evaluates all changed paths between the base and tested commits and proposes a full run when a path is unfamiliar or the comparison is unavailable.
 
 ## Suhuf performance benchmark
 

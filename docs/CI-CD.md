@@ -24,9 +24,8 @@ A **streamlined GitHub Actions CI pipeline** perfect for solo development:
 
 2. **`.github/workflows/pr-checks.yml`** - PR Validation
    - PR title format enforcement (conventional commits)
-   - Test coverage comments on PR
    - Dependency security review
-   - Code quality analysis
+   - Backend TypeScript check
    - **Execution time:** ~4-6 minutes
 
 3. **`.github/workflows/mobile-android.yml`** - Android build verification
@@ -112,18 +111,16 @@ PR Checks Run:
 ├─ PR Title Check
 │  └─ Enforces: feat|fix|docs|style|refactor|perf|test|ci|chore: Description
 │
-├─ Test Coverage Report
-│  └─ Comments coverage on PR
-│
 ├─ Dependency Review
 │  └─ Scans for security issues
 │
 └─ Code Quality
-   ├─ ESLint check
-   └─ TypeScript check
+   └─ Backend TypeScript check
 
 Total: ~4-6 minutes
 ```
+
+The CI Pipeline checks lint and formatting. On ready-for-review PRs from this repository, **Test Coverage Report** combines the LCOV artifacts from the backend and frontend test jobs and posts the coverage comment.
 
 ### On Merge to `main`
 
