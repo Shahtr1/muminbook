@@ -3,6 +3,7 @@ import ResourceModel, { ResourceDocument } from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { NOT_FOUND } from '@muminbook/server/constants/http';
+import { isObjectIdOrHexString } from 'mongoose';
 
 export type ResourcePreview = Pick<
   ResourceDocument,
@@ -10,6 +11,30 @@ export type ResourcePreview = Pick<
 > & {
   empty?: boolean;
 };
+
+export async function getOwnedFileStates(
+  userId: PrimaryId,
+  fileIds: readonly string[]
+) {
+  const ids = fileIds.filter((id) => isObjectIdOrHexString(id));
+  if (!ids.length) return new Map<string, boolean>();
+  const files = await ResourceModel.find({
+    _id: { $in: ids },
+    userId: { $eq: userId },
+    type: ResourceType.File,
+  })
+    .select('_id deleted')
+    .lean();
+  const states = new Map(
+    files.map((file) => [String(file._id), file.deleted === true])
+  );
+  const result = new Map<string, boolean>();
+  for (const id of ids) {
+    const deleted = states.get(id.toLowerCase());
+    if (deleted !== undefined) result.set(id, deleted);
+  }
+  return result;
+}
 
 export async function getFileDetails(fileId: PrimaryId, userId: PrimaryId) {
   const file = await ResourceModel.findOne({

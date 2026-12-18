@@ -15,4 +15,10 @@ export const suhufOptions = (id: string | undefined) =>
     staleTime: 10_000,
   });
 
-export const useSuhuf = (id: string | undefined) => useQuery(suhufOptions(id));
+export const useSuhuf = (id: string | undefined) =>
+  useQuery({
+    ...suhufOptions(id),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
+  });

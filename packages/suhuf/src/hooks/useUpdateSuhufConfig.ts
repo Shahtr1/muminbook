@@ -97,7 +97,13 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
       );
       queryClient.setQueryData<Suhuf>(
         ['suhuf', suhufId],
-        (current) => current && { ...current, config }
+        (current) =>
+          current && {
+            ...current,
+            config,
+            unavailableFileIds:
+              response?.unavailableFileIds ?? current.unavailableFileIds,
+          }
       );
       if (!workspace.pending.length)
         savesByClient.get(queryClient)?.delete(suhufId);

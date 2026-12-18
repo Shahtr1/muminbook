@@ -6,12 +6,13 @@ import { rateLimit } from 'express-rate-limit';
 import { issueCsrfToken, protectAgainstCsrf } from './middleware/csrf.js';
 import errorHandler from './middleware/errorHandler.js';
 import { startTrashCleanup } from '@muminbook/explorer-server';
+import { detachDeletedFiles } from '@muminbook/suhuf-server';
 import { registerRoutes } from './app.routes.js';
 import { log } from './utils/log.js';
 
 const app = express();
 
-startTrashCleanup(log);
+startTrashCleanup(log, detachDeletedFiles);
 
 // Parse URL query strings into req.query, supporting nested objects and arrays.
 app.set('query parser', 'extended');

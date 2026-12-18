@@ -13,6 +13,10 @@ import {
 import { detachReadingSource } from '../services/workspace.service.js';
 import { deleteOwnedSuhufData } from '../services/account-workspaces.service.js';
 import {
+  detachDeletedFiles,
+  resolveWorkspaceFiles,
+} from '../services/workspace-files.service.js';
+import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
 } from '../services/quran-reading-preferences.service.js';
@@ -29,6 +33,107 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
   afterAll(async () => {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
+  });
+
+  it('preserves trashed files and removes permanently deleted files from every owned workspace', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const otherUserId = new mongoose.Types.ObjectId();
+    const fileId = String(new mongoose.Types.ObjectId());
+    const fileTabId = `file:${fileId}`;
+    const positionKey = Buffer.from(JSON.stringify(['file', fileId])).toString(
+      'hex'
+    );
+    const legacyPosition = Buffer.from(
+      JSON.stringify(['left', 'file', fileId])
+    ).toString('hex');
+    const book = {
+      id: 'book:sahih',
+      source: 'sahih',
+      fileType: FileType.Reading,
+    };
+    const config = {
+      layout: {
+        fileTabs: [{ id: fileId, name: 'Draft.txt' }],
+        activeFileTab: fileId,
+      },
+      positions: {
+        [positionKey]: { id: 'line-1', offset: 10 },
+        [legacyPosition]: { id: 'line-2', offset: 20 },
+      },
+      panels: [
+        {
+          direction: Direction.Left,
+          active: true,
+          fileType: FileType.User,
+          source: fileId,
+          activeTabId: fileTabId,
+          tabs: [
+            book,
+            { id: fileTabId, source: fileId, fileType: FileType.User },
+          ],
+        },
+      ],
+    };
+    const [first, second, other] = await SuhufModel.create([
+      { userId, config },
+      { userId, config: { ...config, panels: [] } },
+      { userId: otherUserId, config },
+    ]);
+    const trashed = await resolveWorkspaceFiles(
+      first,
+      async () => new Map([[fileId, true]])
+    );
+    expect(trashed?.unavailableFileIds).toEqual([fileId]);
+    expect((await SuhufModel.findById(first._id))?.config).toEqual(config);
+    const restored = await resolveWorkspaceFiles(
+      first,
+      async () => new Map([[fileId, false]])
+    );
+    expect(restored?.unavailableFileIds).toEqual([]);
+    expect(restored?.config.panels[0].activeTabId).toBe(fileTabId);
+
+    await detachDeletedFiles(userId, [fileId]);
+    await detachDeletedFiles(userId, [fileId]);
+    const saved = await SuhufModel.findById(first._id);
+    expect(saved?.config.panels[0]).toMatchObject({
+      activeTabId: book.id,
+      fileType: FileType.Reading,
+      source: book.source,
+      tabs: [book],
+    });
+    expect(saved?.config.positions).toEqual({});
+    expect((await SuhufModel.findById(second._id))?.config.layout).toEqual({
+      fileTabs: [],
+      activeFileTab: null,
+    });
+    expect((await SuhufModel.findById(other._id))?.config).toEqual(config);
+  });
+
+  it('repairs deleted-file entries when reopening a workspace after an interrupted cleanup', async () => {
+    const fileId = String(new mongoose.Types.ObjectId());
+    const workspace = await SuhufModel.create({
+      userId: new mongoose.Types.ObjectId(),
+      config: {
+        panels: [
+          {
+            direction: Direction.Right,
+            active: true,
+            fileType: FileType.User,
+            fileId,
+          },
+        ],
+      },
+    });
+    const resolved = await resolveWorkspaceFiles(
+      workspace,
+      async () => new Map()
+    );
+    expect(resolved?.config.panels).toEqual([
+      { direction: Direction.Right, active: true, fileType: FileType.None },
+    ]);
+    expect((await SuhufModel.findById(workspace._id))?.config).toEqual(
+      resolved?.config
+    );
   });
 
   it('drops a legacy toolbar value from workspace reads and the next config save', async () => {
