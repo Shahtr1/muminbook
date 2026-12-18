@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { memo, useMemo } from 'react';
-import { useSuhufRecitationPlayer } from '@muminbook/suhuf';
+import {
+  usePendingSuhufAyah,
+  useSuhufRecitationPlayer,
+} from '@muminbook/suhuf';
 import {
   chapterRecitation,
   getRecitedAyah,
@@ -20,6 +23,7 @@ export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
     })
   );
   const player = useSuhufRecitationPlayer();
+  const selection = usePendingSuhufAyah();
   const chapter = useQuery({
     ...chapterRecitation(recordingSetId ?? '', surah ?? 0),
     enabled: Boolean(recordingSetId && surah),
@@ -37,6 +41,14 @@ export const QuranPlaybackReference = memo(function QuranPlaybackReference() {
     [currentAyah, origin, player?.canNavigateToAyah, surah]
   );
 
+  if (selection) {
+    const { surah, ayah } = selection;
+    return (
+      <span role="status" aria-label={`Loading Surah ${surah}, ayah ${ayah}`}>
+        {surah}:{ayah}
+      </span>
+    );
+  }
   if (!surah || !currentAyah) return null;
   const label = `Surah ${surah}, ayah ${currentAyah}`;
   if (!origin || !canNavigate)

@@ -10,6 +10,7 @@ import {
 import {
   Suhuf,
   useSuhufPlaybackAppearance,
+  usePendingSuhufAyah,
   type SuhufRecitationPlayer,
 } from '@muminbook/suhuf';
 import {
@@ -50,7 +51,6 @@ function SuhufWindow({
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
-  const playbackAppearance = useSuhufPlaybackAppearance();
   const playback = useSadaPlaybackSelector((state) => ({
     origin: state.origin,
     surah: state.queue[state.index]?.surah,
@@ -136,15 +136,26 @@ function SuhufWindow({
           elapsed: track && <SadaPlaybackElapsed />,
         },
         start: startRecitation,
-        widget: (
-          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle>
-            <QuranPlaybackReference />
-          </SadaWidget>
-        ),
+        widget: <SuhufRailPlayback />,
       }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
       }
     />
+  );
+}
+
+function SuhufRailPlayback() {
+  const appearance = useSuhufPlaybackAppearance();
+  const selection = usePendingSuhufAyah();
+  return (
+    <SadaWidget
+      variant="rail"
+      appearance={appearance}
+      showIdle
+      transportDisabled={Boolean(selection)}
+    >
+      <QuranPlaybackReference />
+    </SadaWidget>
   );
 }

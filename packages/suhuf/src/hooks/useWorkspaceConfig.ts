@@ -6,6 +6,8 @@ export function useWorkspaceConfig(id: string) {
   const { mutate } = useUpdateSuhufConfig(id);
   const localPositions = useRef<Record<string, SuhufPosition>>({});
   const dirtyPositions = useRef<Record<string, SuhufPosition>>({});
+  const pendingAyah = useRef<number>(undefined);
+  const ayahTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const saveConfig = useCallback(
     (patch?: SuhufConfig) => {
@@ -48,9 +50,33 @@ export function useWorkspaceConfig(id: string) {
     dirtyPositions.current[key] = position;
   }, []);
 
+  const takeRecitationAyah = useCallback(() => {
+    clearTimeout(ayahTimer.current);
+    const ayah = pendingAyah.current;
+    pendingAyah.current = undefined;
+    return ayah;
+  }, []);
+  const getPendingRecitationAyah = useCallback(() => pendingAyah.current, []);
+
+  const recordRecitationAyah = useCallback(
+    (ayah: number) => {
+      pendingAyah.current = ayah;
+      clearTimeout(ayahTimer.current);
+      ayahTimer.current = setTimeout(() => {
+        const recitationAyah = takeRecitationAyah();
+        if (recitationAyah !== undefined) saveConfig({ recitationAyah });
+      }, 250);
+    },
+    [saveConfig, takeRecitationAyah]
+  );
+
   useEffect(() => {
     const flushPositions = () => {
-      savePositions();
+      const recitationAyah = takeRecitationAyah();
+      savePositions(
+        undefined,
+        recitationAyah === undefined ? undefined : { recitationAyah }
+      );
     };
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') flushPositions();
@@ -62,12 +88,14 @@ export function useWorkspaceConfig(id: string) {
       window.removeEventListener('pagehide', flushPositions);
       flushPositions();
     };
-  }, [savePositions]);
+  }, [savePositions, takeRecitationAyah]);
 
   return {
     saveConfig,
     savePositions,
     recordPosition,
+    recordRecitationAyah,
+    getPendingRecitationAyah,
     getLocalPosition: (key: string) => localPositions.current[key],
   };
 }

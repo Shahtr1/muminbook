@@ -5,9 +5,17 @@ import {
   useSadaPlaybackSeek,
 } from '../hooks/useSadaPlayback';
 
-export function SadaPlaybackSeek({ sessionId }: { sessionId?: string }) {
+export function SadaPlaybackSeek({
+  sessionId,
+  disabled,
+}: {
+  sessionId?: string;
+  disabled?: boolean;
+}) {
   const seek = useSadaPlaybackSeek(sessionId);
-  return seek ? <PlaybackSeek {...seek} formatTime={formatTime} /> : null;
+  return seek ? (
+    <PlaybackSeek {...seek} disabled={disabled} formatTime={formatTime} />
+  ) : null;
 }
 
 export function SadaPlaybackElapsed() {

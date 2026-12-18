@@ -91,9 +91,10 @@ export const suhufStudio = {
     {
       category: 'layout',
       name: 'Suhuf maximized reading controls',
-      variants: 'Expanded, collapsed, restored, and Quran playback',
+      variants:
+        'Expanded, collapsed, restored, Quran playback, and ayah loading',
       description:
-        'Show playback in the example to center the play and pause button. Restore the workspace to try the sidebar, bottom panel, and split toggles.',
+        'Show playback and select the sample ayah to see its reference while the recording loads. Restore the workspace to try the sidebar, bottom panel, and split toggles.',
       usage:
         '<MaximizedReadingControls title={title} playback={playback} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,

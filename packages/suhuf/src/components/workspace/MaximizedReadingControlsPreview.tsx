@@ -3,9 +3,13 @@ import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarBottomSVG } from '@muminbook/web/ui/icons/sidebar/SidebarBottomSVG';
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LuMaximize } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
+import {
+  createAyahSelectionStore,
+  SuhufRecitationContext,
+} from '../../SuhufRecitationContext';
 import { MaximizedReadingControls } from './MaximizedReadingControls';
 import { WorkspaceAction } from './WorkspaceAction';
 import { ReadingToolbarsToggle } from './ReadingToolbarsToggle';
@@ -20,6 +24,9 @@ export function MaximizedReadingControlsPreview() {
   const [showPlayback, setShowPlayback] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [recording, setRecording] = useState(0);
+  const [selectionStore] = useState(createAyahSelectionStore);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const splitControl = (
     <WorkspaceLayoutToggle
       label="Toggle split"
@@ -34,31 +41,35 @@ export function MaximizedReadingControlsPreview() {
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Box position="relative" minH="40px">
         {maximized ? (
-          <MaximizedReadingControls
-            title="Study notes"
-            playback={
-              showPlayback
-                ? {
-                    status: playing ? 'playing' : 'paused',
-                    toggle: () => setPlaying((active) => !active),
-                    previous: recording ? () => setRecording(0) : undefined,
-                    next: recording ? undefined : () => setRecording(1),
-                    elapsed: recording ? '0:00' : '2:14',
-                  }
-                : undefined
-            }
-            onRestore={() => {
-              setToolbars(true);
-              setMaximized(false);
-            }}
-            toolbarsControl={
-              <ReadingToolbarsToggle
-                visible={toolbars}
-                onToggle={() => setToolbars((visible) => !visible)}
-              />
-            }
-            splitControl={splitControl}
-          />
+          <SuhufRecitationContext.Provider
+            value={{ widget: null, selectionStore }}
+          >
+            <MaximizedReadingControls
+              title="Study notes"
+              playback={
+                showPlayback
+                  ? {
+                      status: playing ? 'playing' : 'paused',
+                      toggle: () => setPlaying((active) => !active),
+                      previous: recording ? () => setRecording(0) : undefined,
+                      next: recording ? undefined : () => setRecording(1),
+                      elapsed: recording ? '0:00' : '2:14',
+                    }
+                  : undefined
+              }
+              onRestore={() => {
+                setToolbars(true);
+                setMaximized(false);
+              }}
+              toolbarsControl={
+                <ReadingToolbarsToggle
+                  visible={toolbars}
+                  onToggle={() => setToolbars((visible) => !visible)}
+                />
+              }
+              splitControl={splitControl}
+            />
+          </SuhufRecitationContext.Provider>
         ) : (
           <Flex gap={1} align="center">
             <WorkspaceLayoutToggle
@@ -91,6 +102,25 @@ export function MaximizedReadingControlsPreview() {
       >
         Show playback in example
       </Button>
+      {showPlayback && maximized && (
+        <Button
+          size="xs"
+          variant="outline"
+          mt="5"
+          ms="2"
+          onClick={() => {
+            clearTimeout(timer.current);
+            const selection = selectionStore.begin({ surah: 2, ayah: 1 }, true);
+            timer.current = setTimeout(() => {
+              setRecording(1);
+              setPlaying(false);
+              selection.finish();
+            }, 600);
+          }}
+        >
+          Select sample ayah
+        </Button>
+      )}
     </WindowAppearanceContext.Provider>
   );
 }

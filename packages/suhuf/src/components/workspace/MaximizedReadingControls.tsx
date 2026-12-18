@@ -4,7 +4,10 @@ import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
 import { useState, type ReactNode } from 'react';
 import { LuMinimize } from 'react-icons/lu';
 import { useSuhufPlaybackAppearance } from '../../hooks/useSuhufPlaybackAppearance';
-import type { SuhufRecitationPlayer } from '../../SuhufRecitationContext';
+import {
+  usePendingSuhufAyah,
+  type SuhufRecitationPlayer,
+} from '../../SuhufRecitationContext';
 import { CollapsibleWorkspaceBar } from './CollapsibleWorkspaceBar';
 import { WorkspaceAction } from './WorkspaceAction';
 
@@ -22,6 +25,7 @@ export function MaximizedReadingControls({
   onRestore: () => void;
 }) {
   const { text } = useSemanticColors();
+  const selection = usePendingSuhufAyah();
   const { palette } = useSuhufPlaybackAppearance();
   const [expanded, setExpanded] = useState(true);
 
@@ -77,7 +81,10 @@ export function MaximizedReadingControls({
             role="group"
             aria-label="Recitation playback"
           >
-            <PlaybackTransport {...playback} />
+            <PlaybackTransport
+              {...playback}
+              disabled={Boolean(selection) || playback.disabled}
+            />
             <Text
               as="span"
               minW="34px"
@@ -85,7 +92,16 @@ export function MaximizedReadingControls({
               fontVariantNumeric="tabular-nums"
               color={palette.controlText}
             >
-              {playback.elapsed}
+              {selection ? (
+                <span
+                  role="status"
+                  aria-label={`Loading Surah ${selection.surah}, ayah ${selection.ayah}`}
+                >
+                  {selection.surah}:{selection.ayah}
+                </span>
+              ) : (
+                playback.elapsed
+              )}
             </Text>
           </Flex>
         )}

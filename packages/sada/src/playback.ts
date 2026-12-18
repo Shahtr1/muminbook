@@ -97,6 +97,24 @@ export function playbackReducer(
     case 'reset':
       return initialPlayback;
     case 'start':
+      if (
+        action.paused &&
+        action.origin &&
+        action.origin === state.origin &&
+        action.queue === state.queue &&
+        action.index === state.index &&
+        !state.cued &&
+        !state.finished &&
+        (state.status === 'paused' || state.status === 'playing')
+      ) {
+        const position = action.position ?? 0;
+        return {
+          ...state,
+          status: 'paused',
+          position,
+          seekRequest: { position },
+        };
+      }
       return {
         ...select(action.index),
         queue: action.queue,

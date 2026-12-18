@@ -92,6 +92,7 @@ interface WorkspaceContext extends WorkspaceData {
   navigateToAyah: (origin: string, surah: number, ayah: number) => void;
   clearReaderJump: (revision: number) => void;
   recitationAyah?: number;
+  getPendingRecitationAyah: () => number | undefined;
   setRecitationAyah: (uuid: number) => void;
   updateLayout: (layout: SuhufLayout) => void;
   readingFiles: Record<string, SuhufReadingFileSettings>;
@@ -140,8 +141,14 @@ export function SuhufProvider({
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
 }) {
   const { suhuf, surahs } = data;
-  const { saveConfig, savePositions, recordPosition, getLocalPosition } =
-    useWorkspaceConfig(suhuf._id);
+  const {
+    saveConfig,
+    savePositions,
+    recordPosition,
+    recordRecitationAyah,
+    getPendingRecitationAyah,
+    getLocalPosition,
+  } = useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
   const currentConfig = useCallback(
@@ -378,7 +385,8 @@ export function SuhufProvider({
     navigateToAyah,
     clearReaderJump,
     recitationAyah: config?.recitationAyah,
-    setRecitationAyah: (recitationAyah) => updateConfig({ recitationAyah }),
+    getPendingRecitationAyah,
+    setRecitationAyah: recordRecitationAyah,
     updateLayout,
     readingFiles,
     onQuranReciterChanged,
