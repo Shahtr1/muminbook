@@ -147,6 +147,12 @@ export const sadaTabAppearance = {
     bgImage: glassBackground,
     backdropFilter: 'blur(22px) saturate(135%)',
     borderColor: sadaColor('dockBorder'),
+    '& [data-scope="popover"][data-part="arrow"]': {
+      '--arrow-background': sadaColor('dockBase'),
+    },
+    '& [data-scope="popover"][data-part="arrow-tip"]': {
+      borderColor: sadaColor('dockBorder'),
+    },
     '& .playback-transport button': { borderRadius: 'xl' },
   },
   audioIndicator: {
