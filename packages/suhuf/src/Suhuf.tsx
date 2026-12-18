@@ -13,7 +13,7 @@ import {
 } from '@muminbook/web/reading/hooks/useSecondaryDivision';
 import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
-import { getWorkspacePanels } from './workspaceTabs';
+import { getVisibleWorkspacePanels } from './workspaceTabs';
 
 export const Suhuf = ({
   suhufId,
@@ -49,7 +49,10 @@ export const Suhuf = ({
   const { hizbs } = useHizb(quranStructure?.hizb ?? []);
   const { rukus } = useRuku(quranStructure?.ruku ?? []);
   const config = suhuf?.config;
-  const hasReadingPane = getWorkspacePanels(config)
+  const hasReadingPane = getVisibleWorkspacePanels(
+    config,
+    suhuf?.unavailableFileIds
+  )
     .slice(0, config?.layout?.isSplit ? 2 : 1)
     .some(({ fileType }) => fileType === 'reading');
 

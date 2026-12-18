@@ -27,6 +27,39 @@ async function expectNoOverflow(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Sada playback popover arrow matches its palette in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+    await page
+      .getByRole('list', { name: 'Recordings' })
+      .getByRole('button', { name: /Al-Fatihah.*Alafasy/ })
+      .click();
+    await page
+      .getByRole('button', { name: 'Playback controls for Sada' })
+      .click();
+
+    const popover = page.getByRole('dialog', { name: 'Al-Fatihah' });
+    const arrow = popover.locator('[data-part="arrow-tip"]');
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveCSS(
+      'background-color',
+      mode === 'light' ? 'rgba(249, 251, 247, 0.93)' : 'rgba(35, 38, 38, 0.93)'
+    );
+    await expect(arrow).toHaveCSS(
+      'border-top-color',
+      await popover.evaluate(
+        (element) => getComputedStyle(element).borderTopColor
+      )
+    );
+    await capture(page, info, `playback-popover-${mode}`);
+  });
+
   test(`Sada follows the recited ayah and fits its translation in ${mode} mode`, async ({
     page,
   }, info) => {

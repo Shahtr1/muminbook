@@ -19,14 +19,38 @@ export const sadaPerformanceProfiles = ['desktop', 'mobile'] as const;
 export type SadaPerformanceProfile = (typeof sadaPerformanceProfiles)[number];
 export type SadaPerformanceOperation = keyof typeof sadaPerformanceOperations;
 
-export interface SadaPerformanceMetric {
-  operation: SadaPerformanceOperation;
+export const suhufPlaybackPerformanceOperations = {
+  railSelectionFeedback: 'Sidebar rail · cold selection feedback',
+  railColdSelect: 'Sidebar rail · cold ayah ready',
+  railSelect: 'Sidebar rail · warm ayah ready',
+  railPlay: 'Sidebar rail · play',
+  railPause: 'Sidebar rail · pause',
+  railNext: 'Sidebar rail · next recording',
+  railPrevious: 'Sidebar rail · previous recording',
+  maxSelectionFeedback: 'Max Area · cold selection feedback',
+  maxColdSelect: 'Max Area · cold ayah ready',
+  maxSelect: 'Max Area · warm ayah ready',
+  maxPlay: 'Max Area · play',
+  maxPause: 'Max Area · pause',
+  maxNext: 'Max Area · next recording',
+  maxPrevious: 'Max Area · previous recording',
+} as const;
+
+export type SuhufPlaybackPerformanceOperation =
+  keyof typeof suhufPlaybackPerformanceOperations;
+
+export interface SadaPerformanceMetric<
+  Operation extends string = SadaPerformanceOperation,
+> {
+  operation: Operation;
   medianMs: number;
   maxMs: number;
   samples: number;
 }
 
-export interface SadaPerformanceRun {
+export interface SadaPerformanceRun<
+  Operation extends string = SadaPerformanceOperation,
+> {
   runId: string;
   attempt: number;
   commit: string;
@@ -34,12 +58,14 @@ export interface SadaPerformanceRun {
   status: 'passed' | 'failed';
   profiles: {
     name: SadaPerformanceProfile;
-    metrics: SadaPerformanceMetric[];
+    metrics: SadaPerformanceMetric<Operation>[];
   }[];
 }
 
-export interface SadaPerformanceResponse {
+export interface SadaPerformanceResponse<
+  Operation extends string = SadaPerformanceOperation,
+> {
   version: 1;
-  runs: SadaPerformanceRun[];
+  runs: SadaPerformanceRun<Operation>[];
   sourceUnavailable: boolean;
 }

@@ -10,13 +10,16 @@ import {
 import {
   Suhuf,
   useSuhufPlaybackAppearance,
+  usePendingSuhufAyah,
   type SuhufRecitationPlayer,
 } from '@muminbook/suhuf';
 import {
+  SadaPlaybackElapsed,
   SadaPlaybackSession,
   SadaWidget,
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
+  useSadaPlaybackTransport,
   useUpdatePlaybackSessions,
 } from '@muminbook/sada';
 import { useCallback } from 'react';
@@ -48,13 +51,12 @@ function SuhufWindow({
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
-  const playbackAppearance = useSuhufPlaybackAppearance();
   const playback = useSadaPlaybackSelector((state) => ({
     origin: state.origin,
     surah: state.queue[state.index]?.surah,
-    status: state.status,
     finished: state.finished,
   }));
+  const { track, controls } = useSadaPlaybackTransport();
   const dispatchPlayback = useSadaPlaybackDispatch();
   const queryClient = useQueryClient();
   const updatePlaybackSessions = useUpdatePlaybackSessions();
@@ -127,16 +129,33 @@ function SuhufWindow({
       onQuranReciterChanged={onQuranReciterChanged}
       recitationPlayer={{
         ...playback,
+        status: controls.status,
+        transport: {
+          ...controls,
+          disabled: !track,
+          elapsed: track && <SadaPlaybackElapsed />,
+        },
         start: startRecitation,
-        widget: (
-          <SadaWidget variant="rail" appearance={playbackAppearance} showIdle>
-            <QuranPlaybackReference />
-          </SadaWidget>
-        ),
+        widget: <SuhufRailPlayback />,
       }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
       }
     />
+  );
+}
+
+function SuhufRailPlayback() {
+  const appearance = useSuhufPlaybackAppearance();
+  const selection = usePendingSuhufAyah();
+  return (
+    <SadaWidget
+      variant="rail"
+      appearance={appearance}
+      showIdle
+      transportDisabled={Boolean(selection)}
+    >
+      <QuranPlaybackReference />
+    </SadaWidget>
   );
 }

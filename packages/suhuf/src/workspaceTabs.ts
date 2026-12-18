@@ -49,7 +49,10 @@ function fromLegacyPanel(panel: SuhufPanel): SuhufTab[] {
     ];
   }
   if (fileType === 'user') {
-    return [{ id: 'editor', fileType, scrollPosition }];
+    const fileId = source ?? panel.fileId;
+    return fileId
+      ? [{ id: fileTabId(fileId), fileType, source: fileId, scrollPosition }]
+      : [{ id: 'editor', fileType, scrollPosition }];
   }
   return [];
 }
@@ -86,25 +89,46 @@ export function getWorkspacePanels(config?: SuhufConfig) {
     const activeTabId = legacyFiles.some(({ id }) => id === savedFile)
       ? fileTabId(savedFile!)
       : (tabs[0]?.id ?? null);
-    tabs.push(
-      ...legacyFiles.map<SuhufTab>(({ id, name }) => ({
-        id: fileTabId(id),
-        fileType: 'user',
-        source: id,
-        name,
-      }))
-    );
+    for (const { id, name } of legacyFiles) {
+      const saved = tabs.find((tab) => tab.id === fileTabId(id));
+      if (saved) saved.name = name;
+      else tabs.push({ id: fileTabId(id), fileType: 'user', source: id, name });
+    }
     return selectPaneTab({ ...panel, tabs }, activeTabId);
   });
+  return panels.map((panel) => applyReadingFileSettings(panel, config));
+}
+
+function applyReadingFileSettings(panel: SuhufPanel, config?: SuhufConfig) {
+  if (panel.fileType !== 'reading' || !panel.source) return panel;
+  const settings = config?.readingFiles?.[readingFileKey(panel.source)];
+  if (!settings) return panel;
+  return {
+    ...panel,
+    division: settings.division ?? panel.division,
+    divisionFilter: settings.divisionFilter ?? panel.divisionFilter,
+  };
+}
+
+export function getVisibleWorkspacePanels(
+  config?: SuhufConfig,
+  unavailableFileIds?: readonly string[]
+) {
+  const panels = getWorkspacePanels(config);
+  if (!unavailableFileIds?.length) return panels;
+  const unavailable = new Set(unavailableFileIds);
   return panels.map((panel) => {
-    if (panel.fileType !== 'reading' || !panel.source) return panel;
-    const settings = config?.readingFiles?.[readingFileKey(panel.source)];
-    if (!settings) return panel;
-    return {
-      ...panel,
-      division: settings.division ?? panel.division,
-      divisionFilter: settings.divisionFilter ?? panel.divisionFilter,
-    };
+    const tabs = panel.tabs?.filter(
+      (tab) =>
+        tab.fileType !== 'user' || !tab.source || !unavailable.has(tab.source)
+    );
+    if (tabs?.length === panel.tabs?.length) return panel;
+    const active = tabs?.find((tab) => tab.id === panel.activeTabId);
+    if (active || !panel.activeTabId) return { ...panel, tabs };
+    return applyReadingFileSettings(
+      selectPaneTab({ ...panel, tabs }, tabs?.[0]?.id ?? null),
+      config
+    );
   });
 }
 

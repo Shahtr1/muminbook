@@ -26,12 +26,14 @@ export function SadaWidget({
   variant,
   onOpenSada,
   showIdle = false,
+  transportDisabled = false,
   children,
 }: {
   variant: SadaWidgetVariant;
   appearance?: SadaWidgetAppearance;
   onOpenSada?: () => void;
   showIdle?: boolean;
+  transportDisabled?: boolean;
   children?: ReactNode;
 }) {
   const { track, controls } = useSadaPlaybackTransport();
@@ -62,10 +64,12 @@ export function SadaWidget({
           </SadaAction>
         )}
       </div>
-      <PlaybackTransport {...controls} disabled={!track} />
-      <SadaPlaybackSeek />
+      <PlaybackTransport {...controls} disabled={transportDisabled || !track} />
+      <SadaPlaybackSeek disabled={transportDisabled} />
       {controls.status === 'failed' && track && (
-        <span role="status">Could not play {track.title}.</span>
+        <span className="sada-widget-error" role="status">
+          Could not play {track.title}.
+        </span>
       )}
       {children && <div className="sada-widget-extension">{children}</div>}
     </section>

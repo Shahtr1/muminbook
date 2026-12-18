@@ -1,9 +1,13 @@
 import type { Express } from 'express';
 import { OK } from '@muminbook/server/constants/http';
 import { withRequestOwner } from '@muminbook/server/requestOwner';
-import { resourceRoutes } from '@muminbook/explorer-server';
+import {
+  createResourceRouter,
+  getOwnedFileStates,
+} from '@muminbook/explorer-server';
 import {
   createSuhufRouter,
+  detachDeletedFiles,
   deleteSuhuf,
   WindowType,
 } from '@muminbook/suhuf-server';
@@ -68,7 +72,12 @@ export function registerRoutes(app: Express) {
   app.use('/user', authenticate(), userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);
 
-  app.use('/resources', authenticate(), resolveFeatureOwner, resourceRoutes);
+  app.use(
+    '/resources',
+    authenticate(),
+    resolveFeatureOwner,
+    createResourceRouter(detachDeletedFiles)
+  );
   app.use(
     '/windows',
     authenticate(),
@@ -88,7 +97,7 @@ export function registerRoutes(app: Express) {
         });
         return window._id;
       });
-    })
+    }, getOwnedFileStates)
   );
 
   // Released clients continue to use the former catalog and division paths.

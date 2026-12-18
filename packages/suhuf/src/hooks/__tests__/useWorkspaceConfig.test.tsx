@@ -9,6 +9,30 @@ vi.mock('../useUpdateSuhufConfig', () => ({
 
 beforeEach(() => mutate.mockClear());
 
+it('coalesces rapid recitation selections and flushes the last one when the workspace closes', () => {
+  vi.useFakeTimers();
+  try {
+    const { result, unmount } = renderHook(() =>
+      useWorkspaceConfig('workspace')
+    );
+    act(() => {
+      result.current.recordRecitationAyah(42);
+      result.current.recordRecitationAyah(43);
+    });
+    expect(result.current.getPendingRecitationAyah()).toBe(43);
+    expect(mutate).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(250));
+    expect(mutate).toHaveBeenCalledExactlyOnceWith({ recitationAyah: 43 });
+    act(() => result.current.recordRecitationAyah(44));
+    unmount();
+    expect(mutate).toHaveBeenLastCalledWith({ recitationAyah: 44 });
+    act(() => vi.advanceTimersByTime(500));
+    expect(mutate).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('keeps scrolling positions in memory without saving until explicitly flushed', () => {
   const { result } = renderHook(() => useWorkspaceConfig('workspace'));
   const left = { id: 'line-9', offset: 0 };

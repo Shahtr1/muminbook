@@ -41,6 +41,53 @@ it('includes a stream URL for each surah in Quran order for every reciter', asyn
   expect(recitations.every((track) => track.duration === 0)).toBe(true);
 });
 
+it('cues another ayah in the loaded recording without starting the media again', () => {
+  const queue = [
+    {
+      ...sampleQueue[0],
+      loadAudio: async () => 'https://audio.example.test/1.mp3',
+    },
+    sampleQueue[1],
+  ];
+  const origin = 'suhuf-1:book:indopak';
+  const initial = playbackReducer(initialPlayback, {
+    type: 'start',
+    queue,
+    index: 0,
+    origin,
+  });
+  const playing = { ...initial, status: 'playing' as const, mediaDuration: 90 };
+  const selected = playbackReducer(playing, {
+    type: 'start',
+    queue,
+    index: 0,
+    position: 20,
+    paused: true,
+    origin,
+  });
+  expect(selected).toMatchObject({
+    status: 'paused',
+    position: 20,
+    seekRequest: { position: 20 },
+    mediaDuration: 90,
+    mediaRevision: playing.mediaRevision,
+    cued: false,
+  });
+  const other = playbackReducer(selected, {
+    type: 'start',
+    queue,
+    index: 1,
+    position: 0,
+    paused: true,
+    origin,
+  });
+  expect(other).toMatchObject({
+    index: 1,
+    cued: true,
+    mediaRevision: (playing.mediaRevision ?? 0) + 1,
+  });
+});
+
 describe('simulated Quran playback', () => {
   const first = sampleQueue[0];
   const last = sampleQueue.at(-1)!;

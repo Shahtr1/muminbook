@@ -2,8 +2,8 @@ import { Router } from 'express';
 import {
   copyResourceHandler,
   createResourceHandler,
-  deleteResourceHandler,
-  emptyTrashHandler,
+  createDeleteResourceHandler,
+  createEmptyTrashHandler,
   getFileDetailsHandler,
   getOverviewHandler,
   getResourceHandler,
@@ -19,27 +19,31 @@ import {
   updateAccessedAtHandler,
 } from '../controllers/resource.controller.js';
 
-const resourceRoutes = Router();
+import type { OnFilesDeleted } from '../services/delete-resource.service.js';
 
-// prefix resources
-resourceRoutes.get('/', getResourceHandler);
-resourceRoutes.post('/', createResourceHandler);
+export function createResourceRouter(onFilesDeleted: OnFilesDeleted) {
+  const resourceRoutes = Router();
 
-resourceRoutes.get('/trash', getTrashedResourcesHandler);
-resourceRoutes.delete('/trash', emptyTrashHandler);
+  // prefix resources
+  resourceRoutes.get('/', getResourceHandler);
+  resourceRoutes.post('/', createResourceHandler);
 
-resourceRoutes.delete('/:id', deleteResourceHandler);
-resourceRoutes.patch('/:id/trash', moveToTrashResourceHandler);
-resourceRoutes.patch('/:id/restore', restoreResourceHandler);
-resourceRoutes.patch('/restore', restoreAllResourceHandler);
-resourceRoutes.patch('/:id/rename', renameResourceHandler);
-resourceRoutes.patch('/:id/move', moveResourceHandler);
-resourceRoutes.post('/:id/copy', copyResourceHandler);
-resourceRoutes.get('/is-my-files-empty', isMyFilesEmptyHandler);
-resourceRoutes.get('/overview', getOverviewHandler);
-resourceRoutes.patch('/:id/toggle-pin', togglePinResourceHandler);
-resourceRoutes.patch('/:id/access', updateAccessedAtHandler);
-resourceRoutes.get('/is-trash-empty', isTrashEmptyHandler);
-resourceRoutes.get('/:id', getFileDetailsHandler);
+  resourceRoutes.get('/trash', getTrashedResourcesHandler);
+  resourceRoutes.delete('/trash', createEmptyTrashHandler(onFilesDeleted));
 
-export default resourceRoutes;
+  resourceRoutes.delete('/:id', createDeleteResourceHandler(onFilesDeleted));
+  resourceRoutes.patch('/:id/trash', moveToTrashResourceHandler);
+  resourceRoutes.patch('/:id/restore', restoreResourceHandler);
+  resourceRoutes.patch('/restore', restoreAllResourceHandler);
+  resourceRoutes.patch('/:id/rename', renameResourceHandler);
+  resourceRoutes.patch('/:id/move', moveResourceHandler);
+  resourceRoutes.post('/:id/copy', copyResourceHandler);
+  resourceRoutes.get('/is-my-files-empty', isMyFilesEmptyHandler);
+  resourceRoutes.get('/overview', getOverviewHandler);
+  resourceRoutes.patch('/:id/toggle-pin', togglePinResourceHandler);
+  resourceRoutes.patch('/:id/access', updateAccessedAtHandler);
+  resourceRoutes.get('/is-trash-empty', isTrashEmptyHandler);
+  resourceRoutes.get('/:id', getFileDetailsHandler);
+
+  return resourceRoutes;
+}

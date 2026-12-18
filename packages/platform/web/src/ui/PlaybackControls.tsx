@@ -43,6 +43,7 @@ export function PlaybackButton({
 }
 
 export interface PlaybackSeekProps {
+  disabled?: boolean;
   position: number;
   duration: number;
   onChange: (position: number) => void;
@@ -50,6 +51,7 @@ export interface PlaybackSeekProps {
 }
 
 export function PlaybackSeek({
+  disabled,
   position,
   duration,
   onChange,
@@ -64,6 +66,7 @@ export function PlaybackSeek({
       <input
         aria-label="Playback position"
         type="range"
+        disabled={disabled}
         min={0}
         max={duration}
         value={position}
@@ -74,6 +77,7 @@ export function PlaybackSeek({
       <button
         type="button"
         className="playback-duration"
+        disabled={disabled}
         aria-label="Show time remaining"
         aria-pressed={showRemaining}
         onClick={() => setShowRemaining((shown) => !shown)}
@@ -110,7 +114,7 @@ export function PlaybackTransport({
         aria-label="Previous recitation"
         title="Previous recitation"
         onClick={previous}
-        disabled={!previous}
+        disabled={disabled || !previous}
       >
         <LuSkipBack aria-hidden="true" />
       </button>
@@ -120,7 +124,7 @@ export function PlaybackTransport({
         aria-label="Next recitation"
         title="Next recitation"
         onClick={next}
-        disabled={!next}
+        disabled={disabled || !next}
       >
         <LuSkipForward aria-hidden="true" />
       </button>

@@ -8,16 +8,20 @@ import type { SuhufPresentation } from '../types';
 import { WorkspaceLayout } from './workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { MaximizedReadingControls } from './workspace/MaximizedReadingControls';
 import { ReadingToolbarsToggle } from './workspace/ReadingToolbarsToggle';
 import { WorkspaceLayoutToggle } from './workspace/WorkspaceLayoutToggle';
-import { SuhufRecitationContext } from '../SuhufRecitationContext';
+import {
+  createAyahSelectionStore,
+  SuhufRecitationContext,
+} from '../SuhufRecitationContext';
 import { useQuranReadingPreferences } from '../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './workspace/QuranReadingSettings';
 import { WorkspaceAction } from './workspace/WorkspaceAction';
 import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
 import { LuMaximize } from 'react-icons/lu';
+import { hasRecitableQuranTab } from '../recitationSource';
 
 const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
@@ -47,6 +51,7 @@ export const SuhufContent = ({
   const { colors, save, recordingSetId, loading } =
     useQuranReadingPreferences();
   const focused = focusMode !== null;
+  const [selectionStore] = useState(createAyahSelectionStore);
   useLayoutEffect(() => {
     if (!focused) return;
     onFocusModeChange?.(true);
@@ -133,7 +138,12 @@ export const SuhufContent = ({
     <SuhufRecitationContext.Provider
       value={
         recitationPlayer
-          ? { ...recitationPlayer, canNavigateToAyah, navigateToAyah }
+          ? {
+              ...recitationPlayer,
+              selectionStore,
+              canNavigateToAyah,
+              navigateToAyah,
+            }
           : undefined
       }
     >
@@ -147,6 +157,11 @@ export const SuhufContent = ({
         {focusMode === 'reader' ? (
           <MaximizedReadingControls
             title={suhuf.title}
+            playback={
+              hasRecitableQuranTab(panels)
+                ? recitationPlayer?.transport
+                : undefined
+            }
             splitControl={splitControl}
             toolbarsControl={
               hasReadingPane && (

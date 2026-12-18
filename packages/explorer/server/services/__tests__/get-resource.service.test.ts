@@ -9,6 +9,41 @@ import { ResourcePreview } from '../get-resource.service.js';
 
 const oid = () => new mongoose.Types.ObjectId();
 
+it('distinguishes owned live and trashed files while leaving absent files out', async () => {
+  const userId = oid();
+  const activeId = oid();
+  const trashedId = oid();
+  const missingId = oid();
+  const select = vi.fn().mockReturnValue({
+    lean: vi.fn().mockResolvedValue([
+      { _id: activeId, deleted: false },
+      { _id: trashedId, deleted: true },
+    ]),
+  });
+  const find = vi
+    .spyOn(ResourceModel, 'find')
+    .mockReturnValue({ select } as never);
+  try {
+    const ids = [activeId, trashedId, missingId].map(String);
+    await expect(
+      svc.getOwnedFileStates(userId, [...ids, 'invalid'])
+    ).resolves.toEqual(
+      new Map([
+        [String(activeId), false],
+        [String(trashedId), true],
+      ])
+    );
+    expect(find).toHaveBeenCalledWith({
+      _id: { $in: ids },
+      userId: { $eq: userId },
+      type: ResourceType.File,
+    });
+    expect(select).toHaveBeenCalledWith('_id deleted');
+  } finally {
+    find.mockRestore();
+  }
+});
+
 describe('getFileDetails', () => {
   afterEach(() => vi.restoreAllMocks());
 

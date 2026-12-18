@@ -1006,7 +1006,7 @@
 }
 
 .sada-widget[data-sada-widget='rail']
-  :is(.sada-details, [role='status'], .playback-seek span) {
+  :is(.sada-details, .sada-widget-error, .playback-seek span) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;

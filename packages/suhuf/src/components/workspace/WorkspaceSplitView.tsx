@@ -73,12 +73,13 @@ function PanelContent({
     clearReaderJump,
     navigateToAyah,
   } = useSuhufWorkspaceContext();
+  const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,
     panel.source,
-    panel.active
+    panel.active,
+    passageStore
   );
-  const [passageStore] = useState(createReadingPassageStore);
   const [footnotesOpen, setFootnotesOpen] = useState(true);
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();

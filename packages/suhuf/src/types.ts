@@ -27,6 +27,7 @@ export interface SuhufTab {
 }
 
 export interface SuhufPanel {
+  fileId?: string;
   source?: string;
   fileType: 'reading' | 'user' | 'none';
   scrollPosition?: number;
@@ -86,4 +87,5 @@ export interface Suhuf {
   _id: string;
   title: string;
   config?: SuhufConfig;
+  unavailableFileIds?: string[];
 }

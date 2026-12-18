@@ -18,6 +18,8 @@ _Empowering Muslims worldwide to share knowledge, study Quran & Hadith collabora
 
 > Muminbook helps you connect, learn and grow in faith.
 
+Development of Muminbook began on **January 21, 2025**, with the goal of creating a place for Muslims to study the Quran and Hadith together and build connections through shared learning.
+
 Muminbook is a full-stack MERN monorepo for Islamic learning and collaboration. It uses npm workspaces.
 
 ## Repository structure
