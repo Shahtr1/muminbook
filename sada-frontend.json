@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "runId": "50239784923",
+      "attempt": 1,
+      "commit": "bf2bbd9d8a44d0a525ed36cc527d15bc53ea84c4",
+      "measuredAt": "2026-12-18T06:26:25.092Z",
+      "status": "passed",
+      "profiles": [
+        {
+          "name": "desktop",
+          "metrics": [
+            {
+              "operation": "windowOpen",
+              "medianMs": 103,
+              "maxMs": 103,
+              "samples": 1
+            },
+            {
+              "operation": "catalogSearch",
+              "medianMs": 17,
+              "maxMs": 17,
+              "samples": 1
+            },
+            {
+              "operation": "startPlayback",
+              "medianMs": 93,
+              "maxMs": 93,
+              "samples": 1
+            },
+            {
+              "operation": "nowPlaying",
+              "medianMs": 71,
+              "maxMs": 71,
+              "samples": 1
+            },
+            {
+              "operation": "queueOpenDuringPlayback",
+              "medianMs": 17,
+              "maxMs": 25,
+              "samples": 5
+            },
+            {
+              "operation": "queueSearch",
+              "medianMs": 11,
+              "maxMs": 15,
+              "samples": 5
+            },
+            {
+              "operation": "queueCloseDuringPlayback",
+              "medianMs": 25,
+              "maxMs": 28,
+              "samples": 5
+            },
+            {
+              "operation": "seekToStart",
+              "medianMs": 7,
+              "maxMs": 7,
+              "samples": 1
+            },
+            {
+              "operation": "pause",
+              "medianMs": 12,
+              "maxMs": 12,
+              "samples": 1
+            },
+            {
+              "operation": "resume",
+              "medianMs": 13,
+              "maxMs": 13,
+              "samples": 1
+            },
+            {
+              "operation": "queueSelect",
+              "medianMs": 32,
+              "maxMs": 32,
+              "samples": 1
+            },
+            {
+              "operation": "returnToBrowse",
+              "medianMs": 15,
+              "maxMs": 15,
+              "samples": 1
+            },
+            {
+              "operation": "playlistEditorOpen",
+              "medianMs": 17,
+              "maxMs": 17,
+              "samples": 1
+            },
+            {
+              "operation": "playlistSave",
+              "medianMs": 47,
+              "maxMs": 47,
+              "samples": 1
+            }
+          ]
+        },
+        {
+          "name": "mobile",
+          "metrics": [
+            {
+              "operation": "windowOpen",
+              "medianMs": 313,
+              "maxMs": 313,
+              "samples": 1
+            },
+            {
+              "operation": "catalogSearch",
+              "medianMs": 77,
+              "maxMs": 77,
+              "samples": 1
+            },
+            {
+              "operation": "startPlayback",
+              "medianMs": 182,
+              "maxMs": 182,
+              "samples": 1
+            },
+            {
+              "operation": "nowPlaying",
+              "medianMs": 240,
+              "maxMs": 240,
+              "samples": 1
+            },
+            {
+              "operation": "queueOpenDuringPlayback",
+              "medianMs": 75,
+              "maxMs": 127,
+              "samples": 5
+            },
+            {
+              "operation": "queueSearch",
+              "medianMs": 16,
+              "maxMs": 19,
+              "samples": 5
+            },
+            {
+              "operation": "queueCloseDuringPlayback",
+              "medianMs": 63,
+              "maxMs": 66,
+              "samples": 5
+            },
+            {
+              "operation": "seekToStart",
+              "medianMs": 20,
+              "maxMs": 20,
+              "samples": 1
+            },
+            {
+              "operation": "pause",
+              "medianMs": 34,
+              "maxMs": 34,
+              "samples": 1
+            },
+            {
+              "operation": "resume",
+              "medianMs": 19,
+              "maxMs": 19,
+              "samples": 1
+            },
+            {
+              "operation": "queueSelect",
+              "medianMs": 60,
+              "maxMs": 60,
+              "samples": 1
+            },
+            {
+              "operation": "returnToBrowse",
+              "medianMs": 65,
+              "maxMs": 65,
+              "samples": 1
+            },
+            {
+              "operation": "playlistEditorOpen",
+              "medianMs": 57,
+              "maxMs": 57,
+              "samples": 1
+            },
+            {
+              "operation": "playlistSave",
+              "medianMs": 99,
+              "maxMs": 99,
+              "samples": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
