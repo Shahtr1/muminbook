@@ -125,9 +125,9 @@ PR Checks Run:
 Total: ~4-6 minutes
 ```
 
-The CI Pipeline checks lint and formatting and runs the complete frontend Vitest suite with coverage. The backend keeps its isolated per-file test run and coverage run. The backend build checks TypeScript for PRs into `main` and `develop`. On ready-for-review PRs from this repository, **Test Coverage Report** combines the Core, backend, and frontend LCOV artifacts and posts the coverage comment.
+The CI Pipeline always checks lint and formatting. When selected, the frontend runs its complete Vitest suite with coverage and the backend runs its isolated per-file test run and coverage run. The backend build checks TypeScript for affected PRs into `main` and `develop`. On ready-for-review PRs from this repository, **Test Coverage Report** combines the selected Core, backend, and frontend LCOV artifacts and labels the coverage comment with the covered workspaces and tested commit.
 
-The lint job also exercises the shared Core workspace tests. The frontend build runs the SEO checks against the generated site. **All Checks Passed** validates the E2E and Android selection, requires success from every selected check, and rejects missing or unexpected job results.
+The lint job also exercises the shared Core workspace tests whenever Core is selected. The frontend build runs the SEO checks against the generated site. **All Checks Passed** validates all job selections, requires success from every selected check, and rejects missing or unexpected job results. The selector uses the full changed-path comparison for each PR and runs every check on protected branch pushes, manual runs, shared dependencies, and unavailable comparisons.
 
 ### On Merge to `main`
 
