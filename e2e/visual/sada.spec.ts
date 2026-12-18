@@ -27,6 +27,39 @@ async function expectNoOverflow(page: Page) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Sada playback popover arrow matches its palette in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page);
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+    await page
+      .getByRole('list', { name: 'Recordings' })
+      .getByRole('button', { name: /Al-Fatihah.*Alafasy/ })
+      .click();
+    await page
+      .getByRole('button', { name: 'Playback controls for Sada' })
+      .click();
+
+    const popover = page.getByRole('dialog', { name: 'Al-Fatihah' });
+    const arrow = popover.locator('[data-part="arrow-tip"]');
+    await expect(arrow).toBeVisible();
+    await expect(arrow).toHaveCSS(
+      'background-color',
+      mode === 'light' ? 'rgba(249, 251, 247, 0.93)' : 'rgba(35, 38, 38, 0.93)'
+    );
+    await expect(arrow).toHaveCSS(
+      'border-top-color',
+      await popover.evaluate(
+        (element) => getComputedStyle(element).borderTopColor
+      )
+    );
+    await capture(page, info, `playback-popover-${mode}`);
+  });
+
   test(`Sada follows the recited ayah and fits its translation in ${mode} mode`, async ({
     page,
   }, info) => {
@@ -135,15 +168,26 @@ for (const mode of ['light', 'dark'] as const) {
       const original = Element.prototype.animate;
       Element.prototype.animate = function (...args) {
         const animation = original.apply(this, args);
-        if (this.matches('.sada-ayah-departing')) {
+        if (this instanceof HTMLElement && this.dataset.ayahTransition) {
           const frames = (animation.effect as KeyframeEffect).getKeyframes();
-          element.setAttribute(
-            'data-outgoing-reference',
-            this.querySelector('.sada-ayah-reference')?.textContent ?? ''
+          const start = new DOMMatrix(String(frames[0]?.transform)).m42;
+          const end = new DOMMatrix(String(frames.at(-1)?.transform)).m42;
+          const direction = start > end ? 'up' : 'down';
+          const previousDirection = element.getAttribute(
+            'data-motion-direction'
           );
+          const references =
+            previousDirection === direction
+              ? (element.getAttribute('data-motion-references') ?? '')
+              : '';
           element.setAttribute(
-            'data-outgoing-direction',
-            String(frames.at(-1)?.transform).includes('-') ? 'up' : 'down'
+            'data-motion-references',
+            `${references} ${this.dataset.ayahTransition}`.trim()
+          );
+          element.setAttribute('data-motion-direction', direction);
+          element.setAttribute(
+            'data-motion-duration',
+            String(animation.effect?.getTiming().duration)
           );
         }
         return animation;
@@ -156,10 +200,14 @@ for (const mode of ['light', 'dark'] as const) {
     const second = overlay.getByRole('region', { name: 'Surah 1, ayah 2' });
     await expect(second).toBeVisible();
     if (mode === 'light') {
-      await expect(overlay).toHaveAttribute('data-outgoing-reference', '1:1');
-      await expect(overlay).toHaveAttribute('data-outgoing-direction', 'up');
+      await expect(overlay).toHaveAttribute(
+        'data-motion-references',
+        '1:1 1:2 1:3'
+      );
+      await expect(overlay).toHaveAttribute('data-motion-direction', 'up');
+      await expect(overlay).toHaveAttribute('data-motion-duration', '350');
     } else {
-      await expect(overlay).not.toHaveAttribute('data-outgoing-direction');
+      await expect(overlay).not.toHaveAttribute('data-motion-direction');
     }
     await sada.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(second.getByText(arabic[1], { exact: true })).toBeInViewport({
@@ -186,8 +234,11 @@ for (const mode of ['light', 'dark'] as const) {
       await audio.evaluate((element) => {
         element.currentTime = 1;
       });
-      await expect(overlay).toHaveAttribute('data-outgoing-reference', '1:2');
-      await expect(overlay).toHaveAttribute('data-outgoing-direction', 'down');
+      await expect(overlay).toHaveAttribute(
+        'data-motion-references',
+        '1:1 1:2 1:3'
+      );
+      await expect(overlay).toHaveAttribute('data-motion-direction', 'down');
       await audio.evaluate((element) => {
         element.currentTime = 8;
       });
@@ -407,7 +458,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(now.getByText(/^(Paused|Playing)$/)).toHaveCount(0);
     const seek = sada.getByRole('slider', { name: 'Playback position' });
     await seek.press('ArrowRight');
-    await expect(seek).not.toHaveValue('0');
+    await expect(seek).not.toHaveAttribute('aria-valuenow', '0');
     await expectNoOverflow(page);
     await capture(page, info, 'now-playing');
 
@@ -418,8 +469,9 @@ for (const mode of ['light', 'dark'] as const) {
     );
     if (!mobile)
       await sada.getByRole('button', { name: 'Pause', exact: true }).click();
-    await seek.fill('26');
-    await expect(seek).toHaveValue('26');
+    await seek.press('Home');
+    for (let second = 0; second < 26; second++) await seek.press('ArrowRight');
+    await expect(seek).toHaveAttribute('aria-valuenow', '26');
     await seek.evaluate((element) => element.blur());
     const controls = dock.getByRole('group', { name: 'Playback controls' });
     const [dockBox, controlsBox] = await Promise.all([
@@ -831,7 +883,7 @@ test('Sada minimizes to the previous page and can reopen the active session', as
     .getByRole('slider', { name: 'Playback position' });
   await expect(tabSeek).toBeVisible();
   await expect
-    .poll(async () => Number(await tabSeek.inputValue()))
+    .poll(async () => Number(await tabSeek.getAttribute('aria-valuenow')))
     .toBeGreaterThan(0);
   await headerClose.click();
   const dialog = page.getByRole('dialog').filter({
@@ -949,14 +1001,30 @@ test('UI Studio widgets share their sample session', async ({ page }, info) => {
     .press('ArrowRight');
   await expect(
     vertical.getByRole('slider', { name: 'Playback position' })
-  ).toHaveValue('9');
+  ).toHaveAttribute('aria-valuenow', '9');
+  const horizontalSlider = horizontal.getByRole('slider', {
+    name: 'Playback position',
+  });
+  const track = horizontal.locator('[data-scope="slider"][data-part="track"]');
+  await track.click({
+    position: { x: (await track.boundingBox())!.width / 2, y: 2 },
+  });
+  const soughtPosition =
+    (await horizontalSlider.getAttribute('aria-valuenow'))!;
+  expect(Number(soughtPosition)).toBeGreaterThan(9);
+  await expect(
+    vertical.getByRole('slider', { name: 'Playback position' })
+  ).toHaveAttribute('aria-valuenow', soughtPosition);
+  await horizontalSlider.press('Home');
+  for (let second = 0; second < 9; second++)
+    await horizontalSlider.press('ArrowRight');
   await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
   for (const widget of [vertical, horizontal, card]) {
     await expect(widget).toHaveCSS('color', 'rgb(245, 245, 239)');
     await expect(widget).toHaveCSS('background-image', /linear-gradient/);
     await expect(
       widget.getByRole('slider', { name: 'Playback position' })
-    ).toHaveValue('9');
+    ).toHaveAttribute('aria-valuenow', '9');
   }
   await capture(widgets, info, 'black-widgets');
   await card.getByRole('button', { name: 'Open Sada' }).click();
@@ -1199,7 +1267,7 @@ test('UI Studio can retry a simulated unavailable recitation', async ({
   await expect(sada.getByRole('status')).toHaveCount(0);
   await expect(
     sada.getByRole('slider', { name: 'Playback position' })
-  ).toHaveValue('8');
+  ).toHaveAttribute('aria-valuenow', '8');
 });
 async function expectSadaMark(container: Locator, color: string) {
   const mark = container.locator('svg[data-sada-mark]');
@@ -1429,7 +1497,7 @@ test('Sada restores one saved workspace from both entry points', async ({
     .toBeGreaterThan(0);
   await pause.click();
   await seek.press('ArrowRight');
-  const position = await seek.inputValue();
+  const position = (await seek.getAttribute('aria-valuenow'))!;
   await sada.getByRole('button', { name: 'No repeat' }).click();
   await sada.getByRole('button', { name: 'Repeat all' }).click();
   await sada.getByRole('button', { name: 'Shuffle off' }).click();
@@ -1437,7 +1505,7 @@ test('Sada restores one saved workspace from both entry points', async ({
   if (!mobile) {
     await volume.press('End');
     await volume.press('ArrowLeft');
-    await expect(volume).toHaveValue('99');
+    await expect(volume).toHaveAttribute('aria-valuenow', '99');
   }
   await sada.getByRole('button', { name: 'Mute playback' }).click();
   const queue = page.getByRole('dialog', { name: 'Recitation list' });
@@ -1462,15 +1530,15 @@ test('Sada restores one saved workspace from both entry points', async ({
   await expect(sadaTab).toHaveCount(1);
   await expect(play).toBeVisible();
   await expect(media).toHaveCount(0);
-  await expect(seek).toHaveValue(position);
+  await expect(seek).toHaveAttribute('aria-valuenow', position);
   await expect(sada.getByRole('button', { name: 'Repeat one' })).toBeVisible();
   await expect(sada.getByRole('button', { name: 'Shuffle on' })).toBeVisible();
   const unmute = sada.getByRole('button', { name: 'Unmute playback' });
   await expect(unmute).toBeVisible();
   if (!mobile) {
-    await expect(volume).toHaveValue('0');
+    await expect(volume).toHaveAttribute('aria-valuenow', '0');
     await unmute.click();
-    await expect(volume).toHaveValue('99');
+    await expect(volume).toHaveAttribute('aria-valuenow', '99');
   }
   await sada
     .getByRole('button', { name: 'Recitation list', exact: true })

@@ -53,6 +53,17 @@ function Passage({ passage }: { passage: SadaAyah }) {
   );
 }
 
+type PassageFrame = {
+  number: number;
+  node: HTMLDivElement;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  fontSize: number;
+  active: boolean;
+};
+
 export function SadaAyahOverlay({
   surah,
   current,
@@ -62,6 +73,8 @@ export function SadaAyahOverlay({
   current: number;
   passages: readonly SadaAyah[];
 }) {
+  const overlay = useRef<HTMLElement>(null);
+  const transitionLayer = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const beforeContext = useRef<HTMLDivElement>(null);
@@ -69,7 +82,8 @@ export function SadaAyahOverlay({
   const previous = useRef<{
     surah: number;
     current: number;
-    pair: HTMLDivElement;
+    frames: PassageFrame[];
+    scrollable: boolean;
   }>(undefined);
   const index = passages.findIndex(({ number }) => number === current);
   const passage = passages[index];
@@ -77,13 +91,22 @@ export function SadaAyahOverlay({
   const after = passages[index + 1];
 
   useLayoutEffect(() => {
+    const root = overlay.current;
+    const layer = transitionLayer.current;
     const area = viewport.current;
     const content = text.current;
-    if (!area || !content) return;
+    if (!root || !layer || !area || !content) return;
     const previousAyah = previous.current;
-    let outgoing: Animation | undefined;
-    let incoming: Animation | undefined;
-    let departing: HTMLDivElement | undefined;
+    const animations: Animation[] = [];
+    let mounted = true;
+
+    function finish() {
+      animations.forEach((animation) => animation.cancel());
+      animations.length = 0;
+      layer?.replaceChildren();
+      root?.removeAttribute('data-sliding');
+    }
+
     function fit() {
       if (!area || !content) return;
       for (const scale of [1, 0.9, 0.8]) {
@@ -101,59 +124,164 @@ export function SadaAyahOverlay({
         );
       }
     }
-    const refit = () => {
-      fit();
-      previous.current = {
+
+    function snapshot() {
+      const bounds = root!.getBoundingClientRect();
+      const frames: PassageFrame[] = [];
+      for (const { number, node, active } of [
+        {
+          number: before?.number,
+          node: beforeContext.current?.hasAttribute('data-fits')
+            ? beforeContext.current.firstElementChild
+            : null,
+          active: false,
+        },
+        { number: current, node: content, active: true },
+        {
+          number: after?.number,
+          node: afterContext.current?.hasAttribute('data-fits')
+            ? afterContext.current.firstElementChild
+            : null,
+          active: false,
+        },
+      ]) {
+        if (!number || !(node instanceof HTMLDivElement)) continue;
+        const rect = node.getBoundingClientRect();
+        const arabic = node.querySelector('.sada-ayah-arabic');
+        frames.push({
+          number,
+          node: node.cloneNode(true) as HTMLDivElement,
+          left: rect.left - bounds.left,
+          top: rect.top - bounds.top,
+          width: rect.width,
+          height: rect.height,
+          fontSize: arabic ? parseFloat(getComputedStyle(arabic).fontSize) : 1,
+          active,
+        });
+      }
+      return {
         surah,
         current,
-        pair: content.cloneNode(true) as HTMLDivElement,
+        frames,
+        scrollable: area!.scrollHeight > area!.clientHeight + 1,
       };
+    }
+
+    const refit = () => {
+      finish();
+      fit();
+      previous.current = snapshot();
     };
-    const finish = () => {
-      departing?.remove();
-      area.removeAttribute('data-sliding');
-    };
-    let mounted = true;
-    const observer = new ResizeObserver(refit);
-    observer.observe(area.parentElement ?? area);
     area.scrollTop = 0;
-    refit();
+    fit();
+    const next = snapshot();
+    previous.current = next;
     if (
       previousAyah?.surah === surah &&
       Math.abs(current - previousAyah.current) === 1 &&
+      !previousAyah.scrollable &&
+      !next.scrollable &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
-      const travel =
-        Math.sign(current - previousAyah.current) * area.clientHeight;
-      departing = document.createElement('div');
-      departing.className = 'sada-ayah-departing';
-      departing.setAttribute('aria-hidden', 'true');
-      departing.append(previousAyah.pair);
-      area.append(departing);
-      area.setAttribute('data-sliding', '');
+      const direction = Math.sign(current - previousAyah.current);
       const timing = { duration: 350, easing: 'ease-in-out' };
-      const transform = (distance: number) => ({
-        transform: `translateY(${distance}px)`,
-      });
-      outgoing = departing.animate([transform(0), transform(-travel)], timing);
-      incoming = content.animate([transform(travel), transform(0)], timing);
-      incoming.onfinish = finish;
+      const firstByNumber = new Map(
+        previousAyah.frames.map((frame) => [frame.number, frame])
+      );
+      const lastByNumber = new Map(
+        next.frames.map((frame) => [frame.number, frame])
+      );
+      const numbers = new Set([
+        ...firstByNumber.keys(),
+        ...lastByNumber.keys(),
+      ]);
+      root.setAttribute('data-sliding', '');
+      for (const number of numbers) {
+        const first = firstByNumber.get(number);
+        const last = lastByNumber.get(number);
+        const frame = last ?? first!;
+        const node = frame.node;
+        node.classList.add('sada-ayah-transition-item');
+        node.dataset.ayahTransition = `${surah}:${number}`;
+        node.dataset.ayahTone = frame.active ? 'active' : 'neighbor';
+        Object.assign(node.style, {
+          left: `${frame.left}px`,
+          top: `${frame.top}px`,
+          width: `${frame.width}px`,
+        });
+        layer.append(node);
+        const opacity = (item?: PassageFrame) =>
+          item ? (item.active ? 1 : 0.58) : 0;
+        const center = (item: PassageFrame) => item.top + item.height / 2;
+        const origin = first
+          ? center(first)
+          : direction > 0
+            ? layer.clientHeight + frame.height / 2
+            : -frame.height / 2;
+        const destination = last
+          ? center(last)
+          : direction > 0
+            ? -frame.height / 2
+            : layer.clientHeight + frame.height / 2;
+        const offsetX =
+          first && last
+            ? first.left + first.width / 2 - (last.left + last.width / 2)
+            : 0;
+        const startScale = first && last ? first.fontSize / last.fontSize : 1;
+        const transform = (x: number, y: number, scale: number) =>
+          `translate(${x}px, ${y}px) scale(${scale})`;
+        animations.push(
+          node.animate(
+            [
+              {
+                transform: transform(
+                  offsetX,
+                  origin - center(frame),
+                  startScale
+                ),
+                opacity: opacity(first),
+              },
+              {
+                transform: transform(0, destination - center(frame), 1),
+                opacity: opacity(last),
+              },
+            ],
+            timing
+          )
+        );
+      }
+      animations.at(-1)!.onfinish = refit;
     }
+    const observer = new ResizeObserver(() => {
+      // The first notification is expected immediately after observation.
+      // Only refit when the available content area actually changes.
+      const bounds = root.getBoundingClientRect();
+      if (bounds.width !== observedWidth || bounds.height !== observedHeight) {
+        observedWidth = bounds.width;
+        observedHeight = bounds.height;
+        refit();
+      }
+    });
+    let { width: observedWidth, height: observedHeight } =
+      root.getBoundingClientRect();
+    observer.observe(root);
     void document.fonts.ready.then(() => {
-      if (mounted) refit();
+      if (mounted && !animations.length) refit();
     });
     return () => {
       mounted = false;
       observer.disconnect();
-      outgoing?.cancel();
-      incoming?.cancel();
       finish();
     };
   }, [current, surah, passage, before, after]);
 
   if (!passage) return null;
   return (
-    <section className="sada-ayat-overlay" aria-label="Recitation text">
+    <section
+      ref={overlay}
+      className="sada-ayat-overlay"
+      aria-label="Recitation text"
+    >
       <div
         className="sada-ayah-neighbor"
         ref={beforeContext}
@@ -192,6 +320,11 @@ export function SadaAyahOverlay({
           </div>
         )}
       </div>
+      <div
+        ref={transitionLayer}
+        className="sada-ayah-transition-layer"
+        aria-hidden="true"
+      />
       <p className="sada-ayat-credit">
         Saheeh International · Quran Foundation
       </p>

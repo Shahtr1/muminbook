@@ -19,6 +19,19 @@ async function openReading(
   respond: (route: Route) => Promise<void>,
   split = false
 ) {
+  // The reader warms chapter audio even when the fixture never starts playback.
+  // Keep the request in the mocked session so it cannot trigger a real sign-in flow.
+  await page.route(
+    'http://localhost:4005/books/quran-recitations/*/*',
+    (route) =>
+      route.fulfill({
+        status: 404,
+        json: { message: 'No recitation in fixture' },
+      })
+  );
+  await page.route('http://localhost:4005/windows/usage', (route) =>
+    route.fulfill({ status: 204 })
+  );
   const responses: Record<string, unknown> = {
     '/auth/csrf': { csrfToken: 'reading-test-token' },
     '/user': {

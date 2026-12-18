@@ -1004,11 +1004,42 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByText('Male', { exact: true }).click();
       await expect(gender).toBeChecked();
       const indicator = page.locator(
-        '[data-scope="radio-group"][data-part="item-control"][data-state="checked"]'
+        '[data-radio-card-indicator][data-checked]'
       );
       const brand = mode === 'dark' ? 'rgb(68, 215, 204)' : 'rgb(39, 166, 159)';
       await expect(indicator).toHaveCSS('background-color', brand);
       await expect(indicator).toHaveCSS('border-top-color', brand);
+      await gender.press('ArrowRight');
+      await expect(
+        page.getByRole('radio', { name: 'Female', exact: true })
+      ).toBeChecked();
+      await page
+        .getByRole('radiogroup', { name: 'Gender' })
+        .getByText('Custom', { exact: true })
+        .click();
+      await expect(
+        page.getByRole('radio', { name: 'Custom', exact: true })
+      ).toBeChecked();
+      await expect(
+        page.getByRole('button', { name: 'Sign Up' })
+      ).toBeDisabled();
+      await expect(page.getByText('A reminder from the Qur’an')).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'An-Najm 53:45' })
+      ).toHaveAttribute(
+        'href',
+        'https://quran.com/an-najm/45/translations/en-sahih-international'
+      );
+      await expect(
+        page.getByRole('link', { name: 'An-Nisa 4:119' })
+      ).toHaveAttribute(
+        'href',
+        'https://quran.com/an-nisa/119?translations=20'
+      );
+      await page.mouse.move(0, 0);
+      await screenshot(page, `register-gender-reminder-${mode}.png`);
+      await page.getByText('Male', { exact: true }).click();
+      await expect(page.getByText('A reminder from the Qur’an')).toBeHidden();
     });
 
     test('toast notifications fit short messages and wrap long messages', async ({
@@ -1834,6 +1865,63 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL('/admin/superboard/analytics');
     });
 
+    test('Trash shows folder and file icons', async ({ page }, info) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources/is-trash-empty': false,
+        '/resources/trash': [
+          {
+            _id: 'deleted-folder',
+            name: 'Drafts',
+            type: 'folder',
+            path: 'my-files/Drafts',
+            deleted: true,
+            deletedAt: date,
+            empty: true,
+          },
+          {
+            _id: 'deleted-file',
+            name: 'Study notes.txt',
+            type: 'file',
+            path: 'my-files/Study notes.txt',
+            deleted: true,
+            deletedAt: date,
+          },
+        ],
+      });
+      await page.goto('/library/trash', { waitUntil: 'domcontentloaded' });
+      const folderIcon = page
+        .getByTestId('folder-item')
+        .getByRole('button', { name: /^Drafts/ })
+        .locator('svg');
+      await expect(folderIcon).toBeVisible();
+      const folderFills = folderIcon.locator('path[fill^="url("]');
+      await expect(folderFills).toHaveCount(6);
+      expect(
+        await folderFills.evaluateAll((paths) =>
+          paths.every((path) => {
+            const gradientId = path.getAttribute('fill')!.slice(5, -1);
+            return (
+              document.getElementById(gradientId)?.closest('svg') ===
+              path.closest('svg')
+            );
+          })
+        )
+      ).toBe(true);
+
+      const fileIcon = page
+        .getByTestId('file-item')
+        .getByRole('button', { name: /^Study notes/ })
+        .locator('svg');
+      await expect(fileIcon).toBeVisible();
+      const fileFill = 'rgb(39, 166, 159)';
+      await expect(fileIcon.locator('path')).toHaveCSS('fill', fileFill);
+      await expect(fileIcon.locator('polygon')).toHaveCSS('fill', fileFill);
+      const path = info.outputPath('trash-item-icons.png');
+      await page.screenshot({ path });
+      await info.attach('trash-item-icons', { path, contentType: 'image/png' });
+    });
+
     test('Library Books and Trash', async ({ page }, info) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
@@ -1990,7 +2078,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('heading', { name: 'Quick access' })
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Recent', exact: true }).click();
+      await page
+        .getByRole('button', { name: 'All files', exact: true })
+        .click();
       await expect(page.getByTestId('file-item').first()).toBeVisible();
       await page.mouse.move(0, 0);
       await screenshot(page, `explorer-files-${mode}.png`);
@@ -2479,18 +2569,47 @@ for (const mode of ['light', 'dark'] as const) {
       if (hasDetails) {
         await expectExplorerScrollbar(details, mode);
         await expect(
-          details.getByRole('heading', { name: 'Recent' })
+          details.getByRole('heading', { name: 'All files' })
         ).toBeVisible();
         await expect(
           details.getByText('32 items', { exact: true })
         ).toBeVisible();
       }
-      const recent = tabs.getByRole('button', { name: 'Recent', exact: true });
+      const allFiles = tabs.getByRole('button', {
+        name: 'All files',
+        exact: true,
+      });
       const favorites = tabs.getByRole('button', {
         name: 'Favorites',
         exact: true,
       });
-      await expect(recent).toHaveAttribute('aria-pressed', 'true');
+      await expect(allFiles).toHaveAttribute('aria-pressed', 'true');
+      if (hasDetails) {
+        const iconPaths = await allFiles
+          .locator('svg path')
+          .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')));
+        expect(
+          await details
+            .locator('svg path')
+            .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))
+        ).toEqual(iconPaths);
+      }
+      if (!hasDetails)
+        await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+      const treeItems = page
+        .getByRole('region', { name: 'Folder tree' })
+        .getByRole('button', { name: /^(Study folder|Note )/ });
+      const rowNames = [...folders, ...notes].map(({ name }) => name);
+      await expect(treeItems).toHaveText(rowNames);
+      expect(
+        await list
+          .locator('[data-resource-name]')
+          .evaluateAll((rows) =>
+            rows.map((row) => row.getAttribute('data-resource-name'))
+          )
+      ).toEqual(rowNames);
+      if (!hasDetails)
+        await page.getByRole('button', { name: 'Close sidebar' }).click();
       await expect(tabs.getByRole('button')).toHaveCount(3);
       await expect(
         tabs.getByRole('button', { name: 'Shared', exact: true })
@@ -2498,7 +2617,12 @@ for (const mode of ['light', 'dark'] as const) {
       const mainBox = (await content.boundingBox())!;
       const quickBox = (await quick.boundingBox())!;
       const tabsBox = (await tabs.boundingBox())!;
-      expect(quickBox.height).toBeCloseTo(mainBox.height / 2, 0);
+      expect(quickBox.height).toBeCloseTo(mainBox.height * 0.35, 0);
+      const listBox = (await list.boundingBox())!;
+      expect(tabsBox.height + listBox.height).toBeCloseTo(
+        mainBox.height * 0.65,
+        0
+      );
       expect(tabsBox.y).toBeCloseTo(quickBox.y + quickBox.height, 0);
       const scrollToEnd = (element: HTMLElement) => {
         element.scrollTop = element.scrollHeight;
@@ -2539,10 +2663,10 @@ for (const mode of ['light', 'dark'] as const) {
           details.getByText('0 items', { exact: true })
         ).toBeVisible();
       }
-      await recent.click();
+      await allFiles.click();
       if (hasDetails) {
         await expect(
-          details.getByRole('heading', { name: 'Recent' })
+          details.getByRole('heading', { name: 'All files' })
         ).toBeVisible();
       }
 
@@ -2551,7 +2675,7 @@ for (const mode of ['light', 'dark'] as const) {
       const option = (name: string) =>
         menu.getByRole('menuitemradio', { name, exact: true });
       const first = list.getByTestId('file-item').first();
-      const second = list.getByTestId('file-item').nth(1);
+      const gridItems = list.locator('[data-resource-name]');
       const contentHeight = (await first.boundingBox())!.height;
       await expect(first.getByText('My Files', { exact: true })).toBeVisible();
       await view.click();
@@ -2574,8 +2698,8 @@ for (const mode of ['light', 'dark'] as const) {
           first.getByRole('button').first().locator('svg')
         ).toHaveCSS('width', width);
         await expect(first.getByTestId('item-toolbar-menu')).toBeVisible();
-        const firstBox = (await first.boundingBox())!;
-        const secondBox = (await second.boundingBox())!;
+        const firstBox = (await gridItems.first().boundingBox())!;
+        const secondBox = (await gridItems.nth(1).boundingBox())!;
         expect(secondBox.x).toBeGreaterThan(firstBox.x);
         expect(secondBox.y).toBeCloseTo(firstBox.y, 0);
         await view.click();
@@ -4319,6 +4443,9 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const title = controls.getByText('Focused reading', { exact: true });
       await expect(title).toBeVisible();
+      await expect(
+        controls.getByRole('button', { name: 'Play', exact: true })
+      ).toHaveCount(0);
       await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
       const headerBox = (await controls.boundingBox())!;
       const centerX = headerBox.x + headerBox.width / 2;
@@ -4773,6 +4900,69 @@ for (const mode of ['light', 'dark'] as const) {
       await play.click();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await page.getByRole('button', { name: 'Maximize reading area' }).click();
+      const maximized = page.getByRole('group', {
+        name: 'Maximized reading controls',
+      });
+      const pauseInHeader = maximized.getByRole('button', {
+        name: 'Pause',
+        exact: true,
+      });
+      await expect(pauseInHeader).toBeInViewport();
+      const transport = maximized.getByRole('group', {
+        name: 'Recitation playback',
+      });
+      await expect(
+        transport.getByRole('button', { name: 'Previous recitation' })
+      ).toBeVisible();
+      await expect(
+        transport.getByRole('button', { name: 'Next recitation' })
+      ).toBeEnabled();
+      await expect(transport.getByLabel('Elapsed playback time')).toHaveText(
+        /^\d+:\d{2}$/u
+      );
+      const titleInHeader = maximized.getByText(first.title, { exact: true });
+      const restore = maximized.getByRole('button', {
+        name: 'Restore workspace',
+      });
+      const headerBox = (await maximized.boundingBox())!;
+      const transportBox = (await transport.boundingBox())!;
+      const titleBox = (await titleInHeader.boundingBox())!;
+      const restoreBox = (await restore.boundingBox())!;
+      expect(transportBox.x + transportBox.width / 2).toBeCloseTo(
+        headerBox.x + headerBox.width / 2,
+        0
+      );
+      expect(titleBox.x + titleBox.width).toBeLessThan(transportBox.x);
+      expect(transportBox.x + transportBox.width).toBeLessThan(restoreBox.x);
+      const headerScreenshot = testInfo.outputPath(
+        'suhuf-maximized-playback.png'
+      );
+      await maximized.screenshot({ path: headerScreenshot });
+      await testInfo.attach('suhuf-maximized-playback', {
+        path: headerScreenshot,
+        contentType: 'image/png',
+      });
+      await pauseInHeader.click();
+      await expect
+        .poll(() => media.evaluate((element) => element.paused))
+        .toBe(true);
+      await maximized
+        .getByRole('button', { name: 'Play', exact: true })
+        .click();
+      await expect
+        .poll(() => media.evaluate((element) => element.paused))
+        .toBe(false);
+      await transport.getByRole('button', { name: 'Next recitation' }).click();
+      await expect(media).toHaveAttribute('src', url(2));
+      await transport
+        .getByRole('button', { name: 'Previous recitation' })
+        .click();
+      await expect(media).toHaveAttribute('src', url(1));
+      await restore.click();
+      await expect(
+        widget.getByRole('button', { name: 'Pause', exact: true })
+      ).toBeVisible();
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
@@ -4789,7 +4979,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(pause).toHaveCSS('color', accent);
       await expect(
         widget.getByRole('slider', { name: 'Playback position' })
-      ).toHaveCSS('accent-color', accent);
+      ).toHaveCSS('background-color', accent);
       const searchBox = (await search.boundingBox())!;
       const widgetBox = (await widget.boundingBox())!;
       const railBox = (await rail.boundingBox())!;
@@ -4802,6 +4992,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         widget.getByRole('slider', { name: 'Playback position' })
       ).toBeVisible();
+      const railSeek = widget.getByRole('slider', {
+        name: 'Playback position',
+      });
+      await expect(railSeek).toHaveAttribute('aria-orientation', 'vertical');
+      await railSeek.press('Home');
+      await expect
+        .poll(() =>
+          media.evaluate((element: HTMLAudioElement) => element.currentTime)
+        )
+        .toBeLessThan(1);
       await page.screenshot({
         path: testInfo.outputPath('recitation-controls.png'),
       });
@@ -4860,7 +5060,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const slider = widget.getByRole('slider', { name: 'Playback position' });
       await expect
-        .poll(async () => Number(await slider.inputValue()))
+        .poll(async () => Number(await slider.getAttribute('aria-valuenow')))
         .toBeGreaterThanOrEqual(5);
       await activateTab(secondTab);
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
@@ -4876,7 +5076,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
-      const savedPosition = Number(await slider.inputValue());
+      const savedPosition = Number(await slider.getAttribute('aria-valuenow'));
       expect(savedPosition).toBeGreaterThanOrEqual(5);
       await activateTab(windowTab('Sada'));
       const browse = page.getByRole('region', { name: 'Browse recitations' });
@@ -4902,7 +5102,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
-      expect(Number(await slider.inputValue())).toBe(savedPosition);
+      expect(Number(await slider.getAttribute('aria-valuenow'))).toBe(
+        savedPosition
+      );
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(pause).toBeVisible();
@@ -4918,7 +5120,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(goToAyah(2, 1)).toBeVisible();
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
-      const pausedPosition = await slider.inputValue();
+      const pausedPosition = (await slider.getAttribute('aria-valuenow'))!;
       await expect(
         rail.getByRole('button', { name: 'Follow recitation' })
       ).toHaveCount(0);
@@ -4937,7 +5139,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeInViewport();
       await expect(play).toBeVisible();
       await expect(reader).toHaveCSS('overflow-y', 'scroll');
-      await expect(slider).toHaveValue(pausedPosition);
+      await expect(slider).toHaveAttribute('aria-valuenow', pausedPosition);
       await expect(media).toHaveCount(0);
       await activateTab(secondTab);
       await expect(play).toBeVisible();
@@ -4946,7 +5148,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeAttached();
       await expect(media).toHaveCount(0);
       await activateTab(firstTab);
-      await expect(slider).toHaveValue(pausedPosition);
+      await expect(slider).toHaveAttribute('aria-valuenow', pausedPosition);
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);

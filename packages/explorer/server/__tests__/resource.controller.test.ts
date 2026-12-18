@@ -11,8 +11,8 @@ import mongoose from 'mongoose';
 import {
   copyResourceHandler,
   createResourceHandler,
-  deleteResourceHandler,
-  emptyTrashHandler,
+  createDeleteResourceHandler,
+  createEmptyTrashHandler,
   getOverviewHandler,
   getResourceHandler,
   getTrashedResourcesHandler,
@@ -337,12 +337,26 @@ describe('Resource Controller', () => {
   });
 
   describe('deleteResourceHandler', () => {
+    it('returns not found for an invalid resource ID without deleting anything', async () => {
+      mockRequest.params = { id: 'invalid' };
+      await createDeleteResourceHandler(vi.fn())(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalledWith(
+        expect.objectContaining({ statusCode: 404 })
+      );
+      expect(resourceService.deleteResource).not.toHaveBeenCalled();
+    });
+
     it('should permanently delete a resource', async () => {
       mockRequest.params = { id: mockResourceId.toString() };
 
       vi.mocked(resourceService.deleteResource).mockResolvedValue(undefined);
 
-      await deleteResourceHandler(
+      const onFilesDeleted = vi.fn();
+      await createDeleteResourceHandler(onFilesDeleted)(
         mockRequest as Request,
         mockResponse as Response,
         mockNext
@@ -351,7 +365,8 @@ describe('Resource Controller', () => {
       expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
       expect(resourceService.deleteResource).toHaveBeenCalledWith(
         mockResourceId,
-        mockUserId
+        mockUserId,
+        onFilesDeleted
       );
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -575,7 +590,8 @@ describe('Resource Controller', () => {
         resourceService.permanentlyDeleteTrashedResources
       ).mockResolvedValue(undefined);
 
-      await emptyTrashHandler(
+      const onFilesDeleted = vi.fn();
+      await createEmptyTrashHandler(onFilesDeleted)(
         mockRequest as Request,
         mockResponse as Response,
         mockNext
@@ -584,7 +600,7 @@ describe('Resource Controller', () => {
       expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
       expect(
         resourceService.permanentlyDeleteTrashedResources
-      ).toHaveBeenCalledWith(mockUserId);
+      ).toHaveBeenCalledWith(mockUserId, onFilesDeleted);
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
       expect(mockResponse.json).toHaveBeenCalledWith({
         message: 'Trash emptied successfully',

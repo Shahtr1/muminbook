@@ -14,7 +14,11 @@ async function measure(
   selector: string,
   options: { input?: string; key?: string; hidden?: boolean } = {}
 ) {
-  const event = options.input === undefined && !options.key ? 'click' : 'input';
+  const event = options.key
+    ? 'keydown'
+    : options.input === undefined
+      ? 'click'
+      : 'input';
   const pending = await trigger.page().evaluateHandle(
     ({ selector, event, hidden }) => {
       const result = new Promise<number>((resolve, reject) => {

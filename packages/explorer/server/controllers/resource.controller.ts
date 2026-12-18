@@ -28,6 +28,7 @@ import {
 import { isTrashEmpty } from '../services/trash/isTrashEmpty-resource.service.js';
 import { dstPathSchema, resourceSchema } from '../schemas/resource.schema.js';
 import { renameSchema } from '@muminbook/server/schemas/name.schema';
+import type { OnFilesDeleted } from '../services/delete-resource.service.js';
 
 export const getResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
@@ -67,17 +68,19 @@ export const createResourceHandler = catchErrors(async (req, res) => {
   return res.status(CREATED).json(response);
 });
 
-export const deleteResourceHandler = catchErrors(async (req, res) => {
-  const id = req.params.id as string;
-
-  const resourceId = new mongoose.Types.ObjectId(id);
-
-  const userId = await getUserId(req);
-
-  await deleteResource(resourceId, userId);
-
-  return res.status(OK).json({ message: 'Deleted successfully' });
-});
+export const createDeleteResourceHandler = (onFilesDeleted?: OnFilesDeleted) =>
+  catchErrors(async (req, res) => {
+    const id = req.params.id;
+    appAssert(
+      typeof id === 'string' && mongoose.isObjectIdOrHexString(id),
+      NOT_FOUND,
+      'Resource not found'
+    );
+    const resourceId = new mongoose.Types.ObjectId(id);
+    const userId = await getUserId(req);
+    await deleteResource(resourceId, userId, onFilesDeleted);
+    return res.status(OK).json({ message: 'Deleted successfully' });
+  });
 
 export const moveToTrashResourceHandler = catchErrors(async (req, res) => {
   const id = req.params.id as string;
@@ -117,13 +120,14 @@ export const getTrashedResourcesHandler = catchErrors(async (req, res) => {
   return res.status(OK).json(trashed);
 });
 
-export const emptyTrashHandler = catchErrors(async (req, res) => {
-  const userId = await getUserId(req);
+export const createEmptyTrashHandler = (onFilesDeleted?: OnFilesDeleted) =>
+  catchErrors(async (req, res) => {
+    const userId = await getUserId(req);
 
-  await permanentlyDeleteTrashedResources(userId);
+    await permanentlyDeleteTrashedResources(userId, onFilesDeleted);
 
-  return res.status(OK).json({ message: 'Trash emptied successfully' });
-});
+    return res.status(OK).json({ message: 'Trash emptied successfully' });
+  });
 
 export const renameResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);

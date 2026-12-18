@@ -13,8 +13,8 @@
 import {
   sadaPerformanceOperations,
   sadaPerformanceProfiles,
+  suhufPlaybackPerformanceOperations,
   type SadaPerformanceMetric,
-  type SadaPerformanceOperation,
   type SadaPerformanceProfile,
   type SadaPerformanceResponse,
 } from '@muminbook/core';
@@ -32,49 +32,79 @@ const profiles: Record<SadaPerformanceProfile, string> = {
   desktop: 'Desktop',
   mobile: 'Mobile (4× CPU throttling)',
 };
-const columns: XTableColumn<SadaPerformanceMetric>[] = [
-  {
-    id: 'operation',
-    label: 'Operation',
-    render: ({ operation }) => sadaPerformanceOperations[operation],
+const playbackBenchmarks = {
+  sada: {
+    app: 'Sada',
+    operations: sadaPerformanceOperations,
+    defaultOperation: 'queueOpenDuringPlayback',
   },
-  {
-    id: 'median',
-    label: 'Median (ms)',
-    align: 'end',
-    render: ({ medianMs }) => medianMs,
+  'suhuf-playback': {
+    app: 'Suhuf',
+    operations: suhufPlaybackPerformanceOperations,
+    defaultOperation: 'railSelect',
   },
+} satisfies Record<
+  string,
   {
-    id: 'max',
-    label: 'Slowest (ms)',
-    align: 'end',
-    render: ({ maxMs }) => maxMs,
-  },
-  {
-    id: 'samples',
-    label: 'Samples',
-    align: 'end',
-    render: ({ samples }) => samples,
-  },
-];
+    app: string;
+    operations: Readonly<Record<string, string>>;
+    defaultOperation: string;
+  }
+>;
+
+function timingColumns(
+  operations: Readonly<Record<string, string>>
+): XTableColumn<SadaPerformanceMetric<string>>[] {
+  return [
+    {
+      id: 'operation',
+      label: 'Operation',
+      render: ({ operation }) => operations[operation] ?? operation,
+    },
+    {
+      id: 'median',
+      label: 'Median (ms)',
+      align: 'end',
+      render: ({ medianMs }) => medianMs,
+    },
+    {
+      id: 'max',
+      label: 'Slowest (ms)',
+      align: 'end',
+      render: ({ maxMs }) => maxMs,
+    },
+    {
+      id: 'samples',
+      label: 'Samples',
+      align: 'end',
+      render: ({ samples }) => samples,
+    },
+  ];
+}
 const dateTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
   timeStyle: 'short',
 });
 
-export function SadaPerformance() {
+export function PlaybackPerformance({
+  benchmark,
+}: {
+  benchmark: keyof typeof playbackBenchmarks;
+}) {
+  const { app, operations, defaultOperation } = playbackBenchmarks[benchmark];
   const { text } = useSemanticColors();
   const [profile, setProfile] = useState<SadaPerformanceProfile>('desktop');
-  const [operation, setOperation] = useState<SadaPerformanceOperation>(
-    'queueOpenDuringPlayback'
-  );
+  const [operation, setOperation] = useState<string>(defaultOperation);
   const { data, dataUpdatedAt, isError, isPending, isFetching, refetch } =
     useQuery({
-      queryKey: ['admin', 'superboard', 'performance', 'sada'],
+      queryKey: ['admin', 'superboard', 'performance', benchmark],
       queryFn: ({ signal }) =>
-        API.get<SadaPerformanceResponse>('/admin/superboard/performance/sada', {
-          signal,
-        }),
+        API.get<SadaPerformanceResponse<string>>(
+          `/admin/superboard/performance/${benchmark}`,
+          {
+            signal,
+          }
+        ),
       retry: false,
     });
 
@@ -82,7 +112,7 @@ export function SadaPerformance() {
     return (
       <Flex flex="1">
         {isPending ? (
-          <Loader role="status" aria-label="Loading Sada performance" />
+          <Loader role="status" aria-label={`Loading ${app} performance`} />
         ) : (
           <SomethingWentWrong onRetry={() => void refetch()} />
         )}
@@ -106,7 +136,7 @@ export function SadaPerformance() {
     dataUpdatedAt - Date.parse(latest.measuredAt) > 9 * 24 * 60 * 60_000;
 
   return (
-    <Stack as="section" aria-label="Sada performance" gap={5} pb={5}>
+    <Stack as="section" aria-label={`${app} performance`} gap={5} pb={5}>
       <Flex
         justify="space-between"
         align={{ base: 'start', sm: 'center' }}
@@ -115,7 +145,7 @@ export function SadaPerformance() {
       >
         <Stack gap={1}>
           <Heading as="h2" size="xl">
-            Sada playback performance
+            {app} playback performance
           </Heading>
           <Text color={text.secondary}>
             GitHub Actions · main · Lab benchmark
@@ -144,7 +174,7 @@ export function SadaPerformance() {
       )}
       {!latest ? (
         <DashboardPanel gap={2} align="start">
-          <Text>No Sada benchmark runs have been published yet.</Text>
+          <Text>No {app} benchmark runs have been published yet.</Text>
           <Link
             href={repository + '/actions/workflows/frontend-performance.yml'}
             target="_blank"
@@ -214,10 +244,13 @@ export function SadaPerformance() {
             </Flex>
           </DashboardPanel>
           <XTable
-            tableProps={{ 'aria-label': 'Latest Sada timings', minW: '30rem' }}
-            scrollLabel="Scroll Sada benchmark table"
+            tableProps={{
+              'aria-label': `Latest ${app} timings`,
+              minW: '30rem',
+            }}
+            scrollLabel={`Scroll ${app} benchmark table`}
             header={<Heading size="md">Latest run by operation</Heading>}
-            columns={columns}
+            columns={timingColumns(operations)}
             rows={rows}
             rowKey={({ operation }) => operation}
             emptyContent={
@@ -226,7 +259,11 @@ export function SadaPerformance() {
               </Text>
             }
           />
-          <DashboardPanel as="section" aria-label="Recent Sada timings" gap={3}>
+          <DashboardPanel
+            as="section"
+            aria-label={`Recent ${app} timings`}
+            gap={3}
+          >
             <Flex gap={3} justify="space-between" wrap="wrap">
               <Heading size="md">Median over recent runs</Heading>
               <Field.Root w={{ base: 'full', md: '16rem' }}>
@@ -235,18 +272,14 @@ export function SadaPerformance() {
                   <NativeSelect.Field
                     value={operation}
                     onChange={(event) =>
-                      setOperation(
-                        event.currentTarget.value as SadaPerformanceOperation
-                      )
+                      setOperation(event.currentTarget.value)
                     }
                   >
-                    {Object.entries(sadaPerformanceOperations).map(
-                      ([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      )
-                    )}
+                    {Object.entries(operations).map(([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    ))}
                   </NativeSelect.Field>
                   <NativeSelect.Indicator />
                 </NativeSelect.Root>

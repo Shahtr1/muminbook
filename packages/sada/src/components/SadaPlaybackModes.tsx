@@ -10,7 +10,8 @@ import {
   LuVolumeX,
 } from '../icons/SadaIcons';
 import { repeatLabels, repeats, shuffledQueue } from '../playback';
-import { memo, type CSSProperties } from 'react';
+import { memo } from 'react';
+import { XSlider } from '@muminbook/web/ui/forms/XSlider';
 import { SadaAction } from './SadaAction';
 
 export const SadaPlaybackModes = memo(function SadaPlaybackModes() {
@@ -82,16 +83,16 @@ export const SadaVolumeControl = memo(function SadaVolumeControl() {
       >
         {muted ? <LuVolumeX /> : <LuVolume2 />}
       </SadaAction>
-      <input
-        aria-label="Volume"
-        aria-valuetext={muted ? 'Muted' : `${state.volume}%`}
-        type="range"
+      <XSlider
+        className="playback-slider"
+        aria-label={['Volume']}
+        getAriaValueText={() => (muted ? 'Muted' : `${state.volume}%`)}
         min={0}
         max={100}
-        value={volume}
-        style={{ '--sada-volume-position': `${volume}%` } as CSSProperties}
-        onChange={(event) =>
-          dispatch({ type: 'volume', value: event.currentTarget.valueAsNumber })
+        value={[volume]}
+        variant="solid"
+        onValueChange={({ value }) =>
+          dispatch({ type: 'volume', value: value[0] })
         }
       />
     </div>

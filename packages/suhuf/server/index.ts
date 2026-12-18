@@ -1,4 +1,5 @@
 export { createSuhufRouter } from './routes/suhuf.route.js';
+export { detachDeletedFiles } from './services/workspace-files.service.js';
 export { default as WindowType } from './windowType.js';
 export { getQuranReadingPreferences } from './services/quran-reading-preferences.service.js';
 export {

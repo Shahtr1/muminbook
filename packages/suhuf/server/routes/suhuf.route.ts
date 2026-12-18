@@ -5,13 +5,18 @@ import {
   saveQuranReadingPreferencesHandler,
 } from '../controllers/quran-reading-preferences.controller.js';
 import {
-  configSuhufHandler,
+  createConfigSuhufHandler,
   createSuhufHandler,
-  getSuhufHandler,
+  createGetSuhufHandler,
   renameSuhufHandler,
 } from '../controllers/suhuf.controller.js';
 
-export function createSuhufRouter(createWindow: CreateSuhufWindow) {
+import type { GetOwnedFileStates } from '../services/workspace-files.service.js';
+
+export function createSuhufRouter(
+  createWindow: CreateSuhufWindow,
+  getFileStates: GetOwnedFileStates
+) {
   const router = Router();
   router.post('/', createSuhufHandler(createWindow));
   router.get('/quran-reading-preferences', getQuranReadingPreferencesHandler);
@@ -19,8 +24,8 @@ export function createSuhufRouter(createWindow: CreateSuhufWindow) {
     '/quran-reading-preferences',
     saveQuranReadingPreferencesHandler
   );
-  router.get('/:id', getSuhufHandler);
+  router.get('/:id', createGetSuhufHandler(getFileStates));
   router.patch('/:id/rename', renameSuhufHandler);
-  router.patch('/:id/config', configSuhufHandler);
+  router.patch('/:id/config', createConfigSuhufHandler(getFileStates));
   return router;
 }

@@ -12,6 +12,8 @@ export const readerWorkspaces = [
 
 const source = 'indopak';
 const audioUrl = 'https://audio.example.test/benchmark.wav';
+export const nextAudioUrl = 'https://audio.example.test/benchmark-next.wav';
+export const benchmarkAudioUrl = audioUrl;
 const { excerpts } = JSON.parse(
   readFileSync(
     new URL('../visual/fixtures/quran-reader.json', import.meta.url),
@@ -31,7 +33,11 @@ const { excerpts } = JSON.parse(
   }[];
 };
 
-export async function mockSuhuf(page: Page, appOrigin: string) {
+export async function mockSuhuf(
+  page: Page,
+  appOrigin: string,
+  { recordingDelay = 0 } = {}
+) {
   const workspaces = readerWorkspaces.map<{
     _id: string;
     title: string;
@@ -70,6 +76,9 @@ export async function mockSuhuf(page: Page, appOrigin: string) {
     '/books/surahs': [
       { _id: '1', uuid: 1, name: 'Al-Fatihah', totalAyat: 7 },
       { _id: '2', uuid: 2, name: 'Al-Baqarah', totalAyat: 286 },
+      ...(recordingDelay
+        ? [{ _id: '3', uuid: 3, name: 'Ali Imran', totalAyat: 200 }]
+        : []),
     ],
     '/books/juz': [],
     '/books/quran-structure': {},
@@ -82,6 +91,10 @@ export async function mockSuhuf(page: Page, appOrigin: string) {
         endMs: (index + 1) * 1000,
       })),
     },
+    '/books/quran-recitations/7/3': {
+      audioUrl: nextAudioUrl,
+      timings: [{ ayah: 1, startMs: 0, endMs: 10_000 }],
+    },
   };
 
   // Keep the benchmark independent of the network and any running backend.
@@ -91,6 +104,7 @@ export async function mockSuhuf(page: Page, appOrigin: string) {
   );
   await mockNunitoSans(page);
   await page.route(audioUrl, recitationMedia(286));
+  await page.route(nextAudioUrl, recitationMedia(286));
   let bookRequests = 0;
   await page.route('http://127.0.0.1:4179/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
@@ -147,6 +161,8 @@ export async function mockSuhuf(page: Page, appOrigin: string) {
         json: { data, anchorUuid, hasNext: false, hasPrevious: false },
       });
     }
+    if (recordingDelay && pathname.startsWith('/books/quran-recitations/7/'))
+      await new Promise((resolve) => setTimeout(resolve, recordingDelay));
     return Object.hasOwn(fixtures, pathname)
       ? route.fulfill({ json: fixtures[pathname] })
       : route.fulfill({

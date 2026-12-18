@@ -3,6 +3,8 @@ import { PrimaryId } from '@muminbook/server/constants/ids';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 import type { QuranDivisionType } from '@muminbook/core';
+import type { divisionSchema } from '../schemas/suhuf-config.schema.js';
+import type { z } from 'zod';
 
 type ReadingLayout = {
   direction: Direction;
@@ -12,6 +14,7 @@ type ReadingLayout = {
 };
 
 export interface SuhufDocument extends mongoose.Document {
+  _id: PrimaryId;
   userId: PrimaryId;
   title: string;
   config: {
@@ -19,10 +22,12 @@ export interface SuhufDocument extends mongoose.Document {
     fileTreeFolders?: Record<string, boolean>;
     panels: {
       fileId?: string;
+      source?: string;
       fileType: FileType;
       scrollPosition?: number;
       active: boolean;
       direction: Direction;
+      division?: z.infer<typeof divisionSchema>;
       divisionFilter?: QuranDivisionType;
       activeTabId?: string | null;
       tabs?: {
@@ -30,6 +35,7 @@ export interface SuhufDocument extends mongoose.Document {
         source?: string;
         name?: string;
         fileType: FileType.Reading | FileType.User;
+        division?: z.infer<typeof divisionSchema>;
         divisionFilter?: QuranDivisionType;
         scrollPosition?: number;
       }[];

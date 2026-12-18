@@ -1,5 +1,5 @@
 import { Tabs } from '@chakra-ui/react';
-import { SadaPerformance } from './SadaPerformance';
+import { PlaybackPerformance } from './PlaybackPerformance';
 import { SuhufPerformance } from './SuhufPerformance';
 
 export function PerformanceDashboard() {
@@ -14,6 +14,7 @@ export function PerformanceDashboard() {
       <Tabs.List aria-label="Performance benchmarks">
         <Tabs.Trigger value="suhuf">Suhuf API</Tabs.Trigger>
         <Tabs.Trigger value="sada">Sada playback</Tabs.Trigger>
+        <Tabs.Trigger value="suhuf-playback">Suhuf playback</Tabs.Trigger>
       </Tabs.List>
       <Tabs.Content
         value="suhuf"
@@ -31,7 +32,16 @@ export function PerformanceDashboard() {
           '&[data-state=active]': { display: 'flex', flexDirection: 'column' },
         }}
       >
-        <SadaPerformance />
+        <PlaybackPerformance benchmark="sada" />
+      </Tabs.Content>
+      <Tabs.Content
+        value="suhuf-playback"
+        flex="1"
+        css={{
+          '&[data-state=active]': { display: 'flex', flexDirection: 'column' },
+        }}
+      >
+        <PlaybackPerformance benchmark="suhuf-playback" />
       </Tabs.Content>
     </Tabs.Root>
   );

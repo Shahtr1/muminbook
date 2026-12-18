@@ -1,4 +1,5 @@
-export { default as resourceRoutes } from './routes/resource.route.js';
+export { createResourceRouter } from './routes/resource.route.js';
+export { getOwnedFileStates } from './services/get-resource.service.js';
 export {
   createRootFolder,
   ensureRootFolder,

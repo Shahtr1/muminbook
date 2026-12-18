@@ -1,6 +1,12 @@
-import { sadaPerformanceOperations } from '@muminbook/core';
+import {
+  sadaPerformanceOperations,
+  suhufPlaybackPerformanceOperations,
+} from '@muminbook/core';
 import { describe, expect, it } from 'vitest';
-import { sadaPerformanceHistorySchema } from '../schemas/sada-performance.schema.js';
+import {
+  sadaPerformanceHistorySchema,
+  suhufPlaybackPerformanceHistorySchema,
+} from '../schemas/sada-performance.schema.js';
 
 const metrics = Object.keys(sadaPerformanceOperations).map((operation) => ({
   operation,
@@ -49,4 +55,24 @@ describe('Sada performance history', () => {
       }).success
     ).toBe(false);
   });
+});
+
+it('validates Suhuf playback separately from the Sada history', () => {
+  const metrics = Object.keys(suhufPlaybackPerformanceOperations).map(
+    (operation) => ({ operation, medianMs: 20, maxMs: 50, samples: 3 })
+  );
+  const profiles = [
+    { name: 'desktop', metrics },
+    { name: 'mobile', metrics },
+  ];
+  expect(
+    suhufPlaybackPerformanceHistorySchema.safeParse({
+      version: 1,
+      runs: [{ ...run, profiles }],
+    }).success
+  ).toBe(true);
+  expect(
+    suhufPlaybackPerformanceHistorySchema.safeParse({ version: 1, runs: [run] })
+      .success
+  ).toBe(false);
 });

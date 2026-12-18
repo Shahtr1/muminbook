@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { XSlider } from './forms/XSlider';
 import {
   LuLoaderCircle,
   LuPause,
@@ -43,6 +44,8 @@ export function PlaybackButton({
 }
 
 export interface PlaybackSeekProps {
+  disabled?: boolean;
+  orientation?: 'horizontal' | 'vertical';
   position: number;
   duration: number;
   onChange: (position: number) => void;
@@ -50,6 +53,8 @@ export interface PlaybackSeekProps {
 }
 
 export function PlaybackSeek({
+  disabled,
+  orientation = 'horizontal',
   position,
   duration,
   onChange,
@@ -61,19 +66,23 @@ export function PlaybackSeek({
   const remaining = formatTime(Math.max(0, Math.ceil(duration - position)));
   return (
     <div className="playback-seek">
-      <input
-        aria-label="Playback position"
-        type="range"
+      <XSlider
+        className="playback-slider"
+        aria-label={['Playback position']}
+        disabled={disabled}
         min={0}
         max={duration}
-        value={position}
-        aria-valuetext={`${elapsed} of ${total}`}
-        onChange={(event) => onChange(event.currentTarget.valueAsNumber)}
+        value={[Math.min(duration, Math.max(0, Math.round(position)))]}
+        orientation={orientation}
+        getAriaValueText={() => `${elapsed} of ${total}`}
+        onValueChange={({ value }) => onChange(value[0])}
+        variant="solid"
       />
-      <span>{elapsed}</span>
+      <span className="playback-elapsed">{elapsed}</span>
       <button
         type="button"
         className="playback-duration"
+        disabled={disabled}
         aria-label="Show time remaining"
         aria-pressed={showRemaining}
         onClick={() => setShowRemaining((shown) => !shown)}
@@ -110,7 +119,7 @@ export function PlaybackTransport({
         aria-label="Previous recitation"
         title="Previous recitation"
         onClick={previous}
-        disabled={!previous}
+        disabled={disabled || !previous}
       >
         <LuSkipBack aria-hidden="true" />
       </button>
@@ -120,7 +129,7 @@ export function PlaybackTransport({
         aria-label="Next recitation"
         title="Next recitation"
         onClick={next}
-        disabled={!next}
+        disabled={disabled || !next}
       >
         <LuSkipForward aria-hidden="true" />
       </button>

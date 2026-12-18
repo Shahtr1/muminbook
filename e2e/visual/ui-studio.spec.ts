@@ -337,12 +337,14 @@ for (const mode of ['light', 'dark'] as const) {
       .poll(() =>
         modesPreview.evaluate((element) => {
           const panel = element.getBoundingClientRect();
-          return Array.from(element.querySelectorAll('button, input')).every(
-            (control) => {
-              const bounds = control.getBoundingClientRect();
-              return bounds.left >= panel.left && bounds.right <= panel.right;
-            }
-          );
+          return Array.from(
+            element.querySelectorAll(
+              'button, input:not([hidden]), [role="slider"]'
+            )
+          ).every((control) => {
+            const bounds = control.getBoundingClientRect();
+            return bounds.left >= panel.left && bounds.right <= panel.right;
+          });
         })
       )
       .toBe(true);
@@ -351,6 +353,12 @@ for (const mode of ['light', 'dark'] as const) {
     await page.getByRole('tab', { name: 'Forms', exact: true }).click();
     await expectStudioFits(page, 'Forms');
     await expect(page).toHaveScreenshot(`ui-studio-forms-${mode}.png`);
+    const radioCard = page.getByRole('radio', { name: 'Grid', exact: true });
+    await page.getByText('Grid', { exact: true }).click();
+    await expect(radioCard).toBeChecked();
+    const slider = page.getByRole('slider', { name: 'Reading progress' });
+    await slider.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuenow', '41');
 
     await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
     await page.getByRole('button', { name: 'Open confirmation' }).click();

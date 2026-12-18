@@ -8,6 +8,7 @@ import {
   fileTabId,
   focusPane,
   followWorkspaceSelection,
+  getVisibleWorkspacePanels,
   getWorkspacePanels,
   legacyReadingFiles,
   maxPaneTabs,
@@ -31,6 +32,73 @@ const file = (source: string): SuhufTab => ({
 });
 const left = [book('sahih'), file('left.txt')];
 const right = [book('indopak'), file('right.txt')];
+
+it('hides trashed tabs in both panes without changing their saved selection', () => {
+  const config: SuhufConfig = {
+    layout: { isSplit: true },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'user',
+        activeTabId: left[1].id,
+        tabs: left,
+      },
+      {
+        direction: 'right',
+        active: false,
+        fileType: 'user',
+        activeTabId: right[1].id,
+        tabs: [right[1]],
+      },
+    ],
+  };
+  const visible = getVisibleWorkspacePanels(config, ['left.txt', 'right.txt']);
+  expect(visible[0]).toMatchObject({
+    tabs: [left[0]],
+    activeTabId: left[0].id,
+    fileType: 'reading',
+  });
+  expect(visible[1]).toMatchObject({
+    tabs: [],
+    activeTabId: null,
+    fileType: 'none',
+  });
+  expect(
+    getVisibleWorkspacePanels(config, []).map(({ activeTabId }) => activeTabId)
+  ).toEqual([left[1].id, right[1].id]);
+});
+
+it('hides a legacy file tab and makes it available again after restore', () => {
+  const config: SuhufConfig = {
+    layout: {
+      fileTabs: [{ id: 'trashed', name: 'Draft.txt' }],
+      activeFileTab: 'trashed',
+    },
+    panels: [{ direction: 'left', active: true, fileType: 'none' }],
+  };
+  expect(getVisibleWorkspacePanels(config, ['trashed'])[0]).toMatchObject({
+    tabs: [],
+    fileType: 'none',
+  });
+  expect(getVisibleWorkspacePanels(config)[0]).toMatchObject({
+    source: 'trashed',
+    fileType: 'user',
+  });
+  const oldPanel: SuhufConfig = {
+    panels: [
+      { direction: 'left', active: true, fileType: 'user', fileId: 'trashed' },
+    ],
+  };
+  expect(getVisibleWorkspacePanels(oldPanel, ['trashed'])[0]).toMatchObject({
+    tabs: [],
+    fileType: 'none',
+  });
+  expect(getVisibleWorkspacePanels(oldPanel)[0]).toMatchObject({
+    source: 'trashed',
+    fileType: 'user',
+  });
+});
 
 it('saves the active book or file position when switching tabs', () => {
   const config: SuhufConfig = {

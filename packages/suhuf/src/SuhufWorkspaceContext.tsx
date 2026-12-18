@@ -46,6 +46,7 @@ import {
   focusPane,
   followWorkspaceSelection,
   getWorkspacePanels,
+  getVisibleWorkspacePanels,
   legacyReadingFiles,
   moveWorkspaceTab,
   openWorkspaceTab,
@@ -91,6 +92,7 @@ interface WorkspaceContext extends WorkspaceData {
   navigateToAyah: (origin: string, surah: number, ayah: number) => void;
   clearReaderJump: (revision: number) => void;
   recitationAyah?: number;
+  getPendingRecitationAyah: () => number | undefined;
   setRecitationAyah: (uuid: number) => void;
   updateLayout: (layout: SuhufLayout) => void;
   readingFiles: Record<string, SuhufReadingFileSettings>;
@@ -139,8 +141,14 @@ export function SuhufProvider({
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
 }) {
   const { suhuf, surahs } = data;
-  const { saveConfig, savePositions, recordPosition, getLocalPosition } =
-    useWorkspaceConfig(suhuf._id);
+  const {
+    saveConfig,
+    savePositions,
+    recordPosition,
+    recordRecitationAyah,
+    getPendingRecitationAyah,
+    getLocalPosition,
+  } = useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
   const currentConfig = useCallback(
@@ -192,7 +200,7 @@ export function SuhufProvider({
     currentConfig
   );
   const layout = config?.layout ?? {};
-  const panels = getWorkspacePanels(config);
+  const panels = getVisibleWorkspacePanels(config, suhuf.unavailableFileIds);
   const activePanel = panels.find(({ active }) => active);
   const readingFiles = { ...config?.readingFiles };
   for (const [key, migrated] of Object.entries(legacyReadingFiles(config))) {
@@ -377,7 +385,8 @@ export function SuhufProvider({
     navigateToAyah,
     clearReaderJump,
     recitationAyah: config?.recitationAyah,
-    setRecitationAyah: (recitationAyah) => updateConfig({ recitationAyah }),
+    getPendingRecitationAyah,
+    setRecitationAyah: recordRecitationAyah,
     updateLayout,
     readingFiles,
     onQuranReciterChanged,
@@ -389,7 +398,9 @@ export function SuhufProvider({
       const current = currentConfig();
       const isLeftTabOpen = !current?.layout?.isLeftTabOpen;
       const leftTab = sidebarForPanel(
-        getWorkspacePanels(current).find(({ active }) => active)
+        getVisibleWorkspacePanels(current, suhuf.unavailableFileIds).find(
+          ({ active }) => active
+        )
       );
       updateLayout({
         isLeftTabOpen,
@@ -426,16 +437,23 @@ export function SuhufProvider({
     },
     moveTab: (direction) => {
       const config = currentConfig();
-      const move = moveWorkspaceTab(config, direction);
+      const source = panels.find((panel) => panel.direction === direction)!;
+      if (!source.activeTabId) return;
+      const fullPanels = getWorkspacePanels(config).map((panel) =>
+        panel.direction === direction
+          ? selectPaneTab(panel, source.activeTabId ?? null)
+          : panel
+      );
+      const move = moveWorkspaceTab(
+        { ...config, panels: fullPanels },
+        direction
+      );
       if (!move) {
         toast.error({
           message: 'Close a tab in the other pane before moving this one.',
         });
         return;
       }
-      const source = getWorkspacePanels(config).find(
-        (panel) => panel.direction === direction
-      )!;
       const identity = sourcePositionIdentity(source);
       const key = positionKey(identity);
       const position = findSavedPosition(
@@ -454,9 +472,10 @@ export function SuhufProvider({
         return mode === 'reader' ? { mode, showToolbars: true } : { mode };
       }),
     selectDivision: (direction, division) => {
-      const source = getWorkspacePanels(currentConfig()).find(
-        (panel) => panel.direction === direction
-      )?.source;
+      const source = getVisibleWorkspacePanels(
+        currentConfig(),
+        suhuf.unavailableFileIds
+      ).find((panel) => panel.direction === direction)?.source;
       if (source)
         updateReadingFile(source, () => ({
           division,
@@ -464,9 +483,10 @@ export function SuhufProvider({
         }));
     },
     selectDivisionFilter: (direction, divisionFilter) => {
-      const source = getWorkspacePanels(currentConfig()).find(
-        (panel) => panel.direction === direction
-      )?.source;
+      const source = getVisibleWorkspacePanels(
+        currentConfig(),
+        suhuf.unavailableFileIds
+      ).find((panel) => panel.direction === direction)?.source;
       if (source) updateReadingFile(source, () => ({ divisionFilter }));
     },
   };

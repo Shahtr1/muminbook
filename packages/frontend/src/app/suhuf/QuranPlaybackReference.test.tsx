@@ -8,6 +8,7 @@ import { QuranPlaybackReference } from './QuranPlaybackReference';
 const mocks = vi.hoisted(() => ({
   canNavigateToAyah: vi.fn(() => true),
   navigateToAyah: vi.fn(),
+  pending: undefined as { surah: number; ayah: number } | undefined,
 }));
 
 vi.mock(
@@ -29,6 +30,7 @@ vi.mock(
 
 vi.mock('@muminbook/suhuf', () => ({
   useSuhufRecitationPlayer: () => mocks,
+  usePendingSuhufAyah: () => mocks.pending,
 }));
 
 function createWrapper() {
@@ -76,6 +78,18 @@ function AdvancePlayback() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.canNavigateToAyah.mockReturnValue(true);
+  mocks.pending = undefined;
+});
+
+it('shows the requested ayah while the timing data is loading and prevents navigation to the previous reference', () => {
+  mocks.pending = { surah: 2, ayah: 3 };
+  render(<QuranPlaybackReference />, { wrapper: createWrapper() });
+  expect(
+    screen.getByRole('status', { name: 'Loading Surah 2, ayah 3' })
+  ).toHaveTextContent('2:3');
+  expect(
+    screen.queryByRole('button', { name: 'Go to Surah 2, ayah 1' })
+  ).not.toBeInTheDocument();
 });
 
 it('follows the currently playing ayah from local playback position updates', async () => {
