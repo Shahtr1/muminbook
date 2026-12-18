@@ -65,7 +65,10 @@ export function SadaWidget({
         )}
       </div>
       <PlaybackTransport {...controls} disabled={transportDisabled || !track} />
-      <SadaPlaybackSeek disabled={transportDisabled} />
+      <SadaPlaybackSeek
+        disabled={transportDisabled}
+        orientation={variant === 'rail' ? 'vertical' : 'horizontal'}
+      />
       {controls.status === 'failed' && track && (
         <span className="sada-widget-error" role="status">
           Could not play {track.title}.

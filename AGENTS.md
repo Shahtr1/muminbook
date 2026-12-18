@@ -88,13 +88,15 @@ Follow the repository's Prettier and ESLint configuration. Always run `npm run f
 
 # Frontend component naming
 
-Prefix the component and filename with `X` when creating a local wrapper that adapts a Chakra UI primitive. Follow existing names such as `XModal.tsx` for Chakra's `Dialog`, `XDivider.tsx` for `Separator`, and `XRadio.tsx` for `RadioGroup.Item`.
+Prefix the component and filename with `X` when creating a local wrapper that adapts a Chakra UI primitive. Follow existing names such as `XModal.tsx` for Chakra's `Dialog`, `XDivider.tsx` for `Separator`, and `XRadioCard.tsx` for `RadioCard.Item`.
 
 Use descriptive names for feature components and providers, and the `use` prefix for hooks. For example, `ModalProvider` manages confirmation dialogs, and `useModal` gives callers access to them.
 
 Place standalone React hooks in the owning feature or module's `hooks/` folder. Keep their tests alongside them under `hooks/__tests__/`.
 
 # Shared components
+
+Prefer the latest components and composition APIs available in the installed version of Chakra UI. Check whether Chakra provides a suitable component before building a custom equivalent, and migrate existing wrappers when the newer primitive can preserve their appearance and behavior.
 
 Reuse shared components whenever feasible. Check the owning workspace and the platform design system before creating a component. Compose existing components for app-specific layouts and appearance, and extend a shared component at its source when multiple callers need the same behavior or style.
 

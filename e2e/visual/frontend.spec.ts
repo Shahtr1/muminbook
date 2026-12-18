@@ -1004,11 +1004,42 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByText('Male', { exact: true }).click();
       await expect(gender).toBeChecked();
       const indicator = page.locator(
-        '[data-scope="radio-group"][data-part="item-control"][data-state="checked"]'
+        '[data-radio-card-indicator][data-checked]'
       );
       const brand = mode === 'dark' ? 'rgb(68, 215, 204)' : 'rgb(39, 166, 159)';
       await expect(indicator).toHaveCSS('background-color', brand);
       await expect(indicator).toHaveCSS('border-top-color', brand);
+      await gender.press('ArrowRight');
+      await expect(
+        page.getByRole('radio', { name: 'Female', exact: true })
+      ).toBeChecked();
+      await page
+        .getByRole('radiogroup', { name: 'Gender' })
+        .getByText('Custom', { exact: true })
+        .click();
+      await expect(
+        page.getByRole('radio', { name: 'Custom', exact: true })
+      ).toBeChecked();
+      await expect(
+        page.getByRole('button', { name: 'Sign Up' })
+      ).toBeDisabled();
+      await expect(page.getByText('A reminder from the Qur’an')).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: 'An-Najm 53:45' })
+      ).toHaveAttribute(
+        'href',
+        'https://quran.com/an-najm/45/translations/en-sahih-international'
+      );
+      await expect(
+        page.getByRole('link', { name: 'An-Nisa 4:119' })
+      ).toHaveAttribute(
+        'href',
+        'https://quran.com/an-nisa/119?translations=20'
+      );
+      await page.mouse.move(0, 0);
+      await screenshot(page, `register-gender-reminder-${mode}.png`);
+      await page.getByText('Male', { exact: true }).click();
+      await expect(page.getByText('A reminder from the Qur’an')).toBeHidden();
     });
 
     test('toast notifications fit short messages and wrap long messages', async ({
@@ -2586,7 +2617,12 @@ for (const mode of ['light', 'dark'] as const) {
       const mainBox = (await content.boundingBox())!;
       const quickBox = (await quick.boundingBox())!;
       const tabsBox = (await tabs.boundingBox())!;
-      expect(quickBox.height).toBeCloseTo(mainBox.height / 2, 0);
+      expect(quickBox.height).toBeCloseTo(mainBox.height * 0.35, 0);
+      const listBox = (await list.boundingBox())!;
+      expect(tabsBox.height + listBox.height).toBeCloseTo(
+        mainBox.height * 0.65,
+        0
+      );
       expect(tabsBox.y).toBeCloseTo(quickBox.y + quickBox.height, 0);
       const scrollToEnd = (element: HTMLElement) => {
         element.scrollTop = element.scrollHeight;
@@ -4943,7 +4979,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(pause).toHaveCSS('color', accent);
       await expect(
         widget.getByRole('slider', { name: 'Playback position' })
-      ).toHaveCSS('accent-color', accent);
+      ).toHaveCSS('background-color', accent);
       const searchBox = (await search.boundingBox())!;
       const widgetBox = (await widget.boundingBox())!;
       const railBox = (await rail.boundingBox())!;
@@ -4956,6 +4992,16 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         widget.getByRole('slider', { name: 'Playback position' })
       ).toBeVisible();
+      const railSeek = widget.getByRole('slider', {
+        name: 'Playback position',
+      });
+      await expect(railSeek).toHaveAttribute('aria-orientation', 'vertical');
+      await railSeek.press('Home');
+      await expect
+        .poll(() =>
+          media.evaluate((element: HTMLAudioElement) => element.currentTime)
+        )
+        .toBeLessThan(1);
       await page.screenshot({
         path: testInfo.outputPath('recitation-controls.png'),
       });
@@ -5014,7 +5060,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const slider = widget.getByRole('slider', { name: 'Playback position' });
       await expect
-        .poll(async () => Number(await slider.inputValue()))
+        .poll(async () => Number(await slider.getAttribute('aria-valuenow')))
         .toBeGreaterThanOrEqual(5);
       await activateTab(secondTab);
       await expect(page).toHaveURL(/\/suhuf\/another-recitation$/);
@@ -5030,7 +5076,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
-      const savedPosition = Number(await slider.inputValue());
+      const savedPosition = Number(await slider.getAttribute('aria-valuenow'));
       expect(savedPosition).toBeGreaterThanOrEqual(5);
       await activateTab(windowTab('Sada'));
       const browse = page.getByRole('region', { name: 'Browse recitations' });
@@ -5056,7 +5102,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await activateTab(firstTab);
       await expect(play).toBeVisible();
-      expect(Number(await slider.inputValue())).toBe(savedPosition);
+      expect(Number(await slider.getAttribute('aria-valuenow'))).toBe(
+        savedPosition
+      );
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(pause).toBeVisible();
@@ -5072,7 +5120,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(goToAyah(2, 1)).toBeVisible();
       await pause.click();
       await expect(firstTab).toHaveAccessibleDescription('Suhuf');
-      const pausedPosition = await slider.inputValue();
+      const pausedPosition = (await slider.getAttribute('aria-valuenow'))!;
       await expect(
         rail.getByRole('button', { name: 'Follow recitation' })
       ).toHaveCount(0);
@@ -5091,7 +5139,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeInViewport();
       await expect(play).toBeVisible();
       await expect(reader).toHaveCSS('overflow-y', 'scroll');
-      await expect(slider).toHaveValue(pausedPosition);
+      await expect(slider).toHaveAttribute('aria-valuenow', pausedPosition);
       await expect(media).toHaveCount(0);
       await activateTab(secondTab);
       await expect(play).toBeVisible();
@@ -5100,7 +5148,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeAttached();
       await expect(media).toHaveCount(0);
       await activateTab(firstTab);
-      await expect(slider).toHaveValue(pausedPosition);
+      await expect(slider).toHaveAttribute('aria-valuenow', pausedPosition);
       await play.click();
       await expect(media).toHaveAttribute('src', url(2));
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);

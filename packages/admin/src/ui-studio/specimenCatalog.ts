@@ -47,11 +47,12 @@ const specimens: Specimen[] = [
   },
   {
     category: 'forms',
-    name: 'Checkbox, XRadio, NativeSelect & XDate',
+    name: 'Checkbox, XRadioCard, XSlider, NativeSelect & XDate',
     variants: 'Checked · disabled · selected',
-    description: 'Try checkboxes, radio buttons, dropdowns, and date fields.',
+    description:
+      'Try checkboxes, radio cards, sliders, dropdowns, and date fields.',
     usage:
-      '<RadioGroup.Root defaultValue="list"><XRadio value="list" label="List" hasError={false} /></RadioGroup.Root>',
+      '<RadioCard.Root defaultValue="list"><XRadioCard value="list" label="List" /></RadioCard.Root>',
     Preview: SelectionControls,
   },
   {
