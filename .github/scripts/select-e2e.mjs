@@ -9,14 +9,16 @@ const androidNative =
   /^(?:packages\/frontend\/android\/|\.github\/workflows\/(?:android-release|mobile-android)\.yml$)/;
 const iosNative = /^packages\/frontend\/ios\//;
 const unrelatedPaths = [docs, visualTests, androidNative, iosNative];
+const dependencyManifest = /(?:^|\/)package\.json$/;
 
 export function selectSuites(paths, isPullRequest) {
   const smoke = isPullRequest ? ['smoke'] : [];
 
   const shared = paths.find(
     (path) =>
-      !explorerTests.test(path) &&
-      !unrelatedPaths.some((pattern) => pattern.test(path))
+      dependencyManifest.test(path) ||
+      (!explorerTests.test(path) &&
+        !unrelatedPaths.some((pattern) => pattern.test(path)))
   );
   if (shared) {
     return {
@@ -48,13 +50,19 @@ const browser =
   /^packages\/(?:frontend\/(?:src|public)|(?:admin|explorer|suhuf|sada)\/src|platform\/web\/src)\//;
 const core = /^packages\/platform\/core\//;
 const jobRules = {
-  'Shared Core Tests': [core],
-  'Backend Tests and Build': [backend, core],
-  'Frontend Tests and Build': [browser, core],
-  'Frontend Visual Regression': [browser, backend, core, visualTests],
+  core: { label: 'Shared Core Tests', paths: [core] },
+  backend: { label: 'Backend Tests and Build', paths: [backend, core] },
+  frontend: { label: 'Frontend Tests and Build', paths: [browser, core] },
+  visual: {
+    label: 'Frontend Visual Regression',
+    paths: [browser, backend, core, visualTests],
+  },
   // Preserve Android checks for all frontend native changes while using the
   // same conservative fallback for shared configuration and unknown paths.
-  'Mobile Android': [browser, core, androidNative, iosNative],
+  android: {
+    label: 'Mobile Android',
+    paths: [browser, core, androidNative, iosNative],
+  },
 };
 const knownPaths = [
   docs,
@@ -67,21 +75,19 @@ const knownPaths = [
   explorerTests,
 ];
 
-// The Android workflow already uses path-based selection. The remaining
-// job decisions are advisory until the broader rollout is enabled.
-export function previewJobs(paths) {
+export function selectJobs(paths) {
   const broadImpact =
     !paths ||
     paths.some(
       (path) =>
-        /(?:^|\/)package\.json$/.test(path) ||
+        dependencyManifest.test(path) ||
         !knownPaths.some((pattern) => pattern.test(path))
     );
   return Object.fromEntries(
-    Object.entries(jobRules).map(([job, rules]) => [
+    Object.entries(jobRules).map(([job, rule]) => [
       job,
       broadImpact ||
-        paths.some((path) => rules.some((rule) => rule.test(path))),
+        paths.some((path) => rule.paths.some((pattern) => pattern.test(path))),
     ])
   );
 }
@@ -126,13 +132,12 @@ function run({
     : { full: true, fast: [], reason };
   const selected = suites.full ? 'full' : suites.fast.join(', ') || 'none';
   const e2e = `E2E suites selected: ${selected}. ${suites.reason}.`;
-  const jobs = previewJobs(paths);
+  const jobs = selectJobs(paths);
   const summary = [
-    '### Proposed CI job selection',
-    'Android uses this selection. The other job decisions are advisory.',
+    '### CI job selection',
     '',
     ...Object.entries(jobs).map(
-      ([job, needed]) => `- ${job}: would ${needed ? 'run' : 'skip'}`
+      ([job, needed]) => `- ${jobRules[job].label}: ${needed ? 'run' : 'skip'}`
     ),
     '',
   ].join('\n');
@@ -141,7 +146,12 @@ function run({
   if (GITHUB_OUTPUT) {
     appendFileSync(
       GITHUB_OUTPUT,
-      `full=${suites.full}\nfast=${JSON.stringify(suites.fast)}\nandroid=${jobs['Mobile Android']}\n`
+      [
+        `full=${suites.full}`,
+        `fast=${JSON.stringify(suites.fast)}`,
+        ...Object.entries(jobs).map(([job, needed]) => `${job}=${needed}`),
+        '',
+      ].join('\n')
     );
   }
   if (GITHUB_STEP_SUMMARY) {
