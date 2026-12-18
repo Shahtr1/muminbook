@@ -2047,7 +2047,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('heading', { name: 'Quick access' })
       ).toBeVisible();
-      await page.getByRole('button', { name: 'Recent', exact: true }).click();
+      await page
+        .getByRole('button', { name: 'All files', exact: true })
+        .click();
       await expect(page.getByTestId('file-item').first()).toBeVisible();
       await page.mouse.move(0, 0);
       await screenshot(page, `explorer-files-${mode}.png`);
@@ -2536,18 +2538,47 @@ for (const mode of ['light', 'dark'] as const) {
       if (hasDetails) {
         await expectExplorerScrollbar(details, mode);
         await expect(
-          details.getByRole('heading', { name: 'Recent' })
+          details.getByRole('heading', { name: 'All files' })
         ).toBeVisible();
         await expect(
           details.getByText('32 items', { exact: true })
         ).toBeVisible();
       }
-      const recent = tabs.getByRole('button', { name: 'Recent', exact: true });
+      const allFiles = tabs.getByRole('button', {
+        name: 'All files',
+        exact: true,
+      });
       const favorites = tabs.getByRole('button', {
         name: 'Favorites',
         exact: true,
       });
-      await expect(recent).toHaveAttribute('aria-pressed', 'true');
+      await expect(allFiles).toHaveAttribute('aria-pressed', 'true');
+      if (hasDetails) {
+        const iconPaths = await allFiles
+          .locator('svg path')
+          .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')));
+        expect(
+          await details
+            .locator('svg path')
+            .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))
+        ).toEqual(iconPaths);
+      }
+      if (!hasDetails)
+        await page.getByRole('button', { name: 'Toggle sidebar' }).click();
+      const treeItems = page
+        .getByRole('region', { name: 'Folder tree' })
+        .getByRole('button', { name: /^(Study folder|Note )/ });
+      const rowNames = [...folders, ...notes].map(({ name }) => name);
+      await expect(treeItems).toHaveText(rowNames);
+      expect(
+        await list
+          .locator('[data-resource-name]')
+          .evaluateAll((rows) =>
+            rows.map((row) => row.getAttribute('data-resource-name'))
+          )
+      ).toEqual(rowNames);
+      if (!hasDetails)
+        await page.getByRole('button', { name: 'Close sidebar' }).click();
       await expect(tabs.getByRole('button')).toHaveCount(3);
       await expect(
         tabs.getByRole('button', { name: 'Shared', exact: true })
@@ -2596,10 +2627,10 @@ for (const mode of ['light', 'dark'] as const) {
           details.getByText('0 items', { exact: true })
         ).toBeVisible();
       }
-      await recent.click();
+      await allFiles.click();
       if (hasDetails) {
         await expect(
-          details.getByRole('heading', { name: 'Recent' })
+          details.getByRole('heading', { name: 'All files' })
         ).toBeVisible();
       }
 
@@ -2608,7 +2639,7 @@ for (const mode of ['light', 'dark'] as const) {
       const option = (name: string) =>
         menu.getByRole('menuitemradio', { name, exact: true });
       const first = list.getByTestId('file-item').first();
-      const second = list.getByTestId('file-item').nth(1);
+      const gridItems = list.locator('[data-resource-name]');
       const contentHeight = (await first.boundingBox())!.height;
       await expect(first.getByText('My Files', { exact: true })).toBeVisible();
       await view.click();
@@ -2631,8 +2662,8 @@ for (const mode of ['light', 'dark'] as const) {
           first.getByRole('button').first().locator('svg')
         ).toHaveCSS('width', width);
         await expect(first.getByTestId('item-toolbar-menu')).toBeVisible();
-        const firstBox = (await first.boundingBox())!;
-        const secondBox = (await second.boundingBox())!;
+        const firstBox = (await gridItems.first().boundingBox())!;
+        const secondBox = (await gridItems.nth(1).boundingBox())!;
         expect(secondBox.x).toBeGreaterThan(firstBox.x);
         expect(secondBox.y).toBeCloseTo(firstBox.y, 0);
         await view.click();

@@ -8,7 +8,7 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { LuClock, LuStar, LuUsers } from 'react-icons/lu';
+import { LuFolderOpen, LuStar, LuUsers } from 'react-icons/lu';
 import { ExplorerDetails } from '../components/ExplorerDetails';
 import {
   ExplorerResourceRow,
@@ -35,7 +35,7 @@ import type {
 } from '../types';
 
 const categories = [
-  { value: 'recent', label: 'Recent', icon: LuClock },
+  { value: 'all', label: 'All files', icon: LuFolderOpen },
   { value: 'favorites', label: 'Favorites', icon: LuStar },
   { value: 'shared', label: 'Shared', icon: LuUsers },
 ] as const;
@@ -145,7 +145,7 @@ export const FolderView = ({
   const [sort, setSort] = useState<ExplorerSort>('default');
   const [view, setView] = useState<ExplorerView>('content');
   const [category, setCategory] =
-    useState<(typeof categories)[number]['value']>('recent');
+    useState<(typeof categories)[number]['value']>('all');
   const [selection, setSelection] = useState<
     { folder: string; id: string } | undefined
   >(() => {
@@ -211,10 +211,6 @@ export const FolderView = ({
         (sort === 'type' ? first.type.localeCompare(second.type) : 0) ||
         first.name.localeCompare(second.name)
     );
-  } else if (showCategories && category === 'recent') {
-    listedResources.sort((first, second) =>
-      (second.accessedAt ?? '').localeCompare(first.accessedAt ?? '')
-    );
   }
   const selected =
     selection?.folder === folderPath
@@ -225,7 +221,7 @@ export const FolderView = ({
   const closeSidebar = () => setMobileSidebarOpen(false);
   const selectTreeFile = (file: Resource, parentPath: string) => {
     if (parentPath === 'my-files' && category === 'favorites')
-      setCategory('recent');
+      setCategory('all');
     setSelection({ folder: parentPath, id: file._id });
     if (parentPath !== folderPath || searchParams.has('q')) {
       navigate(explorerPath(parentPath), {
