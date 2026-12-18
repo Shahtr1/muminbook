@@ -1834,6 +1834,63 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page).toHaveURL('/admin/superboard/analytics');
     });
 
+    test('Trash shows folder and file icons', async ({ page }, info) => {
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources/is-trash-empty': false,
+        '/resources/trash': [
+          {
+            _id: 'deleted-folder',
+            name: 'Drafts',
+            type: 'folder',
+            path: 'my-files/Drafts',
+            deleted: true,
+            deletedAt: date,
+            empty: true,
+          },
+          {
+            _id: 'deleted-file',
+            name: 'Study notes.txt',
+            type: 'file',
+            path: 'my-files/Study notes.txt',
+            deleted: true,
+            deletedAt: date,
+          },
+        ],
+      });
+      await page.goto('/library/trash', { waitUntil: 'domcontentloaded' });
+      const folderIcon = page
+        .getByTestId('folder-item')
+        .getByRole('button', { name: /^Drafts/ })
+        .locator('svg');
+      await expect(folderIcon).toBeVisible();
+      const folderFills = folderIcon.locator('path[fill^="url("]');
+      await expect(folderFills).toHaveCount(6);
+      expect(
+        await folderFills.evaluateAll((paths) =>
+          paths.every((path) => {
+            const gradientId = path.getAttribute('fill')!.slice(5, -1);
+            return (
+              document.getElementById(gradientId)?.closest('svg') ===
+              path.closest('svg')
+            );
+          })
+        )
+      ).toBe(true);
+
+      const fileIcon = page
+        .getByTestId('file-item')
+        .getByRole('button', { name: /^Study notes/ })
+        .locator('svg');
+      await expect(fileIcon).toBeVisible();
+      const fileFill = 'rgb(39, 166, 159)';
+      await expect(fileIcon.locator('path')).toHaveCSS('fill', fileFill);
+      await expect(fileIcon.locator('polygon')).toHaveCSS('fill', fileFill);
+      const path = info.outputPath('trash-item-icons.png');
+      await page.screenshot({ path });
+      await info.attach('trash-item-icons', { path, contentType: 'image/png' });
+    });
+
     test('Library Books and Trash', async ({ page }, info) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
