@@ -3,6 +3,7 @@
   --sada-glass-rim: inset 0 1px 0 var(--sada-rim);
   --playback-focus: var(--sada-focus);
   --playback-accent: var(--sada-control);
+  --playback-seek-accent: var(--sada-accent);
   --playback-primary-text: var(--sada-controlText);
   --playback-secondary-text: var(--sada-muted, inherit);
   --playback-hover: var(--sada-iconHover, #8883);
@@ -384,6 +385,7 @@
 
 .sada-now-text,
 .sada-ayat-overlay {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -428,16 +430,27 @@
   display: none;
 }
 
-.sada-ayah-active[data-sliding] {
-  overflow: hidden;
+.sada-ayat-overlay[data-sliding] .sada-ayah-active > .sada-ayah-pair,
+.sada-ayat-overlay[data-sliding] .sada-ayah-neighbor > div {
+  opacity: 0;
 }
 
-.sada-ayah-departing {
+.sada-ayah-transition-layer {
   position: absolute;
-  inset: 0;
+  inset: 0 0 22px;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
+  z-index: 1;
+}
+
+.sada-ayah-transition-item {
+  position: absolute;
+  transform-origin: center;
+}
+
+.sada-ayah-transition-item[data-ayah-tone='neighbor'] {
+  color: var(--sada-muted);
 }
 
 .sada-ayah-active:focus-visible {
@@ -507,11 +520,13 @@
   mask-image: linear-gradient(#000 12%, transparent 98%);
 }
 
-.sada-ayah-neighbor .sada-ayah-arabic {
+:is(.sada-ayah-neighbor, .sada-ayah-transition-item[data-ayah-tone='neighbor'])
+  .sada-ayah-arabic {
   font-size: clamp(20px, 2.7cqw, 32px);
 }
 
-.sada-ayah-neighbor .sada-ayah-translation {
+:is(.sada-ayah-neighbor, .sada-ayah-transition-item[data-ayah-tone='neighbor'])
+  .sada-ayah-translation {
   font-size: 15px;
 }
 
@@ -615,13 +630,18 @@
   text-align: center;
 }
 
-.sada-dock,
-.sada-dock .sada-volume input {
+.sada-dock {
   --sada-progress-fill: linear-gradient(
     to right,
-    var(--sada-accent) var(--sada-volume-position, var(--sada-position)),
+    var(--sada-accent) var(--sada-position),
     var(--sada-dockTrack) 0
   );
+  --playback-slider-thumb-size: 12px;
+  --playback-slider-track-size: 4px;
+  --playback-slider-track: var(--sada-dockTrack);
+  --playback-slider-track-border: 0;
+  --playback-slider-thumb-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--sada-accent) 16%, transparent);
 }
 
 .sada-dock {
@@ -731,7 +751,7 @@
   font-feature-settings: 'tnum';
 }
 
-.sada-dock .playback-seek span:first-of-type {
+.sada-dock .playback-seek .playback-elapsed {
   grid-area: elapsed;
   color: var(--sada-iconActive);
 }
@@ -740,48 +760,8 @@
   grid-area: duration;
 }
 
-.sada-dock .playback-seek input {
+.sada-dock .playback-seek > .playback-slider {
   grid-area: seek;
-}
-
-.sada-dock :is(.playback-seek, .sada-volume) input {
-  appearance: none;
-  background: transparent;
-  border-radius: 6px;
-}
-
-.sada-dock
-  :is(.playback-seek, .sada-volume)
-  input::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 4px;
-  background: var(--sada-progress-fill);
-}
-
-.sada-dock :is(.playback-seek, .sada-volume) input::-moz-range-track {
-  height: 4px;
-  border-radius: 4px;
-  background: var(--sada-progress-fill);
-}
-
-.sada-dock :is(.playback-seek, .sada-volume) input::-webkit-slider-thumb {
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  margin-top: -4px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sada-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sada-accent) 16%, transparent);
-}
-
-.sada-dock :is(.playback-seek, .sada-volume) input::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--sada-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sada-accent) 16%, transparent);
 }
 
 .sada-secondary-controls {
@@ -890,17 +870,7 @@
   outline-offset: 2px;
 }
 
-.sada-ui .playback-seek input,
-.sada-volume input {
-  accent-color: var(--sada-accent);
-}
-
-.sada-volume input {
-  min-height: 26px;
-  cursor: pointer;
-}
-
-.sada-volume input {
+.sada-volume > .playback-slider {
   width: clamp(40px, 5cqw, 80px);
 }
 
@@ -1006,7 +976,7 @@
 }
 
 .sada-widget[data-sada-widget='rail']
-  :is(.sada-details, .sada-widget-error, .playback-seek span) {
+  :is(.sada-details, .sada-widget-error, .playback-elapsed) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -1033,15 +1003,13 @@
   display: none;
 }
 
-.sada-widget[data-sada-widget='rail'] .playback-seek input {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  inline-size: 48px;
-  block-size: 26px;
+.sada-widget[data-sada-widget='rail'] .playback-seek > .playback-slider {
+  width: 26px;
+  height: 48px;
 }
 
 @container sada (max-width: 900px) {
-  .sada-secondary-controls .sada-volume input {
+  .sada-secondary-controls .sada-volume > .playback-slider {
     display: none;
   }
 }

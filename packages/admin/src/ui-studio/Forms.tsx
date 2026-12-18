@@ -5,7 +5,8 @@ import {
 import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 import { XDate } from '@muminbook/web/ui/forms/XDate';
 import { XNativeSelectIndicator } from '@muminbook/web/ui/forms/XNativeSelectIndicator';
-import { XRadio } from '@muminbook/web/ui/forms/XRadio';
+import { XRadioCard } from '@muminbook/web/ui/forms/XRadioCard';
+import { XSlider } from '@muminbook/web/ui/forms/XSlider';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   Button,
@@ -14,7 +15,7 @@ import {
   Flex,
   Input,
   NativeSelect,
-  RadioGroup,
+  RadioCard,
   Stack,
   Text,
 } from '@chakra-ui/react';
@@ -84,11 +85,21 @@ export function SelectionControls() {
           <Checkbox.Label>Disabled</Checkbox.Label>
         </Checkbox.Root>
       </Flex>
-      <RadioGroup.Root defaultValue="list" display="grid" gap={2}>
-        <RadioGroup.Label>Library layout</RadioGroup.Label>
-        <XRadio value="list" label="List" hasError={false} />
-        <XRadio value="grid" label="Grid" hasError={false} />
-      </RadioGroup.Root>
+      <RadioCard.Root defaultValue="list" display="grid" gap={2}>
+        <RadioCard.Label>Library layout</RadioCard.Label>
+        <XRadioCard value="list" label="List" />
+        <XRadioCard value="grid" label="Grid" />
+      </RadioCard.Root>
+      <Field.Root>
+        <Field.Label>Reading progress</Field.Label>
+        <XSlider
+          aria-label={['Reading progress']}
+          defaultValue={[40]}
+          colorPalette="teal"
+          size="sm"
+          w="full"
+        />
+      </Field.Root>
       <Field.Root>
         <Field.Label>Sort by</Field.Label>
         <NativeSelect.Root size="sm">

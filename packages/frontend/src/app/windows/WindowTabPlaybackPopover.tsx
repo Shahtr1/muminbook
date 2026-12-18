@@ -149,7 +149,7 @@ export function WindowTabPlaybackPopover({
                       text.secondary
                     ),
                     '& .playback-transport': { justifyContent: 'center' },
-                    '& .playback-seek input': { accentColor },
+                    '--playback-seek-accent': accentColor,
                     '& .playback-primary': {
                       borderWidth: '1px',
                       borderColor: border.default,

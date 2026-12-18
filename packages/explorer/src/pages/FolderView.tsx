@@ -317,7 +317,9 @@ export const FolderView = ({
               minH={0}
               templateColumns="minmax(0, 1fr)"
               templateRows={
-                showQuickAccess ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)'
+                showQuickAccess
+                  ? 'minmax(0, 35fr) minmax(0, 65fr)'
+                  : 'minmax(0, 1fr)'
               }
             >
               {showQuickAccess && (

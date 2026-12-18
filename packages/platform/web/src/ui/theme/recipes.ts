@@ -23,6 +23,55 @@ const outlineInput = {
   },
 };
 
+const radioIndicator = {
+  borderWidth: '2px',
+  borderColor: 'border',
+  bg: {
+    base: 'white',
+    _dark: 'gray.800',
+  },
+  _checked: {
+    bg: {
+      base: 'brand.500',
+      _dark: 'brand.400',
+    },
+    borderColor: {
+      base: 'brand.500',
+      _dark: 'brand.400',
+    },
+    color: 'white',
+    _hover: {
+      borderColor: 'brand.500',
+      bg: {
+        base: 'brand.500',
+        _dark: 'brand.400',
+      },
+    },
+    _focus: {
+      boxShadow: {
+        base: '0 0 0 2px brand.500',
+        _dark: '0 0 0 2px brand.400',
+      },
+      bg: {
+        base: 'brand.500',
+        _dark: 'brand.400',
+      },
+    },
+  },
+  _hover: {
+    borderColor: {
+      base: 'brand.500',
+      _dark: 'brand.400',
+    },
+  },
+  _focus: {
+    boxShadow: {
+      base: '0 0 0 2px brand.500',
+      _dark: '0 0 0 2px brand.400',
+    },
+  },
+};
+
 export const recipes = {
   icon: { base: { boxSize: '1em' } },
   button: {
@@ -566,6 +615,50 @@ export const slotRecipes = {
       variant: 'outline',
     },
   },
+  radioCard: {
+    base: {
+      item: {
+        width: '100%',
+        minW: 0,
+        height: { base: '8', md: '10' },
+        borderRadius: 'sm',
+        _focus: { bg: 'transparent' },
+        '&:has(input:focus-visible)': {
+          outline: '2px solid',
+          outlineColor: { base: 'brand.500', _dark: 'brand.400' },
+          outlineOffset: '2px',
+        },
+      },
+      label: { fontWeight: 'normal' },
+      itemText: {
+        color: { base: 'text.primary', _dark: 'whiteAlpha.900' },
+        fontSize: 'sm',
+        fontWeight: 'normal',
+        lineHeight: 1.5,
+        ml: 2,
+      },
+    },
+    variants: {
+      size: {
+        md: {
+          itemControl: {
+            padding: 0,
+            pl: { base: 1, md: 2 },
+            pr: 3,
+            gap: 0,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          },
+          itemIndicator: { boxSize: 3 },
+        },
+      },
+      variant: {
+        outline: {
+          itemIndicator: radioIndicator,
+        },
+      },
+    },
+  },
   radioGroup: {
     base: {
       itemText: {
@@ -576,54 +669,7 @@ export const slotRecipes = {
         flexDirection: 'row-reverse',
         fontWeight: 'small',
       },
-      itemControl: {
-        borderWidth: '2px',
-        borderColor: 'border',
-        bg: {
-          base: 'white',
-          _dark: 'gray.800',
-        },
-        _checked: {
-          bg: {
-            base: 'brand.500',
-            _dark: 'brand.400',
-          },
-          borderColor: {
-            base: 'brand.500',
-            _dark: 'brand.400',
-          },
-          color: 'white',
-          _hover: {
-            borderColor: 'brand.500',
-            bg: {
-              base: 'brand.500',
-              _dark: 'brand.400',
-            },
-          },
-          _focus: {
-            boxShadow: {
-              base: '0 0 0 2px brand.500',
-              _dark: '0 0 0 2px brand.400',
-            },
-            bg: {
-              base: 'brand.500',
-              _dark: 'brand.400',
-            },
-          },
-        },
-        _hover: {
-          borderColor: {
-            base: 'brand.500',
-            _dark: 'brand.400',
-          },
-        },
-        _focus: {
-          boxShadow: {
-            base: '0 0 0 2px brand.500',
-            _dark: '0 0 0 2px brand.400',
-          },
-        },
-      },
+      itemControl: radioIndicator,
     },
     variants: {
       size: {

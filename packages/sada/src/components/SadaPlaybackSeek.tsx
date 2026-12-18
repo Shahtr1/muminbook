@@ -8,13 +8,20 @@ import {
 export function SadaPlaybackSeek({
   sessionId,
   disabled,
+  orientation,
 }: {
   sessionId?: string;
   disabled?: boolean;
+  orientation?: 'horizontal' | 'vertical';
 }) {
   const seek = useSadaPlaybackSeek(sessionId);
   return seek ? (
-    <PlaybackSeek {...seek} disabled={disabled} formatTime={formatTime} />
+    <PlaybackSeek
+      {...seek}
+      disabled={disabled}
+      orientation={orientation}
+      formatTime={formatTime}
+    />
   ) : null;
 }
 

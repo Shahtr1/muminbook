@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import {
@@ -10,7 +9,7 @@ import {
   Image,
   Input,
   Link as ChakraLink,
-  RadioGroup,
+  RadioCard,
   Stack,
   Text,
   Field,
@@ -19,7 +18,7 @@ import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { XDate } from '@muminbook/web/ui/forms/XDate';
-import { XRadio } from '@muminbook/web/ui/forms/XRadio';
+import { XRadioCard } from '@muminbook/web/ui/forms/XRadioCard';
 import { XAlert } from '@muminbook/web/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -40,7 +39,7 @@ const Register = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState('');
 
-  const { surface } = useSemanticColors();
+  const { surface, border, text, brand } = useSemanticColors();
 
   const { mutate: createAccount, isPending } = useMutation({
     mutationFn: register,
@@ -110,7 +109,12 @@ const Register = () => {
   return (
     <>
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
-      <Flex minH="100dvh" align="center" justify="center">
+      <Flex
+        minH="100dvh"
+        align="center"
+        justify="center"
+        py={{ base: 4, md: 6 }}
+      >
         <Stack gap={8} align="center">
           <Image
             fit="fill"
@@ -173,10 +177,15 @@ const Register = () => {
             />
 
             <Field.Root id="gender" invalid={!!errors?.gender}>
-              <Field.Label fontSize={{ base: 'xs', md: 'sm' }}>
+              <Field.Label
+                id="gender-label"
+                fontSize={{ base: 'xs', md: 'sm' }}
+              >
                 Gender
               </Field.Label>
-              <RadioGroup.Root
+              <RadioCard.Root
+                aria-labelledby="gender-label"
+                invalid={!!errors?.gender}
                 onValueChange={({ value }) => {
                   setGender(value ?? '');
                   if (value !== 'custom') removeError('gender');
@@ -184,37 +193,85 @@ const Register = () => {
                 w="100%"
               >
                 <HStack gap="1" justifyContent="space-between">
-                  <XRadio hasError={errors?.gender} value="male" label="Male" />
-                  <XRadio
-                    hasError={errors?.gender}
+                  <XRadioCard
+                    hasError={!!errors?.gender}
+                    value="male"
+                    label="Male"
+                  />
+                  <XRadioCard
+                    hasError={!!errors?.gender}
                     value="female"
                     label="Female"
                   />
-                  <XRadio
-                    hasError={errors?.gender}
+                  <XRadioCard
+                    hasError={!!errors?.gender}
                     value="custom"
                     label="Custom"
                   />
                 </HStack>
-              </RadioGroup.Root>
+              </RadioCard.Root>
               <Field.ErrorText>{errors?.gender}</Field.ErrorText>
             </Field.Root>
             {gender === 'custom' && (
-              <Box
-                fontSize={{
-                  base: '0.6rem',
-                  md: '0.8rem',
-                }}
+              <Stack
+                role="status"
+                gap={2}
+                p={3}
+                bg={surface.base}
+                color={text.primary}
+                borderWidth="1px"
+                borderColor={border.default}
+                borderInlineStartWidth="3px"
+                borderInlineStartColor={brand.primary}
+                rounded="md"
+                fontSize="xs"
               >
-                <Text>Allah clearly mentions two genders in the Qur’an:</Text>
-                <Text fontStyle="italic" fontWeight="medium">
-                  “And that He creates the two mates – the male and female.”
-                </Text>
-                <Text fontStyle="italic" fontWeight="medium">
-                  “Do not change the creation of Allah.”
-                </Text>
-                <Text>(Qur’an 53:45) and (Qur’an 4:119)</Text>
-              </Box>
+                <Box>
+                  <Text fontWeight="semibold" fontSize="sm">
+                    A reminder from the Qur’an
+                  </Text>
+                  <Text opacity={0.85} mt={1}>
+                    Please select Male or Female to continue.
+                  </Text>
+                </Box>
+                <Box as="blockquote">
+                  <Text fontWeight="medium" lineHeight="tall">
+                    “He creates the two mates - the male and female”
+                  </Text>
+                  <ChakraLink
+                    href="https://quran.com/an-najm/45/translations/en-sahih-international"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    fontWeight="semibold"
+                    color={brand.dark}
+                    mt={1}
+                  >
+                    An-Najm 53:45
+                  </ChakraLink>
+                </Box>
+                <Box borderTopWidth="1px" borderColor={border.default} pt={2}>
+                  <Text opacity={0.85} mb={1}>
+                    The Qur’an relates Satan’s words:
+                  </Text>
+                  <Box as="blockquote">
+                    <Text fontWeight="medium" lineHeight="tall">
+                      “I will command them so they will change the creation of
+                      Allāh.”
+                    </Text>
+                    <ChakraLink
+                      href="https://quran.com/an-nisa/119?translations=20"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      fontWeight="semibold"
+                      color={brand.dark}
+                      mt={1}
+                    >
+                      An-Nisa 4:119
+                    </ChakraLink>
+                  </Box>
+                </Box>
+                <Text opacity={0.85}>Saheeh International translation</Text>
+              </Stack>
             )}
 
             <Field.Root id="email" invalid={!!errors?.email}>
