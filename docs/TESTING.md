@@ -492,7 +492,9 @@ CI runs Playwright in headless mode automatically.
 
 PRs to `main` and `develop` run smoke coverage. Changes confined to Explorer E2E files run smoke and Explorer regression tests. Production changes in Explorer, Reading, or Suhuf run the full functional suite, which includes smoke coverage. Feature-branch pushes use the same path selection and skip functional E2E for docs-only changes. Pushes to `main` and `develop` and manual runs of the CI Pipeline run the full suite.
 
-The **Select E2E Suites** job also publishes an advisory summary for frontend, backend, visual, and Android jobs. The preview does not control those jobs. It evaluates all changed paths between the base and tested commits and proposes a full run when a path is unfamiliar or the comparison is unavailable.
+The **Select E2E Suites** job also publishes proposed frontend, backend, shared Core, visual, and Android job selections. CI calls the reusable **Mobile Android** workflow when Android checks are selected. The other selections remain advisory. The selector examines all changed paths between the base and tested commits and requests a full run when a path is unfamiliar or the comparison is unavailable. The final CI check verifies the selection outputs and actual job results.
+
+CI runs the shared Core coverage suite against its source tests as part of **Lint & Format Check**. The frontend build also runs the SEO Playwright suite against its build output, including the public metadata, private-page indexing, and signed-in and signed-out navigation checks. Run the same suite locally with `npx playwright test --config=playwright.seo.config.ts`.
 
 ## Suhuf performance benchmark
 

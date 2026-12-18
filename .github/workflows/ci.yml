@@ -44,6 +44,19 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - name: Shared Core tests and coverage
+        run: npm run test:coverage --workspace=@muminbook/core -- --dir src --coverage.reporter=text --coverage.reporter=lcov
+
+      - name: Save Core coverage for the PR report
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-lcov
+          path: packages/platform/core/coverage/lcov.info
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+        continue-on-error: true
 
   test-backend:
     name: Backend Tests
@@ -111,7 +124,6 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run test:frontend
       - run: npm run test:coverage --workspace=@muminbook/frontend
 
       - name: Save frontend coverage for the PR report
@@ -135,7 +147,7 @@ jobs:
   test-coverage-report:
     name: Test Coverage Report
     runs-on: ubuntu-latest
-    needs: [test-backend, test-frontend]
+    needs: [lint-and-format, test-backend, test-frontend]
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
@@ -154,9 +166,9 @@ jobs:
       - name: Prepare the combined coverage report
         run: |
           set -euo pipefail
-          for workspace in backend frontend; do
+          for workspace in backend frontend platform/core; do
             sed -e 's|^SF:\.\./|SF:packages/|' -e 't' -e "s|^SF:|SF:packages/$workspace/|" \
-              "$RUNNER_TEMP/coverage/$workspace-lcov/lcov.info"
+              "$RUNNER_TEMP/coverage/${workspace##*/}-lcov/lcov.info"
           done > "$RUNNER_TEMP/muminbook-coverage.info"
 
       - name: Comment coverage on PR
@@ -211,6 +223,15 @@ jobs:
         env:
           VITE_API_URL: ${{ secrets.VITE_API_URL || 'http://localhost:4004' }}
 
+      - name: Install Chromium for SEO checks
+        run: npx playwright install --with-deps chromium
+
+      - name: Test search metadata and private-page indexing
+        run: npx playwright test --config=playwright.seo.config.ts
+        env:
+          SEO_TEST_EXISTING_BUILD: 'true'
+          SEO_TEST_API_URL: ${{ secrets.VITE_API_URL || 'http://localhost:4004' }}
+
       - uses: actions/upload-artifact@v7
         with:
           name: frontend-build
@@ -224,16 +245,23 @@ jobs:
     outputs:
       full: ${{ steps.select.outputs.full }}
       fast: ${{ steps.select.outputs.fast }}
+      android: ${{ steps.select.outputs.android }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - run: node --test .github/scripts/select-e2e.test.mjs
+      - run: node --test .github/scripts/*.test.mjs
       - name: Select by changed paths
         id: select
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: node .github/scripts/select-e2e.mjs
+
+  android:
+    name: Mobile Android
+    needs: [e2e-selection]
+    if: needs.e2e-selection.outputs.android != 'false'
+    uses: ./.github/workflows/mobile-android.yml
 
   e2e-fast:
     name: E2E (${{ matrix.suite }})
@@ -361,24 +389,14 @@ jobs:
         e2e-fast,
         e2e-full,
         visual,
+        android,
       ]
     if: always()
     steps:
-      - env:
-          FAST_SUITES: ${{ needs.e2e-selection.outputs.fast }}
-          FULL_SUITE: ${{ needs.e2e-selection.outputs.full }}
-        run: |
-          if [[ "${{ needs.lint-and-format.result }}" != "success" ]] || \
-             [[ "${{ needs.test-backend.result }}" != "success" ]] || \
-             [[ "${{ needs.test-frontend.result }}" != "success" ]] || \
-             [[ "${{ needs.branch-name-policy.result }}" != "success" ]] || \
-             [[ "${{ needs.build-backend.result }}" != "success" ]] || \
-             [[ "${{ needs.e2e-selection.result }}" != "success" ]] || \
-             [[ "$FAST_SUITES" != "[]" && "${{ needs.e2e-fast.result }}" != "success" ]] || \
-             [[ "$FULL_SUITE" == "true" && "${{ needs.e2e-full.result }}" != "success" ]] || \
-             [[ "${{ needs.build-frontend.result }}" != "success" ]] || \
-             [[ "${{ needs.visual.result }}" != "success" ]]; then
-            echo "One or more checks failed!"
-            exit 1
-          fi
-          echo "All checks passed successfully! ✅"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify required jobs and E2E selection
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: node .github/scripts/check-ci-results.mjs

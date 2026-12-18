@@ -25,11 +25,11 @@ A **streamlined GitHub Actions CI pipeline** perfect for solo development:
 2. **`.github/workflows/pr-checks.yml`** - PR Validation
    - PR title format enforcement (conventional commits)
    - Dependency security review
-   - Backend TypeScript check
+   - Backend TypeScript check for PRs outside `main` and `develop`
    - **Execution time:** ~4-6 minutes
 
 3. **`.github/workflows/mobile-android.yml`** - Android build verification
-   - Runs on matching pushes to `feature/**`, `develop`, and `main`, and matching pull requests into `develop` and `main`
+   - Called by the CI Pipeline using the shared changed-path selector, with a full Android check on protected branch pushes, manual runs, and unavailable comparisons
    - Runs Android unit tests and lint, then builds a debug APK using a placeholder API URL
 
 4. **`.github/workflows/android-release.yml`** - Android APK publishing
@@ -61,6 +61,11 @@ Open **Settings → Rules → Rulesets**. The active rules for `develop` and `ma
 - `Backend Tests`
 - `Frontend Tests`
 - `Lint & Format Check`
+- `All PR Checks Passed`
+- `npm dependency audit`
+- `CodeQL (JavaScript and TypeScript)`
+
+Both rulesets also require CodeQL results, with security alerts set to **High or higher** and other alerts set to **Errors**. The npm audit and dependency review use the high-severity threshold.
 
 Resolve review conversations before merging into `main`. That ruleset also restricts who can update the branch.
 
@@ -120,7 +125,9 @@ PR Checks Run:
 Total: ~4-6 minutes
 ```
 
-The CI Pipeline checks lint and formatting. On ready-for-review PRs from this repository, **Test Coverage Report** combines the LCOV artifacts from the backend and frontend test jobs and posts the coverage comment.
+The CI Pipeline checks lint and formatting and runs the complete frontend Vitest suite with coverage. The backend keeps its isolated per-file test run and coverage run. The backend build checks TypeScript for PRs into `main` and `develop`. On ready-for-review PRs from this repository, **Test Coverage Report** combines the Core, backend, and frontend LCOV artifacts and posts the coverage comment.
+
+The lint job also exercises the shared Core workspace tests. The frontend build runs the SEO checks against the generated site. **All Checks Passed** validates the E2E and Android selection, requires success from every selected check, and rejects missing or unexpected job results.
 
 ### On Merge to `main`
 

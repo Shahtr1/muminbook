@@ -2,7 +2,7 @@ name: PR Checks
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 jobs:
   pr-title-check:
@@ -78,7 +78,8 @@ jobs:
   code-quality:
     name: Code Quality Analysis
     runs-on: ubuntu-latest
-    if: github.event.pull_request.draft == false
+    # The mandatory backend build typechecks both projects on protected PRs.
+    if: github.event.pull_request.draft == false && !contains(fromJSON('["main","develop"]'), github.base_ref)
 
     steps:
       - name: Checkout code
@@ -108,8 +109,14 @@ jobs:
       - name: Check all PR jobs status
         env:
           JOB_RESULTS: ${{ toJSON(needs) }}
+          BACKEND_BUILD_REQUIRED: ${{ contains(fromJSON('["main","develop"]'), github.base_ref) }}
         run: |
-          unsuccessful=$(jq -r 'to_entries[] | select(.value.result != "success") | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS")
+          unsuccessful=$(jq -r --arg protected "$BACKEND_BUILD_REQUIRED" '
+            to_entries[]
+            | select(.value.result !=
+                (if .key == "code-quality" and $protected == "true" then "skipped" else "success" end))
+            | "\(.key): \(.value.result)"
+          ' <<< "$JOB_RESULTS")
           if [[ -n "$unsuccessful" ]]; then
             printf '%s\n' "$unsuccessful"
             exit 1
