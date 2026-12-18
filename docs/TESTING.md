@@ -511,6 +511,8 @@ Playwright builds and serves the frontend with production React. It uses fixed Q
 
 Read the raw samples, median, and slowest result in `test-results/performance/*/report.json`. The report identifies the starting workspace and the direction of each switch. It measures elapsed time from the click to visible feedback, an active destination tab, and the saved passage becoming readable. To compare revisions, use the same machine and browser profile. The timing figures are reported for comparison while a baseline is established. Functional assertions fail the run. The manual **Frontend performance** workflow stores the same reports and any failure traces as the `frontend-performance` artifact.
 
+Run `npm run test:performance -- suhuf-playback.spec.ts` to cover the sidebar rail and Max Area separately. The benchmark checks cold selection feedback, when the selected ayah is ready, warm ayah changes, play, pause, and previous and next recitations. It uses fixed recording responses with 350 ms of simulated timing-request latency and runs on desktop and a mobile viewport with 4× CPU throttling. SuperBoard → Performance → Suhuf playback shows the published results from scheduled runs or manual runs on `main`.
+
 ### Local Suhuf backend benchmark
 
 Run the benchmark from the repository root with a dedicated local MongoDB instance.

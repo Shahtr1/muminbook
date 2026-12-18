@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   suhufPerformanceOperations,
   sadaPerformanceOperations,
+  suhufPlaybackPerformanceOperations,
   type AppAnalyticsSummary,
   type SadaPerformanceOperation,
   type SadaPerformanceRun,
@@ -142,6 +143,50 @@ for (const mode of ['light', 'dark']) {
     );
     await page.screenshot({
       path: info.outputPath('sada-performance.png'),
+      animations: 'disabled',
+    });
+    await page.route(apiOrigin + endpoint + '/suhuf-playback', (route) =>
+      route.fulfill({
+        json: {
+          version: 1,
+          runs: [
+            {
+              ...sadaRun(4, 0),
+              profiles: [
+                {
+                  name: 'desktop',
+                  metrics: Object.keys(suhufPlaybackPerformanceOperations).map(
+                    (operation) => ({
+                      operation,
+                      medianMs: 60,
+                      maxMs: 90,
+                      samples: 3,
+                    })
+                  ),
+                },
+              ],
+            },
+          ],
+          sourceUnavailable: false,
+        },
+      })
+    );
+    await page.getByRole('tab', { name: 'Suhuf playback' }).click();
+    const suhuf = page.getByRole('region', {
+      name: 'Suhuf performance',
+      exact: true,
+    });
+    const suhufTable = suhuf.getByRole('table', {
+      name: 'Latest Suhuf timings',
+    });
+    await expect(
+      suhufTable.getByRole('row', { name: /Sidebar rail · warm ayah ready/ })
+    ).toBeVisible();
+    await expect(
+      suhufTable.getByRole('row', { name: /Max Area · warm ayah ready/ })
+    ).toBeVisible();
+    await page.screenshot({
+      path: info.outputPath('suhuf-playback-performance.png'),
       animations: 'disabled',
     });
   });

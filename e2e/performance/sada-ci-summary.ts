@@ -4,12 +4,19 @@ import { join } from 'node:path';
 import {
   sadaPerformanceOperations,
   sadaPerformanceProfiles,
+  suhufPlaybackPerformanceOperations,
   type SadaPerformanceMetric,
-  type SadaPerformanceOperation,
   type SadaPerformanceRun,
 } from '@muminbook/core';
 
 const directory = process.argv[2] ?? 'test-results/performance';
+const workflow = process.env.BENCHMARK_WORKFLOW ?? 'sada-playback';
+assert(workflow === 'sada-playback' || workflow === 'suhuf-playback');
+const isSada = workflow === 'sada-playback';
+const labels: Readonly<Record<string, string>> = isSada
+  ? sadaPerformanceOperations
+  : suhufPlaybackPerformanceOperations;
+const app = isSada ? 'Sada' : 'Suhuf';
 const folders = await readdir(directory, { withFileTypes: true }).catch(
   (error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
@@ -29,21 +36,21 @@ const summaries = await Promise.all(
       return content ? JSON.parse(content) : undefined;
     })
 );
-const operations = Object.keys(
-  sadaPerformanceOperations
-) as SadaPerformanceOperation[];
+const operations = Object.keys(labels);
 const reports = summaries.filter(
-  (report) => report?.version === 1 && report.workflow === 'sada-playback'
+  (report) => report?.version === 1 && report.workflow === workflow
 );
 const profiles = sadaPerformanceProfiles.flatMap((name) => {
   const report = reports.find(({ profile }) => profile.name === name);
   if (!report) return [];
-  const metrics: SadaPerformanceMetric[] = operations.flatMap((operation) => {
-    const timing = report.timings[operation];
-    if (!timing) return [];
-    const { medianMs, maxMs, samplesMs } = timing;
-    return [{ operation, medianMs, maxMs, samples: samplesMs.length }];
-  });
+  const metrics: SadaPerformanceMetric<string>[] = operations.flatMap(
+    (operation) => {
+      const timing = report.timings[operation];
+      if (!timing) return [];
+      const { medianMs, maxMs, samplesMs } = timing;
+      return [{ operation, medianMs, maxMs, samples: samplesMs.length }];
+    }
+  );
   return [{ name, metrics }];
 });
 
@@ -54,7 +61,7 @@ assert.match(runId, /^[0-9]{1,20}$/);
 assert.match(commit, /^[a-f0-9]{40}$/);
 assert(Number.isSafeInteger(attempt) && attempt > 0);
 
-const summary: SadaPerformanceRun = {
+const summary: SadaPerformanceRun<string> = {
   runId,
   attempt,
   commit,
@@ -69,19 +76,19 @@ const summary: SadaPerformanceRun = {
   profiles,
 };
 await writeFile(
-  'test-results/sada-ci-summary.json',
+  `test-results/${isSada ? 'sada' : 'suhuf-playback'}-ci-summary.json`,
   JSON.stringify(summary, null, 2)
 );
 const rows = profiles.flatMap(({ name, metrics }) =>
   metrics.map(
     ({ operation, medianMs, maxMs, samples }) =>
-      `| ${name} | ${sadaPerformanceOperations[operation]} | ${medianMs} | ${maxMs} | ${samples} |`
+      `| ${name} | ${labels[operation]} | ${medianMs} | ${maxMs} | ${samples} |`
   )
 );
 await appendFile(
   process.env.GITHUB_STEP_SUMMARY!,
   [
-    '## Sada playback benchmark',
+    `## ${app} playback benchmark`,
     '',
     'Tested commit ' + commit + ' · ' + summary.status,
     '',

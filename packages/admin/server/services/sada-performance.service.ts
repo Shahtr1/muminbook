@@ -1,10 +1,18 @@
-import { sadaPerformanceHistorySchema } from '../schemas/sada-performance.schema.js';
+import {
+  sadaPerformanceHistorySchema,
+  suhufPlaybackPerformanceHistorySchema,
+} from '../schemas/sada-performance.schema.js';
 import { createPerformanceReader } from './performance-history.service.js';
 
-const historyUrl =
-  'https://raw.githubusercontent.com/Shahtr1/muminbook/refs/heads/feature/sada-performance-results/sada-frontend.json';
+const historyRoot =
+  'https://raw.githubusercontent.com/Shahtr1/muminbook/refs/heads/feature/sada-performance-results';
 
 export const readSadaPerformance = createPerformanceReader(
-  historyUrl,
+  `${historyRoot}/sada-frontend.json`,
   sadaPerformanceHistorySchema
+);
+
+export const readSuhufPlaybackPerformance = createPerformanceReader(
+  `${historyRoot}/suhuf-playback.json`,
+  suhufPlaybackPerformanceHistorySchema
 );
