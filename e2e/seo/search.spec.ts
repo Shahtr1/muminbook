@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 const canonicalOrigin = 'https://muminbook.com';
+const apiOrigin = new URL(
+  process.env.SEO_TEST_API_URL ?? 'http://localhost:4004'
+).origin;
 const publicPaths = [
   '/login',
   '/register',
@@ -96,7 +99,7 @@ test('invitation parameters never enter the search or sharing metadata', async (
 test('signed-out visitors reach the existing sign-in screen and its public links', async ({
   page,
 }) => {
-  await page.route('http://localhost:4004/**', (route) => {
+  await page.route(`${apiOrigin}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/auth/csrf') {
       return route.fulfill({ json: { csrfToken: 'test-csrf-token' } });
@@ -133,7 +136,7 @@ test('signed-out visitors reach the existing sign-in screen and its public links
 test('signed-in visitors still land on their dashboard from the root', async ({
   page,
 }) => {
-  await page.route('http://localhost:4004/**', (route) => {
+  await page.route(`${apiOrigin}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     return route.fulfill({
       json:
