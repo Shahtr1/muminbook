@@ -11,14 +11,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { previewJobs, selectSuites } from './select-e2e.mjs';
+import { selectJobs, selectSuites } from './select-e2e.mjs';
 
 test('keeps PR smoke without running functional E2E on docs-only pushes', () => {
   const paths = ['README.md', 'docs/TESTING.md'];
   assert.deepEqual(selectSuites(paths, true).fast, ['smoke']);
   assert.deepEqual(selectSuites(paths, false).fast, []);
   assert.equal(selectSuites(paths, true).full, false);
-  assert.ok(Object.values(previewJobs(paths)).every((job) => !job));
+  assert.ok(Object.values(selectJobs(paths)).every((job) => !job));
 });
 
 test('limits functional E2E to smoke and Explorer for isolated Explorer tests', () => {
@@ -41,44 +41,44 @@ test('runs all functional E2E for dependencies shared with Reading and Suhuf', (
   }
 });
 
-test('includes Sada in the frontend and Android preview', () => {
-  assert.deepEqual(previewJobs(['packages/sada/src/playback.ts']), {
-    'Shared Core Tests': false,
-    'Backend Tests and Build': false,
-    'Frontend Tests and Build': true,
-    'Frontend Visual Regression': true,
-    'Mobile Android': true,
+test('includes Sada in the frontend and Android selection', () => {
+  assert.deepEqual(selectJobs(['packages/sada/src/playback.ts']), {
+    core: false,
+    backend: false,
+    frontend: true,
+    visual: true,
+    android: true,
   });
 });
 
 test('combines job requirements from backend, visual and native changes', () => {
   assert.deepEqual(
-    previewJobs(['packages/backend/src/features/auth/emailTemplates.ts']),
+    selectJobs(['packages/backend/src/features/auth/emailTemplates.ts']),
     {
-      'Shared Core Tests': false,
-      'Backend Tests and Build': true,
-      'Frontend Tests and Build': false,
-      'Frontend Visual Regression': true,
-      'Mobile Android': false,
+      core: false,
+      backend: true,
+      frontend: false,
+      visual: true,
+      android: false,
     }
   );
   assert.deepEqual(
-    previewJobs([
+    selectJobs([
       'packages/backend/src/features/books/seed/booksCatalog.ts',
       'e2e/visual/quran-reader.spec.ts',
       'packages/frontend/android/app/build.gradle',
     ]),
     {
-      'Shared Core Tests': false,
-      'Backend Tests and Build': true,
-      'Frontend Tests and Build': false,
-      'Frontend Visual Regression': true,
-      'Mobile Android': true,
+      core: false,
+      backend: true,
+      frontend: false,
+      visual: true,
+      android: true,
     }
   );
 });
 
-test('previews all jobs for shared configuration or unknown paths', () => {
+test('selects all jobs for shared configuration or unknown paths', () => {
   for (const path of [
     'packages/platform/core/src/quran.ts',
     'packages/suhuf/server/package.json',
@@ -86,13 +86,15 @@ test('previews all jobs for shared configuration or unknown paths', () => {
     '.github/workflows/ci.yml',
     '.github/workflows/quran-import.yml',
     'docs/new-check.mjs',
+    'packages/frontend/android/example/package.json',
   ]) {
     assert.ok(
-      Object.values(previewJobs(['README.md', path])).every(Boolean),
+      Object.values(selectJobs(['README.md', path])).every(Boolean),
       path
     );
+    assert.equal(selectSuites(['README.md', path], true).full, true, path);
   }
-  assert.ok(Object.values(previewJobs(undefined)).every(Boolean));
+  assert.ok(Object.values(selectJobs(undefined)).every(Boolean));
 });
 
 test('preserves Android validation for native changes and shared manifests', () => {
@@ -102,9 +104,41 @@ test('preserves Android validation for native changes and shared manifests', () 
     'packages/backend/package.json',
     'packages/platform/core/src/quran.ts',
   ]) {
-    assert.equal(previewJobs([path])['Mobile Android'], true, path);
+    assert.equal(selectJobs([path]).android, true, path);
   }
-  assert.equal(previewJobs(['docs/TESTING.md'])['Mobile Android'], false);
+  assert.equal(selectJobs(['docs/TESTING.md']).android, false);
+});
+
+test('isolates visual and native changes while retaining PR smoke', () => {
+  for (const [path, visual, android] of [
+    ['e2e/visual/quran-reader.spec.ts', true, false],
+    ['packages/frontend/android/app/build.gradle', false, true],
+    ['e2e/explorer/lifecycle/file-lifecycle.spec.ts', false, false],
+  ]) {
+    assert.deepEqual(selectJobs([path]), {
+      core: false,
+      backend: false,
+      frontend: false,
+      visual,
+      android,
+    });
+    assert.ok(selectSuites([path], true).fast.includes('smoke'));
+  }
+});
+
+test('unions frontend and backend requirements across a mixed change', () => {
+  const paths = [
+    'packages/platform/web/src/reading/Reader.tsx',
+    'packages/suhuf/server/routes/files.route.ts',
+  ];
+  assert.deepEqual(selectJobs(paths), {
+    core: false,
+    backend: true,
+    frontend: true,
+    visual: true,
+    android: true,
+  });
+  assert.equal(selectSuites(paths, true).full, true);
 });
 
 test('uses the whole Git comparison, includes renamed source paths, and fails safe', (t) => {
@@ -163,9 +197,16 @@ test('uses the whole Git comparison, includes renamed source paths, and fails sa
     );
     return readFileSync(output, 'utf8');
   };
-  const full = 'full=true\nfast=[]\nandroid=true\n';
-  assert.equal(select(base), full);
-  assert.equal(select(renamed), 'full=false\nfast=["smoke"]\nandroid=false\n');
+  const full =
+    'full=true\nfast=[]\ncore=true\nbackend=true\nfrontend=true\nvisual=true\nandroid=true\n';
+  assert.equal(
+    select(base),
+    'full=true\nfast=[]\ncore=false\nbackend=false\nfrontend=true\nvisual=true\nandroid=true\n'
+  );
+  assert.equal(
+    select(renamed),
+    'full=false\nfast=["smoke"]\ncore=false\nbackend=false\nfrontend=false\nvisual=false\nandroid=false\n'
+  );
   assert.equal(select('0'.repeat(40)), full);
   assert.equal(select(renamed, 'push', 'develop'), full);
   assert.equal(select(renamed, 'workflow_dispatch'), full);

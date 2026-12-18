@@ -1,15 +1,13 @@
 import { pathToFileURL } from 'node:url';
 
-const requiredJobs = [
-  'branch-name-policy',
-  'lint-and-format',
-  'test-backend',
-  'test-frontend',
-  'build-backend',
-  'build-frontend',
-  'e2e-selection',
-  'visual',
-];
+const requiredJobs = ['branch-name-policy', 'lint-and-format', 'e2e-selection'];
+
+const selectedJobs = {
+  backend: ['test-backend', 'build-backend'],
+  frontend: ['test-frontend', 'build-frontend'],
+  visual: ['visual'],
+  android: ['android'],
+};
 
 export function checkCiResults(jobs, { eventName, refName } = {}) {
   const errors = [];
@@ -24,7 +22,9 @@ export function checkCiResults(jobs, { eventName, refName } = {}) {
     expectResult(job, 'success');
   }
 
-  const { full, fast, android } = jobs['e2e-selection']?.outputs ?? {};
+  const selection = jobs['e2e-selection']?.outputs ?? {};
+  const { full, fast, core, backend, frontend, visual, android } = selection;
+  const flags = [core, backend, frontend, visual, android];
   let suites;
   try {
     suites = JSON.parse(fast);
@@ -34,25 +34,22 @@ export function checkCiResults(jobs, { eventName, refName } = {}) {
   }
   if (
     !['true', 'false'].includes(full) ||
-    !['true', 'false'].includes(android) ||
+    flags.some((flag) => !['true', 'false'].includes(flag)) ||
     !Array.isArray(suites) ||
     suites.some((suite) => !['smoke', 'explorer'].includes(suite)) ||
     new Set(suites).size !== suites.length ||
     (suites.includes('explorer') && !suites.includes('smoke')) ||
     (full === 'true' && suites.length > 0)
   ) {
-    errors.push('E2E selection contains invalid or conflicting suites');
+    errors.push('CI selection contains invalid or conflicting outputs');
     return errors;
   }
 
   const fullRun =
     eventName === 'workflow_dispatch' ||
     (eventName === 'push' && ['main', 'develop'].includes(refName));
-  if (fullRun && full !== 'true') {
-    errors.push('Protected branch and manual runs require full E2E');
-  }
-  if (fullRun && android !== 'true') {
-    errors.push('Protected branch and manual runs require Android checks');
+  if (fullRun && (full !== 'true' || flags.some((flag) => flag !== 'true'))) {
+    errors.push('Protected branch and manual runs require all checks');
   }
   if (
     eventName === 'pull_request' &&
@@ -62,9 +59,30 @@ export function checkCiResults(jobs, { eventName, refName } = {}) {
     errors.push('Pull requests require smoke or full E2E');
   }
 
+  if (
+    (core === 'true' && flags.some((flag) => flag !== 'true')) ||
+    (backend === 'true' && visual !== 'true') ||
+    (frontend === 'true' && (visual !== 'true' || android !== 'true')) ||
+    ([core, backend, frontend].includes('true') && full !== 'true')
+  ) {
+    errors.push('CI selection omitted checks required by a selected workspace');
+  }
+
+  for (const [flag, jobIds] of Object.entries(selectedJobs)) {
+    for (const job of jobIds) {
+      expectResult(job, selection[flag] === 'true' ? 'success' : 'skipped');
+    }
+  }
+
+  const coreResult = jobs['lint-and-format']?.outputs?.core_result;
+  const expectedCore = core === 'true' ? 'success' : 'skipped';
+  if (coreResult !== expectedCore) {
+    errors.push(
+      `Core tests: expected ${expectedCore}, got ${coreResult ?? 'missing'}`
+    );
+  }
   expectResult('e2e-full', full === 'true' ? 'success' : 'skipped');
   expectResult('e2e-fast', suites.length > 0 ? 'success' : 'skipped');
-  expectResult('android', android === 'true' ? 'success' : 'skipped');
   return errors;
 }
 

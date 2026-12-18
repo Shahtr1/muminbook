@@ -32,7 +32,9 @@ jobs:
   lint-and-format:
     name: Lint & Format Check
     runs-on: ubuntu-latest
-    needs: [branch-name-policy]
+    needs: [e2e-selection]
+    outputs:
+      core_result: ${{ steps.core.outcome }}
     steps:
       - uses: actions/checkout@v7
 
@@ -45,10 +47,12 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - name: Shared Core tests and coverage
+        id: core
+        if: needs.e2e-selection.outputs.core != 'false'
         run: npm run test:coverage --workspace=@muminbook/core -- --dir src --coverage.reporter=text --coverage.reporter=lcov
 
       - name: Save Core coverage for the PR report
-        if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+        if: steps.core.outcome == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v7
         with:
           name: core-lcov
@@ -61,7 +65,8 @@ jobs:
   test-backend:
     name: Backend Tests
     runs-on: ubuntu-latest
-    needs: [branch-name-policy]
+    needs: [e2e-selection]
+    if: needs.e2e-selection.outputs.backend != 'false'
     env:
       MUMINBOOK_ACCOUNT_TEST_MONGO_URI: mongodb://127.0.0.1:27017
     services:
@@ -113,7 +118,8 @@ jobs:
   test-frontend:
     name: Frontend Tests
     runs-on: ubuntu-latest
-    needs: [branch-name-policy]
+    needs: [e2e-selection]
+    if: needs.e2e-selection.outputs.frontend != 'false'
     steps:
       - uses: actions/checkout@v7
 
@@ -147,8 +153,23 @@ jobs:
   test-coverage-report:
     name: Test Coverage Report
     runs-on: ubuntu-latest
-    needs: [lint-and-format, test-backend, test-frontend]
-    if: github.event_name == 'pull_request' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [e2e-selection, lint-and-format, test-backend, test-frontend]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      needs.e2e-selection.result == 'success' &&
+      needs.lint-and-format.result == 'success' &&
+      ((needs.e2e-selection.outputs.core == 'true' && needs.lint-and-format.outputs.core_result == 'success') ||
+       (needs.e2e-selection.outputs.core == 'false' && needs.lint-and-format.outputs.core_result == 'skipped')) &&
+      ((needs.e2e-selection.outputs.backend == 'true' && needs.test-backend.result == 'success') ||
+       (needs.e2e-selection.outputs.backend == 'false' && needs.test-backend.result == 'skipped')) &&
+      ((needs.e2e-selection.outputs.frontend == 'true' && needs.test-frontend.result == 'success') ||
+       (needs.e2e-selection.outputs.frontend == 'false' && needs.test-frontend.result == 'skipped')) &&
+      (needs.e2e-selection.outputs.core == 'true' ||
+       needs.e2e-selection.outputs.backend == 'true' ||
+       needs.e2e-selection.outputs.frontend == 'true')
     permissions:
       contents: read
       pull-requests: write
@@ -159,29 +180,56 @@ jobs:
           persist-credentials: false
 
       - uses: actions/download-artifact@v8
+        if: needs.e2e-selection.outputs.backend == 'true'
         with:
-          pattern: '*-lcov'
-          path: ${{ runner.temp }}/coverage
+          name: backend-lcov
+          path: ${{ runner.temp }}/coverage/backend-lcov
+
+      - uses: actions/download-artifact@v8
+        if: needs.e2e-selection.outputs.frontend == 'true'
+        with:
+          name: frontend-lcov
+          path: ${{ runner.temp }}/coverage/frontend-lcov
+
+      - uses: actions/download-artifact@v8
+        if: needs.e2e-selection.outputs.core == 'true'
+        with:
+          name: core-lcov
+          path: ${{ runner.temp }}/coverage/core-lcov
 
       - name: Prepare the combined coverage report
+        id: report
+        env:
+          CORE_SELECTED: ${{ needs.e2e-selection.outputs.core }}
+          BACKEND_SELECTED: ${{ needs.e2e-selection.outputs.backend }}
+          FRONTEND_SELECTED: ${{ needs.e2e-selection.outputs.frontend }}
         run: |
           set -euo pipefail
-          for workspace in backend frontend platform/core; do
-            sed -e 's|^SF:\.\./|SF:packages/|' -e 't' -e "s|^SF:|SF:packages/$workspace/|" \
-              "$RUNNER_TEMP/coverage/${workspace##*/}-lcov/lcov.info"
+          workspaces=()
+          if [[ "$BACKEND_SELECTED" == "true" ]]; then workspaces+=(backend); fi
+          if [[ "$FRONTEND_SELECTED" == "true" ]]; then workspaces+=(frontend); fi
+          if [[ "$CORE_SELECTED" == "true" ]]; then workspaces+=(platform/core); fi
+          for workspace in "${workspaces[@]}"; do
+            report="$RUNNER_TEMP/coverage/${workspace##*/}-lcov/lcov.info"
+            test -s "$report"
+            sed -e 's|^SF:\.\./|SF:packages/|' -e 't' -e "s|^SF:|SF:packages/$workspace/|" "$report"
           done > "$RUNNER_TEMP/muminbook-coverage.info"
+          scope=$(IFS=,; echo "${workspaces[*]}")
+          echo "title=Test Coverage Report (${scope} · ${GITHUB_SHA:0:8})" >> "$GITHUB_OUTPUT"
+          echo "Coverage for selected workspaces: ${scope}. Tested commit: $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment coverage on PR
         uses: romeovs/lcov-reporter-action@v0.3.1
         with:
           lcov-file: ${{ runner.temp }}/muminbook-coverage.info
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          title: Test Coverage Report
+          title: ${{ steps.report.outputs.title }}
         continue-on-error: true
 
   build-backend:
     runs-on: ubuntu-latest
-    needs: [lint-and-format, test-backend]
+    needs: [e2e-selection, lint-and-format, test-backend]
+    if: needs.e2e-selection.outputs.backend != 'false'
     steps:
       - uses: actions/checkout@v7
 
@@ -209,7 +257,8 @@ jobs:
 
   build-frontend:
     runs-on: ubuntu-latest
-    needs: [lint-and-format, test-frontend]
+    needs: [e2e-selection, lint-and-format, test-frontend]
+    if: needs.e2e-selection.outputs.frontend != 'false'
     steps:
       - uses: actions/checkout@v7
 
@@ -245,6 +294,10 @@ jobs:
     outputs:
       full: ${{ steps.select.outputs.full }}
       fast: ${{ steps.select.outputs.fast }}
+      core: ${{ steps.select.outputs.core }}
+      backend: ${{ steps.select.outputs.backend }}
+      frontend: ${{ steps.select.outputs.frontend }}
+      visual: ${{ steps.select.outputs.visual }}
       android: ${{ steps.select.outputs.android }}
     steps:
       - uses: actions/checkout@v7
@@ -313,7 +366,15 @@ jobs:
   e2e-full:
     runs-on: ubuntu-24.04
     needs: [e2e-selection, lint-and-format, test-backend, test-frontend]
-    if: needs.e2e-selection.outputs.full == 'true'
+    if: >-
+      !cancelled() &&
+      needs.e2e-selection.result == 'success' &&
+      needs.e2e-selection.outputs.full == 'true' &&
+      needs.lint-and-format.result == 'success' &&
+      ((needs.e2e-selection.outputs.backend == 'true' && needs.test-backend.result == 'success') ||
+       (needs.e2e-selection.outputs.backend == 'false' && needs.test-backend.result == 'skipped')) &&
+      ((needs.e2e-selection.outputs.frontend == 'true' && needs.test-frontend.result == 'success') ||
+       (needs.e2e-selection.outputs.frontend == 'false' && needs.test-frontend.result == 'skipped'))
 
     services:
       mongo:
@@ -354,7 +415,8 @@ jobs:
   visual:
     name: Frontend Visual Regression
     runs-on: ubuntu-24.04
-    needs: [branch-name-policy]
+    needs: [e2e-selection]
+    if: needs.e2e-selection.outputs.visual != 'false'
     container:
       # Match the Playwright version in package-lock.json.
       image: mcr.microsoft.com/playwright:v1.65.2-noble
