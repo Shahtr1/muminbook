@@ -18,6 +18,7 @@ import { QuranReadingSettings } from './workspace/QuranReadingSettings';
 import { WorkspaceAction } from './workspace/WorkspaceAction';
 import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
 import { LuMaximize } from 'react-icons/lu';
+import { hasRecitableQuranTab } from '../recitationSource';
 
 const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
@@ -147,6 +148,11 @@ export const SuhufContent = ({
         {focusMode === 'reader' ? (
           <MaximizedReadingControls
             title={suhuf.title}
+            playback={
+              hasRecitableQuranTab(panels)
+                ? recitationPlayer?.transport
+                : undefined
+            }
             splitControl={splitControl}
             toolbarsControl={
               hasReadingPane && (

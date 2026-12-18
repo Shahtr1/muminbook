@@ -11,7 +11,10 @@ export {
   useSadaPlaybackTransport,
   useUpdatePlaybackSessions,
 } from './hooks/useSadaPlayback';
-export { SadaPlaybackSeek } from './components/SadaPlaybackSeek';
+export {
+  SadaPlaybackElapsed,
+  SadaPlaybackSeek,
+} from './components/SadaPlaybackSeek';
 export { SadaWindow } from './components/SadaWindow';
 export {
   defaultSadaWorkspace,

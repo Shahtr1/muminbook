@@ -1,4 +1,4 @@
-import { Box, Flex } from '@chakra-ui/react';
+import { Box, Button, Flex } from '@chakra-ui/react';
 import { SidebarLeftSVG } from '@muminbook/web/ui/icons/sidebar/SidebarLeftSVG';
 import { SidebarBottomSVG } from '@muminbook/web/ui/icons/sidebar/SidebarBottomSVG';
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
@@ -17,6 +17,9 @@ export function MaximizedReadingControlsPreview() {
   const [toolbars, setToolbars] = useState(true);
   const [sidebar, setSidebar] = useState(true);
   const [bottomPanel, setBottomPanel] = useState(false);
+  const [showPlayback, setShowPlayback] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [recording, setRecording] = useState(0);
   const splitControl = (
     <WorkspaceLayoutToggle
       label="Toggle split"
@@ -33,6 +36,17 @@ export function MaximizedReadingControlsPreview() {
         {maximized ? (
           <MaximizedReadingControls
             title="Study notes"
+            playback={
+              showPlayback
+                ? {
+                    status: playing ? 'playing' : 'paused',
+                    toggle: () => setPlaying((active) => !active),
+                    previous: recording ? () => setRecording(0) : undefined,
+                    next: recording ? undefined : () => setRecording(1),
+                    elapsed: recording ? '0:00' : '2:14',
+                  }
+                : undefined
+            }
             onRestore={() => {
               setToolbars(true);
               setMaximized(false);
@@ -68,6 +82,15 @@ export function MaximizedReadingControlsPreview() {
           </Flex>
         )}
       </Box>
+      <Button
+        size="xs"
+        variant="outline"
+        mt="5"
+        aria-pressed={showPlayback}
+        onClick={() => setShowPlayback((visible) => !visible)}
+      >
+        Show playback in example
+      </Button>
     </WindowAppearanceContext.Provider>
   );
 }

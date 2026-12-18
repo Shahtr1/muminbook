@@ -91,11 +91,11 @@ export const suhufStudio = {
     {
       category: 'layout',
       name: 'Suhuf maximized reading controls',
-      variants: 'Expanded, collapsed, restored, and layout toggles',
+      variants: 'Expanded, collapsed, restored, and Quran playback',
       description:
-        'Use the centered reading controls, then restore the workspace to try the sidebar, bottom panel, and split toggles. Each icon shows its own active state.',
+        'Show playback in the example to center the play and pause button. Restore the workspace to try the sidebar, bottom panel, and split toggles.',
       usage:
-        '<MaximizedReadingControls title={title} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
+        '<MaximizedReadingControls title={title} playback={playback} splitControl={splitControl} toolbarsControl={toolbarsControl} onRestore={restore} />',
       Preview: MaximizedReadingControlsPreview,
     },
     {

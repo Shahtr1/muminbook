@@ -1,5 +1,7 @@
 ﻿import { createContext, useContext, type ReactNode } from 'react';
 
+import type { PlaybackTransportProps } from '@muminbook/web/ui/PlaybackControls';
+
 export interface RecitationTrack {
   id: string;
   surah: number;
@@ -17,6 +19,7 @@ export interface SuhufRecitationPlayer {
   status?: 'paused' | 'playing' | 'buffering' | 'failed';
   finished?: boolean;
   widget: ReactNode;
+  transport?: PlaybackTransportProps & { elapsed?: ReactNode };
   canNavigateToAyah?: (origin: string, surah: number, ayah: number) => boolean;
   navigateToAyah?: (origin: string, surah: number, ayah: number) => void;
   start?: (

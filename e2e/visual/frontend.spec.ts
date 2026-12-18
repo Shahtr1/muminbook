@@ -4407,6 +4407,9 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const title = controls.getByText('Focused reading', { exact: true });
       await expect(title).toBeVisible();
+      await expect(
+        controls.getByRole('button', { name: 'Play', exact: true })
+      ).toHaveCount(0);
       await expect(hideControls).toHaveAttribute('aria-expanded', 'true');
       const headerBox = (await controls.boundingBox())!;
       const centerX = headerBox.x + headerBox.width / 2;
@@ -4861,6 +4864,69 @@ for (const mode of ['light', 'dark'] as const) {
       await play.click();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
+      await page.getByRole('button', { name: 'Maximize reading area' }).click();
+      const maximized = page.getByRole('group', {
+        name: 'Maximized reading controls',
+      });
+      const pauseInHeader = maximized.getByRole('button', {
+        name: 'Pause',
+        exact: true,
+      });
+      await expect(pauseInHeader).toBeInViewport();
+      const transport = maximized.getByRole('group', {
+        name: 'Recitation playback',
+      });
+      await expect(
+        transport.getByRole('button', { name: 'Previous recitation' })
+      ).toBeVisible();
+      await expect(
+        transport.getByRole('button', { name: 'Next recitation' })
+      ).toBeEnabled();
+      await expect(transport.getByLabel('Elapsed playback time')).toHaveText(
+        /^\d+:\d{2}$/u
+      );
+      const titleInHeader = maximized.getByText(first.title, { exact: true });
+      const restore = maximized.getByRole('button', {
+        name: 'Restore workspace',
+      });
+      const headerBox = (await maximized.boundingBox())!;
+      const transportBox = (await transport.boundingBox())!;
+      const titleBox = (await titleInHeader.boundingBox())!;
+      const restoreBox = (await restore.boundingBox())!;
+      expect(transportBox.x + transportBox.width / 2).toBeCloseTo(
+        headerBox.x + headerBox.width / 2,
+        0
+      );
+      expect(titleBox.x + titleBox.width).toBeLessThan(transportBox.x);
+      expect(transportBox.x + transportBox.width).toBeLessThan(restoreBox.x);
+      const headerScreenshot = testInfo.outputPath(
+        'suhuf-maximized-playback.png'
+      );
+      await maximized.screenshot({ path: headerScreenshot });
+      await testInfo.attach('suhuf-maximized-playback', {
+        path: headerScreenshot,
+        contentType: 'image/png',
+      });
+      await pauseInHeader.click();
+      await expect
+        .poll(() => media.evaluate((element) => element.paused))
+        .toBe(true);
+      await maximized
+        .getByRole('button', { name: 'Play', exact: true })
+        .click();
+      await expect
+        .poll(() => media.evaluate((element) => element.paused))
+        .toBe(false);
+      await transport.getByRole('button', { name: 'Next recitation' }).click();
+      await expect(media).toHaveAttribute('src', url(2));
+      await transport
+        .getByRole('button', { name: 'Previous recitation' })
+        .click();
+      await expect(media).toHaveAttribute('src', url(1));
+      await restore.click();
+      await expect(
+        widget.getByRole('button', { name: 'Pause', exact: true })
+      ).toBeVisible();
       await media.evaluate((element: HTMLAudioElement) => {
         element.currentTime = 1.5;
       });
