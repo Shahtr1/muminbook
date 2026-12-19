@@ -150,8 +150,12 @@ describe('Window Controller', () => {
         mockNext
       );
 
+      expect(WindowModel.deleteMany).toHaveBeenCalledWith({
+        userId: { $eq: mockUserId },
+        _id: { $in: [mockWindowId] },
+      });
       expect(mockResponse.status).toHaveBeenCalledWith(OK);
-      expect(mockResponse.json).toHaveBeenCalledWith(mockWindows);
+      expect(mockResponse.json).toHaveBeenCalledWith([]);
     });
 
     it('should throw error when getUserId fails', async () => {

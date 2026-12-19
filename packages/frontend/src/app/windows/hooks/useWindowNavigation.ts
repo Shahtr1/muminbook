@@ -1,4 +1,11 @@
-import { useLayoutEffect, useRef, useState, useTransition } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from 'react';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { maxWindowTabs } from '@muminbook/core';
 import {
   generatePath,
@@ -25,7 +32,15 @@ export function useWindowNavigation(
 ) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
-  const { windows } = useWindows();
+  const windowQuery = useWindows();
+  const { windows } = windowQuery;
+  const toast = useXToast();
+  const knownWindows = useRef(
+    new Map<
+      string,
+      { path: string; sessionId?: string; title: string; instanceId?: string }
+    >()
+  );
   const audioActivity = useWindowAudioActivity();
   const { mutateAsync: deleteWindow } = useDeleteWindow();
   const [isOpening, startOpening] = useTransition();
@@ -55,6 +70,63 @@ export function useWindowNavigation(
 
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const isWindowRoute = Boolean(windowApp);
+  useEffect(() => {
+    const confirmed = new Map<
+      string,
+      { path: string; sessionId?: string; title: string; instanceId?: string }
+    >();
+    if (windowQuery.isSuccess) {
+      for (const item of windows) {
+        const app = windowApps[item.type];
+        if (!app || app.singleton || !item.typeId) continue;
+        confirmed.set(item._id, {
+          path: generatePath(app.route, { id: item.typeId._id }),
+          sessionId: app.audioSessionId?.(item.typeId._id),
+          title: item.typeId.title ?? app.identity.name,
+        });
+      }
+    } else {
+      for (const [key, value] of knownWindows.current)
+        if (!key.startsWith('singleton:')) confirmed.set(key, value);
+    }
+    for (const app of Object.values(windowApps)) {
+      if (!app?.singleton) continue;
+      const key = `singleton:${app.route}`;
+      if (app.stateLoaded && app.singleton.open)
+        confirmed.set(key, {
+          path: app.singleton.path,
+          sessionId: app.audioSessionId?.(),
+          title: app.identity.name,
+          instanceId: app.instanceId,
+        });
+      else if (!app.stateLoaded && knownWindows.current.has(key))
+        confirmed.set(key, knownWindows.current.get(key)!);
+    }
+    for (const [key, previous] of knownWindows.current) {
+      if (
+        (confirmed.has(key) &&
+          confirmed.get(key)?.instanceId === previous.instanceId) ||
+        tabMutations.current.has(key.replace(/^singleton:/, ''))
+      )
+        continue;
+      if (previous.sessionId) clearPlayback?.(previous.sessionId);
+      if (pathname === parsePath(previous.path).pathname) {
+        toast.success(
+          `${previous.title} was closed on another device or browser tab.`
+        );
+        navigate(getPreviousNonWindowPath(), { replace: true });
+      }
+    }
+    knownWindows.current = confirmed;
+  }, [
+    windows,
+    windowQuery.isSuccess,
+    windowApps,
+    pathname,
+    navigate,
+    clearPlayback,
+    toast,
+  ]);
   const windowAudio = (app: WindowApp, contentId?: string) => {
     const sessionId = app.audioSessionId?.(contentId);
     if (!sessionId) return {};

@@ -420,4 +420,32 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       });
     });
   });
+  it('uses the confirmed tab revision for queued saves and refreshes after a stale save is rejected', async () => {
+    const key = ['suhuf', 'revisions'];
+    testQueryClient.setQueryData(key, {
+      _id: 'revisions',
+      tabsRevision: 4,
+      config: { panels: [] },
+    });
+    services.updateSuhufConfig
+      .mockResolvedValueOnce({ tabsRevision: 5, config: { panels: [] } })
+      .mockRejectedValueOnce({ status: 409 });
+    const refresh = vi.spyOn(testQueryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateSuhufConfig('revisions'), {
+      wrapper,
+    });
+    result.current.mutate({ panels: [] });
+    result.current.mutate({ panels: [] });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(1, 'revisions', {
+      panels: [],
+      tabsRevision: 4,
+    });
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(2, 'revisions', {
+      panels: [],
+      tabsRevision: 5,
+    });
+    expect(refresh).toHaveBeenCalledWith({ queryKey: key, exact: true });
+    expect(testQueryClient.getQueryData(key).tabsRevision).toBe(5);
+  });
 });

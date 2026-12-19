@@ -13,6 +13,7 @@ it('detaches retired books from legacy panels and all pane tabs in one bulk writ
       updateMany: {
         filter: { 'config.panels': { $elemMatch: book } },
         update: {
+          $inc: { tabsRevision: 1 },
           $set: { 'config.panels.$[panel].fileType': FileType.None },
           $unset: {
             'config.panels.$[panel].source': '',
@@ -29,7 +30,10 @@ it('detaches retired books from legacy panels and all pane tabs in one bulk writ
     {
       updateMany: {
         filter: { 'config.panels.tabs': { $elemMatch: book } },
-        update: { $pull: { 'config.panels.$[panel].tabs': book } },
+        update: {
+          $pull: { 'config.panels.$[panel].tabs': book },
+          $inc: { tabsRevision: 1 },
+        },
         arrayFilters: [{ 'panel.tabs': { $elemMatch: book } }],
       },
     },

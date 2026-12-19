@@ -9,6 +9,12 @@ class DocumentDraft {
   private listeners = new Set<() => void>();
   private timer?: ReturnType<typeof setTimeout>;
   private inFlight = false;
+  private protecting = false;
+  private protectDraft = (event: BeforeUnloadEvent) => {
+    if (!this.validSession()) return;
+    event.preventDefault();
+    event.returnValue = true;
+  };
   private state: {
     draft: NativeDocument;
     status: SaveStatus;
@@ -43,7 +49,20 @@ class DocumentDraft {
 
   private publish(state: typeof this.state) {
     this.state = state;
+    const protect = state.status !== 'saved' && this.validSession();
+    if (protect !== this.protecting) {
+      this.protecting = protect;
+      if (protect) window.addEventListener('beforeunload', this.protectDraft);
+      else window.removeEventListener('beforeunload', this.protectDraft);
+    }
     this.listeners.forEach((listener) => listener());
+  }
+
+  dispose() {
+    clearTimeout(this.timer);
+    window.removeEventListener('beforeunload', this.protectDraft);
+    this.protecting = false;
+    this.listeners.clear();
   }
 
   change = (content: DocumentNode) => {
@@ -120,6 +139,16 @@ export function useDocumentDraft(id: string, initial: NativeDocument) {
       () => client.getQueryData(key) === draft,
       initial
     );
+    const unsubscribe = client.getQueryCache().subscribe((event) => {
+      if (
+        event.type === 'removed' &&
+        event.query.queryKey[0] === key[0] &&
+        event.query.queryKey[1] === id
+      ) {
+        draft.dispose();
+        unsubscribe();
+      }
+    });
     return draft;
   };
   const { data: store } = useQuery({
@@ -141,16 +170,6 @@ export function useDocumentDraft(id: string, initial: NativeDocument) {
     },
     [store]
   );
-
-  useEffect(() => {
-    if (state.status === 'saved') return;
-    const protectDraft = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = true;
-    };
-    window.addEventListener('beforeunload', protectDraft);
-    return () => window.removeEventListener('beforeunload', protectDraft);
-  }, [state.status]);
 
   return {
     ...state,

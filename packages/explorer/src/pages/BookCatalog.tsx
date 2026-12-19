@@ -8,6 +8,7 @@ import { isWithinLastDays } from '@muminbook/core';
 import { useEffect } from 'react';
 import { getBookCover, preloadBookCovers } from './bookCovers';
 import { LibraryScrollCue } from './LibraryScrollCue';
+import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 
 export const BookCatalog = ({
   resolveCover,
@@ -17,6 +18,7 @@ export const BookCatalog = ({
   const [searchParams] = useSearchParams();
   const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
   const { books, isPending, isError } = useBooks();
+  const { onOpenBook } = useExplorerOpenActions();
   useEffect(() => {
     if (!resolveCover) preloadBookCovers();
   }, [resolveCover]);
@@ -74,6 +76,9 @@ export const BookCatalog = ({
               coverColor={item.coverColor}
               captionTitle={item.label}
               uuid={item.uuid}
+              onOpen={
+                onOpenBook ? () => onOpenBook(item.uuid, item.label) : undefined
+              }
               description={item.description}
               imageSrc={resolveCover?.(item.image) ?? getBookCover(item.image)}
               ribbon={isWithinLastDays(item.createdAt, 5) && 'New'}
