@@ -1,6 +1,6 @@
 # Suhuf study workspace
 
-Status: proposal for product and engineering review
+Status: phased implementation plan
 
 ## Purpose
 
@@ -12,6 +12,7 @@ The experience should feel familiar to a person using a word processor or readin
 
 - The reading adapters support `indopak` and `sahih`. Sahih al-Bukhari and Sahih Muslim are catalog entries without working reading adapters.
 - Suhuf already has two resizable work panes, tabs, book navigation, paginated readers, saved reading positions, and a shared My Files tree.
+- Users can already create and manage files and folders from Suhuf through the existing Explorer integration. Native document content builds on those resource identities and lifecycle operations.
 - `FilePreview` loads existing text files in read-only mode. The current editor has no file-content persistence.
 - Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. The current file creation service appends `.txt` and the resource model has optional file URL and content type fields.
 - The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
@@ -172,13 +173,31 @@ Use debounced revision-aware saves with serialized requests or equivalent concur
 
 ## Delivery sequence
 
-Each phase should leave a usable flow and be verified before continuing. The phases together constitute the proposed initial feature.
+Start with native documents in the existing My Files workflow. Verify the completion criteria for each phase before using it as a dependency in the next. Add relevant tests and UI Studio coverage in the phase that introduces the behavior.
 
-1. Native documents and Chakra/Tiptap editing with My Files lifecycle, saving, reopening, and conversion rules. Define the file provider's stable block addresses for use in the source contract.
-2. Common source and connection contracts, provider discovery, stable location addresses, and source validation. Register providers for the existing readers and My Files, then verify links and quotations across all supported source pairings.
-3. Passage chooser with icon tabs, search within connections, playback, and grouped book and file matches. Add the paged read-only bottom readers, persistent source tabs, match navigation, and tab replacement.
-4. Bounded Connections history, private highlights and comments, and link repair. Review privacy, data export, deletion, and recovery across the whole feature.
-5. End-to-end verification, UI Studio previews, accessibility, and desktop/mobile performance testing. Update Android release versioning as required when the user-facing implementation ships.
+| Phase                               | Scope                                                                                                                                                                                                                          | Completion criteria                                                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Native documents                 | Add Explorer-owned document storage and revisions, then integrate creation, editing, and reopening in Suhuf using Chakra and Tiptap. Define stable block addresses. Add plain-text copy conversion and document text download. | A reader can create a document in an existing folder, write and format notes beside a book, and reopen the saved document. Failed and conflicting saves preserve the draft. Copy, rename, move, trash, and restore follow Explorer's lifecycle. |
+| 2. Source links and quotations      | Define the source and location contracts, register the existing Quran editions and My Files, and add link creation, exact quotations, and backlinks.                                                                           | All supported book and file pairings resolve in both directions with access enforced at each endpoint. A synthetic provider exercises a different passage kind through the same contracts.                                                      |
+| 3. Passage chooser and Connections  | Add grouped results, filters, scoped search, and ayah playback. Replace placeholder tabs with persistent, paged read-only source tabs and match navigation.                                                                    | Choosing a result opens its exact location, preserves both work panes, and supports scrolling the full source. Reopening restores tab state and positions. At the tab limit, replacement requires an explicit choice.                           |
+| 4. History, annotations, and repair | Add Connections history, private highlights and comments, and reference repair. Complete the account export, deletion, and recovery handling for stored study data.                                                            | Users can replay a jump, reopen an annotation at its exact location, and identify or repair a changed link. Replay and reverse lookups recheck source access.                                                                                   |
+| 5. Release verification             | Run end-to-end, accessibility, visual, and performance checks on desktop and mobile. Review UI Studio coverage and update Android release versioning when required.                                                            | The acceptance scenarios pass with representative study data, long sources, both color modes, and keyboard and touch input.                                                                                                                     |
+| 6. Example Suhuf                    | Provide one pre-created **Example Study** workspace per account after the study workflows pass release verification. Populate it with a worked study and short instructions that use the shipped tools.                        | Users can open the example and try each shipped workflow with meaningful data. Provisioning and navigation pass the example-specific acceptance scenarios below.                                                                                |
+
+### Example Study workspace
+
+Make **Example Study** available in the Suhuf workspace list on first use after launch for both new and existing accounts. Open it with an Arabic Quran passage and a worked document in the two work panes. Start Connections on a related location with the Saheeh International translation and a supporting document ready to browse. On mobile, open one focused view and let readers switch to the other views with their positions preserved.
+
+Use one coherent study topic across a small sample folder. Include a reflection, a source comparison, and a question to bring to a teacher. Give the main document a brief **Try it** section that points to real controls and gives readers specific actions to take.
+
+- Select an ayah, see its Arabic and English correspondence, and play its recitation. Open the linked notes and the cited passage from either end.
+- Follow a quotation and an attributable editorial reference. Show the exact quoted text, edition, and passage details alongside clearly labeled sample reflections and comments.
+- Explore multiple matches in a source, move between them, and use Connections history to return to the prior reading position.
+- Reopen a saved highlight and comment. Edit and save a sample note, add a link to selected text, and try the shipped file operations on a practice copy. Use that copy to demonstrate reference repair and download without disrupting the worked study.
+
+Label the workspace and its writing, personal connections, and annotations as example material. Use source text and edition metadata from the registered book providers. Check the study copy and its citations before release.
+
+Provision the workspace and its sample files privately per account using stable template identifiers, account-owned resource IDs, and the same validation and access rules as ordinary workspaces. Record completion durably and make retries safe so an interrupted or concurrent first open produces one complete example. Keep sample files together in My Files, preserve edits on later visits, and let users rename or delete the example. Retain the provisioning marker after deletion so the example stays removed. Leave existing users in their chosen workspace and make the example available from the workspace list.
 
 ## Acceptance scenarios
 
@@ -195,6 +214,8 @@ Each phase should leave a usable flow and be verified before continuing. The pha
 - A user creates a Document without an app-specific extension, downloads readable `.txt` with citations, and can still open an original plain-text file after converting a copy.
 - Chooser search, selection, formatting, icon tooltips, and link navigation work on desktop and mobile in both color modes. Pending and error states fill their panels.
 - Two concurrent edits, a failed save, trash/restore, permanent deletion, and an attempt to access another user's file have deterministic outcomes and preserve privacy.
+- A new account and an existing account each receive one private Example Study workspace with working citations, reciprocal links, connected sources, match navigation, history, a highlight, and a comment. Every saved example location resolves to its expected text on desktop and mobile.
+- A user follows the example instructions using the live controls and can return to the same reading and writing positions. An interrupted or concurrent provisioning attempt converges on one complete example. Revisiting preserves edits and deleting the example keeps it removed.
 
 Add relevant workspace tests, coverage, Playwright behavior and visual checks, and local performance fixtures for paging, saving and connection queries. Run repository formatting, lint, type checks and relevant builds when implementing. Preserve the Quran reader's ordered, complete edition text and existing chapter-decoration safeguards.
 
@@ -206,5 +227,3 @@ The native document and reference model can support structured questions, schola
 
 - Should the first release also support editing existing plain-text files in place? The proposed path is read-only viewing with explicit conversion of a copy to a Document.
 - If we add a shortcut to create a new document from a selection, should it start blank or offer to insert a link or quotation? The proposed writing flow lets the user add a link or quotation from inside the document.
-
-Development starts after product review and approval of the agreed scope.
