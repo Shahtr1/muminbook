@@ -18,6 +18,11 @@ import {
   verifySahihDataset,
 } from './services/sync-sahih.service.js';
 
+import {
+  syncIbnKathir,
+  verifyIbnKathir,
+} from './services/sync-ibn-kathir.service.js';
+
 async function main() {
   const {
     QF_CLIENT_ID,
@@ -32,11 +37,13 @@ async function main() {
   const recitations = process.argv.includes('--recitations');
   const all = process.argv.includes('--all');
   const sahih = process.argv.includes('--sahih');
+  const tafsir = process.argv.includes('--ibn-kathir');
+  if (sahih && tafsir) throw new Error('Choose one edition to sync.');
   const createClient = () =>
     createQuranFoundationClient(QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE);
 
   if (all || recitations) {
-    if ((all && recitations) || checkOnly || sahih)
+    if ((all && recitations) || checkOnly || sahih || tafsir)
       throw new Error(
         'Use --all or --recitations as a standalone sync option.'
       );
@@ -60,6 +67,25 @@ async function main() {
   }
 
   const client = await createClient();
+
+  if (tafsir) {
+    if (!MONGO_URI) throw new Error('Set MONGO_URI for Ibn Kathir sync.');
+    await mongoose.connect(MONGO_URI);
+    try {
+      const result = checkOnly
+        ? await verifyIbnKathir(client)
+        : await withQuranImportLease(() => syncIbnKathir(client));
+      if (result.withdrawn) log.info('Ibn Kathir is unavailable upstream.');
+      else if ('ayat' in result && result.ayat)
+        log.success(
+          `${checkOnly ? 'Verified' : 'Published'} ${result.ayat} Ibn Kathir sections.`
+        );
+      else log.info('Ibn Kathir is current.');
+    } finally {
+      await mongoose.disconnect();
+    }
+    return;
+  }
 
   if (sahih) {
     if (!MONGO_URI)

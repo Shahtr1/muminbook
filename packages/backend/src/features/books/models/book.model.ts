@@ -70,7 +70,7 @@ const BookSchema = new Schema<BookDocument>(
     sourceMetadata: sourceMetadataSchema,
     image: {
       type: String,
-      required: true,
+      default: '',
     },
     pageText: {
       type: String,

@@ -89,7 +89,7 @@ const Book = ({
                     </Box>
                   )}
                   <Box as="h1">{title ?? captionTitle}</Box>
-                  <Box as="p">{subtitle}</Box>
+                  <Box as="p">{subtitle ?? author}</Box>
                 </Box>
               )}
             </Box>

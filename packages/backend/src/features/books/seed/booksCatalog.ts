@@ -1,5 +1,7 @@
 import type { BookDocument } from '../models/book.model.js';
 
+import { IBN_KATHIR_RESOURCE_ID, IBN_KATHIR_SOURCE } from '@muminbook/core';
+
 export const booksCatalog = [
   {
     uuid: 'indopak',
@@ -37,6 +39,24 @@ export const booksCatalog = [
       'An English translation of the meanings of the Quran by Saheeh International. Read ayah by ayah alongside the Arabic Quran and open the accompanying translator footnotes where available.',
     descriptionOrigin: 'editorial',
     author: 'Saheeh International',
+  },
+  {
+    uuid: IBN_KATHIR_SOURCE,
+    label: 'Ibn Kathir — Abridged',
+    coverColor: '#413149',
+    image: '',
+    pageText: '',
+    author: 'Hafiz Ibn Kathir',
+    description:
+      'An English abridgment of Ibn Kathir’s commentary on the Quran. Follow explanations by ayah or read the commentary in order. Text provided by Quran Foundation.',
+    descriptionOrigin: 'editorial',
+    sourceMetadata: {
+      provider: 'quran-foundation',
+      resourceGroup: 'tafsirs',
+      resourceId: IBN_KATHIR_RESOURCE_ID,
+      language: 'en',
+      direction: 'ltr',
+    },
   },
   {
     uuid: 'sahih-bukhari',

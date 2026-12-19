@@ -24,7 +24,7 @@ export async function fetchQuranDataset(client: QuranFoundationClient) {
 export async function readQuranChanges(
   client: QuranFoundationClient,
   previousToken?: string,
-  group: 'quran_core' | 'translations' = 'quran_core'
+  group: 'quran_core' | 'translations' | 'tafsirs' = 'quran_core'
 ) {
   const changes = await client.sync(previousToken);
   const [lastCoreResourceChange] = changes.mutations
@@ -37,7 +37,9 @@ export async function readQuranChanges(
   return {
     ...changes,
     coreResourceChanged: Boolean(lastCoreResourceChange),
-    withdrawn: lastCoreResourceChange?.type === 'RESOURCE_DELETE',
+    withdrawn:
+      lastCoreResourceChange?.type === 'RESOURCE_DELETE' ||
+      (group === 'tafsirs' && changes.bootstrap && !lastCoreResourceChange),
   };
 }
 
@@ -75,7 +77,7 @@ export async function syncQuranEdition<Ayah>(
   client: QuranFoundationClient,
   edition: {
     stateId: string;
-    group: 'quran_core' | 'translations';
+    group: 'quran_core' | 'translations' | 'tafsirs';
     fetch: () => Promise<{
       ayat: Ayah[];
       translation?: SyncedTranslationMetadata;
@@ -89,7 +91,8 @@ export async function syncQuranEdition<Ayah>(
   const previous = await QuranSyncStateModel.findById(edition.stateId).lean();
   const replaceIncomplete =
     previous?.generation &&
-    (await edition.count(previous.generation)) !== QURAN_AYAH_COUNT;
+    (await edition.count(previous.generation)) !==
+      (edition.group === 'tafsirs' ? previous.rowCount : QURAN_AYAH_COUNT);
   const { mutations, syncToken, bootstrap, coreResourceChanged, withdrawn } =
     await readQuranChanges(
       client,
@@ -131,11 +134,14 @@ export async function syncQuranEdition<Ayah>(
         syncedAt: new Date(),
         ...(generation && { generation }),
         ...(downloaded?.translation && { translation: downloaded.translation }),
+        ...(downloaded &&
+          edition.group === 'tafsirs' && { rowCount: downloaded.ayat.length }),
       },
       ...(!generation && {
         $unset: {
           generation: 1,
           ...(edition.group === 'translations' && { translation: 1 }),
+          ...(edition.group === 'tafsirs' && { rowCount: 1 }),
         },
       }),
     },

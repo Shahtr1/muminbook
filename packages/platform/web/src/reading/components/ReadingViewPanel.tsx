@@ -17,6 +17,7 @@ import {
 } from './content/QuranContent';
 import { ReadingContentLoader } from './ReadingContentLoader';
 import { ReadingToolSidebar } from './ReadingToolSidebar';
+import { TafsirContent } from './content/TafsirContent';
 import { EnglishContent } from './content/EnglishContent';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
@@ -88,9 +89,7 @@ export const ReadingViewPanel = ({
         {...params}
         className={scrollbarClassName}
         viewportStyles={
-          category === 'translation'
-            ? translationAppearance?.viewport
-            : undefined
+          category !== 'quran' ? translationAppearance?.viewport : undefined
         }
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
@@ -113,6 +112,8 @@ export const ReadingViewPanel = ({
               interaction={quranInteraction}
               {...viewport}
             />
+          ) : category === 'tafsir' ? (
+            <TafsirContent data={data} textScale={textScale} {...viewport} />
           ) : (
             <EnglishContent
               data={data}

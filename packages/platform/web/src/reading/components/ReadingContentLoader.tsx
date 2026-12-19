@@ -120,7 +120,10 @@ export function ReadingContentLoader({
               onNearStart: loadBefore,
               onNearEnd: loadMore,
               hasMore: hasNextPage,
-              initialPosition: restoredPosition,
+              initialPosition:
+                category === 'tafsir' && anchorUuid !== restoredPosition?.uuid
+                  ? undefined
+                  : restoredPosition,
               initialUuid: anchorUuid,
               recordInitialPosition,
               onPositionChange,

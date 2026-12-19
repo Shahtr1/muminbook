@@ -19,6 +19,7 @@ import {
 } from '../services/sync-quran.service.js';
 import { createQuranFoundationClient } from '../services/quran-foundation.client.js';
 import { withQuranImportLease } from '../services/quran-import-lease.service.js';
+import { syncIbnKathir } from '../services/sync-ibn-kathir.service.js';
 import { syncSahih } from '../services/sync-sahih.service.js';
 
 function coreRecords() {
@@ -373,4 +374,60 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
       await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID).lean()
     ).toEqual(core);
   }, 60_000);
+  it('publishes tafsir ranges and preserves the previous checkpoint after failed refresh', async () => {
+    const records = quranAyat.map(({ uuid, surahId, sno }) => ({
+      id: uuid,
+      resource_content_id: 169,
+      verse_id: uuid,
+      verse_key: surahId + ':' + sno,
+      start_verse_id: uuid,
+      end_verse_id: uuid,
+      group_verse_key_from: surahId + ':' + sno,
+      group_verse_key_to: surahId + ':' + sno,
+      group_verses_count: 1,
+      text: '<p>Sample commentary.</p>',
+    }));
+    const core = {
+      sync: vi.fn().mockResolvedValue({
+        mutations: [],
+        syncToken: 'core',
+        bootstrap: true,
+      }),
+      snapshot: vi.fn().mockResolvedValue(coreRecords()),
+    };
+    await syncQuran(core);
+    const client = {
+      sync: vi.fn().mockResolvedValue({
+        mutations: [
+          { type: 'RESOURCE_CREATE', resource_group: 'tafsirs' as const },
+        ],
+        syncToken: 'tafsir-first',
+        bootstrap: true,
+      }),
+      snapshot: vi.fn().mockResolvedValue(records),
+    };
+    await syncIbnKathir(client);
+    const original = await QuranSyncStateModel.findById(
+      'quran-foundation:ibn-kathir'
+    ).lean();
+    client.snapshot.mockRejectedValueOnce(new Error('snapshot failed'));
+    await expect(syncIbnKathir(client)).rejects.toThrow('snapshot failed');
+    expect(
+      await QuranSyncStateModel.findById('quran-foundation:ibn-kathir').lean()
+    ).toEqual(original);
+    expect(
+      (await getBookPage('ibn-kathir', { limit: 1 })).data[0].content.text
+    ).toBe('<p>Sample commentary.</p>');
+    client.sync.mockResolvedValueOnce({
+      mutations: [
+        { type: 'RESOURCE_DELETE', resource_group: 'tafsirs' as const },
+      ],
+      syncToken: 'tafsir-withdrawn',
+      bootstrap: false,
+    });
+    await syncIbnKathir(client);
+    await expect(getBookPage('ibn-kathir', { limit: 1 })).rejects.toThrow(
+      'Ibn Kathir is unavailable'
+    );
+  });
 });

@@ -7551,3 +7551,92 @@ for (const mode of ['light', 'dark'] as const) {
     });
   });
 }
+
+for (const mode of ['light', 'dark'] as const) {
+  test(
+    'Ibn Kathir range reading in ' + mode + ' mode',
+    async ({ page }, testInfo) => {
+      await page.addInitScript(
+        (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+        mode
+      );
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/windows': [
+          {
+            _id: 'kathir-window',
+            type: 'Suhuf',
+            typeId: { _id: 'kathir', title: 'Tafsir study' },
+          },
+        ],
+        '/suhuf/kathir': {
+          _id: 'kathir',
+          title: 'Tafsir study',
+          config: {
+            panels: [
+              {
+                active: true,
+                direction: 'left',
+                fileType: 'reading',
+                source: 'ibn-kathir',
+              },
+            ],
+          },
+        },
+        '/books': [{ uuid: 'ibn-kathir', label: 'Ibn Kathir - Abridged' }],
+        '/books/quran-structure': {},
+        '/books/surahs': [
+          {
+            _id: 'opening',
+            uuid: 1,
+            totalAyat: 7,
+            name: 'Al-Fatihah',
+            transliteration: 'Al-Fatihah',
+          },
+        ],
+        '/books/juz': [],
+      });
+      await page.route('http://localhost:4005/books/ibn-kathir?*', (route) =>
+        route.fulfill({
+          json: {
+            data: [
+              {
+                _id: '1',
+                uuid: 1,
+                surahId: 'opening',
+                ayahNumber: 1,
+                surahStart: true,
+                content: {
+                  text: '<h2>Sample commentary</h2><p>Commentary for a group of ayat.</p><p>The next paragraph remains available in the same reader.</p>',
+                  tafsir: {
+                    passageId: 1691,
+                    endUuid: 7,
+                    from: '1:1',
+                    to: '1:7',
+                  },
+                },
+              },
+            ],
+            anchorUuid: 1,
+            prevCursor: 1,
+            nextCursor: 7,
+            hasNext: false,
+            hasPrevious: false,
+          },
+        })
+      );
+      await page.goto('/dashboard');
+      await page
+        .getByRole('button', { name: 'Tafsir study', exact: true })
+        .click();
+      const reader = page.getByRole('region', { name: 'Book text' });
+      await expect(
+        reader.getByText('Commentary for a group of ayat.')
+      ).toBeVisible();
+      await expect(reader.getByRole('heading').first()).toContainText('1:1');
+      await reader.screenshot({
+        path: testInfo.outputPath('tafsir-' + mode + '.png'),
+      });
+    }
+  );
+}

@@ -9,6 +9,7 @@ import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview'
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
 import { SahihReadingPreview } from './components/workspace/SahihReadingPreview';
+import { TafsirReadingPreview } from './components/workspace/TafsirReadingPreview';
 import {
   SuhufSidebarRailPreview,
   SuhufTreePreview,
@@ -141,6 +142,15 @@ export const suhufStudio = {
       usage:
         '<EnglishContent data={ayat} surahs={surahs} appearance={sahihReadingAppearance} />',
       Preview: SahihReadingPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf tafsir reading',
+      variants: 'Light and dark, passage coverage, paragraph selection',
+      description: 'Browse a sample commentary passage with its ayah range.',
+      usage:
+        '<TafsirContent data={sections} viewport={viewport} textScale={100} />',
+      Preview: TafsirReadingPreview,
     },
     {
       category: 'patterns',

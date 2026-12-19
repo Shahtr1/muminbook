@@ -1,4 +1,4 @@
-﻿import { QURAN_AYAH_COUNT } from '@muminbook/core';
+﻿import { IBN_KATHIR_SOURCE, QURAN_AYAH_COUNT } from '@muminbook/core';
 import {
   INTERNAL_SERVER_ERROR,
   NOT_FOUND,
@@ -16,10 +16,16 @@ import {
 import type { BookPageQuery } from '../schemas/book-page.schema.js';
 import { requireActiveQuranDataset } from './get-active-quran-dataset.service.js';
 
+import { getTafsirPage } from './get-tafsir-page.service.js';
+
 export const getBookPage = async (source: string, query: BookPageQuery) => {
   const {
     limit,
-    category = source === 'sahih' ? 'translation' : 'quran',
+    category = source === IBN_KATHIR_SOURCE
+      ? 'tafsir'
+      : source === 'sahih'
+        ? 'translation'
+        : 'quran',
     divisionNumber,
     divisionType,
     afterUuid,
@@ -27,11 +33,14 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     context,
     atUuid,
   } = query;
-  const { structure, surahIds, juzIds } = await requireActiveQuranDataset();
+  const dataset = await requireActiveQuranDataset();
+  const { structure, surahIds, juzIds } = dataset;
 
   const isArabicQuran = source === 'indopak' && category === 'quran';
   appAssert(
-    isArabicQuran || (source === 'sahih' && category === 'translation'),
+    isArabicQuran ||
+      (source === 'sahih' && category === 'translation') ||
+      (source === IBN_KATHIR_SOURCE && category === 'tafsir'),
     NOT_FOUND,
     'Reading edition not found'
   );
@@ -43,6 +52,9 @@ export const getBookPage = async (source: string, query: BookPageQuery) => {
     );
     appAssert(anchorUuid, NOT_FOUND, 'Reading division not found');
   }
+
+  if (source === IBN_KATHIR_SOURCE)
+    return getTafsirPage(query, dataset, anchorUuid);
 
   let startUuid = 1;
   let endUuid = limit;

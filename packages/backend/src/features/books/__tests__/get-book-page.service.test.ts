@@ -8,6 +8,7 @@ import { indexQuranStructure } from '../services/quran-source.js';
 import { quranAyat } from './fixtures/quran-ayat.js';
 
 vi.mock('../models/quran-sync.model.js', () => ({
+  IBN_KATHIR_SYNC_STATE_ID: 'quran-foundation:ibn-kathir',
   SAHIH_SYNC_STATE_ID: 'quran-foundation:sahih',
   QuranSyncStateModel: { findById: vi.fn() },
 }));

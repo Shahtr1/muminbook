@@ -16,6 +16,7 @@
     "./reading/components/ReadingToolSidebar": "./src/reading/components/ReadingToolSidebar.tsx",
     "./reading/components/content/QuranContent": "./src/reading/components/content/QuranContent.tsx",
     "./reading/components/content/EnglishContent": "./src/reading/components/content/EnglishContent.tsx",
+    "./reading/components/content/TafsirContent": "./src/reading/components/content/TafsirContent.tsx",
     "./reading/components/content/SurahHeader": "./src/reading/components/content/SurahHeader.tsx",
     "./reading/components/BooksTree": "./src/reading/components/BooksTree.tsx",
     "./reading/divisions/QuranDivisionFilter": "./src/reading/divisions/QuranDivisionFilter.tsx",
