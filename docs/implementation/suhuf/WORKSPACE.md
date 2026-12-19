@@ -117,6 +117,8 @@ When additional sources are found, show **More connected sources found** with **
 
 #### Follow and manage saved links
 
+Group long popover lists into meaningful categories wherever practical. Apply this to source pickers, connection results, and replacement dialogs when their item lists need grouping. Reuse Chakra and shared Suhuf components with labelled sections, tabs, or collapsible groups appropriate to the task. Keep overlays height-bounded with scrollable results, and provide search for long source/result lists. Keep grouping clear without adding unnecessary levels to short lists. For example, distinguish Books and My Files in a source picker and group connection matches under their source.
+
 Following a citation or saved source link opens its exact location in the bottom reader. Preserve both work panes and their positions. Opening that source for active study or editing remains an explicit work-pane action. Selecting an existing link exposes its source details and controls for changing or removing it, plus a repair state when the saved location no longer resolves exactly.
 
 Use the common source and connection standard below for source selection, quotations, correspondence, navigation, and reverse lookups. Personal links and notes stay private by default. The current plan uses explicit identities, supplied mappings, and personal references for Connections. AI models, RAG, and semantic similarity matching are outside the agreed phase design.

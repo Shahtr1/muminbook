@@ -154,6 +154,8 @@ Reuse production components, icons, recipes, and tokens in Studio previews. Keep
 
 # Window app presentation
 
+Group long popover lists into meaningful categories wherever grouping improves navigation. Reuse shared structure and the owning app's styling. Use labelled sections, tabs, or collapsible groups as appropriate to the task, keep the popover height bounded with scrollable results, and provide search when users need to find an item in a long list. Keep related actions together and avoid arbitrary groups or grouping short lists unnecessarily.
+
 Every app owns the styling of its UI components. Define each component's app-specific appearance once in the owning workspace and reuse it across that app. Use the app's existing components and registered styles for popovers, menus, and other controls. When an app needs a new pattern, add a reusable component or register its appearance through a shared component. Shared components consume the foreground app's registered appearance through the public integration API. Use the shared popover for Suhuf overlays such as book information, filters, and hidden tabs. Show its arrow where it helps identify the trigger.
 
 Apply DRY and keep a single source of truth for each UI pattern. Reuse a component for shared structure and behavior, or reuse a style, recipe, or token when only the appearance is shared. Apply requested changes to a reusable component at its source so they reach every instance. Add a variant only when the user explicitly requests one.
