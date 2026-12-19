@@ -1,11 +1,11 @@
 import { DesignProvider } from '../../ui/theme/Provider';
 import { QuranDivisionType } from '@muminbook/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { QuranDivisionListContent } from './QuranDivisionListContent';
 
-it('reports a Quran division selection without a Suhuf provider', () => {
+it('reports a Quran division selection without a Suhuf provider', async () => {
   const onSelect = vi.fn();
 
   render(
@@ -29,7 +29,9 @@ it('reports a Quran division selection without a Suhuf provider', () => {
     </QueryClientProvider>
   );
 
-  fireEvent.click(screen.getByText('2. Al-Baqara'));
+  await act(async () => {
+    fireEvent.click(screen.getByText('2. Al-Baqara'));
+  });
   expect(onSelect).toHaveBeenCalledWith({
     divisionType: QuranDivisionType.Surah,
     divisionNumber: 2,

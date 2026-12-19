@@ -2239,7 +2239,17 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(trashTint).toHaveCSS('stop-color', hoverColor);
         await page.mouse.move(0, 0);
       }
-      await screenshot(page, `explorer-${mode}.png`);
+      const book = page.getByTestId('explorer-reading-book');
+      await expect(book.getByText('The Quran', { exact: true })).toHaveCSS(
+        'white-space',
+        'nowrap'
+      );
+      await expect(book.locator('.book-frame')).toBeVisible();
+      await expect(book.locator('.hardcover_front')).toHaveCSS(
+        'transition-duration',
+        '0s'
+      );
+      await reviewScreenshot(page, `explorer-${mode}.png`);
       if (info.project.name === 'mobile') {
         const booksSearch = page.getByPlaceholder('Search books');
         await booksSearch.click();
@@ -2255,7 +2265,7 @@ for (const mode of ['light', 'dark'] as const) {
         expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(
           searchBox.x + searchBox.width
         );
-        await screenshot(page, `explorer-open-search-${mode}.png`);
+        await reviewScreenshot(page, `explorer-open-search-${mode}.png`);
         await booksSearch.fill('Quran');
         await closeSearch.click();
         await expect(views).toBeVisible();
@@ -7630,8 +7640,15 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Tafsir study', exact: true })
         .click();
       const reader = page.getByRole('region', { name: 'Book text' });
+      await expect(reader).toBeVisible();
+      await expect(reader).toContainText(
+        /Commentary\s*for\s*a\s*group\s*of\s*ayat\./
+      );
       await expect(
-        reader.getByText('Commentary for a group of ayat.')
+        reader
+          .locator('[data-reading-text]')
+          .filter({ hasText: /^Commentary/ })
+          .first()
       ).toBeVisible();
       await expect(reader.getByRole('heading').first()).toContainText('1:1');
       await reader.screenshot({
