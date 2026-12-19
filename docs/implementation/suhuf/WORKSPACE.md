@@ -54,7 +54,7 @@ This creates a Document-to-book link. Selecting the cited book location later ma
 #### Start from a Document
 
 1. Select the words to link and activate the existing Link control.
-2. Offer **Source** and **Web address**. A web address links selected words to an external website and opens through the normal browser link behaviour. A source can be an accessible book or another Document. The default choice between Source and Web address is undecided.
+2. Put Chakra **Tabs** inside the shared Suhuf Link popover, with **Source** selected by default and **Web address** alongside it. Reuse the installed Chakra Tabs composition and Suhuf appearance. Preserve the originating text selection while switching these tabs. A web address links selected words to an external website and opens through the normal browser link behaviour. A source can be an accessible book or another Document.
 3. For a book destination, choose an open book or another accessible source and enter **Choose link destination** mode in the other work pane. Preserve the originating Document, its selected words, and its insertion context throughout the task.
 4. Choose the destination using the book's own navigation and reference types. Users can select a passage or words, or enter a supported reference such as **Surah 2, ayah 1**, an ayah range, or a whole division.
 5. Show the selected reference with **Add link** and **Cancel** in a persistent selection-mode header. Add link applies the reference to the originating words and returns focus to the Document. A failed or conflicting save retains the draft and exposes the existing recovery workflow.
@@ -330,7 +330,7 @@ The native document and reference model can support structured questions, schola
 
 ## Phase 2 acceptance scenarios
 
-- A user highlights writing in a Document, chooses Web address, saves the URL, and follows it through normal browser navigation. Source references retain their separate source identities and access checks.
+- A user opens Link for highlighted writing and sees Source selected in Chakra Tabs. Switching to Web address and back preserves that selection. The user can save a URL and follow it through normal browser navigation. Source references retain their separate source identities and access checks.
 - A user starts from a book's normal passage popover, chooses an open, existing, or new Document, and receives a source link at the remembered insertion position or the end. Focus and the cursor move to the Document after the link.
 - Starting from a Document enters a visibly identified book selection mode. Selecting a passage chooses only the destination. Navigation by surah, other supported types, reference entry, search, and paging remains usable. Playback, annotation, and ordinary Connections actions cannot be triggered through that selection.
 - Enter selection mode on an already-open book and verify that it reuses the existing reader and tab. Complete or cancel and restore normal book settings and reading position. At the limit, use the shared replacement dialog and verify restoration of every displaced tab after selection ends.
@@ -349,6 +349,5 @@ The native document and reference model can support structured questions, schola
 
 Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
 
-- Should the Link popover initially select Source or Web address?
 - Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.
