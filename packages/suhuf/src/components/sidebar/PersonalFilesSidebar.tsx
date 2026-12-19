@@ -38,8 +38,9 @@ async function executeOperation({
   if (!('item' in operation)) {
     const created = await createResource({
       name: value,
-      type: operation.action,
+      type: operation.action === 'folder' ? 'folder' : 'file',
       path: operation.parentPath,
+      ...(operation.action === 'document' && { fileFormat: 'document' }),
     });
     return { created };
   }
@@ -106,18 +107,25 @@ export function PersonalFilesSidebar() {
         if ('folderId' in operation && operation.folderId)
           setFileTreeFolderExpanded(operation.folderId, true);
         setSelection({ id: result.created._id, parentPath });
+        if (action === 'document') openPersonalFile(result.created);
       } else if ('item' in operation) {
         if (action === 'move' || action === 'trash') setSelection(null);
         if (action === 'rename' && operation.item.type === 'file') {
           const name = value.replace(/\s+/g, ' ');
-          renamePersonalFile(operation.item._id, `${name}.txt`);
+          renamePersonalFile(
+            operation.item._id,
+            operation.item.fileFormat === 'document' ? name : `${name}.txt`
+          );
         }
       }
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['resources'] }),
         queryClient.invalidateQueries({ queryKey: ['overview'] }),
-        action === 'file' || action === 'folder' || action === 'trash'
+        action === 'document' ||
+        action === 'file' ||
+        action === 'folder' ||
+        action === 'trash'
           ? queryClient.invalidateQueries({ queryKey: ['isMyFilesEmpty'] })
           : undefined,
         action === 'rename' || action === 'move' || action === 'trash'
@@ -149,7 +157,7 @@ export function PersonalFilesSidebar() {
     }
     if (mutation.isPending) return;
     mutation.reset();
-    if (action === 'file' || action === 'folder') {
+    if (action === 'document' || action === 'file' || action === 'folder') {
       setDialog({
         action,
         parentPath:

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import type { NativeDocument } from '@muminbook/core';
 import ResourceType from '../resourceType.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 
@@ -10,6 +11,8 @@ export interface ResourceDocument extends mongoose.Document {
   parent?: PrimaryId | null;
   fileUrl?: string;
   contentType?: string;
+  fileFormat?: 'document';
+  documentContent?: NativeDocument;
   pinned: boolean;
   accessedAt?: Date;
   deleted: boolean;
@@ -41,6 +44,8 @@ const resourceSchema = new mongoose.Schema<ResourceDocument>(
     },
     fileUrl: { type: String },
     contentType: { type: String },
+    fileFormat: { type: String, enum: ['document'] },
+    documentContent: { type: mongoose.Schema.Types.Mixed },
     pinned: { type: Boolean, default: false },
     accessedAt: { type: Date },
     deleted: { type: Boolean, default: false },

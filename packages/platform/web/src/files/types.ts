@@ -4,6 +4,7 @@ export interface ResourceInput {
   path: string;
   fileUrl?: string;
   contentType?: string;
+  fileFormat?: 'document';
 }
 
 export interface Resource extends ResourceInput {

@@ -33,6 +33,37 @@ const file = (source: string): SuhufTab => ({
 const left = [book('sahih'), file('left.txt')];
 const right = [book('indopak'), file('right.txt')];
 
+it('opens a native document beside a book and preserves the book tab', () => {
+  const config: SuhufConfig = {
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'sahih',
+        tabs: [left[0]],
+        activeTabId: left[0].id,
+      },
+    ],
+  };
+  const document = file('Study notes');
+  const opening = openWorkspaceTab(config, document, true);
+  expect(opening).toMatchObject({
+    direction: 'right',
+    patch: {
+      layout: { isSplit: true },
+      panels: [
+        { direction: 'left', active: false, activeTabId: left[0].id },
+        { direction: 'right', active: true, activeTabId: document.id },
+      ],
+    },
+  });
+  expect(openWorkspaceTab(opening?.patch, document, true)).toEqual({
+    direction: 'right',
+    patch: undefined,
+  });
+});
+
 it('hides trashed tabs in both panes without changing their saved selection', () => {
   const config: SuhufConfig = {
     layout: { isSplit: true },

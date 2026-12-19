@@ -27,11 +27,12 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 export type PersonalFileOperation = {
   parentPath: string;
 } & (
-  | { action: 'file' | 'folder'; folderId?: string }
+  | { action: 'document' | 'file' | 'folder'; folderId?: string }
   | { action: 'rename' | 'copy' | 'move' | 'trash' | 'pin'; item: Resource }
 );
 
 const labels = {
+  document: 'New document',
   file: 'New file',
   folder: 'New folder',
   rename: 'Rename',
@@ -43,12 +44,14 @@ const labels = {
 
 export function PersonalFileDialog({
   operation,
+  suggestedName,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
   operation: PersonalFileOperation;
+  suggestedName?: string;
   pending: boolean;
   error?: string;
   onClose: () => void;
@@ -58,15 +61,23 @@ export function PersonalFileDialog({
   const { border, surface, text } = useSemanticColors();
   const { action, parentPath } = operation;
   const item = 'item' in operation ? operation.item : undefined;
+  const namesDocument =
+    action === 'document' || item?.fileFormat === 'document';
   const hasName =
-    action === 'file' || action === 'folder' || action === 'rename';
-  const namesFile = action === 'file' || item?.type === 'file';
+    action === 'document' ||
+    action === 'file' ||
+    action === 'folder' ||
+    action === 'rename';
+  const namesFile =
+    action === 'file' || (item?.type === 'file' && !namesDocument);
   const pickingFolder = action === 'copy' || action === 'move';
   const previousName = action === 'rename' ? (item?.name ?? '') : '';
   const initialName = namesFile
     ? previousName.replace(/\.txt$/, '')
     : previousName;
-  const [value, setValue] = useState(pickingFolder ? parentPath : initialName);
+  const [value, setValue] = useState(
+    pickingFolder ? parentPath : (suggestedName ?? initialName)
+  );
   const form = useId();
   const itemPath = item && `${parentPath}/${encodeURIComponent(item.name)}`;
   const insideItem =
@@ -79,7 +90,8 @@ export function PersonalFileDialog({
       (pickingFolder &&
         !insideItem &&
         (action !== 'move' || value !== parentPath)));
-  const title = labels[action];
+  const title =
+    suggestedName === undefined ? labels[action] : 'Convert a copy to Document';
 
   return (
     <XModal
@@ -130,7 +142,13 @@ export function PersonalFileDialog({
       >
         {hasName && (
           <Field.Root>
-            <Field.Label>{namesFile ? 'File name' : 'Folder name'}</Field.Label>
+            <Field.Label>
+              {namesDocument
+                ? 'Document name'
+                : namesFile
+                  ? 'File name'
+                  : 'Folder name'}
+            </Field.Label>
             <InputGroup>
               <Input
                 {...inputAppearance}

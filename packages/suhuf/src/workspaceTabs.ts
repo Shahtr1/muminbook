@@ -229,7 +229,8 @@ export function openPaneTab(panel: SuhufPanel, tab: SuhufTab) {
 
 export function openWorkspaceTab(
   config: SuhufConfig | undefined,
-  tab: SuhufTab
+  tab: SuhufTab,
+  besideReading = false
 ) {
   const panels = getWorkspacePanels(config);
   const focused = panels.find(({ active }) => active)!;
@@ -241,13 +242,18 @@ export function openWorkspaceTab(
       maxSuhufFileTabs
   )
     return undefined;
-  const destination = hasTab(focused)
-    ? focused
-    : (panels.find(hasTab) ?? focused);
+  const other = panels.find((panel) => panel !== focused);
+  const destination =
+    (hasTab(focused) ? focused : panels.find(hasTab)) ??
+    (besideReading && focused.fileType === 'reading' && focused.source && other
+      ? other
+      : focused);
   const next = openPaneTab(destination, tab);
   if (!next) return undefined;
   const { direction } = destination;
-  const showSplit = direction === 'right' && !config?.layout?.isSplit;
+  const showSplit =
+    (direction === 'right' || destination !== focused) &&
+    !config?.layout?.isSplit;
   const patch: SuhufConfig | undefined =
     next === destination && destination.active
       ? undefined

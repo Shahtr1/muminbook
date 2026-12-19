@@ -316,12 +316,16 @@ export function SuhufProvider({
   }
 
   function openPersonalFile(file: Resource) {
-    const result = openWorkspaceTab(currentConfig(), {
-      id: fileTabId(file._id),
-      fileType: 'user',
-      source: file._id,
-      name: file.name,
-    });
+    const result = openWorkspaceTab(
+      currentConfig(),
+      {
+        id: fileTabId(file._id),
+        fileType: 'user',
+        source: file._id,
+        name: file.name,
+      },
+      file.fileFormat === 'document'
+    );
     if (!result) {
       toast.error({
         message: suhufFileTabLimitMessage,

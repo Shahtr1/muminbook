@@ -13,7 +13,7 @@ The experience should feel familiar to a person using a word processor or readin
 - The reading adapters support `indopak` and `sahih`. Sahih al-Bukhari and Sahih Muslim are catalog entries without working reading adapters.
 - Suhuf already has two resizable work panes, tabs, book navigation, paginated readers, saved reading positions, and a shared My Files tree.
 - Users can already create and manage files and folders from Suhuf through the existing Explorer integration. Native document content builds on those resource identities and lifecycle operations.
-- `FilePreview` loads existing text files in read-only mode. The current editor has no file-content persistence.
+- Suhuf opens native Documents in a rich-text editor with revision-aware autosave. Existing text files still open in the read-only preview and can be converted into a Document copy.
 - Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. The current file creation service appends `.txt` and the resource model has optional file URL and content type fields.
 - The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
 - Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
@@ -158,7 +158,7 @@ Existing sync generations may change, so verify how the current book pipeline id
 
 ## Implementation boundaries
 
-- Explorer owns native document file storage and lifecycle, validates document creation and revisions, and exposes content through authenticated resource APIs. A proposed interface is `GET /resources/:id/content` and `PUT /resources/:id/content` with a base revision. Add endpoints through the existing Explorer router and host authentication mount.
+- Explorer owns native document file storage and lifecycle. The authenticated resources router exposes `GET /resources/:id/content` and `PATCH /resources/:id/content` with a base revision. Content is stored with the owning resource, so copies get an independent file, trash gates access, and permanent deletion removes the content.
 - Suhuf owns the writing components, selection and citation workflow, source tabs, private annotation features, and connection results. Any new reader behavior shared with other apps belongs in the platform reader.
 - Suhuf's server owns annotated reading locations and generic connection queries. Define the common source and location contracts in the platform packages appropriate to their runtime; register public provider integrations through the host. Use public service contracts for document references, resource lifecycle, and book resolution. Decide the atomic document/reference write strategy during detailed design.
 - Existing book endpoints remain under `/books`. Reuse their page and division APIs for opening a location through the existing cursor and jump mechanism.
@@ -170,6 +170,8 @@ Existing sync generations may change, so verify how the current book pipeline id
 Validate document JSON and permitted nodes, marks, size, depth, IDs, and references at runtime. Treat pasted and imported content as untrusted. Constrain links and never render arbitrary user HTML directly. Enforce authenticated resource ownership when resolving either end of a link, listing backlinks, fetching content, saving revisions, or exporting a document. Keep trash and permanent-delete behavior consistent with Explorer's existing contracts. Include annotations and connections in account lifecycle and data export handling.
 
 Use debounced revision-aware saves with serialized requests or equivalent concurrency control. A stale save must not overwrite a newer revision on another device. Preserve an unsaved draft when a save fails, provide retry, and allow the user to resolve a conflict without losing their work. Index connections by both source and destination; update indexes atomically with accepted content or use a durable, recoverable consistency mechanism. Keep result limits and cursors explicit so long documents and connection lists stay usable.
+
+When two devices edit the same revision, the first accepted save advances it. The other editor retains its draft in the browser session and lets the writer review the saved version while editing or downloading their draft. An explicit save after review uses the reviewed revision and checks again for newer changes. Draft recovery after a browser restart and simultaneous co-editing are later extensions.
 
 ## Delivery sequence
 

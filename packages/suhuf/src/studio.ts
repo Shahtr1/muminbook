@@ -15,6 +15,7 @@ import {
 } from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
+import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
 
 export const suhufPlaybackSpecimen = {
   category: 'patterns',
@@ -68,6 +69,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf document editor',
+      variants: 'Formatting, hyperlinks, mixed text direction',
+      description:
+        'Edit the sample notes, format a selection, or change a paragraph’s text direction.',
+      usage:
+        '<DocumentEditor name={name} content={content} onChange={setContent} />',
+      Preview: DocumentEditorPreview,
+    },
     {
       category: 'layout',
       name: 'Suhuf sidebar buttons',

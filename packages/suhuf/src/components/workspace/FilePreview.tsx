@@ -1,16 +1,23 @@
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { Link, Text } from '@chakra-ui/react';
+import { Flex, Link, Text } from '@chakra-ui/react';
 import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { usePersonalFileDetails } from '../../hooks/usePersonalFileDetails';
 import type { Direction } from '../../types';
 import { legacyPanePositions } from '../../workspacePositionKey';
+import { ConvertDocument } from './ConvertDocument';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
     default: EditorViewPanel,
+  }))
+);
+
+const DocumentFile = lazy(() =>
+  import('./DocumentFile').then(({ DocumentFile }) => ({
+    default: DocumentFile,
   }))
 );
 
@@ -68,18 +75,41 @@ export function FilePreview({
   if (details.isPending || (preview.isFetching && preview.isPending))
     return <Loader />;
   if (details.isError) return <SomethingWentWrong />;
-  if (!fileUrl) return <Text>This file has no available content.</Text>;
-  if (typeof preview.data === 'string') {
+  if (details.data?.fileFormat === 'document') {
     return (
       <Suspense fallback={<Loader />}>
-        <EditorViewPanel
-          fileName={name}
-          value={preview.data}
-          readOnly
+        <DocumentFile
+          id={id}
+          name={name}
           position={position}
           onPositionChange={savePosition}
         />
       </Suspense>
+    );
+  }
+  if (!fileUrl) return <Text>This file has no available content.</Text>;
+  if (typeof preview.data === 'string') {
+    return (
+      <Flex direction="column" flex="1" minW="0" minH="0">
+        {details.data?.path &&
+          name.toLowerCase().endsWith('.txt') &&
+          preview.data.length <= 20_000 && (
+            <ConvertDocument
+              name={name}
+              path={details.data.path}
+              text={preview.data}
+            />
+          )}
+        <Suspense fallback={<Loader />}>
+          <EditorViewPanel
+            fileName={name}
+            value={preview.data}
+            readOnly
+            position={position}
+            onPositionChange={savePosition}
+          />
+        </Suspense>
+      </Flex>
     );
   }
 

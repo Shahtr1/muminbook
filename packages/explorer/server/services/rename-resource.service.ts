@@ -28,7 +28,11 @@ export const renameResource = async (
 
   assertNotRootFolder(resource);
 
-  if (resource.type === ResourceType.File && !newName.endsWith('.txt')) {
+  if (
+    resource.type === ResourceType.File &&
+    !resource.fileFormat &&
+    !newName.endsWith('.txt')
+  ) {
     newName = `${newName}.txt`;
   }
 

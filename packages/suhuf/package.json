@@ -11,6 +11,10 @@
     "@monaco-editor/react": "^4.7.0",
     "@muminbook/core": "*",
     "@muminbook/web": "*",
+    "@tiptap/extension-unique-id": "^3.35.3",
+    "@tiptap/pm": "^3.35.3",
+    "@tiptap/react": "^3.35.3",
+    "@tiptap/starter-kit": "^3.35.3",
     "monaco-editor": "^0.58.0",
     "react-icons": "^5.7.0"
   },

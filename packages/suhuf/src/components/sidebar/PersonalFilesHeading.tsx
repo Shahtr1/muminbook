@@ -21,7 +21,15 @@ import { useWorkspaceActionStyles } from '../workspace/hooks/useWorkspaceActionS
 import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
 
 export type PersonalFilesAction =
-  'file' | 'folder' | 'refresh' | 'rename' | 'copy' | 'move' | 'trash' | 'pin';
+  | 'document'
+  | 'file'
+  | 'folder'
+  | 'refresh'
+  | 'rename'
+  | 'copy'
+  | 'move'
+  | 'trash'
+  | 'pin';
 
 export function PersonalFilesHeading({
   selected,
@@ -58,6 +66,7 @@ export function PersonalFilesHeading({
     action('file', 'New file', NewFileIcon),
     action('folder', 'New folder', NewFolderIcon),
     action('refresh', 'Refresh My Files', RefreshFilesIcon),
+    action('document', 'New document', NewFileIcon),
   ];
   if (selected) {
     actions.push(action('rename', 'Rename', RenameResourceIcon));

@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
+import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
@@ -3079,6 +3081,183 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => config.fileTreeFolders?.[study]).toBe(true);
     });
 
+    test('Suhuf preserves a document draft through conflicting saves', async ({
+      page,
+    }, info) => {
+      test.setTimeout(90_000);
+      const path = '/suhuf/document-study';
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = {
+        _id: 'document-study',
+        title: 'Document study',
+        config,
+      };
+      const file = {
+        _id: 'study-document',
+        name: 'Reflection',
+        type: 'file',
+        fileFormat: 'document',
+      };
+      const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+      const initial: NativeDocument = {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', attrs: { id: blockId } }],
+        },
+      };
+      let saved = initial;
+      let created = false;
+      let unavailable = true;
+      const changeOnOtherDevice = (text: string) => {
+        saved = {
+          ...initial,
+          revision: saved.revision + 1,
+          content: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                attrs: { id: blockId },
+                content: [{ type: 'text', text }],
+              },
+            ],
+          },
+        };
+      };
+      await mockAccount(page, {
+        [path]: workspace,
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        [`/resources/${file._id}`]: {
+          path: 'my-files/Reflection',
+          fileFormat: 'document',
+        },
+      });
+      await page.route(`http://localhost:4005${path}/config`, (route) => {
+        const { layout, ...patch } = route
+          .request()
+          .postDataJSON() as SuhufConfig;
+        Object.assign(config, patch);
+        Object.assign(config.layout!, layout);
+        return route.fulfill({ json: workspace });
+      });
+      await page.route(
+        /^http:\/\/localhost:4005\/resources(?:\?|$)/,
+        (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: created ? [file] : [] });
+          expect(route.request().postDataJSON()).toEqual({
+            name: 'Reflection',
+            type: 'file',
+            fileFormat: 'document',
+            path: 'my-files',
+          });
+          created = true;
+          return route.fulfill({ status: 201, json: file });
+        }
+      );
+      await page.route(
+        `http://localhost:4005/resources/${file._id}/content`,
+        (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: saved });
+          const draft = documentSaveSchema.parse(
+            route.request().postDataJSON()
+          );
+          if (unavailable) {
+            unavailable = false;
+            return route.fulfill({
+              status: 500,
+              json: { message: 'Try again' },
+            });
+          }
+          if (draft.revision !== saved.revision)
+            return route.fulfill({
+              status: 409,
+              json: { message: 'Newer revision' },
+            });
+          saved = { ...draft, revision: draft.revision + 1 };
+          return route.fulfill({ json: saved });
+        }
+      );
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'More file actions' }).click();
+      await page
+        .getByRole('button', { name: 'New document', exact: true })
+        .click();
+      await page
+        .getByRole('textbox', { name: 'Document name' })
+        .fill('Reflection');
+      await page.getByRole('button', { name: 'Create', exact: true }).click();
+      const writing = page.getByRole('textbox', { name: 'Document text' });
+      await writing.fill('My private reflection');
+      await writing.press('Control+A');
+      await page.getByRole('button', { name: 'Bold', exact: true }).click();
+      await expect(
+        page.getByText('Save failed. Your draft is still open.')
+      ).toBeVisible();
+      await expect(writing.locator('strong')).toHaveText(
+        'My private reflection'
+      );
+      await writing.press('Control+A');
+      await page.getByRole('button', { name: 'Link', exact: true }).click();
+      await page
+        .getByRole('textbox', { name: 'Link URL' })
+        .fill('https://example.test/study');
+      await page.getByRole('button', { name: 'Apply link' }).click();
+      await page
+        .getByRole('combobox', { name: 'Text direction' })
+        .selectOption('rtl');
+      await page.getByRole('button', { name: 'Retry save' }).click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+      expect(saved.content.content?.[0].content?.[0].marks).toContainEqual({
+        type: 'bold',
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(writing).toBeVisible({ timeout: 30_000 });
+      await expect(writing.locator('strong')).toHaveText(
+        'My private reflection'
+      );
+      await expect(writing.locator('a')).toHaveAttribute(
+        'href',
+        'https://example.test/study'
+      );
+      await expect(writing.locator('p')).toHaveAttribute('dir', 'rtl');
+
+      changeOnOtherDevice('Note from my other device');
+      await writing.fill('My local draft');
+      await expect(
+        page.getByText('A newer version has been saved.')
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Review saved version' }).click();
+      await expect(page.getByText('Note from my other device')).toBeVisible();
+      changeOnOtherDevice('A second change from my other device');
+      const resolve = page.getByRole('button', {
+        name: 'Replace with my draft',
+      });
+      await resolve.click();
+      await expect(
+        page.getByText('A newer version has been saved.')
+      ).toBeVisible();
+      await expect(writing).toContainText('My local draft');
+      await page.getByRole('button', { name: 'Review saved version' }).click();
+      await expect(
+        page.getByText('A second change from my other device')
+      ).toBeVisible();
+      const capture = info.outputPath(`suhuf-document-conflict-${mode}.png`);
+      await page.screenshot({ path: capture });
+      await info.attach('Suhuf document conflict', {
+        path: capture,
+        contentType: 'image/png',
+      });
+      await resolve.click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    });
+
     test('Suhuf moves My Files actions into overflow and uses the selected folder', async ({
       page,
     }, info) => {
@@ -3233,7 +3412,7 @@ for (const mode of ['light', 'dark'] as const) {
           'background-color',
           mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
         );
-        await expect(more).toHaveCount(0);
+        await expect(more).toBeVisible();
       }
       const folder = files.getByRole('button', {
         name: 'Study notes',
@@ -3264,6 +3443,7 @@ for (const mode of ['light', 'dark'] as const) {
       await more.press('Enter');
       await expect(popover).toBeVisible();
       for (const name of [
+        'New document',
         'New file',
         'New folder',
         'Refresh My Files',

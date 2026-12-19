@@ -8,9 +8,24 @@ import { useEffect, useState } from 'react';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useRenameResource } from '../hooks/useRenameResource';
 
-const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
+const RenameResourceModal = ({
+  isOpen,
+  onClose,
+  id,
+  type,
+  name,
+  fileFormat,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  id?: string;
+  type?: 'file' | 'folder';
+  name?: string;
+  fileFormat?: 'document';
+}) => {
+  const plainFile = type === 'file' && fileFormat !== 'document';
   const baseName =
-    type === 'file' && name ? name.replace(/\.txt$/, '') : (name ?? '');
+    plainFile && name ? name.replace(/\.txt$/, '') : (name ?? '');
 
   const [newName, setNewName] = useState(baseName);
 
@@ -18,7 +33,12 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
 
   const { mutate: renameResource } = useRenameResource();
 
-  const title = type === 'file' ? 'Rename File' : 'Rename Folder';
+  const title =
+    fileFormat === 'document'
+      ? 'Rename Document'
+      : type === 'file'
+        ? 'Rename File'
+        : 'Rename Folder';
 
   useEffect(() => {
     if (isOpen) {
@@ -36,6 +56,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
   };
 
   const handleSave = () => {
+    if (!id) return;
     if (!newName?.trim()) {
       setErrors({ name: 'Name is required.' });
       return;
@@ -80,7 +101,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
             size={{ base: 'sm', sm: 'md' }}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           />
-          {type === 'file' && <InputRightAddon>.txt</InputRightAddon>}
+          {plainFile && <InputRightAddon>.txt</InputRightAddon>}
         </InputGroup>
         <Field.ErrorText>{errors?.name}</Field.ErrorText>
       </Field.Root>
