@@ -287,6 +287,18 @@ npm run quran:sync -w @muminbook/backend -- --sahih --check
 npm run quran:sync -w @muminbook/backend -- --sahih
 ```
 
+Ibn Kathir — Abridged is imported from Content Sync resource `tafsirs:169`.
+The scheduled job imports it after the Arabic Quran and Saheeh International.
+It is listed in Library once a generation is published. The reader uses the existing
+Quran sidebar and opens the commentary covering the selected ayah.
+Run these commands against the intended Quran database to verify without publishing,
+or to sync the edition independently.
+
+```bash
+npm run quran:sync -w @muminbook/backend -- --ibn-kathir --check
+npm run quran:sync -w @muminbook/backend -- --ibn-kathir
+```
+
 The reader uses IndoPak Nastaleeq from the published `quran_synced_ayat`
 collection. A failed refresh leaves the last complete edition available. If
 Quran Foundation withdraws its edition and the withdrawal is applied, the reader

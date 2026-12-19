@@ -4,6 +4,7 @@ import initQuranCatalogs from '../seed/initQuranCatalogs.js';
 import { withQuranImportLease } from './quran-import-lease.service.js';
 import type { createQuranFoundationClient } from './quran-foundation.client.js';
 import { syncQuran } from './sync-quran.service.js';
+import { syncIbnKathir } from './sync-ibn-kathir.service.js';
 import { syncSahih } from './sync-sahih.service.js';
 
 export async function retryQuranImportStep<T>(
@@ -41,15 +42,21 @@ export function runQuranImportJob(
       async () => syncSahih(await createClient())
     );
     logImportResult('Saheeh International', sahih);
+
+    const tafsir = await retryQuranImportStep('Ibn Kathir sync', async () =>
+      syncIbnKathir(await createClient())
+    );
+    logImportResult('Ibn Kathir — Abridged', tafsir, 'sections');
   });
 }
 
 function logImportResult(
   edition: string,
-  result: { withdrawn: boolean; ayat?: number }
+  result: { withdrawn: boolean; ayat?: number },
+  unit = 'ayat'
 ) {
   if (result.withdrawn) log.info(`${edition} was withdrawn upstream.`);
   else if (result.ayat)
-    log.success(`Published ${result.ayat} ${edition} ayat.`);
+    log.success(`Published ${result.ayat} ${edition} ${unit}.`);
   else log.info(`${edition} is current.`);
 }

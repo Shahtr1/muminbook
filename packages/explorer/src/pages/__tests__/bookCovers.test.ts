@@ -18,6 +18,7 @@ it('preloads the rendered cover URLs once and retries only the failed download',
     'sahih-bukhari-cover.jpg',
     'sahih-int-cover.jpg',
     'sahih-muslim-cover.jpg',
+    'ibn-kathir-cover.png',
   ].map(getBookCover);
   expect(covers.every(Boolean)).toBe(true);
   expect(getBookCover('unknown.jpg')).toBeUndefined();

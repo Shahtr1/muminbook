@@ -35,6 +35,50 @@ const lastPage: ReadingPage = {
   hasPrevious: true,
 };
 
+it('loads a tafsir range once and pages from the end of its coverage', async () => {
+  const section = entry(1, 'Commentary');
+  section.content.tafsir = {
+    passageId: 1691,
+    endUuid: 3,
+    from: '1:1',
+    to: '1:3',
+  };
+  const gap = entry(4, '');
+  gap.content.tafsir = { endUuid: 6236, from: '1:4', to: '114:6' };
+  vi.mocked(getReading)
+    .mockReset()
+    .mockResolvedValueOnce({
+      data: [section],
+      anchorUuid: 1,
+      prevCursor: 1,
+      nextCursor: 3,
+      hasNext: true,
+      hasPrevious: false,
+    })
+    .mockResolvedValueOnce({
+      data: [gap],
+      prevCursor: 4,
+      nextCursor: 6236,
+      hasNext: false,
+      hasPrevious: true,
+    });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const observer = new InfiniteQueryObserver(
+    client,
+    readingPagesOptions({
+      ...getReadingPanelParams('ibn-kathir')!,
+      resumeUuid: 2,
+    })
+  );
+
+  expect((await observer.refetch()).data?.pages[0].anchorUuid).toBe(1);
+  expect((await observer.fetchNextPage()).data?.pages[1].data).toEqual([gap]);
+  expect(vi.mocked(getReading).mock.calls[1][1].afterUuid).toBe(3);
+  client.clear();
+});
+
 it.each([
   ['starting after a gap', { ...lastPage, data: [entry(4), entry(5)] }],
   ['with a missing middle ayah', { ...lastPage, data: [entry(3), entry(5)] }],

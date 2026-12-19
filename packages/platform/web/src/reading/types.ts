@@ -1,7 +1,11 @@
 import type {
+  BookDescriptionOrigin,
+  BookReadingStatus,
+  BookSourceMetadata,
   QuranDivisionType,
   QuranPassage,
   TranslationFootnote,
+  TafsirCoverage,
 } from '@muminbook/core';
 
 export interface BookCatalogEntry {
@@ -15,6 +19,9 @@ export interface BookCatalogEntry {
   image: string;
   pageText: string;
   createdAt: string;
+  sourceMetadata?: BookSourceMetadata;
+  descriptionOrigin?: BookDescriptionOrigin;
+  readingStatus?: BookReadingStatus;
 }
 
 export interface QuranDivision {
@@ -57,6 +64,7 @@ export interface AyahContent {
   content: {
     text: string;
     footnotes?: TranslationFootnote[];
+    tafsir?: TafsirCoverage;
     script?: 'indopak-nastaleeq';
   };
   words?: { position: number; text: string; char_type_name: 'word' | 'end' }[];

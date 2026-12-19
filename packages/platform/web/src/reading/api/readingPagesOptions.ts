@@ -1,5 +1,7 @@
 import { infiniteQueryOptions } from '@tanstack/react-query';
 import {
+  IBN_KATHIR_SOURCE,
+  QURAN_AYAH_COUNT,
   QURAN_DIVISION_COUNTS,
   QuranDivisionType,
   type QuranStructure,
@@ -10,6 +12,7 @@ import { getReading } from './reading.service';
 const readingCategories = new Map([
   ['indopak', 'quran'],
   ['sahih', 'translation'],
+  [IBN_KATHIR_SOURCE, 'tafsir'],
 ]);
 
 export function isQuranReadingSource(source?: string) {
@@ -56,8 +59,9 @@ export function readingPagesOptions({
   context?: 'true';
   resumeUuid?: number;
 }) {
-  const initialLimit = 40;
-  const forwardLimit = 80;
+  const isTafsir = category === 'tafsir';
+  const initialLimit = isTafsir ? 8 : 40;
+  const forwardLimit = isTafsir ? 16 : 80;
 
   return infiniteQueryOptions({
     queryKey: [
@@ -86,7 +90,10 @@ export function readingPagesOptions({
         signal
       );
       const first = page.data[0]?.uuid;
-      const last = page.data.at(-1)?.uuid;
+      const lastItem = page.data.at(-1);
+      const last = isTafsir
+        ? lastItem?.content?.tafsir?.endUuid
+        : lastItem?.uuid;
       if (
         first === undefined ||
         (pageParam.afterUuid !== undefined &&
@@ -95,13 +102,31 @@ export function readingPagesOptions({
           last !== pageParam.beforeUuid - 1) ||
         (page.anchorUuid !== undefined &&
           (page.anchorUuid < first || page.anchorUuid > (last ?? 0))) ||
-        !page.data.every(
-          ({ uuid, content }, index) =>
-            Number.isSafeInteger(uuid) &&
-            uuid === first + index &&
-            typeof content?.text === 'string' &&
-            content.text.trim().length > 0
-        ) ||
+        !page.data.every(({ uuid, content }, index) => {
+          if (!Number.isSafeInteger(uuid) || typeof content?.text !== 'string')
+            return false;
+          if (!isTafsir)
+            return uuid === first + index && content.text.trim().length > 0;
+          const coverage = content.tafsir;
+          const previousEnd =
+            index === 0
+              ? first - 1
+              : page.data[index - 1]?.content?.tafsir?.endUuid;
+          return Boolean(
+            coverage &&
+            previousEnd !== undefined &&
+            uuid === previousEnd + 1 &&
+            Number.isSafeInteger(coverage.endUuid) &&
+            coverage.endUuid >= uuid &&
+            coverage.endUuid <= QURAN_AYAH_COUNT &&
+            typeof coverage.from === 'string' &&
+            typeof coverage.to === 'string' &&
+            (coverage.passageId === undefined
+              ? content.text === ''
+              : Number.isSafeInteger(coverage.passageId) &&
+                content.text.trim().length > 0)
+          );
+        }) ||
         (page.hasNext && page.nextCursor !== last) ||
         (page.hasPrevious && page.prevCursor !== first)
       ) {

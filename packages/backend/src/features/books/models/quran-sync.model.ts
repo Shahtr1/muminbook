@@ -64,6 +64,7 @@ interface QuranSyncState {
   revision: string;
   syncToken: string;
   syncedAt: Date;
+  rowCount?: number;
   translation?: SyncedTranslationMetadata;
 }
 
@@ -73,6 +74,7 @@ const stateSchema = new Schema<QuranSyncState>({
   revision: { type: String, required: true },
   syncToken: { type: String, required: true },
   syncedAt: { type: Date, required: true },
+  rowCount: Number,
   translation: new Schema<SyncedTranslationMetadata>(
     {
       label: { type: String, required: true },
@@ -84,6 +86,7 @@ const stateSchema = new Schema<QuranSyncState>({
 
 export const QURAN_SYNC_STATE_ID = 'quran-foundation';
 export const SAHIH_SYNC_STATE_ID = 'quran-foundation:sahih';
+export const IBN_KATHIR_SYNC_STATE_ID = 'quran-foundation:ibn-kathir';
 
 export interface SyncedTranslationMetadata {
   label: string;

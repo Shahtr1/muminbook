@@ -17,6 +17,7 @@ import {
 } from './content/QuranContent';
 import { ReadingContentLoader } from './ReadingContentLoader';
 import { ReadingToolSidebar } from './ReadingToolSidebar';
+import { TafsirContent } from './content/TafsirContent';
 import { EnglishContent } from './content/EnglishContent';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import type { ReadingFlowViewport } from './reader/VirtualReadingFlow';
@@ -41,6 +42,7 @@ export const ReadingViewPanel = ({
   onTextScaleChange,
   renderPosition,
   translationAppearance,
+  tafsirAppearance,
   onFootnoteSelect,
   renderTranslationFooter,
   quranInteraction,
@@ -64,6 +66,7 @@ export const ReadingViewPanel = ({
   onTextScaleChange?: (change: number) => void;
   renderPosition?: (passage: QuranPassage) => ReactNode;
   translationAppearance?: ComponentProps<typeof EnglishContent>['appearance'];
+  tafsirAppearance?: ComponentProps<typeof TafsirContent>['appearance'];
   onFootnoteSelect?: (uuid: number, id: number) => void;
   renderTranslationFooter?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
@@ -88,9 +91,11 @@ export const ReadingViewPanel = ({
         {...params}
         className={scrollbarClassName}
         viewportStyles={
-          category === 'translation'
-            ? translationAppearance?.viewport
-            : undefined
+          category === 'tafsir'
+            ? tafsirAppearance?.viewport
+            : category === 'translation'
+              ? translationAppearance?.viewport
+              : undefined
         }
         initialPosition={initialPosition}
         onPositionChange={onPositionChange}
@@ -111,6 +116,13 @@ export const ReadingViewPanel = ({
               divisionColors={divisionColors}
               textScale={textScale}
               interaction={quranInteraction}
+              {...viewport}
+            />
+          ) : category === 'tafsir' ? (
+            <TafsirContent
+              data={data}
+              textScale={textScale}
+              appearance={tafsirAppearance}
               {...viewport}
             />
           ) : (

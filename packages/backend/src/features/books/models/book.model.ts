@@ -1,4 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import type {
+  BookDescriptionOrigin,
+  BookSourceMetadata,
+} from '@muminbook/core';
 
 export interface BookDocument extends Document {
   uuid: string;
@@ -9,9 +13,31 @@ export interface BookDocument extends Document {
   pageText: string;
   image: string;
   author: string;
+  sourceMetadata?: BookSourceMetadata;
+  descriptionOrigin?: BookDescriptionOrigin;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const sourceMetadataSchema = new Schema<BookSourceMetadata>(
+  {
+    provider: { type: String, required: true, enum: ['quran-foundation'] },
+    resourceGroup: {
+      type: String,
+      required: true,
+      enum: ['quran_core', 'translations', 'tafsirs'],
+    },
+    resourceId: {
+      type: Number,
+      required: true,
+      min: 1,
+      validate: Number.isSafeInteger,
+    },
+    language: { type: String, required: true },
+    direction: { type: String, required: true, enum: ['ltr', 'rtl'] },
+  },
+  { _id: false }
+);
 
 const BookSchema = new Schema<BookDocument>(
   {
@@ -40,9 +66,11 @@ const BookSchema = new Schema<BookDocument>(
       type: String,
       default: '',
     },
+    descriptionOrigin: { type: String, enum: ['editorial', 'provider'] },
+    sourceMetadata: sourceMetadataSchema,
     image: {
       type: String,
-      required: true,
+      default: '',
     },
     pageText: {
       type: String,

@@ -4,6 +4,9 @@ import type { CSSProperties } from 'react';
 import React, { useMemo } from 'react';
 import { Box, Flex, List, Text } from '@chakra-ui/react';
 import { ProgressiveImage } from '../../../ui/ProgressiveImage';
+import { tafsirParagraphs } from '../content/TafsirContent';
+import { IBN_KATHIR_SOURCE } from '@muminbook/core';
+import { bookPagePreview } from './bookPagePreview';
 import './Book.css';
 import { useColorShades } from '../../../ui/theme/useColorShades';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
@@ -20,7 +23,7 @@ const Book = ({
   imageSrc,
   pageText = '',
   pagesCount = 5,
-  width = '500px',
+  width = '100%',
   ...rest
 }: ListRootProps & {
   coverColor?: string;
@@ -43,8 +46,12 @@ const Book = ({
 
   const filledText = useMemo(() => {
     if (!pageText) return '';
-    return Array(20).fill(pageText).join(' ');
-  }, [pageText]);
+    const text =
+      uuid === IBN_KATHIR_SOURCE
+        ? tafsirParagraphs(pageText).join(' ')
+        : pageText;
+    return bookPagePreview(text, uuid === 'indopak');
+  }, [pageText, uuid]);
 
   const pages = useMemo(
     () => Array.from({ length: pagesCount }, () => filledText),
@@ -52,103 +59,124 @@ const Book = ({
   );
 
   return (
-    <List.Root
-      width={{ base: '100%', md: 'auto' }}
-      minW={{ base: 0, md: width }}
-      {...rest}
-      className="book-wrapper"
-    >
-      <Flex direction={{ base: 'column', md: 'row' }} align="center">
+    <List.Root width={width} minW={0} {...rest} className="book-wrapper">
+      <Flex direction="row" align="start" gap={{ base: 5, md: 8 }} minW={0}>
         {/* 3D Book ONLY */}
-        <Box
-          className={`book ${isDark ? 'dark' : ''} ${uuid}`}
-          style={
-            {
-              '--cover-light': shades?.light,
-              '--cover-base': shades?.base,
-              '--cover-dark': shades?.dark,
-            } as CSSProperties
-          }
-        >
-          <ul className="hardcover_front">
-            <Box as="li">
-              {imageSrc ? (
-                <ProgressiveImage
-                  fit="fill"
-                  src={imageSrc}
-                  alt={captionTitle ?? ''}
-                  bg="var(--cover-base, var(--chakra-colors-brand-700))"
-                  width="100%"
-                  height="100%"
-                />
-              ) : (
-                <Box as="div" className="coverDesign">
-                  {ribbon && (
-                    <Box as="span" className="ribbon">
-                      {ribbon}
-                    </Box>
-                  )}
-                  <Box as="h1">{title}</Box>
-                  <Box as="p">{subtitle}</Box>
-                </Box>
-              )}
-            </Box>
-            <Box as="li" />
-          </ul>
-
-          <ul className="page">
-            {pages.map((text, pageIndex) => (
-              <Box as="li" key={pageIndex}>
-                <div className="page-content">
-                  <p>{text}</p>
-                </div>
+        <Box className="book-frame" flexShrink={0}>
+          <Box
+            className={`book ${isDark ? 'dark' : ''} ${uuid}`}
+            style={
+              {
+                '--cover-light': shades?.light,
+                '--cover-base': shades?.base,
+                '--cover-dark': shades?.dark,
+              } as CSSProperties
+            }
+          >
+            <ul className="hardcover_front">
+              <Box as="li">
+                {imageSrc ? (
+                  <ProgressiveImage
+                    fit="cover"
+                    src={imageSrc}
+                    alt={captionTitle ?? ''}
+                    bg="var(--cover-base, var(--chakra-colors-brand-700))"
+                    width="100%"
+                    height="100%"
+                  />
+                ) : (
+                  <Box as="div" className="coverDesign">
+                    {ribbon && (
+                      <Box as="span" className="ribbon">
+                        {ribbon}
+                      </Box>
+                    )}
+                    <Box as="h1">{title ?? captionTitle}</Box>
+                    <Box as="p">{subtitle ?? author}</Box>
+                  </Box>
+                )}
               </Box>
-            ))}
-          </ul>
+              <Box as="li" />
+            </ul>
 
-          <ul className="hardcover_back">
-            <Box as="li" />
-            <Box as="li" />
-          </ul>
+            <ul className="page">
+              {pages.map((text, pageIndex) => (
+                <Box as="li" key={pageIndex}>
+                  <div className="page-content">
+                    <p>{text}</p>
+                  </div>
+                </Box>
+              ))}
+            </ul>
 
-          <ul className="book_spine">
-            <Box as="li" />
-            <Box as="li" />
-          </ul>
+            <ul className="hardcover_back">
+              <Box as="li" />
+              <Box as="li" />
+            </ul>
+
+            <ul className="book_spine">
+              <Box as="li" />
+              <Box as="li" />
+            </ul>
+          </Box>
         </Box>
 
         <Box
           className="book-caption"
-          textAlign={{ base: 'center', md: 'unset' }}
-          mt={{ base: 4, md: 0 }}
-          ml={{ base: 0, md: 8 }}
-          width={{ base: '100%', md: '310px' }}
+          textAlign="start"
+          pt={1}
+          flex={1}
+          minW={0}
+          h={{ base: '143px', sm: '187px', lg: '220px' }}
+          display="flex"
+          flexDir="column"
         >
           <Text
             fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
-            fontSize={{ base: 'clamp(1.375rem, 6vw, 1.75rem)', md: '35px' }}
+            fontSize={{
+              base: 'clamp(1rem, 3vw, 1.4rem)',
+              md: 'clamp(1.4rem, 1.8vw, 2rem)',
+            }}
+            whiteSpace="nowrap"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            title={captionTitle}
+            flexShrink={0}
             color={brand.dark}
           >
             {captionTitle}
           </Text>
 
           <Box
-            display={{ base: 'none', md: 'block' }}
             width="100%"
-            height="2px"
+            height="1px"
+            flexShrink={0}
             bgGradient="to-l"
             gradientFrom={isDark ? 'bg.dark' : 'bg.light'}
             gradientTo={brand.dark}
-            mb={2}
+            mt={2}
+            mb={3}
           />
 
-          <Text color={text.disabled} fontSize="sm" mb={1}>
+          <Text
+            color={text.disabled}
+            fontSize={{ base: 'xs', md: 'sm' }}
+            mb={2}
+            flexShrink={0}
+            whiteSpace="nowrap"
+            overflow="hidden"
+            textOverflow="ellipsis"
+            title={author}
+          >
             {author}
           </Text>
 
           <Box
-            display={{ base: 'none', md: 'block' }}
-            maxH="120px"
+            minH={0}
+            flex={1}
+            role="region"
+            aria-label={`${captionTitle ?? title ?? 'Book'} description`}
+            tabIndex={0}
             overflowY="auto"
             css={{
               scrollbarWidth: 'none',
@@ -158,7 +186,9 @@ const Book = ({
               },
             }}
           >
-            <Text>{description}</Text>
+            <Text fontSize={{ base: 'xs', md: 'sm' }} lineHeight="1.7">
+              {description}
+            </Text>
           </Box>
         </Box>
       </Flex>

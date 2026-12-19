@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IBN_KATHIR_RESOURCE_ID } from '@muminbook/core';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const API_ORIGIN = 'https://apis.quran.foundation';
@@ -12,9 +13,14 @@ export const QURAN_RESOURCE_FILTER = 'quran_core:1';
 export const SAHIH_RESOURCE_ID = 20;
 export const SAHIH_RESOURCE_FILTER = 'translations:20';
 
-const resourceGroupSchema = z.enum(['quran_core', 'translations']);
+export const IBN_KATHIR_RESOURCE_FILTER =
+  `tafsirs:${IBN_KATHIR_RESOURCE_ID}` as const;
+
+const resourceGroupSchema = z.enum(['quran_core', 'translations', 'tafsirs']);
 type ResourceFilter =
-  typeof QURAN_RESOURCE_FILTER | typeof SAHIH_RESOURCE_FILTER;
+  | typeof QURAN_RESOURCE_FILTER
+  | typeof SAHIH_RESOURCE_FILTER
+  | typeof IBN_KATHIR_RESOURCE_FILTER;
 
 const syncPageSchema = z.object({
   sync: z.object({
