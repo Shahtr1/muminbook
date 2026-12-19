@@ -51,7 +51,7 @@ test('Books and My Files controls fit and search their own views', async ({
   );
   const bookList = page.getByTestId('explorer-list');
   await expect(bookList).toHaveCSS('padding-top', mobile ? '32px' : '48px');
-  await expect(bookList).toHaveCSS('row-gap', mobile ? '56px' : '128px');
+  await expect(bookList).toHaveCSS('row-gap', mobile ? '24px' : '56px');
   await expect(favourites).toHaveCSS('border-top-width', '0px');
   if (mobile) {
     await expect(favourites.getByText('Favourites')).toBeHidden();
