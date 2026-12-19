@@ -52,7 +52,7 @@ test.describe('Parent-Child Trash Semantics', () => {
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${childFile}.txt`)
+      explorer.locators.file(page, `${childFile}`)
     );
     await explorer.expect.fileNotVisible(page, childFile);
 
@@ -66,7 +66,7 @@ test.describe('Parent-Child Trash Semantics', () => {
     const id = `${Date.now()}`;
     const parent = `pct-chain-parent-${id}`;
     const childFile = `pct-chain-child-${id}`;
-    const childFileWithExt = `${childFile}.txt`;
+    const childFileWithExt = `${childFile}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parent);
@@ -131,7 +131,7 @@ test.describe('Parent-Child Trash Semantics', () => {
       (r: any) => r.name === childFolder && r.type === 'folder'
     );
     const trashedNestedFile = trashItems.find(
-      (r: any) => r.name === `${nestedFile}.txt` && r.type === 'file'
+      (r: any) => r.name === `${nestedFile}` && r.type === 'file'
     );
 
     expect(trashedParent).toBeTruthy();
@@ -159,7 +159,7 @@ test.describe('Parent-Child Trash Semantics', () => {
 
     const trashItems = await getTrashItems(page);
     const trashedChild = trashItems.find(
-      (r: any) => r.name === `${childFile}.txt` && r.type === 'file'
+      (r: any) => r.name === `${childFile}` && r.type === 'file'
     );
     expect(trashedChild).toBeTruthy();
 

@@ -172,8 +172,7 @@ describe('Resource Controller', () => {
         name: 'document',
         type: ResourceType.File,
         path: '/documents',
-        fileUrl: 'https://example.com/file.pdf',
-        contentType: 'application/pdf',
+        fileFormat: 'document',
       };
 
       mockRequest.body = resourceData;
@@ -199,8 +198,7 @@ describe('Resource Controller', () => {
           name: resourceData.name,
           type: ResourceType.File,
           path: resourceData.path,
-          fileUrl: resourceData.fileUrl,
-          contentType: resourceData.contentType,
+          fileFormat: resourceData.fileFormat,
         },
         mockUserId
       );
@@ -261,7 +259,7 @@ describe('Resource Controller', () => {
       expect(resourceService.createResource).not.toHaveBeenCalled();
     });
 
-    it('should pass validation error to next() for invalid file URL', async () => {
+    it('rejects external file URL creation', async () => {
       mockRequest.body = {
         name: 'document.pdf',
         type: ResourceType.File,

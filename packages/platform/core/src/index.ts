@@ -5,3 +5,4 @@ export * from './suhufPerformance.js';
 export * from './sadaPerformance.js';
 export * from './appAnalytics.js';
 export * from './workspaceLimits.js';
+export * from './nativeDocument.js';

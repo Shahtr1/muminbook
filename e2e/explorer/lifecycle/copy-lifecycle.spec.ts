@@ -37,9 +37,7 @@ const expectIndexedFilesVisible = async (
   indexes: number[]
 ) => {
   for (const i of indexes) {
-    await expect(
-      explorer.locators.file(page, `(${i}) ${base}.txt`)
-    ).toBeVisible();
+    await expect(explorer.locators.file(page, `(${i}) ${base}`)).toBeVisible();
   }
 };
 
@@ -80,30 +78,27 @@ test.describe('Copy Explorer Lifecycle', () => {
     await explorer.search.set(page, base);
     await explorer.edit.copy(
       page,
-      explorer.locators.file(page, `${base}.txt`),
+      explorer.locators.file(page, `${base}`),
       'my-files'
     );
 
-    await expect(explorer.locators.file(page, `${base}.txt`)).toBeVisible();
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `${base}`)).toBeVisible();
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toBeVisible();
 
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+    await explorer.trash.move(page, explorer.locators.file(page, `${base}`));
     await explorer.search.set(page, base);
-    await expect(explorer.locators.file(page, `${base}.txt`)).toHaveCount(0);
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `${base}`)).toHaveCount(0);
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toBeVisible();
 
     await explorer.navigation.goToTrash(page);
-    await expect(explorer.locators.file(page, `${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `${base}`)).toBeVisible();
 
-    await restoreTrashedByName(page, `${base}.txt`, 'file');
+    await restoreTrashedByName(page, `${base}`, 'file');
 
     await explorer.navigation.openMyFiles(page);
     await explorer.search.set(page, base);
-    await expect(explorer.locators.file(page, `${base}.txt`)).toBeVisible();
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `${base}`)).toBeVisible();
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toBeVisible();
   });
 
   test('folder lifecycle → create → copy → trash original → restore', async ({
@@ -149,27 +144,25 @@ test.describe('Copy Explorer Lifecycle', () => {
     await explorer.search.set(page, base);
     await explorer.edit.copy(
       page,
-      explorer.locators.file(page, `${base}.txt`),
+      explorer.locators.file(page, `${base}`),
       'my-files'
     );
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `(1) ${base}.txt`)
+      explorer.locators.file(page, `(1) ${base}`)
     );
     await explorer.search.set(page, base);
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toHaveCount(
-      0
-    );
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toHaveCount(0);
 
     await explorer.navigation.goToTrash(page);
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toBeVisible();
 
-    await restoreTrashedByName(page, `(1) ${base}.txt`, 'file');
+    await restoreTrashedByName(page, `(1) ${base}`, 'file');
 
     await explorer.navigation.openMyFiles(page);
     await explorer.search.set(page, base);
-    await expect(explorer.locators.file(page, `(1) ${base}.txt`)).toBeVisible();
+    await expect(explorer.locators.file(page, `(1) ${base}`)).toBeVisible();
   });
 
   test('copy folder into same directory → auto-rename with (1) prefix → (2) prefix → (3) prefix', async ({
@@ -197,7 +190,7 @@ test.describe('Copy Explorer Lifecycle', () => {
 
     await copyNTimes(
       page,
-      explorer.locators.file(page, `${base}.txt`),
+      explorer.locators.file(page, `${base}`),
       'my-files',
       3
     );
@@ -208,12 +201,12 @@ test.describe('Copy Explorer Lifecycle', () => {
   test('copy item at max length boundary → base truncated to fit (1) prefix', async ({
     page,
   }) => {
-    const suffix = `${Date.now()}`.slice(-10);
-    const base = `${'A'.repeat(90)}${suffix}`;
+    const token = `${Date.now()}`.slice(-10);
+    const base = `${token}${'A'.repeat(90)}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
-    await explorer.search.set(page, base);
+    await explorer.search.set(page, token);
     await explorer.edit.copy(
       page,
       explorer.locators.folder(page, base),
@@ -261,12 +254,12 @@ test.describe('Copy Explorer Lifecycle', () => {
   test('copy item when truncated base conflicts → increments suffix deterministically', async ({
     page,
   }) => {
-    const suffix = `${Date.now()}`.slice(-10);
-    const base = `${'B'.repeat(90)}${suffix}`;
+    const token = `${Date.now()}`.slice(-10);
+    const base = `${token}${'B'.repeat(90)}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
-    await explorer.search.set(page, base);
+    await explorer.search.set(page, token);
 
     await copyNTimes(page, explorer.locators.folder(page, base), 'my-files', 3);
 

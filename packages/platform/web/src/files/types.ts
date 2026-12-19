@@ -2,8 +2,7 @@ export interface ResourceInput {
   name: string;
   type: 'folder' | 'file';
   path: string;
-  fileUrl?: string;
-  contentType?: string;
+  fileFormat?: 'document';
 }
 
 export interface Resource extends ResourceInput {

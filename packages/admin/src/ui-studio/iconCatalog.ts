@@ -20,6 +20,7 @@ import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import { createElement, lazy, type ComponentType } from 'react';
 import { matchesSearch } from './catalog';
 import { UiStudioSVG } from '@muminbook/web/ui/icons/UiStudioSVG';
+import { ConfigSVG } from '../config/icons/ConfigSVG';
 
 // Load the large illustrations only when the icon gallery renders them.
 const CardSVG = lazy(async () => {
@@ -39,6 +40,7 @@ const FullTrashSVG = (props: Parameters<typeof TrashSVG>[0]) =>
   createElement(TrashSVG, { ...props, empty: false });
 
 const appIcons = {
+  ConfigSVG,
   AyatSVG,
   BellSVG,
   CardSVG,

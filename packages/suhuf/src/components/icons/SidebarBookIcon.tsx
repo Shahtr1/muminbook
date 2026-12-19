@@ -1,55 +1,31 @@
 import { chakra } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
-import { suhufColors } from '../../suhufColors';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function SidebarBookIcon({ active, dimensions = '16px' }: IconProps) {
+  const { icon } = useSemanticColors();
   return (
     <chakra.svg
       aria-hidden="true"
       data-book-state={active ? 'open' : 'closed'}
       boxSize={dimensions}
       viewBox="0 0 24 24"
-      fill="none"
-      css={{
-        '--suhuf-book-page': {
-          base: suhufColors.frame.light,
-          _dark: suhufColors.frame.dark,
-        },
-      }}
+      fill="currentColor"
+      color={active ? icon.active : icon.default}
+      _groupHover={{ color: icon.active }}
     >
       {active ? (
-        <>
-          <path
-            d="M2.75 4.5 10 7.1c.7.25 1.4.75 2 1.4.6-.65 1.3-1.15 2-1.4l7.25-2.6v14.1L14 21.15c-.8.28-1.5.7-2 1.1-.5-.4-1.2-.82-2-1.1L2.75 18.6V4.5Z"
-            fill="currentColor"
-          />
-          <path
-            d="M12 8.5V21M12 7.5 6 2.5v2M12 7.5l6-5v2"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path
-            d="M12 9.4v11.5"
-            stroke="var(--suhuf-book-page, Canvas)"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-        </>
+        <path
+          fillRule="evenodd"
+          d="M1 4.65h2V2.5c3.2-.37 6.2.35 9 1.9 2.8-1.55 5.8-2.27 9-1.9v2.15h2v16.8c-3.7-.54-7.25.02-11 1.45-3.75-1.43-7.3-1.99-11-1.45V4.65ZM4.2 3.63v15c2.47-.08 4.72.44 7.05 1.51V5.31C8.96 4.1 6.6 3.53 4.2 3.63Zm15.6 0c-2.4-.1-4.76.47-7.05 1.68v14.83c2.33-1.07 4.58-1.59 7.05-1.51v-15Z"
+        />
       ) : (
         <>
           <path
-            d="M4.25 6.75 17 2l2.75 1.6v14.3L7 22.5l-2.75-1.65V6.75Z"
-            fill="currentColor"
+            fillRule="evenodd"
+            d="M5.4 1.5h14.1v17H5.55c-.7 0-1.43.24-2.05.7V3.4c0-1.05.85-1.9 1.9-1.9Zm1.8 5a.8.8 0 0 0 0 1.6h8.7a.8.8 0 0 0 0-1.6H7.2Zm0 3.65a.8.8 0 0 0 0 1.6h8.7a.8.8 0 0 0 0-1.6H7.2Z"
           />
-          <path
-            d="M7 21.2V8.2l11.4-4.3M5.6 7.2l11.45-4.3"
-            stroke="var(--suhuf-book-page, Canvas)"
-            strokeWidth="1"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          <path d="M5.7 20.1h12.9v2.4H5.7a1.2 1.2 0 1 1 0-2.4Z" />
         </>
       )}
     </chakra.svg>

@@ -97,7 +97,12 @@ export function SadaAyahOverlayPreview() {
   const palette = useSadaPalette();
   const [current, setCurrent] = useState(2);
   return (
-    <Box className="sada-ui sada-window sada-now" style={palette} h="420px">
+    <Box
+      className="sada-ui sada-window sada-now"
+      data-now-playing="true"
+      style={palette}
+      h="420px"
+    >
       <label className="sada-now-recording">
         Ayah
         <select

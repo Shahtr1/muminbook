@@ -29,10 +29,7 @@ export const useRenameResource = () => {
           item._id === variables.id
             ? {
                 ...item,
-                name:
-                  item.type === 'file' && !sanitized.endsWith('.txt')
-                    ? `${sanitized}.txt`
-                    : sanitized,
+                name: sanitized,
               }
             : item
         );

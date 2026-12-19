@@ -1,4 +1,5 @@
 export { createAdminRouter } from './routes/admin.route.js';
+export { refreshProductLimits } from './services/product-config.service.js';
 export {
   adminUserIdSchema,
   createAdminUsersQuerySchema,

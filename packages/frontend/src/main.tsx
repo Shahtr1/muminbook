@@ -12,8 +12,17 @@ import API from './lib/api/apiClient';
 import { isAndroidApp, isNativeApp } from './app/platform/platform';
 import { DefaultLoadingIconContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { AndroidLoadingMark, MuminbookMark } from './app/icons/MuminbookMark';
+import { registerPlugin } from '@capacitor/core';
+import {
+  configureNativeDocumentExport,
+  type NativeDocumentExport,
+} from '@muminbook/web/files/documentExport';
 
 configureWebTransport(API);
+if (isAndroidApp)
+  configureNativeDocumentExport(
+    registerPlugin<NativeDocumentExport>('DocumentExport')
+  );
 
 const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
   ? lazy(() => import('./app/LocalQueryDevtools'))

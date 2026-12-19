@@ -104,8 +104,8 @@ export function ExplorerToolbar({
         {!isTrashView && (
           <AddMenu
             data-testid="explorer-add"
-            onCreate={({ name, type }) =>
-              createResource({ name, type, path: folderPath })
+            onCreate={(resource) =>
+              createResource({ ...resource, path: folderPath })
             }
           />
         )}

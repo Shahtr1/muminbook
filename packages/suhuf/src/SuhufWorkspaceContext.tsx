@@ -4,7 +4,7 @@ import type {
   QuranStructure,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
-import type { Resource } from '@muminbook/web/files/types';
+import type { ResourceSummary } from '@muminbook/web/files/resources';
 import type {
   Juz,
   QuranDivision,
@@ -112,7 +112,8 @@ interface WorkspaceContext extends WorkspaceData {
   activePersonalFileId: string | undefined;
   fileTreeFolders: SuhufConfig['fileTreeFolders'];
   setFileTreeFolderExpanded: (id: string, expanded: boolean) => void;
-  openPersonalFile: (file: Resource) => void;
+  openPersonalFile: (file: ResourceSummary, onLimit?: () => void) => void;
+  renamePersonalFile: (id: string, name: string) => void;
   focusPanel: (direction: Direction, followSelection?: boolean) => void;
   selectTab: (direction: Direction, id: string) => void;
   closeTab: (direction: Direction, id: string) => void;
@@ -314,17 +315,25 @@ export function SuhufProvider({
     updateConfig({ readingFiles: { [key]: edit(settings) } });
   }
 
-  function openPersonalFile(file: Resource) {
-    const result = openWorkspaceTab(currentConfig(), {
-      id: fileTabId(file._id),
-      fileType: 'user',
-      source: file._id,
-      name: file.name,
-    });
+  function openPersonalFile(
+    file: ResourceSummary,
+    onLimit = () => toast.error({ message: suhufFileTabLimitMessage })
+  ) {
+    const result = openWorkspaceTab(
+      currentConfig(),
+      {
+        id: fileTabId(file._id),
+        fileType: 'user',
+        source: file._id,
+        name: file.name,
+      },
+      {
+        besideReading: file.fileFormat === 'document',
+        unavailableFileIds: suhuf.unavailableFileIds,
+      }
+    );
     if (!result) {
-      toast.error({
-        message: suhufFileTabLimitMessage,
-      });
+      onLimit();
       return;
     }
     if (result.patch) updateConfig(result.patch);
@@ -428,6 +437,20 @@ export function SuhufProvider({
     activePersonalFileId:
       activePanel?.fileType === 'user' ? activePanel.source : undefined,
     openPersonalFile,
+    renamePersonalFile: (id, name) => {
+      const tabId = fileTabId(id);
+      const current = getWorkspacePanels(currentConfig());
+      if (current.some(({ tabs }) => tabs?.some((tab) => tab.id === tabId))) {
+        updateConfig({
+          panels: current.map((panel) => ({
+            ...panel,
+            tabs: panel.tabs?.map((tab) =>
+              tab.id === tabId ? { ...tab, name } : tab
+            ),
+          })),
+        });
+      }
+    },
     focusPanel,
     selectTab: (direction, id) => {
       editPanel(direction, (panel) => selectPaneTab(panel, id));

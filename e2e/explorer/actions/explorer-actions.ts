@@ -1,34 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
-
-/* -------------------------------------------------- */
-/* Helpers */
-
-/* -------------------------------------------------- */
-
-function fileName(base: string) {
-  return `${base}.txt`;
-}
-
-function waitForResourceResponse(page: Page, method: string, path: string) {
-  let refreshingSession = false;
-  return page.waitForResponse(async (response) => {
-    if (
-      response.request().method() !== method ||
-      new URL(response.url()).pathname !== path
-    ) {
-      return false;
-    }
-
-    if (response.status() === 401 && !refreshingSession) {
-      const body = await response.json().catch(() => null);
-      // The browser refreshes an expired session and retries the request once.
-      refreshingSession = body?.errorCode === 'InvalidAccessToken';
-      return !refreshingSession;
-    }
-
-    return true;
-  });
-}
+import { waitForMutationResponse } from '../../auth/wait-for-mutation-response';
 
 /* -------------------------------------------------- */
 /* Navigation */
@@ -98,7 +69,7 @@ async function submitCreate(page: Page) {
   await expect(confirmBtn).toBeVisible();
   // Some callers navigate immediately, which would abort an unfinished create request.
   await Promise.all([
-    waitForResourceResponse(page, 'POST', '/resources'),
+    waitForMutationResponse(page, 'POST', '/resources'),
     confirmBtn.click(),
   ]);
 }
@@ -172,7 +143,7 @@ async function submitResourceAction(
   const resourceId = await item.getAttribute('data-resource-id');
   const path = `/resources/${resourceId}${pathSuffix}`;
   const [response] = await Promise.all([
-    waitForResourceResponse(item.page(), method, path),
+    waitForMutationResponse(item.page(), method, path),
     submitButton.click(),
   ]);
   expect(response.ok(), `${method} ${path} returned ${response.status()}`).toBe(
@@ -261,27 +232,11 @@ const edit = {
 
 const expectors = {
   async folderVisible(page: Page, name: string) {
-    try {
-      await expect(locators.folder(page, name)).toBeVisible();
-    } catch {
-      await expect(
-        page
-          .getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
-          .filter({ visible: true })
-          .first()
-      ).toBeVisible();
-    }
+    await expect(locators.folder(page, name)).toBeVisible();
   },
 
-  async fileVisible(page: Page, baseName: string) {
-    const name = fileName(baseName);
-    try {
-      await expect(locators.file(page, name)).toBeVisible();
-    } catch {
-      await expect(
-        page.getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
-      ).toBeVisible();
-    }
+  async fileVisible(page: Page, name: string) {
+    await expect(locators.file(page, name)).toBeVisible();
   },
 
   async folderNotVisible(page: Page, name: string) {
@@ -289,17 +244,13 @@ const expectors = {
   },
 
   async fileNotVisible(page: Page, baseName: string) {
-    await expect(locators.file(page, fileName(baseName))).toHaveCount(0);
+    await expect(locators.file(page, baseName)).toHaveCount(0);
   },
 
   async toastVisible(page: Page, message: string) {
     await expect(locators.toast(page, message)).toBeVisible();
   },
 };
-
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export const explorer = {
   navigation,

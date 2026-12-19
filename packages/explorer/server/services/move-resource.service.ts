@@ -46,6 +46,7 @@ export const moveResource = async (
   const conflict = await ResourceModel.findOne({
     path: newPath,
     userId,
+    deleted: false,
   });
   appAssert(
     !conflict,

@@ -12,6 +12,15 @@ export function Terms() {
           your account.
         </Text>
       </PolicySection>
+      <PolicySection title="Workspace limits">
+        <Text>
+          Administrators can adjust limits for open windows, Suhuf tabs,
+          document size and lines, file and folder names, copying, and recent
+          folders. Lowering these limits does not delete existing files or close
+          open tabs. Documents above a new limit must be shortened before they
+          can be saved.
+        </Text>
+      </PolicySection>
       <PolicySection title="Content and conduct">
         <Text>
           Muminbook’s content rules apply to material you store, upload, link

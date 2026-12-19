@@ -1,3 +1,5 @@
+import type { ProductLimits } from '@muminbook/core';
+
 export interface User {
   _id: string;
   email: string;
@@ -9,6 +11,7 @@ export interface User {
   verified?: boolean;
   backupEmail?: string;
   backupPending?: boolean;
+  productLimits?: ProductLimits;
 }
 
 export const needsSecurityAttention = (user?: User) =>

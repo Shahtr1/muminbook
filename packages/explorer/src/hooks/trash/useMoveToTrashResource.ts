@@ -1,4 +1,5 @@
 import { useExplorerRoutes } from '../useExplorerRoutes';
+import { invalidateFileAvailability } from '@muminbook/web/files/resources';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { moveToTrash } from '../../resources.service';
@@ -28,6 +29,8 @@ export const useMoveToTrashResource = () => {
         });
         queryClient.invalidateQueries({ queryKey: ['isTrashEmpty'] });
         queryClient.invalidateQueries({ queryKey: ['overview'] });
+        queryClient.invalidateQueries({ queryKey: ['resources'] });
+        void invalidateFileAvailability(queryClient);
       }
     },
     onError: toast.error,

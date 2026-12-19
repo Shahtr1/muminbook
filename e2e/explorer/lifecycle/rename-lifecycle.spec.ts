@@ -80,21 +80,23 @@ test.describe('Rename Explorer Lifecycle', () => {
     await explorer.expect.folderVisible(page, oldName);
   });
 
-  test('rename folder rejects name exceeding max length', async ({ page }) => {
-    const id = `${Date.now()}`;
-    const oldName = `rn-folder-len-${id}`;
-
+  test('rename folder limits typed names to the maximum length', async ({
+    page,
+  }) => {
+    const original = `rename-limit-folder-${Date.now()}`;
+    const limited = 'A'.repeat(100);
     await explorer.navigation.openMyFiles(page);
-    await explorer.create.folder(page, oldName);
-
-    await explorer.edit.rename(
-      page,
-      explorer.locators.folder(page, oldName),
-      'A'.repeat(101)
-    );
-
-    await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
-    await explorer.expect.folderVisible(page, oldName);
+    await explorer.create.folder(page, original);
+    const item = explorer.locators.folder(page, original);
+    await item.getByTestId('item-toolbar-menu').click();
+    await page.getByTestId('rename').click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByPlaceholder('New name');
+    await input.fill(limited + 'Extra');
+    await expect(input).toHaveAttribute('maxlength', String(limited.length));
+    await expect(input).toHaveValue(limited);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await explorer.expect.folderVisible(page, original);
   });
 
   test('rename folder rejects empty after normalization', async ({ page }) => {
@@ -149,7 +151,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       newBase
     );
 
@@ -168,7 +170,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       rawName
     );
 
@@ -184,7 +186,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       'invalid@name'
     );
 
@@ -206,7 +208,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       '---___'
     );
 
@@ -217,21 +219,23 @@ test.describe('Rename Explorer Lifecycle', () => {
     await explorer.expect.fileVisible(page, oldBase);
   });
 
-  test('rename file rejects name exceeding max length', async ({ page }) => {
-    const id = `${Date.now()}`;
-    const oldBase = `rn-file-len-${id}`;
-
+  test('rename file limits typed names to the maximum length', async ({
+    page,
+  }) => {
+    const original = `rename-limit-file-${Date.now()}`;
+    const limited = 'A'.repeat(100);
     await explorer.navigation.openMyFiles(page);
-    await explorer.create.file(page, oldBase);
-
-    await explorer.edit.rename(
-      page,
-      explorer.locators.file(page, `${oldBase}.txt`),
-      'A'.repeat(101)
-    );
-
-    await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
-    await explorer.expect.fileVisible(page, oldBase);
+    await explorer.create.file(page, original);
+    const item = explorer.locators.file(page, original);
+    await item.getByTestId('item-toolbar-menu').click();
+    await page.getByTestId('rename').click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByPlaceholder('New name');
+    await input.fill(limited + 'Extra');
+    await expect(input).toHaveAttribute('maxlength', String(limited.length));
+    await expect(input).toHaveValue(limited);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await explorer.expect.fileVisible(page, original);
   });
 
   test('rename file rejects empty after normalization', async ({ page }) => {
@@ -243,7 +247,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       '     '
     );
 
@@ -264,7 +268,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${sourceBase}.txt`),
+      explorer.locators.file(page, `${sourceBase}`),
       siblingBase
     );
 
@@ -315,21 +319,21 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       renamedBase
     );
     await explorer.expect.fileVisible(page, renamedBase);
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
     await explorer.expect.fileNotVisible(page, renamedBase);
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.openMyFiles(page);
@@ -372,18 +376,18 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       renamedBase
     );
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.delete(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.openMyFiles(page);

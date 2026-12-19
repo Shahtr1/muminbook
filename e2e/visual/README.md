@@ -13,3 +13,5 @@ npm run test:visual
 ```
 
 Inspect the expected, actual, and diff images in `test-results/visual` when a screenshot fails. Update snapshots only for reviewed visual changes. Use the same Ubuntu release and the browser bundled with the repo's Playwright version when regenerating them.
+
+The native Document editor, document creation menu, and Admin Config checks assert their layout and behavior directly and attach screenshots to the Playwright report for review. These include large-font gutter bounds, responsive tool grouping, loading and error centering, and extension-free document creation and renaming. CI can run these checks without new operating-system-specific image baselines.

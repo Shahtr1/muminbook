@@ -4,20 +4,21 @@ import ResourceModel from '../models/resource.model.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
+import { randomUUID } from 'node:crypto';
+import { documentSaveSchema } from '../schemas/document.schema.js';
 
 export type CreateResourceParams = {
   name: string;
   type: ResourceType;
   path: string;
-  fileUrl?: string;
-  contentType?: string;
+  fileFormat?: 'document';
 };
 
 export const createResource = async (
   data: CreateResourceParams,
   userId: PrimaryId
 ) => {
-  let { name, type, path, fileUrl, contentType } = data;
+  const { name, type, path } = data;
 
   const parentPath = decodeURIComponent(path);
 
@@ -30,20 +31,12 @@ export const createResource = async (
 
   appAssert(parentFolder, NOT_FOUND, 'Parent folder not found');
 
-  // Handle extension for file
-  if (type === ResourceType.File && !name.endsWith('.txt')) {
-    name = `${name}.txt`;
-  }
-
   const fullPath = normalizeSlashes(`${parentPath}/${name}`);
 
-  // Conflict rule:
-  // Same name + same parent + same type → conflict
-  // Cross-type allowed
+  // Documents and folders share one name space within their parent folder.
   const existing = await ResourceModel.findOne({
     parent: parentFolder._id,
     name: { $eq: name },
-    type: { $eq: type },
     userId,
     deleted: false,
   });
@@ -51,7 +44,7 @@ export const createResource = async (
   appAssert(
     !existing,
     CONFLICT,
-    `A ${type === ResourceType.File ? 'file' : 'folder'} with this name already exists`
+    'An item with this name already exists in this folder'
   );
 
   const resource = await ResourceModel.create({
@@ -60,8 +53,22 @@ export const createResource = async (
     path: fullPath,
     parent: parentFolder._id,
     userId,
-    fileUrl: type === ResourceType.File ? fileUrl : undefined,
-    contentType: type === ResourceType.File ? contentType : undefined,
+    ...(type === ResourceType.File && {
+      fileFormat: 'document',
+      documentContent: documentSaveSchema.parse({
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { id: randomUUID() },
+            },
+          ],
+        },
+      }),
+    }),
   });
 
   return {
@@ -69,5 +76,6 @@ export const createResource = async (
     name: resource.name,
     type: resource.type,
     path: resource.path,
+    ...(resource.fileFormat && { fileFormat: resource.fileFormat }),
   };
 };

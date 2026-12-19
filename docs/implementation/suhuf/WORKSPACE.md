@@ -1,0 +1,338 @@
+# Suhuf study workspace
+
+Status: phased implementation plan. Phase 2 is in design discussion; implement after the remaining workflow decisions are agreed.
+
+## Purpose
+
+Complete the study workflow for books and personal files through a common source and connection standard. A reader should be able to read, select a passage, write a private note in My Files, connect sources, and revisit those connections later. Students, teachers, and scholars can build on the same workflow as their research grows. The Arabic Qur'an (Indo-Pak) and Saheeh International English translation are the first book integrations and acceptance fixtures.
+
+The experience should feel familiar to a person using a word processor or reading an article. Users can write and format text visually without learning Markdown syntax. The interface should reveal advanced tools as the user needs them.
+
+## Current implementation
+
+- The reading adapters support `indopak` and `sahih`. Sahih al-Bukhari and Sahih Muslim are catalog entries without working reading adapters.
+- Suhuf already has two resizable work panes, tabs, book navigation, paginated readers, saved reading positions, and a shared My Files tree.
+- **New file** in Suhuf creates an editable native Document in the selected My Files folder and opens it with revision-aware autosave. Explorer creates the same native Document type. TXT and PDF are export formats.
+- Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. Both Explorer and Suhuf create native Documents using the same resource lifecycle without an extension.
+- Trashing a file or folder updates My Files and hides any affected open file tabs, including files in nested folders. Restoring those files makes their saved tabs available again when their slots are still free. Opening a file or book can reuse a slot from Trash while preserving the former tab's saved position.
+- Moving a file preserves its open tab and editing position. Copying a file from Suhuf opens the new copy when the workspace has room for another tab. The copy is saved to its destination when the tab limit is reached.
+- The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
+- Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
+
+## Proposed product experience
+
+### 1. Read and write
+
+Start with one book open and the bottom panel collapsed with a small set of compatible book tabs, selected from configurable catalog defaults. Keep the existing resizable workspace and Suhuf's appearance.
+
+1. Open a book through Library and navigate using that book's existing controls.
+2. Use **New file** in My Files to create a blank document. Ask for a file name and use the current folder when one is selected.
+   Documents and folders share one name space within a folder. Creation, renaming, and moving reject a name already used by either kind of active item. Copying and individual restoration choose a numbered name when needed. Items in Trash do not reserve active folder names.
+3. Open the document in the other pane when a book is already open. The reader and document can exchange pane positions. Preserve both tabs and their reading or editing positions when the user changes focus, switches tabs, or reopens Suhuf.
+4. Provide a compact toolbar with common formatting, font family and size, lists, find and replace, Go to line, text alignment and direction, and undo/redo. Collapse complete tool groups in priority order as space narrows. Show line numbers at 80% of the row text size (minimum 10px), emphasize the caret's line using the theme's primary text color, and show subtle alternating rows by default. View controls toggle numbers and shading. The status bar shows the caret’s line and column.
+
+5. Limit each document to 300 logical lines by default. The database-backed **Admin → Config** setting determines this limit for both editor and save validation. Visual wrapping depends on the pane width and does not consume additional stored lines. Seven product limits are administered there; settings changes are audited and use revision checks to prevent concurrent overwrites. Lowering a limit preserves existing data and tabs; open clients receive updated limits on reload.
+6. Save changes automatically and show saving, saved, and retry states. Show a clear way to rename a document and locate it in My Files.
+
+On desktop, the panes sit left and right. On mobile, the split orientation is top and bottom, with one focused reading or writing view available at a time. Returning to the other view restores its position. The touch selection, keyboard, and formatting controls must work on mobile and Android.
+
+### 2. Link and quote sources
+
+Phase 2 uses document-owned personal links and provider-supplied book relationships. Users can begin creating a personal link from their Document or from a book's normal passage popover. Both entry points save the link inside a Document, pointing to a book location or another Document. Book-to-book correspondence and editorial references come from registered source data. Manual book-to-book connection creation is outside this workflow.
+
+Writing remains free-form. Users select their own words to attach a link, or insert a source-reference label and write after it. Preserve exact source wording, edition identity, and location for quotations. Keep quotations, translations, editorial footnotes, and personal commentary distinguishable.
+
+#### Start from a book
+
+1. In normal reading mode, select an ayah, another supported passage, selected words, or a supported structural location. The normal passage popover offers **Add to Document**, alongside the source's other available actions.
+2. Choose an already-open Document, another accessible existing Document, or create a new Document. Open or activate it in the other work pane.
+3. Insert a readable source-reference label at the Document's last remembered cursor position, with the end of the Document as the fallback. For example, the label could read **Saheeh International / 2:3**. The precise label format remains a presentation detail.
+4. Make the Document active and place the cursor after the inserted reference so the user can continue typing. Save through the existing revision-aware document workflow and show its save or retry state.
+
+This creates a Document-to-book link. Selecting the cited book location later makes the Document discoverable through the reverse lookup. Inserting a source-reference label and inserting the source's exact quotation are distinct actions. The quotation action remains in the phase scope; its detailed placement and controls still need discussion.
+
+#### Start from a Document
+
+1. Select the words to link and activate the existing Link control.
+2. Offer **Source** and **Web address**. A web address links selected words to an external website and opens through the normal browser link behaviour. A source can be an accessible book or another Document. The default choice between Source and Web address is undecided.
+3. For a book destination, choose an open book or another accessible source and enter **Choose link destination** mode in the other work pane. Preserve the originating Document, its selected words, and its insertion context throughout the task.
+4. Choose the destination using the book's own navigation and reference types. Users can select a passage or words, or enter a supported reference such as **Surah 2, ayah 1**, an ayah range, or a whole division.
+5. Show the selected reference with **Add link** and **Cancel** in a persistent selection-mode header. Add link applies the reference to the originating words and returns focus to the Document. A failed or conflicting save retains the draft and exposes the existing recovery workflow.
+
+Document-to-Document links are also in scope. A proposed destination picker uses a whole file or a cursor/text location and can display the file name, line, and column. Persist the file ID, stable block ID, and text position; display line and column alongside them because wrapping, font size, and edits change those numbers. The requested direction is to choose file destinations directly by file and cursor location, avoiding a book-style selection mode where possible. Finalise the picker interaction and how the cursor location is chosen before coding it.
+
+#### Selection mode and pane restoration
+
+Selection mode changes the behaviour of the book in the existing opposite work pane. Use the ordinary book tab and reader. There is at most one pending linking task per workspace. The separate temporary selection view has been rejected. Do not create a duplicate selection reader or assume a tab-limit exemption. Opening a source that is not already open and handling full tabs still need an agreed policy.
+
+Capture the selected book's normal reading position and settings before entering selection mode. Keep selection-mode navigation changes in task state and restore the book's normal position and settings after completion or cancellation. Temporary state belongs to the linking task within the existing reader. The lifetime of a newly opened ordinary source tab remains to be agreed.
+
+While choosing a book destination:
+
+- The book is read-only. Selecting a passage chooses a candidate link destination.
+- The usual passage-action popover is replaced by selection controls. Play ayah, ordinary Connections actions, annotations, and other passage commands are unavailable in this mode. Selection does not start or change recitation. Existing playback can continue independently.
+- Keep the source's navigation tools available, including the navigation side toolbar, surah and other division controls, reference entry, search, scrolling, and paging. Show only types the chosen source supports.
+- Keep navigation, position, filters, and other selection-mode setting changes in temporary task state. They must not update normal source preferences, saved tab configuration, reading-position persistence, or Connections history. Completion saves the chosen link and the originating Document revision; browsing-state changes are discarded.
+- Show a persistent **Choose link destination** header, the candidate reference, **Add link**, and **Cancel**, with Suhuf styling and accessible controls. Keep the originating words visibly identified and make the relationship between the two panes understandable on desktop and stacked mobile layouts.
+- Confirm the saved destination against the current source and access rules when adding the link. If the originating text or destination changed or disappeared, preserve the draft and require a valid selection before saving.
+
+The earlier proposal for a separate dedicated selection pane is superseded by selection mode within the existing opposite pane. Normal work panes and source tabs resume their saved state after the linking task.
+
+#### Confirm actions that interrupt selection
+
+Allow switching or leaving after confirmation. Route any action that would interrupt or discard the pending linking task through one shared guard. This includes changing normal file or book tabs in either work pane, opening another normal file or book, closing either participating source, closing or minimizing the workspace/window when it interrupts the task, switching window apps, and following another application URL. Include browser Back and Forward and other in-app navigation paths. Other actions that replace or remove a participating source also use this guard.
+
+Use an app confirmation dialog:
+
+> **Cancel linking and switch?**
+>
+> Your link hasn't been added yet.
+>
+> **Keep selecting** / **Cancel linking and switch**
+
+Adapt the action wording for closing or leaving. Keep selecting dismisses the dialog and preserves the pending task. Confirming clears the pending link, restores normal pane state, and performs the originally requested action once. Keep ordinary Document autosave and unsaved-draft recovery independent of cancelling a pending link.
+
+Reference navigation and search in the book while selection mode is active continue within the task. Browser refresh, tab/window close, and external document navigation use the browser's leave confirmation where supported; its wording and availability are browser-controlled. Application dialogs cannot intercept every browser or operating-system exit. Handle native Android Back and app navigation through the available host navigation integration; unexpected process termination cannot guarantee a confirmation.
+
+Whether an explicit **Cancel** in the selection header exits immediately or also confirms remains undecided. A **Change source** control that preserves the originating words and clears the candidate destination is also a proposal awaiting agreement.
+
+#### Follow and manage saved links
+
+Following a citation or saved source link opens its exact location in the bottom reader. Preserve both work panes and their positions. Opening that source for active study or editing remains an explicit work-pane action. Selecting an existing link exposes its source details and controls for changing or removing it, plus a repair state when the saved location no longer resolves exactly.
+
+Use the common source and connection standard below for source selection, quotations, correspondence, navigation, and reverse lookups. Personal links and notes stay private by default. The current plan uses explicit identities, supplied mappings, and personal references for Connections. AI models, RAG, and semantic similarity matching are outside the agreed phase design.
+
+### 3. Passage chooser
+
+In normal reading mode, selecting an ayah or another supported passage in a work pane opens Suhuf's shared popover, anchored to the selection. During link-destination selection mode, use the selection controls described above. The popover has a maximum height. Its results scroll below the audio action, search field, and category tabs.
+
+- Offer **Add to Document** for a selected book location. Existing book correspondence is discovered from registered mappings. Documents appear through their saved links to the chosen location.
+- Show **Play ayah** first when the source has recitation for the selected ayah. Activating it starts playback immediately in the existing sidebar rail using the selected reciter. The first release plays one ayah at a time.
+- Place Chakra Tabs inside the shared popover. Use grid, book, and folder icons for All connections, Books, and My Files. All opens by default and groups results by source kind. Give each icon a tooltip, accessible name, and visible selected state.
+- Search filters accessible connections for the current selection by source title, file name, or excerpt. The query survives category changes. The first release scopes search to the Connections popover.
+- Group results by source and show its match count. Include excerpts and label the relationships clearly, for example **Same ayah**, **Referenced by the source**, or **Your note**. A backlink opens the location in an accessible file or book that linked to the selection.
+- Selecting a passage, browsing categories, and dismissing the popover preserve both work panes, bottom readers, and playback. Choosing a result moves the bottom reader. Choosing the audio action changes playback.
+
+### 4. Bottom panel (Connections)
+
+Replace the placeholder tabs with up to five source tabs per workspace, counting books and files together. When Connections initializes, choose up to two eligible, accessible books from catalog preferences. Exclude books already open in the work panes. If none qualify, start with an empty tab list and the Add sources action. Save the initial choice once, including an empty list. Users can later add books that are open in their work panes.
+
+Reuse the shared Suhuf popover and the existing multi-select checklist pattern for the source picker. Give the searchable books and files list a maximum height and show which sources already have tabs. Persist the user's ordered tabs, selected tab, expanded state, size, and each source's reading position per workspace. Restore the user's choices, including a deliberately empty tab list.
+
+Choosing a result or following a source link expands Connections, activates the destination tab, and jumps to the verified location. If the tab is missing, add it and save the new list. At five tabs, a new destination opens a replacement chooser listing the five current tabs as radio options. Begin with no option selected. Replace the chosen tab after confirmation. Cancel keeps the original tabs and positions. The same limit applies when adding through the source picker or reopening a source from history. Existing tabs can still be opened directly at the limit.
+
+Each tab opens a full, independently scrollable, read-only reader. Reuse the work reader's book rendering, cursor paging, and virtualization so users can read above and below the connected location. Use the shared rich-text rendering for files, including headings, quotations, and citations. Display an ayah's available translation footnotes with their attribution in the bottom reader. Footnotes stay attached to their parent ayah rather than having an independent cross-book mapping system. The reading surface has no toolbar, passage-selection actions, or editing controls. Keep tab and match actions in the panel header. When a source has no match for the current work-pane selection, keep its last content and reading position.
+
+For multiple matches, open the first in source reading order and show an index such as **1 of 3** in the header. Up and down arrow buttons jump to the previous and next match. Disable them at their respective boundaries. A close icon dismisses match navigation and keeps the current reading position. Prefer recognizable icons for actions and filters, with tooltips, accessible names, and visible states.
+
+Restore positions when users switch tabs or reopen Suhuf. Show **This source is unavailable** in a shared centered panel state only for an unavailable source already in the saved tab config. Allow the user to close that tab. New workspace defaults and the picker list available sources. Reuse the existing collapse and maximize behavior. On mobile, bring the chosen result into view while preserving the work panes and their positions.
+
+### 5. Connections history
+
+Use a full-height Suhuf sidebar view with clickable entries and Back and Forward icon buttons. Record deliberate bottom-reader jumps, including navigation between sources and between matches. Capture the actual reading position just before each jump. For example, opening F at its first match from page 20 in C and then advancing to the second match produces a trail that goes back to the first match in F and then page 20 in C.
+
+Ordinary scrolling updates the source tab's saved position. Back and Forward move through existing checkpoints. A new jump from an earlier checkpoint clears the forward branch. Closing match navigation preserves the current position. Back restores the previous position.
+
+Persist at most **50 private checkpoints per workspace**, shared by Back and Forward. Store lightweight source and reading-position data, including a match reference when needed to reopen it. Drop the oldest checkpoint when adding a jump exceeds the limit. Recheck access and resolve the saved location when replaying an entry. If replay requires a tab replacement, move the history cursor after the user confirms and the destination opens. Back and Forward preserve both work panes and playback.
+
+### 6. Personal reading tools
+
+- Keep private highlights and short comments in the work reader's annotation toolbar. Support an entire passage or selected words, preserve the edition and location, and let the reader edit or remove the annotation.
+- Use My Files for longer reflections, research, lessons, and questions for a teacher. The writer can use an existing document or create a separate one. A dedicated question format can build on this file workflow later.
+- Replace the reading sidebar's Highlights and Comments placeholders with lists that open the exact annotated location.
+
+## Suhuf document editor
+
+Use Chakra's [Rich Text Editor composition](https://chakra-ui.com/docs/components/rich-text-editor), powered by Tiptap, for document editing. Suhuf owns the composition's styling and toolbar. Tiptap's [custom nodes and marks](https://tiptap.dev/docs/editor/core-concepts/extensions) carry source links and quotations through editing and serialization. Use its [paragraph-level text direction](https://tiptap.dev/docs/editor/api/commands/nodes-and-marks/set-text-direction) for mixed Arabic and left-to-right writing.
+
+Keep a simple writing toolbar and use Suhuf's registered visual styles. Enable only text-based content features compatible with Muminbook's image-free interface. Reuse a rich-text renderer for document reading, full bottom-panel documents, and future publishing previews. Verify Arabic rendering and selection, keyboard navigation, focus handling, and touchscreen editing before finalizing the editor integration.
+
+## Common source and connection standard
+
+### Source registration
+
+Register each supported source kind through a public provider contract. The host composes book and Explorer file providers. Suhuf discovers accessible sources from this registry and the book catalog rather than maintaining a list of specific book IDs. Providers may use different storage formats, reader components, and navigation structures while following the same location and connection contract.
+
+| Provider responsibility         | Required behavior                                                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Identity                        | Return a stable source ID, source kind, title, and edition or content revision. Paths, names, and display order can change.  |
+| Discovery and access            | Expose currently accessible sources and supported capabilities. Authorize each server request using the current user.        |
+| Locations                       | Define the source's passage kinds, stable location IDs, display references, text range conventions, and location validation. |
+| Selection                       | Convert a reader or editor selection to one or more stable locations and exact source text.                                  |
+| Resolution                      | Resolve a saved location against its source and edition with explicit exact, changed, missing, or unavailable outcomes.      |
+| Opening and reading             | Open the resolved location with the provider's own navigation, return an excerpt for the chooser, and page the full source.  |
+| Recitation (optional)           | Resolve a playable ayah for the existing rail when the selected source supports recitation.                                  |
+| Correspondence (optional)       | Publish canonical passage identities or explicit edition-to-edition location mappings.                                       |
+| Editorial references (optional) | Supply attributable directed references in the standard connection format.                                                   |
+
+The frontend and server share validated, versioned source descriptors, location addresses, connection types, and result shapes. Each provider advertises supported operations such as reading, writing, linking, annotations, recitation, or mapping. A new book registers its metadata, location rules, and provider. A new file format registers its own location and rendering rules. The common editor, bottom panel, source picker, and connection service consume these contracts.
+
+### Locations and relationships
+
+A location address identifies an accessible source, its edition or revision, a provider-defined passage kind, and a stable location ID. A location may represent an ayah, hadith, chapter, paragraph, file block, or another registered passage type. For a text selection, preserve the range in the source text, exact selected text, and nearby context for resolving edits. Store multi-location selections as ordered segments. Stable identities resolve the saved target. Labels, page numbers, and paths help the user identify it.
+
+Connections use a shared relationship model with a stable relationship ID, origin location, destination location, relationship type, provenance, and access rules. Personal links originate in a Document and target a book or Document location. The book popover can create that same document-owned relationship by inserting a reference into the chosen Document. Reverse traversal makes the citing Document visible when selecting the book passage. Cross-book relationships come from supplied mappings or attributable editorial references.
+
+| Relationship           | Meaning and creation rule                                                                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Personal link          | A user-created reference saved in a Document and pointing to a book or Document location. Either entry point creates this same relationship. The user can edit or delete it. |
+| Quotation              | A link from an inserted quotation to its original location, with the exact wording and source edition preserved.                                                             |
+| Editorial reference    | A directed citation or cross-reference supplied by an attributable source or verified editorial dataset.                                                                     |
+| Edition correspondence | Locations mapped to the same canonical passage identity or through an explicit version-aware alignment. Correspondence can be one-to-many or many-to-many.                   |
+
+Resolve incoming and outgoing connections for a selected location. Return authorized results grouped by source for the chooser, with stable ordering and exact destination addresses for match navigation. Preserve relationship direction for citations and personal links, with reverse traversal presented as a backlink. Highlighting and comments use the same location addresses and remain separate private annotation records.
+
+### Connection rules
+
+1. Every connection has two independently verifiable addresses. Resolve each with its source provider and enforce access at both ends before returning content or metadata.
+2. Identity equality is meaningful within its declared source or canonical namespace. Two books having the same page, chapter, or passage number does not establish a relationship.
+3. Cross-edition matching requires a canonical namespace shared by those editions or an explicit mapping with provenance. Passage wording, titles, or approximate similarity alone cannot establish a verified correspondence.
+4. Preserve the exact edition and quoted wording. A quotation spanning several passages stores their ordered locations. A source update, ambiguous selection, or deleted location must surface its actual status and allow repair when possible.
+5. A source without editorial links or mappings is still linkable through user-created connections. The chooser can return an empty result while the bottom reader retains its current content and position.
+6. Keep the common connection query, rendering, navigation, access, and repair behavior independent of passage kind. Providers implement source-specific rules and report unsupported operations explicitly.
+7. Personal relationships are private and coexist with independently attributable editorial references. Reverse lookups never expose unauthorized material. Renaming or moving a file preserves its identity; trash temporarily hides it; permanent deletion updates affected connections and removes inaccessible content from results.
+
+### Source structures and Quran coverage
+
+Preserve three pieces of information separately: the source and edition, the exact location selected inside that source, and any Quran coverage explicitly supplied for that location. The same Quran ayah can appear as Arabic text, a translated ayah, or part of a larger tafsir passage.
+
+| Source              | Locations to support when supplied by its provider                                                                               |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Quran               | Whole source, surah, juz, manzil, ruku, hizb, rub el hizb, ayah, ayah range, and selected words                                  |
+| Quran translation   | Translated ayah, ayah range, corresponding Quran divisions, and selected text; attached footnotes remain available with the ayah |
+| A particular Mushaf | Pages tied to that Mushaf's identity and layout, plus supported passage and word locations                                       |
+| Tafsir              | Commentary passages, their supplied ayah coverage, sections or introductions where available, and selected text                  |
+| Hadith collection   | The supplied collection, book, chapter, hadith, numbering system, language, and selected text                                    |
+| Native Document     | Whole file, stable paragraph or heading block, and selected text or cursor location                                              |
+
+Each provider declares its own selectable types, labels, identifiers, boundaries, and navigation controls. Quran divisions can overlap and cross each other's boundaries. Preserve their actual boundaries rather than forcing all types into a single parent-child hierarchy. Titles and coincident numbering never establish a relationship between unrelated books.
+
+A user may enter **Surah 2, ayah 1** directly or select that ayah in a reader. Both resolve to a verified location. The resulting Connections can include the Arabic ayah, Saheeh International's corresponding ayah, and a tafsir passage whose supplied range contains it. Open each source at its own relevant location, retain the exact selected wording, and expose the reference or range that explains the relationship. Group multiple matches from a source for navigation.
+
+If a user selects a sentence inside a commentary covering **2:1?5**, retain the sentence's exact location and record the supplied section coverage as **2:1?5** unless a more precise mapping is supplied. Coverage does not establish a word-for-word match between that sentence and every ayah. The proposed rule that broad selections discover all overlapping commentary and Document references, including partial overlaps such as **2:4?7**, remains to be agreed. Exact references and their provenance must remain available whichever matching policy is chosen.
+
+Footnotes are attached to their parent ayah. Users can make personal connections from a footnote through Add to Document, preserving enough parent and local identity to return to that footnote. Display available footnotes in the bottom reader. Independent footnote-to-footnote or cross-edition footnote correspondence is outside the design.
+
+The reviewed Quran Foundation documentation exposes Quran divisions, word positions, Mushaf-specific page boundaries, translation footnotes, and tafsir records that can cover multiple ayat. Its hadith endpoints expose collection, book, chapter, hadith, language, and grading information; full-collection availability must be checked when integrating a provider. These capabilities guide the contracts and do not imply that all of them are already imported or readable in Suhuf. See the [field reference](https://api-docs.quran.foundation/docs/api/field-reference/), [page lookups](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/get-pages-lookup/), [Content Sync guide](https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/), and [hadith lookup](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/hadith-by-urn/).
+
+During the discussion, the repository declared 556 ruku while the reviewed API documentation accepted 1?558. Verify imported boundaries and edition conventions before selecting the canonical representation or changing counts. Use the [ruku endpoint documentation](https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/verses-by-ruku-number/) as one input to that verification.
+
+### Initial integrations
+
+The Quran provider can expose a namespaced canonical ayah identity using the existing global ayah UUID. The Indo-Pak Arabic edition and Saheeh International translation register their own edition addresses and map to that identity. The translation's editorial footnotes retain their attribution, wording, and attachment to their parent ayah. A future hadith provider can use a collection-specific stable narration identity and register explicit mappings or editorial references when supplied by its sources. The native document provider uses Explorer resource IDs and stable document blocks.
+
+These examples exercise the common contracts. Acceptance checks must also register a synthetic book with a different passage kind and a file provider, and verify new-source discovery, personal links, editorial references, backlinks, navigation, and an empty result without a cross-source mapping. Adding a compatible provider must require no change to the Suhuf connection engine or bottom-panel implementation.
+
+## File and reference design
+
+### File format and lifecycle
+
+Use one rich **Document** type in My Files for reflections, questions, lessons, and research. Use resource metadata to identify the document type and show its user-chosen title without an app-specific extension.
+
+Store document content as versioned Tiptap JSON. Include a document schema version and stable block identities that retain meaning after text moves. Resource metadata and identity remain in Explorer. A document is available in any workspace through its resource ID. Copying creates an independent resource and its own document content; renaming or moving preserves identity. Trash makes content unavailable until restoration, and permanent deletion cleans up content and private connection records.
+
+Files are native Documents; plain-text creation, viewing, and conversion are not supported. The Export menu offers **Plain text (.txt)** and **Save as PDF**. Plain text includes readable links. The PDF uses the system print dialog and retains the document’s visual formatting. HTML, Markdown, DOCX, and portable citations can follow later.
+
+### Storing document connections
+
+Keep a canonical document reference mark/node carrying its connection ID and target data. Maintain an indexed connection projection for backlinks, filtering, and access checks. Keep personal references inside their originating Documents and derive the backlink index from accepted Document revisions. Book-side creation inserts the reference in a Document. Provider-supplied editorial references and edition mappings retain their independent provenance. Update document-originated connections consistently with the accepted document revision. Store reading annotations independently. Reconcile references after editing or moving text and require explicit repair when the original selected location is ambiguous or gone.
+
+Existing sync generations may change, so verify how the current book pipeline identifies a durable edition/content version before choosing the final persistence representation. Keep the quotation's exact text even when the source edition becomes unavailable. Source access and availability still govern whether the target can be opened.
+
+## Implementation boundaries
+
+- Explorer owns native document file storage and lifecycle. The authenticated resources router exposes `GET /resources/:id/content` and `PATCH /resources/:id/content` with a base revision. Content is stored with the owning resource, so copies get an independent file, trash gates access, and permanent deletion removes the content.
+- Suhuf owns the writing components, selection and citation workflow, source tabs, private annotation features, and connection results. Any new reader behavior shared with other apps belongs in the platform reader.
+- Suhuf's server owns annotated reading locations and generic connection queries. Define the common source and location contracts in the platform packages appropriate to their runtime; register public provider integrations through the host. Use public service contracts for document references, resource lifecycle, and book resolution. Decide the atomic document/reference write strategy during detailed design.
+- Existing book endpoints remain under `/books`. Reuse their page and division APIs for opening a location through the existing cursor and jump mechanism.
+- Extend Suhuf's saved layout schema and default config to persist source tabs by stable registered source identity, per-tab reading positions, and bounded history. Initialize eligible defaults when no Connections config exists, including for old placeholder tabs. Store an explicit initialized state so an empty saved list stays empty. Validate the five-tab and 50-checkpoint limits on the server.
+- Keep the pending linking task and selection browsing state in Suhuf-owned transient state. Integrate interruption guards with the host router, window shell, and native navigation through public APIs. Ordinary source preference and position-saving hooks must not persist selection-mode updates.
+- Reuse the shared file tree, tab strip, resize handle, popovers, loader, and error states. Register reusable controls and new states with UI Studio. Place new app-specific code in its owning workspace.
+
+### Persistence and access
+
+Validate document JSON and permitted nodes, marks, size, depth, IDs, and references at runtime. Treat pasted and imported content as untrusted. Constrain links and never render arbitrary user HTML directly. Enforce authenticated resource ownership when resolving either end of a link, listing backlinks, fetching content, saving revisions, or exporting a document. Keep trash and permanent-delete behavior consistent with Explorer's existing contracts. Include annotations and connections in account lifecycle and data export handling.
+
+Use debounced revision-aware saves with serialized requests or equivalent concurrency control. A stale save must not overwrite a newer revision on another device. Preserve an unsaved draft when a save fails, provide retry, and allow the user to resolve a conflict without losing their work. Index connections by both source and destination; update indexes atomically with accepted content or use a durable, recoverable consistency mechanism. Keep result limits and cursors explicit so long documents and connection lists stay usable.
+
+When two devices edit the same revision, the first accepted save advances it. The other editor retains its draft in the browser session and lets the writer review the saved version while editing or downloading their draft. An explicit save after review uses the reviewed revision and checks again for newer changes. Draft recovery after a browser restart and simultaneous co-editing are later extensions.
+
+## Delivery sequence
+
+Start with native documents in the existing My Files workflow. Verify the completion criteria for each phase before using it as a dependency in the next. Add relevant tests and UI Studio coverage in the phase that introduces the behavior.
+
+| Phase                               | Scope                                                                                                                                                                                                                         | Completion criteria                                                                                                                                                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Native documents                 | Add Explorer-owned document storage and revisions, then integrate creation, editing, and reopening in Suhuf using Chakra and Tiptap. Define stable block addresses. Add document text and PDF export.                         | A reader can create a document in an existing folder, write and format notes beside a book, and reopen the saved document. Failed and conflicting saves preserve the draft. Copy, rename, move, trash, and restore follow Explorer's lifecycle. |
+| 2. Source links and quotations      | Define source structures, locations, and Quran coverage. Register Quran editions and My Files. Add both document-owned link entry points, isolated selection mode, interruption guards, web links, quotations, and backlinks. | Document-to-book and Document-to-Document links resolve with reverse lookups and access at both endpoints. Selection mode preserves normal settings and tab limits. A synthetic provider exercises a different passage kind.                    |
+| 3. Passage chooser and Connections  | Add grouped results, filters, scoped search, and ayah playback. Replace placeholder tabs with persistent, paged read-only source tabs and match navigation.                                                                   | Choosing a result opens its exact location, preserves both work panes, and supports scrolling the full source. Reopening restores tab state and positions. At the tab limit, replacement requires an explicit choice.                           |
+| 4. History, annotations, and repair | Add Connections history, private highlights and comments, and reference repair. Complete the account export, deletion, and recovery handling for stored study data.                                                           | Users can replay a jump, reopen an annotation at its exact location, and identify or repair a changed link. Replay and reverse lookups recheck source access.                                                                                   |
+| 5. Release verification             | Run end-to-end, accessibility, visual, and performance checks on desktop and mobile. Review UI Studio coverage and update Android release versioning when required.                                                           | The acceptance scenarios pass with representative study data, long sources, both color modes, and keyboard and touch input.                                                                                                                     |
+| 6. Example Suhuf                    | Provide one pre-created **Example Study** workspace per account after the study workflows pass release verification. Populate it with a worked study and short instructions that use the shipped tools.                       | Users can open the example and try each shipped workflow with meaningful data. Provisioning and navigation pass the example-specific acceptance scenarios below.                                                                                |
+
+### Example Study workspace
+
+Make **Example Study** available in the Suhuf workspace list on first use after launch for both new and existing accounts. Open it with an Arabic Quran passage and a worked document in the two work panes. Start Connections on a related location with the Saheeh International translation and a supporting document ready to browse. On mobile, open one focused view and let readers switch to the other views with their positions preserved.
+
+Use one coherent study topic across a small sample folder. Include a reflection, a source comparison, and a question to bring to a teacher. Give the main document a brief **Try it** section that points to real controls and gives readers specific actions to take.
+
+- Select an ayah, see its Arabic and English correspondence, and play its recitation. Open the linked notes and the cited passage from either end.
+- Follow a quotation and an attributable editorial reference. Show the exact quoted text, edition, and passage details alongside clearly labeled sample reflections and comments.
+- Explore multiple matches in a source, move between them, and use Connections history to return to the prior reading position.
+- Reopen a saved highlight and comment. Edit and save a sample note, add a link to selected text, and try the shipped file operations on a practice copy. Use that copy to demonstrate reference repair and download without disrupting the worked study.
+
+Label the workspace and its writing, personal connections, and annotations as example material. Use source text and edition metadata from the registered book providers. Check the study copy and its citations before release.
+
+Provision the workspace and its sample files privately per account using stable template identifiers, account-owned resource IDs, and the same validation and access rules as ordinary workspaces. Record completion durably and make retries safe so an interrupted or concurrent first open produces one complete example. Keep sample files together in My Files, preserve edits on later visits, and let users rename or delete the example. Retain the provisioning marker after deletion so the example stays removed. Leave existing users in their chosen workspace and make the example available from the workspace list.
+
+## Acceptance scenarios
+
+- A new user reads an ayah in Arabic, creates a document in a My Files folder, types ordinary formatted notes, adds a link to selected words, and reopens the saved document after a reload.
+- A user selects an ayah, searches and switches chooser categories without moving either work pane or the bottom reader, and chooses a translation to open it at the exact location. They can then scroll through the full edition with lazy paging and virtualization. **Play ayah** starts recitation immediately, while dismissing the chooser leaves playback as it was.
+- A user links two files, moves one to a different folder, and finds the relationship from either end. A copy can be edited independently.
+- A user selects a book passage, chooses Add to Document, and inserts its reference at the chosen Document's remembered cursor position or at its end. The Document becomes active with the cursor after the link. Selecting the book passage later reveals the citing Document. Book-to-book results come from registered mappings or editorial references.
+- A newly registered source with a different passage kind appears in the source picker and works with the same connection and navigation flow. Identical passage numbers in unrelated books produce no correspondence without a registered mapping.
+- A quotation retains exact source wording and edition identity. An altered or removed target is surfaced for repair. Editorial translation footnotes remain distinguishable from personal citations.
+- A user highlights part of an ayah and adds a private comment, then restores the highlight and location after reopening the workspace.
+- A new workspace starts with up to two eligible books outside its work panes, or no tabs when none qualify. User-chosen tabs and reading positions survive reopening, including when the user previously closed every tab. A saved unavailable source shows the dedicated state and is absent from new defaults.
+- At five tabs, an open source still accepts a jump. Opening a sixth prompts for a single replacement. Confirm replaces exactly the chosen tab and persists the result. Cancel leaves the workspace as it was.
+- A file with three matches shows the count in the chooser and opens at **1 of 3**. Arrow controls move through matches, the close icon keeps the reader in place, and Back returns to the actual position before a jump. Reopening restores the private history, capped at 50 checkpoints, and replay rechecks access.
+- A user creates a Document without an app-specific extension, downloads readable `.txt` with citations, and exports PDF with formatting.
+- Chooser search, selection, formatting, icon tooltips, and link navigation work on desktop and mobile in both color modes. Pending and error states fill their panels.
+- Two concurrent edits, a failed save, trash/restore, permanent deletion, and an attempt to access another user's file have deterministic outcomes and preserve privacy.
+- A new account and an existing account each receive one private Example Study workspace with working citations, reciprocal links, connected sources, match navigation, history, a highlight, and a comment. Every saved example location resolves to its expected text on desktop and mobile.
+- A user follows the example instructions using the live controls and can return to the same reading and writing positions. An interrupted or concurrent provisioning attempt converges on one complete example. Revisiting preserves edits and deleting the example keeps it removed.
+
+Add relevant workspace tests, coverage, Playwright behaviour and visual checks, and performance fixtures for paging, saving, and connection queries. Format changes locally and let CI execute its lint, formatting checks, type checks, builds, and test suites according to AGENTS.md. Review available visual results before accepting changed baselines. Preserve the Quran reader's ordered, complete edition text and existing chapter-decoration safeguards.
+
+## Later extensions
+
+The native document and reference model can support structured questions, scholarly footnotes, numbered bibliographies, citation styles, document outlines, structured comparison tables, teacher review, revision history, collaboration, and cited publication formats. Other later features include workspace-wide search and playback of a selected ayah range. Other Islamic books can integrate by registering providers conforming to the same source and connection standard.
+
+## Phase 2 acceptance scenarios
+
+- A user highlights writing in a Document, chooses Web address, saves the URL, and follows it through normal browser navigation. Source references retain their separate source identities and access checks.
+- A user starts from a book's normal passage popover, chooses an open, existing, or new Document, and receives a source link at the remembered insertion position or the end. Focus and the cursor move to the Document after the link.
+- Starting from a Document enters a visibly identified book selection mode. Selecting a passage chooses only the destination. Navigation by surah, other supported types, reference entry, search, and paging remains usable. Playback, annotation, and ordinary Connections actions cannot be triggered through that selection.
+- Enter selection mode on an already-open book and verify that it reuses the existing reader and tab. Complete or cancel and restore normal book settings and reading position. Cover opening a source at the normal tab limit once the policy is agreed.
+- Browse a different surah, change filters or settings, and scroll during selection. No normal preference, position, tab, or history update is persisted. Complete or cancel and verify restoration of the original reading state.
+- Exercise ordinary file/book switching, opening another source, closing a participating source, closing the workspace/window, switching apps, URL navigation, and Back/Forward during selection. Keep selecting retains the task. Confirming cancellation restores normal state and executes the requested action once. Cover the supported browser-leave and Android navigation paths.
+- A matching ayah selected in Arabic and Saheeh International resolves to edition-specific text under the same canonical ayah. A tafsir result opens its own supplied commentary passage and exposes its covered range. Identical identifiers in unrelated sources do not produce a correspondence.
+- A footnote remains attached to its parent ayah, can be used through the Document-link workflow, and appears with the ayah in the bottom reader. No independent cross-book footnote mapping is needed.
+- A Document-to-Document destination survives file rename and move through its resource and block identities. Display line and column can change without silently retargeting the reference to unrelated text.
+- A target changing, entering Trash, being deleted, or becoming inaccessible before confirmation cannot produce an apparently valid saved link. A conflicting Document save preserves its draft and keeps the backlink index consistent with accepted content.
+
+## Decisions to review
+
+Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
+
+- Should the Link popover initially select Source or Web address?
+- Finalise the Document-to-Document picker and whole-file versus cursor/text destinations, following the requested direct file-location workflow where possible.
+- Agree how an originating Document behaves while book selection is pending, including editing the originating words and handling their deletion.
+- Should explicit Cancel in the selection header exit immediately? Confirmation for actions that interrupt the task is agreed; explicit Cancel behaviour is still open.
+- Should Change source be available within selection mode, preserving the originating words and clearing the candidate destination?
+- Agree the overlap policy for broad book ranges and Document backlinks. Preserve exact selected locations, declared coverage, and provenance while making that decision.
+- Finalise Insert quotation controls and how editing a quotation exposes its original wording and review status.
+- Decide how either linking entry point opens a book or Document that is not already open when normal work-pane tabs are full. No temporary selection-view exemption is assumed. Also agree whether a source tab newly opened for choosing a destination remains after finishing or cancelling.
+- Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
+- Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.

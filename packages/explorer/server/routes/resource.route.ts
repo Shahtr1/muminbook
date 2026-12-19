@@ -1,5 +1,9 @@
 import { Router } from 'express';
 import {
+  getDocumentHandler,
+  saveDocumentHandler,
+} from '../controllers/document.controller.js';
+import {
   copyResourceHandler,
   createResourceHandler,
   createDeleteResourceHandler,
@@ -43,6 +47,8 @@ export function createResourceRouter(onFilesDeleted: OnFilesDeleted) {
   resourceRoutes.patch('/:id/toggle-pin', togglePinResourceHandler);
   resourceRoutes.patch('/:id/access', updateAccessedAtHandler);
   resourceRoutes.get('/is-trash-empty', isTrashEmptyHandler);
+  resourceRoutes.get('/:id/content', getDocumentHandler);
+  resourceRoutes.patch('/:id/content', saveDocumentHandler);
   resourceRoutes.get('/:id', getFileDetailsHandler);
 
   return resourceRoutes;

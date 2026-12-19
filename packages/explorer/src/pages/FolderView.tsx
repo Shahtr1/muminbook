@@ -552,6 +552,7 @@ export const FolderView = ({
         id={selectedResource?._id}
         type={selectedResource?.type}
         name={selectedResource?.name}
+        fileFormat={selectedResource?.fileFormat}
       />
 
       <TransferResourceModal

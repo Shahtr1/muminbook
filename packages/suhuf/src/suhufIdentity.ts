@@ -17,7 +17,7 @@ export const suhufSidebarHover = {
   _dark: suhufColors.sidebarHover.dark,
 };
 
-export const suhufBookTreeAppearance = {
+const suhufSidebarTreeAppearance = {
   folderIconSize: '14px',
   fileIconSize: '15px',
   labelSize: 'text13',
@@ -35,8 +35,20 @@ export const suhufBookTreeAppearance = {
   },
 } satisfies FileTreeAppearance;
 
+export const suhufBookTreeAppearance = {
+  ...suhufSidebarTreeAppearance,
+  fitWidth: true,
+  fileIconSize: '20px',
+  labelSize: '15px',
+  rowHeight: 42,
+  row: {
+    ...suhufSidebarTreeAppearance.row,
+    gap: '8px',
+  },
+} satisfies FileTreeAppearance;
+
 export const suhufFileTreeAppearance = {
-  ...suhufBookTreeAppearance,
+  ...suhufSidebarTreeAppearance,
   fileIndent: '16px',
 } satisfies FileTreeAppearance;
 

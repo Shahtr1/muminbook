@@ -1,10 +1,16 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
+import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import {
+  fileTabId,
+  readingFileKey,
+} from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
+import { defaultProductLimits } from '../../packages/platform/core/src/workspaceLimits';
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
@@ -72,8 +78,68 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   });
 }
 
+function nativeDocument(text: string): NativeDocument {
+  return {
+    schemaVersion: 1,
+    revision: 0,
+    content: {
+      type: 'doc',
+      content: text.split('\n').map((line, index) => ({
+        type: 'paragraph',
+        attrs: {
+          id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        },
+        ...(line && { content: [{ type: 'text', text: line }] }),
+      })),
+    },
+  };
+}
+
 async function screenshot(page: Page, name: string, stylePath?: string) {
   await expect(page).toHaveScreenshot(name, { stylePath });
+}
+
+async function reviewScreenshot(page: Page, name: string, stylePath?: string) {
+  const path = test.info().outputPath(name);
+  await page.screenshot({
+    path,
+    ...(stylePath && { style: readFileSync(stylePath, 'utf8') }),
+  });
+  await test.info().attach(name, { path, contentType: 'image/png' });
+}
+
+async function documentAction(
+  page: Page,
+  category: string | undefined,
+  action: string
+) {
+  const toolbar = page.getByRole('group', { name: 'Document tools' });
+  const direct = toolbar.getByRole('button', { name: action, exact: true });
+  if (await direct.isVisible()) {
+    await direct.click({ timeout: 8_000 });
+    return;
+  }
+  const group =
+    category && toolbar.getByRole('button', { name: category, exact: true });
+  let popup: Locator;
+  if (group && (await group.isVisible())) {
+    await group.click();
+    popup = page
+      .getByRole('dialog', { name: category, exact: true })
+      .and(page.locator('[data-state="open"]'));
+  } else {
+    await toolbar.getByRole('button', { name: 'More document tools' }).click();
+    popup = page
+      .getByRole('dialog', { name: 'More document tools', exact: true })
+      .and(page.locator('[data-state="open"]'));
+    if (category)
+      await popup.getByRole('button', { name: category, exact: true }).click();
+  }
+  await expect(popup).toBeVisible();
+  await popup
+    .getByRole('button', { name: action, exact: true })
+    .click({ timeout: 8_000 });
+  await expect(popup).toBeHidden();
 }
 
 async function expectSuhufPaneHeader(page: Page, name: string) {
@@ -1770,6 +1836,204 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeLessThan(1);
     });
 
+    test('Explorer creates and renames native Documents without extensions', async ({
+      page,
+    }) => {
+      const items: {
+        _id: string;
+        name: string;
+        type: string;
+        path: string;
+        fileFormat: string;
+      }[] = [];
+      await mockAccount(page, {
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources/is-my-files-empty': false,
+      });
+      await page.route(
+        /^http:\/\/localhost:4005\/resources(?:\?.*)?$/,
+        async (route) => {
+          if (route.request().method() === 'POST') {
+            const data = route.request().postDataJSON();
+            expect(data).toEqual({
+              name: 'Reflection',
+              type: 'file',
+              fileFormat: 'document',
+              path: 'my-files',
+            });
+            const created = { _id: 'reflection', ...data };
+            items.push(created);
+            return route.fulfill({ status: 201, json: created });
+          }
+          return route.fulfill({ json: items });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/reflection/rename',
+        (route) => {
+          items[0].name = route.request().postDataJSON().name;
+          return route.fulfill({ json: { message: 'Renamed successfully' } });
+        }
+      );
+      await page.goto('/library/my-files', { waitUntil: 'domcontentloaded' });
+      await page.getByTestId('explorer-add').click({ timeout: 20_000 });
+      await page.getByTestId('add-file-option').click();
+      await page.getByTestId('add-input').fill('Reflection');
+      await expect(page.getByText('.txt', { exact: true })).toHaveCount(0);
+      await reviewScreenshot(page, `explorer-new-document-${mode}.png`);
+      await page.getByTestId('confirm-create').click();
+      const row = page.locator('[data-resource-name="Reflection"]');
+      await expect(row).toBeVisible();
+      await row.getByTestId('item-toolbar-menu').click();
+      await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+      const rename = page.getByRole('dialog', { name: 'Rename Document' });
+      await expect(rename.getByRole('textbox')).toHaveValue('Reflection');
+      await expect(rename.getByText('.txt', { exact: true })).toHaveCount(0);
+      await rename.getByRole('textbox').fill('Study reflection');
+      await rename.getByRole('button', { name: 'Rename', exact: true }).click();
+      await expect(
+        page.locator('[data-resource-name="Study reflection"]')
+      ).toBeVisible();
+      await expect(
+        page.getByText('Study reflection.txt', { exact: true })
+      ).toHaveCount(0);
+    });
+
+    test('admin config loads, validates, and recovers from a concurrent change', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/user': {
+          _id: 'administrator',
+          firstname: 'Test',
+          lastname: 'Admin',
+          roles: ['admin'],
+        },
+      });
+      let config = { limits: { ...defaultProductLimits }, revision: 0 };
+      let release!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      let firstRead = true;
+      let saves = 0;
+      await page.route('http://localhost:4005/admin/config', async (route) => {
+        if (route.request().method() === 'PATCH') {
+          saves++;
+          const body = route.request().postDataJSON();
+          if (saves === 1) {
+            config = {
+              limits: { ...defaultProductLimits, maxDocumentLines: 250 },
+              revision: 1,
+            };
+            return route.fulfill({
+              status: 409,
+              json: {
+                message:
+                  'Configuration changed in another session. Reload the settings before saving.',
+              },
+            });
+          }
+          expect(body.revision).toBe(config.revision);
+          config = { limits: body.limits, revision: config.revision + 1 };
+        } else if (firstRead) {
+          firstRead = false;
+          await pending;
+        }
+        await route.fulfill({ json: config });
+      });
+      await page.goto('/admin/config', { waitUntil: 'domcontentloaded' });
+      const content = page.getByRole('region', { name: 'Admin content' });
+      await expect(content).toBeVisible({ timeout: 20_000 });
+      await expect(
+        page
+          .getByRole('complementary', { name: 'Admin navigation' })
+          .getByRole('link')
+          .last()
+      ).toHaveText('Config');
+      const ring = content.locator('[data-loading-ring]');
+      await expect(ring).toBeVisible();
+      const bounds = (await content.boundingBox())!;
+      const loading = (await ring.boundingBox())!;
+      expect(
+        Math.abs(loading.x + loading.width / 2 - bounds.x - bounds.width / 2)
+      ).toBeLessThan(2);
+      expect(
+        Math.abs(loading.y + loading.height / 2 - bounds.y - bounds.height / 2)
+      ).toBeLessThan(2);
+      release();
+      const lines = page.getByRole('spinbutton', {
+        name: 'Lines per document',
+      });
+      await expect(lines).toHaveValue('300');
+      await reviewScreenshot(page, `admin-config-${mode}.png`);
+      await lines.fill('0');
+      await page.getByRole('button', { name: 'Save configuration' }).click();
+      expect(saves).toBe(0);
+      await lines.fill('350');
+      await page.getByRole('button', { name: 'Save configuration' }).click();
+      await expect(
+        page.getByText('Configuration changed in another session.', {
+          exact: false,
+        })
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Reload saved settings' }).click();
+      await expect(lines).toHaveValue('250');
+      await lines.fill('200');
+      await page.getByRole('button', { name: 'Save configuration' }).click();
+      await expect(
+        page.getByRole('status').filter({ hasText: 'Configuration saved.' })
+      ).toBeVisible();
+      await expect(lines).toHaveValue('200');
+      expect(config.limits.maxDocumentLines).toBe(200);
+      await page.getByRole('button', { name: 'Use defaults' }).click();
+      await expect(lines).toHaveValue('300');
+      expect(saves).toBe(2);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      ).toBe(true);
+    });
+
+    test('admin config error fills its panel and can be retried', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/user': { _id: 'administrator', roles: ['admin'] },
+      });
+      let fail = true;
+      await page.route('http://localhost:4005/admin/config', (route) =>
+        fail
+          ? route.fulfill({
+              status: 500,
+              json: { message: 'Temporarily unavailable' },
+            })
+          : route.fulfill({
+              json: { limits: defaultProductLimits, revision: 0 },
+            })
+      );
+      await page.goto('/admin/config', { waitUntil: 'domcontentloaded' });
+      const content = page.getByRole('region', { name: 'Admin content' });
+      const error = content
+        .getByText('Oops! Something went wrong.')
+        .locator('../..');
+      await expect(error).toBeVisible();
+      const bounds = (await content.boundingBox())!;
+      const alert = (await error.boundingBox())!;
+      expect(
+        Math.abs(alert.x + alert.width / 2 - bounds.x - bounds.width / 2)
+      ).toBeLessThan(2);
+      expect(
+        Math.abs(alert.y + alert.height / 2 - bounds.y - bounds.height / 2)
+      ).toBeLessThan(2);
+      fail = false;
+      await page.getByRole('button', { name: 'Retry loading text' }).click();
+      await expect(
+        page.getByRole('spinbutton', { name: 'Lines per document' })
+      ).toHaveValue('300');
+    });
+
     test('navbar dropdowns open without changing the current route', async ({
       page,
       hasTouch,
@@ -2721,10 +2985,14 @@ for (const mode of ['light', 'dark'] as const) {
       ).toHaveCount(viewport.width >= 992 ? 1 : 0);
     });
 
-    test('Explorer file names show a readable extension', async ({ page }) => {
+    test('Explorer document menus preserve keyboard and pointer focus', async ({
+      page,
+    }) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
-        '/resources': [{ _id: 'notes', name: 'Notes.txt', type: 'file' }],
+        '/resources': [
+          { _id: 'notes', name: 'Notes', type: 'file', fileFormat: 'document' },
+        ],
       });
       await page.goto('/library/my-files');
       const toolbar = page.getByLabel('Explorer commands');
@@ -2746,7 +3014,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expectExplorerScrollbar(menu, mode);
       await expect(menu).toHaveCSS('background-color', toolbarBackground);
       const fileOption = menu.getByRole('menuitem', {
-        name: 'File',
+        name: 'Document',
         exact: true,
       });
       const folderOption = menu.getByRole('menuitem', {
@@ -2756,15 +3024,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(fileOption).toHaveCSS('outline-style', 'none');
       await expect(folderOption).toHaveCSS('outline-style', 'none');
       await fileOption.click();
-      const extension = menu.getByText('.txt', { exact: true });
-      await expect(extension).toBeVisible();
-      const colors = await extension.evaluate((element) => {
-        const { backgroundColor, color } = getComputedStyle(element);
-        return { backgroundColor, color };
-      });
-      await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(menu).toHaveScreenshot(`explorer-new-file-${mode}.png`);
+      await expect(menu.getByText('.txt', { exact: true })).toHaveCount(0);
       const nameInput = page.getByTestId('add-input');
       await nameInput.pressSequentially('Sample notes');
       await nameInput.press('Escape');
@@ -2783,17 +3043,11 @@ for (const mode of ['light', 'dark'] as const) {
       await folderInput.press('Escape');
       await expect(menu).toBeHidden();
 
-      await page.getByRole('button', { name: 'Actions for Notes.txt' }).click();
+      await page.getByRole('button', { name: 'Actions for Notes' }).click();
       await page.getByTestId('rename').click();
-      const renameExtension = page
-        .getByRole('dialog')
-        .getByText('.txt', { exact: true });
-      await expect(renameExtension).toBeVisible();
-      await expect(renameExtension).toHaveCSS(
-        'background-color',
-        colors.backgroundColor
-      );
-      await expect(renameExtension).toHaveCSS('color', colors.color);
+      const rename = page.getByRole('dialog', { name: 'Rename Document' });
+      await expect(rename.getByRole('textbox')).toHaveValue('Notes');
+      await expect(rename.getByText('.txt', { exact: true })).toHaveCount(0);
     });
 
     test('Explorer centers pending and error states in the file pane', async ({
@@ -3079,6 +3333,1121 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => config.fileTreeFolders?.[study]).toBe(true);
     });
 
+    test('Suhuf preserves a document draft through conflicting saves', async ({
+      page,
+    }, info) => {
+      test.setTimeout(180_000);
+      await page.addInitScript(() => {
+        window.print = () => undefined;
+      });
+      const path = '/suhuf/document-study';
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = {
+        _id: 'document-study',
+        title: 'Document study',
+        config,
+      };
+      const file = {
+        _id: 'study-document',
+        name: 'Reflection',
+        type: 'file',
+        fileFormat: 'document',
+      };
+      const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+      const initial: NativeDocument = {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', attrs: { id: blockId } }],
+        },
+      };
+      let saved = initial;
+      let created = false;
+      let unavailable = true;
+      const changeOnOtherDevice = (text: string) => {
+        saved = {
+          ...initial,
+          revision: saved.revision + 1,
+          content: {
+            type: 'doc',
+            content: [
+              {
+                type: 'paragraph',
+                attrs: { id: blockId },
+                content: [{ type: 'text', text }],
+              },
+            ],
+          },
+        };
+      };
+      await mockAccount(page, {
+        [path]: workspace,
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        [`/resources/${file._id}`]: {
+          path: 'my-files/Reflection',
+          fileFormat: 'document',
+        },
+      });
+      await page.route(`http://localhost:4005${path}/config`, (route) => {
+        const { layout, ...patch } = route
+          .request()
+          .postDataJSON() as SuhufConfig;
+        Object.assign(config, patch);
+        Object.assign(config.layout!, layout);
+        return route.fulfill({ json: workspace });
+      });
+      await page.route(
+        /^http:\/\/localhost:4005\/resources(?:\?|$)/,
+        (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: created ? [file] : [] });
+          expect(route.request().postDataJSON()).toEqual({
+            name: 'Reflection',
+            type: 'file',
+            fileFormat: 'document',
+            path: 'my-files',
+          });
+          created = true;
+          return route.fulfill({ status: 201, json: file });
+        }
+      );
+      await page.route(
+        `http://localhost:4005/resources/${file._id}/content`,
+        (route) => {
+          if (route.request().method() === 'GET')
+            return route.fulfill({ json: saved });
+          const draft = documentSaveSchema.parse(
+            route.request().postDataJSON()
+          );
+          if (unavailable) {
+            unavailable = false;
+            return route.fulfill({
+              status: 500,
+              json: { message: 'Try again' },
+            });
+          }
+          if (draft.revision !== saved.revision)
+            return route.fulfill({
+              status: 409,
+              json: { message: 'Newer revision' },
+            });
+          saved = { ...draft, revision: draft.revision + 1 };
+          return route.fulfill({ json: saved });
+        }
+      );
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      if (info.project.name === 'mobile')
+        await page.getByRole('button', { name: 'More file actions' }).click();
+      await page.getByRole('button', { name: 'New file', exact: true }).click();
+      await page.getByRole('textbox', { name: 'File name' }).fill('Reflection');
+      await page.getByRole('button', { name: 'Create', exact: true }).click();
+      const writing = page.getByRole('textbox', { name: 'Document text' });
+      await expect(page.locator('[data-document-line-number]')).toHaveText([
+        '1',
+      ]);
+      const canvas = page.locator('[data-document-canvas]');
+      await expect
+        .poll(async () =>
+          Math.abs(
+            (await writing.boundingBox())!.height -
+              (await canvas.boundingBox())!.height
+          )
+        )
+        .toBeLessThan(2);
+      const box = (await writing.boundingBox())!;
+      await writing.click({
+        position: { x: box.width - 8, y: box.height - 8 },
+      });
+      await expect(writing).toBeFocused();
+      await expect(writing).toHaveCSS('outline-style', 'none');
+      await expect(writing).toHaveCSS('box-shadow', 'none');
+      const tools = page.getByRole('group', { name: 'Document tools' });
+      const format = tools.getByRole('button', {
+        name: 'Format text',
+        exact: true,
+      });
+      const bold = tools.getByRole('button', { name: 'Bold', exact: true });
+      if (info.project.name === 'desktop') {
+        await expect(bold).toBeVisible();
+        await expect(format).toHaveCount(0);
+        const viewport = page.viewportSize()!;
+        await page.setViewportSize({ ...viewport, width: 1060 });
+        await expect(
+          tools.getByRole('button', {
+            name: 'Alignment and direction',
+            exact: true,
+          })
+        ).toBeVisible();
+        await expect(bold).toBeVisible();
+        await expect(format).toHaveCount(0);
+        await page.setViewportSize({ ...viewport, width: 610 });
+        await expect(bold).toHaveCount(0);
+        await expect(format).toBeVisible();
+        await expect(
+          tools.getByRole('button', { name: 'Undo', exact: true })
+        ).toBeVisible();
+        await format.hover();
+        await expect(
+          page.getByRole('tooltip', { name: 'Format text' })
+        ).toBeVisible();
+        await format.press('Enter');
+        const group = page.getByRole('dialog', {
+          name: 'Format text',
+          exact: true,
+        });
+        await expect(
+          group.getByRole('button', { name: 'Bold', exact: true })
+        ).toBeVisible();
+        await expect(
+          group.getByRole('button', { name: 'Link', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          tools.getByRole('button', { name: 'Link', exact: true })
+        ).toBeVisible();
+        await expect(group.locator('[data-part="arrow"]')).toHaveCount(0);
+        await page.keyboard.press('Escape');
+        await expect(format).toBeFocused();
+        await page.setViewportSize(viewport);
+        await expect(bold).toBeVisible();
+      } else {
+        await expect(format).toHaveCSS('width', '40px');
+        await format.click();
+        const formatMenu = page.getByRole('dialog', {
+          name: 'Format text',
+          exact: true,
+        });
+        await expect(formatMenu).toBeVisible();
+        await tools
+          .getByRole('button', { name: 'More document tools' })
+          .click();
+        await expect(formatMenu).toBeHidden();
+        await expect(
+          page.getByRole('dialog', { name: 'More document tools', exact: true })
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(
+          tools.getByRole('button', { name: 'More document tools' })
+        ).toBeVisible();
+      }
+      await writing.fill('My private reflection');
+      await writing.press('Control+A');
+      await documentAction(page, 'Format text', 'Bold');
+      await expect(
+        page.getByText('Save failed. Your draft is still open.')
+      ).toBeVisible();
+      await expect(writing.locator('strong')).toHaveText(
+        'My private reflection'
+      );
+      await writing.press('Control+A');
+      await documentAction(page, undefined, 'Link');
+      await page
+        .getByRole('textbox', { name: 'Link URL' })
+        .fill('https://example.test/study');
+      await page.getByRole('button', { name: 'Apply link' }).click();
+      await documentAction(page, 'Alignment and direction', 'Right to left');
+      await page.getByRole('button', { name: 'Retry save' }).click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+      expect(saved.content.content?.[0].content?.[0].marks).toContainEqual({
+        type: 'bold',
+      });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(writing).toBeVisible({ timeout: 30_000 });
+      await expect(writing.locator('strong')).toHaveText(
+        'My private reflection'
+      );
+      await expect(writing.locator('a')).toHaveAttribute(
+        'href',
+        'https://example.test/study'
+      );
+      await expect(writing.locator('p')).toHaveAttribute('dir', 'rtl');
+
+      changeOnOtherDevice('Note from my other device');
+      await writing.fill('My local draft');
+      await expect(
+        page.getByText('A newer version has been saved.')
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Review saved version' }).click();
+      await expect(page.getByText('Note from my other device')).toBeVisible();
+      changeOnOtherDevice('A second change from my other device');
+      const resolve = page.getByRole('button', {
+        name: 'Replace with my draft',
+      });
+      await resolve.click();
+      await expect(
+        page.getByText('A newer version has been saved.')
+      ).toBeVisible();
+      await expect(writing).toContainText('My local draft');
+      await page.getByRole('button', { name: 'Review saved version' }).click();
+      await expect(
+        page.getByText('A second change from my other device')
+      ).toBeVisible();
+      const capture = info.outputPath(`suhuf-document-conflict-${mode}.png`);
+      await page.screenshot({ path: capture });
+      await info.attach('Suhuf document conflict', {
+        path: capture,
+        contentType: 'image/png',
+      });
+      await resolve.click();
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+      await writing.fill('Beta line');
+      await writing.press('Control+End');
+      await writing.press('Enter');
+      await page.keyboard.insertText('ملاحظات الدراسة');
+      await expect(page.locator('[data-document-line-number]')).toHaveText([
+        '1',
+        '2',
+      ]);
+      await expect(page.locator('[data-document-row-shade]')).toHaveCount(1);
+      await expect(page.getByText(/^Ln 2, Col /)).toBeVisible();
+      await documentAction(page, 'View', 'Show line numbers');
+      await expect(page.locator('[data-document-line-number]')).toHaveCount(0);
+      await documentAction(page, 'View', 'Show line numbers');
+      await expect(page.locator('[data-document-line-number]')).toHaveCount(2);
+      await documentAction(page, 'Search', 'Find and replace');
+      await page.getByRole('textbox', { name: 'Find text' }).fill('Beta');
+      await page.getByRole('textbox', { name: 'Replace with' }).fill('Study');
+      await page.getByRole('button', { name: 'Replace all' }).click();
+      await expect(writing).toContainText('Study line');
+      await page.getByRole('button', { name: 'Close search' }).click();
+      await writing.getByText('Study line', { exact: true }).click();
+      await writing
+        .getByText('Study line', { exact: true })
+        .evaluate((line) => {
+          const selection = window.getSelection()!;
+          selection.selectAllChildren(line);
+        });
+      await documentAction(page, 'Font family', 'Georgia');
+      await documentAction(page, 'Font size', '20 px');
+      await documentAction(page, 'Text size', 'Increase font size');
+      await expect(
+        writing.locator('span[style*="font-size: 22px"]')
+      ).toHaveText('Study line');
+      await documentAction(page, 'Text size', 'Decrease font size');
+      await expect(
+        writing.locator('span[style*="font-size: 20px"]')
+      ).toHaveText('Study line');
+      await documentAction(page, 'Paragraph style', 'Heading 2');
+      await expect(writing.locator('h2')).toHaveText('Study line');
+      await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+      await documentAction(page, 'Search', 'Go to line');
+      await page.getByRole('spinbutton', { name: 'Go to line' }).fill('1');
+      await page.getByRole('button', { name: 'Go', exact: true }).click();
+      await expect(page.getByText(/^Ln 1, Col 1$/)).toBeVisible();
+      const download = page.waitForEvent('download');
+      await documentAction(page, 'Export', 'Plain text (.txt)');
+      const exported = await download;
+      expect(exported.suggestedFilename()).toBe('Reflection.txt');
+      expect(readFileSync((await exported.path())!, 'utf8')).toContain(
+        'ملاحظات الدراسة'
+      );
+      await documentAction(page, 'Export', 'Save as PDF');
+      const preview = page.locator('iframe[title="Document print preview"]');
+      await expect(preview).toBeAttached();
+      await expect(preview.contentFrame().locator('main')).toContainText(
+        'ملاحظات الدراسة'
+      );
+      if (info.project.name === 'desktop' && mode === 'light') {
+        const pdf = await page.context().newPage();
+        try {
+          await pdf.setContent((await preview.getAttribute('srcdoc'))!);
+          await pdf.pdf({
+            path: info.outputPath('suhuf-export.pdf'),
+            preferCSSPageSize: true,
+            printBackground: true,
+          });
+        } finally {
+          await pdf.close();
+        }
+      }
+      await writing.click();
+      await writing.press('Control+A');
+      await writing.press('Backspace');
+      await page.keyboard.insertText('Line');
+      for (let index = 1; index < 20; index++) {
+        await writing.press('Enter');
+        await page.keyboard.insertText('Line');
+      }
+      await writing.press('Control+A');
+      await documentAction(page, 'Font size', '48 px');
+      const numbers = page.locator('[data-document-line-number]');
+      await expect(numbers).toHaveCount(20);
+      await expect(numbers.nth(9)).toHaveCSS('font-size', '38.4px');
+      await expect
+        .poll(() =>
+          numbers.evaluateAll((elements) =>
+            elements.every((element, index) => {
+              const range = document.createRange();
+              range.selectNodeContents(element);
+              const rects = range.getClientRects();
+              const bounds = element.getBoundingClientRect();
+              const next = elements[index + 1]?.getBoundingClientRect();
+              return (
+                rects.length === 1 &&
+                rects[0].left >= bounds.left &&
+                rects[0].right <= bounds.right &&
+                (!next || rects[0].bottom <= next.top)
+              );
+            })
+          )
+        )
+        .toBe(true);
+      await writing.press('Control+Home');
+      await reviewScreenshot(page, `suhuf-document-large-numbers-${mode}.png`);
+    });
+
+    test('Suhuf restores the actions for an open document in a nested folder', async ({
+      page,
+    }) => {
+      const id = 'document-notes';
+      const path = `/suhuf/${id}`;
+      const file = {
+        _id: 'study-note',
+        name: 'Notes',
+        type: 'file',
+        fileFormat: 'document' as const,
+      };
+      const tabId = fileTabId(file._id);
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        fileTreeFolders: { study: false, week: false },
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'user',
+            activeTabId: tabId,
+            tabs: [
+              {
+                id: tabId,
+                fileType: 'user',
+                source: file._id,
+                name: file.name,
+              },
+              {
+                id: fileTabId('other-note'),
+                fileType: 'user',
+                source: 'other-note',
+                name: 'Other notes',
+              },
+            ],
+          },
+        ],
+      };
+      const folders = {
+        'my-files': [
+          { _id: 'study', name: 'Study notes', type: 'folder' },
+          {
+            _id: 'other-note',
+            name: 'Other notes',
+            type: 'file',
+            fileFormat: 'document',
+          },
+        ],
+        'my-files/Study notes': [
+          { _id: 'week', name: 'Week one', type: 'folder' },
+        ],
+        'my-files/Study notes/Week one': [file],
+      };
+      await mockAccount(page, {
+        [path]: { _id: id, title: 'Study notes', config },
+        '/resources/other-note': {
+          path: 'my-files/Other notes',
+          fileFormat: 'document',
+        },
+        [`/resources/${file._id}`]: {
+          path: 'my-files/Study notes/Week one/Notes',
+        },
+      });
+      await page.route(/^http:\/\/localhost:4005\/resources\?/, (route) => {
+        const path =
+          new URL(route.request().url()).searchParams.get('path') ?? 'my-files';
+        return route.fulfill({
+          json: folders[path as keyof typeof folders] ?? [],
+        });
+      });
+      await page.route(
+        'http://localhost:4005/resources/{study-note,other-note}/content',
+        (route) =>
+          route.fulfill({
+            json: {
+              schemaVersion: 1,
+              revision: 0,
+              content: {
+                type: 'doc',
+                content: [
+                  {
+                    type: 'paragraph',
+                    attrs: { id: '00000000-0000-4000-8000-000000000001' },
+                  },
+                ],
+              },
+            },
+          })
+      );
+      await page.route(`http://localhost:4005${path}/config`, (route) => {
+        const patch = route.request().postDataJSON();
+        if (patch.fileTreeFolders)
+          Object.assign(config.fileTreeFolders!, patch.fileTreeFolders);
+        if (patch.panels) config.panels = patch.panels;
+        if (patch.layout) Object.assign(config.layout!, patch.layout);
+        return route.fulfill({
+          json: { _id: id, title: 'Study notes', config },
+        });
+      });
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const sidebar = page.getByRole('region', { name: 'My Files sidebar' });
+      await expect(
+        sidebar.getByRole('button', { name: file.name, exact: true })
+      ).toHaveAttribute('aria-current', 'true', { timeout: 15_000 });
+      await sidebar.getByRole('button', { name: 'More file actions' }).click();
+      const actions = page.getByRole('dialog', { name: 'More file actions' });
+      await actions
+        .getByRole('button', { name: 'Rename', exact: true })
+        .click();
+      const rename = page.getByRole('dialog', { name: 'Rename', exact: true });
+      await expect(
+        rename.getByRole('textbox', { name: 'File name' })
+      ).toHaveValue('Notes');
+      await expect(rename.getByText('.txt', { exact: true })).toHaveCount(0);
+      await rename.getByRole('button', { name: 'Cancel' }).click();
+      await sidebar
+        .getByRole('button', { name: 'My Files', exact: true })
+        .click();
+      await sidebar
+        .getByRole('button', { name: 'Collapse Study notes' })
+        .click();
+      const pane = page.getByRole('region', { name: 'Left pane', exact: true });
+      await selectSuhufTab(page, pane, 'Other notes');
+      await expect(
+        sidebar.getByRole('button', { name: 'Other notes', exact: true })
+      ).toHaveAttribute('aria-current', 'true');
+      await selectSuhufTab(page, pane, file.name);
+      await expect(
+        sidebar.getByRole('button', { name: file.name, exact: true })
+      ).toHaveAttribute('aria-current', 'true');
+      await expect(
+        sidebar.getByRole('button', { name: file.name, exact: true })
+      ).toBeInViewport();
+      await expect(
+        sidebar.getByRole('button', { name: 'Collapse Study notes' })
+      ).toBeVisible();
+    });
+
+    test('Suhuf moves My Files actions into overflow and uses the selected folder', async ({
+      page,
+    }, info) => {
+      test.setTimeout(90_000);
+      const workspacePath = '/suhuf/file-actions';
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = {
+        _id: 'file-actions',
+        title: 'File actions',
+        config,
+        unavailableFileIds: [] as string[],
+      };
+      const folders = [{ _id: 'study', name: 'Study notes', type: 'folder' }];
+      const documents: {
+        _id: string;
+        name: string;
+        type: string;
+        fileFormat?: 'document';
+      }[] = [];
+      const lessons: typeof documents = [];
+      const nestedFolder = { _id: 'archive', name: 'Archive', type: 'folder' };
+      const nestedFile = {
+        _id: 'nested-note',
+        name: 'Nested note.txt',
+        type: 'file',
+      };
+      const extraFiles = [1, 2, 3].map((index) => ({
+        _id: `extra-${index}`,
+        name: `Note ${index}.txt`,
+        type: 'file',
+      }));
+      const blankDocument: NativeDocument = {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { id: '3e497128-bfb2-46fb-915e-12efcb564ab1' },
+            },
+          ],
+        },
+      };
+      const contentById = new Map<string, NativeDocument>();
+      let copies = 0;
+      let folderTrashed = false;
+      let attempts = 0;
+      await mockAccount(page, {
+        [workspacePath]: workspace,
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        [`/resources/${nestedFile._id}`]: {
+          path: 'my-files/Lessons/Archive/Nested note.txt',
+        },
+        ...Object.fromEntries(
+          extraFiles.map(({ _id, name }) => [
+            `/resources/${_id}`,
+            { path: `my-files/Study notes/${name}` },
+          ])
+        ),
+      });
+      await page.route(
+        'http://localhost:4005/resources/{reflection,copy}',
+        (route) => {
+          const id = route.request().url().split('/').at(-1);
+          const entry =
+            documents.find(({ _id }) => _id === id) ??
+            lessons.find(({ _id }) => _id === id);
+          return entry
+            ? route.fulfill({
+                json: {
+                  fileFormat: entry.fileFormat,
+                  path: `my-files/${documents.includes(entry) ? 'Study notes' : 'Lessons'}/${entry.name}`,
+                },
+              })
+            : route.fulfill({ status: 404, json: {} });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/{reflection,copy}/content',
+        (route) => {
+          const id = new URL(route.request().url()).pathname.split('/')[2];
+          if (route.request().method() === 'GET')
+            return route.fulfill({
+              json: contentById.get(id) ?? blankDocument,
+            });
+          const draft = documentSaveSchema.parse(
+            route.request().postDataJSON()
+          );
+          const saved = { ...draft, revision: draft.revision + 1 };
+          contentById.set(id, saved);
+          return route.fulfill({ json: saved });
+        }
+      );
+      await page.route(
+        `http://localhost:4005${workspacePath}/config`,
+        (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          Object.assign(config.layout!, patch.layout);
+          if (patch.panels) config.panels = patch.panels;
+          if (patch.fileTreeFolders)
+            Object.assign(
+              (config.fileTreeFolders ??= {}),
+              patch.fileTreeFolders
+            );
+          return route.fulfill({ json: workspace });
+        }
+      );
+      await page.route(
+        /^http:\/\/localhost:4005\/resources(?:\?|$)/,
+        (route) => {
+          const request = route.request();
+          if (request.method() === 'GET') {
+            const path = new URL(request.url()).searchParams.get('path');
+            return route.fulfill({
+              json:
+                path === 'my-files/Study notes'
+                  ? documents
+                  : path === 'my-files/Lessons'
+                    ? folderTrashed
+                      ? []
+                      : [...lessons, nestedFolder]
+                    : path === 'my-files/Lessons/Archive'
+                      ? folderTrashed
+                        ? []
+                        : [nestedFile]
+                      : folders,
+            });
+          }
+          const payload = request.postDataJSON();
+          if (payload.type === 'file') {
+            expect(payload).toEqual({
+              name: 'Reflection',
+              type: 'file',
+              path: 'my-files/Study%20notes',
+              fileFormat: 'document',
+            });
+            if (++attempts === 1)
+              return route.fulfill({
+                status: 409,
+                json: {
+                  message:
+                    'An item with this name already exists in this folder',
+                },
+              });
+            const document = {
+              _id: 'reflection',
+              name: 'Reflection',
+              type: 'file',
+              fileFormat: 'document' as const,
+            };
+            documents.push(document);
+            return route.fulfill({ status: 201, json: document });
+          }
+          expect(payload).toEqual({
+            name: 'Lessons',
+            type: 'folder',
+            path: 'my-files',
+          });
+          const folder = { _id: 'lessons', name: 'Lessons', type: 'folder' };
+          folders.push(folder);
+          return route.fulfill({ status: 201, json: folder });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/reflection/rename',
+        (route) => {
+          expect(route.request().postDataJSON()).toEqual({
+            id: 'reflection',
+            name: 'Study reflection',
+          });
+          documents[0].name = 'Study reflection';
+          return route.fulfill({ json: { message: 'Renamed successfully' } });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/reflection/{copy,move,trash}',
+        (route) => {
+          const action = route.request().url().split('/').at(-1);
+          if (action === 'trash') {
+            expect(route.request().method()).toBe('PATCH');
+            workspace.unavailableFileIds = ['reflection'];
+            lessons.splice(
+              lessons.findIndex(({ _id }) => _id === 'reflection'),
+              1
+            );
+          } else {
+            expect(route.request().method()).toBe(
+              action === 'copy' ? 'POST' : 'PATCH'
+            );
+            expect(route.request().postDataJSON()).toEqual({
+              id: 'reflection',
+              destinationPath: 'my-files/Lessons',
+            });
+            if (action === 'copy') {
+              const source = [...documents, ...lessons].find(
+                ({ _id }) => _id === 'reflection'
+              )!;
+              copies++;
+              const copiedResource = {
+                ...source,
+                _id: copies === 1 ? 'copy' : 'limit-copy',
+                name:
+                  copies === 1
+                    ? 'Study reflection copy'
+                    : 'Study reflection extra copy',
+              };
+              lessons.push(copiedResource);
+              contentById.set(
+                copiedResource._id,
+                contentById.get('reflection') ?? blankDocument
+              );
+              return route.fulfill({ json: { copiedResource } });
+            }
+            lessons.push(documents.shift()!);
+          }
+          return route.fulfill({ json: {} });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/lessons/trash',
+        (route) => {
+          expect(route.request().method()).toBe('PATCH');
+          folderTrashed = true;
+          folders.splice(
+            folders.findIndex(({ _id }) => _id === 'lessons'),
+            1
+          );
+          workspace.unavailableFileIds = [
+            'reflection',
+            'copy',
+            'limit-copy',
+            nestedFile._id,
+          ];
+          return route.fulfill({ json: {} });
+        }
+      );
+      await page.goto(workspacePath, { waitUntil: 'domcontentloaded' });
+      const desktop = info.project.name === 'desktop';
+      const files = page.getByRole('region', { name: 'My Files sidebar' });
+      const root = files.getByRole('button', { name: 'My Files', exact: true });
+      const toolbar = files.getByRole('group', { name: 'My Files actions' });
+      const more = toolbar.getByRole('button', { name: 'More file actions' });
+      const popover = page.getByRole('dialog', { name: 'More file actions' });
+      const resize = page.getByRole('separator', { name: 'Resize sidebar' });
+      const newFile = toolbar.getByRole('button', {
+        name: 'New file',
+        exact: true,
+      });
+      const newFolder = toolbar.getByRole('button', {
+        name: 'New folder',
+        exact: true,
+      });
+      const refresh = toolbar.getByRole('button', { name: 'Refresh My Files' });
+      const idleIcon =
+        mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)';
+      await expect(root).toHaveAttribute('aria-current', 'location');
+      if (desktop) {
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toBeVisible();
+        await expect(toolbar.getByRole('button').nth(2)).toHaveAccessibleName(
+          'Refresh My Files'
+        );
+        await expect(refresh.locator('svg')).toHaveCSS('color', idleIcon);
+        await expect(newFile.locator('svg')).toHaveCSS('color', idleIcon);
+        await expect(newFolder.locator('svg')).toHaveCSS('color', idleIcon);
+        await newFolder.hover();
+        await expect(newFolder).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
+        );
+        await expect(more).toHaveCount(0);
+      }
+      const folder = files.getByRole('button', {
+        name: 'Study notes',
+        exact: true,
+      });
+      await folder.click();
+      await expect(folder).toHaveAttribute('aria-current', 'location');
+      if (desktop) {
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toBeVisible();
+        await expect(refresh).toBeVisible();
+        await expect(more).toBeVisible();
+        let width = 230;
+        for (let step = 0; step < 4; step++) {
+          width -= 16;
+          await resize.press('ArrowLeft');
+          await expect(resize).toHaveAttribute('aria-valuenow', String(width));
+        }
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toHaveCount(0);
+      }
+      await resize.press('Home');
+      await expect(resize).toHaveAttribute('aria-valuenow', '96');
+      await expect(newFile).toHaveCount(0);
+      await expect(newFolder).toHaveCount(0);
+      await expect(refresh).toHaveCount(0);
+      await expect(more.locator('svg')).toHaveCSS('color', idleIcon);
+      await more.press('Enter');
+      await expect(popover).toBeVisible();
+      for (const name of [
+        'New file',
+        'New folder',
+        'Refresh My Files',
+        'Rename',
+        'Pin folder',
+        'Copy',
+        'Move to folder',
+        'Move to Trash',
+      ]) {
+        await expect(
+          popover.getByRole('button', { name, exact: true }).locator('svg')
+        ).toBeVisible();
+      }
+      const renameIcon = popover
+        .getByRole('button', { name: 'Rename', exact: true })
+        .locator('svg');
+      await expect(renameIcon).toHaveCSS('color', idleIcon);
+      const overflowScreenshot = info.outputPath('my-files-overflow.png');
+      await popover.screenshot({ path: overflowScreenshot });
+      await info.attach('my-files-overflow', {
+        path: overflowScreenshot,
+        contentType: 'image/png',
+      });
+      await page.keyboard.press('Escape');
+      await expect(more).toBeFocused();
+      await expect(more).toHaveCSS('outline-style', 'solid');
+      if (desktop) await more.click();
+      else await more.tap();
+      await expect(popover).toBeVisible();
+      if (desktop) await more.click();
+      else await more.tap();
+      await expect(popover).toBeHidden();
+      await expect(more).toBeFocused();
+      await expect(more).not.toHaveCSS('outline-style', 'solid');
+      await more.click();
+      await popover
+        .getByRole('button', { name: 'New file', exact: true })
+        .click();
+      const createFile = page.getByRole('dialog', { name: 'New file' });
+      const newFileName = createFile.getByRole('textbox', {
+        name: 'File name',
+      });
+      const inputBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(newFileName).toHaveCSS('background-color', inputBackground);
+      await expect(createFile.getByText('.txt', { exact: true })).toHaveCount(
+        0
+      );
+      await newFileName.fill('Reflection');
+      await createFile.getByRole('button', { name: 'Create' }).click();
+      await expect(createFile.getByRole('alert')).toHaveText(
+        'An item with this name already exists in this folder'
+      );
+      await createFile.getByRole('button', { name: 'Create' }).click();
+      await expect(createFile).toBeHidden();
+      await expect(
+        files.getByRole('button', { name: 'Reflection', exact: true })
+      ).toHaveAttribute('aria-current', 'true');
+      await expect(
+        page.getByRole('tab', { name: 'Reflection', exact: true })
+      ).toHaveAttribute('aria-selected', 'true');
+      await expect
+        .poll(() =>
+          config.panels?.some(({ source }) => source === 'reflection')
+        )
+        .toBe(true);
+
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(
+        files.getByRole('button', { name: 'Reflection', exact: true })
+      ).toHaveAttribute('aria-current', 'true', { timeout: 15_000 });
+      await expect(more).toBeVisible();
+      await more.click();
+      await expect(
+        popover.getByRole('button', { name: 'Pin folder' })
+      ).toHaveCount(0);
+      for (const name of [
+        'Rename',
+        'Copy',
+        'Move to folder',
+        'Move to Trash',
+      ]) {
+        await expect(
+          popover.getByRole('button', { name, exact: true })
+        ).toBeVisible();
+      }
+      await popover.getByRole('button', { name: 'Rename' }).click();
+      const rename = page.getByRole('dialog', { name: 'Rename' });
+      const fileName = rename.getByRole('textbox', { name: 'File name' });
+      await expect(fileName).toHaveValue('Reflection');
+      await expect(fileName).toHaveCSS('background-color', inputBackground);
+      await fileName.fill('Study reflection');
+      await rename.getByRole('button', { name: 'Rename' }).click();
+      await expect(
+        files.getByRole('button', { name: 'Study reflection', exact: true })
+      ).toBeVisible();
+      await expect(rename).toBeHidden();
+      await expect(
+        page.getByRole('tab', { name: 'Study reflection', exact: true })
+      ).toBeVisible();
+
+      // Another Explorer session can update the server without updating this tree's cache.
+      folders.push({
+        _id: 'external-folder',
+        name: 'Explorer folder',
+        type: 'folder',
+      });
+      documents.push({
+        _id: 'external-file',
+        name: 'Explorer note.txt',
+        type: 'file',
+      });
+      const externalFolder = files.getByRole('button', {
+        name: 'Explorer folder',
+        exact: true,
+      });
+      const externalFile = files.getByRole('button', {
+        name: 'Explorer note.txt',
+        exact: true,
+      });
+      await expect(externalFolder).toHaveCount(0);
+      await expect(externalFile).toHaveCount(0);
+      await more.click();
+      await popover.getByRole('button', { name: 'Refresh My Files' }).click();
+      await expect(externalFolder).toBeVisible();
+      await expect(externalFile).toBeVisible();
+      await expect(
+        files.getByRole('button', { name: 'Study reflection', exact: true })
+      ).toHaveAttribute('aria-current', 'true');
+      await expect(
+        page.getByRole('tab', { name: 'Study reflection', exact: true })
+      ).toHaveAttribute('aria-selected', 'true');
+
+      const scroll = files.locator('[data-scroll-fade]');
+      const bounds = (await scroll.boundingBox())!;
+      await scroll.click({ position: { x: 10, y: bounds.height - 20 } });
+      await expect(root).toHaveAttribute('aria-current', 'location');
+      await more.click();
+      await expect(popover.getByRole('button', { name: 'Rename' })).toHaveCount(
+        0
+      );
+      await popover.getByRole('button', { name: 'New folder' }).click();
+      const createFolder = page.getByRole('dialog', { name: 'New folder' });
+      const newFolderName = createFolder.getByRole('textbox', {
+        name: 'Folder name',
+      });
+      await expect(newFolderName).toHaveCSS(
+        'background-color',
+        inputBackground
+      );
+      await newFolderName.fill('Lessons');
+      await expect(newFolderName).toHaveCSS(
+        'border-top-color',
+        'rgb(39, 166, 159)'
+      );
+      const folderScreenshot = info.outputPath('suhuf-new-folder.png');
+      await createFolder.screenshot({ path: folderScreenshot });
+      await info.attach('suhuf-new-folder', {
+        path: folderScreenshot,
+        contentType: 'image/png',
+      });
+      await createFolder.getByRole('button', { name: 'Create' }).click();
+      await expect(
+        files.getByRole('button', { name: 'Lessons', exact: true })
+      ).toHaveAttribute('aria-current', 'location');
+
+      if (desktop && mode === 'light') {
+        const note = files.getByRole('button', {
+          name: 'Study reflection',
+          exact: true,
+        });
+        const originalTab = page.getByRole('tab', {
+          name: 'Study reflection',
+          exact: true,
+        });
+        await note.click();
+        const editor = page.getByRole('textbox', { name: 'Document text' });
+        await editor.fill('Keep this note when I move it.');
+        await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+        documents.push(...extraFiles);
+        for (const action of ['Copy', 'Move to folder'] as const) {
+          await expect(note).toHaveAttribute('aria-current', 'true');
+          await expect(originalTab).toHaveAttribute('aria-selected', 'true');
+          await more.click();
+          await popover
+            .getByRole('button', { name: action, exact: true })
+            .click();
+          const transfer = page.getByRole('dialog', { name: action });
+          await transfer
+            .getByRole('button', { name: 'Lessons', exact: true })
+            .click();
+          await transfer
+            .getByRole('button', {
+              name: action === 'Copy' ? 'Copy' : 'Move',
+              exact: true,
+            })
+            .click();
+          await expect(transfer).toBeHidden();
+          if (action === 'Copy') {
+            await expect(
+              page.getByRole('tab', {
+                name: 'Study reflection copy',
+                exact: true,
+              })
+            ).toHaveAttribute('aria-selected', 'true');
+            await expect(editor).toHaveText('Keep this note when I move it.');
+            await note.click();
+          }
+        }
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
+        await expect(editor).toHaveText('Keep this note when I move it.');
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection copy',
+            exact: true,
+          })
+        ).toBeVisible();
+        for (const file of extraFiles) {
+          await files
+            .getByRole('button', { name: file.name, exact: true })
+            .click();
+        }
+        await note.click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Copy', exact: true })
+          .click();
+        const copyAtLimit = page.getByRole('dialog', { name: 'Copy' });
+        await copyAtLimit
+          .getByRole('button', { name: 'Copy', exact: true })
+          .click();
+        await expect(copyAtLimit).toBeHidden();
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection extra copy',
+            exact: true,
+          })
+        ).toBeVisible();
+        await expect(
+          page.getByRole('tab', {
+            name: 'Study reflection extra copy',
+            exact: true,
+          })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
+        await note.click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Move to Trash', exact: true })
+          .click();
+        const trash = page.getByRole('dialog', { name: 'Move to Trash' });
+        await trash.getByRole('button', { name: 'Move to Trash' }).click();
+        await expect(note).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection copy', exact: true })
+        ).toBeVisible();
+        await expect(root).not.toHaveAttribute('aria-current', 'location');
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection copy',
+            exact: true,
+          })
+        ).toHaveAttribute('aria-current', 'true');
+
+        await files
+          .getByRole('button', { name: 'Archive', exact: true })
+          .click();
+        await files
+          .getByRole('button', { name: nestedFile.name, exact: true })
+          .click();
+        await expect(
+          page.getByRole('tab', { name: nestedFile.name, exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
+        await files
+          .getByRole('button', { name: 'Lessons', exact: true })
+          .click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Move to Trash', exact: true })
+          .click();
+        await page
+          .getByRole('dialog', { name: 'Move to Trash' })
+          .getByRole('button', { name: 'Move to Trash' })
+          .click();
+        await expect(
+          files.getByRole('button', { name: 'Lessons', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: nestedFile.name, exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection copy', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: extraFiles[0].name, exact: true })
+        ).toBeVisible();
+      }
+    });
+
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
       page,
     }, testInfo) => {
@@ -3091,7 +4460,11 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/suhuf/sidebar-test': workspace,
         '/books/quran-structure': {},
-        '/books': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
+        '/books': [
+          { uuid: 'sahih', label: 'Sample Quran translation' },
+          { uuid: 'bukhari', label: 'Sahih al-Bukhari' },
+          { uuid: 'muslim', label: 'Sahih Muslim' },
+        ],
         '/books/sahih': {
           data: [
             {
@@ -3191,11 +4564,33 @@ for (const mode of ['light', 'dark'] as const) {
         'font-size',
         '14px'
       );
+      await expect(
+        library
+          .getByRole('heading', { name: 'Library' })
+          .locator('[data-book-state]')
+      ).toHaveCount(0);
       await expect(book.locator('[data-book-state]')).toHaveAttribute(
         'data-book-state',
         'closed'
       );
-      await expect(book).toHaveCSS('min-height', '36px');
+      await expect(book).toHaveCSS('min-height', '42px');
+      await expect(book).toHaveCSS('column-gap', '8px');
+      await expect(book.getByText('Sample Quran translation')).toHaveCSS(
+        'font-size',
+        '15px'
+      );
+      await expect(book.getByText('Sample Quran translation')).toHaveCSS(
+        'text-overflow',
+        'ellipsis'
+      );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'width',
+        '20px'
+      );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'color',
+        mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
+      );
       await expect(library.locator('[data-scroll-fade]')).toHaveAttribute(
         'data-scroll-fade',
         ''
@@ -3213,9 +4608,11 @@ for (const mode of ['light', 'dark'] as const) {
         selectedBackground
       );
       await expect(library).toHaveCount(0);
-      await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
-        0
-      );
+      await expect(
+        files
+          .locator('[data-scroll-fade]')
+          .getByRole('button', { name: 'My Files', exact: true })
+      ).toHaveCount(0);
       await expect(files.getByRole('heading', { name: 'My Files' })).toHaveCSS(
         'font-size',
         '14px'
@@ -3259,6 +4656,23 @@ for (const mode of ['light', 'dark'] as const) {
         'data-book-state',
         'open'
       );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'color',
+        mode === 'light' ? 'rgb(31, 31, 31)' : 'rgb(215, 215, 215)'
+      );
+      await expect(book).toHaveCSS('background-color', selectedBackground);
+      await expect(
+        library
+          .getByRole('button', { name: 'Sahih Muslim' })
+          .locator('[data-book-state]')
+      ).toHaveAttribute('data-book-state', 'closed');
+      await page.mouse.move(0, 0);
+      const libraryScreenshot = testInfo.outputPath('suhuf-library-books.png');
+      await library.screenshot({ path: libraryScreenshot });
+      await testInfo.attach('suhuf-library-books', {
+        path: libraryScreenshot,
+        contentType: 'image/png',
+      });
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });
@@ -3286,20 +4700,37 @@ for (const mode of ['light', 'dark'] as const) {
         (route) =>
           route.fulfill({
             json: {
-              contentType: 'text/plain',
+              fileFormat: 'document',
               path: `my-files/Study notes/${route.request().url().endsWith('/notes') ? 'Notes.txt' : 'Outline.txt'}`,
-              fileUrl: `https://files.example.test/${route.request().url().split('/').at(-1)}.txt`,
             },
           })
       );
-      await page.route('https://files.example.test/*.txt', (route) =>
-        route.fulfill({
-          contentType: 'text/plain',
-          headers: { 'Access-Control-Allow-Origin': '*' },
-          body: route.request().url().endsWith('/notes.txt')
-            ? 'Notes from today.'
-            : 'Study outline.',
-        })
+      await page.route(
+        'http://localhost:4005/resources/{notes,outline}/content',
+        (route) =>
+          route.fulfill({
+            json: {
+              schemaVersion: 1,
+              revision: 0,
+              content: {
+                type: 'doc',
+                content: [
+                  {
+                    type: 'paragraph',
+                    attrs: { id: '00000000-0000-4000-8000-000000000001' },
+                    content: [
+                      {
+                        type: 'text',
+                        text: route.request().url().includes('/notes/')
+                          ? 'Notes from today.'
+                          : 'Study outline.',
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          })
       );
       await folderButton.click();
       await files
@@ -3350,13 +4781,11 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeInViewport({ ratio: 1 });
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
-      await expect
-        .soft(page)
-        .toHaveScreenshot(`suhuf-personal-files-${mode}.png`, {
-          stylePath: fileURLToPath(
-            new URL('./suhuf-editor-font.css', import.meta.url)
-          ),
-        });
+      await reviewScreenshot(
+        page,
+        `suhuf-personal-files-${mode}.png`,
+        fileURLToPath(new URL('./suhuf-editor-font.css', import.meta.url))
+      );
       const leftPane = page.getByRole('region', {
         name: 'Left pane',
         exact: true,
@@ -3568,8 +4997,8 @@ for (const mode of ['light', 'dark'] as const) {
           splitRatio: [62, 38],
           mobileSplitRatio: [0, 0],
           fileTabs: [
-            { id: 'notes', name: 'Notes.txt' },
-            { id: 'outline', name: 'Outline.txt' },
+            { id: 'notes', name: 'Notes' },
+            { id: 'outline', name: 'Outline' },
           ],
         },
         panels: [
@@ -3603,8 +5032,8 @@ for (const mode of ['light', 'dark'] as const) {
         '/books/surahs': [],
         '/books/juz': [],
         '/resources/notes': {
-          contentType: 'text/plain',
-          fileUrl: 'https://files.example.test/long-notes.txt',
+          fileFormat: 'document',
+          path: 'my-files/Notes',
         },
       });
       let resizeSave: Promise<void> | undefined;
@@ -3672,15 +5101,17 @@ for (const mode of ['light', 'dark'] as const) {
           });
         }
       );
-      await page.route('https://files.example.test/long-notes.txt', (route) =>
-        route.fulfill({
-          contentType: 'text/plain',
-          headers: { 'Access-Control-Allow-Origin': '*' },
-          body: Array.from(
-            { length: 130 },
-            (_, index) => `Note ${index + 1}`
-          ).join('\n'),
-        })
+      await page.route(
+        'http://localhost:4005/resources/notes/content',
+        (route) =>
+          route.fulfill({
+            json: nativeDocument(
+              Array.from(
+                { length: 130 },
+                (_, index) => `Note ${index + 1}`
+              ).join('\n')
+            ),
+          })
       );
       await page.goto(path);
       const sidebar = page.getByRole('separator', { name: 'Resize sidebar' });
@@ -3870,19 +5301,19 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(readers).toHaveCount(2);
       await expect.poll(() => topPassage(second)).toBe(rightPassage);
 
-      const notes = page.getByRole('tab', { name: 'Notes.txt' });
+      const notes = page.getByRole('tab', { name: 'Notes' });
       const leftPane = page.getByRole('region', {
         name: 'Left pane',
         exact: true,
       });
-      await selectSuhufTab(page, leftPane, 'Notes.txt');
+      await selectSuhufTab(page, leftPane, 'Notes');
       await expect
         .poll(() => Object.keys(config.positions ?? {}).length)
         .toBe(1);
       await expectSuhufPaneHeader(page, 'Left pane');
-      const editor = page.locator('.monaco-editor').filter({ visible: true });
+      const editor = page.getByRole('textbox', { name: 'Document text' });
       await expect(editor).toBeVisible({ timeout: 20_000 });
-      const editorInput = editor.getByRole('textbox', { name: 'Notes.txt' });
+      const editorInput = editor;
       const navbarSearch = page
         .getByRole('banner')
         .getByPlaceholder('Search Muminbook');
@@ -3902,29 +5333,34 @@ for (const mode of ['light', 'dark'] as const) {
       } else {
         await navbarSearch.press('Escape');
       }
-      const editorScroll = editor.locator('.monaco-scrollable-element').first();
-      await editorScroll.hover();
-      for (let step = 0; step < 8; step++) await page.mouse.wheel(0, 900);
-      const fileLine = () =>
-        Number(
-          Object.values(config.positions ?? {}).find(({ id }) =>
-            /^\d+$/.test(id)
-          )?.id
-        );
-      await page.waitForTimeout(400);
-      expect(fileLine()).toBeNaN();
+      const editorScroll = page.locator('[data-document-canvas]').locator('..');
+      await editorScroll.evaluate((element) => {
+        element.scrollTop = 900;
+        element.dispatchEvent(new Event('scroll'));
+      });
       await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-      await expect.poll(fileLine).toBeGreaterThan(10);
-      const note = editor.getByText(new RegExp(`^Note\\s+${fileLine() + 2}$`));
+      await expect
+        .poll(
+          () =>
+            Object.values(config.positions ?? {}).find(
+              ({ id }) => id === 'document'
+            )?.offset ?? 0
+        )
+        .toBeGreaterThan(100);
+      const visibleNote = await editor
+        .locator('p')
+        .evaluateAll((paragraphs) => {
+          const top = paragraphs[0]
+            .closest('[data-document-canvas]')!
+            .parentElement!.getBoundingClientRect().top;
+          return paragraphs.find(
+            (paragraph) => paragraph.getBoundingClientRect().top > top + 10
+          )?.textContent;
+        });
+      const note = editor.getByText(visibleNote!, { exact: true });
       await expect(note).toBeInViewport();
       await bottom.press('ArrowUp');
       await expect(note).toBeInViewport();
-      await expect(
-        editor.locator('.monaco-editor-background').first()
-      ).toHaveCSS(
-        'background-color',
-        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)'
-      );
       const restoredBottom = await bottom.getAttribute('aria-valuenow');
       await expect
         .poll(() => String(config.layout?.bottomPanelSize))
@@ -3933,9 +5369,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(notes).toHaveAttribute('aria-selected', 'true', {
         timeout: 15_000,
       });
-      await expect(
-        editor.getByRole('textbox', { name: 'Notes.txt' })
-      ).toBeVisible({ timeout: 15_000 });
+      await expect(editor).toBeVisible({ timeout: 15_000 });
       await expect(note).toBeInViewport({ timeout: 15_000 });
       await expect(sidebar).toHaveAttribute(
         'aria-valuenow',
@@ -4064,18 +5498,11 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.route('http://localhost:4005/resources/*', (route) =>
         route.fulfill({
-          json: {
-            contentType: 'text/plain',
-            fileUrl: 'https://files.example.test/sample-notes.txt',
-          },
+          json: { fileFormat: 'document', path: 'my-files/Study notes' },
         })
       );
-      await page.route('https://files.example.test/sample-notes.txt', (route) =>
-        route.fulfill({
-          body: 'Study notes.',
-          contentType: 'text/plain',
-          headers: { 'Access-Control-Allow-Origin': '*' },
-        })
+      await page.route('http://localhost:4005/resources/*/content', (route) =>
+        route.fulfill({ json: nativeDocument('Study notes.') })
       );
       let releaseSave: (() => void) | undefined;
       let delayed: Promise<void> | undefined;

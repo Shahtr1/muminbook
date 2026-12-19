@@ -17,20 +17,15 @@ export const EditorViewPanel = ({
   onValueChange,
   position,
   onPositionChange,
-  readOnly = false,
-  fileName,
 }: {
   value?: string;
   onValueChange?: (value: string | undefined) => void;
   position?: SuhufPosition;
   onPositionChange?: (position: SuhufPosition) => void;
-  readOnly?: boolean;
-  fileName?: string;
 }) => {
   const { colorMode } = useColorMode();
   const container = useRef<HTMLDivElement>(null);
   const dispose = useRef<() => void>(undefined);
-  const plainText = readOnly && fileName?.toLowerCase().endsWith('.txt');
   useEffect(() => () => dispose.current?.(), []);
 
   const mount: OnMount = (editor) => {
@@ -110,11 +105,10 @@ export const EditorViewPanel = ({
         loading={<Loader />}
         theme={suhufEditorThemes[colorMode]}
         options={{
-          ariaLabel: fileName ?? 'Suhuf editor',
+          ariaLabel: 'Suhuf editor',
           automaticLayout: false,
-          readOnly,
-          lineNumbers: plainText ? 'off' : 'on',
-          minimap: { enabled: !plainText },
+          lineNumbers: 'on',
+          minimap: { enabled: true },
           wordWrap: 'on',
           fontSize: 14,
           scrollbar: {

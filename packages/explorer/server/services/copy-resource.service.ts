@@ -1,3 +1,4 @@
+import { productLimits } from '@muminbook/core';
 import { PrimaryId } from '@muminbook/server/constants/ids';
 import ResourceModel from '../models/resource.model.js';
 import appAssert from '@muminbook/server/utils/appAssert';
@@ -13,8 +14,6 @@ import {
   findDescendantsByPath,
 } from './common-resource.service.js';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
-
-const MAX_COPY_ITEMS = 500;
 
 function removeTrailingSlash(path: string) {
   let end = path.length;
@@ -61,13 +60,13 @@ export const copyResource = async (
           resource.path,
           userId,
           false,
-          MAX_COPY_ITEMS
+          productLimits.maxResourceCopyItems
         )
       : [];
   appAssert(
-    descendants.length < MAX_COPY_ITEMS,
+    descendants.length < productLimits.maxResourceCopyItems,
     BAD_REQUEST,
-    `A copy can include at most ${MAX_COPY_ITEMS} items. Copy smaller folders separately.`
+    `A copy can include at most ${productLimits.maxResourceCopyItems} items. Copy smaller folders separately.`
   );
 
   const copyName = await generateCopyName(
@@ -101,5 +100,13 @@ export const copyResource = async (
   }
 
   await ResourceModel.bulkWrite(ops);
-  return { message: 'Copied successfully' };
+  return {
+    message: 'Copied successfully',
+    copiedResource: {
+      _id: rootNewId,
+      name: copyName,
+      type: resource.type,
+      ...(resource.fileFormat && { fileFormat: resource.fileFormat }),
+    },
+  };
 };
