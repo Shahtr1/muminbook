@@ -3,12 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Book, useBooks } from '@muminbook/web/reading/catalog';
-import { Box, Flex } from '@chakra-ui/react';
+import { Box, Grid } from '@chakra-ui/react';
 import { isWithinLastDays } from '@muminbook/core';
 import { useEffect } from 'react';
 import { getBookCover, preloadBookCovers } from './bookCovers';
-
-const desktopColumnGap = 64;
+import { LibraryScrollCue } from './LibraryScrollCue';
 
 export const BookCatalog = ({
   resolveCover,
@@ -39,43 +38,52 @@ export const BookCatalog = ({
   }
 
   return (
-    <Flex
-      data-testid="explorer-list"
-      rowGap={{ base: 14, md: 32 }}
-      columnGap={{ md: `${desktopColumnGap}px` }}
-      pt={{ base: 8, md: 12 }}
-      px={{ base: 4, md: 0 }}
-      pb={8}
-      width="100%"
-      wrap="wrap"
-      alignContent="flex-start"
-      justify="center"
+    <Box
+      position="relative"
+      w="full"
+      maxW="1440px"
+      mx="auto"
+      px={{ base: 5, md: 8 }}
     >
-      {visibleBooks.map((item) => (
-        <Box
-          key={item._id}
-          w="100%"
-          css={{
-            '@media (min-width: 1250px)': {
-              width: `calc(50% - ${desktopColumnGap / 2}px)`,
-            },
-          }}
-          display="flex"
-          justifyContent="center"
-        >
-          <Book
-            data-testid="explorer-reading-book"
-            coverColor={item.coverColor}
-            captionTitle={item.label}
-            uuid={item.uuid}
-            description={item.description}
-            imageSrc={resolveCover?.(item.image) ?? getBookCover(item.image)}
-            ribbon={isWithinLastDays(item.createdAt, 5) && 'New'}
-            pageText={item.pageText}
-            author={item.author}
-          />
-        </Box>
-      ))}
-    </Flex>
+      <Grid
+        data-testid="explorer-list"
+        gap={{ base: 6, md: 14 }}
+        gridTemplateColumns="minmax(0, 1fr)"
+        css={{
+          '@media (min-width: 1440px)': {
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+          },
+        }}
+        pt={{ base: 8, md: 12 }}
+        pb={8}
+        width="100%"
+        alignContent="flex-start"
+      >
+        {visibleBooks.map((item) => (
+          <Box
+            key={item._id}
+            w="100%"
+            maxW="680px"
+            mx="auto"
+            pl={{ base: 0, lg: '100px' }}
+            display="flex"
+            justifyContent="center"
+          >
+            <Book
+              data-testid="explorer-reading-book"
+              coverColor={item.coverColor}
+              captionTitle={item.label}
+              uuid={item.uuid}
+              description={item.description}
+              imageSrc={resolveCover?.(item.image) ?? getBookCover(item.image)}
+              ribbon={isWithinLastDays(item.createdAt, 5) && 'New'}
+              pageText={item.pageText}
+              author={item.author}
+            />
+          </Box>
+        ))}
+      </Grid>
+      <LibraryScrollCue itemCount={visibleBooks.length} />
+    </Box>
   );
 };

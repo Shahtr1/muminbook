@@ -653,14 +653,14 @@ for (const mode of ['light', 'dark'] as const) {
     });
     const covers = Promise.withResolvers<void>();
     const requested = new Set<string>();
-    await page.route(/\/book-covers\/[^/?]+\.jpg$/, async (route) => {
+    await page.route(/\/book-covers\/[^/?]+\.(jpg|png)$/, async (route) => {
       requested.add(route.request().url());
       await covers.promise;
       await route.continue();
     });
     try {
       await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => requested.size).toBe(4);
+      await expect.poll(() => requested.size).toBe(5);
       await expect(page.getByTestId('explorer-loading')).toBeVisible();
       const book = page.getByTestId('explorer-reading-book');
       await expect(book).toHaveCount(0);
@@ -2239,7 +2239,17 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(trashTint).toHaveCSS('stop-color', hoverColor);
         await page.mouse.move(0, 0);
       }
-      await screenshot(page, `explorer-${mode}.png`);
+      const book = page.getByTestId('explorer-reading-book');
+      await expect(book.getByText('The Quran', { exact: true })).toHaveCSS(
+        'white-space',
+        'nowrap'
+      );
+      await expect(book.locator('.book-frame')).toBeVisible();
+      await expect(book.locator('.hardcover_front')).toHaveCSS(
+        'transition-duration',
+        '0s'
+      );
+      await reviewScreenshot(page, `explorer-${mode}.png`);
       if (info.project.name === 'mobile') {
         const booksSearch = page.getByPlaceholder('Search books');
         await booksSearch.click();
@@ -2255,7 +2265,7 @@ for (const mode of ['light', 'dark'] as const) {
         expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(
           searchBox.x + searchBox.width
         );
-        await screenshot(page, `explorer-open-search-${mode}.png`);
+        await reviewScreenshot(page, `explorer-open-search-${mode}.png`);
         await booksSearch.fill('Quran');
         await closeSearch.click();
         await expect(views).toBeVisible();
@@ -7630,12 +7640,89 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Tafsir study', exact: true })
         .click();
       const reader = page.getByRole('region', { name: 'Book text' });
+      await expect(reader).toBeVisible();
+      await expect(reader).toContainText(
+        /Commentary\s*for\s*a\s*group\s*of\s*ayat\./
+      );
       await expect(
-        reader.getByText('Commentary for a group of ayat.')
+        reader
+          .locator('[data-reading-text]')
+          .filter({ hasText: /^Commentary/ })
+          .first()
       ).toBeVisible();
       await expect(reader.getByRole('heading').first()).toContainText('1:1');
       await reader.screenshot({
         path: testInfo.outputPath('tafsir-' + mode + '.png'),
+      });
+    }
+  );
+}
+
+for (const mode of ['light', 'dark'] as const) {
+  test(
+    'Library cards stay aligned with long descriptions in ' + mode,
+    async ({ page }, testInfo) => {
+      await page.addInitScript(
+        (value) => localStorage.setItem('chakra-ui-color-mode', value),
+        mode
+      );
+      await mockAccount(page, {
+        '/books': [
+          {
+            _id: 'translation',
+            uuid: 'sahih',
+            label: 'Saheeh International',
+            author: 'Saheeh International',
+            image: 'sahih-int-cover.jpg',
+            description: 'A short description.',
+            coverColor: '#112642',
+          },
+          {
+            _id: 'tafsir',
+            uuid: 'ibn-kathir',
+            label: 'Ibn Kathir - Abridged',
+            author: 'Hafiz Ibn Kathir',
+            image: 'ibn-kathir-cover.png',
+            description: 'A longer description for the commentary. '.repeat(60),
+            coverColor: '#413149',
+          },
+        ],
+      });
+      await page.goto('/library/books');
+      const cards = page.getByTestId('explorer-reading-book');
+      await expect(cards).toHaveCount(2);
+      const first = await cards.nth(0).boundingBox();
+      const second = await cards.nth(1).boundingBox();
+      expect(first?.height).toBe(second?.height);
+      expect(first?.width).toBe(second?.width);
+      const coverSizes = await cards
+        .locator('.book-frame')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => ({
+            width: node.getBoundingClientRect().width,
+            height: node.getBoundingClientRect().height,
+          }))
+        );
+      expect(coverSizes[0]).toEqual(coverSizes[1]);
+      await expect(
+        cards.nth(1).getByText('Ibn Kathir - Abridged', { exact: true })
+      ).toHaveCSS('white-space', 'nowrap');
+      const description = cards
+        .nth(1)
+        .getByRole('region', { name: 'Ibn Kathir - Abridged description' });
+      expect(
+        await description.evaluate(
+          (node) => node.scrollHeight > node.clientHeight
+        )
+      ).toBe(true);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await cards.nth(0).hover();
+      await expect(cards.nth(0).locator('.hardcover_front')).toHaveCSS(
+        'transition-duration',
+        '0s'
+      );
+      await page.screenshot({
+        path: testInfo.outputPath('library-cards-' + mode + '.png'),
       });
     }
   );

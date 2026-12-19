@@ -43,8 +43,8 @@ export const booksCatalog = [
   {
     uuid: IBN_KATHIR_SOURCE,
     label: 'Ibn Kathir — Abridged',
-    coverColor: '#413149',
-    image: '',
+    coverColor: '#9b773c',
+    image: 'ibn-kathir-cover.png',
     pageText: '',
     author: 'Hafiz Ibn Kathir',
     description:

@@ -44,6 +44,7 @@ import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
+import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 
 const EditorViewPanel = lazy(() =>
@@ -175,6 +176,7 @@ function PanelContent({
         jumpRevision={pendingJump?.revision ?? jumpRevision}
         passageStore={passageStore}
         translationAppearance={sahihReadingAppearance}
+        tafsirAppearance={tafsirReadingAppearance}
         onFootnoteSelect={source === 'sahih' ? openFootnote : undefined}
         renderTranslationFooter={
           source === 'sahih'

@@ -175,3 +175,31 @@ it('reuses wrapped words after a chapter heading when earlier ayat arrive', () =
       .flatMap((item) => (item.kind === 'text' ? item.text.split(' ') : []))
   );
 });
+
+it('wraps enlarged Arabic quotations using their scaled font measurements', () => {
+  const lines = layoutReadingLines(
+    [
+      {
+        id: 'quote',
+        kind: 'text',
+        text: 'one two three',
+        fontScale: 1.6,
+        presentation: 'arabic',
+        centered: true,
+      },
+    ],
+    'paragraphs',
+    {
+      width: 10,
+      measure: (word, _heading, scale = 1) => word.length * scale,
+      spaceWidth: 1,
+      nonBreakingSpaceWidth: 1,
+    }
+  );
+  expect(lines).toHaveLength(3);
+  expect(fragments(lines).map((fragment) => fragment.text)).toEqual([
+    'one',
+    'two',
+    'three',
+  ]);
+});

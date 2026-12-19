@@ -1,4 +1,4 @@
-const bookCovers = import.meta.glob<string>('./book-covers/*.jpg', {
+const bookCovers = import.meta.glob<string>('./book-covers/*.{jpg,png}', {
   eager: true,
   query: '?url',
   import: 'default',

@@ -54,7 +54,7 @@ export async function getTafsirPage(
     .lean();
   if (beforeUuid !== undefined) sections.reverse();
   const first = sections[0];
-  const last = sections.at(-1);
+  const last = sections[sections.length - 1];
   appAssert(
     first &&
       last &&
