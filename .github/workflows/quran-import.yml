@@ -43,7 +43,7 @@ jobs:
           cache: npm
       - id: dependencies
         run: npm ci
-      - name: Import both Quran editions
+      - name: Sync Quran, Saheeh International, and Ibn Kathir
         timeout-minutes: 25
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
