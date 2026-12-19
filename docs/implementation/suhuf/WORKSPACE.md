@@ -49,7 +49,7 @@ Writing remains free-form. Users select their own words to attach a link, or ins
 3. Insert a readable source-reference label at the Document's last remembered cursor position, with the end of the Document as the fallback. For example, the label could read **Saheeh International / 2:3**. The precise label format remains a presentation detail.
 4. Make the Document active and place the cursor after the inserted reference so the user can continue typing. Save through the existing revision-aware document workflow and show its save or retry state.
 
-This creates a Document-to-book link. Selecting the cited book location later makes the Document discoverable through the reverse lookup. Inserting a source-reference label and inserting the source's exact quotation are distinct actions. The quotation action remains in the phase scope; its detailed placement and controls still need discussion.
+This creates a Document-to-book link. Selecting the cited book location later makes the Document discoverable through the reverse lookup. The normal book popover offers both **Add link to Document** and **Insert quotation into Document**. The first inserts a clickable reference. The second inserts the selected source wording with its clickable reference. Both use the chosen Document's remembered cursor position, with the end as fallback, and return the cursor after the inserted material. Quotations remain editable. Preserve the original selected wording and edition with the citation, show **Edited quotation** when the inserted wording differs, and provide comparison with and restoration of the original wording. Derive this status from the current wording so undo or restoring the original also restores exact-quotation status.
 
 #### Start from a Document
 
@@ -108,6 +108,12 @@ Adapt the action wording for closing or leaving. Keep selecting dismisses the di
 Reference navigation and search in the book while selection mode is active continue within the task. Browser refresh, tab/window close, and external document navigation use the browser's leave confirmation where supported; its wording and availability are browser-controlled. Application dialogs cannot intercept every browser or operating-system exit. Handle native Android Back and app navigation through the available host navigation integration; unexpected process termination cannot guarantee a confirmation.
 
 Explicit **Cancel** in the selection header immediately ends the task, restores the previous pane state, and resumes editing in the originating Document. It needs no confirmation dialog. Omit Change source. To choose a different source, the user cancels and starts the linking flow again.
+
+#### Discover additional connected sources
+
+Save the personal link to the particular passage the user chose. Resolve that passage's supplied metadata and canonical reference mappings to discover other accessible sources, including the corresponding Arabic ayah, translation, or tafsir passage. The user does not need to add each corresponding source as another manual citation on the same words.
+
+When additional sources are found, show **More connected sources found** with **View sources**. Let the user choose whether to inspect them. View sources opens the existing shared Connections popover. Selecting a result opens or activates its source in the bottom panel and jumps to the relevant location inside the full paginated, virtualized reader. Keep the explicitly cited source identifiable and label automatically discovered relationships according to their provenance. Discovery does not silently add citations to the Document or jump the reader before the user chooses a result. Sources without a supplied mapping can yield no additional results.
 
 #### Follow and manage saved links
 
@@ -335,6 +341,8 @@ The native document and reference model can support structured questions, schola
 - A Document-to-Document picker defaults to Whole Document. Specific location defaults its column to 1, previews the entered line/column destination, and saves a resource/block address that survives rename and move. Display line and column changes do not silently retarget the link.
 - The originating Document remains read-only while a book destination is being chosen. Explicit Cancel exits immediately, restores the pane state, and resumes editing. There is no Change source control.
 - Following a connection jumps within a full source reader. Scroll beyond the matching passage and load further pages using the main reader's pagination and virtualization behaviour.
+- Inserting a quotation retains the exact original wording with its citation. Editing shows Edited quotation; comparison and restoration use the preserved original, and undoing the edit restores exact-quotation status.
+- A saved link to a translation passage discovers explicitly mapped Arabic and tafsir sources. View sources opens the shared Connections popover, and selecting a result jumps within its full reader. Discovery leaves the Document's explicit citation intact and waits for user action before navigating.
 - A target changing, entering Trash, being deleted, or becoming inaccessible before confirmation cannot produce an apparently valid saved link. A conflicting Document save preserves its draft and keeps the backlink index consistent with accepted content.
 
 ## Decisions to review
@@ -342,6 +350,5 @@ The native document and reference model can support structured questions, schola
 Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
 
 - Should the Link popover initially select Source or Web address?
-- Finalise Insert quotation controls and how editing a quotation exposes its original wording and review status.
 - Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.
