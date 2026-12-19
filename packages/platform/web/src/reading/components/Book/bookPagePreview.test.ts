@@ -11,3 +11,11 @@ it('fills decorative pages with a bounded repeating excerpt', () => {
   );
   expect(bookPagePreview('  ')).toBe('');
 });
+
+it('keeps a continuous Quran excerpt in order and stops at its preview limit', () => {
+  const text = 'Ayat al-Kursi. Following ayah. ';
+  expect(bookPagePreview(text, true)).toBe(text.trim());
+  expect(bookPagePreview(text.repeat(200), true)).toBe(
+    text.repeat(200).trim().slice(0, 3200)
+  );
+});

@@ -11,15 +11,15 @@ import {
   QURAN_SYNC_STATE_ID,
   QuranSyncStateModel,
   SAHIH_SYNC_STATE_ID,
+  SyncedQuranAyahModel,
 } from '../models/quran-sync.model.js';
 
 export const getBooksHandler = catchErrors(async (_req, res) => {
   const [books, synced, sahihState, tafsir] = await Promise.all([
     BookModel.find().sort({ order: 1 }).lean(),
-    QuranSyncStateModel.exists({
-      _id: QURAN_SYNC_STATE_ID,
-      generation: { $exists: true },
-    }),
+    QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
+      .select('generation')
+      .lean(),
     QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID)
       .select('generation translation')
       .lean(),
@@ -27,7 +27,8 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
       .select('generation')
       .lean(),
   ]);
-  const [translationPreview, tafsirPreview] = await Promise.all([
+  const quranReady = Boolean(synced?.generation);
+  const [translationPreview, tafsirPreview, quranPreview] = await Promise.all([
     sahihState?.generation
       ? SyncedQuranTranslationModel.findOne({
           generation: { $eq: sahihState.generation },
@@ -45,6 +46,15 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
           .select('text')
           .lean()
       : undefined,
+    synced?.generation
+      ? SyncedQuranAyahModel.find({
+          generation: { $eq: synced.generation },
+          uuid: { $gte: 262, $lte: 281 },
+        })
+          .sort({ uuid: 1 })
+          .select('ayah')
+          .lean()
+      : undefined,
   ]);
   const sahih = books.find(({ uuid }) => uuid === 'sahih');
   if (sahih && sahihState?.generation && sahihState.translation) {
@@ -55,15 +65,15 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
     books
       .filter(
         (book) =>
-          book.uuid !== IBN_KATHIR_SOURCE || (synced && tafsir?.generation)
+          book.uuid !== IBN_KATHIR_SOURCE || (quranReady && tafsir?.generation)
       )
       .map((book) => {
         let readingStatus: BookReadingStatus = 'unsupported';
         if (book.uuid === 'indopak')
-          readingStatus = synced ? 'ready' : 'unavailable';
+          readingStatus = quranReady ? 'ready' : 'unavailable';
         if (book.uuid === 'sahih') {
           readingStatus =
-            synced && sahihState?.generation ? 'ready' : 'unavailable';
+            quranReady && sahihState?.generation ? 'ready' : 'unavailable';
         }
         if (book.uuid === IBN_KATHIR_SOURCE) readingStatus = 'ready';
         const pageText =
@@ -71,7 +81,9 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
             ? (translationPreview?.text ?? '')
             : book.uuid === IBN_KATHIR_SOURCE
               ? (tafsirPreview?.text ?? '')
-              : book.pageText;
+              : book.uuid === 'indopak' && quranPreview?.length
+                ? quranPreview.map(({ ayah }) => ayah).join(' ')
+                : book.pageText;
         return { ...book, pageText, readingStatus };
       })
   );

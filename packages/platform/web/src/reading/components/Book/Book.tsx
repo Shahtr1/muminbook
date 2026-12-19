@@ -50,7 +50,7 @@ const Book = ({
       uuid === IBN_KATHIR_SOURCE
         ? tafsirParagraphs(pageText).join(' ')
         : pageText;
-    return bookPagePreview(text);
+    return bookPagePreview(text, uuid === 'indopak');
   }, [pageText, uuid]);
 
   const pages = useMemo(
