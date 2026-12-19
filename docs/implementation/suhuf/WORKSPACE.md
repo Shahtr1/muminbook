@@ -59,7 +59,7 @@ This creates a Document-to-book link. Selecting the cited book location later ma
 4. Choose the destination using the book's own navigation and reference types. Users can select a passage or words, or enter a supported reference such as **Surah 2, ayah 1**, an ayah range, or a whole division.
 5. Show the selected reference with **Add link** and **Cancel** in a persistent selection-mode header. Add link applies the reference to the originating words and returns focus to the Document. A failed or conflicting save retains the draft and exposes the existing recovery workflow.
 
-Document-to-Document links are also in scope. A proposed destination picker uses a whole file or a cursor/text location and can display the file name, line, and column. Persist the file ID, stable block ID, and text position; display line and column alongside them because wrapping, font size, and edits change those numbers. The requested direction is to choose file destinations directly by file and cursor location, avoiding a book-style selection mode where possible. Finalise the picker interaction and how the cursor location is chosen before coding it.
+Document-to-Document links offer **Whole Document**, selected by default, and **Specific location**. Whole Document opens at the beginning. Specific location accepts a line number and a column, with column defaulting to 1, and shows a text preview before the user adds the link. Persist the file ID, stable block ID, and text position. Line and column are display/input coordinates that can change with wrapping, font size, and edits. Resolve them against the current Document when confirming, and use the stable address when following the saved link. This direct picker avoids a book-style file selection mode.
 
 #### Selection mode and pane restoration
 
@@ -69,7 +69,7 @@ Capture the selected book's normal reading position and settings before entering
 
 While choosing a book destination:
 
-- The book is read-only. Selecting a passage chooses a candidate link destination.
+- The book is read-only. Selecting a passage chooses a candidate link destination. The originating Document also becomes temporarily read-only, with its highlighted words and insertion context preserved. Completing or cancelling selection restores editing and focus to that Document. Existing pending autosaves retain their normal save/recovery behaviour.
 - The usual passage-action popover is replaced by selection controls. Play ayah, ordinary Connections actions, annotations, and other passage commands are unavailable in this mode. Selection does not start or change recitation. Existing playback can continue independently.
 - Keep the source's navigation tools available, including the navigation side toolbar, surah and other division controls, reference entry, search, scrolling, and paging. Show only types the chosen source supports.
 - Keep navigation, position, filters, and other selection-mode setting changes in temporary task state. They must not update normal source preferences, saved tab configuration, reading-position persistence, or Connections history. Completion saves the chosen link and the originating Document revision; browsing-state changes are discarded.
@@ -107,7 +107,7 @@ Adapt the action wording for closing or leaving. Keep selecting dismisses the di
 
 Reference navigation and search in the book while selection mode is active continue within the task. Browser refresh, tab/window close, and external document navigation use the browser's leave confirmation where supported; its wording and availability are browser-controlled. Application dialogs cannot intercept every browser or operating-system exit. Handle native Android Back and app navigation through the available host navigation integration; unexpected process termination cannot guarantee a confirmation.
 
-Whether an explicit **Cancel** in the selection header exits immediately or also confirms remains undecided. A **Change source** control that preserves the originating words and clears the candidate destination is also a proposal awaiting agreement.
+Explicit **Cancel** in the selection header immediately ends the task, restores the previous pane state, and resumes editing in the originating Document. It needs no confirmation dialog. Omit Change source. To choose a different source, the user cancels and starts the linking flow again.
 
 #### Follow and manage saved links
 
@@ -134,7 +134,7 @@ Reuse the shared Suhuf popover and the existing multi-select checklist pattern f
 
 Choosing a result or following a source link expands Connections, activates the destination tab, and jumps to the verified location. If the tab is missing, add it and save the new list. At the limit, a new destination opens the shared replacement dialog with existing source tabs checked. The user unchecks one or more tabs to close. Confirmation closes exactly those tabs and opens the destination. Cancel keeps the original tabs and positions. The same limit applies when adding through the source picker or reopening a source from history. Existing tabs can still be opened directly at the limit.
 
-Each tab opens a full, independently scrollable, read-only reader. Reuse the work reader's book rendering, cursor paging, and virtualization so users can read above and below the connected location. Use the shared rich-text rendering for files, including headings, quotations, and citations. Display an ayah's available translation footnotes with their attribution in the bottom reader. Footnotes stay attached to their parent ayah rather than having an independent cross-book mapping system. The reading surface has no toolbar, passage-selection actions, or editing controls. Keep tab and match actions in the panel header. When a source has no match for the current work-pane selection, keep its last content and reading position.
+Each tab always opens a full, independently scrollable, read-only book or Document. Connections behaves like search navigation within that source: a result supplies a jump location, while the entire source remains readable through pagination and virtualization. Reuse the work reader's book rendering, cursor paging, and virtualization so users can read above and below the connected location. Use the shared rich-text rendering for files, including headings, quotations, and citations. Display an ayah's available translation footnotes with their attribution in the bottom reader. Footnotes stay attached to their parent ayah rather than having an independent cross-book mapping system. The reading surface has no toolbar, passage-selection actions, or editing controls. Keep tab and match actions in the panel header. When a source has no match for the current work-pane selection, keep its last content and reading position.
 
 For multiple matches, open the first in source reading order and show an index such as **1 of 3** in the header. Up and down arrow buttons jump to the previous and next match. Disable them at their respective boundaries. A close icon dismisses match navigation and keeps the current reading position. Prefer recognizable icons for actions and filters, with tooltips, accessible names, and visible states.
 
@@ -222,7 +222,7 @@ Each provider declares its own selectable types, labels, identifiers, boundaries
 
 A user may enter **Surah 2, ayah 1** directly or select that ayah in a reader. Both resolve to a verified location. The resulting Connections can include the Arabic ayah, Saheeh International's corresponding ayah, and a tafsir passage whose supplied range contains it. Open each source at its own relevant location, retain the exact selected wording, and expose the reference or range that explains the relationship. Group multiple matches from a source for navigation.
 
-If a user selects a sentence inside a commentary covering **2:1?5**, retain the sentence's exact location and record the supplied section coverage as **2:1?5** unless a more precise mapping is supplied. Coverage does not establish a word-for-word match between that sentence and every ayah. The proposed rule that broad selections discover all overlapping commentary and Document references, including partial overlaps such as **2:4?7**, remains to be agreed. Exact references and their provenance must remain available whichever matching policy is chosen.
+If a user selects a sentence inside a commentary covering **2:1-5**, retain the sentence's exact location and its supplied section coverage unless a more precise mapping is supplied. Connections always provides the full book or Document through the same paginated, virtualized reader used in work panes. The selection or entered reference supplies the jump location within that full source. For example, ayah 2:3 can jump to its Arabic text, translation, or the containing tafsir passage. The reader remains scrollable before and after that location. Range resolution and match navigation determine positions within the source, rather than reducing the reader to excerpts or a filtered subset. Supplied coverage does not establish a word-for-word alignment for selected commentary text.
 
 Footnotes are attached to their parent ayah. Users can make personal connections from a footnote through Add to Document, preserving enough parent and local identity to return to that footnote. Display available footnotes in the bottom reader. Independent footnote-to-footnote or cross-edition footnote correspondence is outside the design.
 
@@ -332,7 +332,9 @@ The native document and reference model can support structured questions, schola
 - Exercise ordinary file/book switching, opening another source, closing a participating source, closing the workspace/window, switching apps, URL navigation, and Back/Forward during selection. Keep selecting retains the task. Confirming cancellation restores normal state and executes the requested action once. Cover the supported browser-leave and Android navigation paths.
 - A matching ayah selected in Arabic and Saheeh International resolves to edition-specific text under the same canonical ayah. A tafsir result opens its own supplied commentary passage and exposes its covered range. Identical identifiers in unrelated sources do not produce a correspondence.
 - A footnote remains attached to its parent ayah, can be used through the Document-link workflow, and appears with the ayah in the bottom reader. No independent cross-book footnote mapping is needed.
-- A Document-to-Document destination survives file rename and move through its resource and block identities. Display line and column can change without silently retargeting the reference to unrelated text.
+- A Document-to-Document picker defaults to Whole Document. Specific location defaults its column to 1, previews the entered line/column destination, and saves a resource/block address that survives rename and move. Display line and column changes do not silently retarget the link.
+- The originating Document remains read-only while a book destination is being chosen. Explicit Cancel exits immediately, restores the pane state, and resumes editing. There is no Change source control.
+- Following a connection jumps within a full source reader. Scroll beyond the matching passage and load further pages using the main reader's pagination and virtualization behaviour.
 - A target changing, entering Trash, being deleted, or becoming inaccessible before confirmation cannot produce an apparently valid saved link. A conflicting Document save preserves its draft and keeps the backlink index consistent with accepted content.
 
 ## Decisions to review
@@ -340,11 +342,6 @@ The native document and reference model can support structured questions, schola
 Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
 
 - Should the Link popover initially select Source or Web address?
-- Finalise the Document-to-Document picker and whole-file versus cursor/text destinations, following the requested direct file-location workflow where possible.
-- Agree how an originating Document behaves while book selection is pending, including editing the originating words and handling their deletion.
-- Should explicit Cancel in the selection header exit immediately? Confirmation for actions that interrupt the task is agreed; explicit Cancel behaviour is still open.
-- Should Change source be available within selection mode, preserving the originating words and clearing the candidate destination?
-- Agree the overlap policy for broad book ranges and Document backlinks. Preserve exact selected locations, declared coverage, and provenance while making that decision.
 - Finalise Insert quotation controls and how editing a quotation exposes its original wording and review status.
 - Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.
