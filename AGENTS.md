@@ -82,9 +82,17 @@ For every admin change, check how it affects users. When it changes account acce
 
 Reuse the [Muminbook account email layout](packages/backend/src/features/auth/emailTemplates.ts) for account emails. Use [Mailpit](docs/SETUP.md#local-email-with-mailpit) to check the rendered email, plain-text version, and any link or code locally. Keep live delivery on the production Resend transport.
 
+# CI-first validation
+
+Let CI run every check it already owns, including formatting checks, lint, type checks, builds, coverage, end-to-end tests, and visual tests. Do not duplicate these suites locally or start runs just to wait for results. Add or update the relevant test cases, review the implementation and diff, commit the related changes, and hand off without waiting for CI. Do not spend time or tokens polling runs.
+
+Run a focused local check only when it is necessary to diagnose a specific problem, verify a fix that needs direct interaction, or when the user explicitly asks. Keep it narrow and stop once it answers the question. Report what was checked locally, what is left to CI, and any known failures honestly. Follow up on CI results when the user asks or a failure is already available; do not keep the task open waiting for a run.
+
+This policy governs the validation instructions below: maintain their required tests and coverage, and let CI execute them wherever it has that capability.
+
 # Formatting and linting
 
-Follow the repository's Prettier and ESLint configuration. Always run `npm run format` from the repository root before handing off changes. This runs Prettier with `--write` on all files covered by the repository's formatting scripts, including Playwright specs and Markdown. Then run `npm run format:check` and `npm run lint` to match CI.
+Follow the repository's Prettier and ESLint configuration. Run `npm run format` from the repository root to format changes before handing them off. This writes the formatting changes, including Playwright specs and Markdown. Let CI run `npm run format:check` and `npm run lint`; do not repeat those checks locally.
 
 # Frontend component naming
 
@@ -126,7 +134,7 @@ Use Playwright end-to-end tests to verify changes that affect appearance or layo
 
 Review coverage for important behavior whenever you add or change it. Prioritize authentication and authorization, data changes and recovery, navigation, and business rules. Cover the normal path and the failure, retry, or boundary cases that can change the outcome for users.
 
-Run the relevant workspace coverage suites and meet the configured thresholds. Check that critical files appear in the report, and use Playwright for behavior that needs a real browser. Keep assertions focused on observable behavior.
+Maintain tests for the relevant workspace coverage suites and their configured thresholds. Let CI run the suites and produce coverage reports. Use Playwright for behavior that needs a real browser, and keep assertions focused on observable behavior.
 
 # Performance testing
 
