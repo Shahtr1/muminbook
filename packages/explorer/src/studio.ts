@@ -8,7 +8,7 @@ export const explorerStudio = {
       name: 'Explorer creation menu',
       variants: 'Document and Folder',
       description:
-        'Create native Documents without extensions. TXT and PDF are export formats in Suhuf.',
+        'Create native Documents without extensions. Documents and folders share unique names within each folder. TXT and PDF are export formats in Suhuf.',
       usage: '<AddMenu onCreate={createResource} />',
       Preview: ExplorerCreatePreview,
     },

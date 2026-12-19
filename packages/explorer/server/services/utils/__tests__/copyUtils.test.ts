@@ -37,6 +37,17 @@ describe('Copy Helpers', () => {
   });
 
   describe('generateCopyName', () => {
+    it.each([ResourceType.File, ResourceType.Folder])(
+      'numbers a copy when a sibling %s owns the destination name',
+      async (type) => {
+        vi.mocked(ResourceModel.findOne)
+          .mockResolvedValueOnce({ type } as never)
+          .mockResolvedValueOnce(null);
+        expect(await generateCopyName('Study', 'my-files', mockUserId)).toBe(
+          '(1) Study'
+        );
+      }
+    );
     it('should return original name when no conflict exists', async () => {
       vi.mocked(ResourceModel.findOne).mockResolvedValue(null);
 

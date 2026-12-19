@@ -45,26 +45,30 @@ function ActionPopover({
   label,
   trigger,
   children,
+  open,
+  onOpenChange,
   tooltipPlacement,
   showArrow = true,
 }: {
   label: string;
   trigger: ReactElement;
   children: (close: () => void) => ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   tooltipPlacement?: Appearance['tooltipPlacement'];
   showArrow?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const triggerId = useId();
   const button = <Popover.Trigger asChild>{trigger}</Popover.Trigger>;
   return (
     <Popover.Root
       open={open}
       ids={{ trigger: triggerId }}
-      onOpenChange={({ open }) => setOpen(open)}
+      onOpenChange={({ open }) => onOpenChange(open)}
       positioning={{ placement: 'bottom-end', gutter: 6 }}
       lazyMount
       unmountOnExit
+      immediate
     >
       {tooltipPlacement ? (
         <Tooltip
@@ -85,14 +89,18 @@ function ActionPopover({
             showArrow={showArrow}
             w="max-content"
             size="lg"
+            p="1"
+            overflow="hidden"
+            maxH="var(--available-height)"
+            _closed={{ pointerEvents: 'none' }}
           >
             <Stack
               gap={0}
-              p="1"
+              p="0"
               overflowY="auto"
-              maxH="var(--available-height)"
+              maxH="calc(var(--available-height) - 8px)"
             >
-              {children(() => setOpen(false))}
+              {children(() => onOpenChange(false))}
             </Stack>
           </XPopoverContent>
         </Popover.Positioner>
@@ -157,6 +165,12 @@ export function ResponsiveActionBar({
   align?: 'start' | 'end';
   appearance?: Appearance;
 }) {
+  const [openPopover, setOpenPopover] = useState<string>();
+  const changePopover = (id: string, open: boolean) => {
+    setOpenPopover((current) =>
+      open ? id : current === id ? undefined : current
+    );
+  };
   const [ref, width] = useParentWidth();
   const slots = Math.floor((width + gap) / (buttonSize + gap));
   const capacity = Math.min(maxVisible, slots);
@@ -224,6 +238,8 @@ export function ResponsiveActionBar({
           <ActionPopover
             key={entry.id}
             label={entry.label}
+            open={openPopover === `group:${entry.id}`}
+            onOpenChange={(open) => changePopover(`group:${entry.id}`, open)}
             trigger={iconButton(entry.label, entry.icon)}
             tooltipPlacement={appearance?.tooltipPlacement}
             showArrow={appearance?.showPopoverArrow}
@@ -253,6 +269,8 @@ export function ResponsiveActionBar({
       {hasOverflow && (
         <ActionPopover
           label={overflowLabel}
+          open={openPopover === 'overflow'}
+          onOpenChange={(open) => changePopover('overflow', open)}
           trigger={iconButton(
             overflowLabel,
             <EllipsisVerticalIcon aria-hidden="true" />

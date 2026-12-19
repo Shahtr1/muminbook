@@ -35,6 +35,7 @@ export const renameResource = async (
   const conflict = await ResourceModel.findOne({
     path: newPath,
     userId,
+    deleted: false,
   });
 
   appAssert(

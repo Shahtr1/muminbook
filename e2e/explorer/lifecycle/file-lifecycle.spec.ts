@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
 test.describe('Create File Explorer Lifecycle', () => {
@@ -95,22 +95,21 @@ test.describe('Create File Explorer Lifecycle', () => {
     await explorer.expect.toastVisible(page, 'Name is required');
   });
 
-  test('create file allows name at max length boundary', async ({ page }) => {
-    const base = 'A'.repeat(100);
+  test('create file limits typed names to the maximum length', async ({
+    page,
+  }) => {
+    const base = `${'D'.repeat(90)}${String(Date.now()).slice(-10)}`;
 
     await explorer.navigation.openMyFiles(page);
-    await explorer.create.file(page, base);
+    await page.getByTestId('explorer-add').click();
+    await page.getByTestId('add-file-option').click();
+    const input = page.getByTestId('add-input');
+    await input.fill(base + 'Extra');
+    await expect(input).toHaveAttribute('maxlength', String(base.length));
+    await expect(input).toHaveValue(base);
+    await page.getByTestId('confirm-create').click();
 
     await explorer.expect.fileVisible(page, base);
-  });
-
-  test('create file rejects name exceeding max length', async ({ page }) => {
-    const base = 'A'.repeat(101);
-
-    await explorer.navigation.openMyFiles(page);
-    await explorer.create.file(page, base);
-
-    await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
   });
 
   test('create file rejects name with only underscores', async ({ page }) => {
@@ -179,7 +178,7 @@ test.describe('Create File Explorer Lifecycle', () => {
     await explorer.expect.fileVisible(page, base);
   });
 
-  test('create file with same name as sibling folder → allowed', async ({
+  test('create file with same name as sibling folder is rejected', async ({
     page,
   }) => {
     const base = `Shared${Date.now()}`;
@@ -190,24 +189,40 @@ test.describe('Create File Explorer Lifecycle', () => {
     await explorer.create.file(page, base);
 
     await explorer.expect.folderVisible(page, base);
-    await explorer.expect.fileVisible(page, base);
+    await explorer.expect.fileNotVisible(page, base);
+    await explorer.expect.toastVisible(
+      page,
+      'An item with this name already exists in this folder'
+    );
   });
 
-  test('move file into directory containing folder with same name → allowed', async ({
+  test('move file into a folder containing a same-name folder is rejected', async ({
     page,
   }) => {
-    const base = `SharedMove${Date.now()}`;
-
+    const name = `SharedMove${Date.now()}`;
+    const target = `Target${Date.now()}`;
     await explorer.navigation.openMyFiles(page);
-
-    await explorer.create.folder(page, base);
-    await explorer.create.file(page, base);
-
-    await explorer.expect.folderVisible(page, base);
-    await explorer.expect.fileVisible(page, base);
+    await explorer.create.file(page, name);
+    await explorer.create.folder(page, target);
+    await page.goto(`/library/my-files/${target}`);
+    await explorer.create.folder(page, name);
+    await explorer.navigation.openMyFiles(page);
+    await explorer.edit.move(
+      page,
+      explorer.locators.file(page, name),
+      `my-files/${target}`
+    );
+    await explorer.expect.toastVisible(
+      page,
+      'A resource with the same name already exists in target folder'
+    );
+    await explorer.expect.fileVisible(page, name);
+    await page.goto(`/library/my-files/${target}`);
+    await explorer.expect.folderVisible(page, name);
+    await explorer.expect.fileNotVisible(page, name);
   });
 
-  test('restore file when folder with same name exists → allowed', async ({
+  test('restore file assigns a numbered name when a folder uses its name', async ({
     page,
   }) => {
     const base = `RestoreShared${Date.now()}`;
@@ -226,6 +241,7 @@ test.describe('Create File Explorer Lifecycle', () => {
 
     await explorer.navigation.openMyFiles(page);
 
-    await explorer.expect.fileVisible(page, base);
+    await explorer.expect.fileVisible(page, `(1) ${base}`);
+    await explorer.expect.folderVisible(page, base);
   });
 });

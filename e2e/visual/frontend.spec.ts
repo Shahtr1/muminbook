@@ -121,23 +121,25 @@ async function documentAction(
   }
   const group =
     category && toolbar.getByRole('button', { name: category, exact: true });
-  if (group && (await group.isVisible())) await group.click({ timeout: 8_000 });
-  else {
+  let popup: Locator;
+  if (group && (await group.isVisible())) {
+    await group.click();
+    popup = page
+      .getByRole('dialog', { name: category, exact: true })
+      .and(page.locator('[data-state="open"]'));
+  } else {
     await toolbar.getByRole('button', { name: 'More document tools' }).click();
+    popup = page
+      .getByRole('dialog', { name: 'More document tools', exact: true })
+      .and(page.locator('[data-state="open"]'));
     if (category)
-      await page
-        .getByRole('dialog', { name: 'More document tools' })
-        .getByRole('button', { name: category, exact: true })
-        .click({ timeout: 8_000 });
+      await popup.getByRole('button', { name: category, exact: true }).click();
   }
-  await page
-    .getByRole('dialog', {
-      name: category
-        ? new RegExp(`^(${category}|More document tools)$`)
-        : 'More document tools',
-    })
+  await expect(popup).toBeVisible();
+  await popup
     .getByRole('button', { name: action, exact: true })
     .click({ timeout: 8_000 });
+  await expect(popup).toBeHidden();
 }
 
 async function expectSuhufPaneHeader(page: Page, name: string) {
@@ -2983,10 +2985,14 @@ for (const mode of ['light', 'dark'] as const) {
       ).toHaveCount(viewport.width >= 992 ? 1 : 0);
     });
 
-    test('Explorer file names show a readable extension', async ({ page }) => {
+    test('Explorer document menus preserve keyboard and pointer focus', async ({
+      page,
+    }) => {
       await mockAccount(page, {
         '/resources/overview': { pinned: [], quickAccess: [] },
-        '/resources': [{ _id: 'notes', name: 'Notes.txt', type: 'file' }],
+        '/resources': [
+          { _id: 'notes', name: 'Notes', type: 'file', fileFormat: 'document' },
+        ],
       });
       await page.goto('/library/my-files');
       const toolbar = page.getByLabel('Explorer commands');
@@ -3008,7 +3014,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expectExplorerScrollbar(menu, mode);
       await expect(menu).toHaveCSS('background-color', toolbarBackground);
       const fileOption = menu.getByRole('menuitem', {
-        name: 'File',
+        name: 'Document',
         exact: true,
       });
       const folderOption = menu.getByRole('menuitem', {
@@ -3018,15 +3024,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(fileOption).toHaveCSS('outline-style', 'none');
       await expect(folderOption).toHaveCSS('outline-style', 'none');
       await fileOption.click();
-      const extension = menu.getByText('.txt', { exact: true });
-      await expect(extension).toBeVisible();
-      const colors = await extension.evaluate((element) => {
-        const { backgroundColor, color } = getComputedStyle(element);
-        return { backgroundColor, color };
-      });
-      await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready);
-      await expect(menu).toHaveScreenshot(`explorer-new-file-${mode}.png`);
+      await expect(menu.getByText('.txt', { exact: true })).toHaveCount(0);
       const nameInput = page.getByTestId('add-input');
       await nameInput.pressSequentially('Sample notes');
       await nameInput.press('Escape');
@@ -3045,17 +3043,11 @@ for (const mode of ['light', 'dark'] as const) {
       await folderInput.press('Escape');
       await expect(menu).toBeHidden();
 
-      await page.getByRole('button', { name: 'Actions for Notes.txt' }).click();
+      await page.getByRole('button', { name: 'Actions for Notes' }).click();
       await page.getByTestId('rename').click();
-      const renameExtension = page
-        .getByRole('dialog')
-        .getByText('.txt', { exact: true });
-      await expect(renameExtension).toBeVisible();
-      await expect(renameExtension).toHaveCSS(
-        'background-color',
-        colors.backgroundColor
-      );
-      await expect(renameExtension).toHaveCSS('color', colors.color);
+      const rename = page.getByRole('dialog', { name: 'Rename Document' });
+      await expect(rename.getByRole('textbox')).toHaveValue('Notes');
+      await expect(rename.getByText('.txt', { exact: true })).toHaveCount(0);
     });
 
     test('Explorer centers pending and error states in the file pane', async ({
@@ -3523,6 +3515,20 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(bold).toBeVisible();
       } else {
         await expect(format).toHaveCSS('width', '40px');
+        await format.click();
+        const formatMenu = page.getByRole('dialog', {
+          name: 'Format text',
+          exact: true,
+        });
+        await expect(formatMenu).toBeVisible();
+        await tools
+          .getByRole('button', { name: 'More document tools' })
+          .click();
+        await expect(formatMenu).toBeHidden();
+        await expect(
+          page.getByRole('dialog', { name: 'More document tools', exact: true })
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
         await expect(
           tools.getByRole('button', { name: 'More document tools' })
         ).toBeVisible();
@@ -3974,7 +3980,10 @@ for (const mode of ['light', 'dark'] as const) {
             if (++attempts === 1)
               return route.fulfill({
                 status: 409,
-                json: { message: 'A file with this name already exists' },
+                json: {
+                  message:
+                    'An item with this name already exists in this folder',
+                },
               });
             const document = {
               _id: 'reflection',
@@ -4184,7 +4193,7 @@ for (const mode of ['light', 'dark'] as const) {
       await newFileName.fill('Reflection');
       await createFile.getByRole('button', { name: 'Create' }).click();
       await expect(createFile.getByRole('alert')).toHaveText(
-        'A file with this name already exists'
+        'An item with this name already exists in this folder'
       );
       await createFile.getByRole('button', { name: 'Create' }).click();
       await expect(createFile).toBeHidden();
@@ -4396,7 +4405,13 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(
           page.getByRole('tab', { name: 'Study reflection copy', exact: true })
         ).toBeVisible();
-        await expect(root).toHaveAttribute('aria-current', 'location');
+        await expect(root).not.toHaveAttribute('aria-current', 'location');
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection copy',
+            exact: true,
+          })
+        ).toHaveAttribute('aria-current', 'true');
 
         await files
           .getByRole('button', { name: 'Archive', exact: true })

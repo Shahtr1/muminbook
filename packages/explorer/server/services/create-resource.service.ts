@@ -33,13 +33,10 @@ export const createResource = async (
 
   const fullPath = normalizeSlashes(`${parentPath}/${name}`);
 
-  // Conflict rule:
-  // Same name + same parent + same type → conflict
-  // Cross-type allowed
+  // Documents and folders share one name space within their parent folder.
   const existing = await ResourceModel.findOne({
     parent: parentFolder._id,
     name: { $eq: name },
-    type: { $eq: type },
     userId,
     deleted: false,
   });
@@ -47,7 +44,7 @@ export const createResource = async (
   appAssert(
     !existing,
     CONFLICT,
-    `A ${type === ResourceType.File ? 'file' : 'folder'} with this name already exists`
+    'An item with this name already exists in this folder'
   );
 
   const resource = await ResourceModel.create({

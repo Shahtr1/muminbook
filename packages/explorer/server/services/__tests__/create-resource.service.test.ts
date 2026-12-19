@@ -99,6 +99,28 @@ describe('createResource service', () => {
   /* Conflict detection                                                  */
   /* ------------------------------------------------------------------ */
 
+  it.each([
+    [ResourceType.File, ResourceType.Folder],
+    [ResourceType.Folder, ResourceType.File],
+  ])(
+    'rejects creating a %s when a sibling %s owns the name',
+    async (type, existingType) => {
+      vi.mocked(ResourceModel.findOne)
+        .mockResolvedValueOnce(parentFolder as never)
+        .mockResolvedValueOnce({ type: existingType } as never);
+      await expect(
+        createResource({ name: 'Study', type, path: '/parent' }, userId)
+      ).rejects.toMatchObject({ statusCode: CONFLICT });
+      expect(ResourceModel.findOne).toHaveBeenNthCalledWith(2, {
+        parent: parentId,
+        name: { $eq: 'Study' },
+        userId,
+        deleted: false,
+      });
+      expect(ResourceModel.create).not.toHaveBeenCalled();
+    }
+  );
+
   it('should throw CONFLICT if resource already exists (file)', async () => {
     vi.mocked(ResourceModel.findOne)
       .mockResolvedValueOnce(parentFolder as any)
@@ -120,13 +142,12 @@ describe('createResource service', () => {
     expect(ResourceModel.findOne).toHaveBeenNthCalledWith(2, {
       parent: parentId,
       name: { $eq: 'file.txt' },
-      type: { $eq: ResourceType.File },
       userId,
       deleted: false,
     });
   });
 
-  it('should throw CONFLICT with folder message when folder exists', async () => {
+  it('reports the shared name conflict when a folder exists', async () => {
     vi.mocked(ResourceModel.findOne)
       .mockResolvedValueOnce(parentFolder as any)
       .mockResolvedValueOnce({ type: ResourceType.Folder } as any);
@@ -140,7 +161,7 @@ describe('createResource service', () => {
         },
         userId
       )
-    ).rejects.toThrow('folder with this name already exists');
+    ).rejects.toThrow('An item with this name already exists in this folder');
   });
 
   /* ------------------------------------------------------------------ */

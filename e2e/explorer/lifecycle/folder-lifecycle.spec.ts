@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { explorer } from '../actions/explorer-actions';
 
 test.describe('Create Folder Explorer Lifecycle', () => {
@@ -94,22 +94,21 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     await explorer.expect.toastVisible(page, 'Name is required');
   });
 
-  test('create folder allows name at max length boundary', async ({ page }) => {
-    const folderName = 'A'.repeat(100);
+  test('create folder limits typed names to the maximum length', async ({
+    page,
+  }) => {
+    const folderName = `${'F'.repeat(90)}${String(Date.now()).slice(-10)}`;
 
     await explorer.navigation.openMyFiles(page);
-    await explorer.create.folder(page, folderName);
+    await page.getByTestId('explorer-add').click();
+    await page.getByTestId('add-folder-option').click();
+    const input = page.getByTestId('add-input');
+    await input.fill(folderName + 'Extra');
+    await expect(input).toHaveAttribute('maxlength', String(folderName.length));
+    await expect(input).toHaveValue(folderName);
+    await page.getByTestId('confirm-create').click();
 
     await explorer.expect.folderVisible(page, folderName);
-  });
-
-  test('create folder rejects name exceeding max length', async ({ page }) => {
-    const folderName = 'A'.repeat(101);
-
-    await explorer.navigation.openMyFiles(page);
-    await explorer.create.folder(page, folderName);
-
-    await explorer.expect.toastVisible(page, 'Name exceeds maximum length');
   });
 
   test('create folder rejects name with only underscores', async ({ page }) => {
@@ -178,7 +177,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     await explorer.expect.folderVisible(page, folderName);
   });
 
-  test('create folder with same name as sibling file → allowed', async ({
+  test('create folder with same name as sibling file is rejected', async ({
     page,
   }) => {
     const base = `Shared${Date.now()}`;
@@ -189,7 +188,11 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     await explorer.create.folder(page, base);
 
     await explorer.expect.fileVisible(page, base);
-    await explorer.expect.folderVisible(page, base);
+    await explorer.expect.folderNotVisible(page, base);
+    await explorer.expect.toastVisible(
+      page,
+      'An item with this name already exists in this folder'
+    );
   });
 
   test('rename folder to existing sibling folder name → conflict', async ({
@@ -218,7 +221,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
     await explorer.expect.folderVisible(page, folderB);
   });
 
-  test('move folder into directory containing file with same name → allowed', async ({
+  test('move folder into directory containing file with same name is rejected', async ({
     page,
   }) => {
     const base = Date.now();
@@ -245,14 +248,18 @@ test.describe('Create Folder Explorer Lifecycle', () => {
       explorer.locators.folder(page, shared),
       `my-files/${target}`
     );
-    await explorer.expect.folderNotVisible(page, shared);
+    await explorer.expect.toastVisible(
+      page,
+      'A resource with the same name already exists in target folder'
+    );
+    await explorer.expect.folderVisible(page, shared);
 
     await page.goto(`/library/my-files/${encodeURIComponent(target)}`);
     await explorer.expect.fileVisible(page, shared);
-    await explorer.expect.folderVisible(page, shared);
+    await explorer.expect.folderNotVisible(page, shared);
   });
 
-  test('restore folder when file with same name exists → allowed', async ({
+  test('restore folder assigns a numbered name when a Document uses its name', async ({
     page,
   }) => {
     const base = `RestoreShared${Date.now()}`;
@@ -271,6 +278,7 @@ test.describe('Create Folder Explorer Lifecycle', () => {
 
     await explorer.navigation.openMyFiles(page);
 
-    await explorer.expect.folderVisible(page, base);
+    await explorer.expect.folderVisible(page, `(1) ${base}`);
+    await explorer.expect.fileVisible(page, base);
   });
 });

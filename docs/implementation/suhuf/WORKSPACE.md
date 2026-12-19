@@ -27,6 +27,7 @@ Start with one book open and the bottom panel collapsed with a small set of comp
 
 1. Open a book through Library and navigate using that book's existing controls.
 2. Use **New file** in My Files to create a blank document. Ask for a file name and use the current folder when one is selected.
+   Documents and folders share one name space within a folder. Creation, renaming, and moving reject a name already used by either kind of active item. Copying and individual restoration choose a numbered name when needed. Items in Trash do not reserve active folder names.
 3. Open the document in the other pane when a book is already open. The reader and document can exchange pane positions. Preserve both tabs and their reading or editing positions when the user changes focus, switches tabs, or reopens Suhuf.
 4. Provide a compact toolbar with common formatting, font family and size, lists, find and replace, Go to line, text alignment and direction, and undo/redo. Collapse complete tool groups in priority order as space narrows. Show line numbers at 80% of the row text size (minimum 10px), emphasize the caret's line using the theme's primary text color, and show subtle alternating rows by default. View controls toggle numbers and shading. The status bar shows the caret’s line and column.
 

@@ -5,10 +5,6 @@ import { Page, Locator, expect } from '@playwright/test';
 
 /* -------------------------------------------------- */
 
-function fileName(base: string) {
-  return `${base}`;
-}
-
 function waitForResourceResponse(page: Page, method: string, path: string) {
   let refreshingSession = false;
   return page.waitForResponse(async (response) => {
@@ -261,27 +257,11 @@ const edit = {
 
 const expectors = {
   async folderVisible(page: Page, name: string) {
-    try {
-      await expect(locators.folder(page, name)).toBeVisible();
-    } catch {
-      await expect(
-        page
-          .getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
-          .filter({ visible: true })
-          .first()
-      ).toBeVisible();
-    }
+    await expect(locators.folder(page, name)).toBeVisible();
   },
 
-  async fileVisible(page: Page, baseName: string) {
-    const name = fileName(baseName);
-    try {
-      await expect(locators.file(page, name)).toBeVisible();
-    } catch {
-      await expect(
-        page.getByText(new RegExp(`^\\s*${escapeRegex(name)}\\s*$`))
-      ).toBeVisible();
-    }
+  async fileVisible(page: Page, name: string) {
+    await expect(locators.file(page, name)).toBeVisible();
   },
 
   async folderNotVisible(page: Page, name: string) {
@@ -289,17 +269,13 @@ const expectors = {
   },
 
   async fileNotVisible(page: Page, baseName: string) {
-    await expect(locators.file(page, fileName(baseName))).toHaveCount(0);
+    await expect(locators.file(page, baseName)).toHaveCount(0);
   },
 
   async toastVisible(page: Page, message: string) {
     await expect(locators.toast(page, message)).toBeVisible();
   },
 };
-
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 export const explorer = {
   navigation,
