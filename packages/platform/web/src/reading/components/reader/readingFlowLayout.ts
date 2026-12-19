@@ -26,6 +26,8 @@ export type ReadingFlowItem = { passage?: QuranPassage } & (
       text: string;
       opening?: { label: string; color: string };
       centered?: boolean;
+      presentation?: 'heading' | 'arabic';
+      fontScale?: number;
       selectable?: boolean;
       marker?: ReadingMarker;
       leadingLabel?: ReactNode;
@@ -48,7 +50,7 @@ export type ReadingLine =
 
 export type ReadingLayoutMetrics = {
   width: number;
-  measure: (word: string) => number;
+  measure: (word: string, heading?: boolean, fontScale?: number) => number;
   spaceWidth: number;
   nonBreakingSpaceWidth: number;
   fontSize?: number;
@@ -150,6 +152,8 @@ function matchesLayoutItems(
       (next.kind === 'text' &&
         old.text === next.text &&
         old.centered === next.centered &&
+        old.presentation === next.presentation &&
+        old.fontScale === next.fontScale &&
         sameInlineMarkers(old.inlineMarkers, next.inlineMarkers) &&
         sameMarkerWidth(old.marker, next.marker))
     );
@@ -218,6 +222,7 @@ export function layoutReadingLines(
     if (separate) finishLine();
 
     const { words, inlineMarkers } = getWords(item);
+    const itemSpaceWidth = spaceWidth * (item.fontScale ?? 1);
     const marker = item.marker;
     const source = marker?.source;
     const sourceWidth = source
@@ -248,14 +253,16 @@ export function layoutReadingLines(
           );
         }, 0) ?? 0;
       const wordWidth =
-        measure(word) + inlineWidth + (endsItem ? markerWidth : 0);
+        measure(word, item.presentation === 'heading', item.fontScale) +
+        inlineWidth +
+        (endsItem ? markerWidth : 0);
       // Older reading positions could point to the marker as the last word.
       const lastWord = endsItem && source ? wordIndex + 1 : wordIndex;
-      if (fragments.length && usedWidth + spaceWidth + wordWidth > width) {
+      if (fragments.length && usedWidth + itemSpaceWidth + wordWidth > width) {
         finishLine(!!item.centered);
       }
 
-      if (fragments.length) usedWidth += spaceWidth;
+      if (fragments.length) usedWidth += itemSpaceWidth;
       usedWidth += wordWidth;
       const fragment = fragments[fragments.length - 1];
       if (fragment?.item === itemIndex) {

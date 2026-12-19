@@ -73,11 +73,19 @@ function getFontMetrics(font: string, wordSpacing: number) {
     : null;
   if (context) context.font = font;
   const widths = new Map<string, number>();
-  const measure = (word: string) => {
-    const cached = widths.get(word);
+  const measure = (word: string, heading = false, fontScale = 1) => {
+    const key = `${heading}:${fontScale}:${word}`;
+    const cached = widths.get(key);
     if (cached !== undefined) return cached;
+    if (context) {
+      const parts = font.split(' ');
+      if (heading) parts[1] = '600';
+      if (fontScale !== 1)
+        parts[2] = `${Number.parseFloat(parts[2]) * fontScale}px`;
+      context.font = parts.join(' ');
+    }
     const measured = context?.measureText(word).width ?? 0;
-    widths.set(word, measured);
+    widths.set(key, measured);
     return measured;
   };
 
@@ -283,6 +291,25 @@ const ReadingRow = memo(function ReadingRow({
               <span
                 data-reading-ayah={ayah}
                 data-reading-passage-uuid={item.passage?.uuid}
+                data-reading-presentation={
+                  item.kind === 'text' ? item.presentation : undefined
+                }
+                style={
+                  item.kind === 'text'
+                    ? {
+                        fontWeight:
+                          item.presentation === 'heading' ? 600 : undefined,
+                        fontSize: item.fontScale
+                          ? `${item.fontScale}em`
+                          : undefined,
+                      }
+                    : undefined
+                }
+                dir={
+                  item.kind === 'text' && item.presentation === 'arabic'
+                    ? 'rtl'
+                    : undefined
+                }
               >
                 {item.kind === 'text' && item.opening ? (
                   <DivisionOpening

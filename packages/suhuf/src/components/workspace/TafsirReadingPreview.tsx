@@ -1,6 +1,7 @@
 import { Box } from '@chakra-ui/react';
 import { TafsirContent } from '@muminbook/web/reading/components/content/TafsirContent';
 import { useState } from 'react';
+import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import type { AyahContent } from '@muminbook/web/reading/types';
 
 const sections: AyahContent[] = [
@@ -20,9 +21,19 @@ const sections: AyahContent[] = [
 export function TafsirReadingPreview() {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   return (
-    <Box ref={setViewport} h="24rem" overflow="auto">
+    <Box
+      ref={setViewport}
+      css={tafsirReadingAppearance.viewport}
+      h="24rem"
+      overflow="auto"
+    >
       {viewport && (
-        <TafsirContent data={sections} viewport={viewport} textScale={100} />
+        <TafsirContent
+          data={sections}
+          viewport={viewport}
+          textScale={100}
+          appearance={tafsirReadingAppearance}
+        />
       )}
     </Box>
   );
