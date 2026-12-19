@@ -5,26 +5,21 @@ import type { ReactNode } from 'react';
 export function WorkspaceSidebarHeading({
   title,
   icon,
+  actions,
+  selected,
+  onSelect,
 }: {
   title: string;
   icon: ReactNode;
+  actions?: ReactNode;
+  selected?: boolean;
+  onSelect?: () => void;
 }) {
   const { surface, border, icon: sidebarIcon } = useSemanticColors();
-
-  return (
-    <Flex
-      align="center"
-      gap={2}
-      px={1.5}
-      pt={1}
-      pb={2}
-      mb={1.5}
-      flexShrink={0}
-      borderBottomWidth="1px"
-      borderColor={border.subtle}
-      color={sidebarIcon.active}
-    >
+  const label = (
+    <>
       <Flex
+        as="span"
         aria-hidden="true"
         align="center"
         justify="center"
@@ -37,14 +32,53 @@ export function WorkspaceSidebarHeading({
       >
         {icon}
       </Flex>
+      <chakra.span truncate>{title}</chakra.span>
+    </>
+  );
+
+  return (
+    <Flex
+      align="center"
+      gap={actions ? 1 : 2}
+      px={1.5}
+      pt={1}
+      pb={2}
+      mb={1.5}
+      flexShrink={0}
+      borderBottomWidth="1px"
+      borderColor={border.subtle}
+      color={sidebarIcon.active}
+    >
       <chakra.h2
+        aria-label={onSelect ? title : undefined}
         fontSize="14px"
         fontWeight="semibold"
         lineHeight="short"
-        truncate
+        display="flex"
+        alignItems="center"
+        minW={0}
+        gap={2}
       >
-        {title}
+        {onSelect ? (
+          <chakra.button
+            type="button"
+            aria-current={selected ? 'location' : undefined}
+            onClick={onSelect}
+            display="flex"
+            alignItems="center"
+            minW={0}
+            gap={1.5}
+            borderRadius="md"
+            cursor="pointer"
+            focusVisibleRing="inside"
+          >
+            {label}
+          </chakra.button>
+        ) : (
+          label
+        )}
       </chakra.h2>
+      {actions}
     </Flex>
   );
 }

@@ -31,7 +31,8 @@ export interface FileTreeAppearance {
   tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
   nativeLabelTooltip?: boolean;
-  row?: Pick<FlexProps, 'p' | 'bg' | 'borderRadius' | '_hover'>;
+  fitWidth?: boolean;
+  row?: Pick<FlexProps, 'p' | 'bg' | 'borderRadius' | '_hover' | 'gap'>;
   rowHeight?: number;
   activeColor?: string;
   activeBackground?: FlexProps['bg'];
@@ -56,6 +57,7 @@ interface FileTreeProps<Entry extends TreeEntry> {
     onChange: (id: string, expanded: boolean) => void;
   };
   onSelectFolder?: (path: string) => void;
+  onSelectFolderEntry?: (folder: Entry, parentPath: string) => void;
   onSelectFile?: (file: Entry, folderPath: string) => void;
   showFiles?: boolean;
   fileIcon?: ComponentType<IconProps>;
@@ -79,7 +81,8 @@ interface FolderNodeProps<Entry extends TreeEntry> extends Omit<
   'rootPath' | 'rootLabel'
 > {
   path: string;
-  folderId?: string;
+  folder?: Entry;
+  parentPath?: string;
   colors: Pick<ReturnType<typeof useSemanticColors>, 'border' | 'text'>;
   name: string;
   level: number;
@@ -98,7 +101,8 @@ function TreeLabel({
     <Text
       as="span"
       whiteSpace="nowrap"
-      flexShrink={0}
+      flexShrink={appearance?.fitWidth ? 1 : 0}
+      truncate={appearance?.fitWidth}
       title={appearance?.nativeLabelTooltip ? name : undefined}
       {...props}
     >
@@ -121,7 +125,8 @@ function TreeLabel({
 
 function FolderNode<Entry extends TreeEntry>({
   path,
-  folderId,
+  folder,
+  parentPath,
   colors: { border, text },
   name,
   level,
@@ -130,6 +135,7 @@ function FolderNode<Entry extends TreeEntry>({
   activeFileId,
   folderExpansion,
   onSelectFolder,
+  onSelectFolderEntry,
   onSelectFile,
   showFiles,
   showRoot,
@@ -137,6 +143,7 @@ function FolderNode<Entry extends TreeEntry>({
   appearance,
   FolderContents,
 }: FolderNodeProps<Entry>) {
+  const folderId = folder?._id;
   const isActive = activePath === path;
   const pathToExpand = revealPath ?? activePath;
   const containsActivePath =
@@ -310,7 +317,14 @@ function FolderNode<Entry extends TreeEntry>({
                   aria-current={isActive ? 'location' : undefined}
                   aria-expanded={!onSelectFolder ? isExpanded : undefined}
                   {...controlStyles}
-                  onClick={onSelectFolder ? () => onSelectFolder(path) : toggle}
+                  onClick={() => {
+                    if (onSelectFolder) onSelectFolder(path);
+                    else {
+                      if (folder && parentPath !== undefined)
+                        onSelectFolderEntry?.(folder, parentPath);
+                      toggle();
+                    }
+                  }}
                 >
                   <Box as="span" flexShrink={0} color={text.secondary}>
                     <FolderSVG
@@ -352,7 +366,8 @@ function FolderNode<Entry extends TreeEntry>({
                       <FolderNode
                         key={resource._id ?? childPath}
                         path={childPath}
-                        folderId={resource._id}
+                        folder={resource}
+                        parentPath={path}
                         colors={{ border, text }}
                         name={resource.name}
                         level={level + 1}
@@ -361,6 +376,7 @@ function FolderNode<Entry extends TreeEntry>({
                         activeFileId={activeFileId}
                         folderExpansion={folderExpansion}
                         onSelectFolder={onSelectFolder}
+                        onSelectFolderEntry={onSelectFolderEntry}
                         onSelectFile={onSelectFile}
                         showFiles={showFiles}
                         showRoot={showRoot}
@@ -449,7 +465,7 @@ export function FileTree<Entry extends TreeEntry = Resource>({
 }: FileTreeProps<Entry>) {
   const colors = useSemanticColors();
   return (
-    <Box w="max-content" minW="full">
+    <Box w={props.appearance?.fitWidth ? 'full' : 'max-content'} minW="full">
       <FolderNode
         key={rootPath}
         colors={colors}

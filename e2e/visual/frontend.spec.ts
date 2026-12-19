@@ -3079,6 +3079,384 @@ for (const mode of ['light', 'dark'] as const) {
       await expect.poll(() => config.fileTreeFolders?.[study]).toBe(true);
     });
 
+    test('Suhuf moves My Files actions into overflow and uses the selected folder', async ({
+      page,
+    }, info) => {
+      test.setTimeout(60_000);
+      const workspacePath = '/suhuf/file-actions';
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        panels: [{ active: true, direction: 'left', fileType: 'none' }],
+      };
+      const workspace = { _id: 'file-actions', title: 'File actions', config };
+      const folders = [{ _id: 'study', name: 'Study notes', type: 'folder' }];
+      const documents: { _id: string; name: string; type: string }[] = [];
+      const lessons: typeof documents = [];
+      let attempts = 0;
+      await mockAccount(page, {
+        [workspacePath]: workspace,
+        '/resources/overview': { pinned: [], quickAccess: [] },
+        '/resources/reflection': {
+          path: 'my-files/Study notes/Reflection.txt',
+        },
+      });
+      await page.route(
+        `http://localhost:4005${workspacePath}/config`,
+        (route) => {
+          const patch: SuhufConfig = route.request().postDataJSON();
+          Object.assign(config.layout!, patch.layout);
+          if (patch.panels) config.panels = patch.panels;
+          if (patch.fileTreeFolders)
+            Object.assign(
+              (config.fileTreeFolders ??= {}),
+              patch.fileTreeFolders
+            );
+          return route.fulfill({ json: workspace });
+        }
+      );
+      await page.route(
+        /^http:\/\/localhost:4005\/resources(?:\?|$)/,
+        (route) => {
+          const request = route.request();
+          if (request.method() === 'GET') {
+            const path = new URL(request.url()).searchParams.get('path');
+            return route.fulfill({
+              json:
+                path === 'my-files/Study notes'
+                  ? documents
+                  : path === 'my-files/Lessons'
+                    ? lessons
+                    : folders,
+            });
+          }
+          const payload = request.postDataJSON();
+          if (payload.type === 'file') {
+            expect(payload).toEqual({
+              name: 'Reflection',
+              type: 'file',
+              path: 'my-files/Study%20notes',
+            });
+            if (++attempts === 1)
+              return route.fulfill({
+                status: 409,
+                json: { message: 'A file with this name already exists' },
+              });
+            const document = {
+              _id: 'reflection',
+              name: 'Reflection.txt',
+              type: 'file',
+            };
+            documents.push(document);
+            return route.fulfill({ status: 201, json: document });
+          }
+          expect(payload).toEqual({
+            name: 'Lessons',
+            type: 'folder',
+            path: 'my-files',
+          });
+          const folder = { _id: 'lessons', name: 'Lessons', type: 'folder' };
+          folders.push(folder);
+          return route.fulfill({ status: 201, json: folder });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/reflection/rename',
+        (route) => {
+          expect(route.request().postDataJSON()).toEqual({
+            id: 'reflection',
+            name: 'Study reflection',
+          });
+          documents[0].name = 'Study reflection.txt';
+          return route.fulfill({ json: { message: 'Renamed successfully' } });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/reflection/{copy,move,trash}',
+        (route) => {
+          const action = route.request().url().split('/').at(-1);
+          if (action === 'trash') {
+            expect(route.request().method()).toBe('PATCH');
+            lessons.splice(
+              lessons.findIndex(({ _id }) => _id === 'reflection'),
+              1
+            );
+          } else {
+            expect(route.request().method()).toBe(
+              action === 'copy' ? 'POST' : 'PATCH'
+            );
+            expect(route.request().postDataJSON()).toEqual({
+              id: 'reflection',
+              destinationPath: 'my-files/Lessons',
+            });
+            if (action === 'copy')
+              lessons.push({
+                ...documents[0],
+                _id: 'copy',
+                name: 'Study reflection copy.txt',
+              });
+            else lessons.push(documents.shift()!);
+          }
+          return route.fulfill({ json: {} });
+        }
+      );
+      await page.goto(workspacePath, { waitUntil: 'domcontentloaded' });
+      const desktop = info.project.name === 'desktop';
+      const files = page.getByRole('region', { name: 'My Files sidebar' });
+      const root = files.getByRole('button', { name: 'My Files', exact: true });
+      const toolbar = files.getByRole('group', { name: 'My Files actions' });
+      const more = toolbar.getByRole('button', { name: 'More file actions' });
+      const popover = page.getByRole('dialog', { name: 'More file actions' });
+      const resize = page.getByRole('separator', { name: 'Resize sidebar' });
+      const newFile = toolbar.getByRole('button', {
+        name: 'New file',
+        exact: true,
+      });
+      const newFolder = toolbar.getByRole('button', {
+        name: 'New folder',
+        exact: true,
+      });
+      const refresh = toolbar.getByRole('button', { name: 'Refresh My Files' });
+      const idleIcon =
+        mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)';
+      await expect(root).toHaveAttribute('aria-current', 'location');
+      if (desktop) {
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toBeVisible();
+        await expect(toolbar.getByRole('button').nth(2)).toHaveAccessibleName(
+          'Refresh My Files'
+        );
+        await expect(refresh.locator('svg')).toHaveCSS('color', idleIcon);
+        await expect(newFile.locator('svg')).toHaveCSS('color', idleIcon);
+        await expect(newFolder.locator('svg')).toHaveCSS('color', idleIcon);
+        await newFolder.hover();
+        await expect(newFolder).toHaveCSS(
+          'background-color',
+          mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
+        );
+        await expect(more).toHaveCount(0);
+      }
+      const folder = files.getByRole('button', {
+        name: 'Study notes',
+        exact: true,
+      });
+      await folder.click();
+      await expect(folder).toHaveAttribute('aria-current', 'location');
+      if (desktop) {
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toBeVisible();
+        await expect(refresh).toBeVisible();
+        await expect(more).toBeVisible();
+        let width = 230;
+        for (let step = 0; step < 4; step++) {
+          width -= 16;
+          await resize.press('ArrowLeft');
+          await expect(resize).toHaveAttribute('aria-valuenow', String(width));
+        }
+        await expect(newFile).toBeVisible();
+        await expect(newFolder).toHaveCount(0);
+      }
+      await resize.press('Home');
+      await expect(resize).toHaveAttribute('aria-valuenow', '96');
+      await expect(newFile).toHaveCount(0);
+      await expect(newFolder).toHaveCount(0);
+      await expect(refresh).toHaveCount(0);
+      await expect(more.locator('svg')).toHaveCSS('color', idleIcon);
+      await more.press('Enter');
+      await expect(popover).toBeVisible();
+      for (const name of [
+        'New file',
+        'New folder',
+        'Refresh My Files',
+        'Rename',
+        'Pin folder',
+        'Copy',
+        'Move to folder',
+        'Move to Trash',
+      ]) {
+        await expect(
+          popover.getByRole('button', { name, exact: true }).locator('svg')
+        ).toBeVisible();
+      }
+      const renameIcon = popover
+        .getByRole('button', { name: 'Rename', exact: true })
+        .locator('svg');
+      await expect(renameIcon).toHaveCSS('color', idleIcon);
+      const overflowScreenshot = info.outputPath('my-files-overflow.png');
+      await popover.screenshot({ path: overflowScreenshot });
+      await info.attach('my-files-overflow', {
+        path: overflowScreenshot,
+        contentType: 'image/png',
+      });
+      await page.keyboard.press('Escape');
+      await expect(more).toBeFocused();
+      await expect(more).toHaveCSS('outline-style', 'solid');
+      if (desktop) await more.click();
+      else await more.tap();
+      await expect(popover).toBeVisible();
+      if (desktop) await more.click();
+      else await more.tap();
+      await expect(popover).toBeHidden();
+      await expect(more).toBeFocused();
+      await expect(more).not.toHaveCSS('outline-style', 'solid');
+      await more.click();
+      await popover
+        .getByRole('button', { name: 'New file', exact: true })
+        .click();
+      const createFile = page.getByRole('dialog', { name: 'New file' });
+      const newFileName = createFile.getByRole('textbox', {
+        name: 'File name',
+      });
+      const inputBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      await expect(newFileName).toHaveCSS('background-color', inputBackground);
+      await expect(createFile.getByText('.txt', { exact: true })).toHaveCSS(
+        'background-color',
+        inputBackground
+      );
+      await newFileName.fill('Reflection');
+      await createFile.getByRole('button', { name: 'Create' }).click();
+      await expect(createFile.getByRole('alert')).toHaveText(
+        'A file with this name already exists'
+      );
+      await createFile.getByRole('button', { name: 'Create' }).click();
+      await expect(createFile).toBeHidden();
+      await expect(
+        files.getByRole('button', { name: 'Reflection.txt' })
+      ).toHaveAttribute('aria-current', 'true');
+      await files.getByRole('button', { name: 'Reflection.txt' }).click();
+      await expect(
+        page.getByRole('tab', { name: 'Reflection.txt' })
+      ).toBeVisible();
+
+      await more.click();
+      await expect(
+        popover.getByRole('button', { name: 'Pin folder' })
+      ).toHaveCount(0);
+      await popover.getByRole('button', { name: 'Rename' }).click();
+      const rename = page.getByRole('dialog', { name: 'Rename' });
+      const fileName = rename.getByRole('textbox', { name: 'File name' });
+      await expect(fileName).toHaveValue('Reflection');
+      await expect(fileName).toHaveCSS('background-color', inputBackground);
+      await fileName.fill('Study reflection');
+      await rename.getByRole('button', { name: 'Rename' }).click();
+      await expect(
+        files.getByRole('button', { name: 'Study reflection.txt' })
+      ).toBeVisible();
+      await expect(rename).toBeHidden();
+      await expect(
+        page.getByRole('tab', { name: 'Study reflection.txt' })
+      ).toBeVisible();
+
+      // Another Explorer session can update the server without updating this tree's cache.
+      folders.push({
+        _id: 'external-folder',
+        name: 'Explorer folder',
+        type: 'folder',
+      });
+      documents.push({
+        _id: 'external-file',
+        name: 'Explorer note.txt',
+        type: 'file',
+      });
+      const externalFolder = files.getByRole('button', {
+        name: 'Explorer folder',
+        exact: true,
+      });
+      const externalFile = files.getByRole('button', {
+        name: 'Explorer note.txt',
+        exact: true,
+      });
+      await expect(externalFolder).toHaveCount(0);
+      await expect(externalFile).toHaveCount(0);
+      await more.click();
+      await popover.getByRole('button', { name: 'Refresh My Files' }).click();
+      await expect(externalFolder).toBeVisible();
+      await expect(externalFile).toBeVisible();
+      await expect(
+        files.getByRole('button', { name: 'Study reflection.txt' })
+      ).toHaveAttribute('aria-current', 'true');
+      await expect(
+        page.getByRole('tab', { name: 'Study reflection.txt' })
+      ).toHaveAttribute('aria-selected', 'true');
+
+      const scroll = files.locator('[data-scroll-fade]');
+      const bounds = (await scroll.boundingBox())!;
+      await scroll.click({ position: { x: 10, y: bounds.height - 20 } });
+      await expect(root).toHaveAttribute('aria-current', 'location');
+      await more.click();
+      await expect(popover.getByRole('button', { name: 'Rename' })).toHaveCount(
+        0
+      );
+      await popover.getByRole('button', { name: 'New folder' }).click();
+      const createFolder = page.getByRole('dialog', { name: 'New folder' });
+      const newFolderName = createFolder.getByRole('textbox', {
+        name: 'Folder name',
+      });
+      await expect(newFolderName).toHaveCSS(
+        'background-color',
+        inputBackground
+      );
+      await newFolderName.fill('Lessons');
+      await expect(newFolderName).toHaveCSS(
+        'border-top-color',
+        'rgb(39, 166, 159)'
+      );
+      const folderScreenshot = info.outputPath('suhuf-new-folder.png');
+      await createFolder.screenshot({ path: folderScreenshot });
+      await info.attach('suhuf-new-folder', {
+        path: folderScreenshot,
+        contentType: 'image/png',
+      });
+      await createFolder.getByRole('button', { name: 'Create' }).click();
+      await expect(
+        files.getByRole('button', { name: 'Lessons', exact: true })
+      ).toHaveAttribute('aria-current', 'location');
+
+      if (desktop && mode === 'light') {
+        const note = files.getByRole('button', {
+          name: 'Study reflection.txt',
+          exact: true,
+        });
+        await note.click();
+        for (const action of ['Copy', 'Move to folder'] as const) {
+          await more.click();
+          await popover
+            .getByRole('button', { name: action, exact: true })
+            .click();
+          const transfer = page.getByRole('dialog', { name: action });
+          await transfer
+            .getByRole('button', { name: 'Lessons', exact: true })
+            .click();
+          await transfer
+            .getByRole('button', {
+              name: action === 'Copy' ? 'Copy' : 'Move',
+              exact: true,
+            })
+            .click();
+          await expect(transfer).toBeHidden();
+        }
+        await expect(root).toHaveAttribute('aria-current', 'location');
+        await files
+          .getByRole('button', { name: 'Lessons', exact: true })
+          .click();
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection copy.txt',
+            exact: true,
+          })
+        ).toBeVisible();
+        await note.click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Move to Trash', exact: true })
+          .click();
+        const trash = page.getByRole('dialog', { name: 'Move to Trash' });
+        await trash.getByRole('button', { name: 'Move to Trash' }).click();
+        await expect(note).toHaveCount(0);
+        await expect(root).toHaveAttribute('aria-current', 'location');
+      }
+    });
+
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
       page,
     }, testInfo) => {
@@ -3091,7 +3469,11 @@ for (const mode of ['light', 'dark'] as const) {
       await mockAccount(page, {
         '/suhuf/sidebar-test': workspace,
         '/books/quran-structure': {},
-        '/books': [{ uuid: 'sahih', label: 'Sample Quran translation' }],
+        '/books': [
+          { uuid: 'sahih', label: 'Sample Quran translation' },
+          { uuid: 'bukhari', label: 'Sahih al-Bukhari' },
+          { uuid: 'muslim', label: 'Sahih Muslim' },
+        ],
         '/books/sahih': {
           data: [
             {
@@ -3191,11 +3573,33 @@ for (const mode of ['light', 'dark'] as const) {
         'font-size',
         '14px'
       );
+      await expect(
+        library
+          .getByRole('heading', { name: 'Library' })
+          .locator('[data-book-state]')
+      ).toHaveCount(0);
       await expect(book.locator('[data-book-state]')).toHaveAttribute(
         'data-book-state',
         'closed'
       );
-      await expect(book).toHaveCSS('min-height', '36px');
+      await expect(book).toHaveCSS('min-height', '42px');
+      await expect(book).toHaveCSS('column-gap', '8px');
+      await expect(book.getByText('Sample Quran translation')).toHaveCSS(
+        'font-size',
+        '15px'
+      );
+      await expect(book.getByText('Sample Quran translation')).toHaveCSS(
+        'text-overflow',
+        'ellipsis'
+      );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'width',
+        '20px'
+      );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'color',
+        mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
+      );
       await expect(library.locator('[data-scroll-fade]')).toHaveAttribute(
         'data-scroll-fade',
         ''
@@ -3213,9 +3617,11 @@ for (const mode of ['light', 'dark'] as const) {
         selectedBackground
       );
       await expect(library).toHaveCount(0);
-      await expect(files.getByRole('button', { name: 'My Files' })).toHaveCount(
-        0
-      );
+      await expect(
+        files
+          .locator('[data-scroll-fade]')
+          .getByRole('button', { name: 'My Files', exact: true })
+      ).toHaveCount(0);
       await expect(files.getByRole('heading', { name: 'My Files' })).toHaveCSS(
         'font-size',
         '14px'
@@ -3259,6 +3665,23 @@ for (const mode of ['light', 'dark'] as const) {
         'data-book-state',
         'open'
       );
+      await expect(book.locator('[data-book-state]')).toHaveCSS(
+        'color',
+        mode === 'light' ? 'rgb(31, 31, 31)' : 'rgb(215, 215, 215)'
+      );
+      await expect(book).toHaveCSS('background-color', selectedBackground);
+      await expect(
+        library
+          .getByRole('button', { name: 'Sahih Muslim' })
+          .locator('[data-book-state]')
+      ).toHaveAttribute('data-book-state', 'closed');
+      await page.mouse.move(0, 0);
+      const libraryScreenshot = testInfo.outputPath('suhuf-library-books.png');
+      await library.screenshot({ path: libraryScreenshot });
+      await testInfo.attach('suhuf-library-books', {
+        path: libraryScreenshot,
+        contentType: 'image/png',
+      });
       await expect(
         page.getByRole('region', { name: 'Book text' })
       ).toContainText(/In\s+the\s+name\s+of\s+Allah\./, { useInnerText: true });

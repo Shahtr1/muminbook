@@ -1,11 +1,10 @@
-import { Box, Flex } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { useState } from 'react';
 import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
-import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufColors } from '../../suhufColors';
 import {
@@ -15,7 +14,9 @@ import {
 } from '../../suhufIdentity';
 import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
 import { SidebarBookIcon } from '../icons/SidebarBookIcon';
+import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { PersonalFilesHeading } from './PersonalFilesHeading';
 import {
   WorkspaceSidebarRail,
   type WorkspaceSidebarSection,
@@ -73,36 +74,70 @@ export function SuhufSidebarRailPreview() {
 }
 
 export function SuhufTreePreview() {
-  const [active, setActive] = useState('reading');
+  const [selected, setSelected] = useState<PreviewEntry>();
+  const [selectedPath, setSelectedPath] = useState<string>();
+  const [actionLabel, setActionLabel] = useState<string>();
   const [activeBook, setActiveBook] = useState('quran');
+  const resetSelection = () => {
+    setSelected(undefined);
+    setSelectedPath(undefined);
+  };
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Flex wrap="wrap" align="start" gap={3}>
         <Box
           w="210px"
           maxW="full"
+          minW="112px"
+          resize="horizontal"
+          overflow="hidden"
           p={2}
           bg={{
             base: suhufColors.frame.light,
             _dark: suhufColors.frame.dark,
           }}
         >
-          <WorkspaceSidebarHeading
-            title="My Files"
-            icon={<FolderSVG dimensions="13px" outline />}
+          <PersonalFilesHeading
+            selected={selected && { ...selected, pinned: false }}
+            onSelectRoot={resetSelection}
+            onAction={(_, label) => setActionLabel(label)}
           />
           <ScrollFade
-            maxH="118px"
+            h="118px"
             viewportProps={{ className: suhufScrollbarClassName }}
+            contentProps={{
+              minH: 'full',
+              onClick: (event) => {
+                if (event.target === event.currentTarget) resetSelection();
+              },
+            }}
           >
             <FileTree
               showRoot={false}
               appearance={suhufFileTreeAppearance}
-              activeFileId={active}
-              onSelectFile={(file) => setActive(file._id)}
+              activeFileId={
+                selected?.type === 'file' ? selected._id : undefined
+              }
+              activePath={selectedPath}
+              revealPath="my-files"
+              onSelectFolderEntry={(folder, parentPath) => {
+                setSelected(folder);
+                setSelectedPath(
+                  `${parentPath}/${encodeURIComponent(folder.name)}`
+                );
+              }}
+              onSelectFile={(file) => {
+                setSelected(file);
+                setSelectedPath(undefined);
+              }}
               FolderContents={PreviewContents}
             />
           </ScrollFade>
+          {actionLabel && (
+            <Text role="status" fontSize="text12">
+              {actionLabel} selected.
+            </Text>
+          )}
         </Box>
         <Box
           p={2}
@@ -111,7 +146,7 @@ export function SuhufTreePreview() {
         >
           <WorkspaceSidebarHeading
             title="Library"
-            icon={<SidebarBookIcon dimensions="13px" />}
+            icon={<LibraryHeadingIcon />}
           />
           <FileTree
             rootPath="books"

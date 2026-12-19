@@ -113,6 +113,7 @@ interface WorkspaceContext extends WorkspaceData {
   fileTreeFolders: SuhufConfig['fileTreeFolders'];
   setFileTreeFolderExpanded: (id: string, expanded: boolean) => void;
   openPersonalFile: (file: Resource) => void;
+  renamePersonalFile: (id: string, name: string) => void;
   focusPanel: (direction: Direction, followSelection?: boolean) => void;
   selectTab: (direction: Direction, id: string) => void;
   closeTab: (direction: Direction, id: string) => void;
@@ -428,6 +429,20 @@ export function SuhufProvider({
     activePersonalFileId:
       activePanel?.fileType === 'user' ? activePanel.source : undefined,
     openPersonalFile,
+    renamePersonalFile: (id, name) => {
+      const tabId = fileTabId(id);
+      const current = getWorkspacePanels(currentConfig());
+      if (current.some(({ tabs }) => tabs?.some((tab) => tab.id === tabId))) {
+        updateConfig({
+          panels: current.map((panel) => ({
+            ...panel,
+            tabs: panel.tabs?.map((tab) =>
+              tab.id === tabId ? { ...tab, name } : tab
+            ),
+          })),
+        });
+      }
+    },
     focusPanel,
     selectTab: (direction, id) => {
       editPanel(direction, (panel) => selectPaneTab(panel, id));

@@ -152,7 +152,9 @@ Apply DRY and keep a single source of truth for each UI pattern. Reuse a compone
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
-Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room. Register the app's shared input settings once and reuse them for search, workspace, and tab rename fields while that app is in the foreground.
+Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
+
+Use the owning app's form field styles throughout its screens, dialogs, and popovers. Register shared input settings once and apply them to form fields, including search, workspace, and tab rename fields, while that app is in the foreground. Shared form components should use the foreground app's registered appearance.
 
 Collapse the shared window navigation according to the space left beside the active app's header controls. Reserve room for search adornments at full width and hide the shortcut hint in the compact layout.
 

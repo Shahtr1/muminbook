@@ -81,11 +81,12 @@ export const suhufStudio = {
     {
       category: 'layout',
       name: 'Suhuf file and book trees',
-      variants: 'Nested folders, open and closed books, scroll fades',
+      variants:
+        'File actions, nested folders, book covers and open spreads, scroll fades',
       description:
-        'Expand Quran study and scroll sideways to read the full file name. Select a file or open a book in the Suhuf sidebar.',
+        'Select a folder or file to try its actions. Resize My Files to move the create and refresh buttons into the overflow popover.',
       usage:
-        '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
+        '<PersonalFilesHeading selected={resource} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,
     },
     {
