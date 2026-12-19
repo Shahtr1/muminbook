@@ -15,7 +15,7 @@ The experience should feel familiar to a person using a word processor or readin
 - **New file** in Suhuf creates an editable native Document in the selected My Files folder and opens it with revision-aware autosave. Explorer creates the same native Document type. TXT and PDF are export formats.
 - Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. Both Explorer and Suhuf create native Documents using the same resource lifecycle without an extension.
 - Trashing a file or folder updates My Files and hides any affected open file tabs, including files in nested folders. Restoring those files makes their saved tabs available again when their slots are still free. Opening a file or book can reuse a slot from Trash while preserving the former tab's saved position.
-- Moving a file preserves its open tab and editing position. Copying a file from Suhuf opens the new copy when the workspace has room for another tab. The copy is saved to its destination when the tab limit is reached.
+- Moving a file preserves its open tab and editing position. Copying a file from Suhuf opens the new copy when the workspace has room for another tab. The copy is saved to its destination when the tab limit is reached. The agreed replacement flow below will let the user choose tabs to close before opening the copy.
 - The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
 - Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
 
@@ -63,9 +63,9 @@ Document-to-Document links are also in scope. A proposed destination picker uses
 
 #### Selection mode and pane restoration
 
-Selection mode changes the behaviour of the book in the existing opposite work pane. Use the ordinary book tab and reader. There is at most one pending linking task per workspace. The separate temporary selection view has been rejected. Do not create a duplicate selection reader or assume a tab-limit exemption. Opening a source that is not already open and handling full tabs still need an agreed policy.
+Selection mode changes the behaviour of the book in the existing opposite work pane. Use the ordinary book tab and reader. There is at most one pending linking task per workspace. The separate temporary selection view has been rejected. Do not create a duplicate selection reader or assume a tab-limit exemption. When opening a source requires a free slot, use the shared replacement dialog described below. Selection mode does not exceed the configured limit.
 
-Capture the selected book's normal reading position and settings before entering selection mode. Keep selection-mode navigation changes in task state and restore the book's normal position and settings after completion or cancellation. Temporary state belongs to the linking task within the existing reader. The lifetime of a newly opened ordinary source tab remains to be agreed.
+Capture the selected book's normal reading position and settings before entering selection mode. Keep selection-mode navigation changes in task state and restore the book's normal position and settings after completion or cancellation. Temporary state belongs to the linking task within the existing reader. When selection needs another source in that pane, temporarily replace its previous item through the normal reader. Preserve the previous item and restore it when selection completes or is cancelled. Remove the source opened solely for selection. Existing source tabs retain their normal configuration.
 
 While choosing a book destination:
 
@@ -77,6 +77,19 @@ While choosing a book destination:
 - Confirm the saved destination against the current source and access rules when adding the link. If the originating text or destination changed or disappeared, preserve the draft and require a valid selection before saving.
 
 The earlier proposal for a separate dedicated selection pane is superseded by selection mode within the existing opposite pane. Normal work panes and source tabs resume their saved state after the linking task.
+
+#### Shared replacement flow at open-tab limits
+
+Use one reusable replacement interaction wherever an application reaches an open-tab limit. Each caller supplies the items governed by that limit and uses the foreground app's registered styling. Apply it to opening books and Documents in work panes, opening a created or copied file, and adding or following sources in Connections. Extend the same interaction to other apps' open-tab workflows. This rule concerns opening items; content-size, line-count, and other validation limits retain their own enforcement.
+
+- Activating an already-open item reuses its tab.
+- When an opening would exceed the effective limit, show a dialog explaining that slots must be freed and identifying the requested source. Avoid a dead-end limit message or an automatic choice of outgoing item.
+- List the currently open items as checked checkboxes. The user unchecks the items to close. Start with every current item checked so there is no preselected replacement.
+- Allow unchecking several items, even when only one slot is required. Show the number of tabs that will close and enable **Replace and open** only when enough slots are free.
+- Confirming preserves outgoing content and configuration through the normal save/recovery workflow, closes exactly the unchecked tabs, and opens the requested source. Closing a tab preserves the underlying file. If content cannot be saved or needs conflict recovery, preserve the draft and resolve that state before discarding its editor.
+- Cancelling leaves the existing open items and their state intact. Recheck current capacity when committing the operation so changes from another device cannot silently exceed the limit.
+- For normal opening, including Add to Document from a book, the chosen Document stays active with the cursor after the inserted link so the user can continue writing. The outgoing tabs stay closed until reopened normally.
+- For choosing a link destination in selection mode, replacement is temporary. Remember every displaced tab's order, active state, position, and configuration. Finishing or cancelling removes sources opened solely for selection and restores all displaced tabs. Selection navigation changes do not overwrite their normal settings.
 
 #### Confirm actions that interrupt selection
 
@@ -119,7 +132,7 @@ Replace the placeholder tabs with up to five source tabs per workspace, counting
 
 Reuse the shared Suhuf popover and the existing multi-select checklist pattern for the source picker. Give the searchable books and files list a maximum height and show which sources already have tabs. Persist the user's ordered tabs, selected tab, expanded state, size, and each source's reading position per workspace. Restore the user's choices, including a deliberately empty tab list.
 
-Choosing a result or following a source link expands Connections, activates the destination tab, and jumps to the verified location. If the tab is missing, add it and save the new list. At five tabs, a new destination opens a replacement chooser listing the five current tabs as radio options. Begin with no option selected. Replace the chosen tab after confirmation. Cancel keeps the original tabs and positions. The same limit applies when adding through the source picker or reopening a source from history. Existing tabs can still be opened directly at the limit.
+Choosing a result or following a source link expands Connections, activates the destination tab, and jumps to the verified location. If the tab is missing, add it and save the new list. At the limit, a new destination opens the shared replacement dialog with existing source tabs checked. The user unchecks one or more tabs to close. Confirmation closes exactly those tabs and opens the destination. Cancel keeps the original tabs and positions. The same limit applies when adding through the source picker or reopening a source from history. Existing tabs can still be opened directly at the limit.
 
 Each tab opens a full, independently scrollable, read-only reader. Reuse the work reader's book rendering, cursor paging, and virtualization so users can read above and below the connected location. Use the shared rich-text rendering for files, including headings, quotations, and citations. Display an ayah's available translation footnotes with their attribution in the bottom reader. Footnotes stay attached to their parent ayah rather than having an independent cross-book mapping system. The reading surface has no toolbar, passage-selection actions, or editing controls. Keep tab and match actions in the panel header. When a source has no match for the current work-pane selection, keep its last content and reading position.
 
@@ -295,7 +308,7 @@ Provision the workspace and its sample files privately per account using stable 
 - A quotation retains exact source wording and edition identity. An altered or removed target is surfaced for repair. Editorial translation footnotes remain distinguishable from personal citations.
 - A user highlights part of an ayah and adds a private comment, then restores the highlight and location after reopening the workspace.
 - A new workspace starts with up to two eligible books outside its work panes, or no tabs when none qualify. User-chosen tabs and reading positions survive reopening, including when the user previously closed every tab. A saved unavailable source shows the dedicated state and is absent from new defaults.
-- At five tabs, an open source still accepts a jump. Opening a sixth prompts for a single replacement. Confirm replaces exactly the chosen tab and persists the result. Cancel leaves the workspace as it was.
+- At the tab limit, an open source still accepts a jump. Opening another source shows checked existing items and asks the user to uncheck one or more. Confirmation closes exactly the chosen items, reports the closing count, and opens the source. Cancel preserves the workspace.
 - A file with three matches shows the count in the chooser and opens at **1 of 3**. Arrow controls move through matches, the close icon keeps the reader in place, and Back returns to the actual position before a jump. Reopening restores the private history, capped at 50 checkpoints, and replay rechecks access.
 - A user creates a Document without an app-specific extension, downloads readable `.txt` with citations, and exports PDF with formatting.
 - Chooser search, selection, formatting, icon tooltips, and link navigation work on desktop and mobile in both color modes. Pending and error states fill their panels.
@@ -314,7 +327,7 @@ The native document and reference model can support structured questions, schola
 - A user highlights writing in a Document, chooses Web address, saves the URL, and follows it through normal browser navigation. Source references retain their separate source identities and access checks.
 - A user starts from a book's normal passage popover, chooses an open, existing, or new Document, and receives a source link at the remembered insertion position or the end. Focus and the cursor move to the Document after the link.
 - Starting from a Document enters a visibly identified book selection mode. Selecting a passage chooses only the destination. Navigation by surah, other supported types, reference entry, search, and paging remains usable. Playback, annotation, and ordinary Connections actions cannot be triggered through that selection.
-- Enter selection mode on an already-open book and verify that it reuses the existing reader and tab. Complete or cancel and restore normal book settings and reading position. Cover opening a source at the normal tab limit once the policy is agreed.
+- Enter selection mode on an already-open book and verify that it reuses the existing reader and tab. Complete or cancel and restore normal book settings and reading position. At the limit, use the shared replacement dialog and verify restoration of every displaced tab after selection ends.
 - Browse a different surah, change filters or settings, and scroll during selection. No normal preference, position, tab, or history update is persisted. Complete or cancel and verify restoration of the original reading state.
 - Exercise ordinary file/book switching, opening another source, closing a participating source, closing the workspace/window, switching apps, URL navigation, and Back/Forward during selection. Keep selecting retains the task. Confirming cancellation restores normal state and executes the requested action once. Cover the supported browser-leave and Android navigation paths.
 - A matching ayah selected in Arabic and Saheeh International resolves to edition-specific text under the same canonical ayah. A tafsir result opens its own supplied commentary passage and exposes its covered range. Identical identifiers in unrelated sources do not produce a correspondence.
@@ -333,6 +346,5 @@ Continue the Phase 2 discussion one decision at a time and obtain agreement befo
 - Should Change source be available within selection mode, preserving the originating words and clearing the candidate destination?
 - Agree the overlap policy for broad book ranges and Document backlinks. Preserve exact selected locations, declared coverage, and provenance while making that decision.
 - Finalise Insert quotation controls and how editing a quotation exposes its original wording and review status.
-- Decide how either linking entry point opens a book or Document that is not already open when normal work-pane tabs are full. No temporary selection-view exemption is assumed. Also agree whether a source tab newly opened for choosing a destination remains after finishing or cancelling.
 - Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.
