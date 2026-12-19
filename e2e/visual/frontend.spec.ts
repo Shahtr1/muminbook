@@ -1943,6 +1943,12 @@ for (const mode of ['light', 'dark'] as const) {
       await page.goto('/admin/config', { waitUntil: 'domcontentloaded' });
       const content = page.getByRole('region', { name: 'Admin content' });
       await expect(content).toBeVisible({ timeout: 20_000 });
+      await expect(
+        page
+          .getByRole('complementary', { name: 'Admin navigation' })
+          .getByRole('link')
+          .last()
+      ).toHaveText('Config');
       const ring = content.locator('[data-loading-ring]');
       await expect(ring).toBeVisible();
       const bounds = (await content.boundingBox())!;

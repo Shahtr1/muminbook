@@ -6,13 +6,6 @@ import { ConfigSVG } from './config/icons/ConfigSVG';
 
 export const adminData = () => [
   {
-    id: 'config',
-    label: 'Config',
-    icon: ConfigSVG,
-    link: '/admin/config',
-    asLink: true,
-  },
-  {
     id: 'superboard',
     label: 'Superboard',
     icon: DashboardSVG,
@@ -44,5 +37,12 @@ export const adminData = () => [
         link: '/admin/features/family-tree',
       },
     ],
+  },
+  {
+    id: 'config',
+    label: 'Config',
+    icon: ConfigSVG,
+    link: '/admin/config',
+    asLink: true,
   },
 ];

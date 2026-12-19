@@ -152,7 +152,7 @@ export function AppRoutes() {
         <Route element={<AdminGuard />}>
           <Route path="admin" element={<Admin />}>
             {/* ADMIN ROUTES */}
-            <Route index element={<Navigate to="superboard" />} />
+            <Route index element={<Navigate to="superboard" replace />} />
             <Route path="superboard" element={<SuperBoard />}>
               <Route index element={<Navigate to="analytics" replace />} />
               <Route path="analytics" element={<SuperBoardAnalytics />} />
