@@ -159,8 +159,8 @@ test.describe('Create Folder Explorer Lifecycle', () => {
   });
 
   test('create folder trims leading and trailing spaces', async ({ page }) => {
-    const raw = '   Trim Me   ';
-    const expected = 'Trim Me';
+    const expected = `Trim Folder ${Date.now()}`;
+    const raw = `   ${expected}   `;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, raw);

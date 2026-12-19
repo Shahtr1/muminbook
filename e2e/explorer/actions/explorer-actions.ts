@@ -1,30 +1,5 @@
 import { Page, Locator, expect } from '@playwright/test';
-
-/* -------------------------------------------------- */
-/* Helpers */
-
-/* -------------------------------------------------- */
-
-function waitForResourceResponse(page: Page, method: string, path: string) {
-  let refreshingSession = false;
-  return page.waitForResponse(async (response) => {
-    if (
-      response.request().method() !== method ||
-      new URL(response.url()).pathname !== path
-    ) {
-      return false;
-    }
-
-    if (response.status() === 401 && !refreshingSession) {
-      const body = await response.json().catch(() => null);
-      // The browser refreshes an expired session and retries the request once.
-      refreshingSession = body?.errorCode === 'InvalidAccessToken';
-      return !refreshingSession;
-    }
-
-    return true;
-  });
-}
+import { waitForMutationResponse } from '../../auth/wait-for-mutation-response';
 
 /* -------------------------------------------------- */
 /* Navigation */
@@ -94,7 +69,7 @@ async function submitCreate(page: Page) {
   await expect(confirmBtn).toBeVisible();
   // Some callers navigate immediately, which would abort an unfinished create request.
   await Promise.all([
-    waitForResourceResponse(page, 'POST', '/resources'),
+    waitForMutationResponse(page, 'POST', '/resources'),
     confirmBtn.click(),
   ]);
 }
@@ -168,7 +143,7 @@ async function submitResourceAction(
   const resourceId = await item.getAttribute('data-resource-id');
   const path = `/resources/${resourceId}${pathSuffix}`;
   const [response] = await Promise.all([
-    waitForResourceResponse(item.page(), method, path),
+    waitForMutationResponse(item.page(), method, path),
     submitButton.click(),
   ]);
   expect(response.ok(), `${method} ${path} returned ${response.status()}`).toBe(

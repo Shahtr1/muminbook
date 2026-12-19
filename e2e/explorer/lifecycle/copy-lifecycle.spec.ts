@@ -201,12 +201,12 @@ test.describe('Copy Explorer Lifecycle', () => {
   test('copy item at max length boundary → base truncated to fit (1) prefix', async ({
     page,
   }) => {
-    const suffix = `${Date.now()}`.slice(-10);
-    const base = `${'A'.repeat(90)}${suffix}`;
+    const token = `${Date.now()}`.slice(-10);
+    const base = `${token}${'A'.repeat(90)}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
-    await explorer.search.set(page, base);
+    await explorer.search.set(page, token);
     await explorer.edit.copy(
       page,
       explorer.locators.folder(page, base),
@@ -254,12 +254,12 @@ test.describe('Copy Explorer Lifecycle', () => {
   test('copy item when truncated base conflicts → increments suffix deterministically', async ({
     page,
   }) => {
-    const suffix = `${Date.now()}`.slice(-10);
-    const base = `${'B'.repeat(90)}${suffix}`;
+    const token = `${Date.now()}`.slice(-10);
+    const base = `${token}${'B'.repeat(90)}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, base);
-    await explorer.search.set(page, base);
+    await explorer.search.set(page, token);
 
     await copyNTimes(page, explorer.locators.folder(page, base), 'my-files', 3);
 
