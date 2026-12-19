@@ -318,7 +318,7 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files/documents-backup', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
     });
 
     it('should handle trailing slashes in paths correctly', async () => {
@@ -344,7 +344,7 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files/target/', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
     });
 
     it('should allow copying file into any folder', async () => {
@@ -368,16 +368,17 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files/documents/subfolder', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
     });
   });
 
   describe('copyResource - File copying', () => {
-    it('should successfully copy a file', async () => {
+    it('returns the cloned identity and format when copying a document', async () => {
       const file = createMockResource({
-        name: 'document.pdf',
+        name: 'Study notes',
         type: ResourceType.File,
-        path: 'my-files/documents/document.pdf',
+        fileFormat: 'document',
+        path: 'my-files/documents/Study notes',
       });
 
       const destination = createMockFolder('my-files/target', {
@@ -386,14 +387,14 @@ describe('Copy Resource Service', () => {
 
       const mockNewId = new Types.ObjectId() as PrimaryId;
       const mockInsertOp = {
-        insertOne: { document: { name: 'document.pdf' } },
+        insertOne: { document: { name: 'Study notes' } },
       };
 
       vi.mocked(ResourceModel.findOne)
         .mockResolvedValueOnce(file as any)
         .mockResolvedValueOnce(destination as any);
 
-      vi.mocked(generateCopyName).mockResolvedValue('document.pdf');
+      vi.mocked(generateCopyName).mockResolvedValue('Study notes');
       vi.mocked(buildClonedRootResource).mockReturnValue({
         newId: mockNewId,
         op: mockInsertOp,
@@ -406,16 +407,24 @@ describe('Copy Resource Service', () => {
         mockUserId
       );
 
-      expect(result).toEqual({ message: 'Copied successfully' });
+      expect(result).toEqual({
+        message: 'Copied successfully',
+        copiedResource: {
+          _id: mockNewId,
+          name: 'Study notes',
+          type: ResourceType.File,
+          fileFormat: 'document',
+        },
+      });
       expect(generateCopyName).toHaveBeenCalledWith(
-        'document.pdf',
+        'Study notes',
         'my-files/target',
         mockUserId
       );
       expect(buildClonedRootResource).toHaveBeenCalledWith(
         file,
-        'document.pdf',
-        'my-files/target/document.pdf',
+        'Study notes',
+        'my-files/target/Study notes',
         mockDestinationId,
         mockUserId
       );
@@ -526,7 +535,7 @@ describe('Copy Resource Service', () => {
         mockUserId
       );
 
-      expect(result).toEqual({ message: 'Copied successfully' });
+      expect(result).toMatchObject({ message: 'Copied successfully' });
       expect(findDescendantsByPath).toHaveBeenCalledWith(
         'my-files/documents/empty-folder',
         mockUserId,
@@ -598,7 +607,7 @@ describe('Copy Resource Service', () => {
         mockUserId
       );
 
-      expect(result).toEqual({ message: 'Copied successfully' });
+      expect(result).toMatchObject({ message: 'Copied successfully' });
       expect(findDescendantsByPath).toHaveBeenCalledWith(
         'my-files/documents/project',
         mockUserId,
@@ -697,7 +706,7 @@ describe('Copy Resource Service', () => {
         mockUserId
       );
 
-      expect(result).toEqual({ message: 'Copied successfully' });
+      expect(result).toMatchObject({ message: 'Copied successfully' });
       expect(buildClonedDescendants).toHaveBeenCalledWith(
         mockDescendants,
         'my-files/root',
@@ -734,7 +743,7 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files/target', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
     });
 
     it('should handle very long resource names', async () => {
@@ -762,7 +771,7 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files/target', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
     });
 
     it('should copy to root folder (my-files)', async () => {
@@ -789,7 +798,7 @@ describe('Copy Resource Service', () => {
 
       await expect(
         copyResource(mockResourceId, 'my-files', mockUserId)
-      ).resolves.toEqual({ message: 'Copied successfully' });
+      ).resolves.toMatchObject({ message: 'Copied successfully' });
 
       expect(buildClonedRootResource).toHaveBeenCalledWith(
         file,

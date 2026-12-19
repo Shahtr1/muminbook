@@ -51,7 +51,7 @@ export function ConvertDocument({
       </Button>
       {open && (
         <PersonalFileDialog
-          operation={{ action: 'document', parentPath: folder }}
+          operation={{ action: 'file', parentPath: folder }}
           suggestedName={name.replace(/\.txt$/i, '')}
           pending={conversion.isPending}
           error={

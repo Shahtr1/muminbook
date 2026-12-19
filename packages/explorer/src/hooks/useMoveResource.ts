@@ -1,4 +1,5 @@
 import { useExplorerRoutes } from './useExplorerRoutes';
+import { fileDetailsQueryKey } from '@muminbook/web/files/resources';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useLocation } from 'react-router-dom';
@@ -23,8 +24,9 @@ export const useMoveResource = () => {
         return oldData.filter((item) => item._id !== variables.id);
       });
       queryClient.invalidateQueries({
-        queryKey: ['resources', variables.destinationPath],
+        queryKey: ['resources'],
       });
+      queryClient.invalidateQueries({ queryKey: fileDetailsQueryKey });
     },
     onError: toast.error,
     onSettled: toast.stopLoading,

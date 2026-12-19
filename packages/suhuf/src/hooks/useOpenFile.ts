@@ -33,11 +33,15 @@ export const useOpenFile = (
         return;
       }
 
-      const result = openWorkspaceTab(suhuf.config, {
-        id: bookTabId(source),
-        fileType: 'reading',
-        source,
-      });
+      const result = openWorkspaceTab(
+        suhuf.config,
+        {
+          id: bookTabId(source),
+          fileType: 'reading',
+          source,
+        },
+        { unavailableFileIds: suhuf.unavailableFileIds }
+      );
       if (!result) {
         toast.error({
           message: suhufFileTabLimitMessage,

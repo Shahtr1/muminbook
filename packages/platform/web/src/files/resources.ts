@@ -1,6 +1,15 @@
 import API from '../transport';
 import type { NativeDocument } from '@muminbook/core';
+import type { QueryClient } from '@tanstack/react-query';
 import type { Resource, ResourceInput } from './types';
+
+export const fileAvailabilityQueryMeta = { dependsOnFileAvailability: true };
+export const fileDetailsQueryKey = ['resource-file'] as const;
+
+export const invalidateFileAvailability = (client: QueryClient) =>
+  client.invalidateQueries({
+    predicate: ({ meta }) => meta?.dependsOnFileAvailability === true,
+  });
 
 export const getResources = (path = 'my-files') =>
   API.get<Resource[]>(`/resources?path=${path}`);
@@ -29,8 +38,16 @@ export const saveDocument = (id: string, draft: NativeDocument) =>
 export const renameResource = (data: { id: string; name: string }) =>
   API.patch(`/resources/${encodeURIComponent(data.id)}/rename`, data);
 
+export type ResourceSummary = Pick<
+  Resource,
+  '_id' | 'name' | 'type' | 'fileFormat'
+>;
+
 export const copyResource = (data: { id: string; destinationPath: string }) =>
-  API.post(`/resources/${encodeURIComponent(data.id)}/copy`, data);
+  API.post<{
+    message: string;
+    copiedResource?: ResourceSummary;
+  }>(`/resources/${encodeURIComponent(data.id)}/copy`, data);
 
 export const moveResource = (data: { id: string; destinationPath: string }) =>
   API.patch(`/resources/${encodeURIComponent(data.id)}/move`, data);

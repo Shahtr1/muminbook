@@ -3185,13 +3185,10 @@ for (const mode of ['light', 'dark'] as const) {
         }
       );
       await page.goto(path, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('button', { name: 'More file actions' }).click();
-      await page
-        .getByRole('button', { name: 'New document', exact: true })
-        .click();
-      await page
-        .getByRole('textbox', { name: 'Document name' })
-        .fill('Reflection');
+      if (info.project.name === 'mobile')
+        await page.getByRole('button', { name: 'More file actions' }).click();
+      await page.getByRole('button', { name: 'New file', exact: true }).click();
+      await page.getByRole('textbox', { name: 'File name' }).fill('Reflection');
       await page.getByRole('button', { name: 'Create', exact: true }).click();
       const writing = page.getByRole('textbox', { name: 'Document text' });
       await writing.fill('My private reflection');
@@ -3261,24 +3258,100 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf moves My Files actions into overflow and uses the selected folder', async ({
       page,
     }, info) => {
-      test.setTimeout(60_000);
+      test.setTimeout(90_000);
       const workspacePath = '/suhuf/file-actions';
       const config: SuhufConfig = {
         layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
       };
-      const workspace = { _id: 'file-actions', title: 'File actions', config };
+      const workspace = {
+        _id: 'file-actions',
+        title: 'File actions',
+        config,
+        unavailableFileIds: [] as string[],
+      };
       const folders = [{ _id: 'study', name: 'Study notes', type: 'folder' }];
-      const documents: { _id: string; name: string; type: string }[] = [];
+      const documents: {
+        _id: string;
+        name: string;
+        type: string;
+        fileFormat?: 'document';
+      }[] = [];
       const lessons: typeof documents = [];
+      const nestedFolder = { _id: 'archive', name: 'Archive', type: 'folder' };
+      const nestedFile = {
+        _id: 'nested-note',
+        name: 'Nested note.txt',
+        type: 'file',
+      };
+      const extraFiles = [1, 2, 3].map((index) => ({
+        _id: `extra-${index}`,
+        name: `Note ${index}.txt`,
+        type: 'file',
+      }));
+      const blankDocument: NativeDocument = {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { id: '3e497128-bfb2-46fb-915e-12efcb564ab1' },
+            },
+          ],
+        },
+      };
+      const contentById = new Map<string, NativeDocument>();
+      let copies = 0;
+      let folderTrashed = false;
       let attempts = 0;
       await mockAccount(page, {
         [workspacePath]: workspace,
         '/resources/overview': { pinned: [], quickAccess: [] },
-        '/resources/reflection': {
-          path: 'my-files/Study notes/Reflection.txt',
+        [`/resources/${nestedFile._id}`]: {
+          path: 'my-files/Lessons/Archive/Nested note.txt',
         },
+        ...Object.fromEntries(
+          extraFiles.map(({ _id, name }) => [
+            `/resources/${_id}`,
+            { path: `my-files/Study notes/${name}` },
+          ])
+        ),
       });
+      await page.route(
+        'http://localhost:4005/resources/{reflection,copy}',
+        (route) => {
+          const id = route.request().url().split('/').at(-1);
+          const entry =
+            documents.find(({ _id }) => _id === id) ??
+            lessons.find(({ _id }) => _id === id);
+          return entry
+            ? route.fulfill({
+                json: {
+                  fileFormat: entry.fileFormat,
+                  path: `my-files/${documents.includes(entry) ? 'Study notes' : 'Lessons'}/${entry.name}`,
+                },
+              })
+            : route.fulfill({ status: 404, json: {} });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/{reflection,copy}/content',
+        (route) => {
+          const id = new URL(route.request().url()).pathname.split('/')[2];
+          if (route.request().method() === 'GET')
+            return route.fulfill({
+              json: contentById.get(id) ?? blankDocument,
+            });
+          const draft = documentSaveSchema.parse(
+            route.request().postDataJSON()
+          );
+          const saved = { ...draft, revision: draft.revision + 1 };
+          contentById.set(id, saved);
+          return route.fulfill({ json: saved });
+        }
+      );
       await page.route(
         `http://localhost:4005${workspacePath}/config`,
         (route) => {
@@ -3304,8 +3377,14 @@ for (const mode of ['light', 'dark'] as const) {
                 path === 'my-files/Study notes'
                   ? documents
                   : path === 'my-files/Lessons'
-                    ? lessons
-                    : folders,
+                    ? folderTrashed
+                      ? []
+                      : [...lessons, nestedFolder]
+                    : path === 'my-files/Lessons/Archive'
+                      ? folderTrashed
+                        ? []
+                        : [nestedFile]
+                      : folders,
             });
           }
           const payload = request.postDataJSON();
@@ -3314,6 +3393,7 @@ for (const mode of ['light', 'dark'] as const) {
               name: 'Reflection',
               type: 'file',
               path: 'my-files/Study%20notes',
+              fileFormat: 'document',
             });
             if (++attempts === 1)
               return route.fulfill({
@@ -3322,8 +3402,9 @@ for (const mode of ['light', 'dark'] as const) {
               });
             const document = {
               _id: 'reflection',
-              name: 'Reflection.txt',
+              name: 'Reflection',
               type: 'file',
+              fileFormat: 'document' as const,
             };
             documents.push(document);
             return route.fulfill({ status: 201, json: document });
@@ -3345,7 +3426,7 @@ for (const mode of ['light', 'dark'] as const) {
             id: 'reflection',
             name: 'Study reflection',
           });
-          documents[0].name = 'Study reflection.txt';
+          documents[0].name = 'Study reflection';
           return route.fulfill({ json: { message: 'Renamed successfully' } });
         }
       );
@@ -3355,6 +3436,7 @@ for (const mode of ['light', 'dark'] as const) {
           const action = route.request().url().split('/').at(-1);
           if (action === 'trash') {
             expect(route.request().method()).toBe('PATCH');
+            workspace.unavailableFileIds = ['reflection'];
             lessons.splice(
               lessons.findIndex(({ _id }) => _id === 'reflection'),
               1
@@ -3367,14 +3449,46 @@ for (const mode of ['light', 'dark'] as const) {
               id: 'reflection',
               destinationPath: 'my-files/Lessons',
             });
-            if (action === 'copy')
-              lessons.push({
-                ...documents[0],
-                _id: 'copy',
-                name: 'Study reflection copy.txt',
-              });
-            else lessons.push(documents.shift()!);
+            if (action === 'copy') {
+              const source = [...documents, ...lessons].find(
+                ({ _id }) => _id === 'reflection'
+              )!;
+              copies++;
+              const copiedResource = {
+                ...source,
+                _id: copies === 1 ? 'copy' : 'limit-copy',
+                name:
+                  copies === 1
+                    ? 'Study reflection copy'
+                    : 'Study reflection extra copy',
+              };
+              lessons.push(copiedResource);
+              contentById.set(
+                copiedResource._id,
+                contentById.get('reflection') ?? blankDocument
+              );
+              return route.fulfill({ json: { copiedResource } });
+            }
+            lessons.push(documents.shift()!);
           }
+          return route.fulfill({ json: {} });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/resources/lessons/trash',
+        (route) => {
+          expect(route.request().method()).toBe('PATCH');
+          folderTrashed = true;
+          folders.splice(
+            folders.findIndex(({ _id }) => _id === 'lessons'),
+            1
+          );
+          workspace.unavailableFileIds = [
+            'reflection',
+            'copy',
+            'limit-copy',
+            nestedFile._id,
+          ];
           return route.fulfill({ json: {} });
         }
       );
@@ -3412,7 +3526,7 @@ for (const mode of ['light', 'dark'] as const) {
           'background-color',
           mode === 'light' ? 'rgb(215, 214, 214)' : 'rgb(59, 59, 59)'
         );
-        await expect(more).toBeVisible();
+        await expect(more).toHaveCount(0);
       }
       const folder = files.getByRole('button', {
         name: 'Study notes',
@@ -3443,7 +3557,6 @@ for (const mode of ['light', 'dark'] as const) {
       await more.press('Enter');
       await expect(popover).toBeVisible();
       for (const name of [
-        'New document',
         'New file',
         'New folder',
         'Refresh My Files',
@@ -3489,9 +3602,8 @@ for (const mode of ['light', 'dark'] as const) {
       const inputBackground =
         mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
       await expect(newFileName).toHaveCSS('background-color', inputBackground);
-      await expect(createFile.getByText('.txt', { exact: true })).toHaveCSS(
-        'background-color',
-        inputBackground
+      await expect(createFile.getByText('.txt', { exact: true })).toHaveCount(
+        0
       );
       await newFileName.fill('Reflection');
       await createFile.getByRole('button', { name: 'Create' }).click();
@@ -3501,12 +3613,11 @@ for (const mode of ['light', 'dark'] as const) {
       await createFile.getByRole('button', { name: 'Create' }).click();
       await expect(createFile).toBeHidden();
       await expect(
-        files.getByRole('button', { name: 'Reflection.txt' })
+        files.getByRole('button', { name: 'Reflection', exact: true })
       ).toHaveAttribute('aria-current', 'true');
-      await files.getByRole('button', { name: 'Reflection.txt' }).click();
       await expect(
-        page.getByRole('tab', { name: 'Reflection.txt' })
-      ).toBeVisible();
+        page.getByRole('tab', { name: 'Reflection', exact: true })
+      ).toHaveAttribute('aria-selected', 'true');
 
       await more.click();
       await expect(
@@ -3520,11 +3631,11 @@ for (const mode of ['light', 'dark'] as const) {
       await fileName.fill('Study reflection');
       await rename.getByRole('button', { name: 'Rename' }).click();
       await expect(
-        files.getByRole('button', { name: 'Study reflection.txt' })
+        files.getByRole('button', { name: 'Study reflection', exact: true })
       ).toBeVisible();
       await expect(rename).toBeHidden();
       await expect(
-        page.getByRole('tab', { name: 'Study reflection.txt' })
+        page.getByRole('tab', { name: 'Study reflection', exact: true })
       ).toBeVisible();
 
       // Another Explorer session can update the server without updating this tree's cache.
@@ -3553,10 +3664,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(externalFolder).toBeVisible();
       await expect(externalFile).toBeVisible();
       await expect(
-        files.getByRole('button', { name: 'Study reflection.txt' })
+        files.getByRole('button', { name: 'Study reflection', exact: true })
       ).toHaveAttribute('aria-current', 'true');
       await expect(
-        page.getByRole('tab', { name: 'Study reflection.txt' })
+        page.getByRole('tab', { name: 'Study reflection', exact: true })
       ).toHaveAttribute('aria-selected', 'true');
 
       const scroll = files.locator('[data-scroll-fade]');
@@ -3594,11 +3705,21 @@ for (const mode of ['light', 'dark'] as const) {
 
       if (desktop && mode === 'light') {
         const note = files.getByRole('button', {
-          name: 'Study reflection.txt',
+          name: 'Study reflection',
+          exact: true,
+        });
+        const originalTab = page.getByRole('tab', {
+          name: 'Study reflection',
           exact: true,
         });
         await note.click();
+        const editor = page.getByRole('textbox', { name: 'Document text' });
+        await editor.fill('Keep this note when I move it.');
+        await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+        documents.push(...extraFiles);
         for (const action of ['Copy', 'Move to folder'] as const) {
+          await expect(note).toHaveAttribute('aria-current', 'true');
+          await expect(originalTab).toHaveAttribute('aria-selected', 'true');
           await more.click();
           await popover
             .getByRole('button', { name: action, exact: true })
@@ -3614,17 +3735,57 @@ for (const mode of ['light', 'dark'] as const) {
             })
             .click();
           await expect(transfer).toBeHidden();
+          if (action === 'Copy') {
+            await expect(
+              page.getByRole('tab', {
+                name: 'Study reflection copy',
+                exact: true,
+              })
+            ).toHaveAttribute('aria-selected', 'true');
+            await expect(editor).toHaveText('Keep this note when I move it.');
+            await note.click();
+          }
         }
-        await expect(root).toHaveAttribute('aria-current', 'location');
-        await files
-          .getByRole('button', { name: 'Lessons', exact: true })
-          .click();
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
+        await expect(editor).toHaveText('Keep this note when I move it.');
         await expect(
           files.getByRole('button', {
-            name: 'Study reflection copy.txt',
+            name: 'Study reflection copy',
             exact: true,
           })
         ).toBeVisible();
+        for (const file of extraFiles) {
+          await files
+            .getByRole('button', { name: file.name, exact: true })
+            .click();
+        }
+        await note.click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Copy', exact: true })
+          .click();
+        const copyAtLimit = page.getByRole('dialog', { name: 'Copy' });
+        await copyAtLimit
+          .getByRole('button', { name: 'Copy', exact: true })
+          .click();
+        await expect(copyAtLimit).toBeHidden();
+        await expect(
+          files.getByRole('button', {
+            name: 'Study reflection extra copy',
+            exact: true,
+          })
+        ).toBeVisible();
+        await expect(
+          page.getByRole('tab', {
+            name: 'Study reflection extra copy',
+            exact: true,
+          })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
         await note.click();
         await more.click();
         await popover
@@ -3633,7 +3794,46 @@ for (const mode of ['light', 'dark'] as const) {
         const trash = page.getByRole('dialog', { name: 'Move to Trash' });
         await trash.getByRole('button', { name: 'Move to Trash' }).click();
         await expect(note).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection copy', exact: true })
+        ).toBeVisible();
         await expect(root).toHaveAttribute('aria-current', 'location');
+
+        await files
+          .getByRole('button', { name: 'Archive', exact: true })
+          .click();
+        await files
+          .getByRole('button', { name: nestedFile.name, exact: true })
+          .click();
+        await expect(
+          page.getByRole('tab', { name: nestedFile.name, exact: true })
+        ).toHaveAttribute('aria-selected', 'true');
+        await files
+          .getByRole('button', { name: 'Lessons', exact: true })
+          .click();
+        await more.click();
+        await popover
+          .getByRole('button', { name: 'Move to Trash', exact: true })
+          .click();
+        await page
+          .getByRole('dialog', { name: 'Move to Trash' })
+          .getByRole('button', { name: 'Move to Trash' })
+          .click();
+        await expect(
+          files.getByRole('button', { name: 'Lessons', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: nestedFile.name, exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: 'Study reflection copy', exact: true })
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('tab', { name: extraFiles[0].name, exact: true })
+        ).toBeVisible();
       }
     });
 

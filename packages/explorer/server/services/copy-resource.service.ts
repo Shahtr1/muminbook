@@ -101,5 +101,13 @@ export const copyResource = async (
   }
 
   await ResourceModel.bulkWrite(ops);
-  return { message: 'Copied successfully' };
+  return {
+    message: 'Copied successfully',
+    copiedResource: {
+      _id: rootNewId,
+      name: copyName,
+      type: resource.type,
+      ...(resource.fileFormat && { fileFormat: resource.fileFormat }),
+    },
+  };
 };

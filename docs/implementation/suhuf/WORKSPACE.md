@@ -12,9 +12,10 @@ The experience should feel familiar to a person using a word processor or readin
 
 - The reading adapters support `indopak` and `sahih`. Sahih al-Bukhari and Sahih Muslim are catalog entries without working reading adapters.
 - Suhuf already has two resizable work panes, tabs, book navigation, paginated readers, saved reading positions, and a shared My Files tree.
-- Users can already create and manage files and folders from Suhuf through the existing Explorer integration. Native document content builds on those resource identities and lifecycle operations.
-- Suhuf opens native Documents in a rich-text editor with revision-aware autosave. Existing text files still open in the read-only preview and can be converted into a Document copy.
-- Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. The current file creation service appends `.txt` and the resource model has optional file URL and content type fields.
+- **New file** in Suhuf creates an editable Document in the selected My Files folder and opens it with revision-aware autosave. Existing text files open in the read-only preview and can be converted into a Document copy.
+- Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. Its legacy file creation flow appends `.txt`. Native Documents use the same resource lifecycle without an extension.
+- Trashing a file or folder updates My Files and hides any affected open file tabs, including files in nested folders. Restoring those files makes their saved tabs available again when their slots are still free. Opening a file or book can reuse a slot from Trash while preserving the former tab's saved position.
+- Moving a file preserves its open tab and editing position. Copying a file from Suhuf opens the new copy when the workspace has room for another tab. The copy is saved to its destination when the tab limit is reached.
 - The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
 - Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
 
@@ -25,7 +26,7 @@ The experience should feel familiar to a person using a word processor or readin
 Start with one book open and the bottom panel collapsed with a small set of compatible book tabs, selected from configurable catalog defaults. Keep the existing resizable workspace and Suhuf's appearance.
 
 1. Open a book through Library and navigate using that book's existing controls.
-2. Open or create a document through My Files. Offer a blank document, a name, and a destination folder. Use the current folder when one is selected.
+2. Use **New file** in My Files to create a blank document. Ask for a file name and use the current folder when one is selected.
 3. Open the document in the other pane when a book is already open. The reader and document can exchange pane positions. Preserve both tabs and their reading or editing positions when the user changes focus, switches tabs, or reopens Suhuf.
 4. Provide a lightweight formatting toolbar for headings, paragraphs, bold, italic, underline, lists, quotations, links, and undo/redo. Offer more controls as needed, including tables, highlights, alignment, and RTL/LTR direction.
 5. Save changes automatically and show saving, saved, and retry states. Show a clear way to rename a document and locate it in My Files.

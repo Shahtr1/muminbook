@@ -230,18 +230,29 @@ export function openPaneTab(panel: SuhufPanel, tab: SuhufTab) {
 export function openWorkspaceTab(
   config: SuhufConfig | undefined,
   tab: SuhufTab,
-  besideReading = false
+  {
+    besideReading = false,
+    unavailableFileIds = [],
+  }: {
+    besideReading?: boolean;
+    unavailableFileIds?: readonly string[];
+  } = {}
 ) {
-  const panels = getWorkspacePanels(config);
-  const focused = panels.find(({ active }) => active)!;
+  let panels = getWorkspacePanels(config);
   const hasTab = (panel: SuhufPanel) =>
     panel.tabs?.some(({ id }) => id === tab.id);
-  if (
-    !panels.some(hasTab) &&
-    panels.reduce((total, panel) => total + (panel.tabs?.length ?? 0), 0) >=
-      maxSuhufFileTabs
-  )
-    return undefined;
+  const savedTabs = panels.flatMap(({ tabs }) => tabs ?? []);
+  const slotsNeeded = savedTabs.length + 1 - maxSuhufFileTabs;
+  if (!panels.some(hasTab) && slotsNeeded > 0) {
+    const unavailable = new Set(unavailableFileIds);
+    const trashed = savedTabs.flatMap(({ fileType, source }) =>
+      fileType === 'user' && source && unavailable.has(source) ? [source] : []
+    );
+    if (trashed.length < slotsNeeded) return undefined;
+    // Keep saved tabs for restoration until their slots are needed by an open file.
+    panels = getVisibleWorkspacePanels(config, trashed.slice(0, slotsNeeded));
+  }
+  const focused = panels.find(({ active }) => active)!;
   const other = panels.find((panel) => panel !== focused);
   const destination =
     (hasTab(focused) ? focused : panels.find(hasTab)) ??

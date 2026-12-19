@@ -47,7 +47,7 @@ it('opens a native document beside a book and preserves the book tab', () => {
     ],
   };
   const document = file('Study notes');
-  const opening = openWorkspaceTab(config, document, true);
+  const opening = openWorkspaceTab(config, document, { besideReading: true });
   expect(opening).toMatchObject({
     direction: 'right',
     patch: {
@@ -58,10 +58,40 @@ it('opens a native document beside a book and preserves the book tab', () => {
       ],
     },
   });
-  expect(openWorkspaceTab(opening?.patch, document, true)).toEqual({
+  expect(
+    openWorkspaceTab(opening?.patch, document, { besideReading: true })
+  ).toEqual({
     direction: 'right',
     patch: undefined,
   });
+});
+
+it('reuses a trashed file tab when the workspace is at its limit', () => {
+  const first = file('trashed-first');
+  const second = file('trashed-second');
+  const tabs = [first, second, book('sahih'), file('notes'), file('draft')];
+  const config: SuhufConfig = {
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'user',
+        tabs,
+        activeTabId: first.id,
+      },
+    ],
+  };
+  const incoming = file('new-copy');
+
+  expect(openWorkspaceTab(config, incoming)).toBeUndefined();
+  const opened = openWorkspaceTab(config, incoming, {
+    unavailableFileIds: [first.source!, second.source!],
+  });
+  expect(opened?.patch?.panels?.[0]).toMatchObject({
+    tabs: [...tabs.slice(1), incoming],
+    activeTabId: incoming.id,
+  });
+  expect(config.panels?.[0].tabs).toEqual(tabs);
 });
 
 it('hides trashed tabs in both panes without changing their saved selection', () => {

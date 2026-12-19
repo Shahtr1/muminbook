@@ -4,7 +4,7 @@ import type {
   QuranStructure,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
-import type { Resource } from '@muminbook/web/files/types';
+import type { ResourceSummary } from '@muminbook/web/files/resources';
 import type {
   Juz,
   QuranDivision,
@@ -112,7 +112,7 @@ interface WorkspaceContext extends WorkspaceData {
   activePersonalFileId: string | undefined;
   fileTreeFolders: SuhufConfig['fileTreeFolders'];
   setFileTreeFolderExpanded: (id: string, expanded: boolean) => void;
-  openPersonalFile: (file: Resource) => void;
+  openPersonalFile: (file: ResourceSummary, onLimit?: () => void) => void;
   renamePersonalFile: (id: string, name: string) => void;
   focusPanel: (direction: Direction, followSelection?: boolean) => void;
   selectTab: (direction: Direction, id: string) => void;
@@ -315,7 +315,10 @@ export function SuhufProvider({
     updateConfig({ readingFiles: { [key]: edit(settings) } });
   }
 
-  function openPersonalFile(file: Resource) {
+  function openPersonalFile(
+    file: ResourceSummary,
+    onLimit = () => toast.error({ message: suhufFileTabLimitMessage })
+  ) {
     const result = openWorkspaceTab(
       currentConfig(),
       {
@@ -324,12 +327,13 @@ export function SuhufProvider({
         source: file._id,
         name: file.name,
       },
-      file.fileFormat === 'document'
+      {
+        besideReading: file.fileFormat === 'document',
+        unavailableFileIds: suhuf.unavailableFileIds,
+      }
     );
     if (!result) {
-      toast.error({
-        message: suhufFileTabLimitMessage,
-      });
+      onLimit();
       return;
     }
     if (result.patch) updateConfig(result.patch);

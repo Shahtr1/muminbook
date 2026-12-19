@@ -2,6 +2,8 @@ import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import {
   copyResource,
   createResource,
+  fileDetailsQueryKey,
+  invalidateFileAvailability,
   moveResource,
   moveToTrash,
   renameResource,
@@ -38,9 +40,9 @@ async function executeOperation({
   if (!('item' in operation)) {
     const created = await createResource({
       name: value,
-      type: operation.action === 'folder' ? 'folder' : 'file',
+      type: operation.action,
       path: operation.parentPath,
-      ...(operation.action === 'document' && { fileFormat: 'document' }),
+      ...(operation.action === 'file' && { fileFormat: 'document' }),
     });
     return { created };
   }
@@ -50,8 +52,10 @@ async function executeOperation({
       await renameResource({ id, name: value });
       break;
     case 'copy':
-      await copyResource({ id, destinationPath: value });
-      break;
+      return {
+        copied: (await copyResource({ id, destinationPath: value }))
+          .copiedResource,
+      };
     case 'move':
       await moveResource({ id, destinationPath: value });
       break;
@@ -107,9 +111,17 @@ export function PersonalFilesSidebar() {
         if ('folderId' in operation && operation.folderId)
           setFileTreeFolderExpanded(operation.folderId, true);
         setSelection({ id: result.created._id, parentPath });
-        if (action === 'document') openPersonalFile(result.created);
+        if (action === 'file') openPersonalFile(result.created);
+      } else if (result?.copied?.type === 'file') {
+        const copy = result.copied;
+        setSelection({ id: copy._id, parentPath: value });
+        openPersonalFile(copy, () =>
+          toast.success('File copied. Close a tab to open the copy.')
+        );
       } else if ('item' in operation) {
-        if (action === 'move' || action === 'trash') setSelection(null);
+        if (action === 'move')
+          setSelection({ id: operation.item._id, parentPath: value });
+        if (action === 'trash') setSelection(null);
         if (action === 'rename' && operation.item.type === 'file') {
           const name = value.replace(/\s+/g, ' ');
           renamePersonalFile(
@@ -122,17 +134,15 @@ export function PersonalFilesSidebar() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['resources'] }),
         queryClient.invalidateQueries({ queryKey: ['overview'] }),
-        action === 'document' ||
-        action === 'file' ||
-        action === 'folder' ||
-        action === 'trash'
+        action === 'file' || action === 'folder' || action === 'trash'
           ? queryClient.invalidateQueries({ queryKey: ['isMyFilesEmpty'] })
           : undefined,
         action === 'rename' || action === 'move' || action === 'trash'
-          ? queryClient.invalidateQueries({ queryKey: ['resource-file'] })
+          ? queryClient.invalidateQueries({ queryKey: fileDetailsQueryKey })
           : undefined,
         ...(action === 'trash'
           ? [
+              invalidateFileAvailability(queryClient),
               queryClient.invalidateQueries({ queryKey: ['trash'] }),
               queryClient.invalidateQueries({ queryKey: ['isTrashEmpty'] }),
             ]
@@ -157,7 +167,7 @@ export function PersonalFilesSidebar() {
     }
     if (mutation.isPending) return;
     mutation.reset();
-    if (action === 'document' || action === 'file' || action === 'folder') {
+    if (action === 'file' || action === 'folder') {
       setDialog({
         action,
         parentPath:
@@ -209,7 +219,11 @@ export function PersonalFilesSidebar() {
             states: fileTreeFolders,
             onChange: setFileTreeFolderExpanded,
           }}
-          revealPath={folderPath ?? rootPath}
+          revealPath={
+            selected?.type === 'file'
+              ? selection?.parentPath
+              : (folderPath ?? rootPath)
+          }
           onSelectFolderEntry={(folder, parentPath) =>
             setSelection({ id: folder._id, parentPath })
           }
