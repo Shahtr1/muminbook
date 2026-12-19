@@ -4,7 +4,7 @@
   "type": "module",
   "main": "./dist/index.js",
   "scripts": {
-    "backend": "tsx watch --clear-screen=false --conditions=muminbook-server-source src/index.ts",
+    "backend": "tsx watch --clear-screen=false --conditions=development --conditions=muminbook-server-source src/index.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
     "build": "tsc -p tsconfig.tools.json && tsc && tsx copy-file.ts",
     "start": "node dist/index.js",
