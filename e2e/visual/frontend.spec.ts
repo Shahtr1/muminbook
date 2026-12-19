@@ -643,6 +643,7 @@ for (const mode of ['light', 'dark'] as const) {
             _id: 'quran',
             uuid: 'indopak',
             label: 'The Quran',
+            description: 'Read the Quran in its original Arabic.',
             image: 'quran-cover.jpg',
             coverColor: '#164c41',
             createdAt: '2026-01-01T00:00:00Z',
@@ -666,6 +667,15 @@ for (const mode of ['light', 'dark'] as const) {
 
       catalog.resolve();
       await expect(book).toBeVisible();
+      await expect(
+        book.getByText('Read the Quran in its original Arabic.')
+      ).toBeVisible();
+      if (mode === 'dark') {
+        await expect(book.locator('.page > li').first()).toHaveCSS(
+          'background-image',
+          /rgb\(212, 196, 168\)/
+        );
+      }
       const cover = book.getByRole('img', { name: 'The Quran' });
       await expect(cover).toHaveCSS('opacity', '0');
       await expect(cover.locator('..')).toHaveCSS(

@@ -1,4 +1,7 @@
 import type {
+  BookDescriptionOrigin,
+  BookReadingStatus,
+  BookSourceMetadata,
   QuranDivisionType,
   QuranPassage,
   TranslationFootnote,
@@ -15,6 +18,9 @@ export interface BookCatalogEntry {
   image: string;
   pageText: string;
   createdAt: string;
+  sourceMetadata?: BookSourceMetadata;
+  descriptionOrigin?: BookDescriptionOrigin;
+  readingStatus?: BookReadingStatus;
 }
 
 export interface QuranDivision {

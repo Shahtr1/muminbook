@@ -3,29 +3,44 @@ import type { BookDocument } from '../models/book.model.js';
 export const booksCatalog = [
   {
     uuid: 'indopak',
+    sourceMetadata: {
+      provider: 'quran-foundation',
+      resourceGroup: 'quran_core',
+      resourceId: 1,
+      language: 'ar',
+      direction: 'rtl',
+    },
+    descriptionOrigin: 'editorial',
     label: "The Holy Qur'an",
     coverColor: '#0d2019',
     image: 'quran-cover.jpg',
     pageText:
       'ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌۭ وَلَا نَوْمٌۭ ۚ لَّهُۥ مَا فِى ٱلسَّمَـٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍۢ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَـٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ',
     description:
-      "The timeless and unaltered Arabic text of the Noble Qur'an.\n" +
-      'Revealed over 1,400 years ago, it serves as the ultimate source\n' +
-      'of guidance, wisdom, and mercy for all of humanity.\n' +
-      'Recited, memorized, and revered by millions across generations.',
+      'Read the Quran in its original Arabic, displayed in IndoPak Nastaleeq. Browse by surah or ayah and follow along with recitation. The Arabic text and font are provided by Quran Foundation.',
     author: 'Allah SWT',
   },
   {
     uuid: 'sahih',
+    sourceMetadata: {
+      provider: 'quran-foundation',
+      resourceGroup: 'translations',
+      resourceId: 20,
+      language: 'en',
+      direction: 'ltr',
+    },
     label: 'Saheeh International',
     image: 'sahih-int-cover.jpg',
     coverColor: '#112642',
     pageText: '',
-    description: '',
+    description:
+      'An English translation of the meanings of the Quran by Saheeh International. Read ayah by ayah alongside the Arabic Quran and open the accompanying translator footnotes where available.',
+    descriptionOrigin: 'editorial',
     author: 'Saheeh International',
   },
   {
     uuid: 'sahih-bukhari',
+    descriptionOrigin: 'editorial',
     label: 'Sahih al-Bukhari',
     image: 'sahih-bukhari-cover.jpg',
     coverColor: '#18271b',
@@ -45,6 +60,7 @@ export const booksCatalog = [
   },
   {
     uuid: 'sahih-muslim',
+    descriptionOrigin: 'editorial',
     label: 'Sahih Muslim',
     image: 'sahih-muslim-cover.jpg',
     coverColor: '#093826',

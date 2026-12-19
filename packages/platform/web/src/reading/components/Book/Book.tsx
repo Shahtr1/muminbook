@@ -74,7 +74,7 @@ const Book = ({
             <Box as="li">
               {imageSrc ? (
                 <ProgressiveImage
-                  fit="fill"
+                  fit="cover"
                   src={imageSrc}
                   alt={captionTitle ?? ''}
                   bg="var(--cover-base, var(--chakra-colors-brand-700))"
@@ -88,7 +88,7 @@ const Book = ({
                       {ribbon}
                     </Box>
                   )}
-                  <Box as="h1">{title}</Box>
+                  <Box as="h1">{title ?? captionTitle}</Box>
                   <Box as="p">{subtitle}</Box>
                 </Box>
               )}
@@ -147,7 +147,6 @@ const Book = ({
           </Text>
 
           <Box
-            display={{ base: 'none', md: 'block' }}
             maxH="120px"
             overflowY="auto"
             css={{

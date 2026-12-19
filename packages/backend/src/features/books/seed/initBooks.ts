@@ -34,19 +34,37 @@ const initBooks = async () => {
     } else {
       await BookModel.bulkWrite(
         booksCatalog.map(
-          ({ uuid, image, coverColor, description, pageText, ...book }) => ({
+          (
+            {
+              uuid,
+              image,
+              coverColor,
+              description,
+              pageText,
+              descriptionOrigin,
+              ...book
+            },
+            index
+          ) => ({
             updateOne: {
               filter: { uuid },
               update: {
                 $set: {
                   coverColor,
-                  ...(uuid === 'sahih' && { description, pageText }),
+                  image,
+                  description,
+                  descriptionOrigin,
+                  ...('sourceMetadata' in book && {
+                    sourceMetadata: book.sourceMetadata,
+                  }),
+                  ...(uuid === 'sahih' && { pageText }),
                 },
                 $setOnInsert: {
-                  ...book,
+                  order: index + 1,
+                  label: book.label,
+                  author: book.author,
                   uuid,
-                  image,
-                  ...(uuid !== 'sahih' && { description, pageText }),
+                  ...(uuid !== 'sahih' && { pageText }),
                 },
               },
               upsert: true,

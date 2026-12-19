@@ -1,8 +1,18 @@
 import { ExplorerPanelTogglePreview } from './components/toolbar/ExplorerPanelTogglePreview';
 import { ExplorerCreatePreview } from './components/toolbar/ExplorerCreatePreview';
+import { BookPreview } from './pages/BookPreview';
 
 export const explorerStudio = {
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Library book',
+      variants: 'Hardcover · Light paper · Dark mode parchment',
+      description: 'Hover over the book on desktop to see its animated pages.',
+      usage:
+        '<Book uuid={book.uuid} captionTitle={book.label} imageSrc={cover} />',
+      Preview: BookPreview,
+    },
     {
       category: 'patterns',
       name: 'Explorer creation menu',

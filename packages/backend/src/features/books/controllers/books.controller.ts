@@ -1,5 +1,6 @@
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { OK } from '@muminbook/server/constants/http';
+import type { BookReadingStatus } from '@muminbook/core';
 import BookModel from '../models/book.model.js';
 import { getBookPage } from '../services/get-book-page.service.js';
 import { bookPageSchema } from '../schemas/book-page.schema.js';
@@ -20,17 +21,23 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
       .select('generation translation')
       .lean(),
   ]);
-  const quran = synced && books.find(({ uuid }) => uuid === 'indopak');
-  if (quran) {
-    quran.description +=
-      ' IndoPak Nastaleeq text and font provided by Quran Foundation. Recitation by Mishary Rashid Alafasy.';
-  }
   const sahih = books.find(({ uuid }) => uuid === 'sahih');
   if (sahih && sahihState?.generation && sahihState.translation) {
     sahih.label = sahihState.translation.label;
     sahih.author = sahihState.translation.author;
   }
-  return res.status(OK).json(books);
+  return res.status(OK).json(
+    books.map((book) => {
+      let readingStatus: BookReadingStatus = 'unsupported';
+      if (book.uuid === 'indopak')
+        readingStatus = synced ? 'ready' : 'unavailable';
+      if (book.uuid === 'sahih') {
+        readingStatus =
+          synced && sahihState?.generation ? 'ready' : 'unavailable';
+      }
+      return { ...book, readingStatus };
+    })
+  );
 });
 
 export const getBookPageHandler = catchErrors(async (req, res) => {

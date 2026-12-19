@@ -113,18 +113,10 @@
 }
 
 .book.dark .page > li {
-  /* lighter dark gradient */
-  background: -webkit-linear-gradient(left, #3a3a3a 0%, #4a4a4a 100%);
-  background: -moz-linear-gradient(left, #3a3a3a 0%, #4a4a4a 100%);
-  background: -ms-linear-gradient(left, #3a3a3a 0%, #4a4a4a 100%);
-  background: linear-gradient(to right, #3a3a3a 0%, #4a4a4a 100%);
-
-  /* softer depth */
+  background: linear-gradient(to right, #a8977d 0%, #d4c4a8 100%);
   box-shadow:
-    inset 0px -1px 2px rgba(0, 0, 0, 0.25),
-    inset -1px 0px 1px rgba(255, 255, 255, 0.12);
-
-  border-radius: 0px 5px 5px 0px;
+    inset 0 -1px 2px rgb(49 37 22 / 22%),
+    inset -1px 0 1px rgb(255 245 225 / 45%);
 }
 
 /*
@@ -636,6 +628,7 @@
 
   font-size: 6px;
   line-height: 1.35;
+  color: #352b20;
 
   overflow: hidden;
 }
