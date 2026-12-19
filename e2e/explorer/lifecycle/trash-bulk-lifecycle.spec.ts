@@ -118,7 +118,7 @@ test.describe('Trash Bulk Operations', () => {
     const parentName = `bulk-subtree-parent-${id}`;
     const childFolder = `bulk-subtree-child-${id}`;
     const childFileBase = `bulk-subtree-file-${id}`;
-    const childFile = `${childFileBase}.txt`;
+    const childFile = `${childFileBase}`;
 
     await explorer.navigation.openMyFiles(page);
     await explorer.create.folder(page, parentName);

@@ -1,0 +1,52 @@
+import { documentFontFamilies, documentFontSizes } from '@muminbook/core';
+import { Mark } from '@tiptap/react';
+
+export function documentFontFamily(value: unknown) {
+  return documentFontFamilies.find((family) => family === value) ?? null;
+}
+
+export function documentFontSize(value: unknown) {
+  return documentFontSizes.find((size) => size === value) ?? null;
+}
+
+export const DocumentFontStyle = Mark.create({
+  name: 'textStyle',
+  addAttributes() {
+    return {
+      fontFamily: {
+        default: null,
+        parseHTML: (element) =>
+          documentFontFamily(
+            element.style.fontFamily.replaceAll('"', '').replaceAll("'", '')
+          ),
+        renderHTML: ({ fontFamily }) => {
+          const family = documentFontFamily(fontFamily);
+          return family ? { style: `font-family: ${family}` } : {};
+        },
+      },
+      fontSize: {
+        default: null,
+        parseHTML: (element) =>
+          element.style.fontSize.endsWith('px')
+            ? documentFontSize(Number.parseFloat(element.style.fontSize))
+            : null,
+        renderHTML: ({ fontSize }) => {
+          const size = documentFontSize(fontSize);
+          return size ? { style: `font-size: ${size}px` } : {};
+        },
+      },
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'span[style]',
+        getAttrs: (element) =>
+          element.style.fontFamily || element.style.fontSize ? null : false,
+      },
+    ];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['span', HTMLAttributes, 0];
+  },
+});

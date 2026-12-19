@@ -7,7 +7,7 @@ import { isObjectIdOrHexString } from 'mongoose';
 
 export type ResourcePreview = Pick<
   ResourceDocument,
-  '_id' | 'name' | 'type' | 'pinned'
+  '_id' | 'name' | 'type' | 'pinned' | 'fileFormat'
 > & {
   empty?: boolean;
 };
@@ -45,9 +45,8 @@ export async function getFileDetails(fileId: PrimaryId, userId: PrimaryId) {
   });
   appAssert(file, NOT_FOUND, 'File not found');
   return {
-    fileUrl: file.fileUrl,
-    contentType: file.contentType,
     path: file.path,
+    ...(file.fileFormat && { fileFormat: file.fileFormat }),
   };
 }
 
@@ -61,11 +60,14 @@ export const getResourceChildren = async (
 
   appAssert(folder, NOT_FOUND, 'Folder not found');
 
-  const children = await ResourceModel.find({
-    parent: folder._id,
-    userId,
-    deleted: false,
-  });
+  const children = await ResourceModel.find(
+    {
+      parent: folder._id,
+      userId,
+      deleted: false,
+    },
+    { documentContent: 0 }
+  );
 
   if (children.length === 0) return [];
 
@@ -121,6 +123,7 @@ function formatChild(
     type: child.type,
     empty,
     pinned: child.pinned,
+    ...(child.fileFormat && { fileFormat: child.fileFormat }),
   };
 }
 

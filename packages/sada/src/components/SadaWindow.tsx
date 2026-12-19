@@ -82,8 +82,13 @@ export function SadaWindow({
   }, [nowPlaying]);
 
   return (
-    <main aria-label={sadaName} className="sada-ui sada-window" style={palette}>
-      <div className="sada-window-layout" data-now-playing={nowPlaying}>
+    <main
+      aria-label={sadaName}
+      className="sada-ui sada-window"
+      data-now-playing={nowPlaying}
+      style={palette}
+    >
+      <div className="sada-window-layout">
         <div className="sada-main">
           <div className="sada-viewbar">
             <div

@@ -111,8 +111,34 @@ describe('renameResource service', () => {
     expect(mockedResourceModel.bulkWrite).toHaveBeenCalledTimes(1);
     const ops = (mockedResourceModel.bulkWrite as any).mock.calls[0][0];
     expect(ops).toHaveLength(1);
-    expect(ops[0].updateOne.update.$set.path).toBe('/a/new.txt');
+    expect(ops[0].updateOne.update.$set.path).toBe('/a/new');
+    expect(mockedResourceModel.findOne).toHaveBeenNthCalledWith(2, {
+      path: '/a/new',
+      userId,
+      deleted: false,
+    });
   });
+
+  it.each([
+    [ResourceType.File, ResourceType.Folder],
+    [ResourceType.Folder, ResourceType.File],
+  ])(
+    'rejects renaming a %s to a sibling %s name',
+    async (type, siblingType) => {
+      mockedResourceModel.findOne
+        .mockResolvedValueOnce({
+          _id: resourceId,
+          deleted: false,
+          path: '/a/old',
+          type,
+        } as never)
+        .mockResolvedValueOnce({ type: siblingType } as never);
+      await expect(
+        renameResource(resourceId, 'Study', userId)
+      ).rejects.toMatchObject({ statusCode: 409 });
+      expect(mockedResourceModel.bulkWrite).not.toHaveBeenCalled();
+    }
+  );
 
   it('renames a folder and updates descendants', async () => {
     const resource = {

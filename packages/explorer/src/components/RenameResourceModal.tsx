@@ -1,16 +1,26 @@
-import { Button, Input, Field } from '@chakra-ui/react';
-import {
-  InputGroup,
-  InputRightAddon,
-} from '@muminbook/web/ui/forms/InputGroup';
+import { Button, Input, Field, Dialog } from '@chakra-ui/react';
+import { productLimits } from '@muminbook/core';
+import { InputGroup } from '@muminbook/web/ui/forms/InputGroup';
 
 import { useEffect, useState } from 'react';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useRenameResource } from '../hooks/useRenameResource';
 
-const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
-  const baseName =
-    type === 'file' && name ? name.replace(/\.txt$/, '') : (name ?? '');
+const RenameResourceModal = ({
+  isOpen,
+  onClose,
+  id,
+  type,
+  name,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  id?: string;
+  type?: 'file' | 'folder';
+  name?: string;
+  fileFormat?: 'document';
+}) => {
+  const baseName = name ?? '';
 
   const [newName, setNewName] = useState(baseName);
 
@@ -18,7 +28,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
 
   const { mutate: renameResource } = useRenameResource();
 
-  const title = type === 'file' ? 'Rename File' : 'Rename Folder';
+  const title = type === 'file' ? 'Rename Document' : 'Rename Folder';
 
   useEffect(() => {
     if (isOpen) {
@@ -36,6 +46,7 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
   };
 
   const handleSave = () => {
+    if (!id) return;
     if (!newName?.trim()) {
       setErrors({ name: 'Name is required.' });
       return;
@@ -66,10 +77,16 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
   );
 
   return (
-    <XModal isOpen={isOpen} onClose={onClose} title={title} footer={footer}>
+    <XModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={<Dialog.Title as="span">{title}</Dialog.Title>}
+      footer={footer}
+    >
       <Field.Root id="name" invalid={!!errors?.name}>
         <InputGroup size={{ base: 'sm', sm: 'md' }} flex="1">
           <Input
+            maxLength={productLimits.maxResourceNameLength}
             autoFocus
             value={newName}
             onChange={(e) => {
@@ -80,7 +97,6 @@ const RenameResourceModal = ({ isOpen, onClose, id, type, name }) => {
             size={{ base: 'sm', sm: 'md' }}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           />
-          {type === 'file' && <InputRightAddon>.txt</InputRightAddon>}
         </InputGroup>
         <Field.ErrorText>{errors?.name}</Field.ErrorText>
       </Field.Root>

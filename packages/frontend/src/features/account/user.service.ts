@@ -1,7 +1,12 @@
 import type { User } from '@/features/account/types';
 import API from '../../lib/api/apiClient';
+import { configureProductLimits } from '@muminbook/core';
 
-export const getUser = () => API.get<User>('/user');
+export const getUser = async () => {
+  const user = await API.get<User>('/user');
+  configureProductLimits(user?.productLimits);
+  return user;
+};
 
 export type ProfileForm = Pick<User, 'firstname' | 'lastname'> & {
   dateOfBirth: string;

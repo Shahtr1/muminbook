@@ -1,7 +1,17 @@
 import { ExplorerPanelTogglePreview } from './components/toolbar/ExplorerPanelTogglePreview';
+import { ExplorerCreatePreview } from './components/toolbar/ExplorerCreatePreview';
 
 export const explorerStudio = {
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Explorer creation menu',
+      variants: 'Document and Folder',
+      description:
+        'Create native Documents without extensions. Documents and folders share unique names within each folder. TXT and PDF are export formats in Suhuf.',
+      usage: '<AddMenu onCreate={createResource} />',
+      Preview: ExplorerCreatePreview,
+    },
     {
       category: 'layout',
       name: 'Explorer panel toggles',

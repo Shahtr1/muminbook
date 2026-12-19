@@ -13,7 +13,11 @@ import {
 } from '@muminbook/suhuf-server';
 import authRoutes from './features/auth/routes/auth.route.js';
 import userRoutes from './features/account/routes/user.route.js';
-import { createAdminRouter } from '@muminbook/admin-server';
+import {
+  createAdminRouter,
+  refreshProductLimits,
+} from '@muminbook/admin-server';
+import catchErrors from '@muminbook/server/utils/catchErrors';
 import { getAppAnalytics } from './features/account/services/account-analytics.service.js';
 import {
   adminUsersQuerySchema,
@@ -51,6 +55,10 @@ export function registerRoutes(app: Express) {
   });
   app.use('/auth', authRoutes);
   const resolveFeatureOwner = withRequestOwner(getUserId);
+  const loadProductLimits = catchErrors(async (_req, _res, next) => {
+    await refreshProductLimits();
+    next();
+  });
   app.use(
     '/admin',
     (_req, res, next) => {
@@ -69,23 +77,26 @@ export function registerRoutes(app: Express) {
       inviteAccount,
     })
   );
-  app.use('/user', authenticate(), userRoutes);
+  app.use('/user', authenticate(), loadProductLimits, userRoutes);
   app.use('/family-tree', authenticate(), familyTreeRoutes);
 
   app.use(
     '/resources',
     authenticate(),
+    loadProductLimits,
     resolveFeatureOwner,
     createResourceRouter(detachDeletedFiles)
   );
   app.use(
     '/windows',
     authenticate(),
+    loadProductLimits,
     createWindowRouter(windowContentHandlers)
   );
   app.use(
     '/suhuf',
     authenticate(),
+    loadProductLimits,
     resolveFeatureOwner,
     createSuhufRouter(async ({ userId, suhufId }) => {
       return withWindowOpening(userId, async () => {

@@ -25,7 +25,7 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.edit.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`),
+      explorer.locators.file(page, `${fileBase}`),
       `my-files/${target}`
     );
     await explorer.expect.fileNotVisible(page, fileBase);
@@ -35,14 +35,14 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
     await explorer.expect.fileNotVisible(page, fileBase);
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
 
     await openFolder(page, target);
@@ -106,7 +106,7 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.edit.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`),
+      explorer.locators.file(page, `${fileBase}`),
       `my-files/${target}`
     );
 
@@ -115,13 +115,13 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.delete(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
     await explorer.expect.fileNotVisible(page, fileBase);
 
@@ -222,7 +222,7 @@ test.describe('Move Explorer Lifecycle', () => {
     await openFolder(page, source);
     await explorer.edit.move(
       page,
-      explorer.locators.file(page, `${sameBase}.txt`),
+      explorer.locators.file(page, `${sameBase}`),
       `my-files/${target}`
     );
 
@@ -274,7 +274,7 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.edit.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`),
+      explorer.locators.file(page, `${fileBase}`),
       `my-files/${target}`
     );
 
@@ -283,13 +283,13 @@ test.describe('Move Explorer Lifecycle', () => {
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
 
     await openFolder(page, target);

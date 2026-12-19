@@ -15,6 +15,10 @@ import {
 } from './components/sidebar/SuhufTreePreview';
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
+import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
+import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
+import { createElement } from 'react';
+import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 
 export const suhufPlaybackSpecimen = {
   category: 'patterns',
@@ -40,6 +44,12 @@ export const suhufStudio = {
       }) as const
   ),
   icons: [
+    ...Object.entries(documentEditorIcons).map(([name, Icon]) => ({
+      name: `Document ${name.replace(/Icon$/, '').replace(/([a-z])([A-Z])/g, '$1 $2')}`,
+      app: ({ dimensions = '25px' }: IconProps) =>
+        createElement(Icon, { size: dimensions }),
+      searchTerms: 'editor toolbar formatting font size',
+    })),
     {
       name: 'Suhuf mark',
       app: suhufIdentity.icon,
@@ -69,6 +79,17 @@ export const suhufStudio = {
   ],
   specimens: [
     {
+      category: 'patterns',
+      name: 'Suhuf document editor',
+      variants:
+        'Responsive tool groups with distinct formatting and size icons, line guides, font families and sizes, search and export',
+      description:
+        'Edit the sample notes, toggle line numbers and row shading in View, or resize to see tools move into categories and overflow. One tool menu opens at a time and long menus scroll within the viewport.',
+      usage:
+        '<DocumentEditor name={name} content={content} onChange={setContent} />',
+      Preview: DocumentEditorPreview,
+    },
+    {
       category: 'layout',
       name: 'Suhuf sidebar buttons',
       variants: 'Hover, selected, keyboard focus',
@@ -81,11 +102,12 @@ export const suhufStudio = {
     {
       category: 'layout',
       name: 'Suhuf file and book trees',
-      variants: 'Nested folders, open and closed books, scroll fades',
+      variants:
+        'File actions, nested folders, book covers and open spreads, scroll fades',
       description:
-        'Expand Quran study and scroll sideways to read the full file name. Select a file or open a book in the Suhuf sidebar.',
+        'Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
       usage:
-        '<FileTree showRoot={false} appearance={suhufFileTreeAppearance} />',
+        '<PersonalFilesHeading selected={resource} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,
     },
     {

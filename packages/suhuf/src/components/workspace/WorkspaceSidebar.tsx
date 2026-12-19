@@ -3,7 +3,7 @@ import { Flex, VStack } from '@chakra-ui/react';
 import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
 import { WorkspaceSidebarHeading } from '../sidebar/WorkspaceSidebarHeading';
 import { WorkspaceSidebarRail } from '../sidebar/WorkspaceSidebarRail';
-import { SidebarBookIcon } from '../icons/SidebarBookIcon';
+import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
 import { sidebarForPanel } from '../../workspaceTabs';
 import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -72,27 +72,33 @@ export const WorkspaceSidebar = ({
       h="100%"
       minH={0}
     >
-      <WorkspaceSidebarHeading
-        title={activeTab.label}
-        icon={
-          activeTab.key === 'library' ? (
-            <SidebarBookIcon dimensions="13px" />
-          ) : (
-            <ActiveIcon size="13px" />
-          )
-        }
-      />
-      <ScrollFade
-        flex="1"
-        viewportProps={{
-          className: suhufScrollbarClassName,
-          overflowX: activeTab.key === 'files' ? 'auto' : 'hidden',
-          overscrollBehaviorY: 'contain',
-          pe: 1,
-        }}
-      >
+      {activeTab.key === 'files' ? (
         <ActiveComponent />
-      </ScrollFade>
+      ) : (
+        <>
+          <WorkspaceSidebarHeading
+            title={activeTab.label}
+            icon={
+              activeTab.key === 'library' ? (
+                <LibraryHeadingIcon />
+              ) : (
+                <ActiveIcon size="13px" />
+              )
+            }
+          />
+          <ScrollFade
+            flex="1"
+            viewportProps={{
+              className: suhufScrollbarClassName,
+              overflowX: 'hidden',
+              overscrollBehaviorY: 'contain',
+              pe: 1,
+            }}
+          >
+            <ActiveComponent />
+          </ScrollFade>
+        </>
+      )}
     </Flex>
   ) : null;
 

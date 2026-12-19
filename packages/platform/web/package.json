@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
+    "./files/documentExport": "./src/files/documentExport.ts",
     "./files/hooks/useResources": "./src/files/hooks/useResources.ts",
     "./files/resources": "./src/files/resources.ts",
     "./files/types": "./src/files/types.ts",
@@ -29,6 +30,7 @@
     "./transport": "./src/transport.ts",
     "./ui/Loader": "./src/ui/Loader.tsx",
     "./ui/PlaybackControls": "./src/ui/PlaybackControls.tsx",
+    "./ui/ResponsiveActionBar": "./src/ui/ResponsiveActionBar.tsx",
     "./ui/NoMatchingResults": "./src/ui/NoMatchingResults.tsx",
     "./ui/ProgressiveImage": "./src/ui/ProgressiveImage.tsx",
     "./ui/ScrollFade": "./src/ui/ScrollFade.tsx",

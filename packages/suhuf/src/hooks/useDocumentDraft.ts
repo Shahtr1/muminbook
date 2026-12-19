@@ -1,0 +1,162 @@
+import type { DocumentNode, NativeDocument } from '@muminbook/core';
+import { getDocument, saveDocument } from '@muminbook/web/files/resources';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useSyncExternalStore } from 'react';
+
+type SaveStatus = 'saved' | 'pending' | 'saving' | 'failed' | 'conflict';
+
+class DocumentDraft {
+  private listeners = new Set<() => void>();
+  private timer?: ReturnType<typeof setTimeout>;
+  private inFlight = false;
+  private state: {
+    draft: NativeDocument;
+    status: SaveStatus;
+    latest?: NativeDocument;
+  };
+
+  constructor(
+    private readonly id: string,
+    private readonly validSession: () => boolean,
+    initial: NativeDocument
+  ) {
+    this.state = { draft: initial, status: 'saved' };
+  }
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  snapshot = () => this.state;
+
+  acceptSaved(initial: NativeDocument) {
+    if (
+      this.state.status === 'saved' &&
+      initial.revision > this.state.draft.revision
+    ) {
+      this.publish({ draft: initial, status: 'saved' });
+    }
+  }
+
+  private publish(state: typeof this.state) {
+    this.state = state;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  change = (content: DocumentNode) => {
+    const { draft, status, latest } = this.state;
+    this.publish({
+      draft: { ...draft, content },
+      status: status === 'saved' ? 'pending' : status,
+      latest,
+    });
+    if (this.state.status === 'pending') {
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => void this.save(), 650);
+    }
+  };
+
+  save = async () => {
+    clearTimeout(this.timer);
+    if (
+      !this.validSession() ||
+      this.inFlight ||
+      this.state.status === 'saved' ||
+      this.state.status === 'conflict'
+    )
+      return;
+    this.inFlight = true;
+    const { draft } = this.state;
+    this.publish({ draft, status: 'saving' });
+    try {
+      const saved = await saveDocument(this.id, draft);
+      const current = this.state.draft;
+      this.publish({
+        draft: { ...current, revision: saved.revision },
+        status: current === draft ? 'saved' : 'pending',
+      });
+    } catch (error) {
+      const conflict =
+        typeof error === 'object' &&
+        error !== null &&
+        'status' in error &&
+        error.status === 409;
+      this.publish({
+        draft: this.state.draft,
+        status: conflict ? 'conflict' : 'failed',
+      });
+    } finally {
+      this.inFlight = false;
+    }
+    if (this.state.status === 'pending') void this.save();
+  };
+
+  compare = async () => {
+    const latest = await getDocument(this.id);
+    if (this.state.status === 'conflict')
+      this.publish({ ...this.state, latest });
+  };
+
+  saveAfterReview = () => {
+    const { draft, latest } = this.state;
+    if (!latest) return;
+    this.publish({
+      draft: { ...draft, revision: latest.revision },
+      status: 'pending',
+    });
+    void this.save();
+  };
+}
+
+export function useDocumentDraft(id: string, initial: NativeDocument) {
+  const client = useQueryClient();
+  const key = ['suhuf-document-draft', id];
+  const initialize = () => {
+    const draft: DocumentDraft = new DocumentDraft(
+      id,
+      () => client.getQueryData(key) === draft,
+      initial
+    );
+    return draft;
+  };
+  const { data: store } = useQuery({
+    queryKey: key,
+    queryFn: initialize,
+    enabled: false,
+    initialData: initialize,
+    gcTime: Infinity,
+  });
+  const state = useSyncExternalStore(store.subscribe, store.snapshot);
+
+  useEffect(() => {
+    store.acceptSaved(initial);
+  }, [initial, store]);
+
+  useEffect(
+    () => () => {
+      if (store.snapshot().status === 'pending') void store.save();
+    },
+    [store]
+  );
+
+  useEffect(() => {
+    if (state.status === 'saved') return;
+    const protectDraft = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', protectDraft);
+    return () => window.removeEventListener('beforeunload', protectDraft);
+  }, [state.status]);
+
+  return {
+    ...state,
+    change: store.change,
+    save: store.save,
+    compare: store.compare,
+    saveAfterReview: store.saveAfterReview,
+  };
+}

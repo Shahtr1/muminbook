@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { waitForMutationResponse } from '../auth/wait-for-mutation-response';
 
 test('renders Suhuf controls in the app header and applies their actions', async ({
   page,
@@ -18,13 +19,13 @@ test('renders Suhuf controls in the app header and applies their actions', async
 
   async function toggle(name: string, pressed: boolean) {
     const button = header.getByRole('button', { name });
-    const save = page.waitForResponse(
-      (response) =>
-        response.request().method() === 'PATCH' &&
-        new URL(response.url()).pathname === configPath
-    );
+    const save = waitForMutationResponse(page, 'PATCH', configPath);
     await button.click();
-    expect((await save).ok()).toBe(true);
+    const response = await save;
+    expect(
+      response.ok(),
+      `PATCH ${configPath} returned ${response.status()}: ${await response.text()}`
+    ).toBe(true);
     await expect(button).toHaveAttribute('aria-pressed', String(pressed));
   }
 
@@ -36,6 +37,16 @@ test('renders Suhuf controls in the app header and applies their actions', async
 
   await toggle('Toggle bottom panel', true);
   await expect(page.getByText('Line 1', { exact: true })).toBeVisible();
+  // Exercise the browser's session refresh before observing the completed save.
+  await page.route(
+    (url) => url.pathname === configPath,
+    (route) =>
+      route.fulfill({
+        status: 401,
+        json: { errorCode: 'InvalidAccessToken', message: 'Token expired' },
+      }),
+    { times: 1 }
+  );
   await toggle('Toggle bottom panel', false);
   await expect(page.getByText('Line 1', { exact: true })).toBeHidden();
 

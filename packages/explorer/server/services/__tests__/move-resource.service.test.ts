@@ -363,6 +363,7 @@ describe('Move Resource Service', () => {
       expect(ResourceModel.findOne).toHaveBeenCalledWith({
         path: 'my-files/target/document.pdf',
         userId: mockUserId,
+        deleted: false,
       });
     });
 

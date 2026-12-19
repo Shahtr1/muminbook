@@ -1,9 +1,11 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
+import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { getSuhuf } from '../suhuf.service';
 
 export const suhufOptions = (id: string | undefined) =>
   queryOptions({
     queryKey: ['suhuf', id],
+    meta: fileAvailabilityQueryMeta,
     queryFn: () => {
       if (!id) throw new Error('A Suhuf ID is required');
       return getSuhuf(id);

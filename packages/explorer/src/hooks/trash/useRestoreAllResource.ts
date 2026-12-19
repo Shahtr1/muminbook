@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { invalidateFileAvailability } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { restoreAllFromTrash } from '../../resources.service';
 
@@ -21,6 +22,7 @@ export const useRestoreAllResource = () => {
         queryKey: ['resources'],
       });
       queryClient.invalidateQueries({ queryKey: ['overview'] });
+      void invalidateFileAvailability(queryClient);
     },
     onError: toast.error,
     onSettled: toast.stopLoading,

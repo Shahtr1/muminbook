@@ -185,7 +185,7 @@ describe('useMoveResource', () => {
 
       await waitFor(() => {
         expect(testQueryClient.invalidateQueries).toHaveBeenCalledWith({
-          queryKey: ['resources', 'archive'],
+          queryKey: ['resources'],
         });
       });
     });

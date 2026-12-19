@@ -1,3 +1,4 @@
+import { productLimits } from '@muminbook/core';
 import ResourceModel, {
   ResourceDocument,
 } from '../../models/resource.model.js';
@@ -16,7 +17,6 @@ export const generateCopyName = async (
   destinationPath: string,
   userId: PrimaryId
 ): Promise<string> => {
-  const MAX_NAME_LENGTH = 100;
   const originalPath = `${destinationPath}/${resourceName}`.replace(
     /\/+/g,
     '/'
@@ -35,7 +35,10 @@ export const generateCopyName = async (
 
   const buildCandidate = (baseName: string, index: number) => {
     const prefix = `(${index}) `;
-    const maxBaseLength = Math.max(1, MAX_NAME_LENGTH - prefix.length);
+    const maxBaseLength = Math.max(
+      1,
+      productLimits.maxResourceNameLength - prefix.length
+    );
     const truncated = baseName.slice(0, maxBaseLength).trimEnd();
     return `${prefix}${truncated}`;
   };

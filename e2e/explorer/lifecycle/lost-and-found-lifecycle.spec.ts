@@ -71,10 +71,7 @@ test.describe('Lost+Found Semantics', () => {
 
     await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.create.file(page, child);
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${child}.txt`)
-    );
+    await explorer.trash.move(page, explorer.locators.file(page, `${child}`));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.edit.rename(
@@ -86,7 +83,7 @@ test.describe('Lost+Found Semantics', () => {
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${child}.txt`)
+      explorer.locators.file(page, `${child}`)
     );
 
     return { child };
@@ -176,7 +173,7 @@ test.describe('Lost+Found Semantics', () => {
     await explorer.create.file(page, fixedName);
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${fixedName}.txt`)
+      explorer.locators.file(page, `${fixedName}`)
     );
 
     await explorer.navigation.openMyFiles(page);
@@ -189,13 +186,13 @@ test.describe('Lost+Found Semantics', () => {
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${fixedName}.txt`)
+      explorer.locators.file(page, `${fixedName}`)
     );
 
     await page.goto('/library/my-files/lost%2Bfound');
     await explorer.expect.fileVisible(page, fixedName);
     await expect(
-      explorer.locators.file(page, `(1) ${fixedName}.txt`)
+      explorer.locators.file(page, `(1) ${fixedName}`)
     ).toBeVisible();
   });
 
@@ -219,7 +216,7 @@ test.describe('Lost+Found Semantics', () => {
     const { child } = await createOrphanedFileByParentRename(page, base);
 
     const lostItems = await getResources(page, lostPath);
-    const orphan = byName(lostItems, `${child}.txt`, 'file');
+    const orphan = byName(lostItems, `${child}`, 'file');
     expect(orphan).toBeTruthy();
 
     await moveToTrashById(page, orphan._id);
@@ -273,10 +270,7 @@ test.describe('Lost+Found Semantics', () => {
 
     await page.goto(`/library/my-files/${encodeURIComponent(parent)}`);
     await explorer.create.file(page, child);
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${child}.txt`)
-    );
+    await explorer.trash.move(page, explorer.locators.file(page, `${child}`));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.edit.move(
@@ -288,7 +282,7 @@ test.describe('Lost+Found Semantics', () => {
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${child}.txt`)
+      explorer.locators.file(page, `${child}`)
     );
 
     await explorer.navigation.openMyFiles(page);

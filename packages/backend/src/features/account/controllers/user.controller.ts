@@ -6,6 +6,7 @@ import UserRoleModel from '../../auth/models/user-role.model.js';
 import { RoleDocument } from '../../auth/models/role.model.js';
 import { profileSchema } from '../schemas/profile.schema.js';
 import AccountChallengeModel from '../models/account-challenge.model.js';
+import { productLimits } from '@muminbook/core';
 
 export const getUserHandler = catchErrors(async (req, res) => {
   const user = await UserModel.findById(req.userId);
@@ -34,7 +35,9 @@ export const getUserHandler = catchErrors(async (req, res) => {
         remainingAttempts: { $gt: 0 },
       })
     );
-  return res.status(OK).json({ ...user.omitPassword(), roles, backupPending });
+  return res
+    .status(OK)
+    .json({ ...user.omitPassword(), roles, backupPending, productLimits });
 });
 
 export const updateProfileHandler = catchErrors(async (req, res) => {

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMoveToTrashResource } from '../useMoveToTrashResource';
 import * as services from '../../../resources.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
+import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -57,6 +58,32 @@ describe('useMoveToTrashResource', () => {
   });
 
   describe('mutation execution', () => {
+    it('invalidates open-file availability and nested folders after Explorer trashes a folder', async () => {
+      const workspaceKey = ['workspace', 'open-files'];
+      const nestedKey = ['resources', 'my-files/Study/Notes'];
+      await testQueryClient.prefetchQuery({
+        queryKey: workspaceKey,
+        queryFn: async () => [],
+        meta: fileAvailabilityQueryMeta,
+      });
+      testQueryClient.setQueryData(nestedKey, [{ _id: 'notes' }]);
+      services.moveToTrash.mockResolvedValue({ id: 'study' });
+
+      const { result } = renderHook(() => useMoveToTrashResource(), {
+        wrapper: createWrapper(),
+      });
+      result.current.mutate('study');
+
+      await waitFor(() => {
+        expect(testQueryClient.getQueryState(workspaceKey)?.isInvalidated).toBe(
+          true
+        );
+        expect(testQueryClient.getQueryState(nestedKey)?.isInvalidated).toBe(
+          true
+        );
+      });
+    });
+
     it('should call moveToTrash service with id', async () => {
       services.moveToTrash.mockResolvedValue({ id: '123', trashed: true });
 
