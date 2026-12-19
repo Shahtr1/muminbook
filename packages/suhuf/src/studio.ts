@@ -95,7 +95,7 @@ export const suhufStudio = {
       variants:
         'File actions, nested folders, book covers and open spreads, scroll fades',
       description:
-        'My Files uses the same New file action in the toolbar and overflow menu. Select a folder or file to try its actions, or resize the sidebar to see which actions fit.',
+        'Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
       usage:
         '<PersonalFilesHeading selected={resource} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,

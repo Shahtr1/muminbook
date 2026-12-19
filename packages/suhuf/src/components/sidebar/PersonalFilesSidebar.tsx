@@ -83,25 +83,29 @@ export function PersonalFilesSidebar() {
     parentPath: string;
   } | null>();
   const [dialog, setDialog] = useState<PersonalFileOperation>();
-  const { resources } = useResources(selection?.parentPath ?? null);
-  const selected = resources.find(({ _id }) => _id === selection?.id);
-  const selectedFolderPath =
-    selected?.type === 'folder' && selection
-      ? `${selection.parentPath}/${encodeURIComponent(selected.name)}`
-      : undefined;
-  // Show the open file until the reader explicitly selects a tree item or the root.
-  const highlightedFileId =
-    selection === undefined
-      ? activePersonalFileId
-      : selected?.type === 'file'
-        ? selected._id
-        : undefined;
   const { data } = usePersonalFileDetails(activePersonalFileId);
   const folderPath = data?.path
     ?.split('/')
     .slice(0, -1)
     .map(encodeURIComponent)
     .join('/');
+  // On reopen, the active file remains selected until the reader chooses a tree item or the root.
+  const currentSelection =
+    selection === undefined && activePersonalFileId && folderPath
+      ? { id: activePersonalFileId, parentPath: folderPath }
+      : selection;
+  const { resources } = useResources(currentSelection?.parentPath ?? null);
+  const selected = resources.find(({ _id }) => _id === currentSelection?.id);
+  const selectedFolderPath =
+    selected?.type === 'folder' && currentSelection
+      ? `${currentSelection.parentPath}/${encodeURIComponent(selected.name)}`
+      : undefined;
+  const highlightedFileId =
+    selection === undefined
+      ? activePersonalFileId
+      : selected?.type === 'file'
+        ? selected._id
+        : undefined;
 
   const mutation = useMutation({
     mutationFn: executeOperation,
@@ -172,15 +176,15 @@ export function PersonalFilesSidebar() {
         action,
         parentPath:
           selectedFolderPath ??
-          (selected ? selection?.parentPath : undefined) ??
+          (selected ? currentSelection?.parentPath : undefined) ??
           rootPath,
         folderId: selectedFolderPath ? selected?._id : undefined,
       });
-    } else if (selected && selection) {
+    } else if (selected && currentSelection) {
       const operation = {
         action,
         item: selected,
-        parentPath: selection.parentPath,
+        parentPath: currentSelection.parentPath,
       };
       if (action === 'pin') mutation.mutate({ operation, value: '' });
       else setDialog(operation);
@@ -221,7 +225,7 @@ export function PersonalFilesSidebar() {
           }}
           revealPath={
             selected?.type === 'file'
-              ? selection?.parentPath
+              ? currentSelection?.parentPath
               : (folderPath ?? rootPath)
           }
           onSelectFolderEntry={(folder, parentPath) =>

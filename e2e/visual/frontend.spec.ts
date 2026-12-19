@@ -5,7 +5,10 @@ import { documentSaveSchema } from '../../packages/explorer/server/schemas/docum
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import {
+  fileTabId,
+  readingFileKey,
+} from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
@@ -3255,6 +3258,70 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByText('Saved', { exact: true })).toBeVisible();
     });
 
+    test('Suhuf restores the actions for an open .txt file in a nested folder', async ({
+      page,
+    }) => {
+      const id = 'legacy-notes';
+      const path = `/suhuf/${id}`;
+      const file = { _id: 'plain-note', name: 'Notes.txt', type: 'file' };
+      const tabId = fileTabId(file._id);
+      const config: SuhufConfig = {
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        fileTreeFolders: { study: true, week: true },
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'user',
+            activeTabId: tabId,
+            tabs: [
+              {
+                id: tabId,
+                fileType: 'user',
+                source: file._id,
+                name: file.name,
+              },
+            ],
+          },
+        ],
+      };
+      const folders = {
+        'my-files': [{ _id: 'study', name: 'Study notes', type: 'folder' }],
+        'my-files/Study notes': [
+          { _id: 'week', name: 'Week one', type: 'folder' },
+        ],
+        'my-files/Study notes/Week one': [file],
+      };
+      await mockAccount(page, {
+        [path]: { _id: id, title: 'Legacy notes', config },
+        [`/resources/${file._id}`]: {
+          path: 'my-files/Study notes/Week one/Notes.txt',
+        },
+      });
+      await page.route(/^http:\/\/localhost:4005\/resources\?/, (route) => {
+        const path =
+          new URL(route.request().url()).searchParams.get('path') ?? 'my-files';
+        return route.fulfill({
+          json: folders[path as keyof typeof folders] ?? [],
+        });
+      });
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      const sidebar = page.getByRole('region', { name: 'My Files sidebar' });
+      await expect(
+        sidebar.getByRole('button', { name: file.name, exact: true })
+      ).toHaveAttribute('aria-current', 'true', { timeout: 15_000 });
+      await sidebar.getByRole('button', { name: 'More file actions' }).click();
+      const actions = page.getByRole('dialog', { name: 'More file actions' });
+      await actions
+        .getByRole('button', { name: 'Rename', exact: true })
+        .click();
+      const rename = page.getByRole('dialog', { name: 'Rename', exact: true });
+      await expect(
+        rename.getByRole('textbox', { name: 'File name' })
+      ).toHaveValue('Notes');
+      await expect(rename.getByText('.txt', { exact: true })).toBeVisible();
+    });
+
     test('Suhuf moves My Files actions into overflow and uses the selected folder', async ({
       page,
     }, info) => {
@@ -3618,11 +3685,31 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('tab', { name: 'Reflection', exact: true })
       ).toHaveAttribute('aria-selected', 'true');
+      await expect
+        .poll(() =>
+          config.panels?.some(({ source }) => source === 'reflection')
+        )
+        .toBe(true);
 
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(
+        files.getByRole('button', { name: 'Reflection', exact: true })
+      ).toHaveAttribute('aria-current', 'true', { timeout: 15_000 });
+      await expect(more).toBeVisible();
       await more.click();
       await expect(
         popover.getByRole('button', { name: 'Pin folder' })
       ).toHaveCount(0);
+      for (const name of [
+        'Rename',
+        'Copy',
+        'Move to folder',
+        'Move to Trash',
+      ]) {
+        await expect(
+          popover.getByRole('button', { name, exact: true })
+        ).toBeVisible();
+      }
       await popover.getByRole('button', { name: 'Rename' }).click();
       const rename = page.getByRole('dialog', { name: 'Rename' });
       const fileName = rename.getByRole('textbox', { name: 'File name' });
