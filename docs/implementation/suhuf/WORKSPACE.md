@@ -63,9 +63,9 @@ Document-to-Document links are also in scope. A proposed destination picker uses
 
 #### Selection mode and pane restoration
 
-Selection mode uses the existing opposite work pane as a temporary source view. There is at most one pending linking task and one source-selection view per workspace. The source-selection view does not add a persistent tab or consume a work-pane tab slot. This allows choosing a destination when the configured normal tab limit is already reached. Completing or cancelling selection does not increase the saved tab count.
+Selection mode changes the behaviour of the book in the existing opposite work pane. Use the ordinary book tab and reader. There is at most one pending linking task per workspace. The separate temporary selection view has been rejected. Do not create a duplicate selection reader or assume a tab-limit exemption. Opening a source that is not already open and handling full tabs still need an agreed policy.
 
-Capture the pane's original tabs, active source, reading position, and normal settings before selection. If the chosen book already has a normal tab, selection uses isolated navigation state so that tab's ordinary reading session can be restored. A source opened specifically for selection is removed from the temporary view when the task ends. Restore the underlying pane after completion or cancellation.
+Capture the selected book's normal reading position and settings before entering selection mode. Keep selection-mode navigation changes in task state and restore the book's normal position and settings after completion or cancellation. Temporary state belongs to the linking task within the existing reader. The lifetime of a newly opened ordinary source tab remains to be agreed.
 
 While choosing a book destination:
 
@@ -92,7 +92,7 @@ Use an app confirmation dialog:
 
 Adapt the action wording for closing or leaving. Keep selecting dismisses the dialog and preserves the pending task. Confirming clears the pending link, restores normal pane state, and performs the originally requested action once. Keep ordinary Document autosave and unsaved-draft recovery independent of cancelling a pending link.
 
-Reference navigation and search inside the selection view continue within the task. Browser refresh, tab/window close, and external document navigation use the browser's leave confirmation where supported; its wording and availability are browser-controlled. Application dialogs cannot intercept every browser or operating-system exit. Handle native Android Back and app navigation through the available host navigation integration; unexpected process termination cannot guarantee a confirmation.
+Reference navigation and search in the book while selection mode is active continue within the task. Browser refresh, tab/window close, and external document navigation use the browser's leave confirmation where supported; its wording and availability are browser-controlled. Application dialogs cannot intercept every browser or operating-system exit. Handle native Android Back and app navigation through the available host navigation integration; unexpected process termination cannot guarantee a confirmation.
 
 Whether an explicit **Cancel** in the selection header exits immediately or also confirms remains undecided. A **Change source** control that preserves the originating words and clears the candidate destination is also a proposal awaiting agreement.
 
@@ -314,7 +314,7 @@ The native document and reference model can support structured questions, schola
 - A user highlights writing in a Document, chooses Web address, saves the URL, and follows it through normal browser navigation. Source references retain their separate source identities and access checks.
 - A user starts from a book's normal passage popover, chooses an open, existing, or new Document, and receives a source link at the remembered insertion position or the end. Focus and the cursor move to the Document after the link.
 - Starting from a Document enters a visibly identified book selection mode. Selecting a passage chooses only the destination. Navigation by surah, other supported types, reference entry, search, and paging remains usable. Playback, annotation, and ordinary Connections actions cannot be triggered through that selection.
-- Start destination selection when normal tabs are at the configured maximum. One temporary source view is available, with no extra saved tab. Add link and cancellation restore the previous pane and preserve its normal tab count.
+- Enter selection mode on an already-open book and verify that it reuses the existing reader and tab. Complete or cancel and restore normal book settings and reading position. Cover opening a source at the normal tab limit once the policy is agreed.
 - Browse a different surah, change filters or settings, and scroll during selection. No normal preference, position, tab, or history update is persisted. Complete or cancel and verify restoration of the original reading state.
 - Exercise ordinary file/book switching, opening another source, closing a participating source, closing the workspace/window, switching apps, URL navigation, and Back/Forward during selection. Keep selecting retains the task. Confirming cancellation restores normal state and executes the requested action once. Cover the supported browser-leave and Android navigation paths.
 - A matching ayah selected in Arabic and Saheeh International resolves to edition-specific text under the same canonical ayah. A tafsir result opens its own supplied commentary passage and exposes its covered range. Identical identifiers in unrelated sources do not produce a correspondence.
@@ -324,7 +324,7 @@ The native document and reference model can support structured questions, schola
 
 ## Decisions to review
 
-Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and permanently added selection-tab proposals.
+Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
 
 - Should the Link popover initially select Source or Web address?
 - Finalise the Document-to-Document picker and whole-file versus cursor/text destinations, following the requested direct file-location workflow where possible.
@@ -333,6 +333,6 @@ Continue the Phase 2 discussion one decision at a time and obtain agreement befo
 - Should Change source be available within selection mode, preserving the originating words and clearing the candidate destination?
 - Agree the overlap policy for broad book ranges and Document backlinks. Preserve exact selected locations, declared coverage, and provenance while making that decision.
 - Finalise Insert quotation controls and how editing a quotation exposes its original wording and review status.
-- Decide how Add to Document handles opening a normal destination Document when the normal work-pane tab limit is reached. The temporary book-selection view is exempt from that limit; a newly opened editable Document needs an explicit policy.
+- Decide how either linking entry point opens a book or Document that is not already open when normal work-pane tabs are full. No temporary selection-view exemption is assumed. Also agree whether a source tab newly opened for choosing a destination remains after finishing or cancelling.
 - Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.
