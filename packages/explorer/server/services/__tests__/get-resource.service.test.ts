@@ -51,9 +51,8 @@ describe('getFileDetails', () => {
     const fileId = oid();
     const userId = oid();
     const details = {
-      fileUrl: 'https://files.example.test/notes.txt',
-      contentType: 'text/plain',
-      path: 'my-files/Study notes/notes.txt',
+      fileFormat: 'document',
+      path: 'my-files/Study notes/Notes',
     };
     const find = vi
       .spyOn(ResourceModel, 'findOne')

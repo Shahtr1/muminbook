@@ -1,3 +1,4 @@
+import { productLimits } from '@muminbook/core';
 /**
  * @fileoverview Restore Resource Service
  *
@@ -18,8 +19,6 @@ import { findOrCreateLostAndFound } from '../utils/findOrCreateLostAndFound.js';
 import { findDescendantsByPath } from '../common-resource.service.js';
 import { normalizeSlashes } from '../utils/normalizeSlashes.js';
 
-const MAX_NAME_LENGTH = 100;
-
 const hasConflict = async (path: string, userId: PrimaryId) => {
   return ResourceModel.findOne({
     path,
@@ -30,7 +29,10 @@ const hasConflict = async (path: string, userId: PrimaryId) => {
 
 const withIndexedPrefix = (name: string, index: number) => {
   const prefix = `(${index}) `;
-  const maxBaseLength = Math.max(1, MAX_NAME_LENGTH - prefix.length);
+  const maxBaseLength = Math.max(
+    1,
+    productLimits.maxResourceNameLength - prefix.length
+  );
   const base = name.slice(0, maxBaseLength).trimEnd();
   return `${prefix}${base}`;
 };

@@ -27,6 +27,7 @@ import { FamilyTree } from '@/features/family-tree/FamilyTree';
 import AdminGuard from './admin/AdminGuard';
 import {
   Admin,
+  AdminConfigPage,
   SuperBoard,
   SuperBoardAnalytics,
   PerformanceDashboard,
@@ -158,6 +159,7 @@ export function AppRoutes() {
               <Route path="performance" element={<PerformanceDashboard />} />
             </Route>
             <Route path="users" element={<AdminUsers />} />
+            <Route path="config" element={<AdminConfigPage />} />
             <Route path="invitations" element={<AdminInvitationsPage />} />
             <Route path="users/:id" element={<AdminUserDetailsPage />} />
             <Route

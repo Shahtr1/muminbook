@@ -181,66 +181,49 @@ describe('createResource service', () => {
   /* File vs Folder behavior                                             */
   /* ------------------------------------------------------------------ */
 
-  it('should include fileUrl and contentType only for files', async () => {
+  it('creates a blank native document without appending an extension', async () => {
     vi.mocked(ResourceModel.findOne)
       .mockResolvedValueOnce(parentFolder as any)
       .mockResolvedValueOnce(null);
-
-    vi.mocked(ResourceModel.create).mockResolvedValue({
-      _id: resourceId,
-      name: 'file.txt',
-      type: ResourceType.File,
-      path: '/parent/file.txt',
-    } as any);
-
-    await createResource(
-      {
-        name: 'file.txt',
-        type: ResourceType.File,
-        path: '/parent',
-        fileUrl: 'https://example.com/file.txt',
-        contentType: 'text/plain',
-      },
+    vi.mocked(ResourceModel.create).mockImplementation(
+      async (input: any) => ({ ...input, _id: resourceId }) as never
+    );
+    const result = await createResource(
+      { name: 'Study notes', type: ResourceType.File, path: '/parent' },
       userId
     );
-
-    expect(ResourceModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fileUrl: 'https://example.com/file.txt',
-        contentType: 'text/plain',
-      })
-    );
+    expect(result).toMatchObject({
+      name: 'Study notes',
+      path: '/parent/Study notes',
+      fileFormat: 'document',
+    });
+    const stored = vi.mocked(ResourceModel.create).mock.calls[0][0] as any;
+    expect(stored.documentContent).toMatchObject({
+      schemaVersion: 1,
+      revision: 0,
+      content: {
+        type: 'doc',
+        content: [{ type: 'paragraph', attrs: { id: expect.any(String) } }],
+      },
+    });
+    expect(stored).not.toHaveProperty('fileUrl');
+    expect(stored).not.toHaveProperty('contentType');
   });
 
-  it('should omit fileUrl and contentType for folders', async () => {
+  it('creates a folder without document content', async () => {
     vi.mocked(ResourceModel.findOne)
       .mockResolvedValueOnce(parentFolder as any)
       .mockResolvedValueOnce(null);
-
-    vi.mocked(ResourceModel.create).mockResolvedValue({
-      _id: resourceId,
-      name: 'docs',
-      type: ResourceType.Folder,
-      path: '/parent/docs',
-    } as any);
-
+    vi.mocked(ResourceModel.create).mockImplementation(
+      async (input: any) => ({ ...input, _id: resourceId }) as never
+    );
     await createResource(
-      {
-        name: 'docs',
-        type: ResourceType.Folder,
-        path: '/parent',
-        fileUrl: 'should-not-save',
-        contentType: 'should-not-save',
-      },
+      { name: 'Study', type: ResourceType.Folder, path: '/parent' },
       userId
     );
-
-    expect(ResourceModel.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        fileUrl: undefined,
-        contentType: undefined,
-      })
-    );
+    const stored = vi.mocked(ResourceModel.create).mock.calls[0][0];
+    expect(stored).not.toHaveProperty('documentContent');
+    expect(stored).not.toHaveProperty('fileFormat');
   });
 
   /* ------------------------------------------------------------------ */

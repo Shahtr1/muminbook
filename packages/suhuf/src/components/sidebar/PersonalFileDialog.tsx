@@ -1,3 +1,4 @@
+import { productLimits } from '@muminbook/core';
 import {
   Box,
   Button,
@@ -10,12 +11,8 @@ import {
 import type { Resource } from '@muminbook/web/files/types';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
-import {
-  InputGroup,
-  InputRightAddon,
-} from '@muminbook/web/ui/forms/InputGroup';
+
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useId, useState } from 'react';
 import {
@@ -43,35 +40,25 @@ const labels = {
 
 export function PersonalFileDialog({
   operation,
-  suggestedName,
   pending,
   error,
   onClose,
   onSubmit,
 }: {
   operation: PersonalFileOperation;
-  suggestedName?: string;
   pending: boolean;
   error?: string;
   onClose: () => void;
   onSubmit: (value: string) => void;
 }) {
   const inputAppearance = useWindowInputAppearance();
-  const { border, surface, text } = useSemanticColors();
   const { action, parentPath } = operation;
   const item = 'item' in operation ? operation.item : undefined;
   const hasName =
     action === 'file' || action === 'folder' || action === 'rename';
-  const legacyTextName =
-    action === 'rename' && item?.type === 'file' && !item.fileFormat;
   const pickingFolder = action === 'copy' || action === 'move';
-  const previousName = action === 'rename' ? (item?.name ?? '') : '';
-  const initialName = legacyTextName
-    ? previousName.replace(/\.txt$/, '')
-    : previousName;
-  const [value, setValue] = useState(
-    pickingFolder ? parentPath : (suggestedName ?? initialName)
-  );
+  const initialName = action === 'rename' ? (item?.name ?? '') : '';
+  const [value, setValue] = useState(pickingFolder ? parentPath : initialName);
   const form = useId();
   const itemPath = item && `${parentPath}/${encodeURIComponent(item.name)}`;
   const insideItem =
@@ -84,8 +71,7 @@ export function PersonalFileDialog({
       (pickingFolder &&
         !insideItem &&
         (action !== 'move' || value !== parentPath)));
-  const title =
-    suggestedName === undefined ? labels[action] : 'Convert a copy to Document';
+  const title = labels[action];
 
   return (
     <XModal
@@ -141,26 +127,14 @@ export function PersonalFileDialog({
                 ? 'Folder name'
                 : 'File name'}
             </Field.Label>
-            <InputGroup>
-              <Input
-                {...inputAppearance}
-                autoFocus
-                borderEndRadius={legacyTextName ? '0' : undefined}
-                maxLength={100}
-                value={value}
-                disabled={pending}
-                onChange={(event) => setValue(event.target.value)}
-              />
-              {legacyTextName && (
-                <InputRightAddon
-                  bg={surface.content}
-                  borderColor={border.default}
-                  color={text.secondary}
-                >
-                  .txt
-                </InputRightAddon>
-              )}
-            </InputGroup>
+            <Input
+              {...inputAppearance}
+              autoFocus
+              maxLength={productLimits.maxResourceNameLength}
+              value={value}
+              disabled={pending}
+              onChange={(event) => setValue(event.target.value)}
+            />
           </Field.Root>
         )}
         {pickingFolder && (

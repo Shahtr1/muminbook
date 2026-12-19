@@ -149,7 +149,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       newBase
     );
 
@@ -168,7 +168,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       rawName
     );
 
@@ -184,7 +184,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       'invalid@name'
     );
 
@@ -206,7 +206,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       '---___'
     );
 
@@ -226,7 +226,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       'A'.repeat(101)
     );
 
@@ -243,7 +243,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       '     '
     );
 
@@ -264,7 +264,7 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${sourceBase}.txt`),
+      explorer.locators.file(page, `${sourceBase}`),
       siblingBase
     );
 
@@ -315,21 +315,21 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       renamedBase
     );
     await explorer.expect.fileVisible(page, renamedBase);
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
     await explorer.expect.fileNotVisible(page, renamedBase);
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.openMyFiles(page);
@@ -372,18 +372,18 @@ test.describe('Rename Explorer Lifecycle', () => {
 
     await explorer.edit.rename(
       page,
-      explorer.locators.file(page, `${oldBase}.txt`),
+      explorer.locators.file(page, `${oldBase}`),
       renamedBase
     );
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.goToTrash(page);
     await explorer.trash.delete(
       page,
-      explorer.locators.file(page, `${renamedBase}.txt`)
+      explorer.locators.file(page, `${renamedBase}`)
     );
 
     await explorer.navigation.openMyFiles(page);

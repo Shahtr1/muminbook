@@ -476,8 +476,15 @@ describe('Copy Helpers', () => {
         type: ResourceType.File,
         path: '/original/MyFile',
         parent: mockParentId,
-        fileUrl: 'https://example.com/file.pdf',
-        contentType: 'application/pdf',
+        fileFormat: 'document',
+        documentContent: {
+          schemaVersion: 1,
+          revision: 3,
+          content: {
+            type: 'doc',
+            content: [{ type: 'paragraph', attrs: { id: 'block' } }],
+          },
+        },
         pinned: true,
       });
 
@@ -496,8 +503,10 @@ describe('Copy Helpers', () => {
       const clonedDoc = ops[0].insertOne.document;
       expect(clonedDoc.name).toBe('MyFile');
       expect(clonedDoc.type).toBe(ResourceType.File);
-      expect(clonedDoc.fileUrl).toBe('https://example.com/file.pdf');
-      expect(clonedDoc.contentType).toBe('application/pdf');
+      expect(clonedDoc.fileFormat).toBe('document');
+      expect(clonedDoc.documentContent).toEqual(
+        descendant.toObject().documentContent
+      );
       expect(clonedDoc.pinned).toBe(true);
     });
 

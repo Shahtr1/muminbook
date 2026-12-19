@@ -6,7 +6,7 @@ import { Page, Locator, expect } from '@playwright/test';
 /* -------------------------------------------------- */
 
 function fileName(base: string) {
-  return `${base}.txt`;
+  return `${base}`;
 }
 
 function waitForResourceResponse(page: Page, method: string, path: string) {

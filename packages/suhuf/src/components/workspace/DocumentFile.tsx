@@ -38,26 +38,32 @@ function LoadedDocument({
         {...props}
         content={state.draft.content}
         onChange={state.change}
+        status={
+          <>
+            <Text role="status" fontSize="xs">
+              {labels[state.status]}
+            </Text>
+            {state.status === 'failed' && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => void state.save()}
+              >
+                Retry save
+              </Button>
+            )}
+            {state.status === 'conflict' && !state.latest && (
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => void state.compare().catch(toast.error)}
+              >
+                Review saved version
+              </Button>
+            )}
+          </>
+        }
       />
-      <Flex px="3" py="1" align="center" gap="2" wrap="wrap">
-        <Text role="status" fontSize="xs">
-          {labels[state.status]}
-        </Text>
-        {state.status === 'failed' && (
-          <Button variant="ghost" size="xs" onClick={() => void state.save()}>
-            Retry save
-          </Button>
-        )}
-        {state.status === 'conflict' && !state.latest && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => void state.compare().catch(toast.error)}
-          >
-            Review saved version
-          </Button>
-        )}
-      </Flex>
       {state.latest && (
         <Box p="3" borderTopWidth="1px">
           <Text fontSize="sm" fontWeight="semibold">

@@ -11,18 +11,14 @@ export type CreateResourceParams = {
   name: string;
   type: ResourceType;
   path: string;
-  fileUrl?: string;
-  contentType?: string;
   fileFormat?: 'document';
-  initialText?: string;
 };
 
 export const createResource = async (
   data: CreateResourceParams,
   userId: PrimaryId
 ) => {
-  let { name, type, path, fileUrl, contentType, fileFormat, initialText } =
-    data;
+  const { name, type, path } = data;
 
   const parentPath = decodeURIComponent(path);
 
@@ -34,11 +30,6 @@ export const createResource = async (
   });
 
   appAssert(parentFolder, NOT_FOUND, 'Parent folder not found');
-
-  // Handle extension for file
-  if (type === ResourceType.File && !fileFormat && !name.endsWith('.txt')) {
-    name = `${name}.txt`;
-  }
 
   const fullPath = normalizeSlashes(`${parentPath}/${name}`);
 
@@ -65,20 +56,19 @@ export const createResource = async (
     path: fullPath,
     parent: parentFolder._id,
     userId,
-    fileUrl: type === ResourceType.File ? fileUrl : undefined,
-    contentType: type === ResourceType.File ? contentType : undefined,
-    ...(fileFormat === 'document' && {
-      fileFormat,
+    ...(type === ResourceType.File && {
+      fileFormat: 'document',
       documentContent: documentSaveSchema.parse({
         schemaVersion: 1,
         revision: 0,
         content: {
           type: 'doc',
-          content: (initialText ?? '').split(/\r\n|\n|\r/).map((text) => ({
-            type: 'paragraph',
-            attrs: { id: randomUUID() },
-            ...(text && { content: [{ type: 'text', text }] }),
-          })),
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { id: randomUUID() },
+            },
+          ],
         },
       }),
     }),

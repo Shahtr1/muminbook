@@ -1,4 +1,5 @@
 export { Admin } from './Admin';
+export { AdminConfigPage } from './config/AdminConfigPage';
 export { AdminFamilyTree } from './AdminFamilyTree';
 export { Forbidden } from './Forbidden';
 export { SuperBoard } from './SuperBoard';

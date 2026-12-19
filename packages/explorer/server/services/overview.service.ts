@@ -3,7 +3,7 @@ import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { BAD_REQUEST, NOT_FOUND } from '@muminbook/server/constants/http';
-import { fiveMinutes } from '@muminbook/core';
+import { fiveMinutes, productLimits } from '@muminbook/core';
 
 export const getOverview = async (userId: PrimaryId) => {
   const pinned = await ResourceModel.find({
@@ -21,7 +21,7 @@ export const getOverview = async (userId: PrimaryId) => {
     pinned: false,
   })
     .sort({ accessedAt: -1 })
-    .limit(5)
+    .limit(productLimits.maxQuickAccessFolders)
     .lean();
 
   // Sort pinned so "my-files" is always first

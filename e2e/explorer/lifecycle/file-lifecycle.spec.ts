@@ -13,10 +13,7 @@ test.describe('Create File Explorer Lifecycle', () => {
       await explorer.create.file(page, base);
       await explorer.expect.fileVisible(page, base);
 
-      await explorer.trash.move(
-        page,
-        explorer.locators.file(page, `${base}.txt`)
-      );
+      await explorer.trash.move(page, explorer.locators.file(page, `${base}`));
       await explorer.expect.fileNotVisible(page, base);
 
       await explorer.navigation.goToTrash(page);
@@ -24,7 +21,7 @@ test.describe('Create File Explorer Lifecycle', () => {
 
       await explorer.trash.restore(
         page,
-        explorer.locators.file(page, `${base}.txt`)
+        explorer.locators.file(page, `${base}`)
       );
 
       await explorer.navigation.openMyFiles(page);
@@ -40,17 +37,11 @@ test.describe('Create File Explorer Lifecycle', () => {
     await explorer.create.file(page, base);
     await explorer.expect.fileVisible(page, base);
 
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+    await explorer.trash.move(page, explorer.locators.file(page, `${base}`));
 
     await explorer.navigation.goToTrash(page);
 
-    await explorer.trash.delete(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+    await explorer.trash.delete(page, explorer.locators.file(page, `${base}`));
 
     await explorer.navigation.openMyFiles(page);
     await explorer.expect.fileNotVisible(page, base);
@@ -225,19 +216,13 @@ test.describe('Create File Explorer Lifecycle', () => {
 
     await explorer.create.file(page, base);
 
-    await explorer.trash.move(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+    await explorer.trash.move(page, explorer.locators.file(page, `${base}`));
 
     await explorer.create.folder(page, base);
 
     await explorer.navigation.goToTrash(page);
 
-    await explorer.trash.restore(
-      page,
-      explorer.locators.file(page, `${base}.txt`)
-    );
+    await explorer.trash.restore(page, explorer.locators.file(page, `${base}`));
 
     await explorer.navigation.openMyFiles(page);
 

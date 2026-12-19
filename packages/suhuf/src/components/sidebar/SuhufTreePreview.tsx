@@ -22,25 +22,51 @@ import {
   type WorkspaceSidebarSection,
 } from './WorkspaceSidebarRail';
 
-type PreviewEntry = { _id: string; name: string; type: 'file' | 'folder' };
+type PreviewEntry = {
+  _id: string;
+  name: string;
+  type: 'file' | 'folder';
+  fileFormat?: 'document';
+};
 
 const folders: Record<string, PreviewEntry[]> = {
   'my-files': [
     { _id: 'study', name: 'Quran study', type: 'folder' },
-    { _id: 'reading', name: 'Reading plan.txt', type: 'file' },
-    { _id: 'questions', name: 'Questions for my teacher.txt', type: 'file' },
+    {
+      _id: 'reading',
+      name: 'Reading plan',
+      type: 'file',
+      fileFormat: 'document',
+    },
+    {
+      _id: 'questions',
+      name: 'Questions for my teacher',
+      type: 'file',
+      fileFormat: 'document',
+    },
   ],
   'my-files/Quran%20study': [
     {
       _id: 'patience',
-      name: 'Ayat about patience and the questions for our next study session.txt',
+      name: 'Ayat about patience and the questions for our next study session',
       type: 'file',
+      fileFormat: 'document',
     },
-    { _id: 'sources', name: 'Sources.txt', type: 'file' },
+    { _id: 'sources', name: 'Sources', type: 'file', fileFormat: 'document' },
   ],
   books: [
-    { _id: 'quran', name: 'The Holy Quran', type: 'file' },
-    { _id: 'translation', name: 'Sahih International', type: 'file' },
+    {
+      _id: 'quran',
+      name: 'The Holy Quran',
+      type: 'file',
+      fileFormat: 'document',
+    },
+    {
+      _id: 'translation',
+      name: 'Sahih International',
+      type: 'file',
+      fileFormat: 'document',
+    },
   ],
 };
 

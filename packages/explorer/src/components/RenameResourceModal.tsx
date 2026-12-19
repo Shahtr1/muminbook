@@ -1,8 +1,6 @@
-import { Button, Input, Field } from '@chakra-ui/react';
-import {
-  InputGroup,
-  InputRightAddon,
-} from '@muminbook/web/ui/forms/InputGroup';
+import { Button, Input, Field, Dialog } from '@chakra-ui/react';
+import { productLimits } from '@muminbook/core';
+import { InputGroup } from '@muminbook/web/ui/forms/InputGroup';
 
 import { useEffect, useState } from 'react';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
@@ -14,7 +12,6 @@ const RenameResourceModal = ({
   id,
   type,
   name,
-  fileFormat,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -23,9 +20,7 @@ const RenameResourceModal = ({
   name?: string;
   fileFormat?: 'document';
 }) => {
-  const plainFile = type === 'file' && fileFormat !== 'document';
-  const baseName =
-    plainFile && name ? name.replace(/\.txt$/, '') : (name ?? '');
+  const baseName = name ?? '';
 
   const [newName, setNewName] = useState(baseName);
 
@@ -33,12 +28,7 @@ const RenameResourceModal = ({
 
   const { mutate: renameResource } = useRenameResource();
 
-  const title =
-    fileFormat === 'document'
-      ? 'Rename Document'
-      : type === 'file'
-        ? 'Rename File'
-        : 'Rename Folder';
+  const title = type === 'file' ? 'Rename Document' : 'Rename Folder';
 
   useEffect(() => {
     if (isOpen) {
@@ -87,10 +77,16 @@ const RenameResourceModal = ({
   );
 
   return (
-    <XModal isOpen={isOpen} onClose={onClose} title={title} footer={footer}>
+    <XModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={<Dialog.Title as="span">{title}</Dialog.Title>}
+      footer={footer}
+    >
       <Field.Root id="name" invalid={!!errors?.name}>
         <InputGroup size={{ base: 'sm', sm: 'md' }} flex="1">
           <Input
+            maxLength={productLimits.maxResourceNameLength}
             autoFocus
             value={newName}
             onChange={(e) => {
@@ -101,7 +97,6 @@ const RenameResourceModal = ({
             size={{ base: 'sm', sm: 'md' }}
             onKeyDown={(e) => e.key === 'Enter' && handleSave()}
           />
-          {plainFile && <InputRightAddon>.txt</InputRightAddon>}
         </InputGroup>
         <Field.ErrorText>{errors?.name}</Field.ErrorText>
       </Field.Root>

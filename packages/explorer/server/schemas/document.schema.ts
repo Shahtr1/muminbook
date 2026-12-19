@@ -1,4 +1,11 @@
-import type { DocumentNode } from '@muminbook/core';
+import { productLimits } from '@muminbook/core';
+import {
+  countDocumentLines,
+  maxDocumentLines,
+  documentFontFamilies,
+  documentFontSizes,
+  type DocumentNode,
+} from '@muminbook/core';
 import { z } from 'zod';
 
 const inline = ['text', 'hardBreak'];
@@ -8,15 +15,32 @@ const blocks = [
   'blockquote',
   'bulletList',
   'orderedList',
+  'horizontalRule',
 ];
 const dir = z.enum(['ltr', 'rtl', 'auto']).nullish();
 const direction = z.strictObject({ dir });
-const blockAttributes = { id: z.uuid(), dir };
+const blockAttributes = {
+  id: z.uuid(),
+  dir,
+  textAlign: z.enum(['left', 'center', 'right', 'justify']).nullish(),
+};
 const marks = z
   .array(
     z.discriminatedUnion('type', [
       z.strictObject({
-        type: z.enum(['bold', 'italic', 'underline', 'strike']),
+        type: z.enum(['bold', 'italic', 'underline', 'strike', 'highlight']),
+      }),
+      z.strictObject({
+        type: z.literal('textStyle'),
+        attrs: z.strictObject({
+          fontFamily: z.enum(documentFontFamilies).nullish(),
+          fontSize: z
+            .number()
+            .refine((size) =>
+              documentFontSizes.some((allowed) => size === allowed)
+            )
+            .nullish(),
+        }),
       }),
       z.strictObject({
         type: z.literal('link'),
@@ -36,7 +60,7 @@ const marks = z
       }),
     ])
   )
-  .max(5)
+  .max(7)
   .optional();
 const children = z.array(z.unknown()).max(1000);
 const nodes = z.discriminatedUnion('type', [
@@ -76,13 +100,17 @@ const nodes = z.discriminatedUnion('type', [
   }),
   z.strictObject({
     type: z.literal('text'),
-    text: z.string().min(1).max(64000),
+    text: z.string().min(1).max(80_000),
     marks,
   }),
   z.strictObject({
     type: z.literal('hardBreak'),
     attrs: direction.optional(),
     marks,
+  }),
+  z.strictObject({
+    type: z.literal('horizontalRule'),
+    attrs: direction.optional(),
   }),
 ]);
 
@@ -117,7 +145,9 @@ function validDocument(content: unknown) {
       });
     });
   }
-  return Buffer.byteLength(JSON.stringify(content)) <= 64_000;
+  return (
+    Buffer.byteLength(JSON.stringify(content)) <= productLimits.maxDocumentBytes
+  );
 }
 
 export const documentSaveSchema = z.strictObject({
@@ -127,8 +157,9 @@ export const documentSaveSchema = z.strictObject({
     .min(0)
     .max(Number.MAX_SAFE_INTEGER - 1),
   schemaVersion: z.literal(1),
-  content: z.custom<DocumentNode>(
-    validDocument,
-    'Invalid or oversized document'
-  ),
+  content: z
+    .custom<DocumentNode>(validDocument, 'Invalid or oversized document')
+    .refine((content) => countDocumentLines(content) <= maxDocumentLines, {
+      error: () => `A document can contain up to ${maxDocumentLines} lines.`,
+    }),
 });

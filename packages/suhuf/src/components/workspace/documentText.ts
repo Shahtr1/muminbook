@@ -8,6 +8,7 @@ export function documentText(node: DocumentNode): string {
       : (node.text ?? '');
   }
   if (node.type === 'hardBreak') return '\n';
+  if (node.type === 'horizontalRule') return '---';
   const parts = node.content?.map(documentText) ?? [];
   if (node.type === 'bulletList')
     return parts.map((part) => `- ${part}`).join('\n');

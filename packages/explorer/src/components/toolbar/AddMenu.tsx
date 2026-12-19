@@ -8,18 +8,23 @@ import {
   useDisclosure,
   useToken,
   Portal,
+  type ButtonProps,
 } from '@chakra-ui/react';
-import {
-  InputGroup,
-  InputRightAddon,
-} from '@muminbook/web/ui/forms/InputGroup';
+import type { ResourceInput } from '@muminbook/web/files/types';
+import { InputGroup } from '@muminbook/web/ui/forms/InputGroup';
 
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { useEffect, useState } from 'react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { productLimits } from '@muminbook/core';
 import { explorerScrollbarClassName } from '../scrollbar/ExplorerScrollbar';
-export const AddMenu = ({ onCreate, ...rest }) => {
+export const AddMenu = ({
+  onCreate,
+  ...rest
+}: ButtonProps & {
+  onCreate: (resource: Omit<ResourceInput, 'path'>) => void;
+}) => {
   const { surface } = useSemanticColors();
   const [menuBackground] = useToken('colors', [surface.base]);
   const hoverBg = surface.subtle;
@@ -41,6 +46,7 @@ export const AddMenu = ({ onCreate, ...rest }) => {
       onCreate({
         type: showFileInput ? 'file' : 'folder',
         name: inputValue,
+        ...(showFileInput && { fileFormat: 'document' }),
       });
     }
 
@@ -64,8 +70,8 @@ export const AddMenu = ({ onCreate, ...rest }) => {
         placement: 'bottom',
       }}
     >
-      <Menu.Trigger asChild {...rest}>
-        <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost">
+      <Menu.Trigger asChild>
+        <Button size={{ base: 'xs', lg: 'sm' }} variant="ghost" {...rest}>
           <LuCirclePlus />
           New
           <LuChevronDown />
@@ -82,6 +88,7 @@ export const AddMenu = ({ onCreate, ...rest }) => {
                 <InputGroup size={{ base: 'xs', sm: 'sm' }} flex="1">
                   <Input
                     data-testid="add-input"
+                    maxLength={productLimits.maxResourceNameLength}
                     placeholder={showFileInput ? 'File name' : 'Folder name'}
                     autoFocus
                     value={inputValue}
@@ -94,7 +101,6 @@ export const AddMenu = ({ onCreate, ...rest }) => {
                       }
                     }}
                   />
-                  {showFileInput && <InputRightAddon>.txt</InputRightAddon>}
                 </InputGroup>
                 <Button
                   data-testid="confirm-create"
@@ -119,7 +125,9 @@ export const AddMenu = ({ onCreate, ...rest }) => {
                   onSelect={() => setShowFileInput(true)}
                 >
                   <FileSVG dimensions="15px" activeColor="brand.500" />
-                  <Text fontSize={{ base: 'text12', sm: 'text13' }}>File</Text>
+                  <Text fontSize={{ base: 'text12', sm: 'text13' }}>
+                    Document
+                  </Text>
                 </Menu.Item>
                 <Menu.Item
                   value="folder"

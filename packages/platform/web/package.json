@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
+    "./files/documentExport": "./src/files/documentExport.ts",
     "./files/hooks/useResources": "./src/files/hooks/useResources.ts",
     "./files/resources": "./src/files/resources.ts",
     "./files/types": "./src/files/types.ts",

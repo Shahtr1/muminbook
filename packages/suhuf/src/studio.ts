@@ -16,6 +16,9 @@ import {
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
+import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
+import { createElement } from 'react';
+import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 
 export const suhufPlaybackSpecimen = {
   category: 'patterns',
@@ -41,6 +44,12 @@ export const suhufStudio = {
       }) as const
   ),
   icons: [
+    ...Object.entries(documentEditorIcons).map(([name, Icon]) => ({
+      name: `Document ${name.replace(/Icon$/, '').replace(/([a-z])([A-Z])/g, '$1 $2')}`,
+      app: ({ dimensions = '25px' }: IconProps) =>
+        createElement(Icon, { size: dimensions }),
+      searchTerms: 'editor toolbar formatting font size',
+    })),
     {
       name: 'Suhuf mark',
       app: suhufIdentity.icon,
@@ -72,9 +81,10 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf document editor',
-      variants: 'Formatting, hyperlinks, mixed text direction',
+      variants:
+        'Responsive tool groups with distinct formatting and size icons, line guides, font families and sizes, search and export',
       description:
-        'Edit the sample notes, format a selection, or change a paragraph’s text direction.',
+        'Edit the sample notes, use View to toggle line numbers and row shading, or resize the preview to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

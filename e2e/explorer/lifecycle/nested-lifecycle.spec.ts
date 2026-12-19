@@ -52,7 +52,7 @@ test.describe('Nested Explorer Lifecycle', () => {
 
     await explorer.trash.move(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
     await explorer.expect.fileNotVisible(page, fileBase);
 
@@ -64,7 +64,7 @@ test.describe('Nested Explorer Lifecycle', () => {
 
     await explorer.trash.restore(
       page,
-      explorer.locators.file(page, `${fileBase}.txt`)
+      explorer.locators.file(page, `${fileBase}`)
     );
 
     await openFolder(page, parent);

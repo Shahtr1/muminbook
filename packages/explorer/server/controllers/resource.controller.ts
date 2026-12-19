@@ -26,8 +26,11 @@ import {
   updateAccessedAt,
 } from '../services/overview.service.js';
 import { isTrashEmpty } from '../services/trash/isTrashEmpty-resource.service.js';
-import { dstPathSchema, resourceSchema } from '../schemas/resource.schema.js';
-import { renameSchema } from '@muminbook/server/schemas/name.schema';
+import {
+  dstPathSchema,
+  renameResourceSchema,
+  resourceSchema,
+} from '../schemas/resource.schema.js';
 import type { OnFilesDeleted } from '../services/delete-resource.service.js';
 
 export const getResourceHandler = catchErrors(async (req, res) => {
@@ -136,7 +139,7 @@ export const renameResourceHandler = catchErrors(async (req, res) => {
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
-  const { name } = renameSchema.parse(req.body);
+  const { name } = renameResourceSchema.parse(req.body);
   const response = await renameResource(resourceId, name, userId);
 
   return res.status(OK).json(response);

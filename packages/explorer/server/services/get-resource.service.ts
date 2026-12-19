@@ -45,8 +45,6 @@ export async function getFileDetails(fileId: PrimaryId, userId: PrimaryId) {
   });
   appAssert(file, NOT_FOUND, 'File not found');
   return {
-    fileUrl: file.fileUrl,
-    contentType: file.contentType,
     path: file.path,
     ...(file.fileFormat && { fileFormat: file.fileFormat }),
   };

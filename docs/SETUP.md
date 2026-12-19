@@ -229,6 +229,24 @@ openssl rand -hex 64
    VITE_APP_VERSION=1.0.0
    ```
 
+## Product limits
+
+Sign in as an administrator and open **Admin / Config** (`/admin/config`). Seven product limits are stored in the MongoDB `productconfigs` collection. The first read initializes the defaults; no environment variables or backend restart are needed. Only authenticated administrators can read or change the configuration endpoints.
+
+| Setting               | Default | Purpose                                      |
+| --------------------- | ------: | -------------------------------------------- |
+| Open windows          |       5 | Open app windows                             |
+| Tabs per Suhuf        |       5 | Books and files in one Suhuf workspace       |
+| Lines per document    |     300 | Explicit lines, excluding visual wrapping    |
+| Items per copy        |     500 | Files and folders in a single copy operation |
+| Name length           |     100 | File and folder name characters              |
+| Document size (bytes) |   64000 | Serialized rich-text content size            |
+| Quick access folders  |       5 | Recently accessed Explorer folders           |
+
+Save configuration to apply it to subsequent server requests across server processes. Reload open apps to receive the current browser limits. Concurrent admin edits use a revision check: reload settings if someone else saved first. Updates record the administrator and an audit entry. Lowering a limit does not delete files or close existing tabs; documents above a new limit must be shortened before saving.
+
+Supported ranges appear beside each field. Database and document schema safeguards, authentication rules, and the shape of Quran source data remain fixed validation constraints.
+
 ## Sync Quran content
 
 Set `QF_CLIENT_ID` and `QF_CLIENT_SECRET` in `packages/backend/.env` or in the

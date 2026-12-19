@@ -92,6 +92,14 @@ const controlStyles = {
   _focusVisible: { outline: '2px solid', outlineColor: 'brand.500' },
 } as const;
 
+function revealActiveFile(element: HTMLButtonElement | null) {
+  if (!element) return;
+  const frame = requestAnimationFrame(() =>
+    element.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  );
+  return () => cancelAnimationFrame(frame);
+}
+
 function TreeLabel({
   name,
   appearance,
@@ -160,14 +168,15 @@ function FolderNode<Entry extends TreeEntry>({
   const hideRoot = !showRoot && level === 0;
 
   const revealFolder = useEffectEvent(() => {
-    if (savedExpansion !== undefined) return;
+    if (savedExpansion !== undefined && !activeFileId) return;
     setLocalExpanded(true);
     setHasExpanded(true);
-    if (folderId) folderExpansion?.onChange(folderId, true);
+    if (folderId && savedExpansion !== true)
+      folderExpansion?.onChange(folderId, true);
   });
   useEffect(() => {
     if (containsActivePath) revealFolder();
-  }, [pathToExpand, containsActivePath]);
+  }, [pathToExpand, containsActivePath, activeFileId]);
 
   const toggle = () => {
     if (folderId && folderExpansion) {
@@ -396,6 +405,7 @@ function FolderNode<Entry extends TreeEntry>({
                       data-tree-branch=""
                     >
                       <chakra.button
+                        ref={selected ? revealActiveFile : undefined}
                         as={onSelectFile ? 'button' : 'div'}
                         type={onSelectFile ? 'button' : undefined}
                         aria-current={selected ? 'true' : undefined}

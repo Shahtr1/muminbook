@@ -78,10 +78,18 @@ export function PersonalFilesSidebar() {
   } = useSuhufWorkspaceContext();
   const queryClient = useQueryClient();
   const toast = useXToast();
-  const [selection, setSelection] = useState<{
-    id: string;
-    parentPath: string;
-  } | null>();
+  type Selection = { id: string; parentPath: string } | null;
+  const [treeSelection, setTreeSelection] = useState<{
+    item: Selection;
+    activeFileId?: string;
+  }>();
+  const selection =
+    treeSelection?.activeFileId === activePersonalFileId
+      ? treeSelection?.item
+      : undefined;
+  function setSelection(item: Selection) {
+    setTreeSelection({ item, activeFileId: activePersonalFileId });
+  }
   const [dialog, setDialog] = useState<PersonalFileOperation>();
   const { data } = usePersonalFileDetails(activePersonalFileId);
   const folderPath = data?.path
@@ -89,7 +97,7 @@ export function PersonalFilesSidebar() {
     .slice(0, -1)
     .map(encodeURIComponent)
     .join('/');
-  // On reopen, the active file remains selected until the reader chooses a tree item or the root.
+  // A changed work-pane file takes precedence over the previous tree selection.
   const currentSelection =
     selection === undefined && activePersonalFileId && folderPath
       ? { id: activePersonalFileId, parentPath: folderPath }
@@ -101,11 +109,8 @@ export function PersonalFilesSidebar() {
       ? `${currentSelection.parentPath}/${encodeURIComponent(selected.name)}`
       : undefined;
   const highlightedFileId =
-    selection === undefined
-      ? activePersonalFileId
-      : selected?.type === 'file'
-        ? selected._id
-        : undefined;
+    activePersonalFileId ??
+    (selected?.type === 'file' ? selected._id : undefined);
 
   const mutation = useMutation({
     mutationFn: executeOperation,
@@ -128,10 +133,7 @@ export function PersonalFilesSidebar() {
         if (action === 'trash') setSelection(null);
         if (action === 'rename' && operation.item.type === 'file') {
           const name = value.replace(/\s+/g, ' ');
-          renamePersonalFile(
-            operation.item._id,
-            operation.item.fileFormat === 'document' ? name : `${name}.txt`
-          );
+          renamePersonalFile(operation.item._id, name);
         }
       }
 

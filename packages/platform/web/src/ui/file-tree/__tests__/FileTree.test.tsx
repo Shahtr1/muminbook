@@ -143,7 +143,7 @@ describe('shared file tree', () => {
     expect(screen.queryByText('Study notes.txt')).not.toBeInTheDocument();
   });
 
-  it('keeps saved folders collapsed even if they contain the selected file', () => {
+  it('reveals the active file even when its parent was saved as collapsed', () => {
     const onChange = vi.fn();
     render(
       <App>
@@ -159,8 +159,8 @@ describe('shared file tree', () => {
     expect(
       screen.getByRole('button', { name: `Expand ${folderName}` })
     ).toHaveAttribute('aria-expanded', 'false');
-    expect(tracked).not.toHaveBeenCalledWith(folderPath);
-    expect(onChange).not.toHaveBeenCalled();
+    expect(tracked).toHaveBeenCalledWith(folderPath);
+    expect(onChange).toHaveBeenCalledWith('folder', true);
   });
 
   it('saves an automatically revealed folder when there is no saved state', () => {

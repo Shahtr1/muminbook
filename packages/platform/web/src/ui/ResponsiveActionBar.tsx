@@ -1,26 +1,142 @@
 import {
   Button,
+  Collapsible,
   Flex,
   IconButton,
   Popover,
   Portal,
   Stack,
+  Text,
   type ButtonProps,
   type IconButtonProps,
+  type TextProps,
 } from '@chakra-ui/react';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { EllipsisVerticalIcon } from './icons/EllipsisVerticalIcon';
 import { useParentWidth } from './hooks/useParentWidth';
 import { Tooltip } from './tooltip';
 import { XPopoverContent } from './XPopoverContent';
 
-export type ResponsiveAction = {
-  id: string;
-  label: string;
-  icon: ReactNode;
+type ActionIdentity = { id: string; label: string; icon: ReactNode };
+
+export type ResponsiveAction = ActionIdentity & {
   onSelect: () => void;
   danger?: boolean;
+  pressed?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  labelStyle?: TextProps;
 };
+
+export type ResponsiveActionGroup = ActionIdentity & {
+  actions: readonly ResponsiveAction[];
+  expandPriority?: number;
+};
+
+type Entry = ResponsiveAction | ResponsiveActionGroup;
+type Appearance = {
+  iconButton?: IconButtonProps;
+  popoverButton?: ButtonProps;
+  tooltipPlacement?: 'top' | 'bottom';
+  showPopoverArrow?: boolean;
+};
+
+function ActionPopover({
+  label,
+  trigger,
+  children,
+  tooltipPlacement,
+  showArrow = true,
+}: {
+  label: string;
+  trigger: ReactElement;
+  children: (close: () => void) => ReactNode;
+  tooltipPlacement?: Appearance['tooltipPlacement'];
+  showArrow?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerId = useId();
+  const button = <Popover.Trigger asChild>{trigger}</Popover.Trigger>;
+  return (
+    <Popover.Root
+      open={open}
+      ids={{ trigger: triggerId }}
+      onOpenChange={({ open }) => setOpen(open)}
+      positioning={{ placement: 'bottom-end', gutter: 6 }}
+      lazyMount
+      unmountOnExit
+    >
+      {tooltipPlacement ? (
+        <Tooltip
+          content={label}
+          placement={tooltipPlacement}
+          disabled={open}
+          ids={{ trigger: triggerId }}
+        >
+          {button}
+        </Tooltip>
+      ) : (
+        button
+      )}
+      <Portal>
+        <Popover.Positioner>
+          <XPopoverContent
+            aria-label={label}
+            showArrow={showArrow}
+            w="max-content"
+            size="lg"
+          >
+            <Stack
+              gap={0}
+              p="1"
+              overflowY="auto"
+              maxH="var(--available-height)"
+            >
+              {children(() => setOpen(false))}
+            </Stack>
+          </XPopoverContent>
+        </Popover.Positioner>
+      </Portal>
+    </Popover.Root>
+  );
+}
+
+function ActionMenuRow({
+  action,
+  close,
+  appearance,
+}: {
+  action: ResponsiveAction;
+  close: () => void;
+  appearance?: Appearance;
+}) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="ghost"
+      justifyContent="flex-start"
+      {...appearance?.popoverButton}
+      {...(action.pressed && { variant: 'subtle' })}
+      aria-pressed={action.pressed}
+      disabled={action.disabled}
+      color={action.danger ? 'fg.error' : appearance?.popoverButton?.color}
+      onClick={() => {
+        close();
+        action.onSelect();
+      }}
+    >
+      {action.icon}
+      {action.labelStyle ? (
+        <Text as="span" {...action.labelStyle}>
+          {action.label}
+        </Text>
+      ) : (
+        action.label
+      )}
+    </Button>
+  );
+}
 
 export function ResponsiveActionBar({
   actions,
@@ -29,39 +145,64 @@ export function ResponsiveActionBar({
   maxVisible,
   buttonSize = 28,
   gap = 2,
+  align = 'end',
   appearance,
 }: {
-  actions: readonly ResponsiveAction[];
+  actions: readonly Entry[];
   label: string;
   overflowLabel: string;
   maxVisible: number;
   buttonSize?: number;
   gap?: number;
-  appearance?: {
-    iconButton?: IconButtonProps;
-    popoverButton?: ButtonProps;
-  };
+  align?: 'start' | 'end';
+  appearance?: Appearance;
 }) {
   const [ref, width] = useParentWidth();
-  const [open, setOpen] = useState(false);
   const slots = Math.floor((width + gap) / (buttonSize + gap));
-  const hasOverflow = actions.length > Math.min(maxVisible, slots);
+  const capacity = Math.min(maxVisible, slots);
+  const hasOverflow = actions.length > capacity;
   const visibleCount = hasOverflow
     ? Math.max(0, Math.min(maxVisible, slots - 1))
     : actions.length;
-  if (open && !hasOverflow) setOpen(false);
+  const visible = actions.slice(0, visibleCount);
+  let spare = hasOverflow ? 0 : capacity - visible.length;
+  const expanded = new Set<string>();
+  const expandable = visible.flatMap((entry) =>
+    'actions' in entry && entry.expandPriority !== undefined
+      ? [{ entry, priority: entry.expandPriority }]
+      : []
+  );
+  for (const { entry } of expandable.sort(
+    (first, second) => first.priority - second.priority
+  )) {
+    const additional = entry.actions.length - 1;
+    // Keep the whole category together and preserve space for higher-priority groups.
+    if (additional > spare) break;
+    expanded.add(entry.id);
+    spare -= additional;
+  }
+  const visibleEntries = visible.flatMap<Entry>((entry) =>
+    'actions' in entry && expanded.has(entry.id) ? entry.actions : [entry]
+  );
 
-  const iconButton = (label: string, icon: ReactNode, onClick?: () => void) => (
+  const iconButton = (
+    label: string,
+    icon: ReactNode,
+    action?: ResponsiveAction
+  ) => (
     <IconButton
       type="button"
       aria-label={label}
       variant="ghost"
       size="2xs"
       {...appearance?.iconButton}
+      {...(action?.pressed && { variant: 'subtle' })}
+      aria-pressed={action?.pressed}
+      disabled={action?.disabled}
       boxSize={`${buttonSize}px`}
       minW={`${buttonSize}px`}
       flexShrink={0}
-      onClick={onClick}
+      onClick={action?.onSelect}
     >
       {icon}
     </IconButton>
@@ -75,69 +216,91 @@ export function ResponsiveActionBar({
       flex={`1 0 ${buttonSize}px`}
       minW={0}
       align="center"
-      justify="flex-end"
+      justify={align === 'start' ? 'flex-start' : 'flex-end'}
       gap={`${gap}px`}
     >
-      {actions.slice(0, visibleCount).map((action) => (
-        <Tooltip key={action.id} content={action.label} showArrow>
-          {iconButton(action.label, action.icon, action.onSelect)}
-        </Tooltip>
-      ))}
+      {visibleEntries.map((entry) =>
+        'actions' in entry ? (
+          <ActionPopover
+            key={entry.id}
+            label={entry.label}
+            trigger={iconButton(entry.label, entry.icon)}
+            tooltipPlacement={appearance?.tooltipPlacement}
+            showArrow={appearance?.showPopoverArrow}
+          >
+            {(close) =>
+              entry.actions.map((action) => (
+                <ActionMenuRow
+                  key={action.id}
+                  action={action}
+                  close={close}
+                  appearance={appearance}
+                />
+              ))
+            }
+          </ActionPopover>
+        ) : (
+          <Tooltip
+            key={entry.id}
+            content={entry.hint ?? entry.label}
+            placement={appearance?.tooltipPlacement}
+            showArrow={!appearance?.tooltipPlacement}
+          >
+            {iconButton(entry.label, entry.icon, entry)}
+          </Tooltip>
+        )
+      )}
       {hasOverflow && (
-        <Popover.Root
-          open={open}
-          onOpenChange={({ open }) => setOpen(open)}
-          positioning={{ placement: 'bottom-end', gutter: 6 }}
-          lazyMount
-          unmountOnExit
+        <ActionPopover
+          label={overflowLabel}
+          trigger={iconButton(
+            overflowLabel,
+            <EllipsisVerticalIcon aria-hidden="true" />
+          )}
+          tooltipPlacement={appearance?.tooltipPlacement}
+          showArrow={appearance?.showPopoverArrow}
         >
-          <Popover.Trigger asChild>
-            {iconButton(
-              overflowLabel,
-              <EllipsisVerticalIcon aria-hidden="true" />
-            )}
-          </Popover.Trigger>
-          <Portal>
-            <Popover.Positioner>
-              <XPopoverContent
-                aria-label={overflowLabel}
-                showArrow
-                w="max-content"
-                size="lg"
-              >
-                <Stack
-                  gap={0}
-                  p="1"
-                  overflowY="auto"
-                  maxH="var(--available-height)"
-                >
-                  {actions.slice(visibleCount).map((action) => (
+          {(close) =>
+            actions.slice(visibleCount).map((entry) =>
+              'actions' in entry ? (
+                <Collapsible.Root key={entry.id}>
+                  <Collapsible.Trigger asChild>
                     <Button
-                      key={action.id}
                       type="button"
                       size="sm"
                       variant="ghost"
+                      w="full"
                       justifyContent="flex-start"
                       {...appearance?.popoverButton}
-                      color={
-                        action.danger
-                          ? 'fg.error'
-                          : appearance?.popoverButton?.color
-                      }
-                      onClick={() => {
-                        setOpen(false);
-                        action.onSelect();
-                      }}
                     >
-                      {action.icon}
-                      {action.label}
+                      {entry.icon}
+                      {entry.label}
                     </Button>
-                  ))}
-                </Stack>
-              </XPopoverContent>
-            </Popover.Positioner>
-          </Portal>
-        </Popover.Root>
+                  </Collapsible.Trigger>
+                  <Collapsible.Content>
+                    <Stack ps="3" gap={0}>
+                      {entry.actions.map((action) => (
+                        <ActionMenuRow
+                          key={action.id}
+                          action={action}
+                          close={close}
+                          appearance={appearance}
+                        />
+                      ))}
+                    </Stack>
+                  </Collapsible.Content>
+                </Collapsible.Root>
+              ) : (
+                <ActionMenuRow
+                  key={entry.id}
+                  action={entry}
+                  close={close}
+                  appearance={appearance}
+                />
+              )
+            )
+          }
+        </ActionPopover>
       )}
     </Flex>
   );

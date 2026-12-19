@@ -9,8 +9,6 @@ export interface ResourceDocument extends mongoose.Document {
   type: ResourceType;
   path: string;
   parent?: PrimaryId | null;
-  fileUrl?: string;
-  contentType?: string;
   fileFormat?: 'document';
   documentContent?: NativeDocument;
   pinned: boolean;
@@ -42,8 +40,6 @@ const resourceSchema = new mongoose.Schema<ResourceDocument>(
       default: null,
       index: true,
     },
-    fileUrl: { type: String },
-    contentType: { type: String },
     fileFormat: { type: String, enum: ['document'] },
     documentContent: { type: mongoose.Schema.Types.Mixed },
     pinned: { type: Boolean, default: false },
