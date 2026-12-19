@@ -450,10 +450,13 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(now.getByRole('heading', { name: 'Now Playing' })).toHaveCount(
       0
     );
-    await expect(now).toHaveCSS(
+    await expect(sada).toHaveCSS('background-image', /radial-gradient/);
+    await expect(sada).toHaveCSS(
       'background-color',
       light ? 'rgb(250, 251, 248)' : 'rgb(19, 20, 21)'
     );
+    await expect(now).toHaveCSS('background-image', 'none');
+    await expect(now).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(now.getByText('Al-Fatihah')).toBeVisible();
     await expect(now.getByText(/^(Paused|Playing)$/)).toHaveCount(0);
     const seek = sada.getByRole('slider', { name: 'Playback position' });
