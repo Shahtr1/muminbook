@@ -2,6 +2,8 @@ import catchErrors from '@muminbook/server/utils/catchErrors';
 import { OK } from '@muminbook/server/constants/http';
 import { IBN_KATHIR_SOURCE, type BookReadingStatus } from '@muminbook/core';
 import BookModel from '../models/book.model.js';
+import { SyncedQuranTranslationModel } from '../models/synced-quran-translation.model.js';
+import { SyncedTafsirModel } from '../models/synced-tafsir.model.js';
 import { getBookPage } from '../services/get-book-page.service.js';
 import { bookPageSchema } from '../schemas/book-page.schema.js';
 import {
@@ -21,10 +23,28 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
     QuranSyncStateModel.findById(SAHIH_SYNC_STATE_ID)
       .select('generation translation')
       .lean(),
-    QuranSyncStateModel.exists({
-      _id: IBN_KATHIR_SYNC_STATE_ID,
-      generation: { $exists: true },
-    }),
+    QuranSyncStateModel.findById(IBN_KATHIR_SYNC_STATE_ID)
+      .select('generation')
+      .lean(),
+  ]);
+  const [translationPreview, tafsirPreview] = await Promise.all([
+    sahihState?.generation
+      ? SyncedQuranTranslationModel.findOne({
+          generation: { $eq: sahihState.generation },
+          uuid: 262,
+        })
+          .select('text')
+          .lean()
+      : undefined,
+    tafsir?.generation
+      ? SyncedTafsirModel.findOne({
+          generation: { $eq: tafsir.generation },
+          uuid: { $lte: 262 },
+          endUuid: { $gte: 262 },
+        })
+          .select('text')
+          .lean()
+      : undefined,
   ]);
   const sahih = books.find(({ uuid }) => uuid === 'sahih');
   if (sahih && sahihState?.generation && sahihState.translation) {
@@ -33,7 +53,10 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
   }
   return res.status(OK).json(
     books
-      .filter((book) => book.uuid !== IBN_KATHIR_SOURCE || (synced && tafsir))
+      .filter(
+        (book) =>
+          book.uuid !== IBN_KATHIR_SOURCE || (synced && tafsir?.generation)
+      )
       .map((book) => {
         let readingStatus: BookReadingStatus = 'unsupported';
         if (book.uuid === 'indopak')
@@ -43,7 +66,13 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
             synced && sahihState?.generation ? 'ready' : 'unavailable';
         }
         if (book.uuid === IBN_KATHIR_SOURCE) readingStatus = 'ready';
-        return { ...book, readingStatus };
+        const pageText =
+          book.uuid === 'sahih'
+            ? (translationPreview?.text ?? '')
+            : book.uuid === IBN_KATHIR_SOURCE
+              ? (tafsirPreview?.text ?? '')
+              : book.pageText;
+        return { ...book, pageText, readingStatus };
       })
   );
 });
