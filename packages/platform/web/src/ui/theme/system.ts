@@ -11,7 +11,7 @@ const neutralBorder = {
 };
 
 const overlayTrigger =
-  '[data-part="trigger"]:is([data-scope="menu"], [data-scope="popover"])';
+  ':is([data-overlay-trigger], [data-part="trigger"]:is([data-scope="menu"], [data-scope="popover"]))';
 
 function tokens(values: Record<string, string | object>): Tokens {
   return Object.fromEntries(

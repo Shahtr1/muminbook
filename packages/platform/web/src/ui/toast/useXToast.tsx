@@ -18,6 +18,17 @@ export const useXToast = () => {
     });
   };
 
+  const info = (message: string) => {
+    stopLoading();
+    toast({
+      title: message,
+      status: 'info',
+      position: 'bottom',
+      duration: 6000,
+      isClosable: true,
+    });
+  };
+
   const error = (err) => {
     let message = 'Something went wrong!';
     if (err?.message) {
@@ -68,6 +79,7 @@ export const useXToast = () => {
 
   return {
     success,
+    info,
     error,
     errorWithRetry,
     startLoading,

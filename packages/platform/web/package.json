@@ -96,7 +96,8 @@
     "./ui/tooltip": "./src/ui/tooltip.tsx",
     "./ui/windows/WindowAudioActivityProvider": "./src/ui/windows/WindowAudioActivityProvider.tsx",
     "./ui/windows/hooks/useWindowAudioActivity": "./src/ui/windows/hooks/useWindowAudioActivity.ts",
-    "./ui/ProgressRing": "./src/ui/ProgressRing.tsx"
+    "./ui/ProgressRing": "./src/ui/ProgressRing.tsx",
+    "./ui/windows/WorkspaceChooserDialog": "./src/ui/windows/WorkspaceChooserDialog.tsx"
   },
   "dependencies": {
     "@muminbook/core": "*",
