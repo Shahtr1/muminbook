@@ -24,6 +24,7 @@ const Book = ({
   pageText = '',
   pagesCount = 5,
   width = '100%',
+  onOpen,
   ...rest
 }: ListRootProps & {
   coverColor?: string;
@@ -38,6 +39,7 @@ const Book = ({
   pageText?: string;
   pagesCount?: number;
   width?: string;
+  onOpen?: () => void;
 }) => {
   const { colorMode } = useColorMode();
   const isDark = colorMode === 'dark';
@@ -62,7 +64,12 @@ const Book = ({
     <List.Root width={width} minW={0} {...rest} className="book-wrapper">
       <Flex direction="row" align="start" gap={{ base: 5, md: 8 }} minW={0}>
         {/* 3D Book ONLY */}
-        <Box className="book-frame" flexShrink={0}>
+        <Box
+          className="book-frame"
+          flexShrink={0}
+          onClick={onOpen}
+          cursor={onOpen ? 'pointer' : undefined}
+        >
           <Box
             className={`book ${isDark ? 'dark' : ''} ${uuid}`}
             style={
@@ -132,6 +139,7 @@ const Book = ({
           flexDir="column"
         >
           <Text
+            asChild={Boolean(onOpen)}
             fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
             fontSize={{
               base: 'clamp(1rem, 3vw, 1.4rem)',
@@ -144,7 +152,19 @@ const Book = ({
             flexShrink={0}
             color={brand.dark}
           >
-            {captionTitle}
+            {onOpen ? (
+              <button
+                type="button"
+                onClick={onOpen}
+                aria-label={`Open ${captionTitle ?? title}`}
+                data-overlay-trigger=""
+                style={{ textAlign: 'start', cursor: 'pointer' }}
+              >
+                {captionTitle}
+              </button>
+            ) : (
+              captionTitle
+            )}
           </Text>
 
           <Box

@@ -8,6 +8,18 @@ export {
 } from './SuhufRecitationContext';
 export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
+export {
+  openSuhufSource,
+  getSuhuf,
+  updateSuhufConfig,
+  getBookWorkspaces,
+} from './suhuf.service';
+export {
+  openWorkspaceTab,
+  fileTabId,
+  bookTabId,
+  getWorkspacePanels,
+} from './workspaceTabs';
 export { createSuhufMutationKey, useCreateSuhuf } from './hooks/useCreateSuhuf';
 export { renameSuhufMutationKey, useRenameSuhuf } from './hooks/useRenameSuhuf';
 export { suhufColors } from './suhufColors';

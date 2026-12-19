@@ -1,10 +1,11 @@
-﻿export const sadaBrowseCategories = [
+export const sadaBrowseCategories = [
   'Surahs',
   'Reciters',
   'Playlists',
 ] as const;
 
 export interface SadaWorkspaceConfig {
+  instanceId?: string;
   open: boolean;
   view: 'browse' | 'now-playing';
   category: (typeof sadaBrowseCategories)[number];

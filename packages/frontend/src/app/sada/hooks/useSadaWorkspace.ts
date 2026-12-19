@@ -1,4 +1,4 @@
-﻿import {
+import {
   defaultSadaWorkspace,
   type SadaWorkspaceConfig,
   type SadaWorkspace,
@@ -23,6 +23,10 @@ export function sadaWorkspaceOptions(userId?: string) {
     enabled: Boolean(userId),
     retry: false,
     staleTime: Infinity,
+    refetchOnReconnect: 'always',
+    refetchOnWindowFocus: 'always',
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -91,6 +95,7 @@ export function useSadaWorkspace() {
     client.setQueryData<SadaWorkspace>(options.queryKey, (current) => ({
       ...(current ?? defaultSadaWorkspace),
       ...patch,
+      ...(patch.open === false && { instanceId: undefined }),
     }));
   }
 
@@ -101,17 +106,20 @@ export function useSadaWorkspace() {
     if (Object.entries(patch).every(([key, value]) => current[key] === value))
       return;
     updateCachedWindow(patch);
-    mutate(patch, {
-      onError: (error) => {
-        if (
-          error &&
-          typeof error === 'object' &&
-          'status' in error &&
-          error.status === 409
-        )
-          onConflict?.();
-      },
-    });
+    mutate(
+      { ...patch, instanceId: current.open ? current.instanceId : undefined },
+      {
+        onError: (error) => {
+          if (
+            error &&
+            typeof error === 'object' &&
+            'status' in error &&
+            error.status === 409
+          )
+            onConflict?.();
+        },
+      }
+    );
   }
 
   return {
@@ -120,8 +128,9 @@ export function useSadaWorkspace() {
     save,
     close: () => {
       if (!user) return;
+      const instanceId = client.getQueryData(options.queryKey)?.instanceId;
       updateCachedWindow(defaultSadaWorkspace);
-      return mutateAsync({ open: false });
+      return mutateAsync({ open: false, instanceId });
     },
     savePlaylist: (playlist: SadaPlaylist, editing: boolean) =>
       savePlaylist.mutateAsync({ playlist, editing }),

@@ -12,12 +12,28 @@ import {
 } from '../controllers/suhuf.controller.js';
 
 import type { GetOwnedFileStates } from '../services/workspace-files.service.js';
+import type { HasSuhufWindow } from '../services/opening-workspace.service.js';
+import {
+  createOpenSourceHandler,
+  getFileWorkspaceHandler,
+  createGetBookWorkspacesHandler,
+} from '../controllers/open-source.controller.js';
 
 export function createSuhufRouter(
   createWindow: CreateSuhufWindow,
-  getFileStates: GetOwnedFileStates
+  getFileStates: GetOwnedFileStates,
+  hasWindow?: HasSuhufWindow
 ) {
   const router = Router();
+  router.post(
+    '/open',
+    createOpenSourceHandler(createWindow, getFileStates, hasWindow)
+  );
+  router.get('/files/:fileId/workspace', getFileWorkspaceHandler);
+  router.get(
+    '/books/:source/workspaces',
+    createGetBookWorkspacesHandler(hasWindow)
+  );
   router.post('/', createSuhufHandler(createWindow));
   router.get('/quran-reading-preferences', getQuranReadingPreferencesHandler);
   router.patch(

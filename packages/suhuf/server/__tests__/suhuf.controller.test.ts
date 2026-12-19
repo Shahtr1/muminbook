@@ -16,6 +16,7 @@ vi.mock('@muminbook/server/requestOwner');
 
 describe('workspace configuration', () => {
   const emptyTabGuard = {
+    $or: [{ tabsRevision: { $eq: 0 } }, { tabsRevision: { $exists: false } }],
     'config.panels': { $exists: false },
     'config.layout.fileTabs': { $exists: false },
   };
@@ -160,8 +161,10 @@ describe('workspace configuration', () => {
       {
         $set: {
           'config.panels': mockRequest.body.panels,
+          fileIds: [],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -211,8 +214,10 @@ describe('workspace configuration', () => {
         $set: {
           'config.layout.isSplit': true,
           'config.panels': mockRequest.body.panels,
+          fileIds: [],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -323,10 +328,12 @@ describe('workspace configuration', () => {
           'config.layout.bottomTab': 'code',
           'config.layout.mobileSplitRatio': [38, 62],
           'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
+          fileIds: ['note'],
           'config.layout.activeFileTab': null,
           'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -379,10 +386,12 @@ describe('workspace configuration', () => {
       {
         $set: {
           'config.panels': panels,
+          fileIds: ['notes'],
           'config.layout.isSplit': true,
           'config.layout.reading': reading,
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );

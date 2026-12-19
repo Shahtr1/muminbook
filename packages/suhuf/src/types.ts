@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 
 export interface SuhufPresentation {
+  onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
   renderHeader?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
@@ -84,6 +85,7 @@ export interface SuhufConfig {
 }
 
 export interface Suhuf {
+  tabsRevision?: number;
   _id: string;
   title: string;
   config?: SuhufConfig;

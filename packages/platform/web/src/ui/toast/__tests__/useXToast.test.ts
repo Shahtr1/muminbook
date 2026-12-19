@@ -523,4 +523,17 @@ describe('useXToast', () => {
       expect(typeof result.current.errorWithRetry).toBe('function');
     });
   });
+  it('shows concise informational feedback and stops an existing loader', () => {
+    const { result } = renderHook(() => useXToast());
+    act(() => result.current.startLoading());
+    act(() => result.current.info('Opened in a new Suhuf.'));
+    expect(mockClose).toHaveBeenCalledWith('toast-id-123');
+    expect(mockToast).toHaveBeenLastCalledWith({
+      title: 'Opened in a new Suhuf.',
+      status: 'info',
+      position: 'bottom',
+      duration: 6000,
+      isClosable: true,
+    });
+  });
 });

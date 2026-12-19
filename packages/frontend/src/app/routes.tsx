@@ -44,7 +44,7 @@ import { BookCatalog, preloadBookCovers } from '@muminbook/explorer';
 import { LibraryLayout } from '@muminbook/explorer';
 import { MyFilesPage } from '@muminbook/explorer';
 import { TrashPage } from '@muminbook/explorer';
-import { ExplorerRoutesProvider } from '@muminbook/explorer';
+import { ExplorerIntegration } from './explorer/ExplorerIntegration';
 import { isAndroidApp } from '@/app/platform/platform';
 import { SoundCreditsPage } from '@/features/prayers/SoundCreditsPage';
 import { PrayersPage } from '@/features/prayers/PrayersPage';
@@ -101,7 +101,7 @@ export function AppRoutes() {
             <RequireSession>
               <WindowAudioActivityProvider>
                 <AccountPlaybackProvider>
-                  <ExplorerRoutesProvider basePath={`/${explorerRoute}`}>
+                  <ExplorerIntegration basePath={`/${explorerRoute}`}>
                     <AppContainer
                       windowApps={windowApps}
                       animateWindow={animateWindow}
@@ -112,7 +112,7 @@ export function AppRoutes() {
                           : undefined
                       }
                     />
-                  </ExplorerRoutesProvider>
+                  </ExplorerIntegration>
                 </AccountPlaybackProvider>
               </WindowAudioActivityProvider>
             </RequireSession>

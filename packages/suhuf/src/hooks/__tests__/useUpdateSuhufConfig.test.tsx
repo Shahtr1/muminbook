@@ -163,32 +163,40 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
   /* ROLLBACK ON ERROR */
   /* ------------------------------------------------------------------ */
 
-  it('rolls back on error', async () => {
-    const suhufId = 'id-4';
+  it.each([
+    {},
+    { tabsRevision: 4 },
+    { tabsRevision: 4, unavailableFileIds: ['trashed'] },
+  ])(
+    'rolls back on error without changing saved metadata: %j',
+    async (metadata) => {
+      const suhufId = 'id-4';
 
-    const existing = {
-      id: suhufId,
-      config: {
-        layout: { isSplit: false },
-      },
-    };
+      const existing = {
+        id: suhufId,
+        ...metadata,
+        config: {
+          layout: { isSplit: false },
+        },
+      };
 
-    testQueryClient.setQueryData(['suhuf', suhufId], existing);
-    services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
+      testQueryClient.setQueryData(['suhuf', suhufId], existing);
+      services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
 
-    const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
-      wrapper,
-    });
+      const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
+        wrapper,
+      });
 
-    result.current.mutate({ layout: { isSplit: true } });
+      result.current.mutate({ layout: { isSplit: true } });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
 
-    const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
-    expect(cached).toEqual(existing);
-  });
+      const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
+      expect(cached).toEqual(existing);
+    }
+  );
 
   /* ------------------------------------------------------------------ */
   /* ERROR TOAST */
@@ -419,5 +427,33 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
         layout: { isSplit: false },
       });
     });
+  });
+  it('uses the confirmed tab revision for queued saves and refreshes after a stale save is rejected', async () => {
+    const key = ['suhuf', 'revisions'];
+    testQueryClient.setQueryData(key, {
+      _id: 'revisions',
+      tabsRevision: 4,
+      config: { panels: [] },
+    });
+    services.updateSuhufConfig
+      .mockResolvedValueOnce({ tabsRevision: 5, config: { panels: [] } })
+      .mockRejectedValueOnce({ status: 409 });
+    const refresh = vi.spyOn(testQueryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateSuhufConfig('revisions'), {
+      wrapper,
+    });
+    result.current.mutate({ panels: [] });
+    result.current.mutate({ panels: [] });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(1, 'revisions', {
+      panels: [],
+      tabsRevision: 4,
+    });
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(2, 'revisions', {
+      panels: [],
+      tabsRevision: 5,
+    });
+    expect(refresh).toHaveBeenCalledWith({ queryKey: key, exact: true });
+    expect(testQueryClient.getQueryData(key).tabsRevision).toBe(5);
   });
 });
