@@ -194,15 +194,7 @@
 }
 
 .hardcover_front {
-  -webkit-transition:
-    all 0.8s ease,
-    z-index 0.6s;
-  -moz-transition:
-    all 0.8s ease,
-    z-index 0.6s;
-  transition:
-    all 0.8s ease,
-    z-index 0.6s;
+  transition: transform 0.65s ease;
 }
 
 /* HARDCOVER front */
@@ -476,52 +468,41 @@
     -webkit-transform: rotateY(-145deg) translateZ(0);
     -moz-transform: rotateY(-145deg) translateZ(0);
     transform: rotateY(-145deg) translateZ(0);
-    z-index: 0;
   }
 
   .book-wrapper:hover .book > .page li:nth-child(1) {
     -webkit-transform: rotateY(-30deg);
     -moz-transform: rotateY(-30deg);
     transform: rotateY(-30deg);
-    -webkit-transition-duration: 1.5s;
-    -moz-transition-duration: 1.5s;
-    transition-duration: 1.5s;
+    transition-duration: 0.6s;
   }
 
   .book-wrapper:hover .book > .page li:nth-child(2) {
     -webkit-transform: rotateY(-35deg);
     -moz-transform: rotateY(-35deg);
     transform: rotateY(-35deg);
-    -webkit-transition-duration: 1.8s;
-    -moz-transition-duration: 1.8s;
-    transition-duration: 1.8s;
+    transition-duration: 0.65s;
   }
 
   .book-wrapper:hover .book > .page li:nth-child(3) {
     -webkit-transform: rotateY(-118deg);
     -moz-transform: rotateY(-118deg);
     transform: rotateY(-118deg);
-    -webkit-transition-duration: 1.6s;
-    -moz-transition-duration: 1.6s;
-    transition-duration: 1.6s;
+    transition-duration: 0.7s;
   }
 
   .book-wrapper:hover .book > .page li:nth-child(4) {
     -webkit-transform: rotateY(-130deg);
     -moz-transform: rotateY(-130deg);
     transform: rotateY(-130deg);
-    -webkit-transition-duration: 1.4s;
-    -moz-transition-duration: 1.4s;
-    transition-duration: 1.4s;
+    transition-duration: 0.65s;
   }
 
   .book-wrapper:hover .book > .page li:nth-child(5) {
     -webkit-transform: rotateY(-140deg);
     -moz-transform: rotateY(-140deg);
     transform: rotateY(-140deg);
-    -webkit-transition-duration: 1.2s;
-    -moz-transition-duration: 1.2s;
-    transition-duration: 1.2s;
+    transition-duration: 0.6s;
   }
 }
 /*

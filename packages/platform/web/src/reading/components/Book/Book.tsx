@@ -6,6 +6,7 @@ import { Box, Flex, List, Text } from '@chakra-ui/react';
 import { ProgressiveImage } from '../../../ui/ProgressiveImage';
 import { tafsirParagraphs } from '../content/TafsirContent';
 import { IBN_KATHIR_SOURCE } from '@muminbook/core';
+import { bookPagePreview } from './bookPagePreview';
 import './Book.css';
 import { useColorShades } from '../../../ui/theme/useColorShades';
 import { useSemanticColors } from '../../../ui/theme/hooks/useSemanticColors';
@@ -49,7 +50,7 @@ const Book = ({
       uuid === IBN_KATHIR_SOURCE
         ? tafsirParagraphs(pageText).join(' ')
         : pageText;
-    return Array(20).fill(text).join(' ');
+    return bookPagePreview(text);
   }, [pageText, uuid]);
 
   const pages = useMemo(
