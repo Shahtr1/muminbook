@@ -163,32 +163,40 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
   /* ROLLBACK ON ERROR */
   /* ------------------------------------------------------------------ */
 
-  it('rolls back on error', async () => {
-    const suhufId = 'id-4';
+  it.each([
+    {},
+    { tabsRevision: 4 },
+    { tabsRevision: 4, unavailableFileIds: ['trashed'] },
+  ])(
+    'rolls back on error without changing saved metadata: %j',
+    async (metadata) => {
+      const suhufId = 'id-4';
 
-    const existing = {
-      id: suhufId,
-      config: {
-        layout: { isSplit: false },
-      },
-    };
+      const existing = {
+        id: suhufId,
+        ...metadata,
+        config: {
+          layout: { isSplit: false },
+        },
+      };
 
-    testQueryClient.setQueryData(['suhuf', suhufId], existing);
-    services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
+      testQueryClient.setQueryData(['suhuf', suhufId], existing);
+      services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
 
-    const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
-      wrapper,
-    });
+      const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
+        wrapper,
+      });
 
-    result.current.mutate({ layout: { isSplit: true } });
+      result.current.mutate({ layout: { isSplit: true } });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
 
-    const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
-    expect(cached).toEqual(existing);
-  });
+      const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
+      expect(cached).toEqual(existing);
+    }
+  );
 
   /* ------------------------------------------------------------------ */
   /* ERROR TOAST */

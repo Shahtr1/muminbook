@@ -75,6 +75,7 @@
     "./ui/icons/sidebar/SplitVerticalSVG": "./src/ui/icons/sidebar/SplitVerticalSVG.tsx",
     "./ui/modals/ConfirmationModal": "./src/ui/modals/ConfirmationModal.tsx",
     "./ui/modals/ModalProvider": "./src/ui/modals/ModalProvider.tsx",
+    "./ui/modals/ModalContext": "./src/ui/modals/ModalContext.ts",
     "./ui/modals/XModal": "./src/ui/modals/XModal.tsx",
     "./ui/modals/useModal": "./src/ui/modals/useModal.ts",
     "./ui/sidebar/Sidebar": "./src/ui/sidebar/Sidebar.tsx",

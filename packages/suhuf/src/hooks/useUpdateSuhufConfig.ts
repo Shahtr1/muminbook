@@ -120,9 +120,15 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
           current && {
             ...current,
             config,
-            tabsRevision: workspace.tabsRevision,
-            unavailableFileIds:
-              response?.unavailableFileIds ?? current.unavailableFileIds,
+            ...(!error &&
+              (response?.tabsRevision !== undefined ||
+                patch.panels ||
+                patch.layout?.fileTabs) && {
+                tabsRevision: workspace.tabsRevision,
+              }),
+            ...(response?.unavailableFileIds !== undefined && {
+              unavailableFileIds: response.unavailableFileIds,
+            }),
           }
       );
       if (!workspace.pending.length)
