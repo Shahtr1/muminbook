@@ -1,4 +1,8 @@
 import {
+  getReciterSearchAliases,
+  getSurahSearchAliases,
+} from '@muminbook/core';
+import {
   quranChapterRecordingId,
   quranRecordingSetLabel,
   type QuranRecordingSet,
@@ -14,6 +18,22 @@ export interface Recitation {
   duration: number;
   loadAudio?: () => Promise<string>;
   recordingSetId?: string;
+}
+
+export function recordingSearchFields(
+  track: Recitation,
+  includeReciter = true
+) {
+  return [
+    track.title,
+    track.arabic,
+    track.surah,
+    `Surah ${track.surah}`,
+    ...getSurahSearchAliases(track.surah),
+    ...(includeReciter
+      ? [track.reciter, ...getReciterSearchAliases(track.reciter)]
+      : []),
+  ];
 }
 
 export function recordingSetKey(track: Recitation) {

@@ -6,6 +6,7 @@ import { IoCloseOutline, IoRemoveOutline } from 'react-icons/io5';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { WindowMenu } from './WindowMenu';
 import { XSearch } from '@muminbook/web/ui/XSearch';
+import { MuminbookSearch } from './MuminbookSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
@@ -38,6 +39,16 @@ export const WindowNavbar = ({
   );
   const goHome = () =>
     onSampleAction ? onSampleAction('Dashboard') : navigate('/');
+  const searchProps = {
+    display: { base: searchOpen ? 'flex' : 'none', md: 'flex' },
+    focused: searchOpen,
+    size: searchSize,
+    height: { base: 'var(--window-header-control-height)', md: 6 },
+    width: '100%',
+    showShortcutHint: !compactNavigation,
+    onFocusChange: setSearchOpen,
+    closeOnMobile: true,
+  } as const;
 
   return (
     <Flex
@@ -148,19 +159,15 @@ export const WindowNavbar = ({
             onClick={() => setSearchOpen(true)}
           />
         )}
-        <XSearch
-          display={{ base: searchOpen ? 'flex' : 'none', md: 'flex' }}
-          focused={searchOpen}
-          placeholder={muminbookSearchPlaceholder}
-          size={searchSize}
-          height={{ base: 'var(--window-header-control-height)', md: 6 }}
-          width="100%"
-          variant="dropdown"
-          isNavSearch={!onSampleAction}
-          showShortcutHint={!compactNavigation}
-          onFocusChange={setSearchOpen}
-          closeOnMobile
-        />
+        {onSampleAction ? (
+          <XSearch
+            {...searchProps}
+            placeholder={muminbookSearchPlaceholder}
+            variant="dropdown"
+          />
+        ) : (
+          <MuminbookSearch {...searchProps} isNavSearch />
+        )}
       </Flex>
       <Flex
         ref={contentRef}

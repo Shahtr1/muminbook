@@ -18,7 +18,7 @@ export function PersonalFileSearchResults({
   onChoose: (item: ResourceSearchMatch) => void;
   search?: typeof searchPersonalResources;
 }) {
-  const normalized = query.trim().toLowerCase();
+  const normalized = query.trim();
   const previewId = useId();
   const [term, setTerm] = useState('');
   useEffect(() => {

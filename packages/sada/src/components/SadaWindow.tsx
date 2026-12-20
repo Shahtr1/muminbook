@@ -1,3 +1,4 @@
+import { createNameSearch, normalizeSearchText } from '@muminbook/core';
 import { Dialog, Portal } from '@chakra-ui/react';
 import {
   PlaybackButton,
@@ -14,7 +15,12 @@ import {
   type CSSProperties,
   type RefObject,
 } from 'react';
-import { formatTime, recordingSetKey, type Recitation } from '../catalog';
+import {
+  formatTime,
+  recordingSearchFields,
+  recordingSetKey,
+  type Recitation,
+} from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
   useSadaPlayback,
@@ -307,7 +313,6 @@ function SadaRecitations({
     }));
   const dispatch = useSadaPlaybackDispatch();
   const [query, setQuery] = useState('');
-  const search = query.trim().toLowerCase();
   const collection =
     playlist?.tracks ?? (queue.length ? originalOrder : catalog);
   const playlistOrigin = playlist ? `playlist:${playlist.id}` : undefined;
@@ -323,15 +328,14 @@ function SadaRecitations({
     [queue]
   );
   const tracks = useMemo(() => {
-    const chapter = /^[0-9]+$/.test(search) ? Number(search) : undefined;
-    return collection.filter((item) =>
-      chapter === undefined
-        ? `${item.title} ${item.arabic} ${item.reciter}`
-            .toLowerCase()
-            .includes(search)
-        : item.surah === chapter
+    const term = normalizeSearchText(query);
+    if (/^[0-9]+$/u.test(term)) {
+      return collection.filter((item) => item.surah === Number(term));
+    }
+    return createNameSearch(query).filter(collection, (item) =>
+      recordingSearchFields(item)
     );
-  }, [collection, search]);
+  }, [collection, query]);
 
   return (
     <Dialog.Content
@@ -359,7 +363,7 @@ function SadaRecitations({
       )}
       {tracks.length > 0 ? (
         <RecitationList
-          key={search}
+          key={query}
           className="sada-playing-list-list"
           label="Recitations"
           tracks={tracks}

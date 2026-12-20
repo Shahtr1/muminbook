@@ -79,11 +79,12 @@ function PreviewContents({
 }
 
 async function searchPreviewFiles(query: string) {
+  const search = createNameSearch(query);
   const matches = Object.entries(folders)
     .filter(([path]) => path.startsWith('my-files'))
     .flatMap(([path, entries]) =>
       entries
-        .filter(({ name }) => name.toLowerCase().includes(query))
+        .filter(({ name }) => search.matches(name))
         .map((entry) => ({
           ...entry,
           path: `${decodeURIComponent(path)}/${entry.name}`,
@@ -220,3 +221,4 @@ export function SuhufTreePreview() {
     </WindowAppearanceContext.Provider>
   );
 }
+import { createNameSearch } from '@muminbook/core';

@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import { Button, Flex, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
@@ -100,10 +101,10 @@ export function PassageConnectionsContent({
 }) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
-  const term = query.trim().toLowerCase();
-  const results = books.filter((book) =>
-    book.label.toLowerCase().includes(term)
-  );
+  const results = createNameSearch(query).filter(books, (book) => [
+    book.label,
+    book.author,
+  ]);
   const selectedBooks = selected.flatMap((id) => {
     const book = books.find((item) => item.uuid === id);
     return book ? [book] : [];

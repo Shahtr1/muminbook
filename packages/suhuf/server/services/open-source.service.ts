@@ -1,5 +1,7 @@
 import mongoose from 'mongoose';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
+import type { z } from 'zod';
+import type { openSourceSchema } from '../schemas/suhuf.schema.js';
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
 import Direction from '../direction.js';
@@ -15,7 +17,7 @@ export { findFileWorkspace } from './file-ownership.service.js';
 
 export async function openSource(
   userId: PrimaryId,
-  source: { kind: 'book' | 'file'; source: string; name?: string },
+  source: z.infer<typeof openSourceSchema>,
   createWindow: CreateSuhufWindow,
   getFileStates: GetOwnedFileStates,
   hasWindow?: HasSuhufWindow
@@ -32,6 +34,7 @@ export async function openSource(
   }
   const fileType = fileId ? FileType.User : FileType.Reading;
   const id = `${fileId ? 'file' : 'book'}:${fileId ?? source.source}`;
+  const division = source.kind === 'book' ? source.division : undefined;
   try {
     const { suhuf } = await createSuhuf(
       {
@@ -44,12 +47,20 @@ export async function openSource(
               active: true,
               fileType,
               source: fileId ?? source.source,
+              ...(division && {
+                division,
+                divisionFilter: division.divisionType,
+              }),
               activeTabId: id,
               tabs: [
                 {
                   id,
                   fileType,
                   source: fileId ?? source.source,
+                  ...(division && {
+                    division,
+                    divisionFilter: division.divisionType,
+                  }),
                   ...(source.name && { name: source.name }),
                 },
               ],

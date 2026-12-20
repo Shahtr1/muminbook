@@ -1,10 +1,7 @@
-﻿import {
-  Combobox,
-  createListCollection,
-  Text,
-  useFilter,
-} from '@chakra-ui/react';
+﻿import { Combobox, createListCollection, Text } from '@chakra-ui/react';
 import {
+  createNameSearch,
+  getReciterSearchAliases,
   type QuranRecordingSet,
   type QuranRecordingSetId,
 } from '@muminbook/core';
@@ -44,15 +41,15 @@ export function QuranReciterSelect({
         .join(' · '),
       label: quranRecordingSetLabel(recording),
     })) ?? [];
-  const { contains } = useFilter({ sensitivity: 'base' });
   const { border, icon, surface } = useSemanticColors();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const terms = search.trim().split(/\s+/u);
   const collection = createListCollection({
-    items: reciters.filter(({ label }) =>
-      terms.every((term) => contains(label, term))
-    ),
+    items: createNameSearch(search).filter(reciters, ({ name, label }) => [
+      name,
+      label,
+      ...getReciterSearchAliases(name),
+    ]),
   });
   const selected = reciters.find((reciter) => reciter.value === value);
 

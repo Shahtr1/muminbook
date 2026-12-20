@@ -1,10 +1,10 @@
+import { createNameSearch, isWithinLastDays } from '@muminbook/core';
 import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { useSearchParams } from 'react-router-dom';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { Book, useBooks } from '@muminbook/web/reading/catalog';
 import { Box, Grid } from '@chakra-ui/react';
-import { isWithinLastDays } from '@muminbook/core';
 import { useEffect } from 'react';
 import { getBookCover, preloadBookCovers } from './bookCovers';
 import { LibraryScrollCue } from './LibraryScrollCue';
@@ -16,7 +16,7 @@ export const BookCatalog = ({
   resolveCover?: (filename: string) => string | undefined;
 }) => {
   const [searchParams] = useSearchParams();
-  const searchQuery = (searchParams.get('q') ?? '').trim().toLowerCase();
+  const searchQuery = searchParams.get('q')?.trim() ?? '';
   const { books, isPending, isError } = useBooks();
   const { onOpenBook } = useExplorerOpenActions();
   useEffect(() => {
@@ -26,10 +26,9 @@ export const BookCatalog = ({
   if (isError) return <SomethingWentWrong data-testid="explorer-error" />;
 
   const visibleBooks = searchQuery
-    ? books.filter(({ label, author, description }) =>
-        [label, author, description].some((value) =>
-          value?.toLowerCase().includes(searchQuery)
-        )
+    ? createNameSearch(searchQuery).filter(
+        books,
+        ({ label, author, description }) => [label, author, description]
       )
     : books;
 

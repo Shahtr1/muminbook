@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import { Button, chakra, Popover, Portal } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import {
@@ -53,7 +54,8 @@ export function ConnectionSourcesPopover({
   const [folder, setFolder] = useState<{ path: string; name: string }>();
   const styles = useWorkspaceActionStyles();
   const triggerId = useId();
-  const term = query.trim().toLowerCase();
+  const term = query.trim();
+  const search = createNameSearch(term);
 
   function addFile(file: ResourceSummary) {
     const item: ConnectionSource = {
@@ -83,16 +85,18 @@ export function ConnectionSourcesPopover({
       name: book.label,
     })),
   ];
-  const choices = candidates
-    .filter(
+  const choices = search.filter(
+    candidates.filter(
       (tab, index) =>
         candidates.findIndex(
           (item) => connectionId(item) === connectionId(tab)
         ) === index
-    )
-    .filter((tab) => tab.name.toLowerCase().includes(term));
-  const selectedFiles = draft.filter(
-    (tab) => tab.kind === 'file' && tab.name.toLowerCase().includes(term)
+    ),
+    (tab) => [tab.name]
+  );
+  const selectedFiles = search.filter(
+    draft.filter((tab) => tab.kind === 'file'),
+    (tab) => [tab.name]
   );
   return (
     <Popover.Root

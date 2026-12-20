@@ -47,7 +47,7 @@ function SampleFiles({ children }: FileTreeFolderContentsProps) {
   });
 }
 async function searchSampleFiles(query: string) {
-  const matches = 'study notes'.includes(query)
+  const matches = createNameSearch(query).matches('Study notes')
     ? [
         {
           _id: '123456789012345678901234',
@@ -170,3 +170,4 @@ export function PassageConnectionsPreview() {
     </WindowAppearanceContext.Provider>
   );
 }
+import { createNameSearch } from '@muminbook/core';

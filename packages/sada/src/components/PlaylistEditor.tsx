@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import { Dialog, Portal } from '@chakra-ui/react';
 import {
   useLayoutEffect,
@@ -6,7 +7,7 @@ import {
   type FormEvent,
   type PointerEvent,
 } from 'react';
-import type { Recitation } from '../catalog';
+import { recordingSearchFields, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';
@@ -41,9 +42,8 @@ export function PlaylistEditor({
   const nameInput = useRef<HTMLInputElement>(null);
   const reorderFocus = useRef<HTMLButtonElement>(undefined);
   const [dropIndex, setDropIndex] = useState<number>();
-  const query = search.trim().toLowerCase();
-  const matches = catalog.filter(({ title, reciter, arabic, surah }) =>
-    `${title} ${reciter} ${arabic} ${surah}`.toLowerCase().includes(query)
+  const matches = createNameSearch(search).filter(catalog, (track) =>
+    recordingSearchFields(track)
   );
   const selected = trackIds.map((id) =>
     catalog.find((track) => track.id === id)!
