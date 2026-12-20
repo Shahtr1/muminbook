@@ -5,6 +5,7 @@ import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.ser
 import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
 import {
   documentCitations,
+  type DocumentNode,
   type NativeDocument,
 } from '../../packages/platform/core/src/nativeDocument';
 
@@ -14,7 +15,8 @@ async function setup(
   page: Page,
   mode: string,
   savedConfig?: SuhufConfig,
-  enableCitations = false
+  enableCitations = false,
+  initialDocument?: NativeDocument
 ) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -52,7 +54,7 @@ async function setup(
     path: `${archive.path}/Reading notes`,
   };
   const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
-  let savedDocument: NativeDocument = {
+  let savedDocument: NativeDocument = initialDocument ?? {
     schemaVersion: 1,
     revision: 0,
     content: {
@@ -141,6 +143,7 @@ async function setup(
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     if (enableCitations && pathname === '/suhuf/citations') {
+      const match = documentCitations(savedDocument.content)[0];
       return route.fulfill({
         json: {
           citation: {
@@ -154,8 +157,8 @@ async function setup(
           },
           uuid: 1,
           title: 'Arabic Quran',
-          files: documentCitations(savedDocument.content).length
-            ? [{ id: notes._id, name: notes.name, blockId }]
+          files: match
+            ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
             : [],
         },
       });
@@ -302,6 +305,84 @@ async function setup(
     },
   };
 }
+
+test('a backlink scrolls to its paragraph on first open and when revisited', async ({
+  page,
+}) => {
+  const citation: DocumentNode = {
+    type: 'citation',
+    attrs: {
+      address: {
+        source: 'indopak',
+        edition: 'fixture-edition',
+        kind: 'ayah',
+        passage: '1',
+      },
+      label: 'Arabic Quran · 1:1',
+    },
+  };
+  const paragraphs = Array.from({ length: 50 }, (_, index) => ({
+    type: 'paragraph',
+    attrs: { id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}` },
+    content:
+      index === 30
+        ? [{ type: 'text', text: 'Citing paragraph' }, citation]
+        : [{ type: 'text', text: `Study paragraph ${index + 1}` }],
+  }));
+  await setup(page, 'dark', undefined, true, {
+    schemaVersion: 1,
+    revision: 1,
+    content: { type: 'doc', content: paragraphs },
+  });
+
+  const firstDocumentLoad = Promise.withResolvers<void>();
+  await page.route(`**/resources/${'b'.repeat(24)}/content`, async (route) => {
+    await firstDocumentLoad.promise;
+    await route.fallback();
+  });
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  await expect(header.getByRole('tab', { name: 'Reading notes' })).toHaveCount(
+    0
+  );
+  const words = page
+    .getByRole('region', { name: 'Left pane', exact: true })
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  async function followBacklink() {
+    await expect(words).toBeVisible();
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+    await chooser.getByRole('tab', { name: 'Files' }).click();
+    await chooser.getByRole('button', { name: 'Reading notes' }).click();
+  }
+
+  const reader = page.getByRole('tabpanel', {
+    name: 'Reading notes',
+    exact: true,
+  });
+  try {
+    await followBacklink();
+    await expect(reader).toBeVisible();
+    await expect(reader.getByRole('document')).toHaveCount(0);
+  } finally {
+    firstDocumentLoad.resolve();
+  }
+  const paragraph = reader.getByText('Citing paragraph', { exact: false });
+  await expect(paragraph).toBeInViewport({ ratio: 0.5 });
+  await reader
+    .getByText('Study paragraph 1', { exact: true })
+    .scrollIntoViewIfNeeded();
+  await expect(paragraph).not.toBeInViewport();
+  await followBacklink();
+  await expect(paragraph).toBeInViewport({ ratio: 0.5 });
+});
 
 for (const { theme, scenario } of [
   { theme: 'light', scenario: 'inactive tab' },

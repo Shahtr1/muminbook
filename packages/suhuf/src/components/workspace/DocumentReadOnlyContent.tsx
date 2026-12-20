@@ -9,9 +9,11 @@ import { citationFromControl } from './documentCitation';
 export function DocumentReadOnlyContent({
   content,
   onCitationOpen,
+  onContentRendered,
 }: {
   content: DocumentNode;
   onCitationOpen?: (address: BookPassageAddress) => void;
+  onContentRendered?: (content: DocumentNode) => void;
 }) {
   const typography = useDocumentTypography();
   const editor = useEditor({
@@ -28,8 +30,10 @@ export function DocumentReadOnlyContent({
     },
   });
   useEffect(() => {
-    editor?.commands.setContent(content, { emitUpdate: false });
-  }, [editor, content]);
+    if (!editor) return;
+    editor.commands.setContent(content, { emitUpdate: false });
+    onContentRendered?.(content);
+  }, [editor, content, onContentRendered]);
   return (
     <Box
       onClick={(event) => {

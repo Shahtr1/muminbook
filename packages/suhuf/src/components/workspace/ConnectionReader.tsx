@@ -10,6 +10,7 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
+import type { DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -53,6 +54,7 @@ function DocumentReader({
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
+  const [renderedContent, setRenderedContent] = useState<DocumentNode>();
   const followCitation = useFollowBookCitation();
   const document = useQuery({
     queryKey: ['suhuf-document', source],
@@ -63,10 +65,18 @@ function DocumentReader({
   });
   useLayoutEffect(() => {
     const container = viewport.current;
-    if (document.data && container && !restored.current) {
-      const block = position?.id.startsWith('block-')
-        ? position.id.slice(6)
-        : undefined;
+    if (
+      !container ||
+      !renderedContent ||
+      renderedContent !== document.data?.content ||
+      restored.current
+    )
+      return;
+    const block = position?.id.startsWith('block-')
+      ? position.id.slice(6)
+      : undefined;
+    function restoreScroll(container: HTMLDivElement) {
+      if (!container.clientHeight) return false;
       const target =
         block && container.querySelector(`[data-id="${CSS.escape(block)}"]`);
       container.scrollTop = target
@@ -75,8 +85,16 @@ function DocumentReader({
           container.getBoundingClientRect().top
         : (position?.offset ?? 0);
       restored.current = true;
+      return true;
     }
-  }, [document.data, position]);
+    if (restoreScroll(container)) return;
+
+    const observer = new ResizeObserver(() => {
+      if (restoreScroll(container)) observer.disconnect();
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [document.data?.content, position, renderedContent]);
   if (document.isPending) return <Loader />;
   if (document.isError) {
     const status =
@@ -97,15 +115,17 @@ function DocumentReader({
       overflowY="auto"
       p="3"
       className={suhufScrollbarClassName}
-      onScroll={(event) =>
+      onScroll={(event) => {
+        if (!restored.current) return;
         onPositionChange({
           id: 'document',
           offset: event.currentTarget.scrollTop,
-        })
-      }
+        });
+      }}
     >
       <DocumentReadOnlyContent
         content={document.data.content}
+        onContentRendered={setRenderedContent}
         onCitationOpen={(address) => void followCitation(address)}
       />
     </Box>
@@ -127,19 +147,18 @@ export function ConnectionReader({
     tab.kind,
     tab.source,
   ]);
-  const [jump, setJump] = useState<{
+  const [lastJump, setLastJump] = useState<{
     position?: SuhufPosition;
     revision: number;
   }>({ position, revision: 0 });
   const tabId = connectionId(tab);
+  const pendingJump = connectionJump?.id === tabId ? connectionJump : undefined;
+  const jump = pendingJump ?? lastJump;
   useLayoutEffect(() => {
-    if (connectionJump?.id !== tabId) return;
-    setJump({
-      position: connectionJump.position,
-      revision: connectionJump.revision,
-    });
+    if (!pendingJump) return;
+    setLastJump(pendingJump);
     clearConnectionJump();
-  }, [connectionJump, clearConnectionJump, tabId]);
+  }, [pendingJump, clearConnectionJump]);
   const [passageStore] = useState(createReadingPassageStore);
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
