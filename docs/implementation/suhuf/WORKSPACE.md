@@ -1,6 +1,6 @@
 # Suhuf study workspace
 
-Status: phased implementation plan. The book-data preparation stage precedes Phase 2. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
+Status: native Documents, English book integration, and the window/file ownership foundation are implemented. Phase 2 source links and quotations are next; implementation has not started. Full validation remains with CI. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
 
 ## Purpose
 
@@ -19,14 +19,14 @@ The experience should feel familiar to a person using a word processor or readin
 - The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
 - Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
 
-## Window and file ownership on feature/window-file-ownership
+## Implemented on feature/window-file-ownership
 
-Implementation and regression coverage are added on this branch. CI executes validation; tests and screenshots have not been run or reviewed locally.
+The branch implements the window/file ownership and save-conflict foundation described below, with regression coverage. Follow-up fixes address the supplied development, build, lint, unit, and visual failure reports. This records implementation, not a claim that all CI checks passed. Focused local browser diagnostics verified pointer-return outline behavior, mobile direction actions, conflict review, and loading saved text. Full suites and screenshot verification remain with CI; screenshot baselines and tolerances were not changed to hide failures.
 
 - Explorer Library checks where a book is already open. If matches exist, a dialog lists their Suhuf workspaces and offers **Open in a new Suhuf**. Selecting a workspace activates its existing book tab without resetting its reading position; Cancel leaves the workspace unchanged. If there are no matches on the initial lookup, a new Suhuf opens directly. Suhuf's own Books sidebar still opens books in the current workspace. Books may appear in multiple workspaces. Rapid repeated taps during an opening request are ignored.
 - Each Explorer file belongs to at most one saved Suhuf, with one tab across its panes, per account. MongoDB enforces this with a unique account/file index. All tabs count, including inactive panes and minimized windows. A saved cursor alone does not claim a file.
 - Explorer file rows and the sidebar tree resolve ownership on the server. An existing workspace is activated with the correct pane and file selected; an unclaimed file gets a new Suhuf. Resolving an existing owner does not consume another window slot. File names and paths are not identities.
-- A reused file shows: **Already open here. Close this file?s tab to open it in another Suhuf.** Successful navigation uses short informational notices such as **Opened in a new Suhuf.** or **Opened in Evening study.** Say close a tab, not delete a file.
+- A reused file shows: **Already open here. Close this file's tab to open it in another Suhuf.** Successful navigation uses short informational notices such as **Opened in a new Suhuf.** or **Opened in Evening study.** Say close a tab, not delete a file.
 - Suhuf My Files checks ownership before opening a file. If another workspace owns it, a confirmation identifies that workspace and offers **Go to Suhuf**. Cancel keeps the current workspace. A server conflict remains authoritative if another device claims the file after this check.
 - Closing a file tab releases its claim. **Close window deletes the saved Suhuf**, releases its claims, and leaves Explorer files intact. Minimize changes this device's active screen and keeps the workspace. Closing the browser does not delete a workspace.
 - Window metadata, Sada settings, and the visible Suhuf refresh on focus/reconnect and every 15 seconds while visible. A successful remote deletion removes its tab, stops its associated audio, and leaves its active route for the previous regular page. Network errors are not deletion. Remote additions do not navigate this device or start playback. Suhuf polling pauses during a config save.
@@ -39,6 +39,32 @@ Implementation and regression coverage are added on this branch. CI executes val
 Regression coverage includes database-backed simultaneous claims, per-account isolation, creation failure and limits, tab/workspace claim release, stale tab/config writes, ownership initialization and retries, interrupted opening recovery, account changes, cancellation, request failures, remote deletion and playback, offline draft recovery, conflict review, logout cleanup, and reload protection. Browser cases cover Library, file rows, the Explorer tree, minimize/reopen, and remote deletion while editing, on desktop/mobile in both themes. The obsolete Explorer test that expected file clicks to stay in the file list is replaced by navigation coverage. Book-chooser coverage includes cancellation during a pending lookup, existing/new choices, a remotely closed workspace, preserved positions, and late results after navigation/account changes. Shared chooser behavior covers long-list search, disabled duplicate actions, and retry states.
 
 Reuse the platform **WorkspaceChooserDialog**, built on **XModal**, for workspace choice dialogs. Apps provide their copy, registered icon, actions, and appearance. Keep search, bounded scrolling, pending/error states, cancellation, and touch targets shared. Programmatic dialog triggers use the shared `data-overlay-trigger` focus handling, preserving keyboard focus indication while suppressing pointer-return outlines. UI Studio includes an interactive book chooser using the production component; shared informational notices are covered by the toast tests.
+
+### Follow-up fixes and validation handoff
+
+- Exported the shared modal context through the platform web package's public API so development, tests, lint boundaries, and Android type checking resolve the same supported import.
+- Corrected failed config-save rollback so it preserves existing revision and availability metadata rather than adding default fields to the previous cache value.
+- Shared native document definitions and typography between editing and the formatted saved-version review. UI Studio uses the production review components.
+- Updated backend-wait assertions to allow health probes from background window polling while retaining the connection-gating checks. Removed the obsolete file-name selection step from the Library/Trash screenshot scenario because file names now navigate to Suhuf.
+- Made the saved-version browser fixture wait for a failed local save before introducing the newer remote revision and retrying. Conflict setup no longer races autosave.
+- Checked pointer-return outline style rather than outline width: a computed width can remain nonzero when the outline style is `none`.
+- Committed shared action-popover dismissal before running its action and made browser helpers wait for category expansion animations before clicking moving rows. Added grouped and overflow action regression cases. Their unit assertions check the closed popover state and collapsed trigger; jsdom does not complete CSS exit animations and can retain closed content in the DOM.
+
+Format changes locally, maintain regression cases, and let CI run formatting checks, lint, type checks, builds, coverage, and browser suites. Do not poll CI or describe the latest fixes as passing until results are available. Investigate any supplied failures without replacing screenshot baselines blindly.
+
+## Next: Phase 2 source links and quotations
+
+Continue the discussion one decision at a time before coding. The window/file ownership rules above remain the foundation for all source-opening flows. Phase 2 will be implemented on a separate `feature/` branch; this plan update does not start that implementation.
+
+1. **Settle the destination reader scope.** The recommendation is to include a minimum read-only bottom Connections reader in Phase 2 so following a saved link works immediately without replacing either work pane. This is still a proposal awaiting agreement. Keep full Connections filters, persistent source-tab management, and match navigation in Phase 3 unless explicitly brought forward.
+2. **Verify source identities and persistence.** Confirm durable provider, edition, passage, file, and block addresses, Quran coverage, imported ruku boundaries, and an atomic or durably recoverable Document/backlink write strategy. Preserve exact selected wording. A synthetic source with another passage kind must exercise the shared contract.
+3. **Implement Document-owned links.** Support the Source and Web address tabs, Document-to-book and Document-to-Document destinations, location previews, and reverse lookups. Both entry points save references in the Document. Enforce access at both endpoints and index only accepted Document revisions; rename and move must preserve references.
+4. **Add the book-to-Document entry point.** A normal passage popover can choose an open, existing, or new Document and insert a reference at its remembered cursor or at the end. Activate the Document with the cursor after the inserted link. Use existing file ownership and window-opening rules.
+5. **Add isolated selection mode for Document-to-book linking.** Reuse the ordinary opposite-pane reader rather than a separate temporary view. Preserve the originating selection, make the Document temporarily read-only, permit source navigation, and suppress playback, annotations, and ordinary Connections actions. Restore normal settings, positions, displaced tabs, and editing after completion or cancellation. Respect limits through the agreed explicit replacement flow. Use one interruption guard for navigation, tab/window actions, and supported browser/Android leave paths.
+6. **Complete quotations and link navigation.** Preserve original wording and edition attribution, identify edited quotations, and resolve links to stable destinations. Discover related Arabic, translation, and tafsir sources only through explicit metadata, asking before navigating. No AI or RAG is part of this phase.
+7. **Maintain acceptance coverage and hand off to CI.** Cover creation from both ends, access failures, stale targets, trash/deletion, conflicting saves and backlink consistency, cancellation/restoration, keyboard/touch interaction, both themes, and long paged sources. Add shared component examples to UI Studio and review CI results when available.
+
+Rub el hizb navigation remains separate pending work, not part of the completed ownership branch. Phase 3 expands Connections; Phase 4 adds history, personal annotations, and repair; Phase 5 verifies release readiness; Phase 6 supplies the private Example Study workspace with meaningful data and instructions. Multi-server window-limit coordination and durable offline draft storage remain pending as described below.
 
 ### Pending: window limits across multiple servers
 
