@@ -4,6 +4,7 @@ import {
   maxDocumentLines,
   documentFontFamilies,
   documentFontSizes,
+  documentSourceLink,
   type DocumentNode,
 } from '@muminbook/core';
 import { z } from 'zod';
@@ -41,6 +42,13 @@ const marks = z
               documentFontSizes.some((allowed) => size === allowed)
             )
             .nullish(),
+        }),
+      }),
+      z.strictObject({
+        type: z.literal(documentSourceLink),
+        attrs: z.strictObject({
+          address: bookPassageAddressSchema,
+          label: z.string().min(1).max(300),
         }),
       }),
       z.strictObject({

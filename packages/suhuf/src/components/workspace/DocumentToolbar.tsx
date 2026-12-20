@@ -1,5 +1,9 @@
 import { Flex, useBreakpointValue } from '@chakra-ui/react';
-import { documentFontFamilies, documentFontSizes } from '@muminbook/core';
+import {
+  documentFontFamilies,
+  documentFontSizes,
+  documentSourceLink,
+} from '@muminbook/core';
 import {
   ResponsiveActionBar,
   type ResponsiveAction,
@@ -74,7 +78,7 @@ export function DocumentToolbar({
       block: editor.isActive('heading')
         ? editor.getAttributes('heading')
         : editor.getAttributes('paragraph'),
-      link: editor.isActive('link'),
+      link: editor.isActive('link') || editor.isActive(documentSourceLink),
       selected: !editor.state.selection.empty,
       undo: editor.can().undo(),
       redo: editor.can().redo(),

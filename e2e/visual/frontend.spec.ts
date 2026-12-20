@@ -3522,6 +3522,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await writing.press('Control+A');
       await documentAction(page, undefined, 'Link');
+      await page.getByRole('tab', { name: 'Web address' }).click();
       await page
         .getByRole('textbox', { name: 'Link URL' })
         .fill('https://example.test/study');

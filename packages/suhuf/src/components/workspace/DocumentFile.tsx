@@ -6,7 +6,8 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useQuery } from '@tanstack/react-query';
 import { useDocumentDraft } from '../../hooks/useDocumentDraft';
-import type { SuhufPosition } from '../../types';
+import type { Direction, SuhufPosition } from '../../types';
+import { useEffect } from 'react';
 import { DocumentEditor } from './DocumentEditor';
 import { DocumentConflictReview } from './DocumentConflictReview';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -15,6 +16,7 @@ import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 type FileProps = {
   id: string;
   name: string;
+  direction: Direction;
   position?: SuhufPosition;
   onPositionChange: (position: SuhufPosition) => void;
   onTextSelection?: () => void;
@@ -31,11 +33,19 @@ const labels = {
 function LoadedDocument({
   id,
   initial,
+  direction,
   ...props
 }: FileProps & { initial: NativeDocument }) {
   const state = useDocumentDraft(id, initial);
   const toast = useXToast();
-  const { pendingCitation, takeCitation } = useSuhufWorkspaceContext();
+  const {
+    pendingCitation,
+    takeCitation,
+    sourceLink,
+    beginSourceLink,
+    discardSourceLink,
+  } = useSuhufWorkspaceContext();
+  useEffect(() => () => discardSourceLink(id), [discardSourceLink, id]);
   const followCitation = useFollowBookCitation();
   return (
     <Flex flex="1" minH="0" minW="0" direction="column">
@@ -43,6 +53,10 @@ function LoadedDocument({
         {...props}
         content={state.draft.content}
         onChange={state.change}
+        choosingSource={sourceLink?.file === id}
+        onChooseSource={(text, finish) =>
+          beginSourceLink({ file: id, direction, text, finish })
+        }
         citationRequest={
           pendingCitation?.file === id ? pendingCitation : undefined
         }

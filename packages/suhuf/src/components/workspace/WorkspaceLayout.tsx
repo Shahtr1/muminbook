@@ -24,7 +24,8 @@ export function WorkspaceLayout({
 }: {
   divisionColors: QuranDivisionColors;
 }) {
-  const { layout, updateLayout, focusMode } = useSuhufWorkspaceContext();
+  const { layout, updateLayout, focusMode, sourceLink } =
+    useSuhufWorkspaceContext();
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
   const [panes, paneSize] = useWorkspacePaneSize();
@@ -38,7 +39,7 @@ export function WorkspaceLayout({
     narrowScreen ||
     (paneSize.width > 0 && paneSize.width < paneMinimum * 2 + workspaceGutter);
   const upperMinimum =
-    stacked && layout.isSplit
+    stacked && (layout.isSplit || sourceLink)
       ? workspacePaneMinHeight * 2 + workspaceGutter
       : workspacePaneMinHeight;
   const minimumHeight =

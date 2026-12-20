@@ -1,10 +1,14 @@
-import type { BookPassageAddress, DocumentCitation } from '@muminbook/core';
-import { Node } from '@tiptap/react';
+import {
+  documentSourceLink,
+  type BookPassageAddress,
+  type DocumentCitation,
+} from '@muminbook/core';
+import { Mark, Node } from '@tiptap/react';
 
 export function citationFromControl(target: EventTarget | null) {
   const value =
     target instanceof HTMLElement &&
-    target.closest<HTMLElement>('button[data-document-citation]')?.dataset
+    target.closest<HTMLElement>('[data-document-citation]')?.dataset
       .documentCitation;
   if (!value) return;
   try {
@@ -20,6 +24,43 @@ export function citationFromControl(target: EventTarget | null) {
     return;
   }
 }
+
+export const DocumentSourceLink = Mark.create({
+  name: documentSourceLink,
+  excludes: `${documentSourceLink} link`,
+  inclusive: false,
+  addAttributes() {
+    return {
+      address: { default: null, rendered: false },
+      label: { default: '', rendered: false },
+    };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: 'span[data-document-citation]',
+        getAttrs: (element) => {
+          const address = citationFromControl(element);
+          const label = element.title;
+          return address && label ? { address, label } : false;
+        },
+      },
+    ];
+  },
+  renderHTML({ mark }) {
+    const { address, label } = mark.attrs as DocumentCitation;
+    return [
+      'span',
+      {
+        'data-document-citation': JSON.stringify(address),
+        role: 'link',
+        tabindex: '0',
+        title: label,
+      },
+      0,
+    ];
+  },
+});
 
 export const DocumentCitationNode = Node.create({
   name: 'citation',

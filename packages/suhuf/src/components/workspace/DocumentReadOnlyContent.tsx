@@ -40,6 +40,19 @@ export function DocumentReadOnlyContent({
         const address = citationFromControl(event.target);
         if (address) onCitationOpen?.(address);
       }}
+      onKeyDown={(event) => {
+        if (
+          event.key !== 'Enter' ||
+          !(event.target instanceof HTMLElement) ||
+          event.target.getAttribute('role') !== 'link'
+        )
+          return;
+        const address = citationFromControl(event.target);
+        if (address) {
+          event.preventDefault();
+          onCitationOpen?.(address);
+        }
+      }}
       css={{
         ...typography,
         '& .tiptap': {

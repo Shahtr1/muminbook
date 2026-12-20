@@ -239,7 +239,7 @@ export const ReadingToolSidebar = ({
               passageStore={passageStore}
               color={iconColor}
               orientation={orientation}
-              renderPosition={horizontal ? undefined : renderPosition}
+              renderPosition={renderPosition}
             />
           </Box>
         )}

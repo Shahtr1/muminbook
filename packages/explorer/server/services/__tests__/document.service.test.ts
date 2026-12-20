@@ -1,7 +1,11 @@
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bookPassageKey, configureProductLimits } from '@muminbook/core';
+import {
+  bookPassageKey,
+  configureProductLimits,
+  documentSourceLink,
+} from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
 import { documentSaveSchema } from '../../schemas/document.schema.js';
 import {
@@ -57,6 +61,44 @@ function existingDocument(documentContent: unknown) {
 }
 
 describe('native document saves', () => {
+  it('indexes a source link attached to existing text', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const linked = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Test collection · 12' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const verify = vi.fn().mockResolvedValue(true);
+    await saveDocument(id, owner, linked, verify);
+    expect(verify).toHaveBeenCalledWith(address);
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      $set: {
+        documentContent: { ...linked, revision: 5 },
+        citationTargets: [{ key: bookPassageKey(address), blockId }],
+      },
+    });
+  });
   it('accepts the current revision atomically for an owned, active document', async () => {
     const update = vi
       .spyOn(ResourceModel, 'updateOne')

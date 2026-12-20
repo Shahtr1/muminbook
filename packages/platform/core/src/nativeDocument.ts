@@ -23,6 +23,7 @@ export interface DocumentCitation {
   address: BookPassageAddress;
   label: string;
 }
+export const documentSourceLink = 'sourceLink';
 
 export function bookPassageKey({
   source,
@@ -46,6 +47,15 @@ export function documentCitations(content: DocumentNode) {
         citation: node.attrs as unknown as DocumentCitation,
         blockId,
       });
+    if (blockId && node.type === 'text') {
+      for (const mark of node.marks ?? []) {
+        if (mark.type === documentSourceLink && mark.attrs)
+          citations.push({
+            citation: mark.attrs as unknown as DocumentCitation,
+            blockId,
+          });
+      }
+    }
     node.content?.forEach((child) => visit(child, blockId));
   }
   visit(content);

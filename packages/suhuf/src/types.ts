@@ -21,6 +21,13 @@ export interface SuhufPresentation {
 export type Direction = 'left' | 'right';
 export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
 
+export interface SourceLinkRequest {
+  file: string;
+  direction: Direction;
+  text: string;
+  finish: (citation?: DocumentCitation) => void;
+}
+
 export interface CitationInsertion {
   file: string;
   citation: DocumentCitation;

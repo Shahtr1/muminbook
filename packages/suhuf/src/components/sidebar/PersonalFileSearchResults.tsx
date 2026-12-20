@@ -3,12 +3,12 @@ import {
   searchPersonalResources,
   type ResourceSearchMatch,
 } from '@muminbook/web/files/resources';
-import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';
+import { ConnectionFileIcon } from '../icons/ConnectionIcons';
 
 export function PersonalFileSearchResults({
   query,
@@ -124,9 +124,8 @@ export function PersonalFileResults({
                   outline={suhufFileTreeAppearance.outlineFolders}
                 />
               ) : (
-                <FileSVG
-                  dimensions={suhufFileTreeAppearance.fileIconSize}
-                  activeColor={suhufFileTreeAppearance.activeColor}
+                <ConnectionFileIcon
+                  size={suhufFileTreeAppearance.fileIconSize}
                 />
               )}
             </Box>

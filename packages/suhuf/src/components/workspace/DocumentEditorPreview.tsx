@@ -1,5 +1,5 @@
-import { Flex, Text } from '@chakra-ui/react';
-import type { DocumentNode } from '@muminbook/core';
+import { Button, Flex, Text } from '@chakra-ui/react';
+import type { DocumentCitation, DocumentNode } from '@muminbook/core';
 import { useState } from 'react';
 import { DocumentEditor } from './DocumentEditor';
 
@@ -44,9 +44,13 @@ const sample: DocumentNode = {
 export function DocumentEditorPreview() {
   const [content, setContent] = useState(sample);
   const [opened, setOpened] = useState(false);
+  const [link, setLink] = useState<{
+    finish: (citation?: DocumentCitation) => void;
+  }>();
   return (
     <Flex
       w="full"
+      direction="column"
       h="320px"
       minW="0"
       borderWidth="1px"
@@ -57,11 +61,44 @@ export function DocumentEditorPreview() {
         name="Study notes"
         content={content}
         onChange={setContent}
+        choosingSource={Boolean(link)}
+        onChooseSource={(_text, finish) => setLink({ finish })}
         onCitationOpen={() => setOpened(true)}
         status={
           opened && <Text role="status">Opened the sample citation.</Text>
         }
       />
+      {link && (
+        <Flex gap="2" p="2">
+          <Button
+            size="sm"
+            onClick={() => {
+              link.finish({
+                address: {
+                  source: 'sahih',
+                  edition: 'sample',
+                  kind: 'ayah',
+                  passage: '1',
+                },
+                label: 'Saheeh International · 1:1',
+              });
+              setLink(undefined);
+            }}
+          >
+            Link to sample passage
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              link.finish();
+              setLink(undefined);
+            }}
+          >
+            Cancel
+          </Button>
+        </Flex>
+      )}
     </Flex>
   );
 }

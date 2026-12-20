@@ -446,6 +446,107 @@ test('reloading an open Document restores its saved cursor and scroll', async ({
   expect(pageErrors).toEqual([]);
 });
 
+test('selected Document text links to a book passage and can be cancelled', async ({
+  page,
+  hasTouch,
+}) => {
+  const fileId = 'b'.repeat(24);
+  const state = await setup(
+    page,
+    'dark',
+    {
+      layout: { isSplit: true, isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            {
+              id: `file:${fileId}`,
+              fileType: 'user',
+              source: fileId,
+              name: 'Reading notes',
+            },
+          ],
+        },
+        {
+          direction: 'right',
+          active: false,
+          fileType: 'reading',
+          source: 'indopak',
+        },
+      ],
+    },
+    true
+  );
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  const pane = page.getByRole('region', { name: 'Right pane' });
+  async function startLink() {
+    await expect(editor).toBeVisible({ timeout: 15_000 });
+    await editor.press('Control+A');
+    const link = page.getByRole('button', { name: 'Link', exact: true });
+    if (!(await link.isVisible()))
+      await page.getByRole('button', { name: 'More document tools' }).click();
+    await link.click();
+    await expect(
+      page.getByRole('tab', { name: 'Source', exact: true })
+    ).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('button', { name: 'Choose book passage' }).click();
+    await expect(pane.getByText('Choose link destination')).toBeVisible();
+  }
+  await startLink();
+  await expect(editor).toHaveAttribute('contenteditable', 'false');
+  await pane.getByRole('button', { name: 'Cancel' }).click();
+  await expect(editor).toHaveAttribute('contenteditable', 'true');
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+    .toBe('My reflection');
+  expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
+  await startLink();
+  const words = pane
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  if (hasTouch) {
+    await pane.getByRole('button', { name: 'Use this passage' }).tap();
+  } else {
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+  }
+  await pane.getByRole('button', { name: 'Add link' }).click();
+  await expect(pane.getByText('Choose link destination')).toBeHidden();
+  const sourceLink = editor.getByRole('link', { name: 'My reflection' });
+  await expect(sourceLink).toBeVisible();
+  await expect
+    .poll(() => documentCitations(state.savedDocument().content).length)
+    .toBe(1);
+  await page.mouse.move(0, 0);
+  await sourceLink.click();
+  await expect.poll(() => state.config.layout?.bottomTab).toBe('book:indopak');
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const connections = page.getByRole('dialog', { name: 'Passage connections' });
+  await connections.getByRole('tab', { name: 'Files' }).click();
+  await expect(
+    connections.getByRole('button', { name: 'Reading notes' })
+  ).toBeVisible();
+});
+
 for (const createNew of [false, true]) {
   test(`Add to Document can ${createNew ? 'create a note in a folder and retry opening it' : 'find an existing note in My Files'}`, async ({
     page,
@@ -868,11 +969,8 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
     name: /Reading notes.*Research.*Archive/,
   });
   const fileIcon = fileResult.locator('svg');
-  await expect(fileIcon).toHaveAttribute('viewBox', '0 0 64 64');
-  await expect(fileIcon).toHaveCSS(
-    'fill',
-    await fileIcon.evaluate((icon) => getComputedStyle(icon).color)
-  );
+  await expect(fileIcon).toHaveAttribute('viewBox', '0 0 24 24');
+  await expect(fileIcon).toHaveAttribute('fill', 'none');
   await fileResult.click();
   await picker.getByRole('button', { name: 'Apply sources' }).click();
   await expect

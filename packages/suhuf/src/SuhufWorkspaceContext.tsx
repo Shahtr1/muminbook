@@ -34,6 +34,7 @@ import {
 } from './workspacePositionKey';
 import type {
   CitationInsertion,
+  SourceLinkRequest,
   Direction,
   Suhuf,
   SuhufConfig,
@@ -92,7 +93,11 @@ interface QuranReaderJump {
   revision: number;
 }
 
-function quranAyahUuid(surahs: Surah[], surahNumber: number, ayah: number) {
+export function quranAyahUuid(
+  surahs: Surah[],
+  surahNumber: number,
+  ayah: number
+) {
   if (!Number.isSafeInteger(ayah) || ayah < 1) return;
   let previousAyat = 0;
   for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
@@ -113,6 +118,10 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
+  sourceLink?: SourceLinkRequest;
+  beginSourceLink: (request: SourceLinkRequest) => void;
+  finishSourceLink: (citation?: DocumentCitation) => void;
+  discardSourceLink: (file: string) => void;
   pendingCitation?: CitationInsertion;
   openCitationDocument: (
     file: ResourceSummary,
@@ -204,6 +213,19 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [sourceLink, setSourceLink] = useState<SourceLinkRequest>();
+  const sourceLinkRef = useRef<SourceLinkRequest | undefined>(undefined);
+  const finishSourceLink = useCallback((citation?: DocumentCitation) => {
+    const request = sourceLinkRef.current;
+    sourceLinkRef.current = undefined;
+    setSourceLink(undefined);
+    request?.finish(citation);
+  }, []);
+  const discardSourceLink = useCallback((file: string) => {
+    if (sourceLinkRef.current?.file !== file) return;
+    sourceLinkRef.current = undefined;
+    setSourceLink(undefined);
+  }, []);
   const [pendingCitation, setPendingCitation] =
     useState<WorkspaceContext['pendingCitation']>();
   const pendingCitationRef =
@@ -549,6 +571,15 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
+    sourceLink,
+    beginSourceLink: (request) => {
+      finishSourceLink();
+      sourceLinkRef.current = request;
+      setSourceLink(request);
+      setConnectionPopoverOpen(false);
+    },
+    finishSourceLink,
+    discardSourceLink,
     pendingCitation,
     openCitationDocument,
     takeCitation: (request) => {

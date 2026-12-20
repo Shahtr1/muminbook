@@ -141,7 +141,7 @@ export const suhufStudio = {
       variants:
         'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
       description:
-        'Edit the sample notes, toggle line numbers and row shading in View, or resize to see tools move into categories and overflow. One tool menu opens at a time and long menus scroll within the viewport.',
+        'Edit the sample notes, select words to link to a sample passage, or resize to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

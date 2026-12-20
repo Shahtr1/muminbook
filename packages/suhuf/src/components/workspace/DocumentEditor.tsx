@@ -3,11 +3,13 @@ import {
   isDocumentWebUrl as webUrl,
 } from './documentContentExtensions';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
-import { Box, Button, Flex, Input } from '@chakra-ui/react';
+import { Box, Button, Flex, Input, Tabs, Text } from '@chakra-ui/react';
 import { Loader } from '@muminbook/web/ui/Loader';
 import {
   maxDocumentLines,
+  documentSourceLink,
   type BookPassageAddress,
+  type DocumentCitation,
   type DocumentNode,
 } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -39,6 +41,8 @@ export function DocumentEditor({
   citationRequest,
   consumeCitation,
   onCitationOpen,
+  choosingSource = false,
+  onChooseSource,
 }: {
   name: string;
   content: DocumentNode;
@@ -50,6 +54,11 @@ export function DocumentEditor({
   citationRequest?: CitationInsertion;
   consumeCitation?: (request: CitationInsertion) => boolean;
   onCitationOpen?: (address: BookPassageAddress) => void;
+  choosingSource?: boolean;
+  onChooseSource?: (
+    text: string,
+    finish: (citation?: DocumentCitation) => void
+  ) => void;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
@@ -66,6 +75,11 @@ export function DocumentEditor({
   const editingCursor = useRef<number | undefined>(undefined);
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
+  const linkSelection = useRef<{
+    from: number;
+    to: number;
+    doc: NonNullable<ReturnType<typeof useEditor>>['state']['doc'];
+  } | null>(null);
   const [url, setUrl] = useState('');
   const editor = useEditor({
     immediatelyRender: false,
@@ -106,7 +120,8 @@ export function DocumentEditor({
   });
   const hasLink = useEditorState({
     editor,
-    selector: ({ editor }) => Boolean(editor?.isActive('link')),
+    selector: ({ editor }) =>
+      Boolean(editor?.isActive('link') || editor?.isActive(documentSourceLink)),
   });
   const { rows, cursor } = useDocumentLineGuides(editor, canvas);
   const numberSize = (size: number) => Math.max(10, size * 0.8);
@@ -121,6 +136,10 @@ export function DocumentEditor({
     setLine(String(cursor.line));
     setGoToLineOpen(true);
   }
+
+  useEffect(() => {
+    editor?.setEditable(!choosingSource, false);
+  }, [choosingSource, editor]);
 
   useEffect(() => {
     if (!editor || content === editorContent.current) return;
@@ -168,6 +187,44 @@ export function DocumentEditor({
 
   if (!editor) return <Loader role="status" aria-label="Loading Document" />;
 
+  function chooseSource() {
+    const saved = linkSelection.current;
+    if (
+      !editor ||
+      !saved ||
+      saved.from === saved.to ||
+      editor.state.doc !== saved.doc
+    )
+      return;
+    const selectedText = saved.doc
+      .textBetween(saved.from, saved.to, ' ')
+      .trim();
+    if (!selectedText) return;
+    setEditingLink(false);
+    onChooseSource?.(selectedText, (citation) => {
+      if (editor.isDestroyed) return;
+      editor.setEditable(true, false);
+      if (editor.state.doc !== saved.doc) {
+        if (citation)
+          toast.error({
+            message:
+              'The Document changed. Select the words again to add a source link.',
+          });
+        editor.commands.focus();
+        return;
+      }
+      const edit = editor
+        .chain()
+        .setTextSelection({ from: saved.from, to: saved.to });
+      if (citation)
+        edit
+          .unsetLink()
+          .setMark(documentSourceLink, { ...citation })
+          .setTextSelection(saved.to);
+      edit.focus().run();
+    });
+  }
+
   return (
     <Flex
       flex="1"
@@ -176,6 +233,7 @@ export function DocumentEditor({
       direction="column"
       bg={surface.content}
       onKeyDown={(event) => {
+        if (choosingSource) return;
         if (
           (event.metaKey || event.ctrlKey) &&
           !event.altKey &&
@@ -190,88 +248,136 @@ export function DocumentEditor({
         }
       }}
     >
-      <DocumentToolbar
-        editor={editor}
-        editingLink={editingLink}
-        onLink={() => {
-          setUrl(String(editor.getAttributes('link').href ?? ''));
-          setEditingLink(!editingLink);
-        }}
-        onSearch={(mode) => {
-          setGoToLineOpen(false);
-          setSearch(mode);
-        }}
-        onGoToLine={openGoToLine}
-        numbers={numbers}
-        shading={shading}
-        onToggleNumbers={() => setNumbers(!numbers)}
-        onToggleShading={() => setShading(!shading)}
-        onText={() =>
-          void downloadDocumentText(name, editor).catch(toast.error)
-        }
-        onPdf={() => void printDocument(name, editor).catch(toast.error)}
-      />
-      {editingLink && (
-        <Flex
-          as="form"
-          p="2"
-          gap="1"
-          wrap="wrap"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (webUrl(url)) {
-              editor
-                .chain()
-                .focus()
-                .extendMarkRange('link')
-                .setLink({
-                  href: url,
-                  target: '_blank',
-                  rel: 'noopener noreferrer nofollow',
-                  class: null,
-                })
-                .run();
-              setEditingLink(false);
-            }
+      <Box inert={choosingSource}>
+        <DocumentToolbar
+          editor={editor}
+          editingLink={editingLink}
+          onLink={() => {
+            const { from, to } = editor.state.selection;
+            linkSelection.current = { from, to, doc: editor.state.doc };
+            setUrl(String(editor.getAttributes('link').href ?? ''));
+            setEditingLink(!editingLink);
           }}
-        >
-          <Input
-            {...inputAppearance}
-            size="xs"
-            w="auto"
-            type="url"
-            aria-label="Link URL"
-            value={url}
-            onChange={(event) => setUrl(event.target.value)}
-          />
-          <Button size="xs" type="submit" disabled={!webUrl(url)}>
-            Apply link
-          </Button>
-          {hasLink && (
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                editor
-                  .chain()
-                  .focus()
-                  .extendMarkRange('link')
-                  .unsetLink()
-                  .run();
-                setEditingLink(false);
+          onSearch={(mode) => {
+            setGoToLineOpen(false);
+            setSearch(mode);
+          }}
+          onGoToLine={openGoToLine}
+          numbers={numbers}
+          shading={shading}
+          onToggleNumbers={() => setNumbers(!numbers)}
+          onToggleShading={() => setShading(!shading)}
+          onText={() =>
+            void downloadDocumentText(name, editor).catch(toast.error)
+          }
+          onPdf={() => void printDocument(name, editor).catch(toast.error)}
+        />
+      </Box>
+      {editingLink && (
+        <Tabs.Root defaultValue={onChooseSource ? 'source' : 'web'} size="sm">
+          <Tabs.List aria-label="Link type">
+            {onChooseSource && (
+              <Tabs.Trigger value="source">Source</Tabs.Trigger>
+            )}
+            <Tabs.Trigger value="web">Web address</Tabs.Trigger>
+          </Tabs.List>
+          {onChooseSource && (
+            <Tabs.Content value="source" p="2">
+              <Flex gap="2" align="center">
+                <Button
+                  size="sm"
+                  onClick={chooseSource}
+                  disabled={
+                    !linkSelection.current ||
+                    linkSelection.current.from === linkSelection.current.to
+                  }
+                >
+                  Choose book passage
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setEditingLink(false);
+                    editor.commands.focus();
+                  }}
+                >
+                  Cancel
+                </Button>
+              </Flex>
+              {linkSelection.current?.from === linkSelection.current?.to && (
+                <Text fontSize="xs">
+                  Select Document text to add a source link.
+                </Text>
+              )}
+            </Tabs.Content>
+          )}
+          <Tabs.Content value="web" p="0">
+            <Flex
+              as="form"
+              p="2"
+              gap="1"
+              wrap="wrap"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (webUrl(url)) {
+                  editor
+                    .chain()
+                    .focus()
+                    .extendMarkRange('link')
+                    .unsetMark(documentSourceLink)
+                    .setLink({
+                      href: url,
+                      target: '_blank',
+                      rel: 'noopener noreferrer nofollow',
+                      class: null,
+                    })
+                    .run();
+                  setEditingLink(false);
+                }
               }}
             >
-              Remove link
-            </Button>
-          )}
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={() => setEditingLink(false)}
-          >
-            Cancel
-          </Button>
-        </Flex>
+              <Input
+                {...inputAppearance}
+                size="xs"
+                w="auto"
+                type="url"
+                aria-label="Link URL"
+                value={url}
+                onChange={(event) => setUrl(event.target.value)}
+              />
+              <Button size="xs" type="submit" disabled={!webUrl(url)}>
+                Apply link
+              </Button>
+              {hasLink && (
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => {
+                    editor
+                      .chain()
+                      .focus()
+                      .extendMarkRange('link')
+                      .unsetLink()
+                      .extendMarkRange(documentSourceLink)
+                      .unsetMark(documentSourceLink)
+                      .run();
+                    setEditingLink(false);
+                  }}
+                >
+                  Remove link
+                </Button>
+              )}
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={() => setEditingLink(false)}
+              >
+                Cancel
+              </Button>
+            </Flex>
+          </Tabs.Content>
+        </Tabs.Root>
       )}
       <Box
         ref={viewport}
@@ -400,7 +506,19 @@ export function DocumentEditor({
             }}
             onClick={(event) => {
               const address = citationFromControl(event.target);
-              if (address) onCitationOpen?.(address);
+              if (address && !choosingSource) onCitationOpen?.(address);
+            }}
+            onKeyDown={(event) => {
+              if (
+                event.key !== 'Enter' ||
+                !(event.target instanceof HTMLElement) ||
+                event.target.getAttribute('role') !== 'link'
+              )
+                return;
+              const address = citationFromControl(event.target);
+              if (!address || choosingSource) return;
+              event.preventDefault();
+              onCitationOpen?.(address);
             }}
           />
         </Box>
