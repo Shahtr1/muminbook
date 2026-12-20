@@ -90,6 +90,17 @@ export const suhufStudio = {
   specimens: [
     {
       category: 'patterns',
+      name: 'Suhuf Connections footnotes',
+      variants: 'Collapsible footnotes to the right of the reader',
+      description:
+        'Follow a translator footnote beside the passage and scroll its text independently.',
+      usage:
+        '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
+      Preview: () =>
+        createElement(SahihReadingPreview, { footnotesPosition: 'right' }),
+    },
+    {
+      category: 'patterns',
       name: 'Suhuf Connections',
       variants: 'Source tabs, selection prompt, and source picker',
       description:

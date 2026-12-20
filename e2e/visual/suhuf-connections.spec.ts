@@ -1,0 +1,350 @@
+import { expect, test, type Page } from '@playwright/test';
+import type { SuhufConfig } from '../../packages/suhuf/src/types';
+
+test.setTimeout(60_000);
+
+async function setup(page: Page, mode: string) {
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    mode
+  );
+  const config: SuhufConfig = {
+    layout: { isBottomTabOpen: false },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+  };
+  let revision = 0;
+  let bottomRequests = 0;
+  let failText = false;
+  let textGate: Promise<void> | undefined;
+  const books = [
+    {
+      uuid: 'indopak',
+      label: 'Arabic Quran',
+      order: 1,
+      sourceMetadata: {
+        provider: 'quran-foundation',
+        resourceGroup: 'quran_core',
+        resourceId: 1,
+      },
+    },
+    {
+      uuid: 'sahih',
+      label: 'Saheeh International',
+      order: 2,
+      sourceMetadata: {
+        provider: 'quran-foundation',
+        resourceGroup: 'translations',
+        resourceId: 20,
+      },
+    },
+    {
+      uuid: 'ibn-kathir',
+      label: 'Ibn Kathir',
+      order: 3,
+      sourceMetadata: {
+        provider: 'quran-foundation',
+        resourceGroup: 'tafsirs',
+        resourceId: 169,
+      },
+    },
+  ];
+  const responses: Record<string, unknown> = {
+    '/auth/csrf': { csrfToken: 'connections-test-token' },
+    '/user': {
+      _id: 'reader',
+      firstname: 'Study',
+      lastname: 'Reader',
+      roles: ['user'],
+    },
+    '/windows': [
+      {
+        _id: 'window',
+        type: 'Suhuf',
+        typeId: { _id: 'connections', title: 'Study' },
+      },
+    ],
+    '/windows/sada': { open: false },
+    '/resources/is-my-files-empty': true,
+    '/resources/is-trash-empty': true,
+    '/resources': [],
+    '/books': books,
+    '/books/surahs': [
+      {
+        _id: 'opening',
+        uuid: 1,
+        name: 'Al-Fatihah',
+        transliteration: 'Al-Fatihah',
+        meaning: 'The Opening',
+        totalAyat: 7,
+      },
+    ],
+    '/books/juz': [],
+    '/books/quran-structure': {},
+    '/books/quran-recitations': [],
+    '/suhuf/quran-reading-preferences': {},
+  };
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({
+      json: { apiOrigin: 'http://localhost:4005', wakeUpEnabled: false },
+    })
+  );
+  await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
+  await page.route('http://localhost:4005/**', async (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname === '/suhuf/connections/config') {
+      const patch = route.request().postDataJSON();
+      if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
+      if (patch.positions)
+        config.positions = { ...config.positions, ...patch.positions };
+      if (patch.layout?.connectionTabs) revision += 1;
+      return route.fulfill({
+        json: {
+          _id: 'connections',
+          title: 'Study',
+          config,
+          tabsRevision: revision,
+        },
+      });
+    }
+    if (pathname === '/suhuf/connections')
+      return route.fulfill({
+        json: {
+          _id: 'connections',
+          title: 'Study',
+          config,
+          tabsRevision: revision,
+        },
+      });
+    if (pathname === '/books/indopak' || pathname === '/books/sahih') {
+      if (pathname === '/books/sahih') {
+        bottomRequests += 1;
+        await textGate;
+        if (failText)
+          return route.fulfill({
+            status: 503,
+            json: { message: 'Retry text' },
+          });
+      }
+      const start = Number(searchParams.get('afterUuid')) + 1 || 1;
+      const end = Math.min(80, start + 39);
+      const data = Array.from({ length: end - start + 1 }, (_, index) => {
+        const uuid = start + index;
+        return {
+          _id: String(uuid),
+          uuid,
+          surahId: 'opening',
+          ayahNumber: uuid,
+          surahStart: uuid === 1,
+          passage: {
+            uuid,
+            ayahNumber: uuid,
+            divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+            starts: [],
+          },
+          content: {
+            footnotes:
+              pathname === '/books/sahih' && uuid === 1
+                ? [
+                    {
+                      id: 1,
+                      marker: '1',
+                      offset: 0,
+                      text: 'Fixture translator footnote. '.repeat(20),
+                    },
+                  ]
+                : undefined,
+            text:
+              pathname === '/books/sahih'
+                ? `Translation fixture for ayah ${uuid}.`
+                : 'نص للاختبار',
+          },
+        };
+      });
+      return route.fulfill({
+        json: {
+          data,
+          hasNext: end < 80,
+          hasPrevious: start > 1,
+          nextCursor: end,
+          prevCursor: start,
+          anchorUuid: Number(searchParams.get('atUuid')) || start,
+        },
+      });
+    }
+    return route.fulfill({ json: responses[pathname] ?? {} });
+  });
+  await page.goto('/suhuf/connections');
+  return {
+    config,
+    bottomRequests: () => bottomRequests,
+    failText: (value: boolean) => {
+      failText = value;
+    },
+    pauseText: () => {
+      let release!: () => void;
+      textGate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        textGate = undefined;
+        release();
+      };
+    },
+  };
+}
+
+for (const mode of ['light', 'dark']) {
+  test(`Connections waits for selection and preserves empty choices in ${mode}`, async ({
+    page,
+  }, info) => {
+    const state = await setup(page, mode);
+    const header = page.getByTestId('suhuf-bottom-panel-header');
+    const tabs = header.getByRole('tab', { includeHidden: true });
+    await expect(tabs).toHaveCount(2);
+    await expect(header.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(
+      0
+    );
+    await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+    await expect(
+      page.getByText('Select a passage to see its connections.')
+    ).toBeVisible();
+    expect(state.bottomRequests()).toBe(0);
+    await info.attach(`connections-empty-${mode}`, {
+      body: await page.screenshot({
+        path: info.outputPath('connections-empty.png'),
+      }),
+      contentType: 'image/png',
+    });
+    const reader = page.getByRole('region', { name: 'Left pane', exact: true });
+    const words = reader
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    await expect(words).toBeVisible();
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const view = page.getByRole('button', {
+      name: 'View selected passage 1:1',
+    });
+    await expect(view).toBeVisible();
+    expect(state.bottomRequests()).toBe(0);
+    const releaseText = state.pauseText();
+    await view.click();
+    const bottom = page.getByRole('tabpanel', {
+      name: 'Saheeh International',
+      exact: true,
+    });
+    try {
+      const loader = bottom.getByRole('status', { name: 'Loading book text' });
+      await expect(loader).toBeVisible();
+      const contentArea = await bottom
+        .getByRole('region', { name: 'Book text' })
+        .boundingBox();
+      const loadingArea = await loader.boundingBox();
+      expect(loadingArea!.width).toBeCloseTo(contentArea!.width, 0);
+      expect(loadingArea!.height).toBeCloseTo(contentArea!.height, 0);
+      await info.attach(`connections-pending-${mode}`, {
+        body: await page.screenshot({
+          path: info.outputPath('connections-pending.png'),
+        }),
+        contentType: 'image/png',
+      });
+    } finally {
+      releaseText();
+    }
+    await expect(
+      bottom.getByRole('region', { name: 'Book text' })
+    ).toContainText(/Translation\s+fixture\s+for\s+ayah\s+1\./, {
+      useInnerText: true,
+    });
+    await expect(
+      bottom.getByRole('navigation', { name: 'Reading tools' })
+    ).toHaveCount(0);
+    await expect(reader).toBeVisible();
+    await expect(
+      bottom.locator('[data-reading-text]').first()
+    ).toBeInViewport();
+    await bottom
+      .getByRole('button', { name: 'Read footnote 1 for ayah 1' })
+      .click();
+    const footnotes = bottom.getByRole('region', { name: 'Footnote text' });
+    await expect(footnotes).toContainText('Fixture translator footnote.');
+    const textBox = (await bottom
+      .getByRole('region', { name: 'Book text' })
+      .boundingBox())!;
+    const notesBox = (await footnotes.boundingBox())!;
+    expect(notesBox.x).toBeGreaterThanOrEqual(textBox.x + textBox.width);
+    expect(notesBox.y).toBeLessThan(textBox.y + textBox.height);
+    await footnotes.evaluate((element) => {
+      element.scrollTop = 50;
+    });
+    await expect(footnotes).toHaveJSProperty('scrollTop', 50);
+    await info.attach(`connections-reader-${mode}`, {
+      body: await page.screenshot({
+        path: info.outputPath('connections-reader.png'),
+      }),
+      contentType: 'image/png',
+    });
+    await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+    await expect
+      .poll(() => Object.keys(state.config.positions ?? {}).length)
+      .toBeGreaterThan(0);
+    state.failText(true);
+    await page.reload();
+    await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+    const retry = bottom.getByRole('button', { name: 'Retry loading text' });
+    await expect(retry).toBeVisible({ timeout: 15_000 });
+    await info.attach(`connections-error-${mode}`, {
+      body: await page.screenshot({
+        path: info.outputPath('connections-error.png'),
+      }),
+      contentType: 'image/png',
+    });
+    state.failText(false);
+    await retry.click();
+    await expect(bottom.locator('[data-reading-text]').first()).toBeVisible();
+    await header.getByRole('button', { name: 'Close source tab' }).click();
+    await header.getByRole('button', { name: 'Close source tab' }).click();
+    await expect(page.getByText('Add sources to Connections.')).toBeVisible();
+    await expect.poll(() => state.config.layout?.connectionTabs).toEqual([]);
+    await page.reload();
+    await expect(header.getByRole('tab', { includeHidden: true })).toHaveCount(
+      0
+    );
+    await expect(page.getByText('Add sources to Connections.')).toBeVisible();
+    await header
+      .getByRole('button', { name: 'Add sources', exact: true })
+      .click();
+    const picker = page.getByRole('dialog', { name: 'Connections sources' });
+    await picker
+      .getByRole('textbox', { name: 'Search sources' })
+      .fill('Saheeh');
+    await picker.getByText('Saheeh International', { exact: true }).click();
+    await picker.getByRole('button', { name: 'Apply sources' }).click();
+    await expect(
+      header.getByRole('tab', { name: 'Saheeh International' })
+    ).toBeVisible();
+    const add = header.getByRole('button', {
+      name: 'Add sources',
+      exact: true,
+    });
+    await expect(add).toHaveCSS('outline-style', 'none');
+    await add.focus();
+    await add.press('Enter');
+    await expect(picker).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(add).toBeFocused();
+  });
+}

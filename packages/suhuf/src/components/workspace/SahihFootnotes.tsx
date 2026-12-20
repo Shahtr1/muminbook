@@ -18,12 +18,14 @@ export function SahihFootnotes({
   selection,
   expanded,
   onToggle,
+  position = 'bottom',
 }: {
   ayat: AyahContent[];
   passageStore: ReadingPassageStore;
   selection?: FootnoteSelection;
   expanded: boolean;
   onToggle: () => void;
+  position?: 'bottom' | 'right';
 }) {
   const { surface, text } = useSemanticColors();
   const passage = useSyncExternalStore(
@@ -51,7 +53,7 @@ export function SahihFootnotes({
 
   return (
     <CollapsibleWorkspaceBar
-      position="bottom"
+      position={position}
       label="Translator footnotes controls"
       controlsLabel="footnotes"
       expanded={expanded}
@@ -60,6 +62,11 @@ export function SahihFootnotes({
       <Box
         as="section"
         aria-label="Translator footnotes"
+        display="flex"
+        flexDirection="column"
+        flex="1"
+        minH={0}
+        minW={0}
         bg={surface.base}
         px="3"
         pt="2"
@@ -81,7 +88,9 @@ export function SahihFootnotes({
           aria-label="Footnote text"
           tabIndex={0}
           className={suhufScrollbarClassName}
-          maxH="min(24dvh, 11rem)"
+          maxH={position === 'bottom' ? 'min(24dvh, 11rem)' : undefined}
+          flex={position === 'right' ? '1' : undefined}
+          minH={0}
           overflowY="auto"
           overscrollBehavior="contain"
           gap="2"

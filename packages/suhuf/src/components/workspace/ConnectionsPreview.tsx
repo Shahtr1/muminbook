@@ -35,57 +35,63 @@ function SampleFiles({ children }: FileTreeFolderContentsProps) {
     ],
   });
 }
-export function ConnectionsPreview() {
+function ConnectionsExample() {
   const [sources, setSources] = useState(() =>
     defaultConnectionTabs(books, [])
   );
   const [selected, setSelected] = useState('book:sahih');
   const tabBar = useWorkspaceTabBar();
   return (
+    <Tabs.Root
+      value={selected}
+      onValueChange={({ value }) => setSelected(value)}
+      variant="plain"
+      size="sm"
+      w="full"
+      h="200px"
+      display="flex"
+      flexDirection="column"
+    >
+      <Flex css={tabBar} minW="0">
+        <WorkspaceTabStrip
+          tabs={sources.map((tab) => ({
+            value: connectionId(tab),
+            label: tab.name,
+            icon:
+              tab.kind === 'book' ? (
+                <ConnectionBookIcon />
+              ) : (
+                <ConnectionFileIcon />
+              ),
+          }))}
+          selected={selected}
+          label="Sample Connections tabs"
+          overflowLabel="More sample Connections tabs"
+          onSelect={setSelected}
+        />
+        <ConnectionSourcesPopover
+          tabs={sources}
+          books={books}
+          FolderContents={SampleFiles}
+          onApply={(tabs) => {
+            setSources(tabs);
+            setSelected(tabs[0] ? connectionId(tabs[0]) : '');
+          }}
+        />
+      </Flex>
+      <ConnectionsPrompt>
+        {sources.length
+          ? 'Select a passage to see its connections.'
+          : 'Add sources to Connections.'}
+      </ConnectionsPrompt>
+    </Tabs.Root>
+  );
+}
+
+export function ConnectionsPreview() {
+  return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
-      <Tabs.Root
-        value={selected}
-        onValueChange={({ value }) => setSelected(value)}
-        variant="plain"
-        size="sm"
-        w="full"
-        h="200px"
-        display="flex"
-        flexDirection="column"
-      >
-        <Flex css={tabBar} minW="0">
-          <WorkspaceTabStrip
-            tabs={sources.map((tab) => ({
-              value: connectionId(tab),
-              label: tab.name,
-              icon:
-                tab.kind === 'book' ? (
-                  <ConnectionBookIcon />
-                ) : (
-                  <ConnectionFileIcon />
-                ),
-            }))}
-            selected={selected}
-            label="Sample Connections tabs"
-            overflowLabel="More sample Connections tabs"
-            onSelect={setSelected}
-          />
-          <ConnectionSourcesPopover
-            tabs={sources}
-            books={books}
-            FolderContents={SampleFiles}
-            onApply={(tabs) => {
-              setSources(tabs);
-              setSelected(tabs[0] ? connectionId(tabs[0]) : '');
-            }}
-          />
-        </Flex>
-        <ConnectionsPrompt>
-          {sources.length
-            ? 'Select a passage to see its connections.'
-            : 'Add sources to Connections.'}
-        </ConnectionsPrompt>
-      </Tabs.Root>
+      <ConnectionsExample />
     </WindowAppearanceContext.Provider>
   );
 }

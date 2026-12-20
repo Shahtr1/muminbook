@@ -70,15 +70,24 @@ const ayat: AyahContent[] = [
   },
 ];
 
-export function SahihReadingPreview() {
+export function SahihReadingPreview({
+  footnotesPosition = 'bottom',
+}: { footnotesPosition?: 'bottom' | 'right' } = {}) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [passageStore] = useState(createReadingPassageStore);
   const [expanded, setExpanded] = useState(true);
   const [selection, setSelection] = useState<FootnoteSelection>();
   return (
-    <Box>
+    <Box
+      display={footnotesPosition === 'right' ? 'flex' : 'block'}
+      h={footnotesPosition === 'right' ? '260px' : undefined}
+      minW={0}
+    >
       <Box
         ref={setViewport}
+        flex={footnotesPosition === 'right' ? '1' : undefined}
+        minW={0}
+        minH={0}
         css={sahihReadingAppearance.viewport}
         maxH="24rem"
         overflow="auto"
@@ -103,6 +112,7 @@ export function SahihReadingPreview() {
         )}
       </Box>
       <SahihFootnotes
+        position={footnotesPosition}
         ayat={ayat}
         passageStore={passageStore}
         expanded={expanded}

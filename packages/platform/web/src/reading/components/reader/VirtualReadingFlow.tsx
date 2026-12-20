@@ -737,7 +737,11 @@ export function VirtualReadingFlow({
       restoring &&
       anchor.uuid !== undefined &&
       !layout.itemIndexes.has(anchor.id)
-        ? layout.items.find((item) => item.passage?.uuid === anchor.uuid)
+        ? layout.items.find(
+            (item) =>
+              item.passage?.uuid === anchor.uuid &&
+              (anchor.word === undefined || item.kind === 'text')
+          )
         : undefined;
     const resolvedAnchor = matchingAnchor
       ? {

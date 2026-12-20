@@ -4772,7 +4772,14 @@ for (const mode of ['light', 'dark'] as const) {
       page,
     }) => {
       const config: SuhufConfig = {
-        layout: { bottomTab: 'legacy-tab' },
+        layout: {
+          bottomTab: 'legacy-tab',
+          connectionTabs: [
+            { kind: 'book', source: 'sahih', name: 'Translation' },
+            { kind: 'book', source: 'indopak', name: 'Quran' },
+            { kind: 'book', source: 'ibn-kathir', name: 'Tafsir' },
+          ],
+        },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
       };
       const workspace = { _id: 'panel-test', title: 'Panel test', config };
@@ -4785,7 +4792,11 @@ for (const mode of ['light', 'dark'] as const) {
           },
         ],
         '/suhuf/panel-test': workspace,
-        '/books': [],
+        '/books': [
+          { uuid: 'sahih', label: 'Translation' },
+          { uuid: 'indopak', label: 'Quran' },
+          { uuid: 'ibn-kathir', label: 'Tafsir' },
+        ],
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
@@ -4836,34 +4847,37 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(panelHeader.locator('..')).toHaveCSS(
         'background-color',
         await panelHeader
-          .getByRole('tab', { name: 'Terminal' })
+          .getByRole('tab', { name: 'Translation' })
           .evaluate((element) => getComputedStyle(element).backgroundColor)
       );
 
       const bottomTabs = page.getByRole('tablist', {
         name: 'Bottom panel tabs',
       });
-      const debug = bottomTabs.getByRole('tab', { name: 'Debug' });
-      const terminal = bottomTabs.getByRole('tab', { name: 'Terminal' });
-      const code = bottomTabs.getByRole('tab', { name: 'Code' });
+      const debug = bottomTabs.getByRole('tab', { name: 'Quran' });
+      const terminal = bottomTabs.getByRole('tab', { name: 'Translation' });
+      const code = bottomTabs.getByRole('tab', { name: 'Tafsir' });
       await expect(terminal).toHaveAttribute('aria-selected', 'true');
       await terminal.click();
-      await page.getByText('Line 20', { exact: true }).scrollIntoViewIfNeeded();
-      await expect(page.getByText('Line 20', { exact: true })).toBeInViewport();
+      await expect(
+        page.getByText('Select a passage to see its connections.')
+      ).toBeVisible();
       await expectNoFrameScroll();
       await debug.click();
-      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
+      await expect(page.getByRole('tabpanel', { name: 'Quran' })).toBeVisible();
       await debug.click();
-      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
+      await expect(page.getByRole('tabpanel', { name: 'Quran' })).toBeVisible();
       await code.click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
       await expect(
-        page.getByRole('tabpanel', { name: 'Terminal' })
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Translation' })
       ).toBeHidden();
       await expect
         .poll(() => config.layout)
         .toMatchObject({
-          bottomTab: 'code',
+          bottomTab: 'book:ibn-kathir',
           isBottomTabOpen: true,
         });
       await page.reload();
@@ -4871,7 +4885,7 @@ for (const mode of ['light', 'dark'] as const) {
       await panelHeader
         .getByRole('button', { name: 'Collapse bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+      await expect(page.getByRole('tabpanel', { name: 'Tafsir' })).toBeHidden();
 
       const clickEmptyTabBar = async () => {
         const { width, height } = (await bottomTabs.boundingBox())!;
@@ -4887,20 +4901,26 @@ for (const mode of ['light', 'dark'] as const) {
         await bottomTabs.click({ position });
       };
       await clickEmptyTabBar();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
       await clickEmptyTabBar();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
       await panelHeader
         .getByRole('button', { name: 'Collapse bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+      await expect(page.getByRole('tabpanel', { name: 'Tafsir' })).toBeHidden();
       await panelHeader
         .getByRole('button', { name: 'Expand bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
       await code.press('ArrowLeft');
-      await expect(terminal).toBeFocused();
-      await expect(terminal).toHaveAttribute('aria-selected', 'true');
+      await expect(debug).toBeFocused();
+      await expect(debug).toHaveAttribute('aria-selected', 'true');
     });
 
     test('Suhuf resizes and restores the workspace without moving reading positions', async ({
@@ -5092,9 +5112,9 @@ for (const mode of ['light', 'dark'] as const) {
         );
       }
       const bottomHeader = page.getByTestId('suhuf-bottom-panel-header');
-      const terminal = bottomHeader.getByRole('tab', { name: 'Terminal' });
-      await expect(terminal).toHaveCSS('border-top-left-radius', '8px');
-      await expect(terminal).toHaveCSS('height', '36px');
+      await expect(
+        bottomHeader.getByRole('button', { name: 'Add sources' })
+      ).toBeVisible();
       await expect(bottomHeader).toHaveCSS('padding-top', '0px');
       const activePane = page.locator('[data-active-pane]');
       await expect(activePane).toHaveCSS('border-top-width', '2px');
@@ -5961,18 +5981,6 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
-      if (mobile) {
-        await bottom
-          .getByRole('button', { name: 'More bottom panel tabs' })
-          .click();
-        await page
-          .getByRole('dialog', { name: 'More bottom panel tabs' })
-          .getByRole('button', { name: 'Code' })
-          .click();
-        await expect(
-          page.getByRole('tabpanel', { name: 'Code' })
-        ).toBeVisible();
-      }
       await bottom
         .getByRole('button', { name: 'Maximize bottom panel' })
         .click();

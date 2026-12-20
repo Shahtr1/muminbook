@@ -1,7 +1,12 @@
 import { Box, Flex } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useId, type ReactNode } from 'react';
-import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
+import {
+  LuChevronDown,
+  LuChevronUp,
+  LuChevronLeft,
+  LuChevronRight,
+} from 'react-icons/lu';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { WorkspaceAction } from './WorkspaceAction';
 
@@ -13,7 +18,7 @@ export function CollapsibleWorkspaceBar({
   onToggle,
   children,
 }: {
-  position: 'top' | 'bottom';
+  position: 'top' | 'bottom' | 'right';
   label: string;
   controlsLabel: string;
   expanded: boolean;
@@ -25,6 +30,40 @@ export function CollapsibleWorkspaceBar({
   const bottom = position === 'bottom';
   const edge = expanded ? 'calc(100% - 1px)' : 0;
   const borderColor = expanded ? surface.gutter : suhufActiveAccent;
+
+  if (position === 'right')
+    return (
+      <Flex
+        role="group"
+        aria-label={label}
+        minH={0}
+        h="full"
+        flexShrink={0}
+        bg={surface.base}
+        borderLeftWidth="1px"
+        borderColor={surface.gutter}
+      >
+        <WorkspaceAction
+          label={`${expanded ? 'Hide' : 'Show'} ${controlsLabel}`}
+          icon={expanded ? LuChevronRight : LuChevronLeft}
+          iconSize={14}
+          tooltipPlacement="left"
+          css={{ w: '20px', minW: '20px', alignSelf: 'center' }}
+          aria-controls={contentId}
+          aria-expanded={expanded}
+          onClick={onToggle}
+        />
+        <Box
+          id={contentId}
+          hidden={!expanded}
+          minH={0}
+          w="clamp(120px, 25vw, 240px)"
+          display={expanded ? 'flex' : 'none'}
+        >
+          {children}
+        </Box>
+      </Flex>
+    );
 
   return (
     <Flex

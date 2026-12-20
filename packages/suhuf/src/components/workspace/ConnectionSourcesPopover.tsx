@@ -17,7 +17,14 @@ import {
 import { useResources } from '@muminbook/web/files/hooks/useResources';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import { createContext, useContext, useState, type ComponentType } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ComponentType,
+} from 'react';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { LuPlus } from 'react-icons/lu';
 import {
   connectionId,
@@ -60,6 +67,7 @@ export function ConnectionSourcesPopover({
   const [query, setQuery] = useState('');
   const input = useWindowInputAppearance();
   const styles = useWorkspaceActionStyles();
+  const triggerId = useId();
   function toggle(tab: ConnectionSource) {
     setDraft((current) =>
       current.some((item) => connectionId(item) === connectionId(tab))
@@ -85,6 +93,7 @@ export function ConnectionSourcesPopover({
     .filter((tab) => tab.name.toLowerCase().includes(query.toLowerCase()));
   return (
     <Popover.Root
+      ids={{ trigger: triggerId }}
       open={open}
       onOpenChange={({ open }) => {
         setOpen(open);
@@ -95,16 +104,13 @@ export function ConnectionSourcesPopover({
       }}
       positioning={{ placement: 'top-end' }}
     >
-      <Popover.Trigger asChild>
-        <Button
-          aria-label="Add sources"
-          title="Add sources"
-          css={styles}
-          variant="plain"
-        >
-          <LuPlus aria-hidden="true" />
-        </Button>
-      </Popover.Trigger>
+      <Tooltip ids={{ trigger: triggerId }} content="Add sources">
+        <Popover.Trigger asChild>
+          <Button aria-label="Add sources" css={styles} variant="plain">
+            <LuPlus aria-hidden="true" />
+          </Button>
+        </Popover.Trigger>
+      </Tooltip>
       <Portal>
         <Popover.Positioner>
           <XPopoverContent

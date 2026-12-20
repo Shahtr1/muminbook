@@ -111,7 +111,7 @@ export function ConnectionReader({
   const [passageStore] = useState(createReadingPassageStore);
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
-  const [footnotesOpen, setFootnotesOpen] = useState(true);
+  const [footnotesOpen, setFootnotesOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const origin = books.find(
     (book) => book.uuid === connectionSelection?.source
@@ -132,7 +132,12 @@ export function ConnectionReader({
     connectionSelection?.passage;
   function followSelection() {
     if (!related) return;
-    const next = { id: `ayah-${related.uuid}`, uuid: related.uuid, offset: 0 };
+    const next = {
+      id: `ayah-${related.uuid}`,
+      uuid: related.uuid,
+      word: 0,
+      offset: 0,
+    };
     setJump(next);
     savePosition(next);
     setRevision((value) => value + 1);
@@ -181,17 +186,19 @@ export function ConnectionReader({
                 }
               : undefined
           }
-          renderTranslationFooter={
+          renderTranslationAside={
             tab.source === 'sahih'
-              ? (ayat) => (
-                  <SahihFootnotes
-                    ayat={ayat}
-                    passageStore={passageStore}
-                    selection={footnoteSelection}
-                    expanded={footnotesOpen}
-                    onToggle={() => setFootnotesOpen((open) => !open)}
-                  />
-                )
+              ? (ayat) =>
+                  ayat.some((ayah) => ayah.content.footnotes?.length) ? (
+                    <SahihFootnotes
+                      position="right"
+                      ayat={ayat}
+                      passageStore={passageStore}
+                      selection={footnoteSelection}
+                      expanded={footnotesOpen}
+                      onToggle={() => setFootnotesOpen((open) => !open)}
+                    />
+                  ) : null
               : undefined
           }
         />

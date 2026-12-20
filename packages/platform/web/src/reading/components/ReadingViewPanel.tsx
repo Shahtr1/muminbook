@@ -45,6 +45,7 @@ export const ReadingViewPanel = ({
   tafsirAppearance,
   onFootnoteSelect,
   renderTranslationFooter,
+  renderTranslationAside,
   quranInteraction,
   onPassageSelect,
   readOnly = false,
@@ -71,6 +72,7 @@ export const ReadingViewPanel = ({
   tafsirAppearance?: ComponentProps<typeof TafsirContent>['appearance'];
   onFootnoteSelect?: (uuid: number, id: number) => void;
   renderTranslationFooter?: (items: AyahContent[]) => ReactNode;
+  renderTranslationAside?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
   onPassageSelect?: (passage: QuranPassage) => void;
   readOnly?: boolean;
@@ -78,6 +80,7 @@ export const ReadingViewPanel = ({
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
+  const [asideSlot, setAsideSlot] = useState<HTMLDivElement | null>(null);
   const bgContentColor = surface.content;
 
   const renderContent = () => {
@@ -106,9 +109,18 @@ export const ReadingViewPanel = ({
         onPassageChange={passageStore.setPassage}
         recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
         renderFooter={
-          category === 'translation' && renderTranslationFooter && footerSlot
-            ? (items) =>
-                createPortal(renderTranslationFooter(items), footerSlot)
+          category === 'translation' &&
+          (renderTranslationFooter || renderTranslationAside)
+            ? (items) => (
+                <>
+                  {renderTranslationFooter &&
+                    footerSlot &&
+                    createPortal(renderTranslationFooter(items), footerSlot)}
+                  {renderTranslationAside &&
+                    asideSlot &&
+                    createPortal(renderTranslationAside(items), asideSlot)}
+                </>
+              )
             : undefined
         }
         render={(data, readingViewport) => {
@@ -177,6 +189,9 @@ export const ReadingViewPanel = ({
             textScale={textScale}
             onTextScaleChange={onTextScaleChange}
           />
+        )}
+        {renderTranslationAside && (
+          <Flex ref={setAsideSlot} flexShrink={0} minH={0} />
         )}
       </Flex>
       {renderTranslationFooter && <Box ref={setFooterSlot} flexShrink={0} />}
