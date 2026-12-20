@@ -10,7 +10,15 @@ export async function mockWorkspaceOwnership(page: Page) {
   let content: NativeDocument = {
     schemaVersion: 1,
     revision: 0,
-    content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { id: '86e833c9-2435-473f-b4b9-6922c56ba12f' },
+        },
+      ],
+    },
   };
   const requests: { kind: string; source: string }[] = [];
   const resource = {

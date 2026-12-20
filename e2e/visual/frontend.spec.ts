@@ -138,8 +138,15 @@ async function documentAction(
     popup = page
       .getByRole('dialog', { name: 'More document tools', exact: true })
       .and(page.locator('[data-state="open"]'));
-    if (category)
-      await popup.getByRole('button', { name: category, exact: true }).click();
+    if (category) {
+      const section = popup.getByRole('button', {
+        name: category,
+        exact: true,
+      });
+      if ((await section.getAttribute('aria-expanded')) !== 'true')
+        await section.click();
+      await expect(section).toHaveAttribute('aria-expanded', 'true');
+    }
   }
   await expect(popup).toBeVisible();
   // Category expansion changes the row positions inside the scrollable menu.

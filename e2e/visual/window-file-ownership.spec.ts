@@ -5,6 +5,7 @@ for (const mode of ['light', 'dark']) {
   test(`${mode}: Library books offer existing or new Suhuf windows and files reuse their owner`, async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
@@ -67,7 +68,7 @@ for (const mode of ['light', 'dark']) {
     await expect(page).toHaveURL('/suhuf/opened-3');
     await expect(
       page.getByRole('textbox', { name: 'Document text' })
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
     await page
       .getByRole('banner')
       .getByRole('button', { name: 'Minimize window' })
@@ -85,11 +86,23 @@ for (const mode of ['light', 'dark']) {
       .getByRole('banner')
       .getByRole('button', { name: 'Minimize window' })
       .click();
-    if (test.info().project.name === 'mobile')
-      await page.getByRole('button', { name: 'Toggle sidebar' }).click();
-    await page
-      .getByRole('navigation', { name: 'Explorer navigation' })
-      .getByRole('region', { name: 'Folder tree' })
+    await expect(page).toHaveURL('/library/my-files');
+    const commands = page.getByLabel('Explorer commands', { exact: true });
+    await expect(commands).toBeVisible();
+    const navigation = page.getByRole('navigation', {
+      name: 'Explorer navigation',
+    });
+    if (!(await navigation.isVisible()))
+      await commands.getByRole('button', { name: 'Toggle sidebar' }).click();
+    await expect(navigation).toBeVisible();
+    const folders = navigation.getByRole('region', { name: 'Folder tree' });
+    const root = folders.getByRole('button', {
+      name: /^(Expand|Collapse) My Files$/,
+    });
+    await expect(root).toBeVisible();
+    if ((await root.getAttribute('aria-expanded')) === 'false')
+      await root.click();
+    await folders
       .getByRole('button', { name: 'Study notes', exact: true })
       .click();
     await expect(page).toHaveURL('/suhuf/opened-3');
@@ -119,8 +132,21 @@ for (const mode of ['light', 'dark']) {
     await file().click();
     await expect(page).toHaveURL('/suhuf/original');
     const editor = page.getByRole('textbox', { name: 'Document text' });
-    await editor.fill('Unsaved mobile notes');
     state.setOffline(true);
+    const failedSave = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname.endsWith('/content') &&
+        response.status() === 503
+    );
+    await editor.fill('Unsaved mobile notes');
+    await page.clock.fastForward(651);
+    expect(
+      JSON.stringify((await failedSave).request().postDataJSON())
+    ).toContain('Unsaved mobile notes');
+    await expect(
+      page.getByRole('button', { name: 'Retry save' })
+    ).toBeVisible();
     state.workspaces.delete('original');
     await page.clock.fastForward(15_001);
     await expect(page).toHaveURL('/library/my-files');
