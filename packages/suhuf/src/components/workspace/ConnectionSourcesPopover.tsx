@@ -1,21 +1,10 @@
-import {
-  Box,
-  Button,
-  chakra,
-  Checkbox,
-  Flex,
-  Popover,
-  Portal,
-  Stack,
-  Text,
-} from '@chakra-ui/react';
+import { Button, chakra, Popover, Portal } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
 import { useResources } from '@muminbook/web/files/hooks/useResources';
-import { XSearch } from '@muminbook/web/ui/XSearch';
 import type {
   ResourceSummary,
   searchPersonalResources,
@@ -24,6 +13,7 @@ import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { useId, useState, type ComponentType } from 'react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { LuPlus } from 'react-icons/lu';
+import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import {
   connectionId,
   eligibleConnectionBooks,
@@ -101,6 +91,9 @@ export function ConnectionSourcesPopover({
         ) === index
     )
     .filter((tab) => tab.name.toLowerCase().includes(term));
+  const selectedFiles = draft.filter(
+    (tab) => tab.kind === 'file' && tab.name.toLowerCase().includes(term)
+  );
   return (
     <Popover.Root
       ids={{ trigger: triggerId }}
@@ -131,123 +124,86 @@ export function ConnectionSourcesPopover({
             w="min(340px, calc(100vw - 24px))"
             showArrow
           >
-            <Popover.Body>
-              <Stack gap="3">
-                <XSearch
-                  inputAriaLabel="Search sources"
-                  placeholder="Search sources"
-                  value={query}
-                  onChange={setQuery}
-                  showIcon={false}
-                />
-                <Box maxH="45dvh" overflowY="auto">
-                  <Stack gap="2">
-                    <Text fontWeight="semibold" fontSize="sm">
-                      Books
-                    </Text>
-                    {choices.map((tab) => (
-                      <Checkbox.Root
+            <ConnectionPicker
+              searchLabel="Search sources"
+              query={query}
+              onSearch={setQuery}
+              books={
+                choices.length
+                  ? choices.map((tab) => (
+                      <ConnectionPickerOption
                         key={connectionId(tab)}
+                        name={tab.name}
                         checked={draft.some(
                           (item) => connectionId(item) === connectionId(tab)
                         )}
-                        onCheckedChange={() => toggle(tab)}
-                      >
-                        <Checkbox.HiddenInput />
-                        <Checkbox.Control>
-                          <Checkbox.Indicator />
-                        </Checkbox.Control>
-                        <Checkbox.Label>{tab.name}</Checkbox.Label>
-                      </Checkbox.Root>
-                    ))}
-                    <Text fontWeight="semibold" fontSize="sm">
-                      My Files
-                    </Text>
-                    {draft
-                      .filter(
-                        (tab) =>
-                          tab.kind === 'file' &&
-                          tab.name.toLowerCase().includes(term)
-                      )
-                      .map((tab) => (
-                        <Checkbox.Root
-                          key={connectionId(tab)}
-                          checked
-                          onCheckedChange={() => toggle(tab)}
-                        >
-                          <Checkbox.HiddenInput />
-                          <Checkbox.Control>
-                            <Checkbox.Indicator />
-                          </Checkbox.Control>
-                          <Checkbox.Label>{tab.name}</Checkbox.Label>
-                        </Checkbox.Root>
-                      ))}
-                    {term ? (
-                      <PersonalFileSearchResults
-                        query={query}
-                        search={searchFiles}
-                        onChoose={(item) => {
-                          if (item.type === 'file') addFile(item);
-                          else {
-                            setFolder({
-                              name: item.name,
-                              path: item.path
-                                .split('/')
-                                .map(encodeURIComponent)
-                                .join('/'),
-                            });
-                            setQuery('');
-                          }
-                        }}
+                        onToggle={() => toggle(tab)}
                       />
-                    ) : (
-                      <>
-                        {folder && (
-                          <Button
-                            size="xs"
-                            variant="ghost"
-                            alignSelf="start"
-                            onClick={() => setFolder(undefined)}
-                          >
-                            Back to My Files
-                          </Button>
-                        )}
-                        <FileTree
-                          rootPath={folder?.path}
-                          rootLabel={folder?.name}
-                          revealPath={folder?.path}
-                          appearance={suhufFileTreeAppearance}
-                          FolderContents={FolderContents}
-                          onSelectFile={addFile}
-                        />
-                      </>
-                    )}
-                  </Stack>
-                </Box>
-                <Text role="status" fontSize="xs">
-                  {draft.length} of {maxConnectionTabs} sources selected
-                </Text>
-                <Flex gap="2" justify="end">
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    onClick={() => setOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    size="xs"
-                    disabled={draft.length > maxConnectionTabs}
-                    onClick={() => {
-                      setOpen(false);
-                      onApply(draft);
-                    }}
-                  >
-                    Apply sources
-                  </Button>
-                </Flex>
-              </Stack>
-            </Popover.Body>
+                    ))
+                  : undefined
+              }
+              files={
+                <>
+                  {selectedFiles.map((tab) => (
+                    <ConnectionPickerOption
+                      key={connectionId(tab)}
+                      name={tab.name}
+                      checked
+                      onToggle={() => toggle(tab)}
+                    />
+                  ))}
+                  {term ? (
+                    <PersonalFileSearchResults
+                      query={query}
+                      search={searchFiles}
+                      onChoose={(item) => {
+                        if (item.type === 'file') addFile(item);
+                        else {
+                          setFolder({
+                            name: item.name,
+                            path: item.path
+                              .split('/')
+                              .map(encodeURIComponent)
+                              .join('/'),
+                          });
+                          setQuery('');
+                        }
+                      }}
+                    />
+                  ) : (
+                    <>
+                      {folder && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          alignSelf="start"
+                          onClick={() => setFolder(undefined)}
+                        >
+                          Back to My Files
+                        </Button>
+                      )}
+                      <FileTree
+                        rootPath={folder?.path}
+                        rootLabel={folder?.name}
+                        revealPath={folder?.path}
+                        appearance={suhufFileTreeAppearance}
+                        FolderContents={FolderContents}
+                        onSelectFile={addFile}
+                      />
+                    </>
+                  )}
+                </>
+              }
+              emptyMessage="No sources found."
+              status={`${draft.length} of ${maxConnectionTabs} sources selected`}
+              actionLabel="Apply sources"
+              actionDisabled={draft.length > maxConnectionTabs}
+              onCancel={() => setOpen(false)}
+              onApply={() => {
+                setOpen(false);
+                onApply(draft);
+              }}
+            />
           </XPopoverContent>
         </Popover.Positioner>
       </Portal>

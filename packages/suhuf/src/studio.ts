@@ -94,11 +94,11 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf passage connections',
-      variants: 'Search, category tabs, and source choice',
+      variants: 'Search by category and multiple source selections',
       description:
-        'Search related books, switch categories, and choose a destination from the passage popover.',
+        'Search related books and select multiple sources to open at the same passage.',
       usage:
-        '<PassageConnectionsContent books={relatedBooks} play={playAyah} onChoose={openConnection} />',
+        '<PassageConnectionsContent books={relatedBooks} play={playAyah} onApply={openConnections} onCancel={dismiss} />',
       Preview: PassageConnectionsPreview,
     },
     {
@@ -106,7 +106,7 @@ export const suhufStudio = {
       name: 'Suhuf Connections footnotes',
       variants: 'Horizontal reading tools and collapsible footnotes',
       description:
-        'Adjust the reading size, see the current ayah, and read translator footnotes beside the passage.',
+        'Adjust the reading size and see the current ayah. Click anywhere on the footnote strip to expand or collapse the footnotes and move the toolbar with the reading pane.',
       usage:
         '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
       Preview: () =>
@@ -115,7 +115,8 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Connections',
-      variants: 'Source tabs, selection prompt, and book and file search',
+      variants:
+        'Source tabs, selection prompt, search by category, and panel toggle',
       description:
         'Find books and files, open matching folders, and choose up to five sources. Default tabs wait for a passage selection.',
       usage:

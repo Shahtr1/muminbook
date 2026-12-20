@@ -42,7 +42,11 @@ import type {
   WorkspaceFocusMode,
   ConnectionSource,
 } from './types';
-import { connectionId, maxConnectionTabs } from './connections';
+import {
+  connectionId,
+  maxConnectionTabs,
+  mergeConnectionTabs,
+} from './connections';
 
 export interface ConnectionSelection {
   source: string;
@@ -110,8 +114,8 @@ interface WorkspaceContext extends WorkspaceData {
   setConnectionPopoverOpen: (open: boolean) => void;
   connectionJump?: { id: string; position: SuhufPosition; revision: number };
   clearConnectionJump: () => void;
-  openConnection: (
-    source: ConnectionSource,
+  openConnections: (
+    sources: ConnectionSource[],
     position: SuhufPosition,
     closeIds?: string[]
   ) => boolean;
@@ -462,24 +466,27 @@ export function SuhufProvider({
     setConnectionPopoverOpen,
     connectionJump,
     clearConnectionJump,
-    openConnection: (source, position, closeIds = []) => {
-      const current = currentConfig();
-      const savedTabs = current?.layout?.connectionTabs ?? [];
-      const id = connectionId(source);
-      const tabs = savedTabs.filter(
-        (tab) => !closeIds.includes(connectionId(tab))
-      );
-      const exists = tabs.some((tab) => connectionId(tab) === id);
-      if (!exists && tabs.length >= maxConnectionTabs) return false;
-      const key = positionKey(['connections', source.kind, source.source]);
-      recordPosition(key, position);
+    openConnections: (sources, position, closeIds = []) => {
+      const [first] = sources;
+      if (!first) return false;
+      const savedTabs = currentConfig()?.layout?.connectionTabs ?? [];
+      const tabs = mergeConnectionTabs(savedTabs, sources, closeIds);
+      if (tabs.length > maxConnectionTabs) return false;
+      const tabsChanged =
+        tabs.length !== savedTabs.length ||
+        tabs.some((tab, index) => tab !== savedTabs[index]);
+      const id = connectionId(first);
+      for (const source of sources) {
+        recordPosition(
+          positionKey(['connections', source.kind, source.source]),
+          position
+        );
+      }
       savePositions(undefined, {
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,
-          ...((!exists || closeIds.length > 0) && {
-            connectionTabs: exists ? tabs : [...tabs, source],
-          }),
+          ...(tabsChanged && { connectionTabs: tabs }),
         },
       });
       setConnectionJump({

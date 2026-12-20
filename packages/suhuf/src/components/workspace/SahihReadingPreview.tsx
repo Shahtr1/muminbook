@@ -1,6 +1,9 @@
 import { Box, Flex } from '@chakra-ui/react';
 import { QuranDivisionType, READING_TEXT_SCALE } from '@muminbook/core';
-import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
+import {
+  ReadingToolSidebar,
+  horizontalReadingToolbarOverlay,
+} from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@muminbook/web/reading/components/content/EnglishContent';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { AyahContent } from '@muminbook/web/reading/types';
@@ -85,50 +88,59 @@ export function SahihReadingPreview({
   );
   return (
     <Box position="relative">
-      {footnotesPosition === 'right' && (
-        <Flex position="absolute" top="2" insetInlineEnd="2" zIndex={1}>
-          <ReadingToolSidebar
-            orientation="horizontal"
-            passageStore={passageStore}
-            textScale={textScale}
-            onTextScaleChange={(change) =>
-              setTextScale((current) => current + change)
-            }
-          />
-        </Flex>
-      )}
       <Box
         display={footnotesPosition === 'right' ? 'flex' : 'block'}
         h={footnotesPosition === 'right' ? '260px' : undefined}
         minW={0}
       >
         <Box
-          ref={setViewport}
-          flex={footnotesPosition === 'right' ? '1' : undefined}
+          position="relative"
+          flex="1"
           minW={0}
           minH={0}
-          css={sahihReadingAppearance.viewport}
-          maxH="24rem"
-          overflow="auto"
+          display="flex"
+          flexDirection="column"
         >
-          {viewport && (
-            <EnglishContent
-              data={ayat}
-              textScale={textScale}
-              surahs={surahs}
-              appearance={sahihReadingAppearance}
-              selectionBackgrounds={suhufAyahBackgrounds}
-              viewport={viewport}
-              onPassageChange={passageStore.setPassage}
-              onFootnoteSelect={(uuid, id) => {
-                setExpanded(true);
-                setSelection({
-                  uuid,
-                  id,
-                  readingUuid: passageStore.getPassage()?.uuid,
-                });
-              }}
-            />
+          <Box
+            ref={setViewport}
+            flex={footnotesPosition === 'right' ? '1' : undefined}
+            minW={0}
+            minH={0}
+            css={sahihReadingAppearance.viewport}
+            maxH="24rem"
+            overflow="auto"
+          >
+            {viewport && (
+              <EnglishContent
+                data={ayat}
+                textScale={textScale}
+                surahs={surahs}
+                appearance={sahihReadingAppearance}
+                selectionBackgrounds={suhufAyahBackgrounds}
+                viewport={viewport}
+                onPassageChange={passageStore.setPassage}
+                onFootnoteSelect={(uuid, id) => {
+                  setExpanded(true);
+                  setSelection({
+                    uuid,
+                    id,
+                    readingUuid: passageStore.getPassage()?.uuid,
+                  });
+                }}
+              />
+            )}
+          </Box>
+          {footnotesPosition === 'right' && (
+            <Flex css={horizontalReadingToolbarOverlay}>
+              <ReadingToolSidebar
+                orientation="horizontal"
+                passageStore={passageStore}
+                textScale={textScale}
+                onTextScaleChange={(change) =>
+                  setTextScale((current) => current + change)
+                }
+              />
+            </Flex>
           )}
         </Box>
         <SahihFootnotes

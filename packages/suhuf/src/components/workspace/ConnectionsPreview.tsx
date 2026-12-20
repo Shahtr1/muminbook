@@ -9,13 +9,14 @@ import {
 } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { PassageConnectionsContent } from './PassageConnectionsPopover';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FileTreeFolderContentsProps } from '@muminbook/web/ui/file-tree/FileTree';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { connectionId, defaultConnectionTabs } from '../../connections';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
+import { BottomPanelToggle } from './BottomPanelToggle';
 import { ConnectionsPrompt } from './ConnectionReader';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
@@ -63,6 +64,8 @@ function ConnectionsExample() {
     defaultConnectionTabs(books, [])
   );
   const [selected, setSelected] = useState('book:sahih');
+  const [expanded, setExpanded] = useState(true);
+  const contentId = useId();
   const tabBar = useWorkspaceTabBar();
   return (
     <Tabs.Root
@@ -102,12 +105,19 @@ function ConnectionsExample() {
             setSelected(tabs[0] ? connectionId(tabs[0]) : '');
           }}
         />
+        <BottomPanelToggle
+          expanded={expanded}
+          controls={contentId}
+          onToggle={() => setExpanded(!expanded)}
+        />
       </Flex>
-      <ConnectionsPrompt>
-        {sources.length
-          ? 'Select a passage to see its connections.'
-          : 'Add sources to Connections.'}
-      </ConnectionsPrompt>
+      <Flex id={contentId} display={expanded ? 'flex' : 'none'} flex="1">
+        <ConnectionsPrompt>
+          {sources.length
+            ? 'Select a passage to see its connections.'
+            : 'Add sources to Connections.'}
+        </ConnectionsPrompt>
+      </Flex>
     </Tabs.Root>
   );
 }
@@ -143,17 +153,18 @@ export function PassageConnectionsPreview() {
                     setDestination('Sample recitation selected');
                     setOpen(false);
                   }}
-                  onChoose={(source) => {
-                    setDestination(source.name);
+                  onApply={(sources) => {
+                    setDestination(sources.map(({ name }) => name).join(', '));
                     setOpen(false);
                   }}
+                  onCancel={() => setOpen(false)}
                 />
               </XPopoverContent>
             </Popover.Positioner>
           </Portal>
         </Popover.Root>
         <Text role="status" fontSize="sm">
-          {destination || 'Choose a connection from the sample passage.'}
+          {destination || 'Choose connections from the sample passage.'}
         </Text>
       </Stack>
     </WindowAppearanceContext.Provider>
