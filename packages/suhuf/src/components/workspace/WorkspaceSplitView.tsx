@@ -353,7 +353,7 @@ function LinkDestinationPane({
         <NativeSelect.Root size="sm" disabled={!available.length}>
           <NativeSelect.Field
             aria-label="Source book"
-            css={appearance.css}
+            css={appearance?.css}
             value={source ?? ''}
             onChange={(event) => {
               setRequestedSource(event.target.value);
