@@ -46,9 +46,10 @@ export const openSuhufSource = (data: {
   name?: string;
   division?: QuranDivisionSelection;
 }) => API.post<{ suhufId: string; existing: boolean }>('/suhuf/open', data);
-export const getFileWorkspace = (fileId: string) =>
+export const getFileWorkspace = (fileId: string, signal?: AbortSignal) =>
   API.get<{ suhufId: string; title: string } | null>(
-    `/suhuf/files/${fileId}/workspace`
+    `/suhuf/files/${fileId}/workspace`,
+    { signal }
   );
 export const getBookWorkspaces = (source: string, signal?: AbortSignal) =>
   API.get<{ id: string; title: string }[]>(

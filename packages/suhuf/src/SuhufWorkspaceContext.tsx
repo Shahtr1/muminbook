@@ -1,4 +1,5 @@
 import type {
+  DocumentCitation,
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
@@ -51,6 +52,7 @@ import {
 
 export interface ConnectionSelection {
   source: string;
+  direction: Direction;
   passage?: QuranPassage;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
@@ -81,6 +83,7 @@ import {
 } from './workspaceTabs';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { useFileWorkspaceGuard } from './hooks/useFileWorkspaceGuard';
+import { getFileWorkspace } from './suhuf.service';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -111,7 +114,12 @@ interface WorkspaceData {
 
 interface WorkspaceContext extends WorkspaceData {
   pendingCitation?: CitationInsertion;
-  queueCitation: (request: CitationInsertion) => void;
+  openCitationDocument: (
+    file: ResourceSummary,
+    citation: DocumentCitation,
+    origin: Direction,
+    signal: AbortSignal
+  ) => Promise<void>;
   takeCitation: (request: CitationInsertion) => boolean;
   connectionReplacement?: {
     sources: ConnectionSource[];
@@ -133,6 +141,7 @@ interface WorkspaceContext extends WorkspaceData {
   selectConnectionPassage: (
     source: string,
     passage: QuranPassage,
+    direction: Direction,
     play?: () => void
   ) => void;
   clearConnectionSelection: () => void;
@@ -212,8 +221,19 @@ export function SuhufProvider({
     []
   );
   const selectConnectionPassage = useCallback(
-    (source: string, passage: QuranPassage, play?: () => void) => {
-      setConnectionSelection({ source, passage, rect: selectionRect(), play });
+    (
+      source: string,
+      passage: QuranPassage,
+      direction: Direction,
+      play?: () => void
+    ) => {
+      setConnectionSelection({
+        source,
+        passage,
+        direction,
+        rect: selectionRect(),
+        play,
+      });
       setConnectionPopoverOpen(true);
     },
     []
@@ -239,26 +259,25 @@ export function SuhufProvider({
     [queryClient, suhuf._id, suhuf.config]
   );
   const updateConfig = useCallback(
-    (change: SuhufConfig) => {
+    (change: SuhufConfig, waitForSave = false) => {
       const current = currentConfig();
       const patch = followWorkspaceSelection(current, change);
       const positionsToSave = positionsForTabsBeingLeft(current, patch);
       const persistConfig = (next: SuhufConfig) =>
         positionsToSave.length
-          ? savePositions(positionsToSave, next)
-          : saveConfig(next);
+          ? savePositions(positionsToSave, next, waitForSave)
+          : saveConfig(next, waitForSave);
       const migrated = legacyReadingFiles(current);
       const additions = Object.entries(migrated);
       const legacySidebar = current?.layout?.reading?.length;
       if (!additions.length && !legacySidebar) {
-        persistConfig(patch);
-        return;
+        return persistConfig(patch);
       }
       const readingFiles = { ...patch.readingFiles };
       for (const [key, fields] of additions) {
         readingFiles[key] = { ...fields, ...readingFiles[key] };
       }
-      persistConfig({
+      return persistConfig({
         ...patch,
         ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
         readingFiles,
@@ -423,6 +442,58 @@ export function SuhufProvider({
     if (result.patch) updateConfig(result.patch);
   }
 
+  async function openCitationDocument(
+    file: ResourceSummary,
+    citation: DocumentCitation,
+    origin: Direction,
+    signal: AbortSignal
+  ) {
+    const owner = await getFileWorkspace(file._id, signal);
+    signal.throwIfAborted();
+    if (owner && owner.suhufId !== suhuf._id) {
+      throw new Error(
+        `This Document is open in ${owner.title}. Close its tab there or choose another Document.`
+      );
+    }
+
+    const config = currentConfig();
+    const id = fileTabId(file._id);
+    const isVisible = (
+      config: SuhufConfig | undefined,
+      unavailable?: string[]
+    ) =>
+      getVisibleWorkspacePanels(config, unavailable).some(
+        ({ activeTabId, direction }) =>
+          activeTabId === id &&
+          (direction === 'left' || config?.layout?.isSplit)
+      );
+    const useCursor = isVisible(config, suhuf.unavailableFileIds);
+    const opened = openWorkspaceTab(
+      config,
+      { id, fileType: 'user', source: file._id, name: file.name },
+      {
+        preferredDirection: origin === 'left' ? 'right' : 'left',
+        unavailableFileIds: suhuf.unavailableFileIds,
+      }
+    );
+    if (!opened) throw new Error(suhufFileTabLimitMessage);
+    if (opened.patch) await updateConfig(opened.patch, true);
+    signal.throwIfAborted();
+
+    const latest = queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id]);
+    if (!latest || !isVisible(latest.config, latest.unavailableFileIds))
+      throw new Error('The Document could not be opened. Try again.');
+
+    const request: CitationInsertion = {
+      file: file._id,
+      citation,
+      placement: useCursor ? 'cursor' : 'end',
+    };
+    window.getSelection()?.removeAllRanges();
+    pendingCitationRef.current = request;
+    setPendingCitation(request);
+  }
+
   function focusPanel(direction: Direction, followSelection = false) {
     const config = currentConfig();
     const current = getWorkspacePanels(config);
@@ -479,10 +550,7 @@ export function SuhufProvider({
 
   const value: WorkspaceContext = {
     pendingCitation,
-    queueCitation: (request) => {
-      pendingCitationRef.current = request;
-      setPendingCitation(request);
-    },
+    openCitationDocument,
     takeCitation: (request) => {
       if (pendingCitationRef.current !== request) return false;
       pendingCitationRef.current = undefined;

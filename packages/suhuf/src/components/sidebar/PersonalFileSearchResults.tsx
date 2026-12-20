@@ -12,10 +12,12 @@ import { suhufFileTreeAppearance } from '../../suhufIdentity';
 export function PersonalFileSearchResults({
   query,
   onChoose,
+  documentsOnly = false,
   search = searchPersonalResources,
 }: {
   query: string;
   onChoose: (item: ResourceSearchMatch) => void;
+  documentsOnly?: boolean;
   search?: typeof searchPersonalResources;
 }) {
   const normalized = query.trim();
@@ -58,7 +60,12 @@ export function PersonalFileSearchResults({
         </Button>
       </Flex>
     );
-  if (!results.data.matches.length)
+  const matches = documentsOnly
+    ? results.data.matches.filter(
+        (item) => item.type === 'folder' || item.fileFormat === 'document'
+      )
+    : results.data.matches;
+  if (!matches.length && !results.data.hasMore)
     return (
       <Text role="status" fontSize="xs">
         No matching files or folders.
@@ -67,7 +74,7 @@ export function PersonalFileSearchResults({
 
   return (
     <Stack gap="1">
-      {results.data.matches.map((item) => {
+      {matches.map((item) => {
         const parent = item.path.split('/').slice(1, -1).join(' / ');
         return (
           <Button

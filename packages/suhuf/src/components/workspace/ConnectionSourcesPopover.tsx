@@ -5,7 +5,6 @@ import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
-import { useResources } from '@muminbook/web/files/hooks/useResources';
 import type {
   ResourceSummary,
   searchPersonalResources,
@@ -24,22 +23,13 @@ import type { ConnectionSource } from '../../types';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import { PersonalFileSearchResults } from '../sidebar/PersonalFileSearchResults';
-
-function DocumentFolders({ path, children }: FileTreeFolderContentsProps) {
-  const result = useResources(path);
-  return children({
-    ...result,
-    resources: result.resources.filter(
-      (item) => item.type === 'folder' || item.fileFormat === 'document'
-    ),
-  });
-}
+import { DocumentFolderContents } from '../sidebar/DocumentFolderContents';
 
 export function ConnectionSourcesPopover({
   tabs,
   books,
   onApply,
-  FolderContents = DocumentFolders,
+  FolderContents = DocumentFolderContents,
   searchFiles,
 }: {
   tabs: ConnectionSource[];

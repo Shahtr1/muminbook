@@ -15,12 +15,13 @@ import {
   mergeConnectionTabs,
 } from '../../connections';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import type { ConnectionSource, SuhufPosition } from '../../types';
+import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
   ConnectionFileIcon,
   ConnectionPlayIcon,
 } from '../icons/ConnectionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
+import { CitationDocumentChooser } from './CitationDocumentChooser';
 import {
   citationQueryKey,
   getPassageCitation,
@@ -226,20 +227,22 @@ export function PassageConnectionsContent({
   );
 }
 
-function SelectionConnections() {
+function SelectionConnections({
+  onAddCitation,
+}: {
+  onAddCitation: (selection: {
+    citation: DocumentCitation;
+    direction: Direction;
+  }) => void;
+}) {
   const {
     connectionSelection: selection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,
     openConnections,
     setConnectionReplacement,
-    layout,
-    panels,
-    selectTab,
-    queueCitation,
   } = useSuhufWorkspaceContext();
   const { books } = useBooks();
-  const [citation, setCitation] = useState<DocumentCitation>();
   const origin = books.find((book) => book.uuid === selection?.source);
   const uuid = selection?.passage?.uuid;
   const source = selection?.source;
@@ -257,22 +260,6 @@ function SelectionConnections() {
     meta: fileAvailabilityQueryMeta,
   });
   const resolved = lookup.isError ? undefined : lookup.data;
-  const destinations = panels
-    .filter(({ direction }) => direction === 'left' || layout.isSplit)
-    .flatMap(({ tabs, direction, activeTabId }) =>
-      (tabs ?? []).flatMap((tab) =>
-        tab.fileType === 'user' && tab.source && tab.name
-          ? [
-              {
-                ...tab,
-                file: tab.source,
-                direction,
-                isActive: tab.id === activeTabId,
-              },
-            ]
-          : []
-      )
-    );
   const results =
     selection?.passage &&
     isQuranReadingSource(selection.source) &&
@@ -324,9 +311,12 @@ function SelectionConnections() {
                     : undefined
                 }
                 addCitation={
-                  resolved?.citation
+                  resolved?.citation && selection
                     ? () => {
-                        setCitation(resolved.citation);
+                        onAddCitation({
+                          citation: resolved.citation,
+                          direction: selection.direction,
+                        });
                         setConnectionPopoverOpen(false);
                       }
                     : undefined
@@ -364,45 +354,6 @@ function SelectionConnections() {
           </Popover.Positioner>
         </Portal>
       </Popover.Root>
-      {citation && (
-        <XModal
-          isOpen
-          title="Add to Document"
-          onClose={() => setCitation(undefined)}
-        >
-          <Stack gap="3" maxH="50dvh" overflowY="auto">
-            <Text fontSize="sm">{citation.label}</Text>
-            {destinations.length ? (
-              destinations.map(({ id, file, name, direction, isActive }) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant="ghost"
-                  justifyContent="start"
-                  onClick={() => {
-                    window.getSelection()?.removeAllRanges();
-                    queueCitation({
-                      file,
-                      citation,
-                      placement: isActive ? 'cursor' : 'end',
-                    });
-                    selectTab(direction, id);
-                    setCitation(undefined);
-                  }}
-                >
-                  <ConnectionFileIcon aria-hidden="true" />
-                  {name ?? 'Document'}
-                </Button>
-              ))
-            ) : (
-              <Text>
-                Open a Document in this workspace, then select the passage
-                again.
-              </Text>
-            )}
-          </Stack>
-        </XModal>
-      )}
     </>
   );
 }
@@ -412,16 +363,52 @@ export function PassageConnectionsPopover() {
     connectionSelection,
     connectionReplacement,
     setConnectionReplacement,
+    panels,
+    openCitationDocument,
   } = useSuhufWorkspaceContext();
+  const [chosenPassage, setChosenPassage] = useState<{
+    citation: DocumentCitation;
+    direction: Direction;
+  }>();
+  const openDocuments = panels.flatMap(({ tabs }) =>
+    (tabs ?? []).flatMap((tab) =>
+      tab.fileType === 'user' && tab.source && tab.name
+        ? [
+            {
+              _id: tab.source,
+              name: tab.name,
+              type: 'file' as const,
+              fileFormat: 'document' as const,
+            },
+          ]
+        : []
+    )
+  );
   return (
     <>
       <SelectionConnections
+        onAddCitation={setChosenPassage}
         key={
           connectionSelection
             ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
             : 'none'
         }
       />
+      {chosenPassage && (
+        <CitationDocumentChooser
+          label={chosenPassage.citation.label}
+          openDocuments={openDocuments}
+          onChoose={(file, signal) =>
+            openCitationDocument(
+              file,
+              chosenPassage.citation,
+              chosenPassage.direction,
+              signal
+            )
+          }
+          onClose={() => setChosenPassage(undefined)}
+        />
+      )}
       {connectionReplacement && (
         <ReplaceConnectionSources
           destination={connectionReplacement}

@@ -132,6 +132,7 @@ function PanelContent({
           selectConnectionPassage(
             source,
             passage,
+            panel.direction,
             recitation.select && surahId
               ? () => {
                   void recitation.select?.(

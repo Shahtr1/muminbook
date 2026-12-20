@@ -232,9 +232,11 @@ export function openWorkspaceTab(
   tab: SuhufTab,
   {
     besideReading = false,
+    preferredDirection,
     unavailableFileIds = [],
   }: {
     besideReading?: boolean;
+    preferredDirection?: Direction;
     unavailableFileIds?: readonly string[];
   } = {}
 ) {
@@ -256,6 +258,7 @@ export function openWorkspaceTab(
   const other = panels.find((panel) => panel !== focused);
   const destination =
     (hasTab(focused) ? focused : panels.find(hasTab)) ??
+    panels.find(({ direction }) => direction === preferredDirection) ??
     (besideReading && focused.fileType === 'reading' && focused.source && other
       ? other
       : focused);

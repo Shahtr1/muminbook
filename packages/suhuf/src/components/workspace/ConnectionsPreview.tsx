@@ -16,6 +16,7 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { connectionId, defaultConnectionTabs } from '../../connections';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
+import { CitationDocumentChooser } from './CitationDocumentChooser';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { ConnectionsPrompt } from './ConnectionReader';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
@@ -53,6 +54,7 @@ async function searchSampleFiles(query: string) {
           _id: '123456789012345678901234',
           name: 'Study notes',
           type: 'file' as const,
+          fileFormat: 'document' as const,
           path: 'my-files/Study notes',
         },
       ]
@@ -133,6 +135,7 @@ export function ConnectionsPreview() {
 export function PassageConnectionsPreview() {
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState('');
+  const [addingCitation, setAddingCitation] = useState(false);
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack>
@@ -161,8 +164,8 @@ export function PassageConnectionsPreview() {
                     setOpen(false);
                   }}
                   addCitation={() => {
-                    setDestination('Sample citation added to Study notes');
                     setOpen(false);
+                    setAddingCitation(true);
                   }}
                   play={() => {
                     setDestination('Sample recitation selected');
@@ -178,6 +181,24 @@ export function PassageConnectionsPreview() {
             </Popover.Positioner>
           </Portal>
         </Popover.Root>
+        {addingCitation && (
+          <CitationDocumentChooser
+            label="Saheeh International · 1:1"
+            openDocuments={[]}
+            FolderContents={SampleFiles}
+            searchFiles={searchSampleFiles}
+            createDocument={async (name) => ({
+              _id: 'sample-document',
+              name,
+              type: 'file',
+              fileFormat: 'document',
+            })}
+            onChoose={async ({ name }) =>
+              setDestination(`Sample citation added to ${name}`)
+            }
+            onClose={() => setAddingCitation(false)}
+          />
+        )}
         <Text role="status" fontSize="sm">
           {destination || 'Choose connections from the sample passage.'}
         </Text>

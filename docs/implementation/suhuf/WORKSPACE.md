@@ -54,9 +54,9 @@ Format changes locally, maintain regression cases, and let CI run formatting che
 
 ## Next: Phase 2 source links and quotations
 
-The first citation slice adds **Add to Document** for a Document already open in the current workspace. The citation reopens its book passage in Connections, and the **Files** results open the first citing block in the saved Document. Explorer writes the lookup keys with the accepted Document revision and filters backlinks by ownership and Trash status. The first provider uses the published Quran Foundation generation as the edition revision. A changed generation requires review before the citation can open. The synthetic narration test exercises the same persistence contract.
+The citation reopens its book passage in Connections, and the **Files** results open the first citing block in the saved Document. Explorer writes the lookup keys with the accepted Document revision and filters backlinks by ownership and Trash status. The first provider uses the published Quran Foundation generation as the edition revision. A changed generation requires review before the citation can open. The synthetic narration test exercises the same persistence contract.
 
-The full file chooser, links from selected writing, Document-to-Document links, quotation editing, and ruku boundary verification remain pending.
+**Add to Document** also lets readers browse or search My Files, pick an existing Document, or create one in the selected folder. New tabs open beside the cited book after the workspace accepts the file claim. A Document held by another workspace must be closed there before it can be opened here. Links from selected writing, Document-to-Document links, quotation editing, and ruku boundary verification remain pending.
 
 Continue the discussion one decision at a time before coding. The window/file ownership rules above remain the foundation for all source-opening flows. Start the next implementation branch from `develop`, which already includes the Connections reader and saved source tabs.
 

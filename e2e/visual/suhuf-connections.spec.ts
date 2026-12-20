@@ -36,6 +36,8 @@ async function setup(
   let revision = 0;
   let bottomRequests = 0;
   let folderRequests = 0;
+  let documentCreates = 0;
+  let rejectNextPanelSave = false;
   let failText = false;
   let textGate: Promise<void> | undefined;
   let preferences: QuranReadingPreferences = {};
@@ -142,6 +144,28 @@ async function setup(
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (enableCitations && /^\/suhuf\/files\/[^/]+\/workspace$/.test(pathname))
+      return route.fulfill({ json: null });
+    if (
+      enableCitations &&
+      pathname === '/resources' &&
+      route.request().method() === 'POST'
+    ) {
+      const { name, path } = route.request().postDataJSON();
+      documentCreates++;
+      savedDocument = {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [{ type: 'paragraph', attrs: { id: blockId } }],
+        },
+      };
+      return route.fulfill({
+        status: 201,
+        json: { ...notes, name, path: `${path}/${name}` },
+      });
+    }
     if (enableCitations && pathname === '/suhuf/citations') {
       const match = documentCitations(savedDocument.content)[0];
       return route.fulfill({
@@ -202,6 +226,13 @@ async function setup(
     }
     if (pathname === '/suhuf/connections/config') {
       const patch = route.request().postDataJSON();
+      if (patch.panels && rejectNextPanelSave) {
+        rejectNextPanelSave = false;
+        return route.fulfill({
+          status: 409,
+          json: { message: 'Could not open Document. Try again.' },
+        });
+      }
       if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
       if (patch.positions)
         config.positions = { ...config.positions, ...patch.positions };
@@ -287,6 +318,10 @@ async function setup(
   return {
     config,
     savedDocument: () => savedDocument,
+    documentCreates: () => documentCreates,
+    rejectPanelSave: () => {
+      rejectNextPanelSave = true;
+    },
     preferences: () => preferences,
     bottomRequests: () => bottomRequests,
     folderRequests: () => folderRequests,
@@ -304,6 +339,89 @@ async function setup(
       };
     },
   };
+}
+
+for (const createNew of [false, true]) {
+  test(`Add to Document can ${createNew ? 'create a note in a folder and retry opening it' : 'find an existing note in My Files'}`, async ({
+    page,
+  }) => {
+    const state = await setup(page, 'dark', undefined, true);
+    const reader = page.getByRole('region', { name: 'Left pane', exact: true });
+    const passage = reader
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    await expect(passage).toBeVisible();
+    await passage.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    await page
+      .getByRole('dialog', { name: 'Passage connections' })
+      .getByRole('button', { name: 'Add to Document' })
+      .click();
+    const chooser = page.getByRole('dialog', { name: 'Add to Document' });
+    const search = chooser.getByRole('textbox', { name: 'Search My Files' });
+    if (createNew) {
+      await search.fill('Archive');
+      await chooser.getByRole('button', { name: /Archive.*Research/ }).click();
+      await chooser
+        .getByRole('button', { name: 'New Document in Archive' })
+        .click();
+      const form = page.getByRole('dialog', { name: 'New file' });
+      await form
+        .getByRole('textbox', { name: 'File name' })
+        .fill('Fresh notes');
+      state.rejectPanelSave();
+      const creation = page.waitForRequest(
+        (request) =>
+          request.method() === 'POST' &&
+          new URL(request.url()).pathname === '/resources'
+      );
+      await form.getByRole('button', { name: 'Create', exact: true }).click();
+      expect((await creation).postDataJSON()).toMatchObject({
+        name: 'Fresh notes',
+        path: 'my-files/Research/Archive',
+        fileFormat: 'document',
+      });
+      await expect(chooser.getByRole('alert')).toBeVisible();
+      expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
+      await chooser.getByRole('button', { name: 'Open Fresh notes' }).click();
+      expect(state.documentCreates()).toBe(1);
+    } else {
+      await page.route(
+        '**/suhuf/files/*/workspace',
+        (route) =>
+          route.fulfill({
+            json: { suhufId: 'other-workspace', title: 'Evening study' },
+          }),
+        { times: 1 }
+      );
+      await search.fill('Reading notes');
+      const result = chooser.getByRole('button', {
+        name: /Reading notes.*Research.*Archive/,
+      });
+      await result.click();
+      await expect(chooser.getByRole('alert')).toContainText('Evening study');
+      expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
+      await result.click();
+    }
+    await expect(chooser).toBeHidden();
+    const writingPane = page.getByRole('region', {
+      name: 'Right pane',
+      exact: true,
+    });
+    await expect(
+      writingPane.getByRole('button', { name: 'Arabic Quran · 1:1' })
+    ).toBeVisible();
+    await expect(passage).toBeVisible();
+    await expect
+      .poll(() => documentCitations(state.savedDocument().content).length)
+      .toBe(1);
+  });
 }
 
 test('a backlink scrolls to its paragraph on first open and when revisited', async ({
@@ -456,9 +574,7 @@ for (const { theme, scenario } of [
       await editor.focus();
       for (let i = 0; i < 3; i++) await editor.press('ArrowRight');
       await expect(documentPane.getByLabel('Line 1, column 4')).toBeVisible();
-      await left
-        .getByRole('tab', { name: 'Arabic Quran', exact: true })
-        .focus();
+      await editor.blur();
     }
     const passage = left
       .locator('[data-reading-ayah="1"] [data-reading-text]')
@@ -502,6 +618,7 @@ for (const { theme, scenario } of [
         ? ['My ', 'citation', 'reflection']
         : ['My reflection', 'citation']
     );
+    await page.mouse.move(0, 0);
     await citation.click();
     await expect
       .poll(() => state.config.layout?.bottomTab)

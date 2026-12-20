@@ -94,9 +94,10 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf passage connections',
-      variants: 'Search by category and multiple source selections',
+      variants:
+        'Search by category, multiple source selections, and the Document chooser',
       description:
-        'Search related books and select multiple sources to open at the same passage.',
+        'Open related books or add the sample passage to an existing or new Document.',
       usage:
         '<PassageConnectionsContent books={relatedBooks} play={playAyah} onApply={openConnections} onCancel={dismiss} />',
       Preview: PassageConnectionsPreview,

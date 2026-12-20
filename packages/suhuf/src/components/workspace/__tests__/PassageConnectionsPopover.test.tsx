@@ -1,6 +1,7 @@
 import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,8 +20,7 @@ const mocks = vi.hoisted(() => ({
   useBooks: vi.fn(),
   openConnections: vi.fn(),
   play: vi.fn(),
-  queueCitation: vi.fn(),
-  selectTab: vi.fn(),
+  openCitationDocument: vi.fn(),
 }));
 vi.mock('../../../suhuf.service', () => ({
   citationQueryKey: ['suhuf-citations'],
@@ -58,6 +58,7 @@ function setup() {
   const state = {
     connectionSelection: {
       source: 'indopak',
+      direction: 'left',
       passage: { uuid: 30 },
       rect: new DOMRect(20, 20, 30, 20),
       play: mocks.play,
@@ -82,8 +83,7 @@ function setup() {
       state.connectionReplacement = destination;
       view.rerender(content());
     },
-    queueCitation: mocks.queueCitation,
-    selectTab: mocks.selectTab,
+    openCitationDocument: mocks.openCitationDocument,
   };
   mocks.useContext.mockReturnValue(state);
   const content = () => (
@@ -132,13 +132,20 @@ it('chooses an open Document for the verified citation', async () => {
   const chooser = within(
     await screen.findByRole('dialog', { name: 'Add to Document' })
   );
-  fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
-  expect(mocks.queueCitation).toHaveBeenCalledWith({
-    file: 'note',
-    citation: expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
-    placement: 'end',
+  await act(async () => {
+    fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
   });
-  expect(mocks.selectTab).toHaveBeenCalledWith('right', 'note');
+  expect(mocks.openCitationDocument).toHaveBeenCalledWith(
+    { _id: 'note', name: 'Field notes', type: 'file', fileFormat: 'document' },
+    expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
+    'left',
+    expect.any(AbortSignal)
+  );
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: 'Add to Document' })
+    ).not.toBeInTheDocument()
+  );
 });
 
 it('keeps requested tabs and retries replacement when workspace capacity changes', async () => {
