@@ -210,9 +210,9 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf popover',
-      variants: 'Small, medium, large, optional arrow',
+      variants: 'Small, medium, large, optional arrow, file dialog',
       description:
-        'Preview the shared Suhuf popover used for book details, filters, and hidden tabs.',
+        'Preview the Suhuf popover sizes or create a sample file in the Suhuf dialog.',
       usage: '<XPopoverContent size="md" showArrow={false}>…</XPopoverContent>',
       Preview: SuhufPopoverPreview,
     },

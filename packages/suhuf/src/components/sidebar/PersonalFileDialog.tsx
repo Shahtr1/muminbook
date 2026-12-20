@@ -15,10 +15,7 @@ import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFold
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useId, useState } from 'react';
-import {
-  suhufFileTreeAppearance,
-  suhufWindowAppearance,
-} from '../../suhufIdentity';
+import { suhufFileTreeAppearance } from '../../suhufIdentity';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 
 export type PersonalFileOperation = {
@@ -79,7 +76,6 @@ export function PersonalFileDialog({
       title={<Dialog.Title as="span">{title}</Dialog.Title>}
       onClose={pending ? undefined : onClose}
       showCloseButton={false}
-      contentStyles={suhufWindowAppearance.closeDialog}
       footer={
         <>
           <Button

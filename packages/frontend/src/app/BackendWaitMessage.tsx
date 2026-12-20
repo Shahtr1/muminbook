@@ -1,5 +1,5 @@
 import { Box, Dialog, HStack, Spinner, Stack, Text } from '@chakra-ui/react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   isWaitingForBackend,
   subscribeToBackend,
@@ -7,6 +7,7 @@ import {
 import { isAndroidApp } from './platform/platform';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { backendWaitingTips } from './backendWaitingTips';
 
@@ -18,6 +19,7 @@ export function BackendWaitMessage({
   connectingInDialog?: boolean;
 }) {
   const waiting = useSyncExternalStore(subscribeToBackend, isWaitingForBackend);
+  const dialog = useContext(WindowAppearanceContext)?.dialog;
   const { surface, text } = useSemanticColors();
 
   if (!waiting) return null;
@@ -28,9 +30,8 @@ export function BackendWaitMessage({
         isOpen
         contentStyles={{
           maxW: 'sm',
-          bg: surface.elevated,
           color: text.primary,
-          borderRadius: 'xl',
+          ...(!dialog && { bg: surface.elevated, borderRadius: 'xl' }),
         }}
       >
         <ConnectionWaitContent inDialog />

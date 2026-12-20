@@ -276,6 +276,14 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(popover).toBeHidden();
       await expect(trigger).toBeFocused();
     }
+    await page.getByRole('button', { name: 'Open Suhuf file dialog' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New file' });
+    await expect(dialog).toHaveCSS(
+      'background-color',
+      mode === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+    );
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test(`popover dismissal follows the input method in ${mode} mode`, async ({

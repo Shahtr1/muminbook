@@ -131,7 +131,7 @@ export const sadaWindowAppearance = {
     labelColor: sadaColor('iconActive'),
   },
   popover: overlay,
-  closeDialog: {
+  dialog: {
     ...overlay,
     '--dialog-background': sadaColor('content'),
     borderRadius: 'lg',

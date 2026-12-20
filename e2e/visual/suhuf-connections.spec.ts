@@ -356,10 +356,14 @@ for (const theme of ['light', 'dark']) {
     }
     const connections = await selectAyah();
     await connections.getByRole('button', { name: 'Add to Document' }).click();
-    await page
-      .getByRole('dialog', { name: 'Add to Document' })
-      .getByRole('button', { name: 'Reading notes' })
-      .click();
+    const documentDialog = page.getByRole('dialog', {
+      name: 'Add to Document',
+    });
+    await expect(documentDialog).toHaveCSS(
+      'background-color',
+      theme === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+    );
+    await documentDialog.getByRole('button', { name: 'Reading notes' }).click();
     const citation = left.getByRole('button', { name: 'Arabic Quran · 1:1' });
     await expect(citation).toBeVisible();
     await expect
@@ -381,6 +385,33 @@ for (const theme of ['light', 'dark']) {
     ).toContainText('My reflection');
   });
 }
+
+test('Suhuf confirmation opened from My Files uses the window dialog appearance', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: { leftTab: 'files', isLeftTabOpen: true },
+  });
+  await page.route('**/suhuf/files/*/workspace', (route) =>
+    route.fulfill({
+      json: { suhufId: 'other-workspace', title: 'Evening study' },
+    })
+  );
+  const files = page.getByRole('region', { name: 'My Files sidebar' });
+  await files
+    .getByRole('button', { name: 'Search My Files', exact: true })
+    .click();
+  await files
+    .getByRole('textbox', { name: 'Search My Files' })
+    .fill('Reading notes');
+  await files
+    .getByRole('button', { name: /Reading notes.*Research.*Archive/ })
+    .click();
+  const confirmation = page.getByRole('dialog', { name: 'File already open' });
+  await expect(confirmation).toHaveCSS('background-color', 'rgb(24, 24, 24)');
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirmation).toBeHidden();
+});
 
 test('Suhuf finds nested folders and documents in My Files and Connections', async ({
   page,

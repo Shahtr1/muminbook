@@ -53,6 +53,7 @@ import { suhufRoute } from './suhuf/hooks/useOpenSuhuf';
 import { getWindowAppForPath } from './windows/getWindowAppForPath';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
 import { AccountPlaybackProvider } from './sada/AccountPlaybackProvider';
 import { SadaRoute } from './sada/SadaRoute';
@@ -98,24 +99,26 @@ export function AppRoutes() {
                 : undefined
             }
           >
-            <RequireSession>
-              <WindowAudioActivityProvider>
-                <AccountPlaybackProvider>
-                  <ExplorerIntegration basePath={`/${explorerRoute}`}>
-                    <AppContainer
-                      windowApps={windowApps}
-                      animateWindow={animateWindow}
-                      preparingPath={preparingPath}
-                      nonWindowAnalyticsApp={
-                        matchPath(`/${explorerRoute}/*`, location.pathname)
-                          ? 'explorer'
-                          : undefined
-                      }
-                    />
-                  </ExplorerIntegration>
-                </AccountPlaybackProvider>
-              </WindowAudioActivityProvider>
-            </RequireSession>
+            <ModalProvider>
+              <RequireSession>
+                <WindowAudioActivityProvider>
+                  <AccountPlaybackProvider>
+                    <ExplorerIntegration basePath={`/${explorerRoute}`}>
+                      <AppContainer
+                        windowApps={windowApps}
+                        animateWindow={animateWindow}
+                        preparingPath={preparingPath}
+                        nonWindowAnalyticsApp={
+                          matchPath(`/${explorerRoute}/*`, location.pathname)
+                            ? 'explorer'
+                            : undefined
+                        }
+                      />
+                    </ExplorerIntegration>
+                  </AccountPlaybackProvider>
+                </WindowAudioActivityProvider>
+              </RequireSession>
+            </ModalProvider>
           </WindowAppearanceContext.Provider>
         }
       >
