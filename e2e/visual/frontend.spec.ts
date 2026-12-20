@@ -142,6 +142,14 @@ async function documentAction(
       await popup.getByRole('button', { name: category, exact: true }).click();
   }
   await expect(popup).toBeVisible();
+  // Category expansion changes the row positions inside the scrollable menu.
+  await popup.evaluate(async (element) => {
+    await Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished.catch(() => undefined))
+    );
+  });
   await popup
     .getByRole('button', { name: action, exact: true })
     .click({ timeout: 8_000 });
@@ -2426,14 +2434,7 @@ for (const mode of ['light', 'dark'] as const) {
       const sample = page.locator(
         '[data-resource-name="Surah reflection.txt"]'
       );
-      await sample
-        .getByRole('button', { name: /Surah reflection/ })
-        .first()
-        .click();
-      if (desktop)
-        await expect(
-          details.getByText('Surah reflection.txt', { exact: true })
-        ).toBeVisible();
+      // File names open Suhuf now; exercise Explorer actions without opening the file.
       await sample
         .getByRole('button', { name: 'Actions for Surah reflection.txt' })
         .click();
