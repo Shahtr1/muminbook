@@ -146,6 +146,12 @@ export function useDocumentLineGuides(
       if (disposed || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
+        if (
+          disposed ||
+          editor.isDestroyed ||
+          !surface.contains(editor.view.dom)
+        )
+          return;
         const next = lineOffsets(editor, surface);
         const position = cursorPosition(editor, surface, next);
         setCursor((previous) =>
@@ -169,13 +175,29 @@ export function useDocumentLineGuides(
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(surface);
-    observer.observe(editor.view.dom);
+    let editorElement: HTMLElement | undefined;
+    const stopObservingEditor = () => {
+      if (editorElement) observer.unobserve(editorElement);
+      editorElement = undefined;
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const observeEditor = () => {
+      if (editor.isDestroyed) return;
+      editorElement = editor.view.dom;
+      observer.observe(editorElement);
+      schedule();
+    };
+    editor.on('mount', observeEditor);
+    editor.on('unmount', stopObservingEditor);
+    observeEditor();
     // Resizing a wrap, loading a font, or applying a non-emitting saved revision can move lines.
     editor.on('transaction', schedule);
-    void surface.ownerDocument.fonts.ready.then(schedule);
-    schedule();
+    void surface.ownerDocument.fonts?.ready.then(schedule);
     return () => {
       disposed = true;
+      editor.off('mount', observeEditor);
+      editor.off('unmount', stopObservingEditor);
       observer.disconnect();
       editor.off('transaction', schedule);
       cancelAnimationFrame(frame);
