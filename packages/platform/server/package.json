@@ -20,6 +20,10 @@
       "muminbook-server-source": "./src/requestOwner.ts",
       "default": "./dist/requestOwner.js"
     },
+    "./schemas/book-passage.schema": {
+      "muminbook-server-source": "./src/schemas/book-passage.schema.ts",
+      "default": "./dist/schemas/book-passage.schema.js"
+    },
     "./schemas/name.schema": {
       "muminbook-server-source": "./src/schemas/name.schema.ts",
       "default": "./dist/schemas/name.schema.js"

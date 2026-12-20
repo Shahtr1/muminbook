@@ -1197,6 +1197,17 @@
   accent-color: var(--sada-accent);
 }
 
+.sada-playlist-selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sada-playlist-selection button:disabled {
+  opacity: 0.55;
+}
+
 .sada-playlist-tracks {
   height: min(var(--sada-list-height), 34dvh);
   border: 1px solid var(--sada-divider);

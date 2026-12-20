@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import system from '@muminbook/web/ui/theme/system';
 
 export const categories = [
@@ -48,11 +49,7 @@ export const categories = [
 export type Category = (typeof categories)[number]['id'];
 
 export function matchesSearch(query: string, ...fields: string[]) {
-  const text = fields.join(' ').toLowerCase();
-  return query
-    .toLowerCase()
-    .split(/\s+/)
-    .every((term) => text.includes(term));
+  return createNameSearch(query).matches(...fields);
 }
 
 const typography = [

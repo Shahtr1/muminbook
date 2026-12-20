@@ -90,7 +90,7 @@ export function CollapsibleWorkspaceBar({
           icon={expanded ? LuChevronRight : LuChevronLeft}
           iconSize={14}
           tooltipPlacement="top"
-          css={{ w: '20px', minW: '20px', alignSelf: 'center' }}
+          css={{ w: '20px', minW: '20px', h: 'auto', alignSelf: 'stretch' }}
           aria-controls={contentId}
           aria-expanded={expanded}
           onClick={onToggle}

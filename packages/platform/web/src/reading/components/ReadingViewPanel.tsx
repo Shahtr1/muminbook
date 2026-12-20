@@ -16,7 +16,10 @@ import {
   type QuranReaderInteraction,
 } from './content/QuranContent';
 import { ReadingContentLoader } from './ReadingContentLoader';
-import { ReadingToolSidebar } from './ReadingToolSidebar';
+import {
+  ReadingToolSidebar,
+  horizontalReadingToolbarOverlay,
+} from './ReadingToolSidebar';
 import { TafsirContent } from './content/TafsirContent';
 import { EnglishContent } from './content/EnglishContent';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
@@ -202,15 +205,6 @@ export const ReadingViewPanel = ({
       w="100%"
       direction="column"
     >
-      {horizontalToolbar && showToolbars && (
-        <Box
-          ref={setToolbarSlot}
-          position="absolute"
-          top="2"
-          insetInlineEnd="2"
-          zIndex={1}
-        />
-      )}
       <Flex flex={1} minH={0} minW={0}>
         {sidebar && (
           <Box
@@ -219,7 +213,16 @@ export const ReadingViewPanel = ({
             {sidebar}
           </Box>
         )}
-        {renderContent()}
+        {horizontalToolbar ? (
+          <Flex position="relative" flex="1" minH={0} minW={0}>
+            {renderContent()}
+            {showToolbars && (
+              <Box ref={setToolbarSlot} css={horizontalReadingToolbarOverlay} />
+            )}
+          </Flex>
+        ) : (
+          renderContent()
+        )}
 
         {!horizontalToolbar && readingTools}
         {renderTranslationAside && (

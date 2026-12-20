@@ -35,6 +35,8 @@ export function SadaRoute() {
   const restoringView = location.state?.restoreSadaView === true;
   const savedView = useRef<'browse' | 'now-playing'>(undefined);
   const params = new URLSearchParams(location.search);
+  const requestedReciter = params.get('reciter');
+  const appliedReciterLink = useRef<string>(undefined);
   const nowPlaying = params.get('view') === 'now-playing';
   const [listIntent, setListIntent] = useState<{
     locationKey: string;
@@ -79,6 +81,38 @@ export function SadaRoute() {
     save,
     toast,
     windowsPending,
+  ]);
+
+  useEffect(() => {
+    if (
+      !requestedReciter ||
+      windowsPending ||
+      !isSuccess ||
+      atWindowLimit ||
+      !reciters.data ||
+      appliedReciterLink.current === location.key
+    )
+      return;
+    appliedReciterLink.current = location.key;
+    const reciter = reciters.data.find(({ id }) => id === requestedReciter);
+    if (reciter)
+      save({ category: 'Reciters', reciter: reciter.id, search: '' });
+    const next = new URLSearchParams(location.search);
+    next.delete('reciter');
+    void navigate(
+      { pathname: sadaRoute, search: next.toString() },
+      { replace: true }
+    );
+  }, [
+    requestedReciter,
+    windowsPending,
+    isSuccess,
+    atWindowLimit,
+    reciters.data,
+    location.key,
+    location.search,
+    navigate,
+    save,
   ]);
 
   function changeOverlay(key: 'view' | 'list', open: boolean) {

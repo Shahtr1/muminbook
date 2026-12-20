@@ -93,7 +93,7 @@ export const suhufWindowAppearance = {
     borderWidth: '1px',
     borderColor: 'border',
   },
-  closeDialog: {
+  dialog: {
     ...suhufOverlayStyles,
     '--dialog-background': suhufOverlayStyles.bg,
     borderWidth: '1px',

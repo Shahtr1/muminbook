@@ -1,14 +1,17 @@
 import { Box } from '@chakra-ui/react';
-import type { DocumentNode } from '@muminbook/core';
+import type { BookPassageAddress, DocumentNode } from '@muminbook/core';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect } from 'react';
 import { documentContentExtensions } from './documentContentExtensions';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
+import { citationFromControl } from './documentCitation';
 
 export function DocumentReadOnlyContent({
   content,
+  onCitationOpen,
 }: {
   content: DocumentNode;
+  onCitationOpen?: (address: BookPassageAddress) => void;
 }) {
   const typography = useDocumentTypography();
   const editor = useEditor({
@@ -29,6 +32,10 @@ export function DocumentReadOnlyContent({
   }, [editor, content]);
   return (
     <Box
+      onClick={(event) => {
+        const address = citationFromControl(event.target);
+        if (address) onCitationOpen?.(address);
+      }}
       css={{
         ...typography,
         '& .tiptap': {

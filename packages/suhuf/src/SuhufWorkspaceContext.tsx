@@ -3,6 +3,7 @@ import type {
   QuranRecordingSetId,
   QuranStructure,
   QuranPassage,
+  DocumentCitation,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -42,7 +43,11 @@ import type {
   WorkspaceFocusMode,
   ConnectionSource,
 } from './types';
-import { connectionId, maxConnectionTabs } from './connections';
+import {
+  connectionId,
+  maxConnectionTabs,
+  mergeConnectionTabs,
+} from './connections';
 
 export interface ConnectionSelection {
   source: string;
@@ -105,13 +110,25 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
+  pendingCitation?: { file: string; citation: DocumentCitation };
+  queueCitation: (file: string, citation: DocumentCitation) => void;
+  takeCitation: (
+    request: NonNullable<WorkspaceContext['pendingCitation']>
+  ) => boolean;
+  connectionReplacement?: {
+    sources: ConnectionSource[];
+    position: SuhufPosition;
+  };
+  setConnectionReplacement: (
+    destination?: WorkspaceContext['connectionReplacement']
+  ) => void;
   connectionSelection?: ConnectionSelection;
   connectionPopoverOpen: boolean;
   setConnectionPopoverOpen: (open: boolean) => void;
   connectionJump?: { id: string; position: SuhufPosition; revision: number };
   clearConnectionJump: () => void;
-  openConnection: (
-    source: ConnectionSource,
+  openConnections: (
+    sources: ConnectionSource[],
     position: SuhufPosition,
     closeIds?: string[]
   ) => boolean;
@@ -180,6 +197,12 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [pendingCitation, setPendingCitation] =
+    useState<WorkspaceContext['pendingCitation']>();
+  const pendingCitationRef =
+    useRef<WorkspaceContext['pendingCitation']>(undefined);
+  const [connectionReplacement, setConnectionReplacement] =
+    useState<WorkspaceContext['connectionReplacement']>();
   const [connectionSelection, setConnectionSelection] =
     useState<ConnectionSelection>();
   const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
@@ -457,29 +480,46 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
+    pendingCitation,
+    queueCitation: (file, citation) => {
+      const request = { file, citation };
+      pendingCitationRef.current = request;
+      setPendingCitation(request);
+    },
+    takeCitation: (request) => {
+      if (pendingCitationRef.current !== request) return false;
+      pendingCitationRef.current = undefined;
+      setPendingCitation(undefined);
+      return true;
+    },
+    connectionReplacement,
+    setConnectionReplacement,
     connectionSelection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,
     connectionJump,
     clearConnectionJump,
-    openConnection: (source, position, closeIds = []) => {
-      const current = currentConfig();
-      const savedTabs = current?.layout?.connectionTabs ?? [];
-      const id = connectionId(source);
-      const tabs = savedTabs.filter(
-        (tab) => !closeIds.includes(connectionId(tab))
-      );
-      const exists = tabs.some((tab) => connectionId(tab) === id);
-      if (!exists && tabs.length >= maxConnectionTabs) return false;
-      const key = positionKey(['connections', source.kind, source.source]);
-      recordPosition(key, position);
+    openConnections: (sources, position, closeIds = []) => {
+      const [first] = sources;
+      if (!first) return false;
+      const savedTabs = currentConfig()?.layout?.connectionTabs ?? [];
+      const tabs = mergeConnectionTabs(savedTabs, sources, closeIds);
+      if (tabs.length > maxConnectionTabs) return false;
+      const tabsChanged =
+        tabs.length !== savedTabs.length ||
+        tabs.some((tab, index) => tab !== savedTabs[index]);
+      const id = connectionId(first);
+      for (const source of sources) {
+        recordPosition(
+          positionKey(['connections', source.kind, source.source]),
+          position
+        );
+      }
       savePositions(undefined, {
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,
-          ...((!exists || closeIds.length > 0) && {
-            connectionTabs: exists ? tabs : [...tabs, source],
-          }),
+          ...(tabsChanged && { connectionTabs: tabs }),
         },
       });
       setConnectionJump({

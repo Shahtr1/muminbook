@@ -11,6 +11,7 @@ export interface ResourceDocument extends mongoose.Document {
   parent?: PrimaryId | null;
   fileFormat?: 'document';
   documentContent?: NativeDocument;
+  citationTargets?: { key: string; blockId: string }[];
   pinned: boolean;
   accessedAt?: Date;
   deleted: boolean;
@@ -42,6 +43,12 @@ const resourceSchema = new mongoose.Schema<ResourceDocument>(
     },
     fileFormat: { type: String, enum: ['document'] },
     documentContent: { type: mongoose.Schema.Types.Mixed },
+    citationTargets: {
+      type: [
+        new mongoose.Schema({ key: String, blockId: String }, { _id: false }),
+      ],
+      default: undefined,
+    },
     pinned: { type: Boolean, default: false },
     accessedAt: { type: Date },
     deleted: { type: Boolean, default: false },
@@ -49,6 +56,8 @@ const resourceSchema = new mongoose.Schema<ResourceDocument>(
   },
   { timestamps: true }
 );
+
+resourceSchema.index({ userId: 1, 'citationTargets.key': 1, deleted: 1 });
 
 const ResourceModel = mongoose.model<ResourceDocument>(
   'Resource',

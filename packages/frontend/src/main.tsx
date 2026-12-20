@@ -5,7 +5,6 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './lib/api/queryClient';
 import { ToastRegion } from '@muminbook/web/ui/toast/toast';
-import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { configureWebTransport } from '@muminbook/web/transport';
 import API from './lib/api/apiClient';
@@ -36,9 +35,7 @@ createRoot(document.getElementById('root')!).render(
           <DefaultLoadingIconContext.Provider
             value={isAndroidApp ? AndroidLoadingMark : MuminbookMark}
           >
-            <ModalProvider>
-              <App />
-            </ModalProvider>
+            <App />
           </DefaultLoadingIconContext.Provider>
           {LocalQueryDevtools && (
             <Suspense fallback={null}>

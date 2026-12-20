@@ -1,9 +1,11 @@
+import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
 import { useMemo, useRef, useState } from 'react';
 import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
   formatTime,
   featuredPlaylists,
+  recordingSearchFields,
   recordingSetKey,
   type Recitation,
 } from '../catalog';
@@ -117,8 +119,7 @@ export function SadaBrowse({
     onWorkspaceChange
       ? onWorkspaceChange(patch)
       : setSample((current) => ({ ...current, ...patch }));
-  const search = query.trim().toLowerCase();
-  const matches = (value: string) => value.toLowerCase().includes(search);
+  const search = createNameSearch(query);
   const recitersById = useMemo(
     () =>
       new Map(catalog.map((track) => [recordingSetKey(track), track.reciter])),
@@ -128,13 +129,14 @@ export function SadaBrowse({
     category === 'Reciters' && recitersById.has(reciter) ? reciter : '';
   const showReciters = category === 'Reciters' && !selectedReciter;
   const showRecordings = category === 'Surahs' || Boolean(selectedReciter);
-  const listed = catalog.filter(
-    (item) =>
-      (!selectedReciter || recordingSetKey(item) === selectedReciter) &&
-      matches(
-        `${item.surah} ${item.title} ${item.arabic} ${selectedReciter ? '' : item.reciter}`
+  const listed = showRecordings
+    ? search.filter(
+        selectedReciter
+          ? catalog.filter((item) => recordingSetKey(item) === selectedReciter)
+          : catalog,
+        (item) => recordingSearchFields(item, !selectedReciter)
       )
-  );
+    : [];
   const personalPlaylists = (
     workspace?.playlists ??
     sample.playlists ??
@@ -149,15 +151,21 @@ export function SadaBrowse({
       return recording ? [recording] : [];
     }),
   }));
-  const visiblePlaylists = [
-    ...personalPlaylists,
-    ...featuredPlaylists(catalog).map((list) => ({
-      ...list,
-      id: list.title,
-      playlist: undefined,
-    })),
-  ].filter((list) => matches(list.title));
-  const visibleReciters = [...recitersById].filter(([, name]) => matches(name));
+  const visiblePlaylists = search.filter(
+    [
+      ...personalPlaylists,
+      ...featuredPlaylists(catalog).map((list) => ({
+        ...list,
+        id: list.title,
+        playlist: undefined,
+      })),
+    ],
+    (list) => [list.title]
+  );
+  const visibleReciters = search.filter([...recitersById], ([, name]) => [
+    name,
+    ...getReciterSearchAliases(name),
+  ]);
   const heading = showReciters
     ? 'Reciters'
     : category === 'Playlists'
@@ -257,7 +265,7 @@ export function SadaBrowse({
           <p className="sada-empty">No matching {heading.toLowerCase()}.</p>
         ) : showRecordings ? (
           <RecitationList
-            key={`${category}:${selectedReciter}:${search}`}
+            key={`${category}:${selectedReciter}:${query}`}
             className="sada-library-scroll"
             label="Recordings"
             tracks={listed}
@@ -360,7 +368,7 @@ export function SadaBrowse({
                     )
                   : [...(current.playlists ?? []), playlist],
               }));
-            if (query && !matches(playlist.title))
+            if (query && !search.matches(playlist.title))
               updateWorkspace({ search: '' });
           }}
         />

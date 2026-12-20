@@ -1,8 +1,8 @@
-import { Box, chakra, Flex, Icon, Tabs } from '@chakra-ui/react';
+import { Box, Flex, Tabs } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useId, useRef } from 'react';
-import { LuChevronUp, LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
-import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import { LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
+import { BottomPanelToggle } from './BottomPanelToggle';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -58,7 +58,6 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
   const activeSource = sources.find((tab) => connectionId(tab) === selected);
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
-  const actionStyles = useWorkspaceActionStyles(expanded);
   const select = (value: string) =>
     updateLayout({ bottomTab: value, isBottomTabOpen: true });
 
@@ -158,21 +157,14 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
             h="16px"
             mx={1}
           />
-          <chakra.button
-            type="button"
-            aria-label={
-              expanded ? 'Collapse bottom panel' : 'Expand bottom panel'
-            }
-            aria-expanded={expanded}
-            aria-controls={contentId}
-            css={actionStyles}
-            onClick={() => {
+          <BottomPanelToggle
+            expanded={expanded}
+            controls={contentId}
+            onToggle={() => {
               if (maximized) setFocusMode(null);
               updateLayout({ isBottomTabOpen: !expanded });
             }}
-          >
-            <Icon boxSize={5} as={expanded ? LuX : LuChevronUp} />
-          </chakra.button>
+          />
         </Flex>
       </Flex>
       <Flex

@@ -4,11 +4,16 @@ import {
 } from './documentContentExtensions';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
 import { Box, Button, Flex, Input } from '@chakra-ui/react';
-import { maxDocumentLines, type DocumentNode } from '@muminbook/core';
+import {
+  maxDocumentLines,
+  type BookPassageAddress,
+  type DocumentCitation,
+  type DocumentNode,
+} from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import UniqueID from '@tiptap/extension-unique-id';
+import { Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SuhufPosition } from '../../types';
@@ -19,12 +24,9 @@ import { DocumentSearchHighlights } from './documentSearch';
 import { downloadDocumentText, printDocument } from './documentExport';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { DocumentLineLimit } from './documentLineLimit';
+import { citationFromControl } from './documentCitation';
 
-const extensions = [
-  ...documentContentExtensions,
-  DocumentSearchHighlights,
-  UniqueID.configure({ types: ['paragraph', 'heading'] }),
-];
+const extensions = [...documentContentExtensions, DocumentSearchHighlights];
 
 export function DocumentEditor({
   name,
@@ -34,6 +36,9 @@ export function DocumentEditor({
   onPositionChange,
   status,
   onTextSelection,
+  citationRequest,
+  consumeCitation,
+  onCitationOpen,
 }: {
   name: string;
   content: DocumentNode;
@@ -42,6 +47,9 @@ export function DocumentEditor({
   onPositionChange?: (position: SuhufPosition) => void;
   status?: ReactNode;
   onTextSelection?: () => void;
+  citationRequest?: { file: string; citation: DocumentCitation };
+  consumeCitation?: (request: NonNullable<typeof citationRequest>) => boolean;
+  onCitationOpen?: (address: BookPassageAddress) => void;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
@@ -55,6 +63,7 @@ export function DocumentEditor({
   const [goToLineOpen, setGoToLineOpen] = useState(false);
   const [line, setLine] = useState('1');
   const initialPosition = useRef(position);
+  const hasRememberedCursor = useRef(Boolean(position?.word));
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
   const [url, setUrl] = useState('');
@@ -83,12 +92,15 @@ export function DocumentEditor({
       onChange(next);
     },
     onSelectionUpdate({ editor }) {
+      if (editor.isFocused) hasRememberedCursor.current = true;
       if (!editor.state.selection.empty) onTextSelection?.();
     },
     onBlur({ editor }) {
       onPositionChange?.({
         id: 'document',
-        word: editor.state.selection.from,
+        word: hasRememberedCursor.current
+          ? editor.state.selection.to
+          : undefined,
         offset: viewport.current?.scrollTop ?? 0,
       });
     },
@@ -123,6 +135,31 @@ export function DocumentEditor({
     if (saved.word) editor.commands.setTextSelection(saved.word);
     if (viewport.current) viewport.current.scrollTop = saved.offset;
   }, [editor]);
+
+  useEffect(() => {
+    if (!citationRequest || !consumeCitation?.(citationRequest)) return;
+    const { doc, selection } = editor.state;
+    const remembered =
+      hasRememberedCursor.current && selection.$to.parent.inlineContent
+        ? selection.to
+        : undefined;
+    const end = doc.content.size;
+    const target =
+      remembered ?? Selection.findFrom(doc.resolve(end), -1, true)?.to;
+    const citation = { type: 'citation', attrs: citationRequest.citation };
+    const inserted = editor
+      .chain()
+      .insertContentAt(
+        target ?? end,
+        target === undefined
+          ? { type: 'paragraph', content: [citation] }
+          : citation
+      )
+      .focus()
+      .scrollIntoView()
+      .run();
+    if (inserted) hasRememberedCursor.current = true;
+  }, [editor, citationRequest, consumeCitation]);
 
   return (
     <Flex
@@ -238,7 +275,9 @@ export function DocumentEditor({
         onScroll={(event) =>
           onPositionChange?.({
             id: 'document',
-            word: editor.state.selection.from,
+            word: hasRememberedCursor.current
+              ? editor.state.selection.to
+              : undefined,
             offset: event.currentTarget.scrollTop,
           })
         }
@@ -347,7 +386,18 @@ export function DocumentEditor({
               ))}
             </Box>
           )}
-          <EditorContent editor={editor} data-document-content="" />
+          <EditorContent
+            editor={editor}
+            data-document-content=""
+            onPointerDown={(event) => {
+              if (!citationFromControl(event.target))
+                hasRememberedCursor.current = true;
+            }}
+            onClick={(event) => {
+              const address = citationFromControl(event.target);
+              if (address) onCitationOpen?.(address);
+            }}
+          />
         </Box>
       </Box>
       {search && (

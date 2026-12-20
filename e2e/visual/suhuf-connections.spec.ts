@@ -1,11 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
 import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import {
+  documentCitations,
+  type NativeDocument,
+} from '../../packages/platform/core/src/nativeDocument';
 
 test.setTimeout(60_000);
 
-async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
+async function setup(
+  page: Page,
+  mode: string,
+  savedConfig?: SuhufConfig,
+  enableCitations = false
+) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
     mode
@@ -40,6 +50,21 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     type: 'file',
     fileFormat: 'document',
     path: `${archive.path}/Reading notes`,
+  };
+  const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+  let savedDocument: NativeDocument = {
+    schemaVersion: 1,
+    revision: 0,
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { id: blockId },
+          content: [{ type: 'text', text: 'My reflection' }],
+        },
+      ],
+    },
   };
   const books = [
     {
@@ -115,15 +140,40 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (enableCitations && pathname === '/suhuf/citations') {
+      return route.fulfill({
+        json: {
+          citation: {
+            address: {
+              source: 'indopak',
+              edition: 'fixture-edition',
+              kind: 'ayah',
+              passage: '1',
+            },
+            label: 'Arabic Quran · 1:1',
+          },
+          uuid: 1,
+          title: 'Arabic Quran',
+          files: documentCitations(savedDocument.content).length
+            ? [{ id: notes._id, name: notes.name, blockId }]
+            : [],
+        },
+      });
+    }
+    if (enableCitations && pathname === `/resources/${notes._id}/content`) {
+      if (route.request().method() === 'PATCH') {
+        const draft: NativeDocument = route.request().postDataJSON();
+        savedDocument = { ...draft, revision: draft.revision + 1 };
+      }
+      return route.fulfill({ json: savedDocument });
+    }
     if (pathname === '/resources') folderRequests += 1;
     if (pathname === '/resources/search') {
-      const query = searchParams.get('q') ?? '';
+      const search = createNameSearch(searchParams.get('q') ?? '');
       return route.fulfill({
         json: {
           hasMore: false,
-          matches: [archive, notes].filter(({ name }) =>
-            name.toLowerCase().includes(query)
-          ),
+          matches: search.filter([archive, notes], ({ name }) => [name]),
         },
       });
     }
@@ -139,6 +189,10 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
             ...preferences.readingTextScale,
             ...patch.readingTextScale,
           },
+          connectionTextScale: {
+            ...preferences.connectionTextScale,
+            ...patch.connectionTextScale,
+          },
         };
       }
       return route.fulfill({ json: preferences });
@@ -148,6 +202,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
       if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
       if (patch.positions)
         config.positions = { ...config.positions, ...patch.positions };
+      if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
         json: {
@@ -228,6 +283,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.goto('/suhuf/connections');
   return {
     config,
+    savedDocument: () => savedDocument,
     preferences: () => preferences,
     bottomRequests: () => bottomRequests,
     folderRequests: () => folderRequests,
@@ -246,6 +302,137 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     },
   };
 }
+
+for (const theme of ['light', 'dark']) {
+  test(`a saved citation opens its passage and links back to the Document in ${theme}`, async ({
+    page,
+  }) => {
+    const fileId = 'b'.repeat(24);
+    const rememberCursor = theme === 'dark';
+    const state = await setup(
+      page,
+      theme,
+      {
+        layout: { isBottomTabOpen: false },
+        ...(rememberCursor && {
+          positions: {
+            [positionKey(['file', fileId])]: {
+              id: 'document',
+              word: 4,
+              offset: 0,
+            },
+          },
+        }),
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'reading',
+            source: 'indopak',
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+                name: 'Arabic Quran',
+              },
+              {
+                id: `file:${fileId}`,
+                fileType: 'user',
+                source: fileId,
+                name: 'Reading notes',
+              },
+            ],
+          },
+        ],
+      },
+      true
+    );
+    const left = page.getByRole('region', { name: 'Left pane', exact: true });
+    const passage = left
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    async function selectAyah() {
+      await expect(passage).toBeVisible();
+      await passage.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.dispatchEvent(new Event('selectionchange'));
+      });
+      return page.getByRole('dialog', { name: 'Passage connections' });
+    }
+    const connections = await selectAyah();
+    await connections.getByRole('button', { name: 'Add to Document' }).click();
+    const documentDialog = page.getByRole('dialog', {
+      name: 'Add to Document',
+    });
+    await expect(documentDialog).toHaveCSS(
+      'background-color',
+      theme === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
+    );
+    await documentDialog.getByRole('button', { name: 'Reading notes' }).click();
+    const citation = left.getByRole('button', { name: 'Arabic Quran · 1:1' });
+    await expect(citation).toBeVisible();
+    await expect
+      .poll(() => documentCitations(state.savedDocument().content).length)
+      .toBe(1);
+    const [paragraph] = state.savedDocument().content.content ?? [];
+    expect(
+      paragraph?.content?.map((part) =>
+        part.type === 'text' ? part.text : part.type
+      )
+    ).toEqual(
+      rememberCursor
+        ? ['My ', 'citation', 'reflection']
+        : ['My reflection', 'citation']
+    );
+    await citation.click();
+    await expect
+      .poll(() => state.config.layout?.bottomTab)
+      .toBe('book:indopak');
+    await expect(
+      left.getByRole('textbox', { name: 'Document text' })
+    ).toBeVisible();
+    await left.getByRole('tab', { name: 'Arabic Quran', exact: true }).click();
+    const backlinks = await selectAyah();
+    await backlinks.getByRole('tab', { name: 'Files' }).click();
+    await backlinks.getByRole('button', { name: 'Reading notes' }).click();
+    await expect(
+      page.getByRole('document', { name: 'Saved document text' })
+    ).toContainText('reflection');
+  });
+}
+
+test('Suhuf confirmation opened from My Files uses the window dialog appearance', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: { leftTab: 'files', isLeftTabOpen: true },
+  });
+  await page.route('**/suhuf/files/*/workspace', (route) =>
+    route.fulfill({
+      json: { suhufId: 'other-workspace', title: 'Evening study' },
+    })
+  );
+  const files = page.getByRole('region', { name: 'My Files sidebar' });
+  await files
+    .getByRole('button', { name: 'Search My Files', exact: true })
+    .click();
+  await files
+    .getByRole('textbox', { name: 'Search My Files' })
+    .fill('Reading notes');
+  await files
+    .getByRole('button', { name: /Reading notes.*Research.*Archive/ })
+    .click();
+  const confirmation = page.getByRole('dialog', { name: 'File already open' });
+  await expect(confirmation).toHaveCSS('background-color', 'rgb(24, 24, 24)');
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirmation).toBeHidden();
+});
 
 test('Suhuf finds nested folders and documents in My Files and Connections', async ({
   page,
@@ -305,7 +492,17 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Add sources' }).click();
   const picker = page.getByRole('dialog', { name: 'Connections sources' });
-  const sourceSearch = picker.getByRole('textbox', { name: 'Search sources' });
+  const booksTab = picker.getByRole('tab', { name: 'Books', exact: true });
+  const filesTab = picker.getByRole('tab', { name: 'Files', exact: true });
+  await booksTab.click();
+  const bookSearch = picker.getByRole('textbox', { name: 'Search books' });
+  await bookSearch.fill('Saheeh');
+  await expect(picker.getByRole('checkbox')).toHaveCount(1);
+  await expect(picker.getByText('My Files', { exact: true })).toBeHidden();
+  await filesTab.click();
+  const sourceSearch = picker.getByRole('textbox', { name: 'Search files' });
+  await expect(sourceSearch).toHaveValue('Saheeh');
+  await expect(picker.getByRole('checkbox')).toHaveCount(0);
   await sourceSearch.fill('Archive');
   await picker.getByRole('button', { name: /Archive.*Research/ }).click();
   await expect(sourceSearch).toHaveValue('');
@@ -324,7 +521,7 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
     .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
 });
 
-test('Shares book text size between main reader and Connections', async ({
+test('Persists separate book text sizes for the main reader and Connections', async ({
   page,
 }) => {
   const state = await setup(page, 'dark', {
@@ -368,22 +565,134 @@ test('Shares book text size between main reader and Connections', async ({
   const largerSize = await mainText.evaluate(
     (element) => getComputedStyle(element).fontSize
   );
-  await expect(connectionText).toHaveCSS('font-size', largerSize);
-  await expect
-    .poll(() => state.preferences().readingTextScale)
-    .toEqual({ en: 110 });
-  await page.reload();
-  await expect(mainText).toHaveCSS('font-size', largerSize);
-  await expect(connectionText).toHaveCSS('font-size', largerSize);
-  await connection.getByRole('button', { name: 'Decrease text size' }).click();
-  await expect(mainText).toHaveCSS('font-size', initialSize);
   await expect(connectionText).toHaveCSS('font-size', initialSize);
   await expect
     .poll(() => state.preferences().readingTextScale)
-    .toEqual({ en: 100 });
+    .toEqual({ en: 110 });
+  await connection.getByRole('button', { name: 'Decrease text size' }).click();
+  await expect(connectionText).not.toHaveCSS('font-size', initialSize);
+  await expect(mainText).toHaveCSS('font-size', largerSize);
+  const smallerSize = await connectionText.evaluate(
+    (element) => getComputedStyle(element).fontSize
+  );
+  await expect
+    .poll(() => state.preferences())
+    .toMatchObject({
+      readingTextScale: { en: 110 },
+      connectionTextScale: { en: 90 },
+    });
+  await page.reload();
+  await expect(mainText).toHaveCSS('font-size', largerSize);
+  await expect(connectionText).toHaveCSS('font-size', smallerSize);
+});
+
+test('Opening multiple connections at the tab limit replaces only the chosen sources', async ({
+  page,
+}) => {
+  const tabs = ['Notes A', 'Notes B', 'Notes C', 'Notes D', 'Notes E'].map(
+    (name, index) => ({
+      kind: 'file' as const,
+      source: String(index + 1).repeat(24),
+      name,
+    })
+  );
+  const state = await setup(page, 'light', {
+    layout: { isBottomTabOpen: false, connectionTabs: tabs },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+  });
+  const words = page
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+  await chooser
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await chooser.getByRole('checkbox', { name: /Ibn Kathir/ }).press('Space');
+  await chooser.getByRole('button', { name: 'Open connections' }).click();
+
+  const replacement = page.getByRole('dialog', {
+    name: 'Choose sources to close',
+  });
+  const confirm = replacement.getByRole('button', { name: 'Replace and open' });
+  await expect(
+    replacement.getByRole('checkbox', { checked: true })
+  ).toHaveCount(5);
+  await replacement.getByText('Notes B', { exact: true }).click();
+  await expect(confirm).toBeDisabled();
+  await replacement.getByText('Notes D', { exact: true }).click();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(replacement).toBeHidden();
+  await expect
+    .poll(() => state.config.layout?.connectionTabs?.map((tab) => tab.source))
+    .toEqual([
+      tabs[0].source,
+      tabs[2].source,
+      tabs[4].source,
+      'sahih',
+      'ibn-kathir',
+    ]);
+  await expect.poll(() => state.config.layout?.bottomTab).toBe('book:sahih');
 });
 
 for (const mode of ['light', 'dark']) {
+  test(`both Connections pickers use the Suhuf checkbox fill in ${mode}`, async ({
+    page,
+  }) => {
+    await setup(page, mode);
+    const background =
+      mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+    const header = page.getByTestId('suhuf-bottom-panel-header');
+    await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+    await header.getByRole('button', { name: 'Add sources' }).click();
+    const sources = page.getByRole('dialog', { name: 'Connections sources' });
+    const source = sources.getByRole('checkbox', { name: 'Arabic Quran' });
+    await expect(source).not.toBeChecked();
+    await expect(
+      source.locator('..').locator('[data-part="control"]')
+    ).toHaveCSS('background-color', background);
+    await sources.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sources).toBeHidden();
+
+    const words = page
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    await expect(words).toBeVisible();
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+    const passage = chooser.getByRole('checkbox', {
+      name: /Saheeh International/,
+    });
+    const control = passage.locator('..').locator('[data-part="control"]');
+    await expect(control).toHaveCSS('background-color', background);
+    await passage.press('Space');
+    await expect(passage).toBeChecked();
+    await expect(control).not.toHaveCSS('background-color', background);
+  });
+
   test(`Connections waits for selection and preserves empty choices in ${mode}`, async ({
     page,
   }, info) => {
@@ -393,15 +702,21 @@ for (const mode of ['light', 'dark']) {
     const maximize = header.getByRole('button', {
       name: 'Maximize bottom panel',
     });
-    for (const property of ['color', 'width', 'height']) {
-      await expect(addSource).toHaveCSS(
-        property,
-        await maximize.evaluate(
-          (element, property) =>
-            getComputedStyle(element).getPropertyValue(property),
-          property
-        )
-      );
+    const expand = header.getByRole('button', { name: 'Expand bottom panel' });
+    const collapse = header.getByRole('button', {
+      name: 'Collapse bottom panel',
+    });
+    const actionStyles = await maximize.evaluate((element) => {
+      const styles = getComputedStyle(element);
+      return {
+        color: styles.color,
+        width: styles.width,
+        height: styles.height,
+      };
+    });
+    for (const property of ['color', 'width', 'height'] as const) {
+      await expect(addSource).toHaveCSS(property, actionStyles[property]);
+      await expect(expand).toHaveCSS(property, actionStyles[property]);
     }
     const tabs = header.getByRole('tab', { includeHidden: true });
     await expect(tabs).toHaveCount(2);
@@ -413,7 +728,13 @@ for (const mode of ['light', 'dark']) {
     await expect(header.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(
       0
     );
-    await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expand.click();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await page.mouse.move(0, 0);
+    for (const property of ['color', 'width', 'height'] as const) {
+      await expect(collapse).toHaveCSS(property, actionStyles[property]);
+    }
     await expect(
       page.getByText('Select a passage to see its connections.')
     ).toBeVisible();
@@ -424,6 +745,10 @@ for (const mode of ['light', 'dark']) {
       }),
       contentType: 'image/png',
     });
+    await collapse.click();
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expect(tabs).toHaveCount(2);
+    await expand.click();
     const reader = page.getByRole('region', { name: 'Left pane', exact: true });
     const readingTools = reader.getByRole('navigation', {
       name: 'Reading tools',
@@ -481,13 +806,44 @@ for (const mode of ['light', 'dark']) {
     }
     await search.fill('Saheeh');
     await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
+    await expect(
+      chooser.getByRole('textbox', { name: 'Search files' })
+    ).toHaveValue('Saheeh');
     await expect(chooser.getByText('No connections found.')).toBeVisible();
     await chooser.getByRole('tab', { name: 'Books', exact: true }).click();
-    await expect(search).toHaveValue('Saheeh');
+    const bookSearch = chooser.getByRole('textbox', { name: 'Search books' });
+    await expect(bookSearch).toHaveValue('Saheeh');
+    const openConnections = chooser.getByRole('button', {
+      name: 'Open connections',
+    });
+    await expect(openConnections).toBeDisabled();
+    await chooser
+      .getByRole('checkbox', { name: /Saheeh International/ })
+      .press('Space');
+    await bookSearch.fill('Ibn Kathir');
+    await chooser.getByRole('checkbox', { name: /Ibn Kathir/ }).press('Space');
+    await bookSearch.clear();
+    await expect(chooser.getByRole('checkbox', { checked: true })).toHaveCount(
+      2
+    );
+    await info.attach(`passage-connections-${mode}`, {
+      body: await chooser.screenshot({
+        path: info.outputPath('passage-connections.png'),
+      }),
+      contentType: 'image/png',
+    });
     expect(state.bottomRequests()).toBe(0);
     const releaseText = state.pauseText();
-    await chooser.getByRole('button', { name: /Saheeh International/ }).click();
+    await openConnections.click();
     await expect(chooser).toBeHidden();
+    await expect
+      .poll(
+        () =>
+          state.config.positions?.[
+            positionKey(['connections', 'book', 'ibn-kathir'])
+          ]?.uuid
+      )
+      .toBe(1);
     await expect(
       page.getByRole('button', { name: /View selected passage/ })
     ).toHaveCount(0);
@@ -536,13 +892,13 @@ for (const mode of ['light', 'dark']) {
     const toolbarBox = (await toolbar.boundingBox())!;
     const paneBox = (await bottom.boundingBox())!;
     const topInset = toolbarBox.y - paneBox.y;
-    const rightInset =
-      paneBox.x + paneBox.width - toolbarBox.x - toolbarBox.width;
-    expect(topInset).toBeGreaterThan(0);
-    expect(rightInset).toBeCloseTo(topInset, 0);
     const textViewport = (await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox())!;
+    const rightInset =
+      textViewport.x + textViewport.width - toolbarBox.x - toolbarBox.width;
+    expect(topInset).toBeGreaterThan(0);
+    expect(rightInset).toBeCloseTo(topInset, 0);
     expect(textViewport.y).toBeCloseTo(paneBox.y, 0);
     const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
     await expect(reference).toBeVisible();
@@ -593,9 +949,23 @@ for (const mode of ['light', 'dark']) {
     await expect(
       bottom.locator('[data-reading-text]').first()
     ).toBeInViewport();
-    await expect(
-      bottom.getByRole('button', { name: 'Show footnotes' })
-    ).toBeVisible();
+    const footnoteControls = bottom.getByRole('group', {
+      name: 'Translator footnotes controls',
+    });
+    const showFootnotes = footnoteControls.getByRole('button', {
+      name: 'Show footnotes',
+    });
+    const hideFootnotes = footnoteControls.getByRole('button', {
+      name: 'Hide footnotes',
+    });
+    const toolbarGap = async () => {
+      const controlsBox = (await footnoteControls.boundingBox())!;
+      const toolsBox = (await toolbar.boundingBox())!;
+      return controlsBox.x - toolsBox.x - toolsBox.width;
+    };
+    await expect(showFootnotes).toBeVisible();
+    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
+    const collapsedToolbarX = (await toolbar.boundingBox())!.x;
     await expect(
       bottom.getByRole('region', { name: 'Footnote text' })
     ).toBeHidden();
@@ -604,6 +974,8 @@ for (const mode of ['light', 'dark']) {
       .click();
     const footnotes = bottom.getByRole('region', { name: 'Footnote text' });
     await expect(footnotes).toContainText('Fixture translator footnote.');
+    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
+    expect((await toolbar.boundingBox())!.x).toBeLessThan(collapsedToolbarX);
     const textBox = (await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox())!;
@@ -621,6 +993,26 @@ for (const mode of ['light', 'dark']) {
       'aria-valuenow',
       String(Math.round(Math.max(96, originalWidth - 16)))
     );
+    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
+    const openStripBox = (await hideFootnotes.boundingBox())!;
+    expect(openStripBox.height).toBeCloseTo(textBox.height, 0);
+    await hideFootnotes.click({ position: { x: 10, y: 4 } });
+    await expect(footnotes).toBeHidden();
+    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
+    expect((await toolbar.boundingBox())!.x).toBeCloseTo(collapsedToolbarX, 0);
+    const closedStripBox = (await showFootnotes.boundingBox())!;
+    expect(closedStripBox.height).toBeCloseTo(textBox.height, 0);
+    await page.mouse.move(0, 0);
+    await info.attach(`connections-footnotes-collapsed-${mode}`, {
+      body: await bottom.screenshot({
+        path: info.outputPath('connections-footnotes-collapsed.png'),
+      }),
+      contentType: 'image/png',
+    });
+    await showFootnotes.click({
+      position: { x: 10, y: closedStripBox.height - 4 },
+    });
+    await expect(footnotes).toBeVisible();
     const readingSurface = bottom.getByRole('region', { name: 'Book text' });
     await expect(readingSurface).toHaveCSS(
       'background-color',

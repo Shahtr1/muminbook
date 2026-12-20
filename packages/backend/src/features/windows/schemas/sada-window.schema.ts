@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { maxSadaPlaylistTracks } from '@muminbook/core';
 
 export const sadaWindowSchema = z.strictObject({
   instanceId: z.uuid().optional(),
@@ -18,7 +19,7 @@ export const sadaPlaylistSchema = z.strictObject({
   trackIds: z
     .array(z.string().regex(/^[1-9][0-9]{0,14}:([1-9][0-9]?|10[0-9]|11[0-4])$/))
     .min(1)
-    .max(570)
+    .max(maxSadaPlaylistTracks)
     .refine(
       (ids) => new Set(ids).size === ids.length,
       'Choose each recitation once.'

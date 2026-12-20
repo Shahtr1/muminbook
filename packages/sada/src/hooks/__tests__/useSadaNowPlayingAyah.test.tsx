@@ -110,6 +110,34 @@ it('retries an incomplete pair without displaying mismatched text', async () => 
   await waitFor(() => expect(result.current.passages).toHaveLength(2));
 });
 
+it('shows the same complete ayah across its timing segments and intervening pause', async () => {
+  getRecording.mockResolvedValue({
+    timings: [
+      { ayah: 1, startMs: 0, endMs: 800, words: [[1, 0, 800]] },
+      { ayah: 1, startMs: 1000, endMs: 1800, words: [[2, 1000, 1800]] },
+      { ayah: 2, startMs: 2000, endMs: 4000 },
+    ],
+  });
+  const { result } = renderPlayback();
+  await waitFor(() => expect(result.current.passages).toHaveLength(2));
+  for (const position of [0.4, 0.9, 1.5]) {
+    act(() => result.current.dispatch({ type: 'mediaTime', value: position }));
+    expect(result.current.current).toBe(1);
+    expect(result.current.passages?.find(({ number }) => number === 1)).toEqual(
+      {
+        number: 1,
+        arabic: 'indopak text 8',
+        translation: 'sahih text 8',
+      }
+    );
+  }
+  act(() => result.current.dispatch({ type: 'mediaTime', value: 1.9 }));
+  expect(result.current.current).toBeUndefined();
+  act(() => result.current.dispatch({ type: 'mediaTime', value: 2 }));
+  expect(result.current.current).toBe(2);
+  expect(getReading).toHaveBeenCalledTimes(2);
+});
+
 it('logs the failing edition and HTTP status without logging the response', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   getReading.mockRejectedValueOnce({ status: 401, message: 'Not authorized' });

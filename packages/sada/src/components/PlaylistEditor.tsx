@@ -1,12 +1,14 @@
+import { createNameSearch, maxSadaPlaylistTracks } from '@muminbook/core';
 import { Dialog, Portal } from '@chakra-ui/react';
 import {
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
   type PointerEvent,
 } from 'react';
-import type { Recitation } from '../catalog';
+import { recordingSearchFields, type Recitation } from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';
@@ -30,10 +32,12 @@ export function PlaylistEditor({
   const palette = useSadaPalette();
   const [title, setTitle] = useState(playlist?.title ?? '');
   const [search, setSearch] = useState('');
+  const recordings = useMemo(
+    () => new Map(catalog.map((track) => [track.id, track])),
+    [catalog]
+  );
   const [trackIds, setTrackIds] = useState(() =>
-    (playlist?.trackIds ?? []).filter((id) =>
-      catalog.some((track) => track.id === id)
-    )
+    (playlist?.trackIds ?? []).filter((id) => recordings.has(id))
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,13 +45,24 @@ export function PlaylistEditor({
   const nameInput = useRef<HTMLInputElement>(null);
   const reorderFocus = useRef<HTMLButtonElement>(undefined);
   const [dropIndex, setDropIndex] = useState<number>();
-  const query = search.trim().toLowerCase();
-  const matches = catalog.filter(({ title, reciter, arabic, surah }) =>
-    `${title} ${reciter} ${arabic} ${surah}`.toLowerCase().includes(query)
+  const matches = useMemo(
+    () =>
+      createNameSearch(search).filter(catalog, (track) =>
+        recordingSearchFields(track)
+      ),
+    [catalog, search]
   );
-  const selected = trackIds.map((id) =>
-    catalog.find((track) => track.id === id)!
+  const selectedIds = new Set(trackIds);
+  const selected = trackIds.flatMap((id) => {
+    const track = recordings.get(id);
+    return track ? [track] : [];
+  });
+  const unselectedMatches = new Set(
+    matches.filter(({ id }) => !selectedIds.has(id)).map(({ id }) => id)
   );
+  const atLimit = trackIds.length >= maxSadaPlaylistTracks;
+  const exceedsLimit =
+    trackIds.length + unselectedMatches.size > maxSadaPlaylistTracks;
 
   useLayoutEffect(() => {
     reorderFocus.current?.focus({ preventScroll: true });
@@ -144,23 +159,45 @@ export function PlaylistEditor({
                   onChange={(event) => setSearch(event.currentTarget.value)}
                 />
               </label>
-              <p>Choose recitations to add.</p>
+              <div className="sada-playlist-selection">
+                <p role="status">{trackIds.length} selected</p>
+                {matches.length > 0 && (
+                  <button
+                    type="button"
+                    className="sada-playlist-button"
+                    disabled={busy || !unselectedMatches.size || exceedsLimit}
+                    onClick={() => {
+                      submission.current = undefined;
+                      setTrackIds((ids) => [...ids, ...unselectedMatches]);
+                    }}
+                  >
+                    Select all {search.trim() ? 'matches' : 'recitations'}
+                  </button>
+                )}
+              </div>
+              {exceedsLimit && (
+                <p>
+                  {atLimit
+                    ? `Playlist limit reached (${maxSadaPlaylistTracks} recitations).`
+                    : `Narrow your search to select all within the ${maxSadaPlaylistTracks}-recitation limit.`}
+                </p>
+              )}
               {matches.length === 0 ? (
                 <p>No matching recitations.</p>
               ) : (
                 <RecitationList
-                  key={query}
+                  key={search}
                   tracks={matches}
                   className="sada-playlist-tracks"
                   label="Recitations to add"
                   renderTrack={(track) => {
-                    const checked = trackIds.includes(track.id);
+                    const checked = selectedIds.has(track.id);
                     return (
                       <label className="sada-track">
                         <input
                           type="checkbox"
                           checked={checked}
-                          disabled={busy}
+                          disabled={busy || (atLimit && !checked)}
                           onChange={() => {
                             submission.current = undefined;
                             setTrackIds((ids) =>

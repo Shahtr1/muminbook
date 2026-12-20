@@ -1,7 +1,5 @@
 import { Text } from '@chakra-ui/react';
 import ConfirmationModal from '@muminbook/web/ui/modals/ConfirmationModal';
-import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { useContext } from 'react';
 import type { WindowTab } from './types';
 
 export function WindowCloseConfirmation({
@@ -13,7 +11,6 @@ export function WindowCloseConfirmation({
   onCancel: () => void;
   onConfirm: (id: string) => void;
 }) {
-  const appearance = useContext(WindowAppearanceContext);
   const title = tab?.title?.trim() || tab?.identity.name;
   const closesTab = tab?.local === true;
 
@@ -25,7 +22,6 @@ export function WindowCloseConfirmation({
       yesLabel={closesTab ? 'Close' : 'Yes'}
       noLabel={closesTab ? 'Cancel' : 'No'}
       yesVariant={closesTab ? 'solid' : 'danger'}
-      contentStyles={appearance?.closeDialog}
       onSave={() => {
         if (tab) onConfirm(tab.id);
       }}

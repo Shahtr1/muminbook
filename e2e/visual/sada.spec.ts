@@ -1663,6 +1663,55 @@ test('virtualizes the catalog and reaches the last surah for each reciter', asyn
   await expect(reciterSearch).toHaveValue('alafasy');
 });
 
+test('selects all matching recitations for a playlist and preserves earlier selections', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.name === 'mobile' ? 'dark' : 'light'
+  );
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Create playlist', exact: true })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Create playlist' });
+  await expect(
+    dialog.getByRole('button', { name: 'Select all recitations' })
+  ).toBeDisabled();
+  await dialog
+    .getByRole('textbox', { name: 'Playlist name' })
+    .fill('Reciter collection');
+  const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
+  await search.fill('Al-Ikhlas');
+  await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Basit/ }).check();
+  await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Alafasy/ }).check();
+  await search.fill('afasy');
+  const selectAll = dialog.getByRole('button', { name: 'Select all matches' });
+  await selectAll.click();
+  await expect(selectAll).toBeDisabled();
+  await expect(dialog.getByText('115 selected')).toBeVisible();
+  await capture(dialog, info, 'playlist-select-all-matches');
+
+  const save = page.waitForRequest(
+    (request) =>
+      request.method() === 'POST' &&
+      request.url().endsWith('/windows/sada/playlists')
+  );
+  await dialog.getByRole('button', { name: 'Save playlist' }).click();
+  expect((await save).postDataJSON().trackIds).toEqual([
+    '2:112',
+    '7:112',
+    ...Array.from({ length: 114 }, (_, index) => index + 1)
+      .filter((surah) => surah !== 112)
+      .map((surah) => `7:${surah}`),
+  ]);
+  await expect(
+    page.getByRole('button', { name: /Reciter collection.*115 recitations/ })
+  ).toBeVisible();
+});
+
 test('keeps a saved playlist in the chosen order after closing Sada', async ({
   page,
 }, info) => {

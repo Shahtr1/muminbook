@@ -1,10 +1,14 @@
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureProductLimits } from '@muminbook/core';
+import { bookPassageKey, configureProductLimits } from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
 import { documentSaveSchema } from '../../schemas/document.schema.js';
-import { getDocument, saveDocument } from '../document.service.js';
+import {
+  findDocumentBacklinks,
+  getDocument,
+  saveDocument,
+} from '../document.service.js';
 
 const id = new Types.ObjectId();
 const owner = new Types.ObjectId();
@@ -18,6 +22,30 @@ const draft = {
   schemaVersion: 1 as const,
   revision: 4,
   content: { type: 'doc', content: [paragraph] },
+};
+const address = {
+  source: 'synthetic-edition',
+  edition: 'published-1',
+  kind: 'narration',
+  passage: 'narration-12',
+};
+const citingDraft = {
+  ...draft,
+  content: {
+    type: 'doc',
+    content: [
+      {
+        ...paragraph,
+        content: [
+          ...paragraph.content,
+          {
+            type: 'citation',
+            attrs: { address, label: 'Test collection · 12', dir: 'auto' },
+          },
+        ],
+      },
+    ],
+  },
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -44,7 +72,79 @@ describe('native document saves', () => {
         deleted: false,
         'documentContent.revision': { $eq: 4 },
       },
-      { $set: { documentContent: saved } }
+      { $set: { documentContent: saved }, $unset: { citationTargets: 1 } }
+    );
+  });
+
+  it('writes a provider-defined citation and its lookup key in one accepted revision', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const verify = vi.fn().mockResolvedValue(true);
+    expect(documentSaveSchema.safeParse(citingDraft).success).toBe(true);
+    const saved = await saveDocument(id, owner, citingDraft, verify);
+    expect(verify).toHaveBeenCalledExactlyOnceWith(address);
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        'documentContent.revision': { $eq: 4 },
+      }),
+      {
+        $set: {
+          documentContent: saved,
+          citationTargets: [{ key: bookPassageKey(address), blockId }],
+        },
+      }
+    );
+  });
+
+  it('skips the write for a stale or unverified new citation', async () => {
+    const existing = existingDocument({ ...draft, revision: 5 });
+    const update = vi.spyOn(ResourceModel, 'updateOne');
+    const verify = vi.fn().mockResolvedValue(false);
+    await expect(
+      saveDocument(id, owner, citingDraft, verify)
+    ).rejects.toMatchObject({ statusCode: CONFLICT });
+    existing.mockReturnValue({
+      lean: async () => ({ documentContent: draft }),
+    } as never);
+    await expect(
+      saveDocument(id, owner, citingDraft, verify)
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('queries only the owner’s active files and returns the citing block', async () => {
+    const query = {
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [
+        {
+          _id: id,
+          name: 'Notes',
+          citationTargets: [{ key: bookPassageKey(address), blockId }],
+        },
+      ],
+    };
+    const find = vi
+      .spyOn(ResourceModel, 'find')
+      .mockReturnValue(query as never);
+    await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([
+      { id: String(id), name: 'Notes', blockId },
+    ]);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        'citationTargets.key': { $eq: bookPassageKey(address) },
+      }),
+      {
+        name: 1,
+        citationTargets: {
+          $elemMatch: { key: { $eq: bookPassageKey(address) } },
+        },
+      }
     );
   });
 

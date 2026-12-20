@@ -8,6 +8,23 @@ export function connectionId(tab: ConnectionSource) {
   return `${tab.kind}:${tab.source}`;
 }
 
+export function mergeConnectionTabs(
+  current: ConnectionSource[],
+  selected: ConnectionSource[],
+  closeIds: string[] = []
+) {
+  const tabs = new Map<string, ConnectionSource>();
+  for (const tab of current) {
+    const id = connectionId(tab);
+    if (!closeIds.includes(id)) tabs.set(id, tab);
+  }
+  for (const tab of selected) {
+    const id = connectionId(tab);
+    if (!tabs.has(id)) tabs.set(id, tab);
+  }
+  return [...tabs.values()];
+}
+
 export function eligibleConnectionBooks(books: readonly BookCatalogEntry[]) {
   return books
     .filter(

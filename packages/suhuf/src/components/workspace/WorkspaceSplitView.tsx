@@ -68,10 +68,9 @@ function PanelContent({
   const readingSettings = panel.source
     ? readingFiles[readingFileKey(panel.source)]
     : undefined;
-  const { textScale, onTextScaleChange } = useReadingTextScale(
-    panel.source,
-    readingSettings?.textScale
-  );
+  const { textScale, onTextScaleChange } = useReadingTextScale(panel.source, {
+    legacyScale: readingSettings?.textScale,
+  });
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,

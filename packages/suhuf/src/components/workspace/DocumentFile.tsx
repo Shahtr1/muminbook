@@ -9,6 +9,8 @@ import { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import type { SuhufPosition } from '../../types';
 import { DocumentEditor } from './DocumentEditor';
 import { DocumentConflictReview } from './DocumentConflictReview';
+import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 
 type FileProps = {
   id: string;
@@ -33,16 +35,25 @@ function LoadedDocument({
 }: FileProps & { initial: NativeDocument }) {
   const state = useDocumentDraft(id, initial);
   const toast = useXToast();
+  const { pendingCitation, takeCitation } = useSuhufWorkspaceContext();
+  const followCitation = useFollowBookCitation();
   return (
     <Flex flex="1" minH="0" minW="0" direction="column">
       <DocumentEditor
         {...props}
         content={state.draft.content}
         onChange={state.change}
+        citationRequest={
+          pendingCitation?.file === id ? pendingCitation : undefined
+        }
+        consumeCitation={takeCitation}
+        onCitationOpen={(address) => void followCitation(address)}
         status={
           <>
             <Text role="status" fontSize="xs">
-              {labels[state.status]}
+              {state.citationUnavailable
+                ? 'A cited passage has changed or is unavailable. Remove that citation and retry the save.'
+                : labels[state.status]}
             </Text>
             {state.status === 'failed' && (
               <Button

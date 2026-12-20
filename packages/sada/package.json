@@ -8,6 +8,7 @@
     "./studio": "./src/studio.ts"
   },
   "dependencies": {
+    "@muminbook/core": "*",
     "@muminbook/web": "*",
     "react-icons": "^5.7.0",
     "react-window": "^2.5.5",

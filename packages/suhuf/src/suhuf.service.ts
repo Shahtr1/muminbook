@@ -1,10 +1,37 @@
 import type { Suhuf, SuhufConfig } from './types';
 import API from '@muminbook/web/transport';
-import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
+import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
+import type {
+  DocumentCitation,
+  QuranDivisionColors,
+  QuranRecordingSetId,
+} from '@muminbook/core';
+
+export interface CitationBacklink {
+  id: string;
+  name: string;
+  blockId: string;
+}
+
+export const citationQueryKey = ['suhuf-citations'] as const;
+export const getPassageCitation = (
+  source: string,
+  uuid: number,
+  signal?: AbortSignal
+) =>
+  API.get<{
+    citation: DocumentCitation;
+    uuid: number;
+    title: string;
+    files: CitationBacklink[];
+  }>(`/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}`, {
+    signal,
+  });
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;
   readingTextScale?: Partial<Record<'ar' | 'en', number>>;
+  connectionTextScale?: QuranReadingPreferences['readingTextScale'];
 };
 
 export const createSuhuf = (data?: { title?: string }) =>
@@ -17,6 +44,7 @@ export const openSuhufSource = (data: {
   kind: 'book' | 'file';
   source: string;
   name?: string;
+  division?: QuranDivisionSelection;
 }) => API.post<{ suhufId: string; existing: boolean }>('/suhuf/open', data);
 export const getFileWorkspace = (fileId: string) =>
   API.get<{ suhufId: string; title: string } | null>(

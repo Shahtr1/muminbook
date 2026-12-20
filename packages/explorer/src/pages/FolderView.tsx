@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import { explorerScrollbarClassName } from '../components/scrollbar/ExplorerScrollbar';
 import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 import { Alert, Box, Button, chakra, Flex, Grid, Text } from '@chakra-ui/react';
@@ -157,7 +158,7 @@ export const FolderView = ({
   const { border, surface, state, icon, text } = useSemanticColors();
   const { overview } = useOverviewResource();
   const { updateAccessedAt } = useAccessTracker();
-  const query = (searchParams.get('q') ?? '').trim().toLowerCase();
+  const query = searchParams.get('q')?.trim() ?? '';
   const atRoot = folderPath === 'my-files';
   const showCategories = atRoot && !query;
   const activeCategory = showCategories
@@ -188,6 +189,7 @@ export const FolderView = ({
       item.accessedAt,
     ])
   );
+  const search = createNameSearch(query);
   const listedResources = resources
     .map((item) => ({
       ...item,
@@ -201,9 +203,7 @@ export const FolderView = ({
       )
         return false;
       if (query)
-        return [resource.name, resource.path, resource.type].some((value) =>
-          value?.toLowerCase().includes(query)
-        );
+        return search.matches(resource.name, resource.path, resource.type);
       if (showCategories && category === 'favorites') return false;
       return true;
     });

@@ -7,3 +7,5 @@ export * from './appAnalytics.js';
 export * from './workspaceLimits.js';
 export * from './nativeDocument.js';
 export * from './bookCatalog.js';
+export * from './nameSearch.js';
+export * from './quranSearch.js';

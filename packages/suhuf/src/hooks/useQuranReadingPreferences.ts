@@ -54,6 +54,7 @@ export function useQuranReadingPreferences() {
   return {
     colors,
     readingTextScale: query.data?.readingTextScale,
+    connectionTextScale: query.data?.connectionTextScale,
     preferencesPending: query.isPending && query.isFetching,
     recordingSet,
     recordingSetId: recordingSet?.id ?? defaultQuranRecordingSetId,
@@ -62,28 +63,34 @@ export function useQuranReadingPreferences() {
   };
 }
 
-export function useReadingTextScale(source?: string, legacyScale?: number) {
+export function useReadingTextScale(
+  source?: string,
+  {
+    area = 'main',
+    legacyScale,
+  }: { area?: 'main' | 'connections'; legacyScale?: number } = {}
+) {
   const { books } = useBooks();
   const book = books.find(({ uuid }) => uuid === source);
   const language =
     book?.sourceMetadata?.language === 'ar' || source === 'indopak'
       ? 'ar'
       : 'en';
-  const { readingTextScale, save, preferencesPending } =
-    useQuranReadingPreferences();
+  const preferences = useQuranReadingPreferences();
+  const { save, preferencesPending } = preferences;
+  const scaleField =
+    area === 'connections' ? 'connectionTextScale' : 'readingTextScale';
   const toast = useXToast();
   const pendingScales = useMutationState({
     filters: { mutationKey: queryKey, status: 'pending', exact: true },
     select: ({ state }) =>
-      (state.variables as QuranReadingPreferences | undefined)
-        ?.readingTextScale,
+      (state.variables as QuranReadingPreferences | undefined)?.[scaleField]?.[
+        language
+      ],
   });
   const textScale =
-    pendingScales
-      .map((scales) => scales?.[language])
-      .filter((scale) => scale !== undefined)
-      .at(-1) ??
-    readingTextScale?.[language] ??
+    pendingScales.filter((scale) => scale !== undefined).at(-1) ??
+    preferences[scaleField]?.[language] ??
     legacyScale ??
     READING_TEXT_SCALE.default;
   const onTextScaleChange = preferencesPending
@@ -94,7 +101,7 @@ export function useReadingTextScale(source?: string, legacyScale?: number) {
           Math.max(READING_TEXT_SCALE.min, textScale + change)
         );
         void save
-          .mutateAsync({ readingTextScale: { [language]: scale } })
+          .mutateAsync({ [scaleField]: { [language]: scale } })
           .catch(toast.error);
       };
   return { textScale, onTextScaleChange };

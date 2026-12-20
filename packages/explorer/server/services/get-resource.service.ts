@@ -1,4 +1,5 @@
 import { PrimaryId } from '@muminbook/server/constants/ids';
+import { createNameSearch } from '@muminbook/core';
 import ResourceModel, { ResourceDocument } from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 import appAssert from '@muminbook/server/utils/appAssert';
@@ -16,13 +17,12 @@ export async function searchPersonalResources(
   query: string,
   userId: PrimaryId
 ) {
-  const name = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const search = createNameSearch(query);
   const limit = 50;
-  const matches = await ResourceModel.find({
+  const candidates = ResourceModel.find({
     userId: { $eq: userId },
     deleted: false,
     path: /^my-files\//,
-    name,
     $or: [
       { type: ResourceType.Folder },
       { type: ResourceType.File, fileFormat: 'document' },
@@ -30,9 +30,31 @@ export async function searchPersonalResources(
   })
     .select('_id name type path fileFormat')
     .sort({ type: -1, name: 1, _id: 1 })
-    .limit(limit + 1)
-    .lean();
-  const visible = matches.slice(0, limit);
+    .lean()
+    .cursor();
+  const ranked = new Map<
+    number,
+    {
+      _id: PrimaryId;
+      name: string;
+      type: ResourceType;
+      path: string;
+      fileFormat?: 'document';
+    }[]
+  >();
+  let count = 0;
+  for await (const item of candidates) {
+    const score = search.score(item.name);
+    if (!score) continue;
+    count++;
+    const bucket = ranked.get(score) ?? [];
+    if (bucket.length < limit) bucket.push(item);
+    ranked.set(score, bucket);
+  }
+  const visible = [...ranked.keys()]
+    .sort((left, right) => right - left)
+    .flatMap((score) => ranked.get(score) ?? [])
+    .slice(0, limit);
   const folders = visible
     .filter(({ type }) => type === ResourceType.Folder)
     .map(({ _id }) => _id);
@@ -43,7 +65,7 @@ export async function searchPersonalResources(
         ? { ...item, empty: !childCounts.has(String(item._id)) }
         : item
     ),
-    hasMore: matches.length > limit,
+    hasMore: count > limit,
   };
 }
 
@@ -101,7 +123,7 @@ export const getResourceChildren = async (
       userId,
       deleted: false,
     },
-    { documentContent: 0 }
+    { documentContent: 0, citationTargets: 0 }
   );
 
   if (children.length === 0) return [];

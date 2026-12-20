@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import {
   useBreakpointValue,
   Dialog,
   Portal,
   type SystemStyleObject,
 } from '@chakra-ui/react';
+import { WindowAppearanceContext } from '../theme/WindowAppearanceContext';
 
 export const XModal = ({
   isOpen,
@@ -23,6 +24,7 @@ export const XModal = ({
   showCloseButton?: boolean;
   contentStyles?: SystemStyleObject;
 }) => {
+  const appearance = useContext(WindowAppearanceContext);
   const isMobile = useBreakpointValue({
     base: true,
     sm: false,
@@ -51,8 +53,11 @@ export const XModal = ({
           <Dialog.Content
             aria-label={typeof title === 'string' ? title : undefined}
             width={isMobile ? 'calc(100% - 32px)' : undefined}
-            css={[{ borderRadius: 'sm' }, contentStyles]}
-            boxShadow="lg"
+            css={[
+              { borderRadius: 'sm', boxShadow: 'lg' },
+              appearance?.dialog,
+              contentStyles,
+            ]}
             overflow="hidden"
             height="auto"
           >

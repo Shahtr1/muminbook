@@ -1,3 +1,4 @@
+import { createNameSearch } from '@muminbook/core';
 import {
   Box,
   Button,
@@ -60,10 +61,8 @@ export function WorkspaceChooserDialog({
   contentStyles,
 }: WorkspaceChooserDialogProps) {
   const [search, setSearch] = useState('');
-  const query = items.length > 8 ? search.trim().toLowerCase() : '';
-  const visible = items.filter(({ title }) =>
-    title.toLowerCase().includes(query)
-  );
+  const query = items.length > 8 ? search.trim() : '';
+  const visible = createNameSearch(query).filter(items, ({ title }) => [title]);
   const busy = Boolean(openingItemId || creating);
   return (
     <XModal

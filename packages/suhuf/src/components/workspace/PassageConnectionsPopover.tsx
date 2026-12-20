@@ -1,55 +1,46 @@
-import {
-  Box,
-  Button,
-  Checkbox,
-  Flex,
-  Input,
-  Popover,
-  Portal,
-  Stack,
-  Tabs,
-  Text,
-} from '@chakra-ui/react';
+import { createNameSearch, type DocumentCitation } from '@muminbook/core';
+import { Button, Flex, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   connectionId,
   eligibleConnectionBooks,
   maxConnectionTabs,
+  mergeConnectionTabs,
 } from '../../connections';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import {
-  ConnectionBookIcon,
+  ConnectionFileIcon,
   ConnectionPlayIcon,
 } from '../icons/ConnectionIcons';
-
-const categories = [
-  { value: 'all', label: 'All' },
-  { value: 'books', label: 'Books' },
-  { value: 'files', label: 'Files' },
-];
+import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
+import {
+  citationQueryKey,
+  getPassageCitation,
+  type CitationBacklink,
+} from '../../suhuf.service';
 
 function ReplaceConnectionSources({
   destination,
   onClose,
 }: {
-  destination: { source: ConnectionSource; position: SuhufPosition };
+  destination: { sources: ConnectionSource[]; position: SuhufPosition };
   onClose: () => void;
 }) {
-  const { layout, openConnection } = useSuhufWorkspaceContext();
+  const { layout, openConnections } = useSuhufWorkspaceContext();
   const [closed, setClosed] = useState<string[]>([]);
   const tabs = layout.connectionTabs ?? [];
-  const retained = tabs.filter((tab) => !closed.includes(connectionId(tab)));
+  const requested = new Set(destination.sources.map(connectionId));
   const canOpen =
-    retained.some(
-      (tab) => connectionId(tab) === connectionId(destination.source)
-    ) || retained.length < maxConnectionTabs;
+    mergeConnectionTabs(tabs, destination.sources, closed).length <=
+    maxConnectionTabs;
   return (
     <XModal
       isOpen
@@ -64,7 +55,11 @@ function ReplaceConnectionSources({
             disabled={!canOpen}
             onClick={() => {
               if (
-                openConnection(destination.source, destination.position, closed)
+                openConnections(
+                  destination.sources,
+                  destination.position,
+                  closed
+                )
               )
                 onClose();
             }}
@@ -75,29 +70,29 @@ function ReplaceConnectionSources({
       }
     >
       <Stack gap="3">
-        <Text>Uncheck sources to make room for {destination.source.name}.</Text>
+        <Text>
+          Uncheck sources to make room for{' '}
+          {destination.sources.map((source) => source.name).join(', ')}.
+        </Text>
         {tabs.map((tab) => {
           const id = connectionId(tab);
           return (
-            <Checkbox.Root
+            <ConnectionPickerOption
               key={id}
+              name={tab.name}
               checked={!closed.includes(id)}
-              onCheckedChange={({ checked }) =>
+              disabled={requested.has(id)}
+              onToggle={() =>
                 setClosed((current) =>
-                  checked
+                  current.includes(id)
                     ? current.filter((item) => item !== id)
                     : [...current, id]
                 )
               }
-            >
-              <Checkbox.HiddenInput />
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <Checkbox.Label>{tab.name}</Checkbox.Label>
-            </Checkbox.Root>
+            />
           );
         })}
+        <Text role="status">{closed.length} sources to close</Text>
       </Stack>
     </XModal>
   );
@@ -106,112 +101,128 @@ function ReplaceConnectionSources({
 export function PassageConnectionsContent({
   books,
   play,
-  onChoose,
+  addCitation,
+  backlinks,
+  onBacklink,
+  backlinkStatus,
+  onApply,
+  onCancel,
 }: {
   books: BookCatalogEntry[];
   play?: () => void;
-  onChoose: (source: ConnectionSource) => void;
+  addCitation?: () => void;
+  backlinks?: CitationBacklink[];
+  onBacklink?: (file: CitationBacklink) => void;
+  backlinkStatus?: ReactNode;
+  onApply: (sources: ConnectionSource[]) => void;
+  onCancel: () => void;
 }) {
-  const [category, setCategory] = useState('all');
   const [query, setQuery] = useState('');
-  const input = useWindowInputAppearance();
-  const results = books.filter((book) =>
-    book.label.toLowerCase().includes(query.toLowerCase())
-  );
+  const [selected, setSelected] = useState<string[]>([]);
+  const results = createNameSearch(query).filter(books, (book) => [
+    book.label,
+    book.author,
+  ]);
+  const files = createNameSearch(query).filter(backlinks ?? [], (file) => [
+    file.name,
+  ]);
+  const selectedBooks = selected.flatMap((id) => {
+    const book = books.find((item) => item.uuid === id);
+    return book ? [book] : [];
+  });
   return (
-    <Popover.Body
-      display="flex"
-      flexDirection="column"
-      minH={0}
-      gap="2"
-      maxH="calc(var(--available-height) - 16px)"
-    >
-      {play && (
-        <Button size="sm" variant="ghost" justifyContent="start" onClick={play}>
-          <ConnectionPlayIcon aria-hidden="true" />
-          Play ayah
-        </Button>
-      )}
-      <Input
-        {...input}
-        aria-label="Search connections"
-        placeholder="Search connections"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <Tabs.Root
-        value={category}
-        onValueChange={({ value }) => setCategory(value)}
-        variant="line"
-        size="sm"
-        display="flex"
-        flexDirection="column"
-        minH={0}
-        flex="1"
-      >
-        <Tabs.List
-          aria-label="Connection categories"
-          alignItems="stretch"
-          minH="9"
-        >
-          {categories.map(({ value, label }) => (
-            <Tabs.Trigger
-              key={value}
-              value={value}
-              flex="1"
-              minH="inherit"
-              alignItems="center"
-              justifyContent="center"
+    <ConnectionPicker
+      searchLabel="Search connections"
+      query={query}
+      onSearch={setQuery}
+      books={
+        results.length
+          ? results.map((book) => (
+              <ConnectionPickerOption
+                key={book.uuid}
+                name={book.label}
+                detail={
+                  book.sourceMetadata?.resourceGroup === 'tafsirs'
+                    ? 'Commentary on this ayah (1 match)'
+                    : 'Same ayah (1 match)'
+                }
+                checked={selected.includes(book.uuid)}
+                onToggle={() =>
+                  setSelected((current) =>
+                    current.includes(book.uuid)
+                      ? current.filter((id) => id !== book.uuid)
+                      : [...current, book.uuid]
+                  )
+                }
+              />
+            ))
+          : undefined
+      }
+      files={
+        files.length || backlinkStatus ? (
+          <>
+            {backlinkStatus}
+            {files.map((file) => (
+              <Button
+                key={file.id}
+                size="sm"
+                variant="ghost"
+                justifyContent="start"
+                whiteSpace="normal"
+                h="auto"
+                minH="9"
+                onClick={() => onBacklink?.(file)}
+              >
+                <ConnectionFileIcon aria-hidden="true" />
+                {file.name}
+              </Button>
+            ))}
+          </>
+        ) : undefined
+      }
+      emptyMessage="No connections found."
+      status={`${selectedBooks.length} of ${maxConnectionTabs} sources selected`}
+      actionLabel="Open connections"
+      actionDisabled={
+        !selectedBooks.length || selectedBooks.length > maxConnectionTabs
+      }
+      onApply={() =>
+        onApply(
+          selectedBooks.map((book) => ({
+            kind: 'book',
+            source: book.uuid,
+            name: book.label,
+          }))
+        )
+      }
+      onCancel={onCancel}
+      leadingAction={
+        <>
+          {play && (
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="start"
+              onClick={play}
             >
-              {label}
-            </Tabs.Trigger>
-          ))}
-        </Tabs.List>
-        <Box maxH="40dvh" minH={0} flex="1" overflowY="auto" pt="2">
-          {category !== 'files' && results.length ? (
-            <Stack gap="1">
-              <Text fontSize="xs" fontWeight="semibold">
-                Books
-              </Text>
-              {results.map((book) => (
-                <Button
-                  key={book.uuid}
-                  size="sm"
-                  variant="ghost"
-                  h="auto"
-                  py="2"
-                  justifyContent="start"
-                  whiteSpace="normal"
-                  textAlign="start"
-                  onClick={() =>
-                    onChoose({
-                      kind: 'book',
-                      source: book.uuid,
-                      name: book.label,
-                    })
-                  }
-                >
-                  <ConnectionBookIcon aria-hidden="true" />
-                  <Box>
-                    <Text>{book.label}</Text>
-                    <Text fontSize="xs">
-                      {book.sourceMetadata?.resourceGroup === 'tafsirs'
-                        ? 'Commentary on this ayah'
-                        : 'Same ayah'}{' '}
-                      (1 match)
-                    </Text>
-                  </Box>
-                </Button>
-              ))}
-            </Stack>
-          ) : (
-            <Text fontSize="sm" py="3" role="status">
-              No connections found.
-            </Text>
+              <ConnectionPlayIcon aria-hidden="true" />
+              Play ayah
+            </Button>
           )}
-        </Box>
-      </Tabs.Root>
-    </Popover.Body>
+          {addCitation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="start"
+              onClick={addCitation}
+            >
+              <ConnectionFileIcon aria-hidden="true" />
+              Add to Document
+            </Button>
+          )}
+        </>
+      }
+    />
   );
 }
 
@@ -220,14 +231,41 @@ function SelectionConnections() {
     connectionSelection: selection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,
-    openConnection,
+    openConnections,
+    setConnectionReplacement,
+    layout,
+    panels,
+    selectTab,
+    queueCitation,
   } = useSuhufWorkspaceContext();
   const { books } = useBooks();
-  const [replacement, setReplacement] = useState<{
-    source: ConnectionSource;
-    position: SuhufPosition;
-  }>();
+  const [citation, setCitation] = useState<DocumentCitation>();
   const origin = books.find((book) => book.uuid === selection?.source);
+  const uuid = selection?.passage?.uuid;
+  const source = selection?.source;
+  const lookup = useQuery({
+    queryKey: [...citationQueryKey, source, uuid],
+    queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
+    enabled: Boolean(
+      connectionPopoverOpen &&
+      uuid &&
+      source &&
+      origin?.sourceMetadata?.provider === 'quran-foundation' &&
+      isQuranReadingSource(source)
+    ),
+    retry: false,
+    meta: fileAvailabilityQueryMeta,
+  });
+  const resolved = lookup.isError ? undefined : lookup.data;
+  const destinations = panels
+    .filter(({ direction }) => direction === 'left' || layout.isSplit)
+    .flatMap(({ tabs, direction }) =>
+      (tabs ?? []).flatMap((tab) =>
+        tab.fileType === 'user' && tab.source && tab.name
+          ? [{ ...tab, file: tab.source, direction }]
+          : []
+      )
+    );
   const results =
     selection?.passage &&
     isQuranReadingSource(selection.source) &&
@@ -238,18 +276,11 @@ function SelectionConnections() {
             book.sourceMetadata?.provider === origin.sourceMetadata?.provider
         )
       : [];
-  function choose(source: ConnectionSource) {
-    if (!selection?.passage) return;
+  function open(sources: ConnectionSource[], position: SuhufPosition) {
     window.getSelection()?.removeAllRanges();
-    const position = {
-      id: `ayah-${selection.passage.uuid}`,
-      uuid: selection.passage.uuid,
-      word: 0,
-      offset: 0,
-    };
-    if (!openConnection(source, position)) {
+    if (!openConnections(sources, position)) {
       setConnectionPopoverOpen(false);
-      setReplacement({ source, position });
+      setConnectionReplacement({ sources, position });
     }
   }
   return (
@@ -258,6 +289,8 @@ function SelectionConnections() {
         open={connectionPopoverOpen && Boolean(selection?.rect)}
         onOpenChange={({ open }) => setConnectionPopoverOpen(open)}
         autoFocus={false}
+        lazyMount
+        unmountOnExit
         positioning={{
           placement: 'bottom-start',
           getAnchorRect: () => selection?.rect ?? null,
@@ -283,31 +316,107 @@ function SelectionConnections() {
                       }
                     : undefined
                 }
-                onChoose={choose}
+                addCitation={
+                  resolved?.citation
+                    ? () => {
+                        setCitation(resolved.citation);
+                        setConnectionPopoverOpen(false);
+                      }
+                    : undefined
+                }
+                backlinks={resolved?.files}
+                backlinkStatus={
+                  lookup.isError ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => void lookup.refetch()}
+                    >
+                      Retry loading Document citations
+                    </Button>
+                  ) : undefined
+                }
+                onBacklink={({ id, name, blockId }) =>
+                  open([{ kind: 'file', source: id, name }], {
+                    id: `block-${blockId}`,
+                    offset: 0,
+                  })
+                }
+                onApply={(sources) => {
+                  if (uuid)
+                    open(sources, {
+                      id: `ayah-${uuid}`,
+                      uuid,
+                      word: 0,
+                      offset: 0,
+                    });
+                }}
+                onCancel={() => setConnectionPopoverOpen(false)}
               />
             </XPopoverContent>
           </Popover.Positioner>
         </Portal>
       </Popover.Root>
-      {replacement && (
-        <ReplaceConnectionSources
-          destination={replacement}
-          onClose={() => setReplacement(undefined)}
-        />
+      {citation && (
+        <XModal
+          isOpen
+          title="Add to Document"
+          onClose={() => setCitation(undefined)}
+        >
+          <Stack gap="3" maxH="50dvh" overflowY="auto">
+            <Text fontSize="sm">{citation.label}</Text>
+            {destinations.length ? (
+              destinations.map(({ id, file, name, direction }) => (
+                <Button
+                  key={id}
+                  size="sm"
+                  variant="ghost"
+                  justifyContent="start"
+                  onClick={() => {
+                    window.getSelection()?.removeAllRanges();
+                    queueCitation(file, citation);
+                    selectTab(direction, id);
+                    setCitation(undefined);
+                  }}
+                >
+                  <ConnectionFileIcon aria-hidden="true" />
+                  {name ?? 'Document'}
+                </Button>
+              ))
+            ) : (
+              <Text>
+                Open a Document in this workspace, then select the passage
+                again.
+              </Text>
+            )}
+          </Stack>
+        </XModal>
       )}
     </>
   );
 }
 
 export function PassageConnectionsPopover() {
-  const { connectionSelection } = useSuhufWorkspaceContext();
+  const {
+    connectionSelection,
+    connectionReplacement,
+    setConnectionReplacement,
+  } = useSuhufWorkspaceContext();
   return (
-    <SelectionConnections
-      key={
-        connectionSelection
-          ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
-          : 'none'
-      }
-    />
+    <>
+      <SelectionConnections
+        key={
+          connectionSelection
+            ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
+            : 'none'
+        }
+      />
+      {connectionReplacement && (
+        <ReplaceConnectionSources
+          destination={connectionReplacement}
+          onClose={() => setConnectionReplacement(undefined)}
+        />
+      )}
+    </>
   );
 }
