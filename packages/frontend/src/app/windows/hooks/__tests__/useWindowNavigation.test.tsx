@@ -398,6 +398,33 @@ it('does not move the current screen when another device adds a window', () => {
   expect(result.current.navigation.tabs).toHaveLength(2);
 });
 
+it('ignores stale tab list entries after overlapping local closes', async () => {
+  const firstDelete = Promise.withResolvers<void>();
+  const secondDelete = Promise.withResolvers<void>();
+  deleteWindow
+    .mockReturnValueOnce(firstDelete.promise)
+    .mockReturnValueOnce(secondDelete.promise);
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow],
+    isSuccess: true,
+  });
+  const { result, rerender } = renderNavigation('/notes/note-1');
+  const leave = vi.fn();
+  act(() => {
+    result.current.navigation.closeWindow(primaryWindow._id, leave);
+    result.current.navigation.closeWindow(secondWindow._id);
+  });
+  expect(leave).toHaveBeenCalledOnce();
+  useWindows.mockReturnValue({ windows: [secondWindow], isSuccess: true });
+  await act(async () => firstDelete.resolve());
+  useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+  await act(async () => secondDelete.resolve());
+  expect(result.current.navigation.tabs).toHaveLength(0);
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/notes/note-1');
+});
+
 it.each([true, false])(
   'clears local playback only after a successful close (%s)',
   async (success) => {
@@ -492,6 +519,29 @@ it('handles Sada remote close on a saved view without treating a fetch failure a
   rerender();
   expect(result.current.location.pathname).toBe('/');
   expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('sada');
+});
+
+it('keeps Sada open when the server confirms the first instance ID', () => {
+  const clearPlayback = vi.fn();
+  const sada = {
+    identity: { name: 'Sada', icon: () => null },
+    route: '/sada',
+    stateLoaded: true,
+    instanceId: undefined as string | undefined,
+    audioSessionId: () => 'sada',
+    singleton: { open: true, path: '/sada', close: vi.fn() },
+  };
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  const { result, rerender } = renderNavigation(
+    '/sada',
+    { ...windowApps, Sada: sada },
+    undefined,
+    clearPlayback
+  );
+  sada.instanceId = 'first';
+  rerender();
+  expect(result.current.location.pathname).toBe('/sada');
+  expect(clearPlayback).not.toHaveBeenCalled();
 });
 
 it('stops playback from the previous Sada instance when it is closed and reopened between refreshes', () => {

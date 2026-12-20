@@ -150,7 +150,7 @@ for (const mode of ['light', 'dark']) {
     state.workspaces.delete('original');
     await page.clock.fastForward(15_001);
     await expect(page).toHaveURL('/library/my-files');
-    await expect(page.getByText(/was closed on another device/)).toBeVisible();
+    await expect(page.getByText(/was closed\.$/)).toBeVisible();
     await file().click();
     await expect(page).toHaveURL('/suhuf/opened-1');
     await expect(editor).toContainText('Unsaved mobile notes');

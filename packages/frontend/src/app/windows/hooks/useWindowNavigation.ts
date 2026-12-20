@@ -46,6 +46,7 @@ export function useWindowNavigation(
   const [isOpening, startOpening] = useTransition();
   const [openingId, setOpeningId] = useState<string>();
   const tabMutations = useRef(new Map<string, TabMutation>());
+  const locallyClosedWindows = useRef(new Set<string>());
   const [pendingMutations, setPendingMutations] = useState<
     ReadonlyMap<string, TabMutation>
   >(() => new Map());
@@ -78,7 +79,13 @@ export function useWindowNavigation(
     if (windowQuery.isSuccess) {
       for (const item of windows) {
         const app = windowApps[item.type];
-        if (!app || app.singleton || !item.typeId) continue;
+        if (
+          !app ||
+          app.singleton ||
+          !item.typeId ||
+          locallyClosedWindows.current.has(item._id)
+        )
+          continue;
         confirmed.set(item._id, {
           path: generatePath(app.route, { id: item.typeId._id }),
           sessionId: app.audioSessionId?.(item.typeId._id),
@@ -103,17 +110,18 @@ export function useWindowNavigation(
         confirmed.set(key, knownWindows.current.get(key)!);
     }
     for (const [key, previous] of knownWindows.current) {
+      const current = confirmed.get(key);
       if (
-        (confirmed.has(key) &&
-          confirmed.get(key)?.instanceId === previous.instanceId) ||
+        (current &&
+          (current.instanceId === previous.instanceId ||
+            (key.startsWith('singleton:') &&
+              previous.instanceId === undefined))) ||
         tabMutations.current.has(key.replace(/^singleton:/, ''))
       )
         continue;
       if (previous.sessionId) clearPlayback?.(previous.sessionId);
       if (pathname === parsePath(previous.path).pathname) {
-        toast.success(
-          `${previous.title} was closed on another device or browser tab.`
-        );
+        toast.success(`${previous.title} was closed.`);
         navigate(getPreviousNonWindowPath(), { replace: true });
       }
     }
@@ -142,7 +150,13 @@ export function useWindowNavigation(
     (preparingPath !== undefined && preparingPath === parsePath(path).pathname);
   const tabs: WindowTab[] = (windows ?? []).flatMap(({ _id, type, typeId }) => {
     const app = windowApps[type];
-    if (!app || app.singleton || !typeId) return [];
+    if (
+      !app ||
+      app.singleton ||
+      !typeId ||
+      locallyClosedWindows.current.has(_id)
+    )
+      return [];
 
     const contentQueryKey = app.contentQueryKey(typeId._id);
     const path = generatePath(app.route, { id: typeId._id });
@@ -169,6 +183,8 @@ export function useWindowNavigation(
         },
         delete: async () => {
           await deleteWindow({ id: _id, contentQueryKey });
+          // A list refresh from an overlapping close can still include this ID.
+          locallyClosedWindows.current.add(_id);
           knownWindows.current.delete(_id);
           const sessionId = app.audioSessionId?.(typeId._id);
           if (sessionId) clearPlayback?.(sessionId);
