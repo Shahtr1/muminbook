@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { READING_TEXT_SCALE } from '@muminbook/core';
+import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import {
   getDocument,
   fileAvailabilityQueryMeta,
@@ -129,10 +129,8 @@ export function ConnectionReader({
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
-  const [textScale, setTextScale] = useState<number>(
-    READING_TEXT_SCALE.default
-  );
   const destination = books.find((book) => book.uuid === tab.source);
+  const { textScale, onTextScaleChange } = useReadingTextScale(tab.source);
   const unavailable =
     tab.kind === 'book' &&
     (!isQuranReadingSource(tab.source) ||
@@ -158,14 +156,7 @@ export function ConnectionReader({
           transparentErrors
           toolbarOrientation="horizontal"
           textScale={textScale}
-          onTextScaleChange={(change) =>
-            setTextScale((current) =>
-              Math.min(
-                READING_TEXT_SCALE.max,
-                Math.max(READING_TEXT_SCALE.min, current + change)
-              )
-            )
-          }
+          onTextScaleChange={onTextScaleChange}
           initialPosition={initial}
           onPositionChange={savePosition}
           passageStore={passageStore}

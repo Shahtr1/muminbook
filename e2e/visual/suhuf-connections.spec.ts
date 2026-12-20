@@ -1,14 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
+import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
+import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
 
 test.setTimeout(60_000);
 
-async function setup(page: Page, mode: string) {
+async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
     mode
   );
-  const config: SuhufConfig = {
+  const config: SuhufConfig = savedConfig ?? {
     layout: { isBottomTabOpen: false },
     panels: [
       {
@@ -23,6 +25,7 @@ async function setup(page: Page, mode: string) {
   let bottomRequests = 0;
   let failText = false;
   let textGate: Promise<void> | undefined;
+  let preferences: QuranReadingPreferences = {};
   const books = [
     {
       uuid: 'indopak',
@@ -88,7 +91,6 @@ async function setup(page: Page, mode: string) {
     '/books/juz': [],
     '/books/quran-structure': {},
     '/books/quran-recitations': [],
-    '/suhuf/quran-reading-preferences': {},
   };
   await page.route('**/backend-hosting.json', (route) =>
     route.fulfill({
@@ -98,6 +100,20 @@ async function setup(page: Page, mode: string) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname === '/suhuf/quran-reading-preferences') {
+      if (route.request().method() === 'PATCH') {
+        const patch: QuranReadingPreferences = route.request().postDataJSON();
+        preferences = {
+          ...preferences,
+          ...patch,
+          readingTextScale: {
+            ...preferences.readingTextScale,
+            ...patch.readingTextScale,
+          },
+        };
+      }
+      return route.fulfill({ json: preferences });
+    }
     if (pathname === '/suhuf/connections/config') {
       const patch = route.request().postDataJSON();
       if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
@@ -183,6 +199,7 @@ async function setup(page: Page, mode: string) {
   await page.goto('/suhuf/connections');
   return {
     config,
+    preferences: () => preferences,
     bottomRequests: () => bottomRequests,
     failText: (value: boolean) => {
       failText = value;
@@ -199,6 +216,65 @@ async function setup(page: Page, mode: string) {
     },
   };
 }
+
+test('Shares book text size between main reader and Connections', async ({
+  page,
+}) => {
+  const state = await setup(page, 'dark', {
+    layout: {
+      isBottomTabOpen: true,
+      connectionTabs: [
+        { kind: 'book', source: 'sahih', name: 'Saheeh International' },
+      ],
+      bottomTab: 'book:sahih',
+    },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'sahih',
+      },
+    ],
+    positions: {
+      [positionKey(['connections', 'book', 'sahih'])]: {
+        id: 'ayah-1',
+        uuid: 1,
+        offset: 0,
+      },
+    },
+  });
+  const main = page.getByRole('region', { name: 'Left pane', exact: true });
+  const connection = page
+    .getByRole('tabpanel', { name: 'Saheeh International' })
+    .filter({
+      has: page.getByRole('navigation', { name: 'Connection reading tools' }),
+    });
+  const mainText = main.locator('[data-reading-text]').first();
+  const connectionText = connection.locator('[data-reading-text]').first();
+  const initialSize = await mainText.evaluate(
+    (element) => getComputedStyle(element).fontSize
+  );
+  await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await main.getByRole('button', { name: 'Increase text size' }).click();
+  await expect(mainText).not.toHaveCSS('font-size', initialSize);
+  const largerSize = await mainText.evaluate(
+    (element) => getComputedStyle(element).fontSize
+  );
+  await expect(connectionText).toHaveCSS('font-size', largerSize);
+  await expect
+    .poll(() => state.preferences().readingTextScale)
+    .toEqual({ en: 110 });
+  await page.reload();
+  await expect(mainText).toHaveCSS('font-size', largerSize);
+  await expect(connectionText).toHaveCSS('font-size', largerSize);
+  await connection.getByRole('button', { name: 'Decrease text size' }).click();
+  await expect(mainText).toHaveCSS('font-size', initialSize);
+  await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await expect
+    .poll(() => state.preferences().readingTextScale)
+    .toEqual({ en: 100 });
+});
 
 for (const mode of ['light', 'dark']) {
   test(`Connections waits for selection and preserves empty choices in ${mode}`, async ({
@@ -364,11 +440,15 @@ for (const mode of ['light', 'dark']) {
       }
     }
     const wordsInConnection = bottom.locator('[data-reading-text]').first();
+    const arabicFontSize = await words.evaluate(
+      (element) => getComputedStyle(element).fontSize
+    );
     const initialFontSize = await wordsInConnection.evaluate(
       (element) => getComputedStyle(element).fontSize
     );
     await increase.click();
     await expect(wordsInConnection).not.toHaveCSS('font-size', initialFontSize);
+    await expect(words).toHaveCSS('font-size', arabicFontSize);
     await decrease.click();
     await expect(wordsInConnection).toHaveCSS('font-size', initialFontSize);
     await expect(reader).toBeVisible();

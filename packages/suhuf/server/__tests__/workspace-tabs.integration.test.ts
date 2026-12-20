@@ -326,15 +326,21 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     });
   });
 
-  it('merges Quran colors per reader and removes them when the account is deleted', async () => {
+  it('merges reading preferences per account and removes them on account deletion', async () => {
     const reader = new mongoose.Types.ObjectId();
     const other = new mongoose.Types.ObjectId();
     expect(await getQuranReadingPreferences(reader)).toEqual({});
 
     await saveQuranReadingPreferences(reader, { juz: '#165c96' });
     await Promise.all([
-      saveQuranReadingPreferences(reader, { manzil: '#c08020' }),
-      saveQuranReadingPreferences(reader, { hizb: '#854ac0' }),
+      saveQuranReadingPreferences(reader, {
+        manzil: '#c08020',
+        readingTextScale: { ar: 120 },
+      }),
+      saveQuranReadingPreferences(reader, {
+        hizb: '#854ac0',
+        readingTextScale: { en: 90 },
+      }),
       saveQuranReadingPreferences(reader, {
         recordingSetId: '174',
       }),
@@ -346,6 +352,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       manzil: '#c08020',
       hizb: '#854ac0',
       recordingSetId: '174',
+      readingTextScale: { ar: 120, en: 90 },
     });
     await deleteOwnedSuhufData(reader);
     expect(await getQuranReadingPreferences(reader)).toEqual({});

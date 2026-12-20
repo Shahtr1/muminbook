@@ -1,9 +1,5 @@
 import { Flex } from '@chakra-ui/react';
-import {
-  QuranDivisionType,
-  READING_TEXT_SCALE,
-  type QuranDivisionColors,
-} from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
@@ -43,6 +39,7 @@ import {
 } from './workspaceAppearance';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
@@ -70,12 +67,17 @@ function PanelContent({
     quranStructure,
     selectDivision,
     readingFiles,
-    updateReadingFile,
     readerJump,
     clearReaderJump,
     navigateToAyah,
     selectConnectionPassage,
   } = useSuhufWorkspaceContext();
+  const { textScale, onTextScaleChange } = useReadingTextScale(
+    panel.source,
+    panel.source
+      ? readingFiles[readingFileKey(panel.source)]?.textScale
+      : undefined
+  );
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,
@@ -125,9 +127,6 @@ function PanelContent({
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
     const tabId = panel.activeTabId;
-    const textScale =
-      readingFiles[readingFileKey(source)]?.textScale ??
-      READING_TEXT_SCALE.default;
     const filterType =
       panel.divisionFilter ??
       panel.division?.divisionType ??
@@ -162,17 +161,7 @@ function PanelContent({
           );
         }}
         textScale={textScale}
-        onTextScaleChange={(change) =>
-          updateReadingFile(source, (settings) => ({
-            textScale: Math.min(
-              READING_TEXT_SCALE.max,
-              Math.max(
-                READING_TEXT_SCALE.min,
-                (settings.textScale ?? READING_TEXT_SCALE.default) + change
-              )
-            ),
-          }))
-        }
+        onTextScaleChange={onTextScaleChange}
         showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
