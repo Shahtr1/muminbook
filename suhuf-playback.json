@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "runs": [
+    {
+      "runId": "50591640672",
+      "attempt": 1,
+      "commit": "6cda5f43f32eb02a2b508e67aa7b5c9f1bbd09d9",
+      "measuredAt": "2026-12-20T06:46:44.534Z",
+      "status": "passed",
+      "profiles": [
+        {
+          "name": "desktop",
+          "metrics": [
+            {
+              "operation": "railSelectionFeedback",
+              "medianMs": 23,
+              "maxMs": 23,
+              "samples": 1
+            },
+            {
+              "operation": "railColdSelect",
+              "medianMs": 245,
+              "maxMs": 245,
+              "samples": 1
+            },
+            {
+              "operation": "railSelect",
+              "medianMs": 135,
+              "maxMs": 181,
+              "samples": 3
+            },
+            {
+              "operation": "railPlay",
+              "medianMs": 18,
+              "maxMs": 19,
+              "samples": 3
+            },
+            {
+              "operation": "railPause",
+              "medianMs": 37,
+              "maxMs": 42,
+              "samples": 3
+            },
+            {
+              "operation": "railNext",
+              "medianMs": 111,
+              "maxMs": 111,
+              "samples": 1
+            },
+            {
+              "operation": "railPrevious",
+              "medianMs": 137,
+              "maxMs": 137,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelectionFeedback",
+              "medianMs": 15,
+              "maxMs": 15,
+              "samples": 1
+            },
+            {
+              "operation": "maxColdSelect",
+              "medianMs": 139,
+              "maxMs": 139,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelect",
+              "medianMs": 121,
+              "maxMs": 124,
+              "samples": 3
+            },
+            {
+              "operation": "maxPlay",
+              "medianMs": 12,
+              "maxMs": 12,
+              "samples": 3
+            },
+            {
+              "operation": "maxPause",
+              "medianMs": 24,
+              "maxMs": 24,
+              "samples": 3
+            },
+            {
+              "operation": "maxNext",
+              "medianMs": 83,
+              "maxMs": 83,
+              "samples": 1
+            },
+            {
+              "operation": "maxPrevious",
+              "medianMs": 116,
+              "maxMs": 116,
+              "samples": 1
+            }
+          ]
+        },
+        {
+          "name": "mobile",
+          "metrics": [
+            {
+              "operation": "railSelectionFeedback",
+              "medianMs": 874,
+              "maxMs": 874,
+              "samples": 1
+            },
+            {
+              "operation": "railColdSelect",
+              "medianMs": 874,
+              "maxMs": 874,
+              "samples": 1
+            },
+            {
+              "operation": "railSelect",
+              "medianMs": 387,
+              "maxMs": 820,
+              "samples": 3
+            },
+            {
+              "operation": "railPlay",
+              "medianMs": 92,
+              "maxMs": 101,
+              "samples": 3
+            },
+            {
+              "operation": "railPause",
+              "medianMs": 173,
+              "maxMs": 178,
+              "samples": 3
+            },
+            {
+              "operation": "railNext",
+              "medianMs": 362,
+              "maxMs": 362,
+              "samples": 1
+            },
+            {
+              "operation": "railPrevious",
+              "medianMs": 454,
+              "maxMs": 454,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelectionFeedback",
+              "medianMs": 312,
+              "maxMs": 312,
+              "samples": 1
+            },
+            {
+              "operation": "maxColdSelect",
+              "medianMs": 312,
+              "maxMs": 312,
+              "samples": 1
+            },
+            {
+              "operation": "maxSelect",
+              "medianMs": 268,
+              "maxMs": 301,
+              "samples": 3
+            },
+            {
+              "operation": "maxPlay",
+              "medianMs": 59,
+              "maxMs": 61,
+              "samples": 3
+            },
+            {
+              "operation": "maxPause",
+              "medianMs": 104,
+              "maxMs": 110,
+              "samples": 3
+            },
+            {
+              "operation": "maxNext",
+              "medianMs": 239,
+              "maxMs": 239,
+              "samples": 1
+            },
+            {
+              "operation": "maxPrevious",
+              "medianMs": 274,
+              "maxMs": 274,
+              "samples": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
