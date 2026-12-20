@@ -149,12 +149,18 @@ export function PassageConnectionsContent({
         minH={0}
         flex="1"
       >
-        <Tabs.List aria-label="Connection categories">
+        <Tabs.List
+          aria-label="Connection categories"
+          alignItems="stretch"
+          minH="9"
+        >
           {categories.map(({ value, label }) => (
             <Tabs.Trigger
               key={value}
               value={value}
               flex="1"
+              minH="inherit"
+              alignItems="center"
               justifyContent="center"
             >
               {label}

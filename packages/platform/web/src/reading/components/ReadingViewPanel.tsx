@@ -28,6 +28,7 @@ export const ReadingViewPanel = ({
   division,
   sidebar,
   showToolbars = true,
+  toolbarOrientation = 'vertical',
   surahs,
   quranStructure,
   scrollbarClassName,
@@ -55,6 +56,7 @@ export const ReadingViewPanel = ({
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   showToolbars?: boolean;
+  toolbarOrientation?: 'vertical' | 'horizontal';
   surahs: readonly Pick<
     Surah,
     '_id' | 'name' | 'transliteration' | 'meaning'
@@ -83,7 +85,23 @@ export const ReadingViewPanel = ({
   // The keyed loader owns page data. The footer sits below the entire reader row.
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
   const [asideSlot, setAsideSlot] = useState<HTMLDivElement | null>(null);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const bgContentColor = surface.content;
+
+  const horizontalToolbar = toolbarOrientation === 'horizontal';
+  const readingTools = showToolbars && (
+    <ReadingToolSidebar
+      orientation={toolbarOrientation}
+      passageStore={
+        horizontalToolbar || source === 'indopak' || renderPosition
+          ? passageStore
+          : undefined
+      }
+      renderPosition={renderPosition}
+      textScale={textScale}
+      onTextScaleChange={onTextScaleChange}
+    />
+  );
 
   const renderContent = () => {
     const params = getReadingPanelParams(source, division, quranStructure);
@@ -112,14 +130,20 @@ export const ReadingViewPanel = ({
         onPassageChange={passageStore.setPassage}
         recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
         renderFooter={
-          category === 'translation' &&
-          (renderTranslationFooter || renderTranslationAside)
+          horizontalToolbar ||
+          (category === 'translation' &&
+            (renderTranslationFooter || renderTranslationAside))
             ? (items) => (
                 <>
-                  {renderTranslationFooter &&
+                  {toolbarSlot &&
+                    items.length > 0 &&
+                    createPortal(readingTools, toolbarSlot)}
+                  {category === 'translation' &&
+                    renderTranslationFooter &&
                     footerSlot &&
                     createPortal(renderTranslationFooter(items), footerSlot)}
-                  {renderTranslationAside &&
+                  {category === 'translation' &&
+                    renderTranslationAside &&
                     asideSlot &&
                     createPortal(renderTranslationAside(items), asideSlot)}
                 </>
@@ -172,27 +196,32 @@ export const ReadingViewPanel = ({
       flex={1}
       minH={0}
       minW={0}
+      position="relative"
       overflow="hidden"
       bgColor={bgContentColor}
       w="100%"
       direction="column"
     >
+      {horizontalToolbar && showToolbars && (
+        <Box
+          ref={setToolbarSlot}
+          position="absolute"
+          top="2"
+          insetInlineEnd="2"
+          zIndex={1}
+        />
+      )}
       <Flex flex={1} minH={0} minW={0}>
         {sidebar && (
-          <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
+          <Box
+            display={showToolbars && !horizontalToolbar ? 'contents' : 'none'}
+          >
+            {sidebar}
+          </Box>
         )}
         {renderContent()}
 
-        {showToolbars && (
-          <ReadingToolSidebar
-            passageStore={
-              source === 'indopak' || renderPosition ? passageStore : undefined
-            }
-            renderPosition={renderPosition}
-            textScale={textScale}
-            onTextScaleChange={onTextScaleChange}
-          />
-        )}
+        {!horizontalToolbar && readingTools}
         {renderTranslationAside && (
           <Flex ref={setAsideSlot} flexShrink={0} minH={0} />
         )}

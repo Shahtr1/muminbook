@@ -13,10 +13,12 @@ function ReadingPositionIndicator({
   passageStore,
   color,
   renderPosition,
+  orientation,
 }: {
   passageStore: ReadingPassageStore;
   color: string;
   renderPosition?: (passage: QuranPassage) => ReactNode;
+  orientation: 'vertical' | 'horizontal';
 }) {
   const passage = useSyncExternalStore(
     passageStore.subscribe,
@@ -29,6 +31,7 @@ function ReadingPositionIndicator({
       surah={passage.divisions.surah}
       ayah={passage.ayahNumber}
       color={color}
+      tooltipPlacement={orientation === 'horizontal' ? 'bottom' : 'left'}
     />
   );
 }
@@ -37,10 +40,12 @@ export function ReadingPassageNumber({
   surah,
   ayah,
   color,
+  tooltipPlacement = 'left',
 }: {
   surah: number;
   ayah: number;
   color: string;
+  tooltipPlacement?: 'left' | 'bottom';
 }) {
   const label = `Surah ${surah}, Ayah ${ayah}`;
 
@@ -48,7 +53,7 @@ export function ReadingPassageNumber({
     <Tooltip
       content={label}
       variant="inverted"
-      positioning={{ placement: 'left' }}
+      positioning={{ placement: tooltipPlacement }}
     >
       <chakra.span
         tabIndex={0}
@@ -74,16 +79,20 @@ export const ReadingToolSidebar = ({
   renderPosition,
   textScale,
   onTextScaleChange,
+  orientation = 'vertical',
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
   renderPosition?: (passage: QuranPassage) => ReactNode;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
+  orientation?: 'vertical' | 'horizontal';
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
 
+  const horizontal = orientation === 'horizontal';
+  const horizontalControlWidth = { base: '44px', md: '28px' };
   const bgColor = surface.base;
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
@@ -93,23 +102,27 @@ export const ReadingToolSidebar = ({
     content: ReactNode;
     onClick?: () => void;
     disabled?: boolean;
-  }[] = [
-    {
-      label: 'Select text',
-      id: 'text-select',
-      icon: FaArrowPointer,
-    },
-    {
-      label: 'Add a comment',
-      id: 'comment',
-      icon: FaComment,
-    },
-    {
-      label: 'Highlight text',
-      id: 'highlight',
-      icon: FaHighlighter,
-    },
-  ].map(({ label, id, icon: ToolIcon }) => ({
+  }[] = (
+    horizontal
+      ? []
+      : [
+          {
+            label: 'Select text',
+            id: 'text-select',
+            icon: FaArrowPointer,
+          },
+          {
+            label: 'Add a comment',
+            id: 'comment',
+            icon: FaComment,
+          },
+          {
+            label: 'Highlight text',
+            id: 'highlight',
+            icon: FaHighlighter,
+          },
+        ]
+  ).map(({ label, id, icon: ToolIcon }) => ({
     label,
     content: (
       <Icon boxSize={3} asChild>
@@ -138,24 +151,27 @@ export const ReadingToolSidebar = ({
   return (
     <Box
       as="nav"
-      aria-label="Reading tools"
+      aria-label={horizontal ? 'Connection reading tools' : 'Reading tools'}
       h="fit-content"
       maxH={rail ? { mdDown: 'calc(100% - 6px)' } : undefined}
       overflowY={rail ? { mdDown: 'auto' } : undefined}
       flexShrink={0}
-      maxW="25%"
+      maxW={horizontal ? '100%' : '25%'}
       minW={0}
       borderRadius="sm"
       borderWidth={rail ? 0 : '1px'}
       borderColor={border.default}
-      m="3px"
+      m={horizontal ? 0 : '3px'}
     >
       <Flex
         h="100%"
         maxW="100%"
         align="center"
-        flexDir="column"
-        css={rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 }}
+        flexDir={horizontal ? 'row' : 'column'}
+        css={[
+          rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 },
+          horizontal && { w: 'auto', gap: 1, px: 2, py: 0 },
+        ]}
       >
         {tools.map((item) => (
           <Tooltip
@@ -163,7 +179,7 @@ export const ReadingToolSidebar = ({
             content={item.label}
             variant="inverted"
             positioning={{
-              placement: 'left',
+              placement: horizontal ? 'bottom' : 'left',
             }}
           >
             <chakra.button
@@ -177,15 +193,20 @@ export const ReadingToolSidebar = ({
               color={iconColor}
               fontSize="xs"
               fontWeight="semibold"
-              css={
+              css={[
                 rail?.button ?? {
                   w: '80%',
                   h: '20px',
                   borderRadius: 'sm',
                   focusVisibleRing: 'inside',
                   cursor: 'pointer',
-                }
-              }
+                },
+                horizontal && {
+                  w: horizontalControlWidth,
+                  h: horizontalControlWidth,
+                  minH: horizontalControlWidth,
+                },
+              ]}
               onClick={item.onClick}
             >
               {item.content}
@@ -193,11 +214,18 @@ export const ReadingToolSidebar = ({
           </Tooltip>
         ))}
         {passageStore && (
-          <ReadingPositionIndicator
-            passageStore={passageStore}
-            color={iconColor}
-            renderPosition={renderPosition}
-          />
+          <Box
+            display={horizontal ? 'grid' : 'contents'}
+            placeItems="center"
+            w={horizontal ? horizontalControlWidth : undefined}
+          >
+            <ReadingPositionIndicator
+              passageStore={passageStore}
+              color={iconColor}
+              orientation={orientation}
+              renderPosition={horizontal ? undefined : renderPosition}
+            />
+          </Box>
         )}
       </Flex>
     </Box>

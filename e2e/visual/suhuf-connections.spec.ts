@@ -222,6 +222,10 @@ for (const mode of ['light', 'dark']) {
     }
     const tabs = header.getByRole('tab', { includeHidden: true });
     await expect(tabs).toHaveCount(2);
+    expect((await addSource.boundingBox())!.height).toBeCloseTo(
+      (await header.boundingBox())!.height,
+      0
+    );
     await expect(header.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(
       0
     );
@@ -258,6 +262,17 @@ for (const mode of ['light', 'dark']) {
     await expect(
       chooser.getByRole('tab', { name: 'All', exact: true })
     ).toHaveAttribute('aria-selected', 'true');
+    const categories = chooser.getByRole('tablist', {
+      name: 'Connection categories',
+    });
+    for (const tab of await categories.getByRole('tab').all()) {
+      const row = (await categories.boundingBox())!;
+      const bounds = (await tab.boundingBox())!;
+      expect(bounds.y).toBeCloseTo(row.y, 0);
+      expect(bounds.height).toBe(
+        await categories.evaluate((element) => element.clientHeight)
+      );
+    }
     await search.fill('Saheeh');
     await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
     await expect(chooser.getByText('No connections found.')).toBeVisible();
@@ -307,8 +322,55 @@ for (const mode of ['light', 'dark']) {
       useInnerText: true,
     });
     await expect(
-      bottom.getByRole('navigation', { name: 'Reading tools' })
+      bottom.getByRole('navigation', { name: 'Reading tools', exact: true })
     ).toHaveCount(0);
+    const toolbar = bottom.getByRole('navigation', {
+      name: 'Connection reading tools',
+    });
+    const toolbarBox = (await toolbar.boundingBox())!;
+    const paneBox = (await bottom.boundingBox())!;
+    const topInset = toolbarBox.y - paneBox.y;
+    const rightInset =
+      paneBox.x + paneBox.width - toolbarBox.x - toolbarBox.width;
+    expect(topInset).toBeGreaterThan(0);
+    expect(rightInset).toBeCloseTo(topInset, 0);
+    const textViewport = (await bottom
+      .getByRole('region', { name: 'Book text' })
+      .boundingBox())!;
+    expect(textViewport.y).toBeCloseTo(paneBox.y, 0);
+    const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
+    await expect(reference).toBeVisible();
+    if (info.project.name === 'desktop') {
+      await reference.hover();
+      const tooltip = page.getByRole('tooltip', { name: 'Surah 1, Ayah 1' });
+      await expect(tooltip).toBeVisible();
+      const trigger = (await reference.boundingBox())!;
+      expect((await tooltip.boundingBox())!.y).toBeGreaterThanOrEqual(
+        trigger.y + trigger.height
+      );
+    }
+    await expect(toolbar.getByRole('button')).toHaveCount(2);
+    const increase = toolbar.getByRole('button', {
+      name: 'Increase text size',
+    });
+    const decrease = toolbar.getByRole('button', {
+      name: 'Decrease text size',
+    });
+    if (info.project.name === 'mobile') {
+      for (const button of [increase, decrease]) {
+        const target = (await button.boundingBox())!;
+        expect(target.width).toBeGreaterThanOrEqual(44);
+        expect(target.height).toBeGreaterThanOrEqual(44);
+      }
+    }
+    const wordsInConnection = bottom.locator('[data-reading-text]').first();
+    const initialFontSize = await wordsInConnection.evaluate(
+      (element) => getComputedStyle(element).fontSize
+    );
+    await increase.click();
+    await expect(wordsInConnection).not.toHaveCSS('font-size', initialFontSize);
+    await decrease.click();
+    await expect(wordsInConnection).toHaveCSS('font-size', initialFontSize);
     await expect(reader).toBeVisible();
     await expect(
       bottom.locator('[data-reading-text]').first()

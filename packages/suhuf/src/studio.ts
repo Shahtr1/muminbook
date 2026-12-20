@@ -104,9 +104,9 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Connections footnotes',
-      variants: 'Collapsible footnotes to the right of the reader',
+      variants: 'Horizontal reading tools and collapsible footnotes',
       description:
-        'Follow a translator footnote beside the passage and scroll its text independently.',
+        'Adjust the reading size, see the current ayah, and read translator footnotes beside the passage.',
       usage:
         '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
       Preview: () =>

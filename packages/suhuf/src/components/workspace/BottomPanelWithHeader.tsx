@@ -103,7 +103,16 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               updateLayout({ isBottomTabOpen: true });
           }}
         />
-        <Flex css={workspaceHeaderActions}>
+        <Flex
+          css={[
+            workspaceHeaderActions,
+            {
+              alignSelf: 'stretch',
+              h: 'auto',
+              '& > button': { alignSelf: 'stretch', h: 'auto' },
+            },
+          ]}
+        >
           <ConnectionSourcesPopover
             tabs={sources}
             books={books}
@@ -191,6 +200,7 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               minH={0}
               flex="1"
               p="0"
+              css={{ '--tabs-content-padding': '0px' }}
               overflow="hidden"
               display={connectionId(tab) === selected ? 'flex' : 'none'}
               flexDirection="column"
