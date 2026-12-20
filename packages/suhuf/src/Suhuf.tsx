@@ -20,6 +20,7 @@ export const Suhuf = ({
   renderHeader,
   workspaceHeight = '100%',
   onOpenNewSuhuf,
+  onOpenExistingSuhuf,
   onSuhufRenamed,
   onFocusModeChange,
   onQuranReciterChanged,
@@ -79,6 +80,7 @@ export const Suhuf = ({
       rukus={rukus}
       quranStructure={quranStructure}
       onQuranReciterChanged={onQuranReciterChanged}
+      onOpenExistingSuhuf={onOpenExistingSuhuf}
     >
       <SuhufContent
         renderHeader={renderHeader}

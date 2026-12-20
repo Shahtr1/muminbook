@@ -3,6 +3,7 @@ import type { PrimaryId } from '@muminbook/server/constants/ids';
 import appAssert from '@muminbook/server/utils/appAssert';
 import FileType from '../fileType.js';
 import SuhufModel, { type SuhufDocument } from '../models/suhuf.model.js';
+import { workspaceFileIds } from './file-ownership.service.js';
 
 export type GetOwnedFileStates = (
   userId: PrimaryId,
@@ -50,8 +51,12 @@ function savedFileIds(config: Config) {
   return ids;
 }
 
-function removeFiles(config: Config, fileIds: ReadonlySet<string>): Config {
-  const removed = (id?: string | null) => Boolean(id && fileIds.has(id));
+export function removeWorkspaceFiles(
+  config: Config,
+  fileIds: ReadonlySet<string>
+): Config {
+  const removed = (id?: string | null) =>
+    Boolean(id && (fileIds.has(id) || fileIds.has(id.toLowerCase())));
   const panels = config.panels?.map((panel) => {
     const tabs = panel.tabs?.filter(
       (tab) => tab.fileType !== FileType.User || !removed(tab.source)
@@ -129,9 +134,13 @@ async function updateWorkspaceFiles(
       _id: current._id,
       userId: current.userId,
     };
+    const nextConfig = removeWorkspaceFiles(config, removed);
     const updated = await SuhufModel.findOneAndUpdate(
       { ...owner, config: { $eq: config } },
-      { $set: { config: removeFiles(config, removed) } },
+      {
+        $set: { config: nextConfig, fileIds: workspaceFileIds(nextConfig) },
+        $inc: { tabsRevision: 1 },
+      },
       { returnDocument: 'after' }
     );
     if (updated) return updated;

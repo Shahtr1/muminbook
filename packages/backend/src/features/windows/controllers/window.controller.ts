@@ -17,7 +17,15 @@ export const getWindowsHandler = catchErrors(async (req, res) => {
       typeId: { _id: PrimaryId; title?: string } | null;
     }>('typeId', 'title _id');
 
-  return res.status(OK).json(windows);
+  const orphanIds = windows
+    .filter((window) => !window.typeId)
+    .map((window) => window._id);
+  if (orphanIds.length)
+    await WindowModel.deleteMany({
+      userId: { $eq: userId },
+      _id: { $in: orphanIds },
+    });
+  return res.status(OK).json(windows.filter((window) => window.typeId));
 });
 
 export const createDeleteWindowHandler = (

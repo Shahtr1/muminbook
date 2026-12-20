@@ -56,6 +56,7 @@ import {
   sidebarForPanel,
 } from './workspaceTabs';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
+import { useFileWorkspaceGuard } from './hooks/useFileWorkspaceGuard';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -136,10 +137,12 @@ const SuhufWorkspaceContext = createContext<WorkspaceContext | null>(null);
 export function SuhufProvider({
   children,
   onQuranReciterChanged,
+  onOpenExistingSuhuf,
   ...data
 }: WorkspaceData & {
   children: ReactNode;
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
+  onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
   const {
@@ -152,6 +155,10 @@ export function SuhufProvider({
   } = useWorkspaceConfig(suhuf._id);
   const queryClient = useQueryClient();
   const toast = useXToast();
+  const guardFileWorkspace = useFileWorkspaceGuard(
+    suhuf._id,
+    onOpenExistingSuhuf
+  );
   const currentConfig = useCallback(
     () =>
       queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id])?.config ??
@@ -319,6 +326,10 @@ export function SuhufProvider({
     file: ResourceSummary,
     onLimit = () => toast.error({ message: suhufFileTabLimitMessage })
   ) {
+    guardFileWorkspace(file, () => openOwnedPersonalFile(file, onLimit));
+  }
+
+  function openOwnedPersonalFile(file: ResourceSummary, onLimit: () => void) {
     const result = openWorkspaceTab(
       currentConfig(),
       {

@@ -74,3 +74,13 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
 test('workspace manifests only declare allowed dependency directions', () => {
   assert.deepEqual(workspaceDependencyViolations(), []);
 });
+
+test('Suhuf shared dialog integration uses public browser exports', () => {
+  for (const specifier of [
+    '@muminbook/web/ui/modals/ModalContext',
+    '@muminbook/web/ui/modals/useModal',
+    '@muminbook/web/ui/windows/WorkspaceChooserDialog',
+  ]) {
+    assert.equal(isAllowedPackageImport('suhuf/src', specifier), true);
+  }
+});

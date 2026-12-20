@@ -61,6 +61,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
       type: new mongoose.Schema(
         {
           open: Boolean,
+          instanceId: String,
           view: String,
           category: String,
           reciter: String,

@@ -1,4 +1,5 @@
-﻿import type { PrimaryId } from '@muminbook/server/constants/ids';
+import { randomUUID } from 'node:crypto';
+import type { PrimaryId } from '@muminbook/server/constants/ids';
 import UserModel from '../../account/models/user.model.js';
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
@@ -23,18 +24,25 @@ export async function saveSadaWindow(
 ) {
   if (patch.open === undefined) return updateSadaWindow(userId, patch);
   return withWindowOpening(userId, async () => {
-    if (patch.open && !(await getSadaWindow(userId)).open)
-      await assertWindowSlot(userId, false);
-    return updateSadaWindow(userId, patch);
+    const current = await getSadaWindow(userId);
+    if (patch.open && !current.open) await assertWindowSlot(userId, false);
+    return updateSadaWindow(
+      userId,
+      patch,
+      patch.open && !current.open ? randomUUID() : undefined
+    );
   });
 }
 
 async function updateSadaWindow(
   userId: PrimaryId,
-  patch: Partial<SadaWindowConfig>
+  patch: Partial<SadaWindowConfig>,
+  newInstanceId?: string
 ) {
   const fields = sadaWindowSchema.keyof().options;
-  const supplied = fields.filter((field) => patch[field] !== undefined);
+  const supplied = fields.filter(
+    (field) => field !== 'instanceId' && patch[field] !== undefined
+  );
   if (!supplied.length) return getSadaWindow(userId);
   const updates =
     patch.open === false
@@ -44,14 +52,22 @@ async function updateSadaWindow(
           ),
         }
       : {
-          $set: Object.fromEntries(
-            supplied.map((field) => [`sadaWindow.${field}`, patch[field]])
-          ),
+          $set: Object.fromEntries([
+            ...supplied.map((field) => [`sadaWindow.${field}`, patch[field]]),
+            ...(newInstanceId
+              ? [['sadaWindow.instanceId', newInstanceId]]
+              : []),
+          ]),
         };
   const user = await UserModel.findOneAndUpdate(
     {
       _id: { $eq: userId },
       ...(patch.open === undefined && { 'sadaWindow.open': { $eq: true } }),
+      ...(patch.instanceId && {
+        'sadaWindow.instanceId': { $eq: patch.instanceId },
+      }),
+      ...(!patch.instanceId &&
+        patch.open !== true && { 'sadaWindow.instanceId': { $exists: false } }),
     },
     updates,
     {
@@ -60,7 +76,7 @@ async function updateSadaWindow(
       timestamps: false,
     }
   ).lean();
-  if (!user && patch.open === undefined) return getSadaWindow(userId);
+  if (!user) return getSadaWindow(userId);
   return { ...defaultSadaWindow, ...user?.sadaWindow };
 }
 

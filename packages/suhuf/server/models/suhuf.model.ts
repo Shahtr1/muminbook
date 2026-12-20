@@ -17,6 +17,10 @@ export interface SuhufDocument extends mongoose.Document {
   _id: PrimaryId;
   userId: PrimaryId;
   title: string;
+  fileIds: string[];
+  opening?: boolean;
+  tabsRevision: number;
+  ownershipVersion: number;
   config: {
     recitationAyah?: number;
     fileTreeFolders?: Record<string, boolean>;
@@ -88,6 +92,10 @@ const suhufSchema = new mongoose.Schema<SuhufDocument>(
       type: String,
       default: 'Untitled Suhuf',
     },
+    fileIds: { type: [String], default: [] },
+    opening: Boolean,
+    tabsRevision: { type: Number, default: 0 },
+    ownershipVersion: { type: Number, default: 1, index: true },
     config: {
       type: Object,
       default: {
@@ -107,6 +115,11 @@ const suhufSchema = new mongoose.Schema<SuhufDocument>(
     },
   },
   { timestamps: true }
+);
+
+suhufSchema.index(
+  { userId: 1, fileIds: 1 },
+  { unique: true, partialFilterExpression: { 'fileIds.0': { $exists: true } } }
 );
 
 const SuhufModel = mongoose.model<SuhufDocument>('Suhuf', suhufSchema, 'Suhuf');

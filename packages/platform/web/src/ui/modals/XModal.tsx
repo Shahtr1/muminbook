@@ -49,6 +49,7 @@ export const XModal = ({
 
         <Dialog.Positioner>
           <Dialog.Content
+            aria-label={typeof title === 'string' ? title : undefined}
             width={isMobile ? 'calc(100% - 32px)' : undefined}
             css={[{ borderRadius: 'sm' }, contentStyles]}
             boxShadow="lg"

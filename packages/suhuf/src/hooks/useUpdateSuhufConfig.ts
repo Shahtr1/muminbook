@@ -9,7 +9,11 @@ import { updateSuhufConfig } from '../suhuf.service';
 import type { Suhuf, SuhufConfig } from '../types';
 
 type Save = { patch: SuhufConfig; workspace: WorkspaceSaves };
-type WorkspaceSaves = { confirmed: SuhufConfig | undefined; pending: Save[] };
+type WorkspaceSaves = {
+  confirmed: SuhufConfig | undefined;
+  pending: Save[];
+  tabsRevision: number;
+};
 const savesByClient = new WeakMap<QueryClient, Map<string, WorkspaceSaves>>();
 
 function applyPatch(
@@ -58,7 +62,11 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
       }
       let workspace = workspaces.get(suhufId);
       if (!workspace) {
-        workspace = { confirmed: current?.config, pending: [] };
+        workspace = {
+          confirmed: current?.config,
+          pending: [],
+          tabsRevision: current?.tabsRevision ?? 0,
+        };
         workspaces.set(suhufId, workspace);
       }
       const save = { patch, workspace };
@@ -80,13 +88,24 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
     ...state
   } = useMutation({
     scope: { id: `suhuf-config-${suhufId}` },
-    mutationFn: ({ patch }: Save) => updateSuhufConfig(suhufId, patch),
+    mutationFn: ({ patch, workspace }: Save) =>
+      updateSuhufConfig(suhufId, {
+        ...patch,
+        ...((patch.panels || patch.layout?.fileTabs) && {
+          tabsRevision: workspace.tabsRevision,
+        }),
+      }),
     onSettled: (response, error, save) => {
       if (error) toast.error(error);
       const { workspace, patch } = save;
       if (!error)
         workspace.confirmed =
           response?.config ?? applyPatch(workspace.confirmed, patch);
+      if (!error)
+        workspace.tabsRevision =
+          response?.tabsRevision ??
+          workspace.tabsRevision +
+            Number(Boolean(patch.panels || patch.layout?.fileTabs));
       workspace.pending = workspace.pending.filter((entry) => entry !== save);
 
       // Reapply the pending edits to the last saved config. Rolling back a
@@ -101,12 +120,24 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
           current && {
             ...current,
             config,
-            unavailableFileIds:
-              response?.unavailableFileIds ?? current.unavailableFileIds,
+            ...(!error &&
+              (response?.tabsRevision !== undefined ||
+                patch.panels ||
+                patch.layout?.fileTabs) && {
+                tabsRevision: workspace.tabsRevision,
+              }),
+            ...(response?.unavailableFileIds !== undefined && {
+              unavailableFileIds: response.unavailableFileIds,
+            }),
           }
       );
       if (!workspace.pending.length)
         savesByClient.get(queryClient)?.delete(suhufId);
+      if (error && !workspace.pending.length)
+        void queryClient.invalidateQueries({
+          queryKey: ['suhuf', suhufId],
+          exact: true,
+        });
     },
   });
 

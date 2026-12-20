@@ -1,6 +1,7 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 
 export const sadaWindowSchema = z.strictObject({
+  instanceId: z.uuid().optional(),
   open: z.boolean(),
   view: z.enum(['browse', 'now-playing']),
   category: z.enum(['Surahs', 'Reciters', 'Playlists']),

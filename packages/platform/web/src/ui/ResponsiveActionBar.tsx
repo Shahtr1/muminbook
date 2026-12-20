@@ -12,6 +12,7 @@ import {
   type TextProps,
 } from '@chakra-ui/react';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { EllipsisVerticalIcon } from './icons/EllipsisVerticalIcon';
 import { useParentWidth } from './hooks/useParentWidth';
 import { Tooltip } from './tooltip';
@@ -130,7 +131,8 @@ function ActionMenuRow({
       disabled={action.disabled}
       color={action.danger ? 'fg.error' : appearance?.popoverButton?.color}
       onClick={() => {
-        close();
+        // Finish dismissal before an action focuses or updates its destination.
+        flushSync(close);
         action.onSelect();
       }}
     >

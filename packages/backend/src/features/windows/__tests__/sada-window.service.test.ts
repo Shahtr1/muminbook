@@ -104,9 +104,10 @@ it('removes window fields on close and preserves playlists', async () => {
     playlists: [playlist],
   });
   expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
-    { _id: { $eq: owner } },
+    { _id: { $eq: owner }, 'sadaWindow.instanceId': { $exists: false } },
     {
       $unset: {
+        'sadaWindow.instanceId': 1,
         'sadaWindow.open': 1,
         'sadaWindow.view': 1,
         'sadaWindow.category': 1,
@@ -168,5 +169,55 @@ it('scopes a reorder to the account and playlist and rejects an absent playlist'
   );
   await expect(updateSadaPlaylist(owner, playlist)).rejects.toThrow(
     'Playlist not found'
+  );
+});
+
+it.each([{ search: 'old search' }, { open: false }, { open: true }])(
+  'cannot overwrite a reopened window with a previous instance request (%j)',
+  async (patch) => {
+    const oldInstance = 'd18abe64-2359-4fe4-a22a-a33227bf6e83';
+    const currentInstance = '4bcf7aca-a8e8-4cc2-89c2-4614c70c50ed';
+    lean.mockResolvedValue({
+      sadaWindow: {
+        open: true,
+        instanceId: currentInstance,
+        search: 'New search',
+      },
+    });
+    vi.mocked(UserModel.findOneAndUpdate).mockReturnValue({
+      lean: async () => null,
+    } as never);
+    await expect(
+      saveSadaWindow(owner, { ...patch, instanceId: oldInstance })
+    ).resolves.toMatchObject({
+      open: true,
+      instanceId: currentInstance,
+      search: 'New search',
+    });
+    expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'sadaWindow.instanceId': { $eq: oldInstance },
+      }),
+      expect.anything(),
+      expect.anything()
+    );
+  }
+);
+
+it('assigns a server-generated instance when opening a closed Sada window', async () => {
+  lean
+    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({ sadaWindow: { open: true } });
+  vi.mocked(WindowModel.countDocuments).mockResolvedValue(0);
+  await saveSadaWindow(owner, { open: true });
+  expect(UserModel.findOneAndUpdate).toHaveBeenCalledWith(
+    expect.anything(),
+    {
+      $set: {
+        'sadaWindow.open': true,
+        'sadaWindow.instanceId': expect.stringMatching(/^[a-f0-9-]{36}$/),
+      },
+    },
+    expect.anything()
   );
 });

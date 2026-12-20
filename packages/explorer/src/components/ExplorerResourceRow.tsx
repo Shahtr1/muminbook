@@ -47,7 +47,10 @@ export function ExplorerResourceRow({
   const displayDate = formatDate(
     resource.deleted ? resource.deletedAt : resource.accessedAt
   );
-  const activate = isFolder ? onOpen : onSelect;
+  const activate = () => {
+    if (!isFolder) onSelect();
+    onOpen();
+  };
 
   return (
     <Grid

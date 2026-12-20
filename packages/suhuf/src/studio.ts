@@ -17,6 +17,7 @@ import {
 import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
+import { DocumentConflictReviewPreview } from './components/workspace/DocumentConflictReviewPreview';
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -79,6 +80,17 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf saved-version review',
+      variants:
+        'Formatted read-only text, header, scrolling, saved/draft actions',
+      description:
+        'Compare the saved text below your draft. Choose either version or reset the example. The saved text keeps headings, formatting and direction.',
+      usage:
+        '<DocumentConflictReview saved={saved} onUseSaved={useSavedVersion} onKeepDraft={saveAfterReview} />',
+      Preview: DocumentConflictReviewPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf document editor',

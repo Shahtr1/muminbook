@@ -64,6 +64,12 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
     const path = new URL(route.request().url()).pathname;
     if (
       !Object.hasOwn(responses, path) &&
+      path.startsWith('/suhuf/files/') &&
+      path.endsWith('/workspace')
+    )
+      return route.fulfill({ json: null });
+    if (
+      !Object.hasOwn(responses, path) &&
       /^\/books\/quran-recitations\/7\/\d+$/u.test(path)
     )
       return route.fulfill({
@@ -136,6 +142,14 @@ async function documentAction(
       await popup.getByRole('button', { name: category, exact: true }).click();
   }
   await expect(popup).toBeVisible();
+  // Category expansion changes the row positions inside the scrollable menu.
+  await popup.evaluate(async (element) => {
+    await Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished.catch(() => undefined))
+    );
+  });
   await popup
     .getByRole('button', { name: action, exact: true })
     .click({ timeout: 8_000 });
@@ -2420,14 +2434,7 @@ for (const mode of ['light', 'dark'] as const) {
       const sample = page.locator(
         '[data-resource-name="Surah reflection.txt"]'
       );
-      await sample
-        .getByRole('button', { name: /Surah reflection/ })
-        .first()
-        .click();
-      if (desktop)
-        await expect(
-          details.getByText('Surah reflection.txt', { exact: true })
-        ).toBeVisible();
+      // File names open Suhuf now; exercise Explorer actions without opening the file.
       await sample
         .getByRole('button', { name: 'Actions for Surah reflection.txt' })
         .click();
@@ -2511,113 +2518,6 @@ for (const mode of ['light', 'dark'] as const) {
         'viewBox',
         '0 0 64 64'
       );
-    });
-
-    test('Explorer selects files from its sidebar tree', async ({
-      page,
-    }, info) => {
-      await mockAccount(page, {
-        '/resources/overview': { pinned: [], quickAccess: [] },
-        '/resources/trash': [],
-      });
-      const rootFile = {
-        _id: 'reading-list',
-        name: 'Reading list.txt',
-        type: 'file',
-        path: 'my-files/Reading list.txt',
-      };
-      const folder = {
-        _id: 'study-notes',
-        name: 'Study & notes',
-        type: 'folder',
-        path: 'my-files/Study & notes',
-      };
-      const nestedFile = {
-        _id: 'reflections',
-        name: 'Reflections.txt',
-        type: 'file',
-        path: `${folder.path}/Reflections.txt`,
-      };
-      await page.route(
-        /^http:\/\/localhost:4005\/resources\?path=/,
-        (route) => {
-          const path = new URL(route.request().url()).searchParams.get('path');
-          return route.fulfill({
-            json:
-              path === 'my-files'
-                ? [folder, rootFile]
-                : path === folder.path
-                  ? [nestedFile]
-                  : [],
-          });
-        }
-      );
-
-      const desktop = info.project.name === 'desktop';
-      const sidebar = page.getByRole('navigation', {
-        name: 'Explorer navigation',
-      });
-      const sidebarToggle = page.getByRole('button', {
-        name: 'Toggle sidebar',
-      });
-      const tree = sidebar.getByRole('region', { name: 'Folder tree' });
-      const rootFileButton = tree.getByRole('button', { name: rootFile.name });
-      const nestedFileButton = tree.getByRole('button', {
-        name: nestedFile.name,
-      });
-      const fileList = page.getByRole('region', { name: 'File list' });
-      const selectedFile = (name: string) =>
-        fileList.getByRole('button', { name, pressed: true });
-
-      await page.goto('/library/my-files');
-      await page
-        .getByRole('button', { name: 'Favorites', exact: true })
-        .click();
-      if (!desktop) await sidebarToggle.click();
-      await expect(rootFileButton).toBeVisible();
-      await expect(nestedFileButton).toBeHidden();
-      await rootFileButton.click();
-      await expect(selectedFile(rootFile.name)).toBeVisible();
-      if (!desktop) {
-        await expect(sidebar).toBeHidden();
-        await sidebarToggle.click();
-      }
-      await expect(rootFileButton).toHaveAttribute('aria-current', 'true');
-
-      await tree.getByRole('button', { name: `Expand ${folder.name}` }).click();
-      await nestedFileButton.click();
-      await expect(page).toHaveURL(/\/my-files\/Study%20%26%20notes$/);
-      await expect(selectedFile(nestedFile.name)).toBeVisible();
-      if (desktop) {
-        await expect(
-          page
-            .getByRole('complementary', { name: 'Details' })
-            .getByText(nestedFile.name, { exact: true })
-        ).toBeVisible();
-      } else {
-        await expect(sidebar).toBeHidden();
-        await sidebarToggle.click();
-      }
-      await expect(nestedFileButton).toHaveAttribute('aria-current', 'true');
-      await expect(rootFileButton).not.toHaveAttribute('aria-current', 'true');
-
-      await sidebar.getByRole('link', { name: 'Recycle Bin' }).click();
-      await expect(page).toHaveURL(/\/library\/trash$/);
-      await expect(page.getByText('Recycle Bin is empty')).toBeVisible();
-      if (!desktop) await sidebarToggle.click();
-      await tree.getByRole('button', { name: 'Expand My Files' }).click();
-      await rootFileButton.click();
-      await expect(page).toHaveURL(/\/library\/my-files$/);
-      await expect(selectedFile(rootFile.name)).toBeVisible();
-
-      await page.getByPlaceholder('Search My Files').fill('no-match');
-      await expect(
-        page.getByText('No matching files or folders')
-      ).toBeVisible();
-      if (!desktop) await sidebarToggle.click();
-      await rootFileButton.click();
-      await expect(page).toHaveURL(/\/library\/my-files$/);
-      await expect(selectedFile(rootFile.name)).toBeVisible();
     });
 
     test('Explorer keeps Books in view while folders scroll', async ({
@@ -3594,7 +3494,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByText('Note from my other device')).toBeVisible();
       changeOnOtherDevice('A second change from my other device');
       const resolve = page.getByRole('button', {
-        name: 'Replace with my draft',
+        name: 'Keep my draft',
       });
       await resolve.click();
       await expect(
