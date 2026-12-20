@@ -307,11 +307,22 @@ for (const theme of ['light', 'dark']) {
   test(`a saved citation opens its passage and links back to the Document in ${theme}`, async ({
     page,
   }) => {
+    const fileId = 'b'.repeat(24);
+    const rememberCursor = theme === 'dark';
     const state = await setup(
       page,
       theme,
       {
         layout: { isBottomTabOpen: false },
+        ...(rememberCursor && {
+          positions: {
+            [positionKey(['file', fileId])]: {
+              id: 'document',
+              word: 4,
+              offset: 0,
+            },
+          },
+        }),
         panels: [
           {
             direction: 'left',
@@ -327,9 +338,9 @@ for (const theme of ['light', 'dark']) {
                 name: 'Arabic Quran',
               },
               {
-                id: `file:${'b'.repeat(24)}`,
+                id: `file:${fileId}`,
                 fileType: 'user',
-                source: 'b'.repeat(24),
+                source: fileId,
                 name: 'Reading notes',
               },
             ],
@@ -369,6 +380,16 @@ for (const theme of ['light', 'dark']) {
     await expect
       .poll(() => documentCitations(state.savedDocument().content).length)
       .toBe(1);
+    const [paragraph] = state.savedDocument().content.content ?? [];
+    expect(
+      paragraph?.content?.map((part) =>
+        part.type === 'text' ? part.text : part.type
+      )
+    ).toEqual(
+      rememberCursor
+        ? ['My ', 'citation', 'reflection']
+        : ['My reflection', 'citation']
+    );
     await citation.click();
     await expect
       .poll(() => state.config.layout?.bottomTab)
@@ -382,7 +403,7 @@ for (const theme of ['light', 'dark']) {
     await backlinks.getByRole('button', { name: 'Reading notes' }).click();
     await expect(
       page.getByRole('document', { name: 'Saved document text' })
-    ).toContainText('My reflection');
+    ).toContainText('reflection');
   });
 }
 
