@@ -1,7 +1,32 @@
 import type { Suhuf, SuhufConfig } from './types';
 import API from '@muminbook/web/transport';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
-import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
+import type {
+  DocumentCitation,
+  QuranDivisionColors,
+  QuranRecordingSetId,
+} from '@muminbook/core';
+
+export interface CitationBacklink {
+  id: string;
+  name: string;
+  blockId: string;
+}
+
+export const citationQueryKey = ['suhuf-citations'] as const;
+export const getPassageCitation = (
+  source: string,
+  uuid: number,
+  signal?: AbortSignal
+) =>
+  API.get<{
+    citation: DocumentCitation;
+    uuid: number;
+    title: string;
+    files: CitationBacklink[];
+  }>(`/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}`, {
+    signal,
+  });
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;

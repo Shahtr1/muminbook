@@ -1,7 +1,7 @@
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function useDocumentTypography() {
-  const { border, text } = useSemanticColors();
+  const { border, brand, text } = useSemanticColors();
   return {
     '& .tiptap p, & .tiptap h1, & .tiptap h2, & .tiptap h3': {
       lineHeight: '1.65',
@@ -21,6 +21,12 @@ export function useDocumentTypography() {
     },
     '& hr': { borderColor: border.default, marginBlock: '2' },
     '& a': { textDecoration: 'underline' },
+    '& button[data-document-citation]': {
+      color: brand.primary,
+      textDecoration: 'underline',
+      textAlign: 'start',
+      cursor: 'pointer',
+    },
     '& mark, & .suhuf-find-match': {
       bg: 'yellow.300',
       color: 'gray.950',

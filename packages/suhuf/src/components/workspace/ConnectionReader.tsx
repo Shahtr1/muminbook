@@ -22,6 +22,7 @@ import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
+import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -52,6 +53,7 @@ function DocumentReader({
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const restored = useRef(false);
+  const followCitation = useFollowBookCitation();
   const document = useQuery({
     queryKey: ['suhuf-document', source],
     queryFn: ({ signal }) => getDocument(source, signal),
@@ -60,11 +62,21 @@ function DocumentReader({
     gcTime: 0,
   });
   useLayoutEffect(() => {
-    if (document.data && viewport.current && !restored.current) {
-      viewport.current.scrollTop = position?.offset ?? 0;
+    const container = viewport.current;
+    if (document.data && container && !restored.current) {
+      const block = position?.id.startsWith('block-')
+        ? position.id.slice(6)
+        : undefined;
+      const target =
+        block && container.querySelector(`[data-id="${CSS.escape(block)}"]`);
+      container.scrollTop = target
+        ? container.scrollTop +
+          target.getBoundingClientRect().top -
+          container.getBoundingClientRect().top
+        : (position?.offset ?? 0);
       restored.current = true;
     }
-  }, [document.data, position?.offset]);
+  }, [document.data, position]);
   if (document.isPending) return <Loader />;
   if (document.isError) {
     const status =
@@ -92,7 +104,10 @@ function DocumentReader({
         })
       }
     >
-      <DocumentReadOnlyContent content={document.data.content} />
+      <DocumentReadOnlyContent
+        content={document.data.content}
+        onCitationOpen={(address) => void followCitation(address)}
+      />
     </Box>
   );
 }
@@ -146,8 +161,9 @@ export function ConnectionReader({
     <Flex flex="1" minH="0" minW="0" direction="column">
       {tab.kind === 'file' ? (
         <DocumentReader
+          key={jump.revision}
           source={tab.source}
-          position={position}
+          position={initial}
           onPositionChange={savePosition}
         />
       ) : initial ? (

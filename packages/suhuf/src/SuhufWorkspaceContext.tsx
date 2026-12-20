@@ -3,6 +3,7 @@ import type {
   QuranRecordingSetId,
   QuranStructure,
   QuranPassage,
+  DocumentCitation,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -109,6 +110,18 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
+  pendingCitation?: { file: string; citation: DocumentCitation };
+  queueCitation: (file: string, citation: DocumentCitation) => void;
+  takeCitation: (
+    request: NonNullable<WorkspaceContext['pendingCitation']>
+  ) => boolean;
+  connectionReplacement?: {
+    sources: ConnectionSource[];
+    position: SuhufPosition;
+  };
+  setConnectionReplacement: (
+    destination?: WorkspaceContext['connectionReplacement']
+  ) => void;
   connectionSelection?: ConnectionSelection;
   connectionPopoverOpen: boolean;
   setConnectionPopoverOpen: (open: boolean) => void;
@@ -184,6 +197,12 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [pendingCitation, setPendingCitation] =
+    useState<WorkspaceContext['pendingCitation']>();
+  const pendingCitationRef =
+    useRef<WorkspaceContext['pendingCitation']>(undefined);
+  const [connectionReplacement, setConnectionReplacement] =
+    useState<WorkspaceContext['connectionReplacement']>();
   const [connectionSelection, setConnectionSelection] =
     useState<ConnectionSelection>();
   const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
@@ -461,6 +480,20 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
+    pendingCitation,
+    queueCitation: (file, citation) => {
+      const request = { file, citation };
+      pendingCitationRef.current = request;
+      setPendingCitation(request);
+    },
+    takeCitation: (request) => {
+      if (pendingCitationRef.current !== request) return false;
+      pendingCitationRef.current = undefined;
+      setPendingCitation(undefined);
+      return true;
+    },
+    connectionReplacement,
+    setConnectionReplacement,
     connectionSelection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,

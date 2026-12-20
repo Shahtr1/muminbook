@@ -9,14 +9,22 @@ import {
   within,
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { ConnectionSource } from '../../../types';
+import type { ConnectionSource, SuhufPosition } from '../../../types';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PassageConnectionsPopover } from '../PassageConnectionsPopover';
+import { getPassageCitation } from '../../../suhuf.service';
 
 const mocks = vi.hoisted(() => ({
   useContext: vi.fn(),
   useBooks: vi.fn(),
   openConnections: vi.fn(),
   play: vi.fn(),
+  queueCitation: vi.fn(),
+  selectTab: vi.fn(),
+}));
+vi.mock('../../../suhuf.service', () => ({
+  citationQueryKey: ['suhuf-citations'],
+  getPassageCitation: vi.fn(),
 }));
 vi.mock('../../../SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: mocks.useContext,
@@ -43,8 +51,10 @@ const tabs: ConnectionSource[] = [
     name: `Study notes ${index + 1}`,
   })),
 ];
+type Destination = { sources: ConnectionSource[]; position: SuhufPosition };
 
 function setup() {
+  const client = new QueryClient();
   const state = {
     connectionSelection: {
       source: 'indopak',
@@ -58,13 +68,30 @@ function setup() {
       view.rerender(content());
     },
     openConnections: mocks.openConnections,
-    layout: { connectionTabs: tabs },
+    layout: { connectionTabs: tabs, isSplit: true },
+    panels: [
+      {
+        direction: 'right',
+        tabs: [
+          { id: 'note', source: 'note', fileType: 'user', name: 'Field notes' },
+        ],
+      },
+    ],
+    connectionReplacement: undefined as Destination | undefined,
+    setConnectionReplacement: (destination?: Destination) => {
+      state.connectionReplacement = destination;
+      view.rerender(content());
+    },
+    queueCitation: mocks.queueCitation,
+    selectTab: mocks.selectTab,
   };
   mocks.useContext.mockReturnValue(state);
   const content = () => (
-    <DesignProvider>
-      <PassageConnectionsPopover />
-    </DesignProvider>
+    <QueryClientProvider client={client}>
+      <DesignProvider>
+        <PassageConnectionsPopover />
+      </DesignProvider>
+    </QueryClientProvider>
   );
   const view = render(content());
   return view;
@@ -80,8 +107,38 @@ beforeEach(() => {
       book('unsupported-source', 'Other edition', 4),
     ],
   });
+  vi.mocked(getPassageCitation).mockResolvedValue({
+    citation: {
+      address: {
+        source: 'indopak',
+        edition: 'edition-a',
+        kind: 'ayah',
+        passage: '30',
+      },
+      label: 'Arabic Quran · 2:23',
+    },
+    uuid: 30,
+    title: 'Arabic Quran',
+    files: [{ id: 'note', blockId: 'block-1', name: 'Field notes' }],
+  });
 });
 afterEach(cleanup);
+
+it('chooses an open Document for the verified citation', async () => {
+  setup();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Add to Document' })
+  );
+  const chooser = within(
+    await screen.findByRole('dialog', { name: 'Add to Document' })
+  );
+  fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
+  expect(mocks.queueCitation).toHaveBeenCalledWith(
+    'note',
+    expect.objectContaining({ label: 'Arabic Quran · 2:23' })
+  );
+  expect(mocks.selectTab).toHaveBeenCalledWith('right', 'note');
+});
 
 it('keeps requested tabs and retries replacement when workspace capacity changes', async () => {
   mocks.openConnections

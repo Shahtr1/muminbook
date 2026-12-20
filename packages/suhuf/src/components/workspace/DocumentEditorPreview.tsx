@@ -1,4 +1,4 @@
-import { Flex } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import type { DocumentNode } from '@muminbook/core';
 import { useState } from 'react';
 import { DocumentEditor } from './DocumentEditor';
@@ -19,6 +19,18 @@ const sample: DocumentNode = {
           type: 'text',
           text: 'Write a reflection or outline a question for your teacher.',
         },
+        {
+          type: 'citation',
+          attrs: {
+            address: {
+              source: 'sahih',
+              edition: 'sample',
+              kind: 'ayah',
+              passage: '1',
+            },
+            label: 'Saheeh International · 1:1',
+          },
+        },
       ],
     },
     {
@@ -31,6 +43,7 @@ const sample: DocumentNode = {
 
 export function DocumentEditorPreview() {
   const [content, setContent] = useState(sample);
+  const [opened, setOpened] = useState(false);
   return (
     <Flex
       w="full"
@@ -44,6 +57,10 @@ export function DocumentEditorPreview() {
         name="Study notes"
         content={content}
         onChange={setContent}
+        onCitationOpen={() => setOpened(true)}
+        status={
+          opened && <Text role="status">Opened the sample citation.</Text>
+        }
       />
     </Flex>
   );

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   getDocumentHandler,
-  saveDocumentHandler,
+  createSaveDocumentHandler,
 } from '../controllers/document.controller.js';
 import {
   copyResourceHandler,
@@ -25,8 +25,12 @@ import {
 } from '../controllers/resource.controller.js';
 
 import type { OnFilesDeleted } from '../services/delete-resource.service.js';
+import type { VerifyBookPassage } from '../services/document.service.js';
 
-export function createResourceRouter(onFilesDeleted: OnFilesDeleted) {
+export function createResourceRouter(
+  onFilesDeleted: OnFilesDeleted,
+  verifyPassage?: VerifyBookPassage
+) {
   const resourceRoutes = Router();
 
   // prefix resources
@@ -50,7 +54,10 @@ export function createResourceRouter(onFilesDeleted: OnFilesDeleted) {
   resourceRoutes.patch('/:id/access', updateAccessedAtHandler);
   resourceRoutes.get('/is-trash-empty', isTrashEmptyHandler);
   resourceRoutes.get('/:id/content', getDocumentHandler);
-  resourceRoutes.patch('/:id/content', saveDocumentHandler);
+  resourceRoutes.patch(
+    '/:id/content',
+    createSaveDocumentHandler(verifyPassage)
+  );
   resourceRoutes.get('/:id', getFileDetailsHandler);
 
   return resourceRoutes;

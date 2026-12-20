@@ -3,10 +3,19 @@ import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
 import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import {
+  documentCitations,
+  type NativeDocument,
+} from '../../packages/platform/core/src/nativeDocument';
 
 test.setTimeout(60_000);
 
-async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
+async function setup(
+  page: Page,
+  mode: string,
+  savedConfig?: SuhufConfig,
+  enableCitations = false
+) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
     mode
@@ -41,6 +50,21 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     type: 'file',
     fileFormat: 'document',
     path: `${archive.path}/Reading notes`,
+  };
+  const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+  let savedDocument: NativeDocument = {
+    schemaVersion: 1,
+    revision: 0,
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { id: blockId },
+          content: [{ type: 'text', text: 'My reflection' }],
+        },
+      ],
+    },
   };
   const books = [
     {
@@ -116,6 +140,33 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (enableCitations && pathname === '/suhuf/citations') {
+      return route.fulfill({
+        json: {
+          citation: {
+            address: {
+              source: 'indopak',
+              edition: 'fixture-edition',
+              kind: 'ayah',
+              passage: '1',
+            },
+            label: 'Arabic Quran · 1:1',
+          },
+          uuid: 1,
+          title: 'Arabic Quran',
+          files: documentCitations(savedDocument.content).length
+            ? [{ id: notes._id, name: notes.name, blockId }]
+            : [],
+        },
+      });
+    }
+    if (enableCitations && pathname === `/resources/${notes._id}/content`) {
+      if (route.request().method() === 'PATCH') {
+        const draft: NativeDocument = route.request().postDataJSON();
+        savedDocument = { ...draft, revision: draft.revision + 1 };
+      }
+      return route.fulfill({ json: savedDocument });
+    }
     if (pathname === '/resources') folderRequests += 1;
     if (pathname === '/resources/search') {
       const search = createNameSearch(searchParams.get('q') ?? '');
@@ -151,6 +202,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
       if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
       if (patch.positions)
         config.positions = { ...config.positions, ...patch.positions };
+      if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
         json: {
@@ -231,6 +283,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.goto('/suhuf/connections');
   return {
     config,
+    savedDocument: () => savedDocument,
     preferences: () => preferences,
     bottomRequests: () => bottomRequests,
     folderRequests: () => folderRequests,
@@ -248,6 +301,85 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
       };
     },
   };
+}
+
+for (const theme of ['light', 'dark']) {
+  test(`a saved citation opens its passage and links back to the Document in ${theme}`, async ({
+    page,
+  }) => {
+    const state = await setup(
+      page,
+      theme,
+      {
+        layout: { isBottomTabOpen: false },
+        panels: [
+          {
+            direction: 'left',
+            active: true,
+            fileType: 'reading',
+            source: 'indopak',
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+                name: 'Arabic Quran',
+              },
+              {
+                id: `file:${'b'.repeat(24)}`,
+                fileType: 'user',
+                source: 'b'.repeat(24),
+                name: 'Reading notes',
+              },
+            ],
+          },
+        ],
+      },
+      true
+    );
+    const left = page.getByRole('region', { name: 'Left pane', exact: true });
+    const passage = left
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    async function selectAyah() {
+      await expect(passage).toBeVisible();
+      await passage.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.dispatchEvent(new Event('selectionchange'));
+      });
+      return page.getByRole('dialog', { name: 'Passage connections' });
+    }
+    const connections = await selectAyah();
+    await connections.getByRole('button', { name: 'Add to Document' }).click();
+    await page
+      .getByRole('dialog', { name: 'Add to Document' })
+      .getByRole('button', { name: 'Reading notes' })
+      .click();
+    const citation = left.getByRole('button', { name: 'Arabic Quran · 1:1' });
+    await expect(citation).toBeVisible();
+    await expect
+      .poll(() => documentCitations(state.savedDocument().content).length)
+      .toBe(1);
+    await citation.click();
+    await expect
+      .poll(() => state.config.layout?.bottomTab)
+      .toBe('book:indopak');
+    await expect(
+      left.getByRole('textbox', { name: 'Document text' })
+    ).toBeVisible();
+    await left.getByRole('tab', { name: 'Arabic Quran', exact: true }).click();
+    const backlinks = await selectAyah();
+    await backlinks.getByRole('tab', { name: 'Files' }).click();
+    await backlinks.getByRole('button', { name: 'Reading notes' }).click();
+    await expect(
+      page.getByRole('document', { name: 'Saved document text' })
+    ).toContainText('My reflection');
+  });
 }
 
 test('Suhuf finds nested folders and documents in My Files and Connections', async ({

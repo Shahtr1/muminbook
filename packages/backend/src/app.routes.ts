@@ -4,10 +4,12 @@ import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import { withRequestOwner } from '@muminbook/server/requestOwner';
 import {
   createResourceRouter,
+  findDocumentBacklinks,
   getOwnedFileStates,
 } from '@muminbook/explorer-server';
 import {
   createSuhufRouter,
+  createCitationRouter,
   completeSuhufOpening,
   detachDeletedFiles,
   deleteSuhuf,
@@ -34,6 +36,10 @@ import {
 } from './features/auth/services/account-invitation.service.js';
 import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
 import booksRoutes from './features/books/routes/books.route.js';
+import {
+  resolveBookCitation,
+  verifyBookCitation,
+} from './features/books/services/book-citation.service.js';
 import type { WindowContentHandlers } from './features/windows/services/delete-window.service.js';
 import WindowModel from './features/windows/models/window.model.js';
 import { getSadaWindow } from './features/windows/services/sada-window.service.js';
@@ -87,13 +93,22 @@ export function registerRoutes(app: Express) {
     authenticate(),
     loadProductLimits,
     resolveFeatureOwner,
-    createResourceRouter(detachDeletedFiles)
+    createResourceRouter(detachDeletedFiles, verifyBookCitation)
   );
   app.use(
     '/windows',
     authenticate(),
     loadProductLimits,
     createWindowRouter(windowContentHandlers)
+  );
+  app.use(
+    '/suhuf/citations',
+    authenticate(),
+    resolveFeatureOwner,
+    createCitationRouter({
+      resolvePassage: resolveBookCitation,
+      findBacklinks: findDocumentBacklinks,
+    })
   );
   app.use(
     '/suhuf',

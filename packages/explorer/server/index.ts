@@ -1,4 +1,5 @@
 export { createResourceRouter } from './routes/resource.route.js';
+export { findDocumentBacklinks } from './services/document.service.js';
 export { getOwnedFileStates } from './services/get-resource.service.js';
 export {
   createRootFolder,

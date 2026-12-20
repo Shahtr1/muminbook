@@ -12,6 +12,46 @@ export interface NativeDocument {
   content: DocumentNode;
 }
 
+export interface BookPassageAddress {
+  source: string;
+  edition: string;
+  kind: string;
+  passage: string;
+}
+
+export interface DocumentCitation {
+  address: BookPassageAddress;
+  label: string;
+}
+
+export function bookPassageKey({
+  source,
+  edition,
+  kind,
+  passage,
+}: BookPassageAddress) {
+  return JSON.stringify([source, edition, kind, passage]);
+}
+
+export function documentCitations(content: DocumentNode) {
+  const citations: { citation: DocumentCitation; blockId: string }[] = [];
+  function visit(node: DocumentNode, blockId?: string) {
+    if (
+      (node.type === 'paragraph' || node.type === 'heading') &&
+      typeof node.attrs?.id === 'string'
+    )
+      blockId = node.attrs.id;
+    if (node.type === 'citation' && node.attrs && blockId)
+      citations.push({
+        citation: node.attrs as unknown as DocumentCitation,
+        blockId,
+      });
+    node.content?.forEach((child) => visit(child, blockId));
+  }
+  visit(content);
+  return citations;
+}
+
 export const documentFontFamilies = [
   'Arial',
   'Verdana',

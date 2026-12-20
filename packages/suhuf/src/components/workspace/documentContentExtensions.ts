@@ -2,6 +2,8 @@ import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
 import { DocumentFontStyle } from './documentFontStyle';
+import UniqueID from '@tiptap/extension-unique-id';
+import { DocumentCitationNode } from './documentCitation';
 
 export function isDocumentWebUrl(value: string) {
   const url = URL.parse(value);
@@ -26,5 +28,7 @@ export const documentContentExtensions = [
   }),
   Highlight,
   DocumentFontStyle,
+  DocumentCitationNode,
+  UniqueID.configure({ types: ['paragraph', 'heading'] }),
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
 ];

@@ -1,6 +1,6 @@
 # Suhuf study workspace
 
-Native Documents, English book integration, and window/file ownership are implemented. The Phase 2 Connections reader foundation merged into `develop` in [PR #128](https://github.com/Shahtr1/muminbook/pull/128). Resume Phase 2 with the source-address contract and Document/backlink persistence. Document-owned links, quotations, and backlinks remain pending. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
+Native Documents, English book integration, and window/file ownership are implemented. The Phase 2 Connections reader foundation merged into `develop` in [PR #128](https://github.com/Shahtr1/muminbook/pull/128). The first citation workflow saves a book reference in an open Document and shows the saved Document from the cited passage. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
 
 ## Purpose
 
@@ -53,6 +53,10 @@ Reuse the platform **WorkspaceChooserDialog**, built on **XModal**, for workspac
 Format changes locally, maintain regression cases, and let CI run formatting checks, lint, type checks, builds, coverage, and browser suites. Do not poll CI or describe the latest fixes as passing until results are available. Investigate any supplied failures without replacing screenshot baselines blindly.
 
 ## Next: Phase 2 source links and quotations
+
+The first citation slice adds **Add to Document** for a Document already open in the current workspace. The citation reopens its book passage in Connections, and the **Files** results open the first citing block in the saved Document. Explorer writes the lookup keys with the accepted Document revision and filters backlinks by ownership and Trash status. The first provider uses the published Quran Foundation generation as the edition revision. A changed generation requires review before the citation can open. The synthetic narration test exercises the same persistence contract.
+
+The full file chooser, links from selected writing, Document-to-Document links, quotation editing, and ruku boundary verification remain pending.
 
 Continue the discussion one decision at a time before coding. The window/file ownership rules above remain the foundation for all source-opening flows. Start the next implementation branch from `develop`, which already includes the Connections reader and saved source tabs.
 

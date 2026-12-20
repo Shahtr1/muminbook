@@ -123,7 +123,7 @@ export const getResourceChildren = async (
       userId,
       deleted: false,
     },
-    { documentContent: 0 }
+    { documentContent: 0, citationTargets: 0 }
   );
 
   if (children.length === 0) return [];

@@ -1,5 +1,6 @@
 import type { DocumentNode, NativeDocument } from '@muminbook/core';
 import { getDocument, saveDocument } from '@muminbook/web/files/resources';
+import { citationQueryKey } from '../suhuf.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -19,12 +20,14 @@ class DocumentDraft {
     draft: NativeDocument;
     status: SaveStatus;
     latest?: NativeDocument;
+    citationUnavailable?: boolean;
   };
 
   constructor(
     private readonly id: string,
     private readonly validSession: () => boolean,
-    initial: NativeDocument
+    initial: NativeDocument,
+    private readonly onSaved: (document: NativeDocument) => void
   ) {
     this.state = { draft: initial, status: 'saved' };
   }
@@ -66,11 +69,11 @@ class DocumentDraft {
   }
 
   change = (content: DocumentNode) => {
-    const { draft, status, latest } = this.state;
+    const { draft, status } = this.state;
     this.publish({
+      ...this.state,
       draft: { ...draft, content },
       status: status === 'saved' ? 'pending' : status,
-      latest,
     });
     if (this.state.status === 'pending') {
       clearTimeout(this.timer);
@@ -97,15 +100,16 @@ class DocumentDraft {
         draft: { ...current, revision: saved.revision },
         status: current === draft ? 'saved' : 'pending',
       });
+      if (this.validSession()) this.onSaved(saved);
     } catch (error) {
-      const conflict =
-        typeof error === 'object' &&
-        error !== null &&
-        'status' in error &&
-        error.status === 409;
+      const status =
+        typeof error === 'object' && error !== null && 'status' in error
+          ? error.status
+          : undefined;
       this.publish({
         draft: this.state.draft,
-        status: conflict ? 'conflict' : 'failed',
+        status: status === 409 ? 'conflict' : 'failed',
+        ...(status === 422 && { citationUnavailable: true }),
       });
     } finally {
       this.inFlight = false;
@@ -151,7 +155,15 @@ export function useDocumentDraft(id: string, initial: NativeDocument) {
     const draft: DocumentDraft = new DocumentDraft(
       id,
       () => client.getQueryData(key) === draft,
-      initial
+      initial,
+      (saved) => {
+        client.setQueryData<NativeDocument>(
+          ['suhuf-document', id],
+          (current) =>
+            current && current.revision > saved.revision ? current : saved
+        );
+        void client.invalidateQueries({ queryKey: citationQueryKey });
+      }
     );
     const unsubscribe = client.getQueryCache().subscribe((event) => {
       if (

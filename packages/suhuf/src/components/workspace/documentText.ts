@@ -1,6 +1,8 @@
 import type { DocumentNode } from '@muminbook/core';
 
 export function documentText(node: DocumentNode): string {
+  if (node.type === 'citation' && typeof node.attrs?.label === 'string')
+    return `[${node.attrs.label}]`;
   if (node.type === 'text') {
     const href = node.marks?.find(({ type }) => type === 'link')?.attrs?.href;
     return typeof href === 'string' && href !== node.text

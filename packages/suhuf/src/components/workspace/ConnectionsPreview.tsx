@@ -149,6 +149,21 @@ export function PassageConnectionsPreview() {
               >
                 <PassageConnectionsContent
                   books={books}
+                  backlinks={[
+                    {
+                      id: 'study-notes',
+                      name: 'Study notes',
+                      blockId: 'sample',
+                    },
+                  ]}
+                  onBacklink={({ name }) => {
+                    setDestination(name);
+                    setOpen(false);
+                  }}
+                  addCitation={() => {
+                    setDestination('Sample citation added to Study notes');
+                    setOpen(false);
+                  }}
                   play={() => {
                     setDestination('Sample recitation selected');
                     setOpen(false);

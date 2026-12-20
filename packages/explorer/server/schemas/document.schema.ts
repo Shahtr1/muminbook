@@ -7,8 +7,9 @@ import {
   type DocumentNode,
 } from '@muminbook/core';
 import { z } from 'zod';
+import { bookPassageAddressSchema } from '@muminbook/server/schemas/book-passage.schema';
 
-const inline = ['text', 'hardBreak'];
+const inline = ['text', 'hardBreak', 'citation'];
 const blocks = [
   'paragraph',
   'heading',
@@ -101,6 +102,15 @@ const nodes = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('text'),
     text: z.string().min(1).max(80_000),
+    marks,
+  }),
+  z.strictObject({
+    type: z.literal('citation'),
+    attrs: z.strictObject({
+      address: bookPassageAddressSchema,
+      label: z.string().min(1).max(300),
+      dir,
+    }),
     marks,
   }),
   z.strictObject({

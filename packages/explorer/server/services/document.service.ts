@@ -1,9 +1,22 @@
-import type { NativeDocument } from '@muminbook/core';
-import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
+import {
+  bookPassageKey,
+  documentCitations,
+  type BookPassageAddress,
+  type NativeDocument,
+} from '@muminbook/core';
+import {
+  CONFLICT,
+  NOT_FOUND,
+  UNPROCESSABLE_CONTENT,
+} from '@muminbook/server/constants/http';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import appAssert from '@muminbook/server/utils/appAssert';
 import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
+
+export type VerifyBookPassage = (
+  address: BookPassageAddress
+) => Promise<boolean>;
 
 function ownedDocument(id: PrimaryId, userId: PrimaryId) {
   return {
@@ -26,15 +39,65 @@ export async function getDocument(id: PrimaryId, userId: PrimaryId) {
 export async function saveDocument(
   id: PrimaryId,
   userId: PrimaryId,
-  draft: NativeDocument
+  draft: NativeDocument,
+  verifyPassage?: VerifyBookPassage
 ) {
   const next = { ...draft, revision: draft.revision + 1 };
+  const targets = new Map<
+    string,
+    { address: BookPassageAddress; blockId: string }
+  >();
+  for (const {
+    citation: { address },
+    blockId,
+  } of documentCitations(draft.content)) {
+    const key = bookPassageKey(address);
+    if (!targets.has(key)) targets.set(key, { address, blockId });
+  }
+  if (targets.size) {
+    const current = await getDocument(id, userId);
+    if (current.revision !== draft.revision) {
+      if (
+        current.revision === next.revision &&
+        JSON.stringify(current.content) === JSON.stringify(draft.content)
+      )
+        return current;
+      appAssert(
+        false,
+        CONFLICT,
+        'A newer version of this document has been saved'
+      );
+    }
+    const savedKeys = new Set(
+      documentCitations(current.content).map(({ citation }) =>
+        bookPassageKey(citation.address)
+      )
+    );
+    for (const [key, { address }] of targets) {
+      if (savedKeys.has(key)) continue;
+      appAssert(
+        await verifyPassage?.(address),
+        UNPROCESSABLE_CONTENT,
+        'The cited passage has changed or is unavailable'
+      );
+    }
+  }
   const result = await ResourceModel.updateOne(
     {
       ...ownedDocument(id, userId),
       'documentContent.revision': { $eq: draft.revision },
     },
-    { $set: { documentContent: next } }
+    targets.size
+      ? {
+          $set: {
+            documentContent: next,
+            citationTargets: [...targets].map(([key, { blockId }]) => ({
+              key,
+              blockId,
+            })),
+          },
+        }
+      : { $set: { documentContent: next }, $unset: { citationTargets: 1 } }
   );
   if (result.matchedCount) return next;
 
@@ -47,4 +110,30 @@ export async function saveDocument(
     return current;
   }
   appAssert(false, CONFLICT, 'A newer version of this document has been saved');
+}
+
+export async function findDocumentBacklinks(
+  userId: PrimaryId,
+  address: BookPassageAddress
+) {
+  const key = bookPassageKey(address);
+  const files = await ResourceModel.find(
+    {
+      userId: { $eq: userId },
+      deleted: false,
+      type: ResourceType.File,
+      fileFormat: 'document',
+      'citationTargets.key': { $eq: key },
+    },
+    { name: 1, citationTargets: { $elemMatch: { key: { $eq: key } } } }
+  )
+    .sort({ name: 1, _id: 1 })
+    .limit(50)
+    .lean();
+  return files.flatMap(({ _id, name, citationTargets }) => {
+    const match = citationTargets?.[0];
+    return match?.blockId
+      ? [{ id: String(_id), name, blockId: match.blockId }]
+      : [];
+  });
 }
