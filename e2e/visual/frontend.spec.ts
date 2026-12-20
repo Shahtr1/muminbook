@@ -2721,12 +2721,15 @@ for (const mode of ['light', 'dark'] as const) {
       await expectExplorerScrollbar(pinnedScroll, mode);
       await expectExplorerScrollbar(treeScroll, mode);
       await expect(pinnedScroll).toHaveAttribute('data-scroll-fade', 'bottom');
-      expect(
-        Math.abs(
-          (await pinned.boundingBox())!.height -
-            (await tree.boundingBox())!.height
-        )
-      ).toBeLessThanOrEqual(1);
+      await expect
+        .poll(async () => {
+          const [pinnedBox, treeBox] = await Promise.all([
+            pinned.boundingBox(),
+            tree.boundingBox(),
+          ]);
+          return Math.abs(pinnedBox!.height - treeBox!.height);
+        })
+        .toBeLessThanOrEqual(1);
       const topLinks = await Promise.all(
         ['My Files', 'Recycle Bin'].map((name) =>
           sidebar.getByRole('link', { name, exact: true }).boundingBox()
@@ -4124,7 +4127,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(newFile).toHaveCount(0);
       await expect(newFolder).toHaveCount(0);
       await expect(refresh).toHaveCount(0);
-      await expect(more.locator('svg')).toHaveCSS('color', idleIcon);
+      await expect(
+        more.locator('svg:not([data-action-group-chevron])')
+      ).toHaveCSS('color', idleIcon);
       await more.press('Enter');
       await expect(popover).toBeVisible();
       for (const name of [

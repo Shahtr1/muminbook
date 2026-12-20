@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
 import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
@@ -117,13 +118,11 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     const { pathname, searchParams } = new URL(route.request().url());
     if (pathname === '/resources') folderRequests += 1;
     if (pathname === '/resources/search') {
-      const query = searchParams.get('q') ?? '';
+      const search = createNameSearch(searchParams.get('q') ?? '');
       return route.fulfill({
         json: {
           hasMore: false,
-          matches: [archive, notes].filter(({ name }) =>
-            name.toLowerCase().includes(query)
-          ),
+          matches: search.filter([archive, notes], ({ name }) => [name]),
         },
       });
     }
