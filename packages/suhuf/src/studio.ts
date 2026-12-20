@@ -115,9 +115,9 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Connections',
-      variants: 'Source tabs, selection prompt, and source picker',
+      variants: 'Source tabs, selection prompt, and book and file search',
       description:
-        'Choose up to five books and files. Default tabs wait for a passage selection.',
+        'Find books and files, open matching folders, and choose up to five sources. Default tabs wait for a passage selection.',
       usage:
         '<ConnectionSourcesPopover tabs={sources} books={books} onApply={saveSources} />',
       Preview: ConnectionsPreview,
@@ -162,7 +162,7 @@ export const suhufStudio = {
       description:
         'Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
       usage:
-        '<PersonalFilesHeading selected={resource} onSelectRoot={clearSelection} onAction={runAction} />',
+        '<PersonalFilesHeading selected={resource} searchValue={search} onSearchChange={setSearch} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,
     },
     {

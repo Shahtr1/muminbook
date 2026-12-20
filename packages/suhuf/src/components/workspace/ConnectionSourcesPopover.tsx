@@ -4,7 +4,6 @@ import {
   chakra,
   Checkbox,
   Flex,
-  Input,
   Popover,
   Portal,
   Stack,
@@ -16,15 +15,13 @@ import {
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
 import { useResources } from '@muminbook/web/files/hooks/useResources';
-import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import type {
+  ResourceSummary,
+  searchPersonalResources,
+} from '@muminbook/web/files/resources';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import {
-  createContext,
-  useContext,
-  useId,
-  useState,
-  type ComponentType,
-} from 'react';
+import { useId, useState, type ComponentType } from 'react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { LuPlus } from 'react-icons/lu';
 import {
@@ -35,19 +32,14 @@ import {
 import type { ConnectionSource } from '../../types';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
-
-const SourceSearchContext = createContext('');
+import { PersonalFileSearchResults } from '../sidebar/PersonalFileSearchResults';
 
 function DocumentFolders({ path, children }: FileTreeFolderContentsProps) {
   const result = useResources(path);
-  const query = useContext(SourceSearchContext).toLowerCase();
   return children({
     ...result,
     resources: result.resources.filter(
-      (item) =>
-        item.type === 'folder' ||
-        (item.fileFormat === 'document' &&
-          item.name.toLowerCase().includes(query))
+      (item) => item.type === 'folder' || item.fileFormat === 'document'
     ),
   });
 }
@@ -57,18 +49,35 @@ export function ConnectionSourcesPopover({
   books,
   onApply,
   FolderContents = DocumentFolders,
+  searchFiles,
 }: {
   tabs: ConnectionSource[];
   books: BookCatalogEntry[];
   onApply: (tabs: ConnectionSource[]) => void;
   FolderContents?: ComponentType<FileTreeFolderContentsProps>;
+  searchFiles?: typeof searchPersonalResources;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(tabs);
   const [query, setQuery] = useState('');
-  const input = useWindowInputAppearance();
+  const [folder, setFolder] = useState<{ path: string; name: string }>();
   const styles = useWorkspaceActionStyles();
   const triggerId = useId();
+  const term = query.trim().toLowerCase();
+
+  function addFile(file: ResourceSummary) {
+    const item: ConnectionSource = {
+      kind: 'file',
+      source: file._id,
+      name: file.name,
+    };
+    setDraft((current) =>
+      current.some((tab) => connectionId(tab) === connectionId(item))
+        ? current
+        : [...current, item]
+    );
+  }
+
   function toggle(tab: ConnectionSource) {
     setDraft((current) =>
       current.some((item) => connectionId(item) === connectionId(tab))
@@ -91,7 +100,7 @@ export function ConnectionSourcesPopover({
           (item) => connectionId(item) === connectionId(tab)
         ) === index
     )
-    .filter((tab) => tab.name.toLowerCase().includes(query.toLowerCase()));
+    .filter((tab) => tab.name.toLowerCase().includes(term));
   return (
     <Popover.Root
       ids={{ trigger: triggerId }}
@@ -101,6 +110,7 @@ export function ConnectionSourcesPopover({
         if (open) {
           setDraft(tabs);
           setQuery('');
+          setFolder(undefined);
         }
       }}
       positioning={{ placement: 'top-end' }}
@@ -121,12 +131,12 @@ export function ConnectionSourcesPopover({
           >
             <Popover.Body>
               <Stack gap="3">
-                <Input
-                  {...input}
-                  aria-label="Search sources"
+                <XSearch
+                  inputAriaLabel="Search sources"
                   placeholder="Search sources"
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onChange={setQuery}
+                  showIcon={false}
                 />
                 <Box maxH="45dvh" overflowY="auto">
                   <Stack gap="2">
@@ -155,7 +165,7 @@ export function ConnectionSourcesPopover({
                       .filter(
                         (tab) =>
                           tab.kind === 'file' &&
-                          tab.name.toLowerCase().includes(query.toLowerCase())
+                          tab.name.toLowerCase().includes(term)
                       )
                       .map((tab) => (
                         <Checkbox.Root
@@ -170,31 +180,46 @@ export function ConnectionSourcesPopover({
                           <Checkbox.Label>{tab.name}</Checkbox.Label>
                         </Checkbox.Root>
                       ))}
-                    <SourceSearchContext.Provider value={query}>
-                      <FileTree
-                        rootPath="my-files"
-                        rootLabel="My Files"
-                        appearance={suhufFileTreeAppearance}
-                        FolderContents={FolderContents}
-                        onSelectFile={(file) => {
-                          setDraft((current) =>
-                            current.some(
-                              (tab) =>
-                                tab.kind === 'file' && tab.source === file._id
-                            )
-                              ? current
-                              : [
-                                  ...current,
-                                  {
-                                    kind: 'file',
-                                    source: file._id,
-                                    name: file.name,
-                                  },
-                                ]
-                          );
+                    {term ? (
+                      <PersonalFileSearchResults
+                        query={query}
+                        search={searchFiles}
+                        onChoose={(item) => {
+                          if (item.type === 'file') addFile(item);
+                          else {
+                            setFolder({
+                              name: item.name,
+                              path: item.path
+                                .split('/')
+                                .map(encodeURIComponent)
+                                .join('/'),
+                            });
+                            setQuery('');
+                          }
                         }}
                       />
-                    </SourceSearchContext.Provider>
+                    ) : (
+                      <>
+                        {folder && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            alignSelf="start"
+                            onClick={() => setFolder(undefined)}
+                          >
+                            Back to My Files
+                          </Button>
+                        )}
+                        <FileTree
+                          rootPath={folder?.path}
+                          rootLabel={folder?.name}
+                          revealPath={folder?.path}
+                          appearance={suhufFileTreeAppearance}
+                          FolderContents={FolderContents}
+                          onSelectFile={addFile}
+                        />
+                      </>
+                    )}
                   </Stack>
                 </Box>
                 <Text role="status" fontSize="xs">

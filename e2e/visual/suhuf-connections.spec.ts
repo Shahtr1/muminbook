@@ -26,6 +26,20 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   let failText = false;
   let textGate: Promise<void> | undefined;
   let preferences: QuranReadingPreferences = {};
+  const archive = {
+    _id: 'a'.repeat(24),
+    name: 'Archive',
+    type: 'folder',
+    path: 'my-files/Research/Archive',
+    empty: false,
+  };
+  const notes = {
+    _id: 'b'.repeat(24),
+    name: 'Reading notes',
+    type: 'file',
+    fileFormat: 'document',
+    path: `${archive.path}/Reading notes`,
+  };
   const books = [
     {
       uuid: 'indopak',
@@ -100,6 +114,19 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname === '/resources/search') {
+      const query = searchParams.get('q') ?? '';
+      return route.fulfill({
+        json: {
+          hasMore: false,
+          matches: [archive, notes].filter(({ name }) =>
+            name.toLowerCase().includes(query)
+          ),
+        },
+      });
+    }
+    if (pathname === '/resources' && searchParams.get('path') === archive.path)
+      return route.fulfill({ json: [notes] });
     if (pathname === '/suhuf/quran-reading-preferences') {
       if (route.request().method() === 'PATCH') {
         const patch: QuranReadingPreferences = route.request().postDataJSON();
@@ -216,6 +243,83 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     },
   };
 }
+
+test('Suhuf finds nested folders and documents in My Files and Connections', async ({
+  page,
+}, info) => {
+  const state = await setup(page, 'dark', {
+    layout: {
+      leftTab: 'files',
+      isLeftTabOpen: true,
+      sidebarWidth: 250,
+      isBottomTabOpen: true,
+      connectionTabs: [],
+    },
+  });
+  const files = page.getByRole('region', { name: 'My Files sidebar' });
+  const searchButton = files.getByRole('button', {
+    name: 'Search My Files',
+    exact: true,
+  });
+  const actions = files.getByRole('group', { name: 'My Files actions' });
+  await expect(
+    actions.getByRole('button', { name: 'Search My Files' })
+  ).toHaveCount(0);
+  await expect(searchButton).toBeVisible();
+  const triggerBox = (await searchButton.boundingBox())!;
+  const actionsBox = (await actions.boundingBox())!;
+  const filesBox = (await files.boundingBox())!;
+  expect(actionsBox.x - (triggerBox.x + triggerBox.width)).toBeCloseTo(4, 0);
+  expect(
+    filesBox.x + filesBox.width - (actionsBox.x + actionsBox.width)
+  ).toBeLessThan(20);
+  await files.screenshot({
+    path: info.outputPath('suhuf-my-files-search-button.png'),
+  });
+  await searchButton.click();
+  const fileSearch = files.getByRole('textbox', { name: 'Search My Files' });
+  await expect(fileSearch).toBeFocused();
+  await expect(actions).toBeHidden();
+  await expect(
+    files.getByRole('button', { name: 'My Files', exact: true })
+  ).toBeHidden();
+  await fileSearch.fill('Arch');
+  await expect(
+    files.getByRole('button', { name: /Archive.*Research/ })
+  ).toBeVisible();
+  await files.screenshot({
+    path: info.outputPath('suhuf-my-files-search.png'),
+  });
+  await files.getByRole('button', { name: /Archive.*Research/ }).click();
+  await expect(
+    files.getByRole('button', { name: 'Reading notes' })
+  ).toBeVisible();
+  await searchButton.click();
+  await fileSearch.press('Escape');
+  await expect(searchButton).toBeFocused();
+  await expect(actions).toBeVisible();
+
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  await header.getByRole('button', { name: 'Add sources' }).click();
+  const picker = page.getByRole('dialog', { name: 'Connections sources' });
+  const sourceSearch = picker.getByRole('textbox', { name: 'Search sources' });
+  await sourceSearch.fill('Archive');
+  await picker.getByRole('button', { name: /Archive.*Research/ }).click();
+  await expect(sourceSearch).toHaveValue('');
+  await expect(
+    picker.getByRole('button', { name: 'Reading notes' })
+  ).toBeVisible();
+  await sourceSearch.fill('missing');
+  await expect(picker.getByText('No matching files or folders.')).toBeVisible();
+  await sourceSearch.fill('Reading notes');
+  await picker
+    .getByRole('button', { name: /Reading notes.*Research.*Archive/ })
+    .click();
+  await picker.getByRole('button', { name: 'Apply sources' }).click();
+  await expect
+    .poll(() => state.config.layout?.connectionTabs)
+    .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
+});
 
 test('Shares book text size between main reader and Connections', async ({
   page,

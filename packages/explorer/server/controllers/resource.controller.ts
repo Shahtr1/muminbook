@@ -16,6 +16,7 @@ import {
   renameResource,
   restoreAllResources,
   restoreResource,
+  searchPersonalResources,
 } from '../services/index.js';
 import mongoose from 'mongoose';
 import { getUserId } from '@muminbook/server/requestOwner';
@@ -30,6 +31,7 @@ import {
   dstPathSchema,
   renameResourceSchema,
   resourceSchema,
+  resourceSearchSchema,
 } from '../schemas/resource.schema.js';
 import type { OnFilesDeleted } from '../services/delete-resource.service.js';
 
@@ -41,6 +43,12 @@ export const getResourceHandler = catchErrors(async (req, res) => {
   const children = await getResourceChildren(folderPath, userId);
 
   return res.status(OK).json(children);
+});
+
+export const searchPersonalResourcesHandler = catchErrors(async (req, res) => {
+  const userId = await getUserId(req);
+  const query = resourceSearchSchema.parse(req.query.q);
+  return res.status(OK).json(await searchPersonalResources(query, userId));
 });
 
 export const getFileDetailsHandler = catchErrors(async (req, res) => {

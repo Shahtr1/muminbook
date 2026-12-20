@@ -45,6 +45,19 @@ function SampleFiles({ children }: FileTreeFolderContentsProps) {
     ],
   });
 }
+async function searchSampleFiles(query: string) {
+  const matches = 'study notes'.includes(query)
+    ? [
+        {
+          _id: '123456789012345678901234',
+          name: 'Study notes',
+          type: 'file' as const,
+          path: 'my-files/Study notes',
+        },
+      ]
+    : [];
+  return { matches, hasMore: false };
+}
 function ConnectionsExample() {
   const [sources, setSources] = useState(() =>
     defaultConnectionTabs(books, [])
@@ -83,6 +96,7 @@ function ConnectionsExample() {
           tabs={sources}
           books={books}
           FolderContents={SampleFiles}
+          searchFiles={searchSampleFiles}
           onApply={(tabs) => {
             setSources(tabs);
             setSelected(tabs[0] ? connectionId(tabs[0]) : '');

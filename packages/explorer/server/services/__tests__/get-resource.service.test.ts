@@ -9,6 +9,45 @@ import { ResourcePreview } from '../get-resource.service.js';
 
 const oid = () => new mongoose.Types.ObjectId();
 
+it('searches owned live folders and documents by literal name across My Files', async () => {
+  const userId = oid();
+  const match = { _id: oid(), name: 'Study [2026]', type: ResourceType.Folder };
+  const limit = vi.fn().mockReturnValue({
+    lean: vi.fn().mockResolvedValue(Array.from({ length: 51 }, () => match)),
+  });
+  const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
+    select: vi
+      .fn()
+      .mockReturnValue({ sort: vi.fn().mockReturnValue({ limit }) }),
+  } as never);
+  const aggregate = vi
+    .spyOn(ResourceModel, 'aggregate')
+    .mockResolvedValue([{ _id: match._id, count: 1 }]);
+  try {
+    const { matches, hasMore } = await svc.searchPersonalResources(
+      '[2026]',
+      userId
+    );
+    expect(matches).toHaveLength(50);
+    expect(matches[0]).toEqual({ ...match, empty: false });
+    expect(hasMore).toBe(true);
+    expect(limit).toHaveBeenCalledWith(51);
+    expect(find).toHaveBeenCalledWith({
+      userId: { $eq: userId },
+      deleted: false,
+      path: /^my-files\//,
+      name: /\[2026\]/i,
+      $or: [
+        { type: ResourceType.Folder },
+        { type: ResourceType.File, fileFormat: 'document' },
+      ],
+    });
+  } finally {
+    find.mockRestore();
+    aggregate.mockRestore();
+  }
+});
+
 it('distinguishes owned live and trashed files while leaving absent files out', async () => {
   const userId = oid();
   const activeId = oid();

@@ -3770,7 +3770,7 @@ for (const mode of ['light', 'dark'] as const) {
       test.setTimeout(90_000);
       const workspacePath = '/suhuf/file-actions';
       const config: SuhufConfig = {
-        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 256 },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
       };
       const workspace = {
@@ -4051,13 +4051,16 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(newFolder).toBeVisible();
         await expect(refresh).toBeVisible();
         await expect(more).toBeVisible();
-        let width = 230;
+        let width = 256;
         for (let step = 0; step < 4; step++) {
           width -= 16;
           await resize.press('ArrowLeft');
           await expect(resize).toHaveAttribute('aria-valuenow', String(width));
         }
-        await expect(newFile).toBeVisible();
+        await expect(
+          files.getByRole('button', { name: 'Search My Files', exact: true })
+        ).toBeVisible();
+        await expect(more).toBeVisible();
         await expect(newFolder).toHaveCount(0);
       }
       await resize.press('Home');
