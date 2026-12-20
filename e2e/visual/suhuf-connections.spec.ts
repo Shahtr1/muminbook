@@ -206,6 +206,20 @@ for (const mode of ['light', 'dark']) {
   }, info) => {
     const state = await setup(page, mode);
     const header = page.getByTestId('suhuf-bottom-panel-header');
+    const addSource = header.getByRole('button', { name: 'Add sources' });
+    const maximize = header.getByRole('button', {
+      name: 'Maximize bottom panel',
+    });
+    for (const property of ['color', 'width', 'height']) {
+      await expect(addSource).toHaveCSS(
+        property,
+        await maximize.evaluate(
+          (element, property) =>
+            getComputedStyle(element).getPropertyValue(property),
+          property
+        )
+      );
+    }
     const tabs = header.getByRole('tab', { includeHidden: true });
     await expect(tabs).toHaveCount(2);
     await expect(header.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(

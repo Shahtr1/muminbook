@@ -289,6 +289,10 @@ for (const mode of ['light', 'dark'] as const) {
     const footnotes = page.getByRole('region', {
       name: 'Translator footnotes',
     });
+    if (hasTouch) {
+      await expect(footnotes).toBeHidden();
+      await page.getByRole('button', { name: 'Show footnotes' }).click();
+    }
     await expect(footnotes).toBeVisible();
     const first = reader
       .locator('[data-reading-passage-uuid="97"] [data-reading-text]')
@@ -382,10 +386,6 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBe(true);
     const hide = page.getByRole('button', { name: 'Hide footnotes' });
     const show = page.getByRole('button', { name: 'Show footnotes' });
-    if (hasTouch) {
-      await expect(footnotes).toBeHidden();
-      await show.click();
-    }
     await expect(
       footnotes.getByText('A note on the first phrase.')
     ).toBeVisible();

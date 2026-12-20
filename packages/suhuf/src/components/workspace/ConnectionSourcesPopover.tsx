@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  chakra,
   Checkbox,
   Flex,
   Input,
@@ -106,9 +107,9 @@ export function ConnectionSourcesPopover({
     >
       <Tooltip ids={{ trigger: triggerId }} content="Add sources">
         <Popover.Trigger asChild>
-          <Button aria-label="Add sources" css={styles} variant="plain">
-            <LuPlus aria-hidden="true" />
-          </Button>
+          <chakra.button type="button" aria-label="Add sources" css={styles}>
+            <LuPlus size={20} aria-hidden="true" />
+          </chakra.button>
         </Popover.Trigger>
       </Tooltip>
       <Portal>
