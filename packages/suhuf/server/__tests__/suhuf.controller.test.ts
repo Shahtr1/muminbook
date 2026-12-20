@@ -121,6 +121,37 @@ describe('workspace configuration', () => {
     expect(mockResponse.json).toHaveBeenCalledWith(updatedSuhuf);
   });
 
+  it('saves a closed main reader footnotes setting without replacing other book settings', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { readingFiles: { ab12: { footnotesOpen: false } } };
+    const updatedSuhuf = {
+      _id: mockSuhufId,
+      config: {
+        readingFiles: { ab12: { footnotesOpen: false, sidebarOpen: true } },
+      },
+    };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue(
+      updatedSuhuf as any
+    );
+
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: { 'config.readingFiles.ab12.footnotesOpen': false },
+        $unset: { 'config.layout.showReadingToolbars': '' },
+      },
+      { new: true }
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(OK);
+    expect(mockResponse.json).toHaveBeenCalledWith(updatedSuhuf);
+  });
+
   it('should update panels configuration', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
 

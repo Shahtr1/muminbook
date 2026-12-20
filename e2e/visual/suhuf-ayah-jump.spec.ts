@@ -268,6 +268,38 @@ test('both Suhuf jump controls reposition text already visible without fetching'
   expect(anchors).toEqual([]);
 });
 
+test('Suhuf restores the main reader footnotes setting after reload', async ({
+  page,
+}) => {
+  await openReader(page, 'dark', [translationPassage(97)], 'sahih');
+  const footnotes = page.getByRole('region', { name: 'Translator footnotes' });
+
+  const toggleAndReload = async (open: boolean) => {
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname === '/suhuf/ayah-jump/config' &&
+        Object.values<{ footnotesOpen?: boolean }>(
+          response.request().postDataJSON().readingFiles ?? {}
+        ).some(({ footnotesOpen }) => footnotesOpen === open)
+    );
+    await page
+      .getByRole('button', { name: open ? 'Show footnotes' : 'Hide footnotes' })
+      .click();
+    expect((await saved).ok()).toBe(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  };
+
+  await expect(footnotes).toBeVisible();
+  await toggleAndReload(false);
+  await expect(
+    page.getByRole('button', { name: 'Show footnotes' })
+  ).toBeVisible();
+  await expect(footnotes).toBeHidden();
+  await toggleAndReload(true);
+  await expect(footnotes).toBeVisible();
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Saheeh International reads like a book and jumps to an ayah in ${mode} mode`, async ({
     page,
@@ -289,10 +321,6 @@ for (const mode of ['light', 'dark'] as const) {
     const footnotes = page.getByRole('region', {
       name: 'Translator footnotes',
     });
-    if (hasTouch) {
-      await expect(footnotes).toBeHidden();
-      await page.getByRole('button', { name: 'Show footnotes' }).click();
-    }
     await expect(footnotes).toBeVisible();
     const first = reader
       .locator('[data-reading-passage-uuid="97"] [data-reading-text]')

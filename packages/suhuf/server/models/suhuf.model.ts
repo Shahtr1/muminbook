@@ -52,6 +52,7 @@ export interface SuhufDocument extends mongoose.Document {
       string,
       {
         textScale?: number;
+        footnotesOpen?: boolean;
         sidebar?: 'list' | 'comments' | 'highlights';
         sidebarOpen?: boolean;
         division?: { divisionType: QuranDivisionType; divisionNumber: number };

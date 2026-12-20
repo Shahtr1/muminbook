@@ -76,6 +76,7 @@ export interface SuhufPosition {
 
 export interface SuhufReadingFileSettings {
   textScale?: number;
+  footnotesOpen?: boolean;
   sidebar?: 'list' | 'comments' | 'highlights';
   sidebarOpen?: boolean;
   division?: QuranDivisionSelection;

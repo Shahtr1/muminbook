@@ -124,6 +124,7 @@ export const suhufConfigSchema = z.object({
           .min(READING_TEXT_SCALE.min)
           .max(READING_TEXT_SCALE.max)
           .optional(),
+        footnotesOpen: z.boolean().optional(),
         sidebar: z.nativeEnum(SuhufSidebar).optional(),
         sidebarOpen: z.boolean().optional(),
         division: divisionSchema.optional(),

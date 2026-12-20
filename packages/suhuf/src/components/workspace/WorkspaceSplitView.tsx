@@ -5,16 +5,8 @@ import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewP
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
-import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -67,16 +59,18 @@ function PanelContent({
     quranStructure,
     selectDivision,
     readingFiles,
+    updateReadingFile,
     readerJump,
     clearReaderJump,
     navigateToAyah,
     selectConnectionPassage,
   } = useSuhufWorkspaceContext();
+  const readingSettings = panel.source
+    ? readingFiles[readingFileKey(panel.source)]
+    : undefined;
   const { textScale, onTextScaleChange } = useReadingTextScale(
     panel.source,
-    panel.source
-      ? readingFiles[readingFileKey(panel.source)]?.textScale
-      : undefined
+    readingSettings?.textScale
   );
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
@@ -85,25 +79,8 @@ function PanelContent({
     panel.active,
     passageStore
   );
-  const defaultFootnotesOpen = useSafeBreakpointValue({
-    base: false,
-    sm: true,
-  });
-  const [footnotesOverride, setFootnotesOpen] = useState<boolean>();
-  const footnotesOpen = footnotesOverride ?? defaultFootnotesOpen ?? false;
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
-  const openFootnote = useCallback(
-    (uuid: number, id: number) => {
-      setFootnoteSelection({
-        uuid,
-        id,
-        readingUuid: passageStore.getPassage()?.uuid,
-      });
-      setFootnotesOpen(true);
-    },
-    [passageStore]
-  );
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [jumpRevision, setJumpRevision] = useState(0);
   const pendingJump =
@@ -127,6 +104,16 @@ function PanelContent({
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
     const tabId = panel.activeTabId;
+    const footnotesOpen = readingSettings?.footnotesOpen ?? true;
+    const openFootnote = (uuid: number, id: number) => {
+      setFootnoteSelection({
+        uuid,
+        id,
+        readingUuid: passageStore.getPassage()?.uuid,
+      });
+      if (!footnotesOpen)
+        updateReadingFile(source, () => ({ footnotesOpen: true }));
+    };
     const filterType =
       panel.divisionFilter ??
       panel.division?.divisionType ??
@@ -205,7 +192,9 @@ function PanelContent({
                   expanded={footnotesOpen}
                   onToggle={() => {
                     setFootnoteSelection(undefined);
-                    setFootnotesOpen(!footnotesOpen);
+                    updateReadingFile(source, (settings) => ({
+                      footnotesOpen: !(settings.footnotesOpen ?? true),
+                    }));
                   }}
                 />
               )
