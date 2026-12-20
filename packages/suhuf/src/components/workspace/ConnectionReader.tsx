@@ -1,4 +1,4 @@
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import {
   getDocument,
@@ -108,27 +108,21 @@ function DocumentReader({
     );
   }
   return (
-    <Box
-      ref={viewport}
-      flex="1"
-      minH="0"
-      overflowY="auto"
-      p="3"
-      className={suhufScrollbarClassName}
-      onScroll={(event) => {
-        if (!restored.current) return;
-        onPositionChange({
-          id: 'document',
-          offset: event.currentTarget.scrollTop,
-        });
+    <DocumentReadOnlyContent
+      content={document.data.content}
+      onContentRendered={setRenderedContent}
+      onCitationOpen={(address) => void followCitation(address)}
+      reader={{
+        viewport,
+        onScroll: (event) => {
+          if (!restored.current) return;
+          onPositionChange({
+            id: 'document',
+            offset: event.currentTarget.scrollTop,
+          });
+        },
       }}
-    >
-      <DocumentReadOnlyContent
-        content={document.data.content}
-        onContentRendered={setRenderedContent}
-        onCitationOpen={(address) => void followCitation(address)}
-      />
-    </Box>
+    />
   );
 }
 

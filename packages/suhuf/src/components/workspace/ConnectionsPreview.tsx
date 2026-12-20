@@ -9,7 +9,8 @@ import {
 } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { PassageConnectionsContent } from './PassageConnectionsPopover';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { createNameSearch, type DocumentNode } from '@muminbook/core';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
@@ -18,6 +19,7 @@ import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { ConnectionsPrompt } from './ConnectionReader';
+import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 import {
@@ -29,6 +31,15 @@ const books = [
   { uuid: 'sahih', label: 'Saheeh International', order: 1 },
   { uuid: 'ibn-kathir', label: 'Ibn Kathir — Abridged', order: 2 },
 ] as BookCatalogEntry[];
+const sampleDocument: DocumentNode = {
+  type: 'doc',
+  content: [
+    'Compare the translations of this ayah.',
+    'Read the tafsir for context.',
+    'Bring remaining questions to the next study session.',
+  ].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+};
+
 async function searchSampleFiles(query: string) {
   const matches = createNameSearch(query).matches('Study notes')
     ? [
@@ -50,6 +61,7 @@ function ConnectionsExample() {
   const [selected, setSelected] = useState('book:sahih');
   const [expanded, setExpanded] = useState(true);
   const contentId = useId();
+  const viewport = useRef<HTMLDivElement>(null);
   const tabBar = useWorkspaceTabBar();
   return (
     <Tabs.Root
@@ -94,12 +106,26 @@ function ConnectionsExample() {
           onToggle={() => setExpanded(!expanded)}
         />
       </Flex>
-      <Flex id={contentId} display={expanded ? 'flex' : 'none'} flex="1">
-        <ConnectionsPrompt>
-          {sources.length
-            ? 'Select a passage to see its connections.'
-            : 'Add sources to Connections.'}
-        </ConnectionsPrompt>
+      <Flex
+        id={contentId}
+        display={expanded ? 'flex' : 'none'}
+        flex="1"
+        minH="0"
+      >
+        {sources.some(
+          (tab) => tab.kind === 'file' && connectionId(tab) === selected
+        ) ? (
+          <DocumentReadOnlyContent
+            content={sampleDocument}
+            reader={{ viewport }}
+          />
+        ) : (
+          <ConnectionsPrompt>
+            {sources.length
+              ? 'Select a passage to see its connections.'
+              : 'Add sources to Connections.'}
+          </ConnectionsPrompt>
+        )}
       </Flex>
     </Tabs.Root>
   );
@@ -186,4 +212,3 @@ export function PassageConnectionsPreview() {
     </WindowAppearanceContext.Provider>
   );
 }
-import { createNameSearch } from '@muminbook/core';

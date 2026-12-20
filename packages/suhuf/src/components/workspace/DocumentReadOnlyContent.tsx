@@ -1,8 +1,12 @@
 import { Box } from '@chakra-ui/react';
 import type { BookPassageAddress, DocumentNode } from '@muminbook/core';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect } from 'react';
+import { useEffect, useRef, type RefObject, type UIEventHandler } from 'react';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { DocumentCanvas } from './DocumentCanvas';
 import { documentContentExtensions } from './documentContentExtensions';
+import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
 import { citationFromControl } from './documentCitation';
 
@@ -10,12 +14,19 @@ export function DocumentReadOnlyContent({
   content,
   onCitationOpen,
   onContentRendered,
+  reader,
 }: {
   content: DocumentNode;
   onCitationOpen?: (address: BookPassageAddress) => void;
   onContentRendered?: (content: DocumentNode) => void;
+  reader?: {
+    viewport: RefObject<HTMLDivElement | null>;
+    onScroll?: UIEventHandler<HTMLDivElement>;
+  };
 }) {
   const typography = useDocumentTypography();
+  const { surface } = useSemanticColors();
+  const canvas = useRef<HTMLDivElement>(null);
   const editor = useEditor({
     extensions: documentContentExtensions,
     content,
@@ -34,8 +45,11 @@ export function DocumentReadOnlyContent({
     editor.commands.setContent(content, { emitUpdate: false });
     onContentRendered?.(content);
   }, [editor, content, onContentRendered]);
-  return (
-    <Box
+  const { rows } = useDocumentLineGuides(reader ? editor : null, canvas);
+  const documentContent = (
+    <EditorContent
+      editor={editor}
+      data-document-content=""
       onClick={(event) => {
         const address = citationFromControl(event.target);
         if (address) onCitationOpen?.(address);
@@ -53,6 +67,27 @@ export function DocumentReadOnlyContent({
           onCitationOpen?.(address);
         }
       }}
+    />
+  );
+  if (reader)
+    return (
+      <Box
+        ref={reader.viewport}
+        flex="1"
+        minH="0"
+        minW="0"
+        overflow="auto"
+        bg={surface.content}
+        className={suhufScrollbarClassName}
+        onScroll={reader.onScroll}
+      >
+        <DocumentCanvas canvas={canvas} rows={rows} numbers shading>
+          {documentContent}
+        </DocumentCanvas>
+      </Box>
+    );
+  return (
+    <Box
       css={{
         ...typography,
         '& .tiptap': {
@@ -70,7 +105,7 @@ export function DocumentReadOnlyContent({
         '& .tiptap > * + *': { marginTop: '2' },
       }}
     >
-      <EditorContent editor={editor} />
+      {documentContent}
     </Box>
   );
 }

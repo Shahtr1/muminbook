@@ -636,6 +636,7 @@ for (const createNew of [false, true]) {
 
 test('a backlink scrolls to its paragraph on first open and when revisited', async ({
   page,
+  hasTouch,
 }) => {
   const citation: DocumentNode = {
     type: 'citation',
@@ -657,7 +658,7 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
         ? [{ type: 'text', text: 'Citing paragraph' }, citation]
         : [{ type: 'text', text: `Study paragraph ${index + 1}` }],
   }));
-  await setup(page, 'dark', undefined, true, {
+  await setup(page, hasTouch ? 'light' : 'dark', undefined, true, {
     schemaVersion: 1,
     revision: 1,
     content: { type: 'doc', content: paragraphs },
@@ -704,10 +705,29 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
   }
   const paragraph = reader.getByText('Citing paragraph', { exact: false });
   await expect(paragraph).toBeInViewport({ ratio: 0.5 });
-  await reader
-    .getByText('Study paragraph 1', { exact: true })
-    .scrollIntoViewIfNeeded();
+  const content = reader.getByRole('document');
+  await expect(content).toHaveAttribute('contenteditable', 'false');
+  await expect(reader.getByText(/^Ln \d+, Col \d+$/)).toHaveCount(0);
+
+  const first = reader.getByText('Study paragraph 1', { exact: true });
+  await first.scrollIntoViewIfNeeded();
   await expect(paragraph).not.toBeInViewport();
+
+  const lineNumbers = reader.locator('[data-document-line-number]');
+  await expect(lineNumbers.first()).toHaveText('1');
+  await expect(lineNumbers.nth(1)).toHaveText('2');
+  await expect(
+    lineNumbers.first().locator('..').locator('[data-document-row-shade]')
+  ).toHaveCount(0);
+  const shade = lineNumbers
+    .nth(1)
+    .locator('..')
+    .locator('[data-document-row-shade]');
+  await expect(shade).toHaveCSS('opacity', '0.22');
+  const lineBox = (await lineNumbers.nth(1).boundingBox())!;
+  const shadeBox = (await shade.boundingBox())!;
+  expect(lineBox.x).toBeLessThan(shadeBox.x);
+  expect(lineBox.x + lineBox.width).toBeCloseTo(shadeBox.x, 0);
   await followBacklink();
   await expect(paragraph).toBeInViewport({ ratio: 0.5 });
 });
