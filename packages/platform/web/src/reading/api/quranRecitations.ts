@@ -36,9 +36,24 @@ export function getRecitedAyah(
   position: number
 ) {
   const milliseconds = position * 1000;
-  return timings.find(
-    ({ startMs, endMs }) => milliseconds >= startMs && milliseconds < endMs
-  )?.ayah;
+  let previous: ChapterRecitation['timings'][number] | undefined;
+  let next: ChapterRecitation['timings'][number] | undefined;
+  for (const timing of timings) {
+    if (milliseconds >= timing.startMs && milliseconds < timing.endMs)
+      return timing.ayah;
+    if (
+      timing.endMs <= milliseconds &&
+      (!previous || timing.endMs > previous.endMs)
+    )
+      previous = timing;
+    if (
+      timing.startMs > milliseconds &&
+      (!next || timing.startMs < next.startMs)
+    )
+      next = timing;
+  }
+  // Keep the same full ayah visible between successive segments of its recitation.
+  return previous?.ayah === next?.ayah ? previous?.ayah : undefined;
 }
 
 export const chapterRecitation = (set: string, surah: number) =>
