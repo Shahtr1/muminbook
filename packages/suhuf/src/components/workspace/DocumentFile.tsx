@@ -15,6 +15,7 @@ type FileProps = {
   name: string;
   position?: SuhufPosition;
   onPositionChange: (position: SuhufPosition) => void;
+  onTextSelection?: () => void;
 };
 
 const labels = {

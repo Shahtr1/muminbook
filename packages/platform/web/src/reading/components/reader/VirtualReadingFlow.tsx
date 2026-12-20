@@ -29,6 +29,8 @@ export type ReadingFlowViewport = {
   recordInitialPosition?: boolean;
   onPositionChange?: (position: ReadingScrollPosition) => void;
   onPassageChange?: (passage: QuranPassage) => void;
+  onPassageSelect?: (passage: QuranPassage) => void;
+  selectWholeItems?: boolean;
   hasMore?: boolean;
 };
 
@@ -414,6 +416,7 @@ export function VirtualReadingFlow({
   recordInitialPosition,
   onPositionChange,
   onPassageChange,
+  onPassageSelect,
   onSelectWholeItem,
   hasMore,
   prefetchDistance = 0,
@@ -437,11 +440,32 @@ export function VirtualReadingFlow({
     endPadding?: number;
     blockHeight?: number;
     rowDividerColor?: string;
-    selectWholeItems?: boolean;
     onSelectWholeItem?: (itemId: string) => void;
     activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!onPassageSelect) return;
+    const selected = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.toString().trim())
+        return;
+      if (
+        !selection.rangeCount ||
+        !flowRef.current?.contains(selection.focusNode)
+      )
+        return;
+      const node = selection.getRangeAt(0).startContainer;
+      const element = node instanceof Element ? node : node?.parentElement;
+      if (!element || !flowRef.current?.contains(element)) return;
+      const id = element.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+        .readingAyah;
+      const passage = items.find((item) => item.id === id)?.passage;
+      if (passage) onPassageSelect(passage);
+    };
+    document.addEventListener('selectionchange', selected);
+    return () => document.removeEventListener('selectionchange', selected);
+  }, [items, onPassageSelect]);
   const tailRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({
     width: 0,

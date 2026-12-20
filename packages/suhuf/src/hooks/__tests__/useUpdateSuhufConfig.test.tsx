@@ -70,6 +70,36 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     });
   });
 
+  it('sends a revision when closing the last Connections tab', async () => {
+    testQueryClient.setQueryData(['suhuf', 'connections'], {
+      _id: 'connections',
+      tabsRevision: 3,
+      config: {
+        layout: {
+          connectionTabs: [
+            { kind: 'book', source: 'sahih', name: 'Translation' },
+          ],
+        },
+      },
+    });
+    services.updateSuhufConfig.mockResolvedValue({
+      tabsRevision: 4,
+      config: { layout: { connectionTabs: [] } },
+    });
+    const { result } = renderHook(() => useUpdateSuhufConfig('connections'), {
+      wrapper,
+    });
+    await result.current.mutateAsync({ layout: { connectionTabs: [] } });
+    expect(services.updateSuhufConfig).toHaveBeenCalledWith('connections', {
+      layout: { connectionTabs: [] },
+      tabsRevision: 3,
+    });
+    expect(
+      testQueryClient.getQueryData(['suhuf', 'connections']).config.layout
+        .connectionTabs
+    ).toEqual([]);
+  });
+
   /* ------------------------------------------------------------------ */
   /* OPTIMISTIC LAYOUT MERGE */
   /* ------------------------------------------------------------------ */

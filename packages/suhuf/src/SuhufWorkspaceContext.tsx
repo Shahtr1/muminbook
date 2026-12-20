@@ -2,6 +2,7 @@ import type {
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
+  QuranPassage,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -86,6 +87,9 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
+  connectionSelection?: { source: string; passage?: QuranPassage };
+  selectConnectionPassage: (source: string, passage: QuranPassage) => void;
+  selectConnectionDocument: (source: string) => void;
   layout: SuhufLayout;
   panels: SuhufPanel[];
   readerJump?: QuranReaderJump;
@@ -145,6 +149,20 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [connectionSelection, setConnectionSelection] = useState<{
+    source: string;
+    passage?: QuranPassage;
+  }>();
+  const selectConnectionPassage = useCallback(
+    (source: string, passage: QuranPassage) => {
+      setConnectionSelection((current) =>
+        current?.source === source && current.passage?.uuid === passage.uuid
+          ? current
+          : { source, passage }
+      );
+    },
+    []
+  );
   const {
     saveConfig,
     savePositions,
@@ -381,8 +399,16 @@ export function SuhufProvider({
   }
 
   const updateLayout = useCallback(
-    (partial: SuhufLayout) => updateConfig({ layout: partial }),
-    [updateConfig]
+    (partial: SuhufLayout) => {
+      if (
+        partial.bottomTab !== undefined ||
+        partial.connectionTabs ||
+        partial.isBottomTabOpen === false
+      ) {
+        savePositions(undefined, { layout: partial });
+      } else updateConfig({ layout: partial });
+    },
+    [savePositions, updateConfig]
   );
 
   function toggleSplit() {
@@ -397,6 +423,10 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
+    connectionSelection,
+    selectConnectionPassage,
+    selectConnectionDocument: (source) =>
+      setConnectionSelection({ source: `file:${source}` }),
     ...data,
     layout,
     panels,

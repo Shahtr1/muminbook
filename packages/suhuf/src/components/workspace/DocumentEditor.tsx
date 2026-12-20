@@ -33,6 +33,7 @@ export function DocumentEditor({
   position,
   onPositionChange,
   status,
+  onTextSelection,
 }: {
   name: string;
   content: DocumentNode;
@@ -40,6 +41,7 @@ export function DocumentEditor({
   position?: SuhufPosition;
   onPositionChange?: (position: SuhufPosition) => void;
   status?: ReactNode;
+  onTextSelection?: () => void;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
@@ -79,6 +81,9 @@ export function DocumentEditor({
       const next = editor.getJSON() as DocumentNode;
       editorContent.current = next;
       onChange(next);
+    },
+    onSelectionUpdate({ editor }) {
+      if (!editor.state.selection.empty) onTextSelection?.();
     },
     onBlur({ editor }) {
       onPositionChange?.({

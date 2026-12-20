@@ -46,6 +46,8 @@ export const ReadingViewPanel = ({
   onFootnoteSelect,
   renderTranslationFooter,
   quranInteraction,
+  onPassageSelect,
+  readOnly = false,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -70,6 +72,8 @@ export const ReadingViewPanel = ({
   onFootnoteSelect?: (uuid: number, id: number) => void;
   renderTranslationFooter?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
+  onPassageSelect?: (passage: QuranPassage) => void;
+  readOnly?: boolean;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
@@ -107,8 +111,13 @@ export const ReadingViewPanel = ({
                 createPortal(renderTranslationFooter(items), footerSlot)
             : undefined
         }
-        render={(data, viewport) =>
-          category === 'quran' ? (
+        render={(data, readingViewport) => {
+          const viewport = {
+            ...readingViewport,
+            onPassageSelect: readOnly ? undefined : onPassageSelect,
+            ...(readOnly && { selectWholeItems: false }),
+          };
+          return category === 'quran' ? (
             <QuranContent
               data={data}
               surahs={surahs}
@@ -137,8 +146,8 @@ export const ReadingViewPanel = ({
               divisionColors={divisionColors}
               {...viewport}
             />
-          )
-        }
+          );
+        }}
       />
     );
   };

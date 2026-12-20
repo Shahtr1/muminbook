@@ -73,6 +73,7 @@ function PanelContent({
     readerJump,
     clearReaderJump,
     navigateToAyah,
+    selectConnectionPassage,
   } = useSuhufWorkspaceContext();
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
@@ -133,6 +134,7 @@ function PanelContent({
     return (
       <ReadingViewPanel
         source={source}
+        onPassageSelect={(passage) => selectConnectionPassage(source, passage)}
         textScale={textScale}
         onTextScaleChange={(change) =>
           updateReadingFile(source, (settings) => ({

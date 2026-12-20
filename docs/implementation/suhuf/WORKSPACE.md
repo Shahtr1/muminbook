@@ -1,6 +1,6 @@
 # Suhuf study workspace
 
-Status: native Documents, English book integration, and the window/file ownership foundation are implemented. Phase 2 source links and quotations are next; implementation has not started. Full validation remains with CI. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
+Status: native Documents, English book integration, and the window/file ownership foundation are implemented. Phase 2 has started with the minimum Connections reader foundation on `feature/suhuf-connections-reader`. Document-owned source links, quotations, and backlinks remain pending. Full validation remains with CI. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
 
 ## Purpose
 
@@ -16,7 +16,7 @@ The experience should feel familiar to a person using a word processor or readin
 - Explorer owns file and folder identities, creation, renaming, copying, moving, trash, and restoration. Both Explorer and Suhuf create native Documents using the same resource lifecycle without an extension.
 - Trashing a file or folder updates My Files and hides any affected open file tabs, including files in nested folders. Restoring those files makes their saved tabs available again when their slots are still free. Opening a file or book can reuse a slot from Trash while preserving the former tab's saved position.
 - Moving a file preserves its open tab and editing position. Copying a file from Suhuf opens the new copy when the workspace has room for another tab. The copy is saved to its destination when the tab limit is reached. The agreed replacement flow below will let the user choose tabs to close before opening the copy.
-- The bottom panel contains placeholder Debug, Terminal, and Code tabs. Search, Highlights, and Comments also need working content.
+- The bottom panel now uses Connections source tabs with up to two initial eligible books and a five-source limit. Default book tabs show a selection prompt until the reader explicitly follows a selected passage. Search, Highlights, and Comments still need working content.
 - Existing Surah, ayah, and division navigation and Saheeh International editorial footnotes provide a starting point for source connections.
 
 ## Implemented on feature/window-file-ownership
@@ -54,9 +54,9 @@ Format changes locally, maintain regression cases, and let CI run formatting che
 
 ## Next: Phase 2 source links and quotations
 
-Continue the discussion one decision at a time before coding. The window/file ownership rules above remain the foundation for all source-opening flows. Phase 2 will be implemented on a separate `feature/` branch; this plan update does not start that implementation.
+Continue the discussion one decision at a time before coding. The window/file ownership rules above remain the foundation for all source-opening flows. Phase 2 implementation starts on `feature/suhuf-connections-reader`. Continue reviewing the remaining linking and persistence decisions before implementing those workflows.
 
-1. **Settle the destination reader scope.** The recommendation is to include a minimum read-only bottom Connections reader in Phase 2 so following a saved link works immediately without replacing either work pane. This is still a proposal awaiting agreement. Keep full Connections filters, persistent source-tab management, and match navigation in Phase 3 unless explicitly brought forward.
+1. **Settle the destination reader scope.** The recommendation is to include a minimum read-only bottom Connections reader in Phase 2 so following a saved link works immediately without replacing either work pane. The minimum reader scope is agreed for this implementation. Keep full Connections filters, persistent source-tab management, and match navigation in Phase 3 unless explicitly brought forward.
 2. **Verify source identities and persistence.** Confirm durable provider, edition, passage, file, and block addresses, Quran coverage, imported ruku boundaries, and an atomic or durably recoverable Document/backlink write strategy. Preserve exact selected wording. A synthetic source with another passage kind must exercise the shared contract.
 3. **Implement Document-owned links.** Support the Source and Web address tabs, Document-to-book and Document-to-Document destinations, location previews, and reverse lookups. Both entry points save references in the Document. Enforce access at both endpoints and index only accepted Document revisions; rename and move must preserve references.
 4. **Add the book-to-Document entry point.** A normal passage popover can choose an open, existing, or new Document and insert a reference at its remembered cursor or at the end. Activate the Document with the cursor after the inserted link. Use existing file ownership and window-opening rules.
@@ -65,6 +65,16 @@ Continue the discussion one decision at a time before coding. The window/file ow
 7. **Maintain acceptance coverage and hand off to CI.** Cover creation from both ends, access failures, stale targets, trash/deletion, conflicting saves and backlink consistency, cancellation/restoration, keyboard/touch interaction, both themes, and long paged sources. Add shared component examples to UI Studio and review CI results when available.
 
 Rub el hizb navigation remains separate pending work, not part of the completed ownership branch. Phase 3 expands Connections; Phase 4 adds history, personal annotations, and repair; Phase 5 verifies release readiness; Phase 6 supplies the private Example Study workspace with meaningful data and instructions. Multi-server window-limit coordination and durable offline draft storage remain pending as described below.
+
+### Connections reader foundation
+
+The first implementation supplies source tabs, the selection prompt, and read-only book and native Document readers. It initializes up to two eligible books in catalog order, excluding every book tab in the work panes. Catalog order is the initial default preference until configurable source preferences are implemented. The initial list is saved once, including an empty list. An explicitly emptied list stays empty on reopening. The shared source picker supports adding and removing sources within the five-tab limit. Source-tab edits participate in the workspace revision check and leave writable file ownership claims intact.
+
+Book tabs initially show **Select a passage to see its connections.** Native text selection in the registered Quran readers identifies the selected passage. The registered Quran Foundation editions expose a **View selected passage** action using their canonical ayah identity. Following it loads the full source through the existing paginated and virtualized reader. Changing the selection preserves the last displayed content until the user chooses another destination. Selecting writing clears the previous Quran match. Document links and reverse lookups still require the remaining Phase 2 reference model. Adding a Document explicitly opens its accepted saved text read-only through Explorer's access checks.
+
+Source choices, the active tab, and reading positions use the saved workspace configuration. Saved unavailable sources have an unavailable state and can be closed. UI Studio includes the production source picker and selection prompt with sample files. Android is already queued at version 3.0, code 4, ahead of published android-v2.0, code 3.
+
+The source-link popover, Document-owned references and backlinks, quotation metadata, isolated destination selection and interruption guards, repair, Connections history, and match navigation remain pending. This foundation does not mark Phase 2 complete. Full suites remain with CI. The focused Connections browser check covers desktop and mobile in both themes, including the empty state and the full-height pending reader.
 
 ### Pending: window limits across multiple servers
 
@@ -478,5 +488,5 @@ The native document and reference model can support structured questions, schola
 
 Continue the Phase 2 discussion one decision at a time and obtain agreement before coding the workflow. The agreed material above supersedes earlier manual book-to-book creation and separate temporary selection-view proposals.
 
-- Confirm whether the minimum read-only bottom Connections reader moves into Phase 2 so saved links have an immediate destination, while the full chooser, tab management, and match navigation remain in Phase 3.
+- The minimum read-only Connections reader is included in Phase 2. Default source tabs wait for a passage or text selection. Selecting a result explicitly opens its destination, preserving both work panes.
 - Verify durable book edition/content identities, the imported ruku boundaries, and the atomic or durably recoverable Document/backlink write strategy before finalising persistence.

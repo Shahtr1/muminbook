@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { Direction } from '../../types';
 import { legacyPanePositions } from '../../workspacePositionKey';
+import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 const DocumentFile = lazy(() =>
   import('./DocumentFile').then(({ DocumentFile }) => ({
@@ -20,6 +21,7 @@ export function FilePreview({
   direction: Direction;
 }) {
   const identity = ['file', id];
+  const { selectConnectionDocument } = useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition(
     identity,
     undefined,
@@ -32,6 +34,7 @@ export function FilePreview({
         name={name}
         position={position}
         onPositionChange={savePosition}
+        onTextSelection={() => selectConnectionDocument(id)}
       />
     </Suspense>
   );
