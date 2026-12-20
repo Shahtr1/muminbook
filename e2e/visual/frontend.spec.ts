@@ -3493,7 +3493,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByText('Note from my other device')).toBeVisible();
       changeOnOtherDevice('A second change from my other device');
       const resolve = page.getByRole('button', {
-        name: 'Replace with my draft',
+        name: 'Keep my draft',
       });
       await resolve.click();
       await expect(

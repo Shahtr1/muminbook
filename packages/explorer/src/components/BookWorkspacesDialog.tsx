@@ -49,7 +49,7 @@ export function BookWorkspacesDialog({
       createLabel="Open in a new Suhuf"
       searchLabel="Search Suhuf workspaces"
       emptyText="No matching Suhuf."
-      loadingText="Finding open Suhuf?"
+      loadingText="Finding open Suhuf…"
     />
   );
 }

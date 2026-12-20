@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text } from '@chakra-ui/react';
+import { Button, Flex, Text } from '@chakra-ui/react';
 import type { NativeDocument } from '@muminbook/core';
 import { getDocument } from '@muminbook/web/files/resources';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useDocumentDraft } from '../../hooks/useDocumentDraft';
 import type { SuhufPosition } from '../../types';
 import { DocumentEditor } from './DocumentEditor';
-import { documentText } from './documentText';
+import { DocumentConflictReview } from './DocumentConflictReview';
 
 type FileProps = {
   id: string;
@@ -65,25 +65,11 @@ function LoadedDocument({
         }
       />
       {state.latest && (
-        <Box p="3" borderTopWidth="1px">
-          <Text fontSize="sm" fontWeight="semibold">
-            Saved version
-          </Text>
-          <Text maxH="20" overflow="auto" whiteSpace="pre-wrap" fontSize="sm">
-            {documentText(state.latest.content)}
-          </Text>
-          <Button
-            size="xs"
-            maxW="full"
-            h="auto"
-            minH="6"
-            py="1"
-            whiteSpace="normal"
-            onClick={state.saveAfterReview}
-          >
-            Replace with my draft
-          </Button>
-        </Box>
+        <DocumentConflictReview
+          saved={state.latest}
+          onUseSaved={state.useSavedVersion}
+          onKeepDraft={state.saveAfterReview}
+        />
       )}
     </Flex>
   );

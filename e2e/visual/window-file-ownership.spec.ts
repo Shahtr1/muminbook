@@ -1,3 +1,4 @@
+import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
 import { expect, test, type Page } from '@playwright/test';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
 
@@ -6,7 +7,7 @@ async function fixture(page: Page) {
   const workspaces = new Map<string, Suhuf>();
   let next = 0;
   let offline = false;
-  let content = {
+  let content: NativeDocument = {
     schemaVersion: 1,
     revision: 0,
     content: { type: 'doc', content: [{ type: 'paragraph' }] },
@@ -159,10 +160,13 @@ async function fixture(page: Page) {
       if (route.request().method() === 'PATCH') {
         if (offline)
           return route.fulfill({ status: 503, json: { message: 'Offline' } });
-        content = {
-          ...route.request().postDataJSON(),
-          revision: content.revision + 1,
-        };
+        const draft = route.request().postDataJSON() as NativeDocument;
+        if (draft.revision !== content.revision)
+          return route.fulfill({
+            status: 409,
+            json: { message: 'A newer version has been saved.' },
+          });
+        content = { ...draft, revision: content.revision + 1 };
       }
       return route.fulfill({ json: content });
     }
@@ -194,6 +198,10 @@ async function fixture(page: Page) {
     workspaces,
     add,
     requests,
+    setSavedDocument: (saved: NativeDocument) => {
+      content = saved;
+    },
+    savedRevision: () => content.revision,
     setOffline: (value: boolean) => {
       offline = value;
     },
@@ -367,7 +375,7 @@ for (const mode of ['light', 'dark']) {
     const dialog = page.getByRole('dialog', {
       name: 'Open Saheeh International',
     });
-    await expect(dialog.getByRole('status')).toHaveText('Finding open Suhuf?');
+    await expect(dialog.getByRole('status')).toHaveText('Finding open Suhuf…');
     const area = (await dialog
       .getByTestId('workspace-chooser-state')
       .boundingBox())!;
@@ -419,5 +427,129 @@ for (const mode of ['light', 'dark']) {
     await dialog.getByRole('button', { name: 'Open in a new Suhuf' }).click();
     await expect(page).toHaveURL('/suhuf/opened-1');
     expect(state.workspaces.size).toBe(1);
+  });
+  test(`${mode}: saved-version review keeps formatted text readable and can accept it without saving over the other device`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+      mode
+    );
+    const state = await fixture(page);
+    state.add('review-study');
+    await page.goto('/library/my-files');
+    await page
+      .getByTestId('file-item')
+      .getByRole('button', { name: /^Study notes/ })
+      .click();
+    const editor = page.getByRole('textbox', { name: 'Document text' });
+    await editor.fill('My local draft');
+    state.setSavedDocument({
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'heading',
+            attrs: { level: 2, id: 'e059a51f-a91a-4c48-a792-b7521aa33101' },
+            content: [{ type: 'text', text: 'Saved reading notes' }],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: 'e059a51f-a91a-4c48-a792-b7521aa33102' },
+            content: [
+              {
+                type: 'text',
+                text: 'Saved emphasis',
+                marks: [
+                  { type: 'bold' },
+                  {
+                    type: 'textStyle',
+                    attrs: { fontSize: 24, fontFamily: 'Georgia' },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'paragraph',
+            attrs: { dir: 'rtl', id: 'e059a51f-a91a-4c48-a792-b7521aa33103' },
+            content: [{ type: 'text', text: 'ملاحظات الدراسة' }],
+          },
+          ...Array.from({ length: 30 }, (_, i) => ({
+            type: 'paragraph',
+            attrs: {
+              id: `e059a51f-a91a-4c48-a792-b7521aa332${String(i).padStart(2, '0')}`,
+            },
+            content: [
+              {
+                type: 'text',
+                text: `Saved note ${i + 1}: ${'reading '.repeat(12)}`,
+              },
+            ],
+          })),
+        ],
+      },
+    });
+    await expect(
+      page.getByText('A newer version has been saved.', { exact: true })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Review saved version' }).click();
+    const review = page.getByRole('region', {
+      name: 'Saved version',
+      exact: true,
+    });
+    const body = review.getByRole('region', { name: 'Saved version text' });
+    const readonly = review.getByRole('document', {
+      name: 'Saved document text',
+    });
+    await expect(readonly).toHaveAttribute('contenteditable', 'false');
+    await expect(
+      review.locator('header').getByRole('heading', { name: 'Saved version' })
+    ).toBeInViewport();
+    await expect(
+      readonly.getByRole('heading', { name: 'Saved reading notes' })
+    ).toBeVisible();
+    await expect(readonly.locator('strong')).toHaveText('Saved emphasis');
+    await expect(readonly.locator('span[style*="font-size"]')).toHaveCSS(
+      'font-size',
+      '24px'
+    );
+    await expect(readonly.locator('p[dir="rtl"]')).toHaveText(
+      'ملاحظات الدراسة'
+    );
+    await expect(editor).toContainText('My local draft');
+    const dimensions = await body.evaluate((element) => ({
+      height: element.clientHeight,
+      scroll: element.scrollHeight,
+      width: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    expect(dimensions.height).toBeGreaterThan(40);
+    expect(dimensions.scroll).toBeGreaterThan(dimensions.height);
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.width + 1);
+    await body.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect(review.locator('header')).toBeInViewport();
+    await expect(
+      review.getByRole('button', { name: 'Use saved version' })
+    ).toBeInViewport();
+    await expect(
+      review.getByRole('button', { name: 'Keep my draft' })
+    ).toBeInViewport();
+    await body.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await test.info().attach(`saved-review-${mode}`, {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await review.getByRole('button', { name: 'Use saved version' }).click();
+    await expect(review).toBeHidden();
+    await expect(editor).toContainText('Saved reading notes');
+    await expect(editor).not.toContainText('My local draft');
+    expect(state.savedRevision()).toBe(1);
   });
 }

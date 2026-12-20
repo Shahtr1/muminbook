@@ -115,18 +115,32 @@ class DocumentDraft {
 
   compare = async () => {
     const latest = await getDocument(this.id);
-    if (this.state.status === 'conflict')
+    if (this.validSession() && this.state.status === 'conflict')
       this.publish({ ...this.state, latest });
+  };
+
+  useSavedVersion = async () => {
+    const { draft, latest, status } = this.state;
+    if (!this.validSession() || !latest || status !== 'conflict') return false;
+    const saved = await getDocument(this.id);
+    if (!this.validSession() || this.state.status !== 'conflict') return false;
+    if (this.state.draft !== draft) {
+      this.publish({ ...this.state, latest: saved });
+      return false;
+    }
+    this.publish({ draft: saved, status: 'saved' });
+    return true;
   };
 
   saveAfterReview = () => {
     const { draft, latest } = this.state;
-    if (!latest) return;
+    if (!this.validSession() || !latest || this.state.status !== 'conflict')
+      return;
     this.publish({
       draft: { ...draft, revision: latest.revision },
       status: 'pending',
     });
-    void this.save();
+    return this.save();
   };
 }
 
@@ -177,5 +191,6 @@ export function useDocumentDraft(id: string, initial: NativeDocument) {
     save: store.save,
     compare: store.compare,
     saveAfterReview: store.saveAfterReview,
+    useSavedVersion: store.useSavedVersion,
   };
 }

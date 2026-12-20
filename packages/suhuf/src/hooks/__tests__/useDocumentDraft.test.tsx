@@ -190,3 +190,123 @@ it('keeps reload protection after a remote close leaves an offline draft, and re
   window.dispatchEvent(signedOutReload);
   expect(signedOutReload.defaultPrevented).toBe(false);
 });
+
+it('uses the latest saved version without writing to the server or keeping a conflict open', async () => {
+  const reviewed = { ...savedDocument, revision: 6 };
+  const newest = {
+    ...savedDocument,
+    revision: 7,
+    content: {
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Latest saved text' }],
+        },
+      ],
+    },
+  };
+  vi.mocked(saveDocument).mockRejectedValue({ status: 409 });
+  vi.mocked(getDocument)
+    .mockResolvedValueOnce(reviewed)
+    .mockResolvedValueOnce(newest);
+  const { wrapper } = draftSetup();
+  const { result } = renderHook(
+    () => useDocumentDraft('notes', savedDocument),
+    { wrapper }
+  );
+  act(() => result.current.change(editedContent));
+  await act(async () => result.current.save());
+  await act(async () => result.current.compare());
+  await act(async () => {
+    expect(await result.current.useSavedVersion()).toBe(true);
+  });
+  expect(result.current.draft).toEqual(newest);
+  expect(result.current.status).toBe('saved');
+  expect(result.current.latest).toBeUndefined();
+  expect(saveDocument).toHaveBeenCalledTimes(1);
+});
+
+it('preserves edits typed while the saved-version choice is being fetched', async () => {
+  const latest = { ...savedDocument, revision: 6 };
+  const pending = Promise.withResolvers<NativeDocument>();
+  vi.mocked(saveDocument).mockRejectedValue({ status: 409 });
+  vi.mocked(getDocument)
+    .mockResolvedValueOnce(latest)
+    .mockReturnValueOnce(pending.promise);
+  const { wrapper } = draftSetup();
+  const { result } = renderHook(
+    () => useDocumentDraft('notes', savedDocument),
+    { wrapper }
+  );
+  act(() => result.current.change(editedContent));
+  await act(async () => result.current.save());
+  await act(async () => result.current.compare());
+  let accepting: Promise<boolean>;
+  act(() => {
+    accepting = result.current.useSavedVersion();
+  });
+  const next = {
+    type: 'doc',
+    content: [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'New typing during review' }],
+      },
+    ],
+  };
+  act(() => result.current.change(next));
+  await act(async () => {
+    pending.resolve(latest);
+    expect(await accepting).toBe(false);
+  });
+  expect(result.current.draft.content).toEqual(next);
+  expect(result.current.status).toBe('conflict');
+  expect(saveDocument).toHaveBeenCalledTimes(1);
+});
+
+it('keeps both texts available when loading the saved version fails', async () => {
+  const latest = { ...savedDocument, revision: 6 };
+  const failure = new Error('Offline');
+  vi.mocked(saveDocument).mockRejectedValue({ status: 409 });
+  vi.mocked(getDocument)
+    .mockResolvedValueOnce(latest)
+    .mockRejectedValueOnce(failure);
+  const { wrapper } = draftSetup();
+  const { result } = renderHook(
+    () => useDocumentDraft('notes', savedDocument),
+    { wrapper }
+  );
+  act(() => result.current.change(editedContent));
+  await act(async () => result.current.save());
+  await act(async () => result.current.compare());
+  await act(async () => {
+    await expect(result.current.useSavedVersion()).rejects.toBe(failure);
+  });
+  expect(result.current.draft.content).toEqual(editedContent);
+  expect(result.current.latest).toEqual(latest);
+  expect(result.current.status).toBe('conflict');
+});
+
+it('requires another review if a device saves again before Keep my draft finishes', async () => {
+  const reviewed = { ...savedDocument, revision: 6 };
+  vi.mocked(saveDocument).mockRejectedValue({ status: 409 });
+  vi.mocked(getDocument).mockResolvedValue(reviewed);
+  const { wrapper } = draftSetup();
+  const { result } = renderHook(
+    () => useDocumentDraft('notes', savedDocument),
+    { wrapper }
+  );
+  act(() => result.current.change(editedContent));
+  await act(async () => result.current.save());
+  await act(async () => result.current.compare());
+  await act(async () => result.current.saveAfterReview());
+  expect(saveDocument).toHaveBeenLastCalledWith('notes', {
+    ...savedDocument,
+    revision: reviewed.revision,
+    content: editedContent,
+  });
+  expect(result.current.status).toBe('conflict');
+  expect(result.current.latest).toBeUndefined();
+  expect(result.current.draft.content).toEqual(editedContent);
+});
