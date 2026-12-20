@@ -12,6 +12,41 @@ export type ResourcePreview = Pick<
   empty?: boolean;
 };
 
+export async function searchPersonalResources(
+  query: string,
+  userId: PrimaryId
+) {
+  const name = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  const limit = 50;
+  const matches = await ResourceModel.find({
+    userId: { $eq: userId },
+    deleted: false,
+    path: /^my-files\//,
+    name,
+    $or: [
+      { type: ResourceType.Folder },
+      { type: ResourceType.File, fileFormat: 'document' },
+    ],
+  })
+    .select('_id name type path fileFormat')
+    .sort({ type: -1, name: 1, _id: 1 })
+    .limit(limit + 1)
+    .lean();
+  const visible = matches.slice(0, limit);
+  const folders = visible
+    .filter(({ type }) => type === ResourceType.Folder)
+    .map(({ _id }) => _id);
+  const childCounts = await buildChildCountMap(folders, userId);
+  return {
+    matches: visible.map((item) =>
+      item.type === ResourceType.Folder
+        ? { ...item, empty: !childCounts.has(String(item._id)) }
+        : item
+    ),
+    hasMore: matches.length > limit,
+  };
+}
+
 export async function getOwnedFileStates(
   userId: PrimaryId,
   fileIds: readonly string[]

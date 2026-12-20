@@ -22,6 +22,7 @@ export function ReadingContentLoader({
   recordInitialPosition,
   render,
   renderFooter,
+  transparentErrors = false,
 }: {
   source: string;
   divisionType: string;
@@ -33,6 +34,7 @@ export function ReadingContentLoader({
   prefetchDistance?: number;
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
   renderFooter?: (items: AyahContent[]) => ReactNode;
+  transparentErrors?: boolean;
 } & Pick<
   ReadingFlowViewport,
   | 'initialPosition'
@@ -110,7 +112,11 @@ export function ReadingContentLoader({
         >
           {isPending && <Loader role="status" aria-label="Loading book text" />}
           {isError && !data && (
-            <SomethingWentWrong onRetry={() => void refetch()} />
+            <SomethingWentWrong
+              role="alert"
+              transparent={transparentErrors}
+              onRetry={() => void refetch()}
+            />
           )}
           {data &&
             viewport &&

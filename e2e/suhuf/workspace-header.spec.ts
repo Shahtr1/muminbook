@@ -36,7 +36,9 @@ test('renders Suhuf controls in the app header and applies their actions', async
   await expect(library).toBeHidden();
 
   await toggle('Toggle bottom panel', true);
-  await expect(page.getByText('Line 1', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Collapse bottom panel', exact: true })
+  ).toBeVisible();
   // Exercise the browser's session refresh before observing the completed save.
   await page.route(
     (url) => url.pathname === configPath,
@@ -48,7 +50,9 @@ test('renders Suhuf controls in the app header and applies their actions', async
     { times: 1 }
   );
   await toggle('Toggle bottom panel', false);
-  await expect(page.getByText('Line 1', { exact: true })).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Expand bottom panel', exact: true })
+  ).toBeVisible();
 
   await toggle('Toggle split', true);
   await expect(page.getByText('Welcome to Suhuf', { exact: true })).toHaveCount(

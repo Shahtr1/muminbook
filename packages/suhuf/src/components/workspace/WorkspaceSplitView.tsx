@@ -1,23 +1,12 @@
 import { Flex } from '@chakra-ui/react';
-import {
-  QuranDivisionType,
-  READING_TEXT_SCALE,
-  type QuranDivisionColors,
-} from '@muminbook/core';
+import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useId,
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -42,6 +31,7 @@ import {
 } from './workspaceAppearance';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
@@ -73,7 +63,15 @@ function PanelContent({
     readerJump,
     clearReaderJump,
     navigateToAyah,
+    selectConnectionPassage,
   } = useSuhufWorkspaceContext();
+  const readingSettings = panel.source
+    ? readingFiles[readingFileKey(panel.source)]
+    : undefined;
+  const { textScale, onTextScaleChange } = useReadingTextScale(
+    panel.source,
+    readingSettings?.textScale
+  );
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' ? panel.activeTabId : null,
@@ -81,20 +79,8 @@ function PanelContent({
     panel.active,
     passageStore
   );
-  const [footnotesOpen, setFootnotesOpen] = useState(true);
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
-  const openFootnote = useCallback(
-    (uuid: number, id: number) => {
-      setFootnoteSelection({
-        uuid,
-        id,
-        readingUuid: passageStore.getPassage()?.uuid,
-      });
-      setFootnotesOpen(true);
-    },
-    [passageStore]
-  );
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [jumpRevision, setJumpRevision] = useState(0);
   const pendingJump =
@@ -118,9 +104,16 @@ function PanelContent({
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
     const tabId = panel.activeTabId;
-    const textScale =
-      readingFiles[readingFileKey(source)]?.textScale ??
-      READING_TEXT_SCALE.default;
+    const footnotesOpen = readingSettings?.footnotesOpen ?? true;
+    const openFootnote = (uuid: number, id: number) => {
+      setFootnoteSelection({
+        uuid,
+        id,
+        readingUuid: passageStore.getPassage()?.uuid,
+      });
+      if (!footnotesOpen)
+        updateReadingFile(source, () => ({ footnotesOpen: true }));
+    };
     const filterType =
       panel.divisionFilter ??
       panel.division?.divisionType ??
@@ -133,18 +126,29 @@ function PanelContent({
     return (
       <ReadingViewPanel
         source={source}
+        onPassageSelect={(passage) => {
+          const surahId = surahs.find(
+            (surah) => surah.uuid === passage.divisions.surah
+          )?._id;
+          selectConnectionPassage(
+            source,
+            passage,
+            recitation.select && surahId
+              ? () => {
+                  void recitation.select?.(
+                    {
+                      uuid: passage.uuid,
+                      ayahNumber: passage.ayahNumber,
+                      surahId,
+                    },
+                    false
+                  );
+                }
+              : undefined
+          );
+        }}
         textScale={textScale}
-        onTextScaleChange={(change) =>
-          updateReadingFile(source, (settings) => ({
-            textScale: Math.min(
-              READING_TEXT_SCALE.max,
-              Math.max(
-                READING_TEXT_SCALE.min,
-                (settings.textScale ?? READING_TEXT_SCALE.default) + change
-              )
-            ),
-          }))
-        }
+        onTextScaleChange={onTextScaleChange}
         showToolbars={showReadingToolbars}
         division={panel.division}
         surahs={surahs}
@@ -188,7 +192,9 @@ function PanelContent({
                   expanded={footnotesOpen}
                   onToggle={() => {
                     setFootnoteSelection(undefined);
-                    setFootnotesOpen((open) => !open);
+                    updateReadingFile(source, (settings) => ({
+                      footnotesOpen: !(settings.footnotesOpen ?? true),
+                    }));
                   }}
                 />
               )
@@ -212,9 +218,6 @@ function PanelContent({
         divisionColors={divisionColors}
         quranInteraction={{
           backgrounds: suhufAyahBackgrounds,
-          onAyahSelect: (ayah) => {
-            void recitation.select?.(ayah);
-          },
         }}
       />
     );

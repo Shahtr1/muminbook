@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import {
   configSuhufHandler,
+  createConfigSuhufHandler,
   getSuhufHandler,
 } from '../controllers/suhuf.controller.js';
 import SuhufModel from '../models/suhuf.model.js';
@@ -16,6 +17,7 @@ vi.mock('@muminbook/server/requestOwner');
 
 describe('workspace configuration', () => {
   const emptyTabGuard = {
+    $or: [{ tabsRevision: { $eq: 0 } }, { tabsRevision: { $exists: false } }],
     'config.panels': { $exists: false },
     'config.layout.fileTabs': { $exists: false },
   };
@@ -119,6 +121,37 @@ describe('workspace configuration', () => {
     expect(mockResponse.json).toHaveBeenCalledWith(updatedSuhuf);
   });
 
+  it('saves a closed main reader footnotes setting without replacing other book settings', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { readingFiles: { ab12: { footnotesOpen: false } } };
+    const updatedSuhuf = {
+      _id: mockSuhufId,
+      config: {
+        readingFiles: { ab12: { footnotesOpen: false, sidebarOpen: true } },
+      },
+    };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue(
+      updatedSuhuf as any
+    );
+
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: { $eq: mockSuhufId.toString() }, userId: mockUserId },
+      {
+        $set: { 'config.readingFiles.ab12.footnotesOpen': false },
+        $unset: { 'config.layout.showReadingToolbars': '' },
+      },
+      { new: true }
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(OK);
+    expect(mockResponse.json).toHaveBeenCalledWith(updatedSuhuf);
+  });
+
   it('should update panels configuration', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
 
@@ -160,8 +193,10 @@ describe('workspace configuration', () => {
       {
         $set: {
           'config.panels': mockRequest.body.panels,
+          fileIds: [],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -211,8 +246,10 @@ describe('workspace configuration', () => {
         $set: {
           'config.layout.isSplit': true,
           'config.panels': mockRequest.body.panels,
+          fileIds: [],
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -323,10 +360,12 @@ describe('workspace configuration', () => {
           'config.layout.bottomTab': 'code',
           'config.layout.mobileSplitRatio': [38, 62],
           'config.layout.fileTabs': [{ id: 'note', name: 'Notes.txt' }],
+          fileIds: ['note'],
           'config.layout.activeFileTab': null,
           'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -379,10 +418,12 @@ describe('workspace configuration', () => {
       {
         $set: {
           'config.panels': panels,
+          fileIds: ['notes'],
           'config.layout.isSplit': true,
           'config.layout.reading': reading,
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
+        $inc: { tabsRevision: 1 },
       },
       { new: true }
     );
@@ -486,4 +527,90 @@ describe('workspace configuration', () => {
     expect(mockNext).toHaveBeenCalled();
     expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
   });
+
+  it('guards Connections tab edits with the same revision while leaving file claims unchanged', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { tabsRevision: 7, layout: { connectionTabs: [] } };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+      _id: mockSuhufId,
+      tabsRevision: 8,
+    } as any);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ tabsRevision: { $eq: 7 } }),
+      expect.objectContaining({
+        $set: { 'config.layout.connectionTabs': [] },
+        $inc: { tabsRevision: 1 },
+      }),
+      { new: true }
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(OK);
+  });
+
+  it('rejects a stale Connections update', async () => {
+    mockRequest.params = { id: mockSuhufId.toString() };
+    mockRequest.body = { tabsRevision: 7, layout: { connectionTabs: [] } };
+    vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue(null);
+    await configSuhufHandler(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+    expect(mockNext).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 409 })
+    );
+  });
+
+  it.each([undefined, true, false])(
+    'checks ownership and Trash before adding a Connections file (%s)',
+    async (deleted) => {
+      const fileId = new mongoose.Types.ObjectId().toString();
+      mockRequest.params = { id: mockSuhufId.toString() };
+      mockRequest.body = {
+        layout: {
+          connectionTabs: [
+            { kind: 'file', source: fileId, name: 'Private note' },
+          ],
+        },
+      };
+      const states = vi
+        .fn()
+        .mockResolvedValue(
+          new Map(deleted === undefined ? [] : [[fileId, deleted]])
+        );
+      vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
+        _id: mockSuhufId,
+        config: {},
+        toObject: () => ({ _id: mockSuhufId, config: {} }),
+      } as any);
+      await createConfigSuhufHandler(states)(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(states).toHaveBeenCalledWith(mockUserId, [fileId]);
+      if (deleted === false) {
+        expect(mockResponse.status).toHaveBeenCalledWith(OK);
+        expect(SuhufModel.findOneAndUpdate).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({
+            $set: {
+              'config.layout.connectionTabs':
+                mockRequest.body.layout.connectionTabs,
+            },
+          }),
+          { new: true }
+        );
+      } else {
+        expect(mockNext).toHaveBeenCalledWith(
+          expect.objectContaining({ statusCode: 404 })
+        );
+        expect(SuhufModel.findOneAndUpdate).not.toHaveBeenCalled();
+      }
+    }
+  );
 });

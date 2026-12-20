@@ -24,6 +24,7 @@ import {
 } from '@muminbook/sada';
 import { useCallback } from 'react';
 import { useOpenSuhuf } from './hooks/useOpenSuhuf';
+import { useOpenLibrarySource } from './hooks/useOpenLibrarySource';
 import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
 import { QuranPlaybackReference } from './QuranPlaybackReference';
 import type { WindowOutletContext } from '../windows/types';
@@ -51,6 +52,7 @@ function SuhufWindow({
   const { headerSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
+  const openLibrarySource = useOpenLibrarySource();
   const playback = useSadaPlaybackSelector((state) => ({
     origin: state.origin,
     surah: state.queue[state.index]?.surah,
@@ -124,6 +126,9 @@ function SuhufWindow({
     <Suhuf
       suhufId={id}
       onOpenNewSuhuf={openNewSuhuf}
+      onOpenExistingSuhuf={(_suhufId, fileId, name) => {
+        void openLibrarySource('file', fileId, name);
+      }}
       onSuhufRenamed={onSuhufRenamed}
       onFocusModeChange={setWindowChromeHidden}
       onQuranReciterChanged={onQuranReciterChanged}

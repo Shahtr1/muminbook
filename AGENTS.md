@@ -122,6 +122,10 @@ Reuse each window app's registered UI icon in its tabs, menus, and loader.
 
 Center page, route, window, and panel loading and error states horizontally and vertically in the full width and height available to their content. Reuse the shared [`Loader`](packages/platform/web/src/ui/Loader.tsx) and [`SomethingWentWrong`](packages/platform/web/src/ui/SomethingWentWrong.tsx) at their default size, including for `Suspense` fallbacks. Give the surrounding layout a measurable content area that accounts for headers, sidebars, and tab bars. Use fixed dimensions only for embedded states such as a logo placeholder or a UI Studio preview.
 
+Choose the supported loading and error variants that suit the surrounding surface and owning app. Use the transparent error appearance when the state should blend into an existing reader or panel surface. Keep the app's registered loading icon and the shared components' default sizes.
+
+Expand each parent in the content layout to fill its full available width and height so the loading or error component can fill its parent and center correctly. In flex layouts, carry the available space through the parent chain with appropriate flex growth and `minH={0}` and `minW={0}` constraints. Verify that the indicator, message, and retry control remain centered and reachable after accounting for headers, tabs, sidebars, and footnotes.
+
 When changing a fallback or its layout, exercise the pending or error state directly in Playwright and check that it fills its content area on desktop and mobile.
 
 # Frontend visual testing

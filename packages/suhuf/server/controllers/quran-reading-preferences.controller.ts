@@ -14,9 +14,9 @@ export const getQuranReadingPreferencesHandler = catchErrors(
 
 export const saveQuranReadingPreferencesHandler = catchErrors(
   async (req, res) => {
-    const colors = quranReadingPreferencesSchema.parse(req.body);
+    const preferences = quranReadingPreferencesSchema.parse(req.body);
     return res.json(
-      await saveQuranReadingPreferences(await getUserId(req), colors)
+      await saveQuranReadingPreferences(await getUserId(req), preferences)
     );
   }
 );

@@ -6,4 +6,5 @@ export { TrashPage } from './pages/TrashPage';
 export { Folder } from './components/Folder';
 export { useIsMyFilesEmpty } from './hooks/useIsMyFilesEmpty';
 export { ExplorerRoutesProvider } from './ExplorerRoutesProvider';
+export { BookWorkspacesDialog } from './components/BookWorkspacesDialog';
 export { useExplorerFileTreeAppearance } from './hooks/useExplorerFileTreeAppearance';

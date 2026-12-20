@@ -1,5 +1,6 @@
+import appAssert from '@muminbook/server/utils/appAssert';
 import type { Express } from 'express';
-import { OK } from '@muminbook/server/constants/http';
+import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import { withRequestOwner } from '@muminbook/server/requestOwner';
 import {
   createResourceRouter,
@@ -7,6 +8,7 @@ import {
 } from '@muminbook/explorer-server';
 import {
   createSuhufRouter,
+  completeSuhufOpening,
   detachDeletedFiles,
   deleteSuhuf,
   WindowType,
@@ -98,17 +100,49 @@ export function registerRoutes(app: Express) {
     authenticate(),
     loadProductLimits,
     resolveFeatureOwner,
-    createSuhufRouter(async ({ userId, suhufId }) => {
-      return withWindowOpening(userId, async () => {
-        await assertWindowSlot(userId, (await getSadaWindow(userId)).open);
-        const window = await WindowModel.create({
-          userId,
-          type: WindowType.Suhuf,
-          typeId: suhufId,
+    createSuhufRouter(
+      async ({ userId, suhufId }) => {
+        return withWindowOpening(userId, async () => {
+          await assertWindowSlot(userId, (await getSadaWindow(userId)).open);
+          const window = await WindowModel.create({
+            userId,
+            type: WindowType.Suhuf,
+            typeId: suhufId,
+          });
+          if (
+            !(await completeSuhufOpening(userId, suhufId).catch(
+              async (error: unknown) => {
+                await WindowModel.deleteOne({
+                  _id: { $eq: window._id },
+                  userId: { $eq: userId },
+                });
+                throw error;
+              }
+            ))
+          ) {
+            await WindowModel.deleteOne({
+              _id: { $eq: window._id },
+              userId: { $eq: userId },
+            });
+            appAssert(
+              false,
+              NOT_FOUND,
+              'The Suhuf was closed while opening. Try again.'
+            );
+          }
+          return window._id;
         });
-        return window._id;
-      });
-    }, getOwnedFileStates)
+      },
+      getOwnedFileStates,
+      async (userId, suhufId) =>
+        Boolean(
+          await WindowModel.exists({
+            userId: { $eq: userId },
+            typeId: { $eq: suhufId },
+            type: WindowType.Suhuf,
+          })
+        )
+    )
   );
 
   // Released clients continue to use the former catalog and division paths.

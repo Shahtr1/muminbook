@@ -73,6 +73,8 @@ export function useWindowApps() {
         close: sada.close,
         clearPlaybackOnClose: true,
       },
+      stateLoaded: sada.isSuccess,
+      instanceId: sada.config.instanceId,
     },
     Suhuf: {
       identity: suhufIdentity,

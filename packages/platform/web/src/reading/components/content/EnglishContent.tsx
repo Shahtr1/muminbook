@@ -6,7 +6,7 @@ import {
   type SystemStyleObject,
 } from '@chakra-ui/react';
 import type { AyahContent, Surah } from '../../types';
-import { memo, useMemo } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   VirtualReadingFlow,
   type ReadingFlowViewport,
@@ -59,6 +59,13 @@ export const EnglishContent = memo(function EnglishContent({
 } & ReadingFlowViewport) {
   const scale = textScale / 100;
   const selectionStyles = useAyahSelectionStyles(selectionBackgrounds);
+  // Workspace configuration saves can change the callback without changing
+  // the text. Keep the measured reading layout and invoke the current handler.
+  const footnoteHandler = useRef(onFootnoteSelect);
+  useLayoutEffect(() => {
+    footnoteHandler.current = onFootnoteSelect;
+  }, [onFootnoteSelect]);
+  const supportsFootnotes = Boolean(onFootnoteSelect);
   const items = useMemo(() => {
     const surahsById = new Map(surahs.map((surah) => [surah._id, surah]));
     return data.flatMap<ReadingFlowItem>((ayah) => {
@@ -78,7 +85,7 @@ export const EnglishContent = memo(function EnglishContent({
           opening && appearance
             ? { ...opening, color: 'var(--translation-division-color)' }
             : opening,
-        ...(onFootnoteSelect &&
+        ...(supportsFootnotes &&
           ayah.content.footnotes?.length && {
             inlineMarkers: ayah.content.footnotes.map(
               ({ id, marker, offset }) => ({
@@ -92,7 +99,7 @@ export const EnglishContent = memo(function EnglishContent({
                     aria-label={`Read footnote ${marker} for ayah ${number}`}
                     css={appearance?.footnoteMarker}
                     onPointerUp={(event) => event.stopPropagation()}
-                    onClick={() => onFootnoteSelect(ayah.uuid, id)}
+                    onClick={() => footnoteHandler.current?.(ayah.uuid, id)}
                   >
                     {marker}
                   </chakra.button>
@@ -144,7 +151,7 @@ export const EnglishContent = memo(function EnglishContent({
         item,
       ];
     });
-  }, [data, surahs, appearance, filterType, divisionColors, onFootnoteSelect]);
+  }, [data, surahs, appearance, filterType, divisionColors, supportsFootnotes]);
   return (
     <VirtualReadingFlow
       items={items}

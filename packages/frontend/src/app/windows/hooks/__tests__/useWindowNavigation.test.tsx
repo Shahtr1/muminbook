@@ -25,6 +25,9 @@ const { useWindows, deleteWindow } = vi.hoisted(() => ({
 }));
 
 vi.mock('../useWindows', () => ({ useWindows }));
+vi.mock('@muminbook/web/ui/toast/useXToast', () => ({
+  useXToast: () => ({ success: vi.fn() }),
+}));
 vi.mock('../useDeleteWindow', () => ({
   useDeleteWindow: () => ({ mutateAsync: deleteWindow }),
 }));
@@ -68,11 +71,12 @@ const windowApps = {
 function renderNavigation(
   pathname: string,
   apps: Record<string, WindowApp> = windowApps,
-  preparingPath?: string
+  preparingPath?: string,
+  clearPlayback?: (id: string) => void
 ) {
   return renderHook(
     () => ({
-      navigation: useWindowNavigation(apps, preparingPath),
+      navigation: useWindowNavigation(apps, preparingPath, clearPlayback),
       location: useLocation(),
       navigate: useNavigate(),
       navigationType: useNavigationType(),
@@ -368,4 +372,221 @@ it('locks a tab when rename is submitted and unlocks it after a failed request',
 
   await act(async () => rename.reject(new Error('Unable to rename')));
   expect(result.current.navigation.tabs[0].pending).toBeUndefined();
+});
+
+it('leaves a remotely deleted active window after a successful refresh', () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+  const { result, rerender } = renderNavigation('/notes/note-1');
+  useWindows.mockReturnValue({ windows: [], isSuccess: false });
+  rerender();
+  expect(result.current.location.pathname).toBe('/notes/note-1');
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/');
+  expect(deleteWindow).not.toHaveBeenCalled();
+});
+
+it('does not move the current screen when another device adds a window', () => {
+  useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+  const { result, rerender } = renderNavigation('/notes/note-1');
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow],
+    isSuccess: true,
+  });
+  rerender();
+  expect(result.current.location.pathname).toBe('/notes/note-1');
+  expect(result.current.navigation.tabs).toHaveLength(2);
+});
+
+it('ignores stale tab list entries after overlapping local closes', async () => {
+  const firstDelete = Promise.withResolvers<void>();
+  const secondDelete = Promise.withResolvers<void>();
+  deleteWindow
+    .mockReturnValueOnce(firstDelete.promise)
+    .mockReturnValueOnce(secondDelete.promise);
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow],
+    isSuccess: true,
+  });
+  const { result, rerender } = renderNavigation('/notes/note-1');
+  const leave = vi.fn();
+  act(() => {
+    result.current.navigation.closeWindow(primaryWindow._id, leave);
+    result.current.navigation.closeWindow(secondWindow._id);
+  });
+  expect(leave).toHaveBeenCalledOnce();
+  useWindows.mockReturnValue({ windows: [secondWindow], isSuccess: true });
+  await act(async () => firstDelete.resolve());
+  useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+  await act(async () => secondDelete.resolve());
+  expect(result.current.navigation.tabs).toHaveLength(0);
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/notes/note-1');
+});
+
+it.each([true, false])(
+  'clears local playback only after a successful close (%s)',
+  async (success) => {
+    const clearPlayback = vi.fn();
+    const deletion = Promise.withResolvers<void>();
+    deleteWindow.mockReturnValue(deletion.promise);
+    useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+    const { result, rerender } = renderNavigation(
+      '/notes/note-1',
+      {
+        ...windowApps,
+        Notes: { ...windowApps.Notes, audioSessionId: (id) => `notes:${id}` },
+      },
+      undefined,
+      clearPlayback
+    );
+
+    act(() => result.current.navigation.minimizeWindow());
+    expect(clearPlayback).not.toHaveBeenCalled();
+    act(() => result.current.navigation.closeWindow(primaryWindow._id));
+    expect(clearPlayback).not.toHaveBeenCalled();
+    if (success) {
+      useWindows.mockReturnValue({ windows: [], isSuccess: true });
+      rerender();
+      await act(async () => deletion.resolve());
+      expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('notes:note-1');
+    } else {
+      await act(async () => deletion.reject(new Error('Delete failed')));
+      expect(clearPlayback).not.toHaveBeenCalled();
+      expect(result.current.navigation.tabs).toHaveLength(1);
+    }
+  }
+);
+
+it('stops only a remotely deleted minimized window audio session and preserves the current page', () => {
+  const clearPlayback = vi.fn();
+  useWindows.mockReturnValue({
+    windows: [primaryWindow, secondWindow],
+    isSuccess: true,
+  });
+  const apps = {
+    ...windowApps,
+    Notes: {
+      ...windowApps.Notes,
+      audioSessionId: (id?: string) => `notes:${id}`,
+    },
+  };
+  const { result, rerender } = renderNavigation(
+    '/dashboard?tab=study#notes',
+    apps,
+    undefined,
+    clearPlayback
+  );
+  useWindows.mockReturnValue({ windows: [secondWindow], isSuccess: true });
+  rerender();
+  expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('notes:note-1');
+  expect(
+    result.current.location.pathname +
+      result.current.location.search +
+      result.current.location.hash
+  ).toBe('/dashboard?tab=study#notes');
+  rerender();
+  expect(clearPlayback).toHaveBeenCalledTimes(1);
+});
+
+it('handles Sada remote close on a saved view without treating a fetch failure as deletion', () => {
+  const clearPlayback = vi.fn();
+  const sada = {
+    identity: { name: 'Sada', icon: () => null },
+    route: '/sada',
+    stateLoaded: true,
+    instanceId: 'first',
+    audioSessionId: () => 'sada',
+    singleton: { open: true, path: '/sada?view=now-playing', close: vi.fn() },
+  };
+  const apps = { ...windowApps, Sada: sada };
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  const { result, rerender } = renderNavigation(
+    '/sada?view=now-playing',
+    apps,
+    undefined,
+    clearPlayback
+  );
+  sada.stateLoaded = false;
+  sada.singleton.open = false;
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/sada');
+  expect(clearPlayback).not.toHaveBeenCalled();
+  sada.stateLoaded = true;
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/');
+  expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('sada');
+});
+
+it('keeps Sada open when the server confirms the first instance ID', () => {
+  const clearPlayback = vi.fn();
+  const sada = {
+    identity: { name: 'Sada', icon: () => null },
+    route: '/sada',
+    stateLoaded: true,
+    instanceId: undefined as string | undefined,
+    audioSessionId: () => 'sada',
+    singleton: { open: true, path: '/sada', close: vi.fn() },
+  };
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  const { result, rerender } = renderNavigation(
+    '/sada',
+    { ...windowApps, Sada: sada },
+    undefined,
+    clearPlayback
+  );
+  sada.instanceId = 'first';
+  rerender();
+  expect(result.current.location.pathname).toBe('/sada');
+  expect(clearPlayback).not.toHaveBeenCalled();
+});
+
+it('stops playback from the previous Sada instance when it is closed and reopened between refreshes', () => {
+  const clearPlayback = vi.fn();
+  const sada = {
+    identity: { name: 'Sada', icon: () => null },
+    route: '/sada',
+    stateLoaded: true,
+    instanceId: 'first',
+    audioSessionId: () => 'sada',
+    singleton: { open: true, path: '/sada', close: vi.fn() },
+  };
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  const { result, rerender } = renderNavigation(
+    '/dashboard',
+    { ...windowApps, Sada: sada },
+    undefined,
+    clearPlayback
+  );
+  sada.instanceId = 'second';
+  useWindows.mockReturnValue({ windows: [], isSuccess: true });
+  rerender();
+  expect(result.current.location.pathname).toBe('/dashboard');
+  expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('sada');
+});
+
+it('does not recreate a missing workspace when arriving at a stale URL', () => {
+  useWindows.mockReturnValue({
+    windows: [],
+    isSuccess: true,
+    isFetchedAfterMount: true,
+    isFetching: false,
+  });
+  const { result } = renderNavigation('/notes/deleted');
+  expect(result.current.location.pathname).toBe('/notes/deleted');
+  expect(deleteWindow).not.toHaveBeenCalled();
+});
+
+it('waits for a fresh server response before deciding that a direct URL was deleted', () => {
+  useWindows.mockReturnValue({
+    windows: [],
+    isSuccess: true,
+    isFetchedAfterMount: false,
+    isFetching: true,
+  });
+  const { result } = renderNavigation('/notes/loading');
+  expect(result.current.location.pathname).toBe('/notes/loading');
 });

@@ -8,6 +8,7 @@ import {
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
 import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
+import { recitationMedia } from './fixtures/recitation-media';
 
 type BundledAyah = {
   uuid: number;
@@ -64,6 +65,10 @@ for (const { mode, synced, title } of scenarios) {
   test(`${title} in ${mode}`, async ({ page }, info) => {
     test.setTimeout(120_000);
     await mockNunitoSans(page);
+    await page.route(
+      'https://example.test/quran-recitation.mp3',
+      recitationMedia(30)
+    );
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
@@ -105,7 +110,9 @@ for (const { mode, synced, title } of scenarios) {
         ],
       },
     };
-    let colors: Partial<QuranDivisionColors> = {};
+    let colors: Partial<QuranDivisionColors> & {
+      readingTextScale?: { ar?: number; en?: number };
+    } = {};
     let delayedJump: { anchor: number; release: Promise<void> } | undefined;
     let earlierPage: Promise<void> | undefined;
     let toolbarConfigWrites = 0;
@@ -455,10 +462,12 @@ for (const { mode, synced, title } of scenarios) {
         .poll(() => line.evaluate(textSize))
         .toBeGreaterThan(originalSize);
       await expect
-        .poll(() =>
-          Object.values(workspace.config!.readingFiles ?? {}).some(
-            (file) => file.textScale === 110 && file.sidebarOpen
-          )
+        .poll(
+          () =>
+            colors.readingTextScale?.ar === 110 &&
+            Object.values(workspace.config!.readingFiles ?? {}).some(
+              (file) => file.sidebarOpen
+            )
         )
         .toBe(true);
       await page.reload();
@@ -495,10 +504,19 @@ for (const { mode, synced, title } of scenarios) {
         );
       });
       await selectedAyah.click();
+      const passageMenu = page.getByRole('dialog', {
+        name: 'Passage connections',
+      });
+      await expect(passageMenu).toBeVisible();
+      await expect(page.locator('audio')).toHaveCount(0);
+      await passageMenu.getByRole('button', { name: 'Play ayah' }).click();
       await expect((await savedRecitationAyah).ok()).toBe(true);
       await expect(recitationWidget.getByLabel('Surah 1, ayah 2')).toHaveText(
         '1:2'
       );
+      await recitationWidget
+        .getByRole('button', { name: 'Pause', exact: true })
+        .click();
       const railScreenshot = info.outputPath(`recitation-rail-${mode}.png`);
       await recitationWidget.screenshot({ path: railScreenshot });
       await info.attach(`recitation-rail-${mode}`, {
@@ -508,7 +526,6 @@ for (const { mode, synced, title } of scenarios) {
       await expect(
         recitationWidget.getByRole('button', { name: 'Play' })
       ).toBeEnabled();
-      await expect(page.locator('audio')).toHaveCount(0);
       await tools.getByRole('button', { name: 'Increase text size' }).click();
       await page.getByRole('button', { name: 'List', exact: true }).click();
       const leftPane = page.getByRole('region', { name: 'Left pane' });
@@ -731,8 +748,12 @@ for (const { mode, synced, title } of scenarios) {
       .locator('[data-reading-division="Start of Juz 2"]')
       .first();
     await expect(opening).toBeInViewport();
-    if (info.project.name === 'mobile') await opening.tap();
-    else await opening.hover();
+    if (info.project.name === 'mobile') {
+      // Tapping text also selects the ayah for Connections. Exercise
+      // keyboard focus to test the division tooltip independently.
+      await page.keyboard.press('Tab');
+      await opening.focus();
+    } else await opening.hover();
     await expect(
       page.getByRole('tooltip', { name: 'Start of Juz 2' })
     ).toBeVisible();

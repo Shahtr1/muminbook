@@ -199,7 +199,6 @@ export const ReadingSidebarPanel = ({
               onClick={() => toggleTab(item.id)}
             >
               <Icon
-                boxSize={3}
                 color={
                   activeTab === item.id && isOpen ? iconActiveColor : iconColor
                 }

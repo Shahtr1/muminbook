@@ -246,6 +246,7 @@ test('both Suhuf jump controls reposition text already visible without fetching'
   await expect(target).toBeInViewport();
   const start = await reader.evaluate((element) => element.scrollTop);
   await first.click();
+  await page.getByRole('button', { name: 'Play ayah', exact: true }).click();
   const recitationJump = page.getByRole('button', {
     name: 'Go to Surah 2, ayah 90',
   });
@@ -265,6 +266,38 @@ test('both Suhuf jump controls reposition text already visible without fetching'
     .poll(() => reader.evaluate((element) => element.scrollTop))
     .toBeLessThan(afterJump);
   expect(anchors).toEqual([]);
+});
+
+test('Suhuf restores the main reader footnotes setting after reload', async ({
+  page,
+}) => {
+  await openReader(page, 'dark', [translationPassage(97)], 'sahih');
+  const footnotes = page.getByRole('region', { name: 'Translator footnotes' });
+
+  const toggleAndReload = async (open: boolean) => {
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === 'PATCH' &&
+        new URL(response.url()).pathname === '/suhuf/ayah-jump/config' &&
+        Object.values<{ footnotesOpen?: boolean }>(
+          response.request().postDataJSON().readingFiles ?? {}
+        ).some(({ footnotesOpen }) => footnotesOpen === open)
+    );
+    await page
+      .getByRole('button', { name: open ? 'Show footnotes' : 'Hide footnotes' })
+      .click();
+    expect((await saved).ok()).toBe(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  };
+
+  await expect(footnotes).toBeVisible();
+  await toggleAndReload(false);
+  await expect(
+    page.getByRole('button', { name: 'Show footnotes' })
+  ).toBeVisible();
+  await expect(footnotes).toBeHidden();
+  await toggleAndReload(true);
+  await expect(footnotes).toBeVisible();
 });
 
 for (const mode of ['light', 'dark'] as const) {
@@ -343,6 +376,12 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       footnotes.getByText('No footnotes for this ayah.')
     ).toBeVisible();
+    const connections = page.getByRole('dialog', {
+      name: 'Passage connections',
+    });
+    await expect(connections).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(connections).toBeHidden();
     const jump = tools.getByRole('button', {
       name: 'Jump from Surah 2, Ayah 90',
     });
@@ -606,6 +645,7 @@ test('Suhuf fetches an ayah on confirmation and returns to an offscreen recitati
   const ayah = dialog.getByRole('textbox', { name: 'Ayah' });
   const position = tools.getByRole('button', { name: /Jump from/ });
   await reader.locator('[data-reading-ayah="97"] [data-reading-text]').click();
+  await page.getByRole('button', { name: 'Play ayah', exact: true }).click();
   await expect(recitationJump).toBeVisible();
   await recitationJump.click();
   await position.click();

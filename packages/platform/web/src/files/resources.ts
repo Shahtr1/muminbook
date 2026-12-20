@@ -42,6 +42,15 @@ export type ResourceSummary = Pick<
   '_id' | 'name' | 'type' | 'fileFormat'
 >;
 
+export type ResourceSearchMatch = ResourceSummary &
+  Pick<Resource, 'path' | 'empty'>;
+
+export const searchPersonalResources = (query: string, signal?: AbortSignal) =>
+  API.get<{ matches: ResourceSearchMatch[]; hasMore: boolean }>(
+    `/resources/search?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
+
 export const copyResource = (data: { id: string; destinationPath: string }) =>
   API.post<{
     message: string;

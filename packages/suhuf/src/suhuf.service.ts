@@ -4,19 +4,41 @@ import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;
+  readingTextScale?: Partial<Record<'ar' | 'en', number>>;
 };
 
 export const createSuhuf = (data?: { title?: string }) =>
   API.post<{ suhufId: string; windowId: string }>('/suhuf', data);
-export const getSuhuf = (id: string) => API.get<Suhuf>(`/suhuf/${id}`);
+export const getSuhuf = (id: string, signal?: AbortSignal) =>
+  signal
+    ? API.get<Suhuf>(`/suhuf/${id}`, { signal })
+    : API.get<Suhuf>(`/suhuf/${id}`);
+export const openSuhufSource = (data: {
+  kind: 'book' | 'file';
+  source: string;
+  name?: string;
+}) => API.post<{ suhufId: string; existing: boolean }>('/suhuf/open', data);
+export const getFileWorkspace = (fileId: string) =>
+  API.get<{ suhufId: string; title: string } | null>(
+    `/suhuf/files/${fileId}/workspace`
+  );
+export const getBookWorkspaces = (source: string, signal?: AbortSignal) =>
+  API.get<{ id: string; title: string }[]>(
+    `/suhuf/books/${encodeURIComponent(source)}/workspaces`,
+    { signal }
+  );
 export const renameSuhuf = (data: { id: string; title: string }) =>
   API.patch(`/suhuf/${data.id}/rename`, data);
-export const updateSuhufConfig = (id: string, data: SuhufConfig) =>
-  API.patch<Suhuf>(`/suhuf/${id}/config`, data);
+export const updateSuhufConfig = (
+  id: string,
+  data: SuhufConfig & { tabsRevision?: number }
+) => API.patch<Suhuf>(`/suhuf/${id}/config`, data);
 export const getQuranReadingPreferences = () =>
   API.get<QuranReadingPreferences>('/suhuf/quran-reading-preferences');
-export const saveQuranReadingPreferences = (colors: QuranReadingPreferences) =>
+export const saveQuranReadingPreferences = (
+  preferences: QuranReadingPreferences
+) =>
   API.patch<QuranReadingPreferences>(
     '/suhuf/quran-reading-preferences',
-    colors
+    preferences
   );

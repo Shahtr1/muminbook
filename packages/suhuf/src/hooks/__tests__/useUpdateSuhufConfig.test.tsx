@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useUpdateSuhufConfig } from '../useUpdateSuhufConfig';
+import { useSuhuf } from '../useSuhuf';
 import * as services from '../../suhuf.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import React from 'react';
 
 vi.mock('../../suhuf.service', () => ({
   updateSuhufConfig: vi.fn(),
+  getSuhuf: vi.fn(),
 }));
 
 vi.mock('@muminbook/web/ui/toast/useXToast', () => ({
@@ -36,6 +38,33 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       {children}
     </QueryClientProvider>
   );
+
+  it('preserves pending configuration when a workspace is reopened', async () => {
+    const id = 'reopened';
+    const saved = {
+      _id: id,
+      config: { layout: { isBottomTabOpen: false, connectionTabs: [] } },
+    };
+    const next = {
+      ...saved,
+      config: { layout: { ...saved.config.layout, isBottomTabOpen: true } },
+    };
+    testQueryClient.setQueryData(['suhuf', id], saved);
+    vi.mocked(services.getSuhuf).mockResolvedValue(saved);
+    const response = Promise.withResolvers<typeof next>();
+    vi.mocked(services.updateSuhufConfig).mockReturnValueOnce(response.promise);
+    const mutation = renderHook(() => useUpdateSuhufConfig(id), { wrapper });
+    mutation.result.current.mutate({ layout: { isBottomTabOpen: true } });
+    await waitFor(() => expect(services.updateSuhufConfig).toHaveBeenCalled());
+    mutation.unmount();
+
+    const reopened = renderHook(() => useSuhuf(id), { wrapper });
+    expect(reopened.result.current.data).toEqual(next);
+    expect(services.getSuhuf).not.toHaveBeenCalled();
+    response.resolve(next);
+    await waitFor(() => expect(testQueryClient.isMutating()).toBe(0));
+    expect(reopened.result.current.data).toEqual(next);
+  });
 
   /* ------------------------------------------------------------------ */
   /* BASIC */
@@ -68,6 +97,36 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
         layout: { isSplit: true },
       });
     });
+  });
+
+  it('sends a revision when closing the last Connections tab', async () => {
+    testQueryClient.setQueryData(['suhuf', 'connections'], {
+      _id: 'connections',
+      tabsRevision: 3,
+      config: {
+        layout: {
+          connectionTabs: [
+            { kind: 'book', source: 'sahih', name: 'Translation' },
+          ],
+        },
+      },
+    });
+    services.updateSuhufConfig.mockResolvedValue({
+      tabsRevision: 4,
+      config: { layout: { connectionTabs: [] } },
+    });
+    const { result } = renderHook(() => useUpdateSuhufConfig('connections'), {
+      wrapper,
+    });
+    await result.current.mutateAsync({ layout: { connectionTabs: [] } });
+    expect(services.updateSuhufConfig).toHaveBeenCalledWith('connections', {
+      layout: { connectionTabs: [] },
+      tabsRevision: 3,
+    });
+    expect(
+      testQueryClient.getQueryData(['suhuf', 'connections']).config.layout
+        .connectionTabs
+    ).toEqual([]);
   });
 
   /* ------------------------------------------------------------------ */
@@ -163,32 +222,40 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
   /* ROLLBACK ON ERROR */
   /* ------------------------------------------------------------------ */
 
-  it('rolls back on error', async () => {
-    const suhufId = 'id-4';
+  it.each([
+    {},
+    { tabsRevision: 4 },
+    { tabsRevision: 4, unavailableFileIds: ['trashed'] },
+  ])(
+    'rolls back on error without changing saved metadata: %j',
+    async (metadata) => {
+      const suhufId = 'id-4';
 
-    const existing = {
-      id: suhufId,
-      config: {
-        layout: { isSplit: false },
-      },
-    };
+      const existing = {
+        id: suhufId,
+        ...metadata,
+        config: {
+          layout: { isSplit: false },
+        },
+      };
 
-    testQueryClient.setQueryData(['suhuf', suhufId], existing);
-    services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
+      testQueryClient.setQueryData(['suhuf', suhufId], existing);
+      services.updateSuhufConfig.mockRejectedValue(new Error('Fail'));
 
-    const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
-      wrapper,
-    });
+      const { result } = renderHook(() => useUpdateSuhufConfig(suhufId), {
+        wrapper,
+      });
 
-    result.current.mutate({ layout: { isSplit: true } });
+      result.current.mutate({ layout: { isSplit: true } });
 
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
+      await waitFor(() => {
+        expect(result.current.isError).toBe(true);
+      });
 
-    const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
-    expect(cached).toEqual(existing);
-  });
+      const cached = testQueryClient.getQueryData(['suhuf', suhufId]);
+      expect(cached).toEqual(existing);
+    }
+  );
 
   /* ------------------------------------------------------------------ */
   /* ERROR TOAST */
@@ -419,5 +486,33 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
         layout: { isSplit: false },
       });
     });
+  });
+  it('uses the confirmed tab revision for queued saves and refreshes after a stale save is rejected', async () => {
+    const key = ['suhuf', 'revisions'];
+    testQueryClient.setQueryData(key, {
+      _id: 'revisions',
+      tabsRevision: 4,
+      config: { panels: [] },
+    });
+    services.updateSuhufConfig
+      .mockResolvedValueOnce({ tabsRevision: 5, config: { panels: [] } })
+      .mockRejectedValueOnce({ status: 409 });
+    const refresh = vi.spyOn(testQueryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useUpdateSuhufConfig('revisions'), {
+      wrapper,
+    });
+    result.current.mutate({ panels: [] });
+    result.current.mutate({ panels: [] });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(1, 'revisions', {
+      panels: [],
+      tabsRevision: 4,
+    });
+    expect(services.updateSuhufConfig).toHaveBeenNthCalledWith(2, 'revisions', {
+      panels: [],
+      tabsRevision: 5,
+    });
+    expect(refresh).toHaveBeenCalledWith({ queryKey: key, exact: true });
+    expect(testQueryClient.getQueryData(key).tabsRevision).toBe(5);
   });
 });

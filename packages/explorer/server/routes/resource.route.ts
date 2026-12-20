@@ -19,6 +19,7 @@ import {
   renameResourceHandler,
   restoreAllResourceHandler,
   restoreResourceHandler,
+  searchPersonalResourcesHandler,
   togglePinResourceHandler,
   updateAccessedAtHandler,
 } from '../controllers/resource.controller.js';
@@ -30,6 +31,7 @@ export function createResourceRouter(onFilesDeleted: OnFilesDeleted) {
 
   // prefix resources
   resourceRoutes.get('/', getResourceHandler);
+  resourceRoutes.get('/search', searchPersonalResourcesHandler);
   resourceRoutes.post('/', createResourceHandler);
 
   resourceRoutes.get('/trash', getTrashedResourcesHandler);

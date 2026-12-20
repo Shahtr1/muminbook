@@ -29,6 +29,8 @@ export type ReadingFlowViewport = {
   recordInitialPosition?: boolean;
   onPositionChange?: (position: ReadingScrollPosition) => void;
   onPassageChange?: (passage: QuranPassage) => void;
+  onPassageSelect?: (passage: QuranPassage) => void;
+  selectWholeItems?: boolean;
   hasMore?: boolean;
 };
 
@@ -165,7 +167,6 @@ const ReadingRow = memo(function ReadingRow({
   leadingLabelWidth,
   blockHeight,
   rowShadow,
-  selectWholeItems,
 }: {
   line: ReadingLine;
   items: ReadingFlowItem[];
@@ -177,7 +178,6 @@ const ReadingRow = memo(function ReadingRow({
   leadingLabelWidth: number;
   blockHeight: number;
   rowShadow?: string;
-  selectWholeItems: boolean;
 }) {
   if (line.kind === 'block') {
     const item = items[line.item];
@@ -282,9 +282,7 @@ const ReadingRow = memo(function ReadingRow({
               text
             );
           const ayah =
-            selectWholeItems && item.kind === 'text' && item.selectable
-              ? item.id
-              : undefined;
+            item.kind === 'text' && item.selectable ? item.id : undefined;
           return (
             <Fragment key={item.id}>
               {index > 0 && ' '}
@@ -414,6 +412,7 @@ export function VirtualReadingFlow({
   recordInitialPosition,
   onPositionChange,
   onPassageChange,
+  onPassageSelect,
   onSelectWholeItem,
   hasMore,
   prefetchDistance = 0,
@@ -437,11 +436,32 @@ export function VirtualReadingFlow({
     endPadding?: number;
     blockHeight?: number;
     rowDividerColor?: string;
-    selectWholeItems?: boolean;
     onSelectWholeItem?: (itemId: string) => void;
     activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!onPassageSelect) return;
+    const selected = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.toString().trim())
+        return;
+      if (
+        !selection.rangeCount ||
+        !flowRef.current?.contains(selection.focusNode)
+      )
+        return;
+      const node = selection.getRangeAt(0).startContainer;
+      const element = node instanceof Element ? node : node?.parentElement;
+      if (!element || !flowRef.current?.contains(element)) return;
+      const id = element.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+        .readingAyah;
+      const passage = items.find((item) => item.id === id)?.passage;
+      if (passage) onPassageSelect(passage);
+    };
+    document.addEventListener('selectionchange', selected);
+    return () => document.removeEventListener('selectionchange', selected);
+  }, [items, onPassageSelect]);
   const tailRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({
     width: 0,
@@ -713,7 +733,11 @@ export function VirtualReadingFlow({
       restoring &&
       anchor.uuid !== undefined &&
       !layout.itemIndexes.has(anchor.id)
-        ? layout.items.find((item) => item.passage?.uuid === anchor.uuid)
+        ? layout.items.find(
+            (item) =>
+              item.passage?.uuid === anchor.uuid &&
+              (anchor.word === undefined || item.kind === 'text')
+          )
         : undefined;
     const resolvedAnchor = matchingAnchor
       ? {
@@ -950,7 +974,6 @@ export function VirtualReadingFlow({
             }
             blockHeight={blockHeight}
             rowShadow={rowShadow || undefined}
-            selectWholeItems={selectWholeItems}
           />
         );
       })}

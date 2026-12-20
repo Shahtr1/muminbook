@@ -1,6 +1,6 @@
 import { chakra, Tabs, useTabsContext } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { WorkspaceTabOverflow } from './WorkspaceTabOverflow';
 import { workspaceTabList, workspaceTabMaxWidth } from './workspaceAppearance';
 
@@ -8,10 +8,12 @@ function WorkspaceTab({
   value,
   title,
   onClick,
+  icon,
 }: {
   value: string;
   title: string;
   onClick?: () => void;
+  icon?: ReactNode;
 }) {
   const label = useRef<HTMLSpanElement>(null);
   const [overflowing, setOverflowing] = useState(false);
@@ -36,17 +38,28 @@ function WorkspaceTab({
     <Tooltip
       ids={{ trigger: triggerId }}
       content={title}
-      disabled={!overflowing}
+      disabled={!overflowing && !icon}
       contentStyles={{ overflowWrap: 'anywhere' }}
     >
       <Tabs.Trigger
         value={value}
+        aria-label={title}
         data-workspace-tab=""
         maxW={`min(100%, ${workspaceTabMaxWidth}px)`}
         minW={0}
         onClick={onClick}
       >
         <chakra.span ref={label} minW={0} truncate>
+          {icon && (
+            <chakra.span
+              display="inline-flex"
+              verticalAlign="middle"
+              me="1"
+              aria-hidden="true"
+            >
+              {icon}
+            </chakra.span>
+          )}
           {title}
         </chakra.span>
       </Tabs.Trigger>
@@ -62,7 +75,7 @@ export function WorkspaceTabStrip({
   onSelect,
   onTabClick,
 }: {
-  tabs: readonly { value: string; label: string }[];
+  tabs: readonly { value: string; label: string; icon?: ReactNode }[];
   selected: string;
   label: string;
   overflowLabel: string;
@@ -79,11 +92,12 @@ export function WorkspaceTabStrip({
         flex="1"
         minW={0}
       >
-        {tabs.map(({ value, label }) => (
+        {tabs.map(({ value, label, icon }) => (
           <WorkspaceTab
             key={value}
             value={value}
             title={label}
+            icon={icon}
             onClick={() => onTabClick?.(value)}
           />
         ))}

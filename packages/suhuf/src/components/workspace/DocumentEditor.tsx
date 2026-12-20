@@ -1,3 +1,8 @@
+import {
+  documentContentExtensions,
+  isDocumentWebUrl as webUrl,
+} from './documentContentExtensions';
+import { useDocumentTypography } from './hooks/useDocumentTypography';
 import { Box, Button, Flex, Input } from '@chakra-ui/react';
 import { maxDocumentLines, type DocumentNode } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -5,9 +10,6 @@ import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindo
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import UniqueID from '@tiptap/extension-unique-id';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import Highlight from '@tiptap/extension-highlight';
-import TextAlign from '@tiptap/extension-text-align';
-import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SuhufPosition } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
@@ -16,32 +18,10 @@ import { DocumentSearchPanel } from './DocumentSearchPanel';
 import { DocumentSearchHighlights } from './documentSearch';
 import { downloadDocumentText, printDocument } from './documentExport';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
-import { DocumentFontStyle } from './documentFontStyle';
 import { DocumentLineLimit } from './documentLineLimit';
 
-function webUrl(value: string) {
-  const url = URL.parse(value);
-  return (
-    value.length <= 2048 &&
-    (url?.protocol === 'https:' || url?.protocol === 'http:')
-  );
-}
-
 const extensions = [
-  StarterKit.configure({
-    code: false,
-    codeBlock: false,
-    heading: { levels: [1, 2, 3] },
-    link: {
-      openOnClick: false,
-      autolink: false,
-      linkOnPaste: false,
-      isAllowedUri: webUrl,
-    },
-  }),
-  Highlight,
-  DocumentFontStyle,
-  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  ...documentContentExtensions,
   DocumentSearchHighlights,
   UniqueID.configure({ types: ['paragraph', 'heading'] }),
 ];
@@ -53,6 +33,7 @@ export function DocumentEditor({
   position,
   onPositionChange,
   status,
+  onTextSelection,
 }: {
   name: string;
   content: DocumentNode;
@@ -60,9 +41,11 @@ export function DocumentEditor({
   position?: SuhufPosition;
   onPositionChange?: (position: SuhufPosition) => void;
   status?: ReactNode;
+  onTextSelection?: () => void;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
   const inputAppearance = useWindowInputAppearance();
+  const typography = useDocumentTypography();
   const toast = useXToast();
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
@@ -98,6 +81,9 @@ export function DocumentEditor({
       const next = editor.getJSON() as DocumentNode;
       editorContent.current = next;
       onChange(next);
+    },
+    onSelectionUpdate({ editor }) {
+      if (!editor.state.selection.empty) onTextSelection?.();
     },
     onBlur({ editor }) {
       onPositionChange?.({
@@ -293,29 +279,7 @@ export function DocumentEditor({
               outline: 'none',
               boxShadow: 'none',
             },
-            '& .tiptap p, & .tiptap h1, & .tiptap h2, & .tiptap h3': {
-              lineHeight: '1.65',
-            },
-            '& h1, & h2, & h3': { fontWeight: 'semibold' },
-            '& h1': { fontSize: 'xl' },
-            '& h2': { fontSize: 'lg' },
-            '& h3': { fontSize: 'md' },
-            '& ul, & ol': { paddingInlineStart: '6' },
-            '& ul': { listStyleType: 'disc' },
-            '& ol': { listStyleType: 'decimal' },
-            '& blockquote': {
-              borderInlineStartWidth: '2px',
-              borderColor: border.default,
-              paddingInlineStart: '3',
-              color: text.secondary,
-            },
-            '& hr': { borderColor: border.default, marginBlock: '2' },
-            '& a': { textDecoration: 'underline' },
-            '& mark, & .suhuf-find-match': {
-              bg: 'yellow.300',
-              color: 'gray.950',
-            },
-            '& .suhuf-find-current': { bg: 'orange.300', color: 'gray.950' },
+            ...typography,
           }}
         >
           {(numbers || shading) && (

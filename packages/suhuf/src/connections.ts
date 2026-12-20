@@ -1,0 +1,41 @@
+import type { BookCatalogEntry } from '@muminbook/web/reading/types';
+import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
+import type { ConnectionSource, SuhufPanel } from './types';
+
+export const maxConnectionTabs = 5;
+
+export function connectionId(tab: ConnectionSource) {
+  return `${tab.kind}:${tab.source}`;
+}
+
+export function eligibleConnectionBooks(books: readonly BookCatalogEntry[]) {
+  return books
+    .filter(
+      (book) =>
+        isQuranReadingSource(book.uuid) &&
+        book.readingStatus !== 'unavailable' &&
+        book.readingStatus !== 'unsupported'
+    )
+    .sort((a, b) => a.order - b.order);
+}
+
+export function defaultConnectionTabs(
+  books: readonly BookCatalogEntry[],
+  panels: readonly SuhufPanel[]
+): ConnectionSource[] {
+  const open = new Set(
+    panels.flatMap((panel) =>
+      panel.tabs
+        ? panel.tabs
+            .filter((tab) => tab.fileType === 'reading')
+            .map((tab) => tab.source)
+        : panel.fileType === 'reading'
+          ? [panel.source]
+          : []
+    )
+  );
+  return eligibleConnectionBooks(books)
+    .filter((book) => !open.has(book.uuid))
+    .slice(0, 2)
+    .map((book) => ({ kind: 'book', source: book.uuid, name: book.label }));
+}

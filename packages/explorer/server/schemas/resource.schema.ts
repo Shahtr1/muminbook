@@ -4,6 +4,7 @@ import { createNameSchema } from '@muminbook/server/schemas/name.schema';
 
 const nameSchema = createNameSchema(() => productLimits.maxResourceNameLength);
 export const renameResourceSchema = z.object({ name: nameSchema });
+export const resourceSearchSchema = z.string().trim().min(1).max(255);
 
 export const resourceSchema = z
   .strictObject({

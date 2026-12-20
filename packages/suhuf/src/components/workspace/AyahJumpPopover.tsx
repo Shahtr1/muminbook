@@ -75,7 +75,7 @@ export function AyahJumpPopover({
           py="1"
           color={icon.default}
           _hover={{ bg: icon.hover }}
-          fontSize="10px"
+          fontSize={suhufWindowAppearance.readerRail.passageNumberFontSize}
           fontVariantNumeric="tabular-nums"
           lineHeight="1.2"
           dir="ltr"

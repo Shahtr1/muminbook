@@ -17,6 +17,8 @@ import { renameSuhuf } from '../services/rename-suhuf.service.js';
 import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
 import { createSuhufSchema, titleSchema } from '../schemas/suhuf.schema.js';
 import { guardWorkspaceTabUpdate } from '../services/suhuf-tab-limit.service.js';
+import { workspaceFileIds } from '../services/file-ownership.service.js';
+import { findFileWorkspace } from '../services/open-source.service.js';
 
 import {
   resolveWorkspaceFiles,
@@ -90,6 +92,7 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
       positions,
       readingFiles,
       fileTreeFolders,
+      tabsRevision = 0,
     } = suhufConfigSchema.parse(req.body);
 
     const update: Record<string, unknown> = {};
@@ -103,6 +106,7 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
 
     if (panels) {
       update['config.panels'] = panels;
+      update.fileIds = workspaceFileIds({ panels });
     }
 
     if (recitationAyah !== undefined) {
@@ -123,13 +127,90 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
     }
 
     const tabGuard =
-      (panels || layout?.fileTabs) &&
+      (panels || layout?.fileTabs || layout?.connectionTabs) &&
       (await guardWorkspaceTabUpdate(id, userId, { panels, layout }));
+    if (layout?.fileTabs && !panels && tabGuard) {
+      const previous = tabGuard['config.panels'];
+      const storedPanels = '$eq' in previous ? previous.$eq : undefined;
+      update.fileIds = workspaceFileIds({
+        panels: storedPanels,
+        layout,
+      } as Partial<import('../models/suhuf.model.js').SuhufDocument['config']>);
+    }
+    if (
+      getFileStates &&
+      Array.isArray(update.fileIds) &&
+      update.fileIds.length
+    ) {
+      const fileIds = update.fileIds as string[];
+      const states = await getFileStates(userId, fileIds);
+      for (const fileId of fileIds) {
+        appAssert(states.has(fileId), NOT_FOUND, 'File not found');
+        const owner = await findFileWorkspace(userId, fileId);
+        appAssert(
+          !owner || String(owner._id) === id,
+          CONFLICT,
+          'This file is already open in another Suhuf. Close its file tab there first.'
+        );
+      }
+    }
+    if (getFileStates && layout?.connectionTabs) {
+      const fileIds = layout.connectionTabs
+        .filter((tab) => tab.kind === 'file')
+        .map((tab) => tab.source);
+      const states = await getFileStates(userId, fileIds);
+      const previous = await SuhufModel.findOne({
+        _id: { $eq: id },
+        userId: { $eq: userId },
+      })
+        .select('config.layout.connectionTabs')
+        .lean();
+      const existing = previous?.config?.layout?.connectionTabs ?? [];
+      for (const fileId of fileIds) {
+        appAssert(
+          states.get(fileId) === false ||
+            existing.some(
+              (tab) => tab.kind === 'file' && tab.source === fileId
+            ),
+          NOT_FOUND,
+          'File not found'
+        );
+      }
+    }
     const updated = await SuhufModel.findOneAndUpdate(
-      { _id: { $eq: id }, userId, ...tabGuard },
-      { $set: update, $unset: { [legacyToolbarSetting]: '' } },
+      {
+        _id: { $eq: id },
+        userId,
+        ...tabGuard,
+        ...(tabGuard &&
+          (tabsRevision === 0
+            ? {
+                $or: [
+                  { tabsRevision: { $eq: 0 } },
+                  { tabsRevision: { $exists: false } },
+                ],
+              }
+            : { tabsRevision: { $eq: tabsRevision } })),
+      },
+      {
+        $set: update,
+        $unset: { [legacyToolbarSetting]: '' },
+        ...(tabGuard && { $inc: { tabsRevision: 1 } }),
+      },
       { new: true }
-    );
+    ).catch((error: unknown) => {
+      if (
+        error instanceof mongoose.mongo.MongoServerError &&
+        error.code === 11000
+      ) {
+        appAssert(
+          false,
+          CONFLICT,
+          'This file is already open in another Suhuf. Close its file tab there first.'
+        );
+      }
+      throw error;
+    });
 
     if (tabGuard)
       appAssert(

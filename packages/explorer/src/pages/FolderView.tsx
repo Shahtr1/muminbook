@@ -1,4 +1,5 @@
 import { explorerScrollbarClassName } from '../components/scrollbar/ExplorerScrollbar';
+import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 import { Alert, Box, Button, chakra, Flex, Grid, Text } from '@chakra-ui/react';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -64,6 +65,7 @@ export const FolderView = ({
   isTrashView?: boolean;
 }) => {
   const { explorerPath } = useExplorerRoutes();
+  const { onOpenFile } = useExplorerOpenActions();
   const navigate = useNavigate();
   const { state: navigationState } = useLocation();
   const [searchParams] = useSearchParams();
@@ -220,6 +222,11 @@ export const FolderView = ({
 
   const closeSidebar = () => setMobileSidebarOpen(false);
   const selectTreeFile = (file: Resource, parentPath: string) => {
+    if (onOpenFile) {
+      closeSidebar();
+      onOpenFile(file._id, file.name);
+      return;
+    }
     if (parentPath === 'my-files' && category === 'favorites')
       setCategory('all');
     setSelection({ folder: parentPath, id: file._id });
@@ -231,6 +238,10 @@ export const FolderView = ({
     closeSidebar();
   };
   const openFolder = (resource: Resource, path?: string) => {
+    if (resource.type === 'file') {
+      if (!isTrashView) onOpenFile?.(resource._id, resource.name);
+      return;
+    }
     if (!isTrashView && resource.name !== 'lost+found')
       updateAccessedAt(resource._id);
     navigate(

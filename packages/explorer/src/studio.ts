@@ -1,10 +1,21 @@
 import { ExplorerPanelTogglePreview } from './components/toolbar/ExplorerPanelTogglePreview';
 import { ExplorerCreatePreview } from './components/toolbar/ExplorerCreatePreview';
 import { BookPreview } from './pages/BookPreview';
+import { BookWorkspacesDialogPreview } from './components/BookWorkspacesDialogPreview';
 import { LibraryShowcasePreview } from './pages/LibraryShowcasePreview';
 
 export const explorerStudio = {
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Shared workspace chooser',
+      variants: 'Existing studies, search, new Suhuf, cancel',
+      description:
+        'Shared dialog behavior with Explorer book actions: choose an existing Suhuf, search a long list, or create a new one.',
+      usage:
+        '<BookWorkspacesDialog book={name} workspaces={items} onSelect={open} onNew={create} onClose={close} onRetry={retry} />',
+      Preview: BookWorkspacesDialogPreview,
+    },
     {
       category: 'patterns',
       name: 'Library shelf and scroll cue',

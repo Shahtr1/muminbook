@@ -1,4 +1,9 @@
+import { findBookWorkspaces } from '../services/file-ownership.service.js';
 import { randomUUID } from 'node:crypto';
+import { openSource } from '../services/open-source.service.js';
+import { initializeFileOwnership } from '../services/initialize-file-ownership.service.js';
+import AppError from '@muminbook/server/utils/AppError';
+import { CONFLICT } from '@muminbook/server/constants/http';
 import type { Request, Response } from 'express';
 import { withRequestOwner } from '@muminbook/server/requestOwner';
 import mongoose from 'mongoose';
@@ -28,6 +33,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     await mongoose.connect(mongoUri!, {
       dbName: `muminbook_suhuf_test_${randomUUID().replace(/-/g, '')}`,
     });
+    await SuhufModel.init();
   });
 
   afterAll(async () => {
@@ -320,15 +326,21 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     });
   });
 
-  it('merges Quran colors per reader and removes them when the account is deleted', async () => {
+  it('merges reading preferences per account and removes them on account deletion', async () => {
     const reader = new mongoose.Types.ObjectId();
     const other = new mongoose.Types.ObjectId();
     expect(await getQuranReadingPreferences(reader)).toEqual({});
 
     await saveQuranReadingPreferences(reader, { juz: '#165c96' });
     await Promise.all([
-      saveQuranReadingPreferences(reader, { manzil: '#c08020' }),
-      saveQuranReadingPreferences(reader, { hizb: '#854ac0' }),
+      saveQuranReadingPreferences(reader, {
+        manzil: '#c08020',
+        readingTextScale: { ar: 120 },
+      }),
+      saveQuranReadingPreferences(reader, {
+        hizb: '#854ac0',
+        readingTextScale: { en: 90 },
+      }),
       saveQuranReadingPreferences(reader, {
         recordingSetId: '174',
       }),
@@ -340,9 +352,215 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       manzil: '#c08020',
       hizb: '#854ac0',
       recordingSetId: '174',
+      readingTextScale: { ar: 120, en: 90 },
     });
     await deleteOwnedSuhufData(reader);
     expect(await getQuranReadingPreferences(reader)).toEqual({});
     expect(await getQuranReadingPreferences(other)).toEqual({ juz: '#339933' });
+  });
+  it('atomically permits one account workspace per file across simultaneous requests', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    const states = async () => new Map([[fileId, false]]);
+    const createWindow = vi.fn(async () => new mongoose.Types.ObjectId());
+    const results = await Promise.allSettled(
+      Array.from({ length: 4 }, () =>
+        openSource(
+          userId,
+          { kind: 'file', source: fileId },
+          createWindow,
+          states
+        )
+      )
+    );
+    const winners = results.flatMap((result) =>
+      result.status === 'fulfilled' ? [result.value.suhufId] : []
+    );
+    expect(winners.length).toBeGreaterThan(0);
+    expect(new Set(winners).size).toBe(1);
+    for (const result of results)
+      if (result.status === 'rejected')
+        expect(result.reason).toMatchObject({ statusCode: 409 });
+    expect(await SuhufModel.countDocuments({ userId, fileIds: fileId })).toBe(
+      1
+    );
+    expect(createWindow).toHaveBeenCalledTimes(1);
+    const other = await openSource(
+      new mongoose.Types.ObjectId(),
+      { kind: 'file', source: fileId },
+      createWindow,
+      states
+    );
+    expect(other.suhufId).not.toBe(winners[0]);
+  });
+
+  it('releases claims on tab close and workspace deletion, and cannot resurrect a deleted workspace', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    const open = () =>
+      openSource(
+        userId,
+        { kind: 'file', source: fileId },
+        async () => new mongoose.Types.ObjectId(),
+        async () => new Map([[fileId, false]])
+      );
+    const first = await open();
+    await SuhufModel.updateOne(
+      { _id: first.suhufId },
+      { $set: { 'config.panels': [], fileIds: [] } }
+    );
+    const second = await open();
+    expect(second.suhufId).not.toBe(first.suhufId);
+    await SuhufModel.deleteOne({ _id: second.suhufId, userId });
+    const request = {
+      params: { id: second.suhufId },
+      body: { panels: [] },
+    } as unknown as Request;
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    } as unknown as Response;
+    withRequestOwner(async () => userId)(request, response, vi.fn());
+    const next = vi.fn();
+    await configSuhufHandler(request, response, next);
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 404 })
+    );
+    expect(await SuhufModel.findById(second.suhufId)).toBeNull();
+    const third = await open();
+    expect(third.existing).toBe(false);
+    expect(await SuhufModel.findById(first.suhufId)).not.toBeNull();
+  });
+
+  it('cleans up a new claim if the window limit rejects its window', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    await expect(
+      openSource(
+        userId,
+        { kind: 'file', source: fileId },
+        async () => {
+          throw new AppError(CONFLICT, 'Window limit');
+        },
+        async () => new Map([[fileId, false]])
+      )
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(await SuhufModel.countDocuments({ userId })).toBe(0);
+  });
+  it('rejects a delayed pane save after another device has closed the file tab', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    const opened = await openSource(
+      userId,
+      { kind: 'file', source: fileId },
+      async () => new mongoose.Types.ObjectId(),
+      async () => new Map([[fileId, false]])
+    );
+    const original = await SuhufModel.findById(opened.suhufId).orFail();
+    const request = {
+      params: { id: opened.suhufId },
+      body: { panels: [], tabsRevision: original.tabsRevision },
+    } as unknown as Request;
+    const response = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn(),
+    } as unknown as Response;
+    withRequestOwner(async () => userId)(request, response, vi.fn());
+    const next = vi.fn();
+    await configSuhufHandler(request, response, next);
+    expect(next).not.toHaveBeenCalled();
+    request.body = {
+      panels: original.config.panels,
+      tabsRevision: original.tabsRevision,
+    };
+    await configSuhufHandler(request, response, next);
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 409 })
+    );
+    const current = await SuhufModel.findById(opened.suhufId).orFail();
+    expect(current.config.panels).toEqual([]);
+    expect(current.fileIds).toEqual([]);
+    expect(current.tabsRevision).toBe(1);
+  });
+
+  it('establishes saved file claims at startup without deleting documents or their saved cursors', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const fileId = new mongoose.Types.ObjectId().toHexString();
+    const config = {
+      panels: [
+        {
+          direction: Direction.Left,
+          active: true,
+          fileType: FileType.User,
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            { id: `file:${fileId}`, source: fileId, fileType: FileType.User },
+          ],
+        },
+      ],
+      positions: { saved: { id: 'paragraph', offset: 2 } },
+    };
+    const first = await SuhufModel.create({ userId, config });
+    const second = await SuhufModel.create({ userId, config });
+    await SuhufModel.collection.updateMany(
+      { _id: { $in: [first._id, second._id] } },
+      { $unset: { ownershipVersion: '' } }
+    );
+    await initializeFileOwnership();
+    expect((await SuhufModel.findById(first._id))?.fileIds).toEqual([fileId]);
+    const duplicate = await SuhufModel.findById(second._id).orFail();
+    expect(duplicate.fileIds).toEqual([]);
+    expect(duplicate.config.panels[0].tabs).toEqual([]);
+    expect(duplicate.config.positions).toEqual(config.positions);
+    await initializeFileOwnership();
+    expect((await SuhufModel.findById(first._id))?.config).toEqual(config);
+    expect(await SuhufModel.countDocuments({ userId })).toBe(2);
+  });
+  it('lists only owned, ready workspaces with the selected book, across both panes', async () => {
+    const userId = new mongoose.Types.ObjectId();
+    const panel = (direction: Direction, fileType = FileType.Reading) => ({
+      direction,
+      active: false,
+      fileType,
+      source: 'sahih',
+      tabs: [{ id: `${direction}:sahih`, fileType, source: 'sahih' }],
+    });
+    const left = await SuhufModel.create({
+      userId,
+      title: 'Left study',
+      config: { panels: [panel(Direction.Left)] },
+    });
+    const right = await SuhufModel.create({
+      userId,
+      title: 'Right study',
+      config: { panels: [panel(Direction.Right)] },
+    });
+    await SuhufModel.create({
+      userId: new mongoose.Types.ObjectId(),
+      config: { panels: [panel(Direction.Left)] },
+    });
+    await SuhufModel.create({
+      userId,
+      opening: true,
+      config: { panels: [panel(Direction.Left)] },
+    });
+    await SuhufModel.create({
+      userId,
+      config: { panels: [panel(Direction.Left, FileType.User)] },
+    });
+    await SuhufModel.create({
+      userId,
+      config: { panels: [{ ...panel(Direction.Left), tabs: [] }] },
+    });
+    const listed = await findBookWorkspaces(userId, 'sahih');
+    expect(new Set(listed.map(({ _id }) => String(_id)))).toEqual(
+      new Set([String(left._id), String(right._id)])
+    );
+    expect(
+      listed.every((item) =>
+        Object.keys(item).every((key) => ['_id', 'title'].includes(key))
+      )
+    ).toBe(true);
   });
 });

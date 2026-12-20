@@ -70,6 +70,9 @@ interface WindowRegistration {
   prepare?: (pathname: string) => Promise<void>;
   renamingIds?: readonly (string | undefined)[];
   creatingTitle?: string;
+  /** Whether the server has confirmed this app's saved window state. */
+  stateLoaded?: boolean;
+  instanceId?: string;
 }
 
 export type WindowApp = WindowRegistration &
