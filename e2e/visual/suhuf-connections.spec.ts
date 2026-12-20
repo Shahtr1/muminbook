@@ -205,7 +205,16 @@ async function setup(
       });
     }
     if (pathname === '/resources' && searchParams.get('path') === archive.path)
-      return route.fulfill({ json: [notes] });
+      return route.fulfill({
+        json: [
+          {
+            _id: notes._id,
+            name: notes.name,
+            type: notes.type,
+            fileFormat: notes.fileFormat,
+          },
+        ],
+      });
     if (pathname === '/suhuf/quran-reading-preferences') {
       if (route.request().method() === 'PATCH') {
         const patch: QuranReadingPreferences = route.request().postDataJSON();
@@ -365,6 +374,10 @@ for (const createNew of [false, true]) {
       .click();
     const chooser = page.getByRole('dialog', { name: 'Add to Document' });
     const search = chooser.getByRole('textbox', { name: 'Search My Files' });
+    await expect(
+      chooser.getByText('Search My Files by Document or folder name.')
+    ).toBeVisible();
+    expect(state.folderRequests()).toBe(0);
     if (createNew) {
       await search.fill('Archive');
       await chooser.getByRole('button', { name: /Archive.*Research/ }).click();
@@ -717,10 +730,15 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expect(actions).toBeVisible();
 
   const header = page.getByTestId('suhuf-bottom-panel-header');
+  const folderRequestsBeforeOpeningPicker = state.folderRequests();
   await header.getByRole('button', { name: 'Add sources' }).click();
   const picker = page.getByRole('dialog', { name: 'Connections sources' });
   const booksTab = picker.getByRole('tab', { name: 'Books', exact: true });
   const filesTab = picker.getByRole('tab', { name: 'Files', exact: true });
+  await expect(
+    picker.getByText('Search My Files by Document or folder name.')
+  ).toBeVisible();
+  expect(state.folderRequests()).toBe(folderRequestsBeforeOpeningPicker);
   await booksTab.click();
   const bookSearch = picker.getByRole('textbox', { name: 'Search books' });
   await bookSearch.fill('Saheeh');
@@ -734,7 +752,7 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await picker.getByRole('button', { name: /Archive.*Research/ }).click();
   await expect(sourceSearch).toHaveValue('');
   await expect(
-    picker.getByRole('button', { name: 'Reading notes' })
+    picker.getByRole('button', { name: /Reading notes.*Research.*Archive/ })
   ).toBeVisible();
   await sourceSearch.fill('missing');
   await expect(picker.getByText('No matching files or folders.')).toBeVisible();
@@ -1304,7 +1322,10 @@ for (const mode of ['light', 'dark']) {
       .getByRole('button', { name: 'Add sources', exact: true })
       .click();
     const picker = page.getByRole('dialog', { name: 'Connections sources' });
-    await expect.poll(state.folderRequests).toBeGreaterThan(0);
+    await expect(
+      picker.getByText('Search My Files by Document or folder name.')
+    ).toBeVisible();
+    expect(state.folderRequests()).toBe(0);
     await picker
       .getByRole('textbox', { name: 'Search sources' })
       .fill('Saheeh');

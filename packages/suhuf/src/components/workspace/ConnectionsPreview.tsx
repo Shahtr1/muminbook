@@ -10,7 +10,6 @@ import {
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { PassageConnectionsContent } from './PassageConnectionsPopover';
 import { useId, useState } from 'react';
-import type { FileTreeFolderContentsProps } from '@muminbook/web/ui/file-tree/FileTree';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
@@ -30,23 +29,6 @@ const books = [
   { uuid: 'sahih', label: 'Saheeh International', order: 1 },
   { uuid: 'ibn-kathir', label: 'Ibn Kathir — Abridged', order: 2 },
 ] as BookCatalogEntry[];
-function SampleFiles({ children }: FileTreeFolderContentsProps) {
-  return children({
-    resources: [
-      {
-        _id: '123456789012345678901234',
-        name: 'Study notes',
-        type: 'file',
-        path: 'my-files',
-        fileFormat: 'document',
-        pinned: false,
-        deleted: false,
-        createdAt: '',
-        updatedAt: '',
-      },
-    ],
-  });
-}
 async function searchSampleFiles(query: string) {
   const matches = createNameSearch(query).matches('Study notes')
     ? [
@@ -100,7 +82,6 @@ function ConnectionsExample() {
         <ConnectionSourcesPopover
           tabs={sources}
           books={books}
-          FolderContents={SampleFiles}
           searchFiles={searchSampleFiles}
           onApply={(tabs) => {
             setSources(tabs);
@@ -185,7 +166,6 @@ export function PassageConnectionsPreview() {
           <CitationDocumentChooser
             label="Saheeh International · 1:1"
             openDocuments={[]}
-            FolderContents={SampleFiles}
             searchFiles={searchSampleFiles}
             createDocument={async (name) => ({
               _id: 'sample-document',

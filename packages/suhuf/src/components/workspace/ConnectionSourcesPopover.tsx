@@ -1,16 +1,12 @@
 import { createNameSearch } from '@muminbook/core';
-import { Button, chakra, Popover, Portal } from '@chakra-ui/react';
+import { chakra, Popover, Portal } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import {
-  FileTree,
-  type FileTreeFolderContentsProps,
-} from '@muminbook/web/ui/file-tree/FileTree';
 import type {
   ResourceSummary,
   searchPersonalResources,
 } from '@muminbook/web/files/resources';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import { useId, useState, type ComponentType } from 'react';
+import { useId, useState } from 'react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { LuPlus } from 'react-icons/lu';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
@@ -20,22 +16,18 @@ import {
   maxConnectionTabs,
 } from '../../connections';
 import type { ConnectionSource } from '../../types';
-import { suhufFileTreeAppearance } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
-import { PersonalFileSearchResults } from '../sidebar/PersonalFileSearchResults';
-import { DocumentFolderContents } from '../sidebar/DocumentFolderContents';
+import { DocumentPickerResults } from '../sidebar/DocumentPickerResults';
 
 export function ConnectionSourcesPopover({
   tabs,
   books,
   onApply,
-  FolderContents = DocumentFolderContents,
   searchFiles,
 }: {
   tabs: ConnectionSource[];
   books: BookCatalogEntry[];
   onApply: (tabs: ConnectionSource[]) => void;
-  FolderContents?: ComponentType<FileTreeFolderContentsProps>;
   searchFiles?: typeof searchPersonalResources;
 }) {
   const [open, setOpen] = useState(false);
@@ -146,46 +138,16 @@ export function ConnectionSourcesPopover({
                       onToggle={() => toggle(tab)}
                     />
                   ))}
-                  {term ? (
-                    <PersonalFileSearchResults
-                      query={query}
-                      search={searchFiles}
-                      onChoose={(item) => {
-                        if (item.type === 'file') addFile(item);
-                        else {
-                          setFolder({
-                            name: item.name,
-                            path: item.path
-                              .split('/')
-                              .map(encodeURIComponent)
-                              .join('/'),
-                          });
-                          setQuery('');
-                        }
-                      }}
-                    />
-                  ) : (
-                    <>
-                      {folder && (
-                        <Button
-                          size="xs"
-                          variant="ghost"
-                          alignSelf="start"
-                          onClick={() => setFolder(undefined)}
-                        >
-                          Back to My Files
-                        </Button>
-                      )}
-                      <FileTree
-                        rootPath={folder?.path}
-                        rootLabel={folder?.name}
-                        revealPath={folder?.path}
-                        appearance={suhufFileTreeAppearance}
-                        FolderContents={FolderContents}
-                        onSelectFile={addFile}
-                      />
-                    </>
-                  )}
+                  <DocumentPickerResults
+                    query={query}
+                    folder={folder}
+                    search={searchFiles}
+                    onChoose={addFile}
+                    onFolderChange={(destination) => {
+                      setFolder(destination);
+                      setQuery('');
+                    }}
+                  />
                 </>
               }
               emptyMessage="No sources found."

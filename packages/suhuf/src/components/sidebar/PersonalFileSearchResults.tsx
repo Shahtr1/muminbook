@@ -73,6 +73,24 @@ export function PersonalFileSearchResults({
     );
 
   return (
+    <PersonalFileResults
+      matches={matches}
+      hasMore={results.data.hasMore}
+      onChoose={onChoose}
+    />
+  );
+}
+
+export function PersonalFileResults({
+  matches,
+  onChoose,
+  hasMore = false,
+}: {
+  matches: ResourceSearchMatch[];
+  onChoose: (item: ResourceSearchMatch) => void;
+  hasMore?: boolean;
+}) {
+  return (
     <Stack gap="1">
       {matches.map((item) => {
         const parent = item.path.split('/').slice(1, -1).join(' / ');
@@ -120,7 +138,7 @@ export function PersonalFileSearchResults({
           </Button>
         );
       })}
-      {results.data.hasMore && (
+      {hasMore && (
         <Text role="status" fontSize="xs">
           Refine your search to see more results.
         </Text>

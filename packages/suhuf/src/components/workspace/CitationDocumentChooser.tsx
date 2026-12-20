@@ -4,19 +4,16 @@ import {
   type ResourceSummary,
   type searchPersonalResources,
 } from '@muminbook/web/files/resources';
-import {
-  FileTree,
-  type FileTreeFolderContentsProps,
-} from '@muminbook/web/ui/file-tree/FileTree';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { suhufFileTreeAppearance } from '../../suhufIdentity';
+import { useEffect, useRef, useState } from 'react';
 import { ConnectionFileIcon } from '../icons/ConnectionIcons';
-import { DocumentFolderContents } from '../sidebar/DocumentFolderContents';
 import { PersonalFileDialog } from '../sidebar/PersonalFileDialog';
-import { PersonalFileSearchResults } from '../sidebar/PersonalFileSearchResults';
+import {
+  DocumentPickerResults,
+  documentFolderPath,
+} from '../sidebar/DocumentPickerResults';
 
 const rootFolder = { path: 'my-files', name: 'My Files' };
 
@@ -29,7 +26,6 @@ export function CitationDocumentChooser({
   openDocuments,
   onChoose,
   onClose,
-  FolderContents = DocumentFolderContents,
   searchFiles,
   createDocument = createDocumentInFolder,
 }: {
@@ -37,11 +33,10 @@ export function CitationDocumentChooser({
   openDocuments: ResourceSummary[];
   onChoose: (file: ResourceSummary, signal: AbortSignal) => Promise<void>;
   onClose: () => void;
-  FolderContents?: ComponentType<FileTreeFolderContentsProps>;
   searchFiles?: typeof searchPersonalResources;
   createDocument?: (name: string, path: string) => Promise<ResourceSummary>;
 }) {
-  const [folder, setFolder] = useState(rootFolder);
+  const [folder, setFolder] = useState<typeof rootFolder>();
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [pending, setPending] = useState(false);
@@ -51,8 +46,8 @@ export function CitationDocumentChooser({
   const client = useQueryClient();
   useEffect(() => () => request.current?.abort(), []);
 
-  function browse(path: string, name: string) {
-    setFolder({ path, name });
+  function browse(destination?: typeof rootFolder) {
+    setFolder(destination);
     setQuery('');
   }
 
@@ -88,9 +83,10 @@ export function CitationDocumentChooser({
   }
 
   if (creating) {
+    const path = documentFolderPath((folder ?? rootFolder).path);
     return (
       <PersonalFileDialog
-        operation={{ action: 'file', parentPath: folder.path }}
+        operation={{ action: 'file', parentPath: path }}
         pending={pending}
         error={error}
         onClose={() => {
@@ -99,7 +95,7 @@ export function CitationDocumentChooser({
         }}
         onSubmit={(name) =>
           void submit(async (signal) => {
-            const file = await createDocument(name, folder.path);
+            const file = await createDocument(name, path);
             void client.invalidateQueries({ queryKey: ['resources'] });
             void client.invalidateQueries({ queryKey: ['overview'] });
             void client.invalidateQueries({ queryKey: ['isMyFilesEmpty'] });
@@ -177,51 +173,13 @@ export function CitationDocumentChooser({
                 ))}
               </>
             )}
-            {query.trim() ? (
-              <PersonalFileSearchResults
-                documentsOnly
-                query={query}
-                search={searchFiles}
-                onChoose={(item) => {
-                  if (item.type === 'file') choose(item);
-                  else
-                    browse(
-                      item.path.split('/').map(encodeURIComponent).join('/'),
-                      item.name
-                    );
-                }}
-              />
-            ) : (
-              <>
-                <Text fontSize="sm" fontWeight="semibold">
-                  {folder.name}
-                </Text>
-                {folder.path !== rootFolder.path && (
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    alignSelf="start"
-                    onClick={() => browse(rootFolder.path, rootFolder.name)}
-                  >
-                    Back to My Files
-                  </Button>
-                )}
-                <FileTree
-                  showRoot={false}
-                  rootPath={folder.path}
-                  revealPath={folder.path}
-                  appearance={suhufFileTreeAppearance}
-                  FolderContents={FolderContents}
-                  onSelectFolderEntry={(entry, parentPath) =>
-                    browse(
-                      `${parentPath}/${encodeURIComponent(entry.name)}`,
-                      entry.name
-                    )
-                  }
-                  onSelectFile={choose}
-                />
-              </>
-            )}
+            <DocumentPickerResults
+              query={query}
+              folder={folder}
+              search={searchFiles}
+              onFolderChange={browse}
+              onChoose={choose}
+            />
           </Stack>
           <Button
             size="sm"
@@ -231,7 +189,7 @@ export function CitationDocumentChooser({
               setCreating(true);
             }}
           >
-            New Document in {folder.name}
+            New Document in {(folder ?? rootFolder).name}
           </Button>
         </chakra.fieldset>
       </Stack>

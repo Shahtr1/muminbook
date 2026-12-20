@@ -119,7 +119,7 @@ export const suhufStudio = {
       variants:
         'Source tabs, selection prompt, search by category, and panel toggle',
       description:
-        'Find books and files, open matching folders, and choose up to five sources. Default tabs wait for a passage selection.',
+        'Search for books and Documents, open a matching folder’s results, and choose up to five sources. Default tabs wait for a passage selection.',
       usage:
         '<ConnectionSourcesPopover tabs={sources} books={books} onApply={saveSources} />',
       Preview: ConnectionsPreview,
