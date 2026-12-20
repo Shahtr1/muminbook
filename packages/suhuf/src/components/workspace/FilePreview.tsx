@@ -21,7 +21,7 @@ export function FilePreview({
   direction: Direction;
 }) {
   const identity = ['file', id];
-  const { selectConnectionDocument } = useSuhufWorkspaceContext();
+  const { clearConnectionSelection } = useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition(
     identity,
     undefined,
@@ -34,7 +34,7 @@ export function FilePreview({
         name={name}
         position={position}
         onPositionChange={savePosition}
-        onTextSelection={() => selectConnectionDocument(id)}
+        onTextSelection={clearConnectionSelection}
       />
     </Suspense>
   );

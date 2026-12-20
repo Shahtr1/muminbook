@@ -429,11 +429,14 @@ for (const mode of ['light', 'dark']) {
       reader.getByRole('button', { name: 'List', exact: true }),
       readingTools.getByRole('button', { name: 'Select text' }),
     ]) {
-      await expect(button.locator('svg')).toHaveCSS('width', '15px');
+      await expect(button.locator('svg')).toHaveCSS(
+        'width',
+        info.project.name === 'mobile' ? '13px' : '15px'
+      );
     }
     await expect(
       readingTools.getByRole('button', { name: 'Increase text size' })
-    ).toHaveCSS('font-size', '14px');
+    ).toHaveCSS('font-size', info.project.name === 'mobile' ? '12px' : '14px');
     const words = reader
       .locator('[data-reading-ayah="1"] [data-reading-text]')
       .first();
@@ -459,12 +462,18 @@ for (const mode of ['light', 'dark']) {
       name: 'Connection categories',
     });
     for (const tab of await categories.getByRole('tab').all()) {
-      const row = (await categories.boundingBox())!;
-      const bounds = (await tab.boundingBox())!;
-      expect(bounds.y).toBeCloseTo(row.y, 0);
-      expect(bounds.height).toBe(
-        await categories.evaluate((element) => element.clientHeight)
-      );
+      await expect
+        .poll(async () =>
+          tab.evaluate((element) => {
+            const row = element.parentElement!.getBoundingClientRect();
+            const bounds = element.getBoundingClientRect();
+            return Math.max(
+              Math.abs(bounds.top - row.top),
+              Math.abs(bounds.height - row.height)
+            );
+          })
+        )
+        .toBeLessThanOrEqual(1);
     }
     await search.fill('Saheeh');
     await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
@@ -533,7 +542,10 @@ for (const mode of ['light', 'dark']) {
     expect(textViewport.y).toBeCloseTo(paneBox.y, 0);
     const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
     await expect(reference).toBeVisible();
-    await expect(reference).toHaveCSS('font-size', '12px');
+    await expect(reference).toHaveCSS(
+      'font-size',
+      info.project.name === 'mobile' ? '10px' : '12px'
+    );
     if (info.project.name === 'desktop') {
       await reference.hover();
       const tooltip = page.getByRole('tooltip', { name: 'Surah 1, Ayah 1' });
@@ -550,7 +562,10 @@ for (const mode of ['light', 'dark']) {
     const decrease = toolbar.getByRole('button', {
       name: 'Decrease text size',
     });
-    await expect(increase).toHaveCSS('font-size', '14px');
+    await expect(increase).toHaveCSS(
+      'font-size',
+      info.project.name === 'mobile' ? '12px' : '14px'
+    );
     if (info.project.name === 'mobile') {
       for (const button of [increase, decrease]) {
         const target = (await button.boundingBox())!;

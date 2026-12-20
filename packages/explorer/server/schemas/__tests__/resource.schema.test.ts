@@ -1,8 +1,19 @@
 import { configureProductLimits } from '@muminbook/core';
 import { afterEach, expect, it } from 'vitest';
-import { renameResourceSchema, resourceSchema } from '../resource.schema.js';
+import {
+  renameResourceSchema,
+  resourceSchema,
+  resourceSearchSchema,
+} from '../resource.schema.js';
 
 afterEach(() => configureProductLimits());
+
+it('validates literal, bounded file search queries', () => {
+  expect(resourceSearchSchema.parse('  [notes]  ')).toBe('[notes]');
+  for (const query of ['', '   ', 'x'.repeat(256), ['notes'], { $ne: '' }]) {
+    expect(resourceSearchSchema.safeParse(query).success).toBe(false);
+  }
+});
 
 it('enforces the configured name limit on API creation and rename even when input controls are bypassed', () => {
   configureProductLimits({ maxResourceNameLength: 16 });

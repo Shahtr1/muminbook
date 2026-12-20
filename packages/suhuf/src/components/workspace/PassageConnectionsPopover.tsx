@@ -240,6 +240,7 @@ function SelectionConnections() {
       : [];
   function choose(source: ConnectionSource) {
     if (!selection?.passage) return;
+    window.getSelection()?.removeAllRanges();
     const position = {
       id: `ayah-${selection.passage.uuid}`,
       uuid: selection.passage.uuid,
@@ -277,6 +278,7 @@ function SelectionConnections() {
                   selection?.play
                     ? () => {
                         selection.play?.();
+                        window.getSelection()?.removeAllRanges();
                         setConnectionPopoverOpen(false);
                       }
                     : undefined

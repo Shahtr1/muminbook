@@ -120,7 +120,7 @@ interface WorkspaceContext extends WorkspaceData {
     passage: QuranPassage,
     play?: () => void
   ) => void;
-  selectConnectionDocument: (source: string) => void;
+  clearConnectionSelection: () => void;
   layout: SuhufLayout;
   panels: SuhufPanel[];
   readerJump?: QuranReaderJump;
@@ -491,12 +491,9 @@ export function SuhufProvider({
       return true;
     },
     selectConnectionPassage,
-    selectConnectionDocument: (source) => {
-      setConnectionSelection({
-        source: `file:${source}`,
-        rect: selectionRect(),
-      });
-      setConnectionPopoverOpen(true);
+    clearConnectionSelection: () => {
+      setConnectionSelection(undefined);
+      setConnectionPopoverOpen(false);
     },
     ...data,
     layout,
