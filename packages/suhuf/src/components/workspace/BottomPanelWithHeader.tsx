@@ -7,7 +7,11 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { connectionId, defaultConnectionTabs } from '../../connections';
+import {
+  activeConnectionSource,
+  connectionId,
+  defaultConnectionTabs,
+} from '../../connections';
 import { ConnectionReader, ConnectionsPrompt } from './ConnectionReader';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
@@ -51,11 +55,8 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         ? (books.find((book) => book.uuid === tab.source)?.label ?? tab.name)
         : tab.name,
   }));
-  const selected =
-    bottomTabs.find((tab) => tab.value === layout.bottomTab)?.value ??
-    bottomTabs[0]?.value ??
-    '';
-  const activeSource = sources.find((tab) => connectionId(tab) === selected);
+  const activeSource = activeConnectionSource(layout);
+  const selected = activeSource ? connectionId(activeSource) : '';
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
   const select = (value: string) =>

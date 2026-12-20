@@ -27,6 +27,7 @@ import {
 import { useOpenFile } from './hooks/useOpenFile';
 import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
 import {
+  connectionPositionIdentity,
   findSavedPosition,
   legacyPanePositions,
   positionKey,
@@ -284,7 +285,10 @@ export function SuhufProvider({
     (change: SuhufConfig, waitForSave = false) => {
       const current = currentConfig();
       const patch = followWorkspaceSelection(current, change);
-      const positionsToSave = positionsForTabsBeingLeft(current, patch);
+      const positionsToSave = [
+        ...positionsForTabsBeingLeft(current, patch),
+        ...Object.keys(patch.positions ?? {}),
+      ];
       const persistConfig = (next: SuhufConfig) =>
         positionsToSave.length
           ? savePositions(positionsToSave, next, waitForSave)
@@ -547,16 +551,8 @@ export function SuhufProvider({
   }
 
   const updateLayout = useCallback(
-    (partial: SuhufLayout) => {
-      if (
-        partial.bottomTab !== undefined ||
-        partial.connectionTabs ||
-        partial.isBottomTabOpen === false
-      ) {
-        savePositions(undefined, { layout: partial });
-      } else updateConfig({ layout: partial });
-    },
-    [savePositions, updateConfig]
+    (partial: SuhufLayout) => updateConfig({ layout: partial }),
+    [updateConfig]
   );
 
   function toggleSplit() {
@@ -605,13 +601,14 @@ export function SuhufProvider({
         tabs.length !== savedTabs.length ||
         tabs.some((tab, index) => tab !== savedTabs[index]);
       const id = connectionId(first);
+      const positions: Record<string, SuhufPosition> = {};
       for (const source of sources) {
-        recordPosition(
-          positionKey(['connections', source.kind, source.source]),
-          position
-        );
+        const key = positionKey(connectionPositionIdentity(source));
+        positions[key] = position;
+        recordPosition(key, position);
       }
-      savePositions(undefined, {
+      updateConfig({
+        positions,
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,

@@ -732,6 +732,116 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
   await expect(paragraph).toBeInViewport({ ratio: 0.5 });
 });
 
+test('Connections saves independent book and file scroll positions like work panes', async ({
+  page,
+}) => {
+  const file = 'b'.repeat(24);
+  const bookKey = positionKey(['connections', 'book', 'sahih']);
+  const fileKey = positionKey(['connections', 'file', file]);
+  const state = await setup(
+    page,
+    'dark',
+    {
+      layout: {
+        isBottomTabOpen: true,
+        bottomTab: `file:${file}`,
+        connectionTabs: [
+          { kind: 'book', source: 'sahih', name: 'Saheeh International' },
+          { kind: 'file', source: file, name: 'Reading notes' },
+        ],
+      },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'reading',
+          source: 'indopak',
+        },
+      ],
+      positions: { [bookKey]: { id: '1', uuid: 1, offset: 0 } },
+    },
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: Array.from({ length: 50 }, (_, index) => ({
+          type: 'paragraph',
+          content: [{ type: 'text', text: `Study paragraph ${index + 1}` }],
+        })),
+      },
+    }
+  );
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  async function selectSource(name: string) {
+    const tab = header.getByRole('tab', { name, exact: true });
+    if (await tab.isVisible()) await tab.click();
+    else {
+      await header
+        .getByRole('button', { name: 'More bottom panel tabs' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'More bottom panel tabs' })
+        .getByRole('button', { name, exact: true })
+        .click();
+    }
+  }
+  const document = page.getByRole('tabpanel', {
+    name: 'Reading notes',
+    exact: true,
+  });
+  const fileViewport = document.locator('[data-document-canvas]').locator('..');
+  const bookViewport = page
+    .getByRole('tabpanel', { name: 'Saheeh International', exact: true })
+    .getByRole('region', { name: 'Book text' });
+
+  await expect(document.getByRole('document')).toContainText(
+    'Study paragraph 50'
+  );
+  await expect(fileViewport).toHaveJSProperty('scrollTop', 0);
+  await fileViewport.evaluate((element) => {
+    element.scrollTop = 350;
+  });
+  await expect(
+    document.getByText('Study paragraph 1', { exact: true })
+  ).not.toBeInViewport();
+  await selectSource('Saheeh International');
+  await expect.poll(() => state.config.positions?.[fileKey]?.offset).toBe(350);
+
+  await expect(
+    bookViewport.locator('[data-reading-ayah="1"]').first()
+  ).toBeInViewport();
+  await bookViewport.evaluate((element) => {
+    element.scrollTop = 450;
+  });
+  await expect(
+    bookViewport.locator('[data-reading-ayah="1"]').first()
+  ).not.toBeInViewport();
+  await selectSource('Reading notes');
+  await expect(fileViewport).toHaveJSProperty('scrollTop', 350);
+  await expect
+    .poll(() => state.config.positions?.[bookKey]?.uuid ?? 0)
+    .toBeGreaterThan(1);
+  await selectSource('Saheeh International');
+  await expect(bookViewport).toHaveJSProperty('scrollTop', 450);
+  await bookViewport.evaluate((element) => {
+    element.scrollTop = 600;
+  });
+  await expect(bookViewport).toHaveJSProperty('scrollTop', 600);
+  const bookPosition = state.config.positions![bookKey];
+  await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+  await expect.poll(() => state.config.layout?.isBottomTabOpen).toBe(false);
+  await expect
+    .poll(() => state.config.positions?.[bookKey])
+    .not.toEqual(bookPosition);
+  await page.reload();
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  await expect(bookViewport).toHaveJSProperty('scrollTop', 600);
+  await selectSource('Reading notes');
+  await expect(fileViewport).toHaveJSProperty('scrollTop', 350);
+});
+
 for (const { theme, scenario } of [
   { theme: 'light', scenario: 'inactive tab' },
   { theme: 'dark', scenario: 'visible Document without an editing cursor' },

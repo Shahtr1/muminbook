@@ -14,6 +14,7 @@ import type { DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
+import { connectionPositionIdentity } from '../../workspacePositionKey';
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import { connectionId } from '../../connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
@@ -136,11 +137,9 @@ export function ConnectionReader({
   const { surface } = useSemanticColors();
   const { surahs, quranStructure, connectionJump, clearConnectionJump } =
     useSuhufWorkspaceContext();
-  const { position, savePosition } = useWorkspacePosition([
-    'connections',
-    tab.kind,
-    tab.source,
-  ]);
+  const { position, savePosition } = useWorkspacePosition(
+    connectionPositionIdentity(tab)
+  );
   const [lastJump, setLastJump] = useState<{
     position?: SuhufPosition;
     revision: number;
