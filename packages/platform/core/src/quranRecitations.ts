@@ -9,3 +9,4 @@ export interface QuranRecordingSet {
 }
 
 export const defaultQuranRecordingSetId: QuranRecordingSetId = '7';
+export const maxSadaPlaylistTracks = 570;
