@@ -60,6 +60,7 @@ export function useQuranRecitation(
     | {
         ayah: Pick<AyahContent, 'uuid' | 'surahId' | 'ayahNumber'>;
         isCurrent?: () => boolean;
+        paused: boolean;
         persist: boolean;
       }
     | undefined
@@ -172,6 +173,7 @@ export function useQuranRecitation(
         pendingSelection.current = {
           ayah,
           isCurrent: current?.isCurrent,
+          paused,
           persist,
         };
         return;
@@ -231,7 +233,7 @@ export function useQuranRecitation(
       const pending = pendingSelection.current;
       pendingSelection.current = undefined;
       if (pending.isCurrent?.() !== false)
-        void select(pending.ayah, true, pending.persist);
+        void select(pending.ayah, pending.paused, pending.persist);
       return;
     }
     const savedAyah = getPendingRecitationAyah?.() ?? recitationAyah;
@@ -240,6 +242,7 @@ export function useQuranRecitation(
       !active ||
       !tabId ||
       !savedAyah ||
+      tracking ||
       selectionStore?.getPending() ||
       preferenceLoading
     )
@@ -248,11 +251,6 @@ export function useQuranRecitation(
     if (lastSelection.current === key) return;
     const ayah = ayahFromUuid(savedAyah, surahs);
     if (!ayah) return;
-    const targetSurah = surahs.find(({ _id }) => _id === ayah.surahId)?.uuid;
-    if (player?.origin === origin && player.surah === targetSurah && tracking) {
-      lastSelection.current = key;
-      return;
-    }
     lastSelection.current = key;
     void select(ayah, true, false);
   }, [

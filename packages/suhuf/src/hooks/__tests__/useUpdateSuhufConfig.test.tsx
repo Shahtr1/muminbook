@@ -2,12 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useUpdateSuhufConfig } from '../useUpdateSuhufConfig';
+import { useSuhuf } from '../useSuhuf';
 import * as services from '../../suhuf.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import React from 'react';
 
 vi.mock('../../suhuf.service', () => ({
   updateSuhufConfig: vi.fn(),
+  getSuhuf: vi.fn(),
 }));
 
 vi.mock('@muminbook/web/ui/toast/useXToast', () => ({
@@ -36,6 +38,33 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       {children}
     </QueryClientProvider>
   );
+
+  it('preserves pending configuration when a workspace is reopened', async () => {
+    const id = 'reopened';
+    const saved = {
+      _id: id,
+      config: { layout: { isBottomTabOpen: false, connectionTabs: [] } },
+    };
+    const next = {
+      ...saved,
+      config: { layout: { ...saved.config.layout, isBottomTabOpen: true } },
+    };
+    testQueryClient.setQueryData(['suhuf', id], saved);
+    vi.mocked(services.getSuhuf).mockResolvedValue(saved);
+    const response = Promise.withResolvers<typeof next>();
+    vi.mocked(services.updateSuhufConfig).mockReturnValueOnce(response.promise);
+    const mutation = renderHook(() => useUpdateSuhufConfig(id), { wrapper });
+    mutation.result.current.mutate({ layout: { isBottomTabOpen: true } });
+    await waitFor(() => expect(services.updateSuhufConfig).toHaveBeenCalled());
+    mutation.unmount();
+
+    const reopened = renderHook(() => useSuhuf(id), { wrapper });
+    expect(reopened.result.current.data).toEqual(next);
+    expect(services.getSuhuf).not.toHaveBeenCalled();
+    response.resolve(next);
+    await waitFor(() => expect(testQueryClient.isMutating()).toBe(0));
+    expect(reopened.result.current.data).toEqual(next);
+  });
 
   /* ------------------------------------------------------------------ */
   /* BASIC */

@@ -398,6 +398,40 @@ it('does not move the current screen when another device adds a window', () => {
   expect(result.current.navigation.tabs).toHaveLength(2);
 });
 
+it.each([true, false])(
+  'clears local playback only after a successful close (%s)',
+  async (success) => {
+    const clearPlayback = vi.fn();
+    const deletion = Promise.withResolvers<void>();
+    deleteWindow.mockReturnValue(deletion.promise);
+    useWindows.mockReturnValue({ windows: [primaryWindow], isSuccess: true });
+    const { result, rerender } = renderNavigation(
+      '/notes/note-1',
+      {
+        ...windowApps,
+        Notes: { ...windowApps.Notes, audioSessionId: (id) => `notes:${id}` },
+      },
+      undefined,
+      clearPlayback
+    );
+
+    act(() => result.current.navigation.minimizeWindow());
+    expect(clearPlayback).not.toHaveBeenCalled();
+    act(() => result.current.navigation.closeWindow(primaryWindow._id));
+    expect(clearPlayback).not.toHaveBeenCalled();
+    if (success) {
+      useWindows.mockReturnValue({ windows: [], isSuccess: true });
+      rerender();
+      await act(async () => deletion.resolve());
+      expect(clearPlayback).toHaveBeenCalledExactlyOnceWith('notes:note-1');
+    } else {
+      await act(async () => deletion.reject(new Error('Delete failed')));
+      expect(clearPlayback).not.toHaveBeenCalled();
+      expect(result.current.navigation.tabs).toHaveLength(1);
+    }
+  }
+);
+
 it('stops only a remotely deleted minimized window audio session and preserves the current page', () => {
   const clearPlayback = vi.fn();
   useWindows.mockReturnValue({

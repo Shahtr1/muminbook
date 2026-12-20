@@ -167,7 +167,12 @@ export function useWindowNavigation(
               app.rename(typeId._id, title)
             );
         },
-        delete: () => deleteWindow({ id: _id, contentQueryKey }),
+        delete: async () => {
+          await deleteWindow({ id: _id, contentQueryKey });
+          knownWindows.current.delete(_id);
+          const sessionId = app.audioSessionId?.(typeId._id);
+          if (sessionId) clearPlayback?.(sessionId);
+        },
       },
     ];
   });
