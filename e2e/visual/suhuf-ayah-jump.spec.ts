@@ -348,6 +348,12 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       footnotes.getByText('No footnotes for this ayah.')
     ).toBeVisible();
+    const connections = page.getByRole('dialog', {
+      name: 'Passage connections',
+    });
+    await expect(connections).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(connections).toBeHidden();
     const jump = tools.getByRole('button', {
       name: 'Jump from Surah 2, Ayah 90',
     });
