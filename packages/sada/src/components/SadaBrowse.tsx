@@ -368,7 +368,7 @@ export function SadaBrowse({
                     )
                   : [...(current.playlists ?? []), playlist],
               }));
-            if (query && !matches(playlist.title))
+            if (query && !search.matches(playlist.title))
               updateWorkspace({ search: '' });
           }}
         />

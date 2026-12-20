@@ -58,6 +58,11 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
     isAllowedPackageImport('admin/src', '@muminbook/web/transport'),
     true
   );
+  assert.equal(isAllowedPackageImport('sada/src', '@muminbook/core'), true);
+  assert.equal(
+    isAllowedPackageImport('sada/src', '@muminbook/core/src/nameSearch'),
+    false
+  );
   assert.equal(
     isAllowedPackageImport('admin/server', '@muminbook/server/requestOwner'),
     true
