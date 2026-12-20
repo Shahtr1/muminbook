@@ -41,6 +41,7 @@ export interface SuhufPanel {
 }
 
 export interface SuhufLayout {
+  connectionTabs?: ConnectionSource[];
   leftTab?: string;
   isLeftTabOpen?: boolean;
   bottomTab?: string;
@@ -58,6 +59,12 @@ export interface SuhufLayout {
     sidebarOpen?: boolean;
     sidebarWidth?: number;
   }[];
+}
+
+export interface ConnectionSource {
+  kind: 'book' | 'file';
+  source: string;
+  name: string;
 }
 
 export interface SuhufPosition {

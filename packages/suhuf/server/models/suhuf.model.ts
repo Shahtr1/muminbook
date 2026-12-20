@@ -59,6 +59,11 @@ export interface SuhufDocument extends mongoose.Document {
       }
     >;
     layout?: {
+      connectionTabs?: {
+        kind: 'book' | 'file';
+        source: string;
+        name: string;
+      }[];
       followRecitation?: boolean;
       leftTab?: string;
       isLeftTabOpen: boolean;

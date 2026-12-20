@@ -22,6 +22,28 @@ export const divisionSchema = z.object({
 
 export const layoutSchema = z.object({
   layout: z.object({
+    connectionTabs: z
+      .array(
+        z.discriminatedUnion('kind', [
+          z.object({
+            kind: z.literal('book'),
+            source: z.string().min(1).max(256),
+            name: z.string().min(1).max(512),
+          }),
+          z.object({
+            kind: z.literal('file'),
+            source: z.string().regex(/^[a-f0-9]{24}$/),
+            name: z.string().min(1).max(512),
+          }),
+        ])
+      )
+      .max(5)
+      .refine(
+        (tabs) =>
+          new Set(tabs.map((tab) => `${tab.kind}:${tab.source}`)).size ===
+          tabs.length
+      )
+      .optional(),
     followRecitation: z.boolean().optional(),
     leftTab: z.string().optional(),
     isLeftTabOpen: z.boolean().optional(),
