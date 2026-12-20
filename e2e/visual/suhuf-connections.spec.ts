@@ -23,6 +23,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   };
   let revision = 0;
   let bottomRequests = 0;
+  let folderRequests = 0;
   let failText = false;
   let textGate: Promise<void> | undefined;
   let preferences: QuranReadingPreferences = {};
@@ -114,6 +115,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (pathname === '/resources') folderRequests += 1;
     if (pathname === '/resources/search') {
       const query = searchParams.get('q') ?? '';
       return route.fulfill({
@@ -228,6 +230,7 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
     config,
     preferences: () => preferences,
     bottomRequests: () => bottomRequests,
+    folderRequests: () => folderRequests,
     failText: (value: boolean) => {
       failText = value;
     },
@@ -402,6 +405,7 @@ for (const mode of ['light', 'dark']) {
     }
     const tabs = header.getByRole('tab', { includeHidden: true });
     await expect(tabs).toHaveCount(2);
+    expect(state.folderRequests()).toBe(0);
     expect((await addSource.boundingBox())!.height).toBeCloseTo(
       (await header.boundingBox())!.height,
       0
@@ -681,6 +685,7 @@ for (const mode of ['light', 'dark']) {
       .getByRole('button', { name: 'Add sources', exact: true })
       .click();
     const picker = page.getByRole('dialog', { name: 'Connections sources' });
+    await expect.poll(state.folderRequests).toBeGreaterThan(0);
     await picker
       .getByRole('textbox', { name: 'Search sources' })
       .fill('Saheeh');

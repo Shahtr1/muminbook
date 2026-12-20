@@ -105,6 +105,8 @@ export function ConnectionSourcesPopover({
     <Popover.Root
       ids={{ trigger: triggerId }}
       open={open}
+      lazyMount
+      unmountOnExit
       onOpenChange={({ open }) => {
         setOpen(open);
         if (open) {

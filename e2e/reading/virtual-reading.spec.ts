@@ -1,5 +1,27 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test as base, type Page, type Route } from '@playwright/test';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
+
+const apiOrigin = 'http://localhost:4005';
+const test = base.extend<{ isolateReadingApi: void }>({
+  isolateReadingApi: [
+    async ({ page }, use) => {
+      const unexpected: string[] = [];
+      await page.route(`${apiOrigin}/**`, (route) => {
+        const request = route.request();
+        unexpected.push(
+          `${request.method()} ${new URL(request.url()).pathname}`
+        );
+        return route.abort();
+      });
+      await use();
+      expect(
+        unexpected,
+        'Reading fixtures must handle every API request'
+      ).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -93,10 +115,10 @@ async function openReading(
   );
   await page.route(
     (url) =>
-      Object.prototype.hasOwnProperty.call(responses, url.pathname) ||
-      url.pathname === `/books/${source}`,
+      url.origin === apiOrigin &&
+      (Object.hasOwn(responses, url.pathname) ||
+        url.pathname === `/books/${source}`),
     async (route) => {
-      if (route.request().isNavigationRequest()) return route.fallback();
       const { pathname } = new URL(route.request().url());
       if (pathname === `/books/${source}`) return respond(route);
       await route.fulfill({ json: responses[pathname] });
