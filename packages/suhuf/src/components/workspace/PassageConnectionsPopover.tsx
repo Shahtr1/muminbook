@@ -9,13 +9,11 @@ import {
   Stack,
   Tabs,
   Text,
-  useTabsContext,
 } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -27,16 +25,14 @@ import {
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import {
-  AllConnectionsIcon,
   ConnectionBookIcon,
-  ConnectionFolderIcon,
   ConnectionPlayIcon,
 } from '../icons/ConnectionIcons';
 
 const categories = [
-  { value: 'all', label: 'All connections', Icon: AllConnectionsIcon },
-  { value: 'books', label: 'Books', Icon: ConnectionBookIcon },
-  { value: 'files', label: 'My Files', Icon: ConnectionFolderIcon },
+  { value: 'all', label: 'All' },
+  { value: 'books', label: 'Books' },
+  { value: 'files', label: 'Files' },
 ];
 
 function ReplaceConnectionSources({
@@ -107,21 +103,6 @@ function ReplaceConnectionSources({
   );
 }
 
-function ConnectionCategory({
-  value,
-  label,
-  Icon,
-}: (typeof categories)[number]) {
-  const triggerId = useTabsContext().getTriggerProps({ value }).id;
-  return (
-    <Tooltip ids={{ trigger: triggerId }} content={label}>
-      <Tabs.Trigger value={value} aria-label={label} flex="1">
-        <Icon aria-hidden="true" />
-      </Tabs.Trigger>
-    </Tooltip>
-  );
-}
-
 export function PassageConnectionsContent({
   books,
   play,
@@ -169,8 +150,15 @@ export function PassageConnectionsContent({
         flex="1"
       >
         <Tabs.List aria-label="Connection categories">
-          {categories.map((item) => (
-            <ConnectionCategory key={item.value} {...item} />
+          {categories.map(({ value, label }) => (
+            <Tabs.Trigger
+              key={value}
+              value={value}
+              flex="1"
+              justifyContent="center"
+            >
+              {label}
+            </Tabs.Trigger>
           ))}
         </Tabs.List>
         <Box maxH="40dvh" minH={0} flex="1" overflowY="auto" pt="2">

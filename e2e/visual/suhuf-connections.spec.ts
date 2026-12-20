@@ -255,8 +255,11 @@ for (const mode of ['light', 'dark']) {
     });
     await expect(chooser).toBeVisible();
     const search = chooser.getByRole('textbox', { name: 'Search connections' });
+    await expect(
+      chooser.getByRole('tab', { name: 'All', exact: true })
+    ).toHaveAttribute('aria-selected', 'true');
     await search.fill('Saheeh');
-    await chooser.getByRole('tab', { name: 'My Files', exact: true }).click();
+    await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
     await expect(chooser.getByText('No connections found.')).toBeVisible();
     await chooser.getByRole('tab', { name: 'Books', exact: true }).click();
     await expect(search).toHaveValue('Saheeh');
