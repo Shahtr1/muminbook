@@ -94,7 +94,8 @@ export function DocumentFile(props: FileProps) {
     gcTime: 0,
     retry: false,
   });
-  if (document.isPending) return <Loader />;
+  if (document.isPending)
+    return <Loader role="status" aria-label="Loading Document" />;
   if (document.isError)
     return <SomethingWentWrong onRetry={() => void document.refetch()} />;
   return <LoadedDocument key={props.id} {...props} initial={document.data} />;

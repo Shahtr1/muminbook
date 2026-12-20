@@ -350,6 +350,102 @@ async function setup(
   };
 }
 
+test('reloading an open Document restores its saved cursor and scroll', async ({
+  page,
+}) => {
+  const fileId = 'b'.repeat(24);
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await setup(
+    page,
+    'dark',
+    {
+      layout: { isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            {
+              id: `file:${fileId}`,
+              fileType: 'user',
+              source: fileId,
+              name: 'Reading notes',
+            },
+          ],
+        },
+      ],
+      positions: {
+        [positionKey(['file', fileId])]: {
+          id: 'document',
+          word: 4,
+          offset: 64,
+        },
+      },
+    },
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: Array.from({ length: 50 }, (_, index) => ({
+          type: 'paragraph',
+          attrs: {
+            id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+          },
+          content: [{ type: 'text', text: `Study paragraph ${index + 1}` }],
+        })),
+      },
+    }
+  );
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  const contentLoad = Promise.withResolvers<void>();
+  await page.route(
+    `**/resources/${fileId}/content`,
+    async (route) => {
+      await contentLoad.promise;
+      await route.fallback();
+    },
+    { times: 1 }
+  );
+  try {
+    await page.reload();
+    const panel = page.getByRole('tabpanel', {
+      name: 'Reading notes',
+      exact: true,
+    });
+    const loader = panel.getByRole('status', { name: 'Loading Document' });
+    await expect(loader).toBeVisible();
+    const contentArea = (await panel.boundingBox())!;
+    const loadingArea = (await loader.boundingBox())!;
+    const ring = (await loader.locator('[data-loading-ring]').boundingBox())!;
+    expect(loadingArea.width).toBeCloseTo(contentArea.width, 0);
+    expect(loadingArea.height).toBeCloseTo(contentArea.height, 0);
+    expect(ring.x + ring.width / 2).toBeCloseTo(
+      contentArea.x + contentArea.width / 2,
+      0
+    );
+    expect(ring.y + ring.height / 2).toBeCloseTo(
+      contentArea.y + contentArea.height / 2,
+      0
+    );
+  } finally {
+    contentLoad.resolve();
+  }
+  await expect(editor).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel('Line 1, column 4')).toBeVisible();
+  const viewport = page.locator('[data-document-canvas]').locator('..');
+  await expect
+    .poll(() => viewport.evaluate((element) => element.scrollTop))
+    .toBe(64);
+  expect(pageErrors).toEqual([]);
+});
+
 for (const createNew of [false, true]) {
   test(`Add to Document can ${createNew ? 'create a note in a folder and retry opening it' : 'find an existing note in My Files'}`, async ({
     page,

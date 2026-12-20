@@ -132,14 +132,14 @@ function cursorPosition(
 }
 
 export function useDocumentLineGuides(
-  editor: Editor,
+  editor: Editor | null,
   canvas: RefObject<HTMLElement | null>
 ) {
   const [rows, setRows] = useState<ReturnType<typeof lineOffsets>>([]);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   useEffect(() => {
     const surface = canvas.current;
-    if (!surface) return;
+    if (!editor || !surface) return;
     let frame = 0;
     let disposed = false;
     const schedule = () => {

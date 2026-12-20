@@ -4,6 +4,7 @@ import {
 } from './documentContentExtensions';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
 import { Box, Button, Flex, Input } from '@chakra-ui/react';
+import { Loader } from '@muminbook/web/ui/Loader';
 import {
   maxDocumentLines,
   type BookPassageAddress,
@@ -67,6 +68,7 @@ export function DocumentEditor({
   const [editingLink, setEditingLink] = useState(false);
   const [url, setUrl] = useState('');
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       ...extensions,
       DocumentLineLimit.configure({
@@ -104,7 +106,7 @@ export function DocumentEditor({
   });
   const hasLink = useEditorState({
     editor,
-    selector: ({ editor }) => editor.isActive('link'),
+    selector: ({ editor }) => Boolean(editor?.isActive('link')),
   });
   const { rows, cursor } = useDocumentLineGuides(editor, canvas);
   const numberSize = (size: number) => Math.max(10, size * 0.8);
@@ -121,7 +123,7 @@ export function DocumentEditor({
   }
 
   useEffect(() => {
-    if (content === editorContent.current) return;
+    if (!editor || content === editorContent.current) return;
     editorContent.current = content;
     editor.commands.setContent(content, { emitUpdate: false });
     editingCursor.current = undefined;
@@ -129,13 +131,14 @@ export function DocumentEditor({
 
   useEffect(() => {
     const saved = initialPosition.current;
-    if (!saved) return;
+    if (!editor || !saved) return;
     if (saved.word) editor.commands.setTextSelection(saved.word);
     if (viewport.current) viewport.current.scrollTop = saved.offset;
   }, [editor]);
 
   useEffect(() => {
-    if (!citationRequest || !consumeCitation?.(citationRequest)) return;
+    if (!editor || !citationRequest || !consumeCitation?.(citationRequest))
+      return;
     const { doc } = editor.state;
     const cursor = editingCursor.current;
     const end = doc.content.size;
@@ -162,6 +165,8 @@ export function DocumentEditor({
       .run();
     if (inserted) editingCursor.current = editor.state.selection.to;
   }, [editor, citationRequest, consumeCitation]);
+
+  if (!editor) return <Loader role="status" aria-label="Loading Document" />;
 
   return (
     <Flex
