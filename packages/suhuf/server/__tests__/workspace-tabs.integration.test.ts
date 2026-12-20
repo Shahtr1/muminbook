@@ -344,6 +344,8 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       saveQuranReadingPreferences(reader, {
         recordingSetId: '174',
       }),
+      saveQuranReadingPreferences(reader, { connectionTextScale: { ar: 80 } }),
+      saveQuranReadingPreferences(reader, { connectionTextScale: { en: 130 } }),
       saveQuranReadingPreferences(other, { juz: '#339933' }),
     ]);
 
@@ -353,6 +355,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       hizb: '#854ac0',
       recordingSetId: '174',
       readingTextScale: { ar: 120, en: 90 },
+      connectionTextScale: { ar: 80, en: 130 },
     });
     await deleteOwnedSuhufData(reader);
     expect(await getQuranReadingPreferences(reader)).toEqual({});

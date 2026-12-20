@@ -106,7 +106,7 @@ export const suhufStudio = {
       name: 'Suhuf Connections footnotes',
       variants: 'Horizontal reading tools and collapsible footnotes',
       description:
-        'Adjust the reading size and see the current ayah. Click anywhere on the footnote strip to expand or collapse the footnotes and move the toolbar with the reading pane.',
+        'Adjust the Connections text size and see the current ayah. Click anywhere on the footnote strip to expand or collapse the footnotes and move the toolbar with the reading pane.',
       usage:
         '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
       Preview: () =>

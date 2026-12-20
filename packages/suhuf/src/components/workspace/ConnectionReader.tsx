@@ -130,7 +130,9 @@ export function ConnectionReader({
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
   const destination = books.find((book) => book.uuid === tab.source);
-  const { textScale, onTextScaleChange } = useReadingTextScale(tab.source);
+  const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
+    area: 'connections',
+  });
   const unavailable =
     tab.kind === 'book' &&
     (!isQuranReadingSource(tab.source) ||

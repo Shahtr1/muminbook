@@ -8,6 +8,9 @@ const textScale = z
   .int()
   .min(READING_TEXT_SCALE.min)
   .max(READING_TEXT_SCALE.max);
+const languageScales = z
+  .strictObject({ ar: textScale, en: textScale })
+  .partial();
 
 export const quranReadingPreferencesSchema = z
   .strictObject({
@@ -16,8 +19,7 @@ export const quranReadingPreferencesSchema = z
     hizb: color,
     ruku: color,
     recordingSetId: recordingSetIdSchema,
-    readingTextScale: z
-      .strictObject({ ar: textScale, en: textScale })
-      .partial(),
+    readingTextScale: languageScales,
+    connectionTextScale: languageScales,
   })
   .partial();

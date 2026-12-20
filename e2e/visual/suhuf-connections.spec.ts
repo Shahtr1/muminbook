@@ -139,6 +139,10 @@ async function setup(page: Page, mode: string, savedConfig?: SuhufConfig) {
             ...preferences.readingTextScale,
             ...patch.readingTextScale,
           },
+          connectionTextScale: {
+            ...preferences.connectionTextScale,
+            ...patch.connectionTextScale,
+          },
         };
       }
       return route.fulfill({ json: preferences });
@@ -334,7 +338,7 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
     .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
 });
 
-test('Shares book text size between main reader and Connections', async ({
+test('Persists separate book text sizes for the main reader and Connections', async ({
   page,
 }) => {
   const state = await setup(page, 'dark', {
@@ -378,19 +382,25 @@ test('Shares book text size between main reader and Connections', async ({
   const largerSize = await mainText.evaluate(
     (element) => getComputedStyle(element).fontSize
   );
-  await expect(connectionText).toHaveCSS('font-size', largerSize);
-  await expect
-    .poll(() => state.preferences().readingTextScale)
-    .toEqual({ en: 110 });
-  await page.reload();
-  await expect(mainText).toHaveCSS('font-size', largerSize);
-  await expect(connectionText).toHaveCSS('font-size', largerSize);
-  await connection.getByRole('button', { name: 'Decrease text size' }).click();
-  await expect(mainText).toHaveCSS('font-size', initialSize);
   await expect(connectionText).toHaveCSS('font-size', initialSize);
   await expect
     .poll(() => state.preferences().readingTextScale)
-    .toEqual({ en: 100 });
+    .toEqual({ en: 110 });
+  await connection.getByRole('button', { name: 'Decrease text size' }).click();
+  await expect(connectionText).not.toHaveCSS('font-size', initialSize);
+  await expect(mainText).toHaveCSS('font-size', largerSize);
+  const smallerSize = await connectionText.evaluate(
+    (element) => getComputedStyle(element).fontSize
+  );
+  await expect
+    .poll(() => state.preferences())
+    .toMatchObject({
+      readingTextScale: { en: 110 },
+      connectionTextScale: { en: 90 },
+    });
+  await page.reload();
+  await expect(mainText).toHaveCSS('font-size', largerSize);
+  await expect(connectionText).toHaveCSS('font-size', smallerSize);
 });
 
 test('Opening multiple connections at the tab limit replaces only the chosen sources', async ({

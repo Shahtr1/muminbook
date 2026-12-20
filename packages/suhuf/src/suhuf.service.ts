@@ -6,6 +6,7 @@ import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;
   readingTextScale?: Partial<Record<'ar' | 'en', number>>;
+  connectionTextScale?: QuranReadingPreferences['readingTextScale'];
 };
 
 export const createSuhuf = (data?: { title?: string }) =>
