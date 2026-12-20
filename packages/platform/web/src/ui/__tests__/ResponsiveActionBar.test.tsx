@@ -49,19 +49,25 @@ it.each([false, true])(
         </AppearanceProvider>
       </ChakraProvider>
     );
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: overflow ? 'More tools' : 'Alignment',
-      })
-    );
+    const trigger = screen.getByRole('button', {
+      name: overflow ? 'More tools' : 'Alignment',
+    });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog', {
+      name: overflow ? 'More tools' : 'Alignment',
+    });
+    expect(dialog).toHaveAttribute('data-state', 'open');
     if (overflow)
       fireEvent.click(await screen.findByRole('button', { name: 'Alignment' }));
     fireEvent.click(
       await screen.findByRole('button', { name: 'Right to left' })
     );
     expect(onSelect).toHaveBeenCalledOnce();
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    );
+    // jsdom does not finish CSS exit animations, so presence can retain the
+    // closed content. Verify dismissal rather than animation-driven removal.
+    await waitFor(() => {
+      expect(dialog).toHaveAttribute('data-state', 'closed');
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
   }
 );
