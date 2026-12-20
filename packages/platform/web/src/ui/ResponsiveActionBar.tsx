@@ -2,6 +2,7 @@ import {
   Button,
   Collapsible,
   Flex,
+  Icon,
   IconButton,
   Popover,
   Portal,
@@ -13,6 +14,7 @@ import {
 } from '@chakra-ui/react';
 import { useId, useState, type ReactElement, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
+import { LuCheck, LuChevronDown } from 'react-icons/lu';
 import { EllipsisVerticalIcon } from './icons/EllipsisVerticalIcon';
 import { useParentWidth } from './hooks/useParentWidth';
 import { Tooltip } from './tooltip';
@@ -30,7 +32,7 @@ export type ResponsiveAction = ActionIdentity & {
 };
 
 export type ResponsiveActionGroup = ActionIdentity & {
-  actions: readonly ResponsiveAction[];
+  actions: readonly Entry[];
   expandPriority?: number;
 };
 
@@ -126,7 +128,6 @@ function ActionMenuRow({
       variant="ghost"
       justifyContent="flex-start"
       {...appearance?.popoverButton}
-      {...(action.pressed && { variant: 'subtle' })}
       aria-pressed={action.pressed}
       disabled={action.disabled}
       color={action.danger ? 'fg.error' : appearance?.popoverButton?.color}
@@ -144,7 +145,75 @@ function ActionMenuRow({
       ) : (
         action.label
       )}
+      {action.pressed !== undefined && (
+        <Icon
+          as={LuCheck}
+          aria-hidden="true"
+          data-action-checked={action.pressed ? '' : undefined}
+          marginInlineStart="auto"
+          flexShrink={0}
+          visibility={action.pressed ? 'visible' : 'hidden'}
+        />
+      )}
     </Button>
+  );
+}
+
+function ActionMenuEntries({
+  entries,
+  close,
+  appearance,
+}: {
+  entries: readonly Entry[];
+  close: () => void;
+  appearance?: Appearance;
+}) {
+  return entries.map((entry) =>
+    'actions' in entry ? (
+      <Collapsible.Root key={entry.id}>
+        <Collapsible.Trigger asChild>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            w="full"
+            justifyContent="flex-start"
+            {...appearance?.popoverButton}
+          >
+            {entry.icon}
+            {entry.label}
+            <Collapsible.Indicator asChild>
+              <Icon
+                as={LuChevronDown}
+                aria-hidden="true"
+                data-action-group-chevron=""
+                marginInlineStart="auto"
+                flexShrink={0}
+                rotate="-90deg"
+                _rtl={{ rotate: '90deg' }}
+                _open={{ rotate: '0deg' }}
+              />
+            </Collapsible.Indicator>
+          </Button>
+        </Collapsible.Trigger>
+        <Collapsible.Content>
+          <Stack ps="3" gap={0}>
+            <ActionMenuEntries
+              entries={entry.actions}
+              close={close}
+              appearance={appearance}
+            />
+          </Stack>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    ) : (
+      <ActionMenuRow
+        key={entry.id}
+        action={entry}
+        close={close}
+        appearance={appearance}
+      />
+    )
   );
 }
 
@@ -204,7 +273,8 @@ export function ResponsiveActionBar({
   const iconButton = (
     label: string,
     icon: ReactNode,
-    action?: ResponsiveAction
+    action?: ResponsiveAction,
+    disclosure = false
   ) => (
     <IconButton
       type="button"
@@ -212,15 +282,28 @@ export function ResponsiveActionBar({
       variant="ghost"
       size="2xs"
       {...appearance?.iconButton}
-      {...(action?.pressed && { variant: 'subtle' })}
       aria-pressed={action?.pressed}
       disabled={action?.disabled}
       boxSize={`${buttonSize}px`}
       minW={`${buttonSize}px`}
       flexShrink={0}
+      position="relative"
       onClick={action?.onSelect}
     >
       {icon}
+      {(disclosure || action?.pressed) && (
+        <Icon
+          as={disclosure ? LuChevronDown : LuCheck}
+          aria-hidden="true"
+          data-action-group-chevron={disclosure ? '' : undefined}
+          data-action-checked={action?.pressed ? '' : undefined}
+          position="absolute"
+          insetInlineEnd="0"
+          bottom="0"
+          style={{ width: 10, height: 10 }}
+          pointerEvents="none"
+        />
+      )}
     </IconButton>
   );
 
@@ -242,20 +325,17 @@ export function ResponsiveActionBar({
             label={entry.label}
             open={openPopover === `group:${entry.id}`}
             onOpenChange={(open) => changePopover(`group:${entry.id}`, open)}
-            trigger={iconButton(entry.label, entry.icon)}
+            trigger={iconButton(entry.label, entry.icon, undefined, true)}
             tooltipPlacement={appearance?.tooltipPlacement}
             showArrow={appearance?.showPopoverArrow}
           >
-            {(close) =>
-              entry.actions.map((action) => (
-                <ActionMenuRow
-                  key={action.id}
-                  action={action}
-                  close={close}
-                  appearance={appearance}
-                />
-              ))
-            }
+            {(close) => (
+              <ActionMenuEntries
+                entries={entry.actions}
+                close={close}
+                appearance={appearance}
+              />
+            )}
           </ActionPopover>
         ) : (
           <Tooltip
@@ -275,51 +355,20 @@ export function ResponsiveActionBar({
           onOpenChange={(open) => changePopover('overflow', open)}
           trigger={iconButton(
             overflowLabel,
-            <EllipsisVerticalIcon aria-hidden="true" />
+            <EllipsisVerticalIcon aria-hidden="true" />,
+            undefined,
+            true
           )}
           tooltipPlacement={appearance?.tooltipPlacement}
           showArrow={appearance?.showPopoverArrow}
         >
-          {(close) =>
-            actions.slice(visibleCount).map((entry) =>
-              'actions' in entry ? (
-                <Collapsible.Root key={entry.id}>
-                  <Collapsible.Trigger asChild>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      w="full"
-                      justifyContent="flex-start"
-                      {...appearance?.popoverButton}
-                    >
-                      {entry.icon}
-                      {entry.label}
-                    </Button>
-                  </Collapsible.Trigger>
-                  <Collapsible.Content>
-                    <Stack ps="3" gap={0}>
-                      {entry.actions.map((action) => (
-                        <ActionMenuRow
-                          key={action.id}
-                          action={action}
-                          close={close}
-                          appearance={appearance}
-                        />
-                      ))}
-                    </Stack>
-                  </Collapsible.Content>
-                </Collapsible.Root>
-              ) : (
-                <ActionMenuRow
-                  key={entry.id}
-                  action={entry}
-                  close={close}
-                  appearance={appearance}
-                />
-              )
-            )
-          }
+          {(close) => (
+            <ActionMenuEntries
+              entries={actions.slice(visibleCount)}
+              close={close}
+              appearance={appearance}
+            />
+          )}
         </ActionPopover>
       )}
     </Flex>

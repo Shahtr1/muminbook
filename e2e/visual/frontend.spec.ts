@@ -137,7 +137,8 @@ async function reviewScreenshot(page: Page, name: string, stylePath?: string) {
 async function documentAction(
   page: Page,
   category: string | undefined,
-  action: string
+  action: string,
+  subgroup?: string
 ) {
   const toolbar = page.getByRole('group', { name: 'Document tools' });
   const direct = toolbar.getByRole('button', { name: action, exact: true });
@@ -169,6 +170,18 @@ async function documentAction(
     }
   }
   await expect(popup).toBeVisible();
+  if (subgroup) {
+    const section = popup.getByRole('button', { name: subgroup, exact: true });
+    const chevron = section.locator('[data-action-group-chevron]');
+    await expect(chevron).toBeVisible();
+    await expect(chevron).toHaveAttribute('data-state', 'closed');
+    await expect(
+      popup.getByRole('button', { name: action, exact: true })
+    ).toBeHidden();
+    await section.press('Enter');
+    await expect(section).toHaveAttribute('aria-expanded', 'true');
+    await expect(chevron).toHaveAttribute('data-state', 'open');
+  }
   // Category expansion changes the row positions inside the scrollable menu.
   await popup.evaluate(async (element) => {
     await Promise.all(
@@ -177,9 +190,24 @@ async function documentAction(
         .map((animation) => animation.finished.catch(() => undefined))
     );
   });
-  await popup
-    .getByRole('button', { name: action, exact: true })
-    .click({ timeout: 8_000 });
+  if (subgroup) {
+    const path = test.info().outputPath('document-nested-tool-group.png');
+    await popup.screenshot({ path });
+    await test.info().attach('Nested document tools', {
+      path,
+      contentType: 'image/png',
+    });
+  }
+  const item = popup.getByRole('button', { name: action, exact: true });
+  if (action === 'Show line numbers') {
+    const selected = (await item.getAttribute('aria-pressed')) === 'true';
+    const check = item.locator('[data-action-checked]');
+    if (selected) await expect(check).toBeVisible();
+    else await expect(check).toHaveCount(0);
+    if (test.info().project.name === 'desktop') await page.mouse.move(0, 0);
+    await expect(item).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
+  await item.click({ timeout: 8_000 });
   await expect(popup).toBeHidden();
 }
 
@@ -3422,10 +3450,12 @@ for (const mode of ['light', 'dark'] as const) {
         const viewport = page.viewportSize()!;
         await page.setViewportSize({ ...viewport, width: 1060 });
         await expect(
-          tools.getByRole('button', {
-            name: 'Alignment and direction',
-            exact: true,
-          })
+          tools
+            .getByRole('button', {
+              name: 'Alignment and direction',
+              exact: true,
+            })
+            .locator('[data-action-group-chevron]')
         ).toBeVisible();
         await expect(bold).toBeVisible();
         await expect(format).toHaveCount(0);
@@ -3493,7 +3523,12 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('textbox', { name: 'Link URL' })
         .fill('https://example.test/study');
       await page.getByRole('button', { name: 'Apply link' }).click();
-      await documentAction(page, 'Alignment and direction', 'Right to left');
+      await documentAction(
+        page,
+        'Alignment and direction',
+        'Right to left',
+        'Direction'
+      );
       await page.getByRole('button', { name: 'Retry save' }).click();
       await expect(page.getByText('Saved', { exact: true })).toBeVisible();
       expect(saved.content.content?.[0].content?.[0].marks).toContainEqual({

@@ -87,7 +87,7 @@ export function DocumentToolbar({
   const group = (
     label: string,
     Icon: EditorIcon,
-    actions: ResponsiveAction[],
+    actions: (ResponsiveAction | ResponsiveActionGroup)[],
     expandPriority?: number
   ): ResponsiveActionGroup => ({
     id: label,
@@ -280,11 +280,11 @@ export function DocumentToolbar({
       ],
       3
     ),
-    group(
-      'Alignment and direction',
-      icons.AlignLeftIcon,
-      [
-        ...(
+    group('Alignment and direction', icons.AlignLeftIcon, [
+      group(
+        'Alignment',
+        icons.AlignLeftIcon,
+        (
           [
             ['left', 'Align left', icons.AlignLeftIcon],
             ['center', 'Align center', icons.AlignCenterIcon],
@@ -295,8 +295,12 @@ export function DocumentToolbar({
           action(label, Icon, () => focused().setTextAlign(align).run(), {
             pressed: selection.block.textAlign === align,
           })
-        ),
-        ...(
+        )
+      ),
+      group(
+        'Direction',
+        icons.ParagraphIcon,
+        (
           [
             ['auto', 'Auto direction', icons.ParagraphIcon],
             ['ltr', 'Left to right', icons.IndentIcon],
@@ -309,10 +313,9 @@ export function DocumentToolbar({
             () => focused().setTextDirection(direction).run(),
             { pressed: (selection.block.dir ?? 'auto') === direction }
           )
-        ),
-      ],
-      5
-    ),
+        )
+      ),
+    ]),
     group(
       'Search',
       icons.FindIcon,
@@ -372,7 +375,7 @@ export function DocumentToolbar({
             ...actionStyle,
             css: {
               '& svg': { boxSize: touchLayout ? '20px' : '18px' },
-              '&[aria-expanded=true], &[aria-pressed=true]': {
+              '&[aria-expanded=true]': {
                 bg: icon.hover,
                 color: text.primary,
               },
@@ -391,7 +394,6 @@ export function DocumentToolbar({
             borderRadius: 'sm',
             focusVisibleRing: 'inside',
             _hover: { bg: suhufSidebarHover },
-            _pressed: { bg: icon.hover },
             _disabled: { opacity: 0.45, cursor: 'default' },
             css: { '& svg': { color: icon.default, boxSize: '16px' } },
           },

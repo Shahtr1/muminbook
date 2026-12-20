@@ -138,7 +138,7 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf document editor',
       variants:
-        'Responsive tool groups with distinct formatting and size icons, line guides, font families and sizes, search and export',
+        'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
       description:
         'Edit the sample notes, toggle line numbers and row shading in View, or resize to see tools move into categories and overflow. One tool menu opens at a time and long menus scroll within the viewport.',
       usage:
