@@ -246,6 +246,7 @@ test('both Suhuf jump controls reposition text already visible without fetching'
   await expect(target).toBeInViewport();
   const start = await reader.evaluate((element) => element.scrollTop);
   await first.click();
+  await page.getByRole('button', { name: 'Play ayah', exact: true }).click();
   const recitationJump = page.getByRole('button', {
     name: 'Go to Surah 2, ayah 90',
   });
@@ -381,6 +382,10 @@ for (const mode of ['light', 'dark'] as const) {
     ).toBe(true);
     const hide = page.getByRole('button', { name: 'Hide footnotes' });
     const show = page.getByRole('button', { name: 'Show footnotes' });
+    if (hasTouch) {
+      await expect(footnotes).toBeHidden();
+      await show.click();
+    }
     await expect(
       footnotes.getByText('A note on the first phrase.')
     ).toBeVisible();
@@ -606,6 +611,7 @@ test('Suhuf fetches an ayah on confirmation and returns to an offscreen recitati
   const ayah = dialog.getByRole('textbox', { name: 'Ayah' });
   const position = tools.getByRole('button', { name: /Jump from/ });
   await reader.locator('[data-reading-ayah="97"] [data-reading-text]').click();
+  await page.getByRole('button', { name: 'Play ayah', exact: true }).click();
   await expect(recitationJump).toBeVisible();
   await recitationJump.click();
   await position.click();

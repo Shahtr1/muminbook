@@ -167,7 +167,6 @@ const ReadingRow = memo(function ReadingRow({
   leadingLabelWidth,
   blockHeight,
   rowShadow,
-  selectWholeItems,
 }: {
   line: ReadingLine;
   items: ReadingFlowItem[];
@@ -179,7 +178,6 @@ const ReadingRow = memo(function ReadingRow({
   leadingLabelWidth: number;
   blockHeight: number;
   rowShadow?: string;
-  selectWholeItems: boolean;
 }) {
   if (line.kind === 'block') {
     const item = items[line.item];
@@ -284,9 +282,7 @@ const ReadingRow = memo(function ReadingRow({
               text
             );
           const ayah =
-            selectWholeItems && item.kind === 'text' && item.selectable
-              ? item.id
-              : undefined;
+            item.kind === 'text' && item.selectable ? item.id : undefined;
           return (
             <Fragment key={item.id}>
               {index > 0 && ' '}
@@ -978,7 +974,6 @@ export function VirtualReadingFlow({
             }
             blockHeight={blockHeight}
             rowShadow={rowShadow || undefined}
-            selectWholeItems={selectWholeItems}
           />
         );
       })}

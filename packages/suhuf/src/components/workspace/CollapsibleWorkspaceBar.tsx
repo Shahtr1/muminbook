@@ -1,6 +1,12 @@
 import { Box, Flex } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useId, type ReactNode } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   LuChevronDown,
   LuChevronUp,
@@ -9,6 +15,7 @@ import {
 } from 'react-icons/lu';
 import { suhufActiveAccent } from '../../suhufIdentity';
 import { WorkspaceAction } from './WorkspaceAction';
+import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 
 export function CollapsibleWorkspaceBar({
   position,
@@ -27,6 +34,27 @@ export function CollapsibleWorkspaceBar({
 }) {
   const { surface } = useSemanticColors();
   const contentId = useId();
+  const side = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(320);
+  const [sideWidth, setSideWidth] = useState<number>();
+  useLayoutEffect(() => {
+    if (position !== 'right') return;
+    const row = side.current?.parentElement?.parentElement;
+    if (!row) return;
+    const measure = () => setAvailableWidth(row.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [position]);
+  const sideMaximum = Math.max(
+    96,
+    Math.min(480, Math.floor(availableWidth * 0.5))
+  );
+  const width = Math.max(
+    96,
+    Math.min(sideMaximum, sideWidth ?? Math.min(240, availableWidth * 0.35))
+  );
   const bottom = position === 'bottom';
   const edge = expanded ? 'calc(100% - 1px)' : 0;
   const borderColor = expanded ? surface.gutter : suhufActiveAccent;
@@ -34,20 +62,34 @@ export function CollapsibleWorkspaceBar({
   if (position === 'right')
     return (
       <Flex
+        ref={side}
         role="group"
         aria-label={label}
         minH={0}
         h="full"
         flexShrink={0}
-        bg={surface.base}
+        bg={surface.content}
         borderLeftWidth="1px"
         borderColor={surface.gutter}
       >
+        {expanded && (
+          <WorkspaceResizeHandle
+            label="Resize footnotes"
+            controls={contentId}
+            vertical
+            pixels
+            reverse
+            value={width}
+            min={96}
+            max={sideMaximum}
+            onCommit={setSideWidth}
+          />
+        )}
         <WorkspaceAction
           label={`${expanded ? 'Hide' : 'Show'} ${controlsLabel}`}
           icon={expanded ? LuChevronRight : LuChevronLeft}
           iconSize={14}
-          tooltipPlacement="left"
+          tooltipPlacement="top"
           css={{ w: '20px', minW: '20px', alignSelf: 'center' }}
           aria-controls={contentId}
           aria-expanded={expanded}
@@ -57,7 +99,7 @@ export function CollapsibleWorkspaceBar({
           id={contentId}
           hidden={!expanded}
           minH={0}
-          w="clamp(120px, 25vw, 240px)"
+          w={`var(--suhuf-resize-preview, ${width}px)`}
           display={expanded ? 'flex' : 'none'}
         >
           {children}

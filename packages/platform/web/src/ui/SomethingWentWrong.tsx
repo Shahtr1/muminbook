@@ -33,6 +33,7 @@ export const SomethingWentWrong = ({
       height={height}
       justify="center"
       align="center"
+      overflowY={transparent ? 'auto' : undefined}
       {...rest}
     >
       <Alert.Root
@@ -41,7 +42,10 @@ export const SomethingWentWrong = ({
         flexDirection="column"
         alignItems="center"
         textAlign="center"
-        p={6}
+        p={transparent ? 2 : 6}
+        gap={transparent ? 1 : undefined}
+        my={transparent ? 'auto' : undefined}
+        flexShrink={transparent ? 0 : undefined}
         bg={transparent ? 'transparent' : undefined}
       >
         <Alert.Indicator boxSize="24px" />
@@ -50,7 +54,7 @@ export const SomethingWentWrong = ({
             Oops! Something went wrong.
           </Text>
         </Alert.Title>
-        <Alert.Description mb={4}>
+        <Alert.Description mb={transparent ? 1 : 4}>
           <Text>
             {onRetry
               ? `Please try loading the ${retryTarget} again.`

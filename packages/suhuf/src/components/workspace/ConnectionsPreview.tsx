@@ -1,4 +1,14 @@
-import { Flex, Tabs } from '@chakra-ui/react';
+import {
+  Button,
+  Flex,
+  Popover,
+  Portal,
+  Stack,
+  Tabs,
+  Text,
+} from '@chakra-ui/react';
+import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import { PassageConnectionsContent } from './PassageConnectionsPopover';
 import { useState } from 'react';
 import type { FileTreeFolderContentsProps } from '@muminbook/web/ui/file-tree/FileTree';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
@@ -92,6 +102,46 @@ export function ConnectionsPreview() {
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <ConnectionsExample />
+    </WindowAppearanceContext.Provider>
+  );
+}
+
+export function PassageConnectionsPreview() {
+  const [open, setOpen] = useState(false);
+  const [destination, setDestination] = useState('');
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <Stack>
+        <Popover.Root open={open} onOpenChange={({ open }) => setOpen(open)}>
+          <Popover.Trigger asChild>
+            <Button size="sm">Select a sample passage</Button>
+          </Popover.Trigger>
+          <Portal>
+            <Popover.Positioner>
+              <XPopoverContent
+                aria-label="Sample passage connections"
+                w="min(340px, calc(100vw - 24px))"
+                showArrow
+              >
+                <PassageConnectionsContent
+                  books={books}
+                  play={() => {
+                    setDestination('Sample recitation selected');
+                    setOpen(false);
+                  }}
+                  onChoose={(source) => {
+                    setDestination(source.name);
+                    setOpen(false);
+                  }}
+                />
+              </XPopoverContent>
+            </Popover.Positioner>
+          </Portal>
+        </Popover.Root>
+        <Text role="status" fontSize="sm">
+          {destination || 'Choose a connection from the sample passage.'}
+        </Text>
+      </Stack>
     </WindowAppearanceContext.Provider>
   );
 }

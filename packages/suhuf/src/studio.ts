@@ -21,7 +21,10 @@ import { DocumentConflictReviewPreview } from './components/workspace/DocumentCo
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
-import { ConnectionsPreview } from './components/workspace/ConnectionsPreview';
+import {
+  ConnectionsPreview,
+  PassageConnectionsPreview,
+} from './components/workspace/ConnectionsPreview';
 import * as connectionIcons from './components/icons/ConnectionIcons';
 
 export const suhufPlaybackSpecimen = {
@@ -88,6 +91,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf passage connections',
+      variants: 'Search, category tabs, and source choice',
+      description:
+        'Search related books, switch categories, and choose a destination from the passage popover.',
+      usage:
+        '<PassageConnectionsContent books={relatedBooks} play={playAyah} onChoose={openConnection} />',
+      Preview: PassageConnectionsPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf Connections footnotes',

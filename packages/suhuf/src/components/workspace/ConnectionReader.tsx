@@ -15,6 +15,7 @@ import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import { connectionId } from '../../connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
@@ -71,7 +72,9 @@ function DocumentReader({
         : undefined;
     if (status === 403 || status === 404)
       return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
-    return <SomethingWentWrong onRetry={() => void document.refetch()} />;
+    return (
+      <SomethingWentWrong transparent onRetry={() => void document.refetch()} />
+    );
   }
   return (
     <Box
@@ -100,22 +103,31 @@ export function ConnectionReader({
   tab: ConnectionSource;
   books: BookCatalogEntry[];
 }) {
-  const { surahs, quranStructure, connectionSelection } =
+  const { surface } = useSemanticColors();
+  const { surahs, quranStructure, connectionJump, clearConnectionJump } =
     useSuhufWorkspaceContext();
   const { position, savePosition } = useWorkspacePosition([
     'connections',
     tab.kind,
     tab.source,
   ]);
-  const [jump, setJump] = useState<SuhufPosition>();
+  const [jump, setJump] = useState<{
+    position?: SuhufPosition;
+    revision: number;
+  }>({ position, revision: 0 });
+  const tabId = connectionId(tab);
+  useLayoutEffect(() => {
+    if (connectionJump?.id !== tabId) return;
+    setJump({
+      position: connectionJump.position,
+      revision: connectionJump.revision,
+    });
+    clearConnectionJump();
+  }, [connectionJump, clearConnectionJump, tabId]);
   const [passageStore] = useState(createReadingPassageStore);
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
-  const [revision, setRevision] = useState(0);
-  const origin = books.find(
-    (book) => book.uuid === connectionSelection?.source
-  );
   const destination = books.find((book) => book.uuid === tab.source);
   const unavailable =
     tab.kind === 'book' &&
@@ -123,37 +135,11 @@ export function ConnectionReader({
       !destination ||
       destination.readingStatus === 'unavailable' ||
       destination.readingStatus === 'unsupported');
-  // These registered editions share the provider's canonical Quran ayah addresses.
-  const related =
-    tab.kind === 'book' &&
-    isQuranReadingSource(connectionSelection?.source) &&
-    origin?.sourceMetadata?.provider === 'quran-foundation' &&
-    destination?.sourceMetadata?.provider === 'quran-foundation' &&
-    connectionSelection?.passage;
-  function followSelection() {
-    if (!related) return;
-    const next = {
-      id: `ayah-${related.uuid}`,
-      uuid: related.uuid,
-      word: 0,
-      offset: 0,
-    };
-    setJump(next);
-    savePosition(next);
-    setRevision((value) => value + 1);
-  }
   if (unavailable)
     return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
-  const initial = jump ?? position;
+  const initial = jump.position ?? position;
   return (
     <Flex flex="1" minH="0" minW="0" direction="column">
-      {related && (
-        <Flex p="1" justify="end">
-          <Button size="xs" variant="ghost" onClick={followSelection}>
-            View selected passage {related.divisions.surah}:{related.ayahNumber}
-          </Button>
-        </Flex>
-      )}
       {tab.kind === 'file' ? (
         <DocumentReader
           source={tab.source}
@@ -162,17 +148,30 @@ export function ConnectionReader({
         />
       ) : initial ? (
         <ReadingViewPanel
-          key={`${connectionId(tab)}:${revision}`}
+          key={`${connectionId(tab)}:${jump.revision}`}
           source={tab.source}
           readOnly
+          transparentErrors
           showToolbars={false}
           initialPosition={initial}
           onPositionChange={savePosition}
           passageStore={passageStore}
           surahs={surahs}
           quranStructure={quranStructure}
-          translationAppearance={sahihReadingAppearance}
-          tafsirAppearance={tafsirReadingAppearance}
+          translationAppearance={{
+            ...sahihReadingAppearance,
+            viewport: {
+              ...sahihReadingAppearance.viewport,
+              bg: surface.content,
+            },
+          }}
+          tafsirAppearance={{
+            ...tafsirReadingAppearance,
+            viewport: {
+              ...tafsirReadingAppearance.viewport,
+              bg: surface.content,
+            },
+          }}
           scrollbarClassName={suhufScrollbarClassName}
           onFootnoteSelect={
             tab.source === 'sahih'
@@ -204,11 +203,7 @@ export function ConnectionReader({
         />
       ) : (
         <ConnectionsPrompt>
-          {connectionSelection
-            ? related
-              ? 'Choose View selected passage to open this source.'
-              : 'No connection to this selection.'
-            : 'Select a passage to see its connections.'}
+          Select a passage to see its connections.
         </ConnectionsPrompt>
       )}
     </Flex>

@@ -176,7 +176,7 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         {isPending ? (
           <Loader />
         ) : isError ? (
-          <SomethingWentWrong onRetry={() => void refetch()} />
+          <SomethingWentWrong transparent onRetry={() => void refetch()} />
         ) : !sources.length ? (
           <ConnectionsPrompt>Add sources to Connections.</ConnectionsPrompt>
         ) : (

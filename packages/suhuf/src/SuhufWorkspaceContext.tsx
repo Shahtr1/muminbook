@@ -40,7 +40,25 @@ import type {
   SuhufPosition,
   SuhufReadingFileSettings,
   WorkspaceFocusMode,
+  ConnectionSource,
 } from './types';
+import { connectionId, maxConnectionTabs } from './connections';
+
+export interface ConnectionSelection {
+  source: string;
+  passage?: QuranPassage;
+  rect?: { x: number; y: number; width: number; height: number };
+  play?: () => void;
+}
+
+function selectionRect() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount) return;
+  const { x, y, width, height } = selection
+    .getRangeAt(0)
+    .getBoundingClientRect();
+  return { x, y, width, height };
+}
 import {
   closePaneTab,
   fileTabId,
@@ -87,8 +105,21 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
-  connectionSelection?: { source: string; passage?: QuranPassage };
-  selectConnectionPassage: (source: string, passage: QuranPassage) => void;
+  connectionSelection?: ConnectionSelection;
+  connectionPopoverOpen: boolean;
+  setConnectionPopoverOpen: (open: boolean) => void;
+  connectionJump?: { id: string; position: SuhufPosition; revision: number };
+  clearConnectionJump: () => void;
+  openConnection: (
+    source: ConnectionSource,
+    position: SuhufPosition,
+    closeIds?: string[]
+  ) => boolean;
+  selectConnectionPassage: (
+    source: string,
+    passage: QuranPassage,
+    play?: () => void
+  ) => void;
   selectConnectionDocument: (source: string) => void;
   layout: SuhufLayout;
   panels: SuhufPanel[];
@@ -149,17 +180,20 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
-  const [connectionSelection, setConnectionSelection] = useState<{
-    source: string;
-    passage?: QuranPassage;
-  }>();
+  const [connectionSelection, setConnectionSelection] =
+    useState<ConnectionSelection>();
+  const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
+  const [connectionJump, setConnectionJump] =
+    useState<WorkspaceContext['connectionJump']>();
+  const connectionJumpSequence = useRef(0);
+  const clearConnectionJump = useCallback(
+    () => setConnectionJump(undefined),
+    []
+  );
   const selectConnectionPassage = useCallback(
-    (source: string, passage: QuranPassage) => {
-      setConnectionSelection((current) =>
-        current?.source === source && current.passage?.uuid === passage.uuid
-          ? current
-          : { source, passage }
-      );
+    (source: string, passage: QuranPassage, play?: () => void) => {
+      setConnectionSelection({ source, passage, rect: selectionRect(), play });
+      setConnectionPopoverOpen(true);
     },
     []
   );
@@ -424,9 +458,46 @@ export function SuhufProvider({
 
   const value: WorkspaceContext = {
     connectionSelection,
+    connectionPopoverOpen,
+    setConnectionPopoverOpen,
+    connectionJump,
+    clearConnectionJump,
+    openConnection: (source, position, closeIds = []) => {
+      const current = currentConfig();
+      const savedTabs = current?.layout?.connectionTabs ?? [];
+      const id = connectionId(source);
+      const tabs = savedTabs.filter(
+        (tab) => !closeIds.includes(connectionId(tab))
+      );
+      const exists = tabs.some((tab) => connectionId(tab) === id);
+      if (!exists && tabs.length >= maxConnectionTabs) return false;
+      const key = positionKey(['connections', source.kind, source.source]);
+      recordPosition(key, position);
+      savePositions(undefined, {
+        layout: {
+          bottomTab: id,
+          isBottomTabOpen: true,
+          ...((!exists || closeIds.length > 0) && {
+            connectionTabs: exists ? tabs : [...tabs, source],
+          }),
+        },
+      });
+      setConnectionJump({
+        id,
+        position,
+        revision: ++connectionJumpSequence.current,
+      });
+      setConnectionPopoverOpen(false);
+      return true;
+    },
     selectConnectionPassage,
-    selectConnectionDocument: (source) =>
-      setConnectionSelection({ source: `file:${source}` }),
+    selectConnectionDocument: (source) => {
+      setConnectionSelection({
+        source: `file:${source}`,
+        rect: selectionRect(),
+      });
+      setConnectionPopoverOpen(true);
+    },
     ...data,
     layout,
     panels,

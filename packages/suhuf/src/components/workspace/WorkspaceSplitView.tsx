@@ -9,6 +9,7 @@ import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewP
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import {
   lazy,
@@ -82,7 +83,12 @@ function PanelContent({
     panel.active,
     passageStore
   );
-  const [footnotesOpen, setFootnotesOpen] = useState(true);
+  const defaultFootnotesOpen = useSafeBreakpointValue({
+    base: false,
+    sm: true,
+  });
+  const [footnotesOverride, setFootnotesOpen] = useState<boolean>();
+  const footnotesOpen = footnotesOverride ?? defaultFootnotesOpen ?? false;
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const openFootnote = useCallback(
@@ -134,7 +140,27 @@ function PanelContent({
     return (
       <ReadingViewPanel
         source={source}
-        onPassageSelect={(passage) => selectConnectionPassage(source, passage)}
+        onPassageSelect={(passage) => {
+          const surahId = surahs.find(
+            (surah) => surah.uuid === passage.divisions.surah
+          )?._id;
+          selectConnectionPassage(
+            source,
+            passage,
+            recitation.select && surahId
+              ? () => {
+                  void recitation.select?.(
+                    {
+                      uuid: passage.uuid,
+                      ayahNumber: passage.ayahNumber,
+                      surahId,
+                    },
+                    false
+                  );
+                }
+              : undefined
+          );
+        }}
         textScale={textScale}
         onTextScaleChange={(change) =>
           updateReadingFile(source, (settings) => ({
@@ -190,7 +216,7 @@ function PanelContent({
                   expanded={footnotesOpen}
                   onToggle={() => {
                     setFootnoteSelection(undefined);
-                    setFootnotesOpen((open) => !open);
+                    setFootnotesOpen(!footnotesOpen);
                   }}
                 />
               )
@@ -214,9 +240,6 @@ function PanelContent({
         divisionColors={divisionColors}
         quranInteraction={{
           backgrounds: suhufAyahBackgrounds,
-          onAyahSelect: (ayah) => {
-            void recitation.select?.(ayah);
-          },
         }}
       />
     );

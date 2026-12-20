@@ -49,6 +49,7 @@ export const ReadingViewPanel = ({
   quranInteraction,
   onPassageSelect,
   readOnly = false,
+  transparentErrors = false,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -76,6 +77,7 @@ export const ReadingViewPanel = ({
   quranInteraction?: QuranReaderInteraction;
   onPassageSelect?: (passage: QuranPassage) => void;
   readOnly?: boolean;
+  transparentErrors?: boolean;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
@@ -87,7 +89,7 @@ export const ReadingViewPanel = ({
     const params = getReadingPanelParams(source, division, quranStructure);
     if (!params) {
       console.error('config not present');
-      return <SomethingWentWrong />;
+      return <SomethingWentWrong transparent={transparentErrors} />;
     }
 
     const { divisionType, divisionNumber, category } = params;
@@ -96,6 +98,7 @@ export const ReadingViewPanel = ({
       <ReadingContentLoader
         key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
+        transparentErrors={transparentErrors}
         className={scrollbarClassName}
         viewportStyles={
           category === 'tafsir'

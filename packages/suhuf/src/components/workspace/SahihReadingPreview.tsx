@@ -72,7 +72,9 @@ const ayat: AyahContent[] = [
 
 export function SahihReadingPreview({
   footnotesPosition = 'bottom',
-}: { footnotesPosition?: 'bottom' | 'right' } = {}) {
+}: {
+  footnotesPosition?: 'bottom' | 'right';
+}) {
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [passageStore] = useState(createReadingPassageStore);
   const [expanded, setExpanded] = useState(true);

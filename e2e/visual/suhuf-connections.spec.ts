@@ -235,13 +235,24 @@ for (const mode of ['light', 'dark']) {
       selection.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
-    const view = page.getByRole('button', {
-      name: 'View selected passage 1:1',
+    const chooser = page.getByRole('dialog', {
+      name: 'Passage connections',
+      exact: true,
     });
-    await expect(view).toBeVisible();
+    await expect(chooser).toBeVisible();
+    const search = chooser.getByRole('textbox', { name: 'Search connections' });
+    await search.fill('Saheeh');
+    await chooser.getByRole('tab', { name: 'My Files', exact: true }).click();
+    await expect(chooser.getByText('No connections found.')).toBeVisible();
+    await chooser.getByRole('tab', { name: 'Books', exact: true }).click();
+    await expect(search).toHaveValue('Saheeh');
     expect(state.bottomRequests()).toBe(0);
     const releaseText = state.pauseText();
-    await view.click();
+    await chooser.getByRole('button', { name: /Saheeh International/ }).click();
+    await expect(chooser).toBeHidden();
+    await expect(
+      page.getByRole('button', { name: /View selected passage/ })
+    ).toHaveCount(0);
     const bottom = page.getByRole('tabpanel', {
       name: 'Saheeh International',
       exact: true,
@@ -255,6 +266,15 @@ for (const mode of ['light', 'dark']) {
       const loadingArea = await loader.boundingBox();
       expect(loadingArea!.width).toBeCloseTo(contentArea!.width, 0);
       expect(loadingArea!.height).toBeCloseTo(contentArea!.height, 0);
+      const ring = (await loader.locator('[data-loading-ring]').boundingBox())!;
+      expect(ring.x + ring.width / 2).toBeCloseTo(
+        contentArea!.x + contentArea!.width / 2,
+        0
+      );
+      expect(ring.y + ring.height / 2).toBeCloseTo(
+        contentArea!.y + contentArea!.height / 2,
+        0
+      );
       await info.attach(`connections-pending-${mode}`, {
         body: await page.screenshot({
           path: info.outputPath('connections-pending.png'),
@@ -276,6 +296,12 @@ for (const mode of ['light', 'dark']) {
     await expect(
       bottom.locator('[data-reading-text]').first()
     ).toBeInViewport();
+    await expect(
+      bottom.getByRole('button', { name: 'Show footnotes' })
+    ).toBeVisible();
+    await expect(
+      bottom.getByRole('region', { name: 'Footnote text' })
+    ).toBeHidden();
     await bottom
       .getByRole('button', { name: 'Read footnote 1 for ayah 1' })
       .click();
@@ -291,6 +317,21 @@ for (const mode of ['light', 'dark']) {
       element.scrollTop = 50;
     });
     await expect(footnotes).toHaveJSProperty('scrollTop', 50);
+    const resize = bottom.getByRole('separator', { name: 'Resize footnotes' });
+    const originalWidth = Number(await resize.getAttribute('aria-valuenow'));
+    await resize.press('ArrowRight');
+    await expect(resize).toHaveAttribute(
+      'aria-valuenow',
+      String(Math.round(Math.max(96, originalWidth - 16)))
+    );
+    const readingSurface = bottom.getByRole('region', { name: 'Book text' });
+    await expect(readingSurface).toHaveCSS(
+      'background-color',
+      await header
+        .getByRole('tab', { selected: true })
+        .evaluate((element) => getComputedStyle(element).backgroundColor)
+    );
+
     await info.attach(`connections-reader-${mode}`, {
       body: await page.screenshot({
         path: info.outputPath('connections-reader.png'),
@@ -306,6 +347,25 @@ for (const mode of ['light', 'dark']) {
     await header.getByRole('button', { name: 'Expand bottom panel' }).click();
     const retry = bottom.getByRole('button', { name: 'Retry loading text' });
     await expect(retry).toBeVisible({ timeout: 15_000 });
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    const error = bottom.getByRole('alert');
+    const content = (await bottom
+      .getByRole('region', { name: 'Book text' })
+      .boundingBox())!;
+    const errorBox = (await error.boundingBox())!;
+    expect(
+      Math.abs(errorBox.x + errorBox.width / 2 - content.x - content.width / 2)
+    ).toBeLessThan(2);
+    expect(
+      Math.abs(
+        errorBox.y + errorBox.height / 2 - content.y - content.height / 2
+      )
+    ).toBeLessThan(2);
+    await expect(error.locator('.chakra-alert__root')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)'
+    );
+
     await info.attach(`connections-error-${mode}`, {
       body: await page.screenshot({
         path: info.outputPath('connections-error.png'),

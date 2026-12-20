@@ -138,7 +138,7 @@ for (const profile of profiles) {
             : '[aria-label="Maximized reading controls"]';
         const control = (label: string) =>
           `${root} button[aria-label="${label}"]:enabled`;
-        const readyRoot = `${root}:has(button[aria-label="Play"]:enabled)`;
+        const readyRoot = `${root}:has(button[aria-label="Pause"]:enabled)`;
         const ayahTarget = (ayah: number) =>
           surface === 'rail'
             ? {
@@ -158,7 +158,7 @@ for (const profile of profiles) {
         });
         await expect(play).toBeDisabled();
         const ready = async (ayah: number) => {
-          await expect(play).toBeEnabled();
+          await expect(pause).toBeEnabled();
           if (surface === 'rail')
             await expect(
               controls.getByRole('button', {
@@ -170,9 +170,14 @@ for (const profile of profiles) {
               controls.getByLabel('Elapsed playback time')
             ).toHaveText(`0:${String(ayah - 1).padStart(2, '0')}`);
         };
+        const playAyah = page.getByRole('button', {
+          name: 'Play ayah',
+          exact: true,
+        });
+        await text(start.uuid).click();
         await sample(
           `${surface}ColdSelect`,
-          text(start.uuid),
+          playAyah,
           () => ready(start.ayah),
           ayahTarget(start.ayah),
           {
@@ -181,12 +186,15 @@ for (const profile of profiles) {
           }
         );
         for (const offset of [1, 0, 1]) {
+          await text(start.uuid + offset).click();
           await sample(
             `${surface}Select`,
-            text(start.uuid + offset),
+            playAyah,
             () => ready(start.ayah + offset),
             ayahTarget(start.ayah + offset)
           );
+          await pause.click();
+          await expect(play).toBeEnabled();
           await sample(
             `${surface}Play`,
             play,

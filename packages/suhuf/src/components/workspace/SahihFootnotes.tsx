@@ -67,7 +67,7 @@ export function SahihFootnotes({
         flex="1"
         minH={0}
         minW={0}
-        bg={surface.base}
+        bg={position === 'right' ? surface.content : surface.base}
         px="3"
         pt="2"
         pb="2"
