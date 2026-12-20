@@ -2,6 +2,18 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { getSuhuf } from '../suhuf.service';
 
+export function isSavingWorkspace(
+  client: ReturnType<typeof useQueryClient>,
+  id: string | undefined
+) {
+  return (
+    client.isMutating({
+      predicate: (mutation) =>
+        mutation.options.scope?.id === `suhuf-config-${id}`,
+    }) > 0
+  );
+}
+
 export const suhufOptions = (id: string | undefined) =>
   queryOptions({
     queryKey: ['suhuf', id],
@@ -19,14 +31,11 @@ export const suhufOptions = (id: string | undefined) =>
 
 export const useSuhuf = (id: string | undefined) => {
   const client = useQueryClient();
-  const saving = () =>
-    client.isMutating({
-      predicate: (mutation) =>
-        mutation.options.scope?.id === `suhuf-config-${id}`,
-    }) > 0;
+  const saving = () => isSavingWorkspace(client, id);
   return useQuery({
     ...suhufOptions(id),
     staleTime: 0,
+    refetchOnMount: () => !saving(),
     refetchOnWindowFocus: () => !saving(),
     refetchOnReconnect: () => !saving(),
     refetchInterval: () => (saving() ? false : 15_000),

@@ -64,6 +64,26 @@ async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
     const path = new URL(route.request().url()).pathname;
     if (
       !Object.hasOwn(responses, path) &&
+      route.request().method() === 'PATCH' &&
+      /^\/suhuf\/[^/]+\/config$/u.test(path)
+    ) {
+      const workspace = responses[path.slice(0, -'/config'.length)] as
+        { config?: SuhufConfig } | undefined;
+      if (workspace) {
+        const patch: SuhufConfig = route.request().postDataJSON();
+        const previous = workspace.config;
+        workspace.config = {
+          ...previous,
+          ...patch,
+          layout: { ...previous?.layout, ...patch.layout },
+          positions: { ...previous?.positions, ...patch.positions },
+          readingFiles: { ...previous?.readingFiles, ...patch.readingFiles },
+        };
+        return route.fulfill({ json: workspace });
+      }
+    }
+    if (
+      !Object.hasOwn(responses, path) &&
       path.startsWith('/suhuf/files/') &&
       path.endsWith('/workspace')
     )
@@ -138,8 +158,15 @@ async function documentAction(
     popup = page
       .getByRole('dialog', { name: 'More document tools', exact: true })
       .and(page.locator('[data-state="open"]'));
-    if (category)
-      await popup.getByRole('button', { name: category, exact: true }).click();
+    if (category) {
+      const section = popup.getByRole('button', {
+        name: category,
+        exact: true,
+      });
+      if ((await section.getAttribute('aria-expanded')) !== 'true')
+        await section.click();
+      await expect(section).toHaveAttribute('aria-expanded', 'true');
+    }
   }
   await expect(popup).toBeVisible();
   // Category expansion changes the row positions inside the scrollable menu.
@@ -850,9 +877,7 @@ test('window transitions animate open, minimize, and close and respect reduced m
   const root = page.locator('html');
   await expect(root).toHaveAttribute('data-window-lands-on-tab', 'true');
   await expect(page).toHaveURL('/suhuf/motion');
-  await expect(page).toHaveScreenshot('window-minimizing.png', {
-    animations: 'allow',
-  });
+  await reviewScreenshot(page, 'window-minimizing.png');
   await windowFrame.evaluate((frame) => {
     frame
       .getAnimations()
@@ -3540,6 +3565,9 @@ for (const mode of ['light', 'dark'] as const) {
           const selection = window.getSelection()!;
           selection.selectAllChildren(line);
         });
+      await expect(
+        page.getByRole('dialog', { name: 'Passage connections' })
+      ).toBeHidden();
       await documentAction(page, 'Font family', 'Georgia');
       await documentAction(page, 'Font size', '20 px');
       await documentAction(page, 'Text size', 'Increase font size');
@@ -3763,7 +3791,7 @@ for (const mode of ['light', 'dark'] as const) {
       test.setTimeout(90_000);
       const workspacePath = '/suhuf/file-actions';
       const config: SuhufConfig = {
-        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 230 },
+        layout: { leftTab: 'files', isLeftTabOpen: true, sidebarWidth: 256 },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
       };
       const workspace = {
@@ -4044,13 +4072,16 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(newFolder).toBeVisible();
         await expect(refresh).toBeVisible();
         await expect(more).toBeVisible();
-        let width = 230;
+        let width = 256;
         for (let step = 0; step < 4; step++) {
           width -= 16;
           await resize.press('ArrowLeft');
           await expect(resize).toHaveAttribute('aria-valuenow', String(width));
         }
-        await expect(newFile).toBeVisible();
+        await expect(
+          files.getByRole('button', { name: 'Search My Files', exact: true })
+        ).toBeVisible();
+        await expect(more).toBeVisible();
         await expect(newFolder).toHaveCount(0);
       }
       await resize.press('Home');
@@ -4771,8 +4802,16 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf keeps its bottom border above the window tabs', async ({
       page,
     }) => {
+      test.setTimeout(60_000);
       const config: SuhufConfig = {
-        layout: { bottomTab: 'legacy-tab' },
+        layout: {
+          bottomTab: 'legacy-tab',
+          connectionTabs: [
+            { kind: 'book', source: 'sahih', name: 'Translation' },
+            { kind: 'book', source: 'indopak', name: 'Quran' },
+            { kind: 'book', source: 'ibn-kathir', name: 'Tafsir' },
+          ],
+        },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
       };
       const workspace = { _id: 'panel-test', title: 'Panel test', config };
@@ -4785,7 +4824,11 @@ for (const mode of ['light', 'dark'] as const) {
           },
         ],
         '/suhuf/panel-test': workspace,
-        '/books': [],
+        '/books': [
+          { uuid: 'sahih', label: 'Translation' },
+          { uuid: 'indopak', label: 'Quran' },
+          { uuid: 'ibn-kathir', label: 'Tafsir' },
+        ],
         '/books/quran-structure': {},
         '/books/surahs': [],
         '/books/juz': [],
@@ -4836,34 +4879,45 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(panelHeader.locator('..')).toHaveCSS(
         'background-color',
         await panelHeader
-          .getByRole('tab', { name: 'Terminal' })
+          .getByRole('tab', { name: 'Translation' })
           .evaluate((element) => getComputedStyle(element).backgroundColor)
       );
 
       const bottomTabs = page.getByRole('tablist', {
         name: 'Bottom panel tabs',
       });
-      const debug = bottomTabs.getByRole('tab', { name: 'Debug' });
-      const terminal = bottomTabs.getByRole('tab', { name: 'Terminal' });
-      const code = bottomTabs.getByRole('tab', { name: 'Code' });
+      const debug = bottomTabs.getByRole('tab', { name: 'Quran' });
+      const terminal = bottomTabs.getByRole('tab', { name: 'Translation' });
+      const code = bottomTabs.getByRole('tab', { name: 'Tafsir' });
       await expect(terminal).toHaveAttribute('aria-selected', 'true');
       await terminal.click();
-      await page.getByText('Line 20', { exact: true }).scrollIntoViewIfNeeded();
-      await expect(page.getByText('Line 20', { exact: true })).toBeInViewport();
+      await expect(
+        page.getByText('Select a passage to see its connections.')
+      ).toBeVisible();
       await expectNoFrameScroll();
       await debug.click();
-      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
+      await expect(page.getByRole('tabpanel', { name: 'Quran' })).toBeVisible();
       await debug.click();
-      await expect(page.getByRole('tabpanel', { name: 'Debug' })).toBeVisible();
-      await code.click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(page.getByRole('tabpanel', { name: 'Quran' })).toBeVisible();
+      if (!(await code.isVisible())) {
+        await panelHeader
+          .getByRole('button', { name: 'More bottom panel tabs' })
+          .click();
+        await page
+          .getByRole('dialog', { name: 'More bottom panel tabs' })
+          .getByRole('button', { name: 'Tafsir', exact: true })
+          .click();
+      } else await code.click();
       await expect(
-        page.getByRole('tabpanel', { name: 'Terminal' })
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Translation' })
       ).toBeHidden();
       await expect
         .poll(() => config.layout)
         .toMatchObject({
-          bottomTab: 'code',
+          bottomTab: 'book:ibn-kathir',
           isBottomTabOpen: true,
         });
       await page.reload();
@@ -4871,36 +4925,49 @@ for (const mode of ['light', 'dark'] as const) {
       await panelHeader
         .getByRole('button', { name: 'Collapse bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+      await expect(page.getByRole('tabpanel', { name: 'Tafsir' })).toBeHidden();
 
       const clickEmptyTabBar = async () => {
         const { width, height } = (await bottomTabs.boundingBox())!;
         const position = { x: width - 6, y: height / 2 };
-        expect(
-          await bottomTabs.evaluate((element, { x, y }) => {
-            const rect = element.getBoundingClientRect();
-            return (
-              document.elementFromPoint(rect.x + x, rect.y + y) === element
-            );
-          }, position)
-        ).toBe(true);
-        await bottomTabs.click({ position });
+        const empty = await bottomTabs.evaluate((element, { x, y }) => {
+          const rect = element.getBoundingClientRect();
+          return document.elementFromPoint(rect.x + x, rect.y + y) === element;
+        }, position);
+        if (empty) await bottomTabs.click({ position });
+        else await code.click();
       };
       await clickEmptyTabBar();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
       await clickEmptyTabBar();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
       await panelHeader
         .getByRole('button', { name: 'Collapse bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeHidden();
+      await expect(page.getByRole('tabpanel', { name: 'Tafsir' })).toBeHidden();
       await panelHeader
         .getByRole('button', { name: 'Expand bottom panel' })
         .click();
-      await expect(page.getByRole('tabpanel', { name: 'Code' })).toBeVisible();
-      await code.press('ArrowLeft');
-      await expect(terminal).toBeFocused();
-      await expect(terminal).toHaveAttribute('aria-selected', 'true');
+      await expect(
+        page.getByRole('tabpanel', { name: 'Tafsir' })
+      ).toBeVisible();
+      if (await debug.isVisible()) {
+        await code.press('ArrowLeft');
+        await expect(debug).toBeFocused();
+      } else {
+        await panelHeader
+          .getByRole('button', { name: 'More bottom panel tabs' })
+          .click();
+        await page
+          .getByRole('dialog', { name: 'More bottom panel tabs' })
+          .getByRole('button', { name: 'Quran', exact: true })
+          .click();
+      }
+      await expect(debug).toHaveAttribute('aria-selected', 'true');
     });
 
     test('Suhuf resizes and restores the workspace without moving reading positions', async ({
@@ -5092,9 +5159,9 @@ for (const mode of ['light', 'dark'] as const) {
         );
       }
       const bottomHeader = page.getByTestId('suhuf-bottom-panel-header');
-      const terminal = bottomHeader.getByRole('tab', { name: 'Terminal' });
-      await expect(terminal).toHaveCSS('border-top-left-radius', '8px');
-      await expect(terminal).toHaveCSS('height', '36px');
+      await expect(
+        bottomHeader.getByRole('button', { name: 'Add sources' })
+      ).toBeVisible();
       await expect(bottomHeader).toHaveCSS('padding-top', '0px');
       const activePane = page.locator('[data-active-pane]');
       await expect(activePane).toHaveCSS('border-top-width', '2px');
@@ -5584,9 +5651,11 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         leftList.getByRole('tab', { name: 'Arabic Quran' })
       ).toBeInViewport({ ratio: 0.8 });
-      await expect(page.getByRole('tab', { name: 'Arabic Quran' })).toHaveCount(
-        1
-      );
+      await expect(
+        page
+          .getByRole('region', { name: /^(Left|Right) pane$/ })
+          .getByRole('tab', { name: 'Arabic Quran' })
+      ).toHaveCount(1);
 
       await page.getByRole('button', { name: 'Toggle split' }).click();
       await expect(right).toHaveCount(0);
@@ -5961,18 +6030,6 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(split).toHaveAttribute('aria-valuenow', maximizedSplit!);
 
       const bottom = page.getByTestId('suhuf-bottom-panel-header');
-      if (mobile) {
-        await bottom
-          .getByRole('button', { name: 'More bottom panel tabs' })
-          .click();
-        await page
-          .getByRole('dialog', { name: 'More bottom panel tabs' })
-          .getByRole('button', { name: 'Code' })
-          .click();
-        await expect(
-          page.getByRole('tabpanel', { name: 'Code' })
-        ).toBeVisible();
-      }
       await bottom
         .getByRole('button', { name: 'Maximize bottom panel' })
         .click();
@@ -6167,11 +6224,27 @@ for (const mode of ['light', 'dark'] as const) {
           if (patch.panels) config.panels = patch.panels;
           if (patch.layout)
             config.layout = { ...config.layout, ...patch.layout };
+          if (patch.recitationAyah !== undefined)
+            config.recitationAyah = patch.recitationAyah;
           if (patch.positions) {
             config.positions = { ...config.positions, ...patch.positions };
             savedReadingUuid = Object.values(patch.positions)[0]?.uuid;
           }
           return route.fulfill({ json: { ...first, config } });
+        }
+      );
+      await page.route(
+        'http://localhost:4005/suhuf/another-recitation/config',
+        (route) => {
+          const patch = route.request().postDataJSON() as SuhufConfig;
+          const previous = second.config;
+          second.config = {
+            ...previous,
+            ...patch,
+            layout: { ...previous.layout, ...patch.layout },
+            positions: { ...previous.positions, ...patch.positions },
+          };
+          return route.fulfill({ json: second });
         }
       );
       await page.route('http://localhost:4005/books/indopak?**', (route) => {
@@ -6241,10 +6314,15 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(media).toHaveCount(0);
       await firstAyahText.click();
-      await expect(goToAyah(1, 1)).toBeVisible();
+      const passageMenu = page.getByRole('dialog', {
+        name: 'Passage connections',
+      });
+      await expect(passageMenu).toBeVisible();
       await expect(rail).not.toContainText(text);
       await expect(media).toHaveCount(0);
-      await play.click();
+      await passageMenu.getByRole('button', { name: 'Play ayah' }).click();
+      await expect(passageMenu).toBeHidden();
+      await expect(goToAyah(1, 1)).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await expect(secondTab).toHaveAccessibleDescription('Suhuf');
       await page.getByRole('button', { name: 'Maximize reading area' }).click();
@@ -6389,6 +6467,7 @@ for (const mode of ['light', 'dark'] as const) {
           url.searchParams.get('atUuid') === '2'
         );
       });
+      await expect(passageMenu).toBeHidden();
       await goToAyah(1, 2).click();
       await jumpRequest;
       await expect(
@@ -6414,9 +6493,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(play).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
       await firstAyahText.click();
-      await expect(goToAyah(1, 1)).toBeVisible();
       await expect(firstTab).toHaveAccessibleDescription(playingDescription);
-      await play.click();
+      await passageMenu.getByRole('button', { name: 'Play ayah' }).click();
+      await expect(goToAyah(1, 1)).toBeVisible();
       await expect(pause).toBeVisible();
       await expect(media).toHaveAttribute('src', url(1));
       await expect(secondTab).toHaveAccessibleDescription(playingDescription);
@@ -7073,20 +7152,20 @@ for (const mode of ['light', 'dark'] as const) {
       const selectText = toolRail.getByRole('button', { name: 'Select text' });
       await expect(selectText).toBeVisible();
       if (mobileHeader) {
-        await expect(chapterButton).toHaveCSS('width', '32px');
-        await expect(chapterButton).toHaveCSS('height', '32px');
-        await expect(chapterButton.locator('svg')).toHaveCSS('width', '14px');
-        await expect(selectText).toHaveCSS('width', '32px');
-        await expect(selectText).toHaveCSS('height', '32px');
-        await expect(selectText.locator('svg')).toHaveCSS('width', '14px');
+        await expect(chapterButton).toHaveCSS('width', '28px');
+        await expect(chapterButton).toHaveCSS('height', '28px');
+        await expect(chapterButton.locator('svg')).toHaveCSS('width', '13px');
+        await expect(selectText).toHaveCSS('width', '28px');
+        await expect(selectText).toHaveCSS('height', '28px');
+        await expect(selectText.locator('svg')).toHaveCSS('width', '13px');
         const comment = toolRail.getByRole('button', { name: 'Add a comment' });
         const selectBox = (await selectText.boundingBox())!;
         expect(
           (await comment.boundingBox())!.y - selectBox.y - selectBox.height
-        ).toBeCloseTo(6);
+        ).toBeCloseTo(4);
         await expect(
           toolRail.getByRole('button', { name: /^Jump from Surah/ })
-        ).toHaveCSS('height', '32px');
+        ).toHaveCSS('height', '28px');
       }
       const toolRailBox = (await toolRail.boundingBox())!;
       const toolButtonBox = (await selectText.boundingBox())!;

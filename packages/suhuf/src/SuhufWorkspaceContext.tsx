@@ -2,6 +2,7 @@ import type {
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
+  QuranPassage,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -39,7 +40,25 @@ import type {
   SuhufPosition,
   SuhufReadingFileSettings,
   WorkspaceFocusMode,
+  ConnectionSource,
 } from './types';
+import { connectionId, maxConnectionTabs } from './connections';
+
+export interface ConnectionSelection {
+  source: string;
+  passage?: QuranPassage;
+  rect?: { x: number; y: number; width: number; height: number };
+  play?: () => void;
+}
+
+function selectionRect() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount) return;
+  const { x, y, width, height } = selection
+    .getRangeAt(0)
+    .getBoundingClientRect();
+  return { x, y, width, height };
+}
 import {
   closePaneTab,
   fileTabId,
@@ -86,6 +105,22 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
+  connectionSelection?: ConnectionSelection;
+  connectionPopoverOpen: boolean;
+  setConnectionPopoverOpen: (open: boolean) => void;
+  connectionJump?: { id: string; position: SuhufPosition; revision: number };
+  clearConnectionJump: () => void;
+  openConnection: (
+    source: ConnectionSource,
+    position: SuhufPosition,
+    closeIds?: string[]
+  ) => boolean;
+  selectConnectionPassage: (
+    source: string,
+    passage: QuranPassage,
+    play?: () => void
+  ) => void;
+  clearConnectionSelection: () => void;
   layout: SuhufLayout;
   panels: SuhufPanel[];
   readerJump?: QuranReaderJump;
@@ -145,6 +180,23 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [connectionSelection, setConnectionSelection] =
+    useState<ConnectionSelection>();
+  const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
+  const [connectionJump, setConnectionJump] =
+    useState<WorkspaceContext['connectionJump']>();
+  const connectionJumpSequence = useRef(0);
+  const clearConnectionJump = useCallback(
+    () => setConnectionJump(undefined),
+    []
+  );
+  const selectConnectionPassage = useCallback(
+    (source: string, passage: QuranPassage, play?: () => void) => {
+      setConnectionSelection({ source, passage, rect: selectionRect(), play });
+      setConnectionPopoverOpen(true);
+    },
+    []
+  );
   const {
     saveConfig,
     savePositions,
@@ -381,8 +433,16 @@ export function SuhufProvider({
   }
 
   const updateLayout = useCallback(
-    (partial: SuhufLayout) => updateConfig({ layout: partial }),
-    [updateConfig]
+    (partial: SuhufLayout) => {
+      if (
+        partial.bottomTab !== undefined ||
+        partial.connectionTabs ||
+        partial.isBottomTabOpen === false
+      ) {
+        savePositions(undefined, { layout: partial });
+      } else updateConfig({ layout: partial });
+    },
+    [savePositions, updateConfig]
   );
 
   function toggleSplit() {
@@ -397,6 +457,44 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
+    connectionSelection,
+    connectionPopoverOpen,
+    setConnectionPopoverOpen,
+    connectionJump,
+    clearConnectionJump,
+    openConnection: (source, position, closeIds = []) => {
+      const current = currentConfig();
+      const savedTabs = current?.layout?.connectionTabs ?? [];
+      const id = connectionId(source);
+      const tabs = savedTabs.filter(
+        (tab) => !closeIds.includes(connectionId(tab))
+      );
+      const exists = tabs.some((tab) => connectionId(tab) === id);
+      if (!exists && tabs.length >= maxConnectionTabs) return false;
+      const key = positionKey(['connections', source.kind, source.source]);
+      recordPosition(key, position);
+      savePositions(undefined, {
+        layout: {
+          bottomTab: id,
+          isBottomTabOpen: true,
+          ...((!exists || closeIds.length > 0) && {
+            connectionTabs: exists ? tabs : [...tabs, source],
+          }),
+        },
+      });
+      setConnectionJump({
+        id,
+        position,
+        revision: ++connectionJumpSequence.current,
+      });
+      setConnectionPopoverOpen(false);
+      return true;
+    },
+    selectConnectionPassage,
+    clearConnectionSelection: () => {
+      setConnectionSelection(undefined);
+      setConnectionPopoverOpen(false);
+    },
     ...data,
     layout,
     panels,

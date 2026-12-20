@@ -17,6 +17,7 @@ import { SidebarBookIcon } from '../icons/SidebarBookIcon';
 import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { PersonalFilesHeading } from './PersonalFilesHeading';
+import { PersonalFileSearchResults } from './PersonalFileSearchResults';
 import {
   WorkspaceSidebarRail,
   type WorkspaceSidebarSection,
@@ -77,6 +78,20 @@ function PreviewContents({
   return children({ resources: path ? (folders[path] ?? []) : [] });
 }
 
+async function searchPreviewFiles(query: string) {
+  const matches = Object.entries(folders)
+    .filter(([path]) => path.startsWith('my-files'))
+    .flatMap(([path, entries]) =>
+      entries
+        .filter(({ name }) => name.toLowerCase().includes(query))
+        .map((entry) => ({
+          ...entry,
+          path: `${decodeURIComponent(path)}/${entry.name}`,
+        }))
+    );
+  return { matches, hasMore: false };
+}
+
 export function SuhufSidebarRailPreview() {
   const [openSection, setOpenSection] = useState<
     WorkspaceSidebarSection | undefined
@@ -104,6 +119,7 @@ export function SuhufTreePreview() {
   const [selectedPath, setSelectedPath] = useState<string>();
   const [actionLabel, setActionLabel] = useState<string>();
   const [activeBook, setActiveBook] = useState('quran');
+  const [search, setSearch] = useState<string>();
   const resetSelection = () => {
     setSelected(undefined);
     setSelectedPath(undefined);
@@ -127,6 +143,8 @@ export function SuhufTreePreview() {
             selected={selected && { ...selected, pinned: false }}
             onSelectRoot={resetSelection}
             onAction={(_, label) => setActionLabel(label)}
+            searchValue={search}
+            onSearchChange={setSearch}
           />
           <ScrollFade
             h="118px"
@@ -138,26 +156,40 @@ export function SuhufTreePreview() {
               },
             }}
           >
-            <FileTree
-              showRoot={false}
-              appearance={suhufFileTreeAppearance}
-              activeFileId={
-                selected?.type === 'file' ? selected._id : undefined
-              }
-              activePath={selectedPath}
-              revealPath="my-files"
-              onSelectFolderEntry={(folder, parentPath) => {
-                setSelected(folder);
-                setSelectedPath(
-                  `${parentPath}/${encodeURIComponent(folder.name)}`
-                );
-              }}
-              onSelectFile={(file) => {
-                setSelected(file);
-                setSelectedPath(undefined);
-              }}
-              FolderContents={PreviewContents}
-            />
+            {search?.trim() ? (
+              <PersonalFileSearchResults
+                query={search}
+                search={searchPreviewFiles}
+                onChoose={(item) => {
+                  setSelected(item);
+                  setSelectedPath(
+                    item.path.split('/').map(encodeURIComponent).join('/')
+                  );
+                  setSearch(undefined);
+                }}
+              />
+            ) : (
+              <FileTree
+                showRoot={false}
+                appearance={suhufFileTreeAppearance}
+                activeFileId={
+                  selected?.type === 'file' ? selected._id : undefined
+                }
+                activePath={selectedPath}
+                revealPath={selectedPath ?? 'my-files'}
+                onSelectFolderEntry={(folder, parentPath) => {
+                  setSelected(folder);
+                  setSelectedPath(
+                    `${parentPath}/${encodeURIComponent(folder.name)}`
+                  );
+                }}
+                onSelectFile={(file) => {
+                  setSelected(file);
+                  setSelectedPath(undefined);
+                }}
+                FolderContents={PreviewContents}
+              />
+            )}
           </ScrollFade>
           {actionLabel && (
             <Text role="status" fontSize="text12">

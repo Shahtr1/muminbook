@@ -50,6 +50,7 @@ interface SearchProps {
   showShortcutHint?: boolean;
   debounceDelay?: number;
   placeholder: string;
+  inputAriaLabel?: string;
   showIcon?: boolean;
   showClearButton?: boolean;
   closeOnMobile?: boolean;
@@ -81,6 +82,7 @@ export const XSearch = ({
   showShortcutHint = true,
   debounceDelay = 300,
   placeholder,
+  inputAriaLabel,
   showIcon = true,
   showClearButton = true,
   closeOnMobile = false,
@@ -275,6 +277,7 @@ export const XSearch = ({
         value={normalizedSearchValue}
         onChange={(e) => setSearchValue(e.target.value)}
         placeholder={placeholder}
+        aria-label={inputAriaLabel}
         aria-keyshortcuts={
           isNavSearch && variant === 'dropdown' ? 'Control+K' : undefined
         }

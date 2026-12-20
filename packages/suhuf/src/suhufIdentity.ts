@@ -66,7 +66,7 @@ export const suhufOverlayStyles = {
   boxShadow: 'md',
 } satisfies NonNullable<WindowAppearance['popover']>;
 
-export const suhufReadingRailWidth = { base: 38, md: 30 };
+export const suhufReadingRailWidth = { base: 34, md: 34 };
 
 export const suhufWindowAppearance = {
   header: {
@@ -108,20 +108,26 @@ export const suhufWindowAppearance = {
       bg: suhufOverlayStyles.bg,
       borderWidth: '1px',
       borderColor: 'border',
-      gap: { base: '6px', md: 2 },
+      gap: { base: '4px', md: 2 },
       overflowY: { mdDown: 'auto' },
       py: { base: 1, md: 2 },
     },
     button: {
       w: { base: 'calc(100% - 4px)', md: '80%' },
-      h: '20px',
-      minH: { mdDown: '32px' },
+      h: { base: '28px', md: '24px' },
+      minH: { mdDown: '28px' },
       flexShrink: { mdDown: 0 },
-      '& svg': { boxSize: { mdDown: '14px' } },
+      '& svg': { boxSize: { base: '13px', md: '15px' } },
       borderRadius: 'sm',
       focusVisibleRing: 'inside',
       cursor: 'pointer',
     },
+    horizontalButton: {
+      w: { md: '32px' },
+      h: { md: '32px' },
+    },
+    labelFontSize: { base: '12px', md: '14px' },
+    passageNumberFontSize: { base: '10px', md: '12px' },
   },
   input: {
     variant: 'outline',

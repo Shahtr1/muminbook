@@ -41,6 +41,7 @@ export interface SuhufPanel {
 }
 
 export interface SuhufLayout {
+  connectionTabs?: ConnectionSource[];
   leftTab?: string;
   isLeftTabOpen?: boolean;
   bottomTab?: string;
@@ -60,6 +61,12 @@ export interface SuhufLayout {
   }[];
 }
 
+export interface ConnectionSource {
+  kind: 'book' | 'file';
+  source: string;
+  name: string;
+}
+
 export interface SuhufPosition {
   id: string;
   uuid?: number;
@@ -69,6 +76,7 @@ export interface SuhufPosition {
 
 export interface SuhufReadingFileSettings {
   textScale?: number;
+  footnotesOpen?: boolean;
   sidebar?: 'list' | 'comments' | 'highlights';
   sidebarOpen?: boolean;
   division?: QuranDivisionSelection;

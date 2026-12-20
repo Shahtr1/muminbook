@@ -52,6 +52,7 @@ export interface SuhufDocument extends mongoose.Document {
       string,
       {
         textScale?: number;
+        footnotesOpen?: boolean;
         sidebar?: 'list' | 'comments' | 'highlights';
         sidebarOpen?: boolean;
         division?: { divisionType: QuranDivisionType; divisionNumber: number };
@@ -59,6 +60,11 @@ export interface SuhufDocument extends mongoose.Document {
       }
     >;
     layout?: {
+      connectionTabs?: {
+        kind: 'book' | 'file';
+        source: string;
+        name: string;
+      }[];
       followRecitation?: boolean;
       leftTab?: string;
       isLeftTabOpen: boolean;

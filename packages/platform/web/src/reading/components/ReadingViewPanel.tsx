@@ -28,6 +28,7 @@ export const ReadingViewPanel = ({
   division,
   sidebar,
   showToolbars = true,
+  toolbarOrientation = 'vertical',
   surahs,
   quranStructure,
   scrollbarClassName,
@@ -45,12 +46,17 @@ export const ReadingViewPanel = ({
   tafsirAppearance,
   onFootnoteSelect,
   renderTranslationFooter,
+  renderTranslationAside,
   quranInteraction,
+  onPassageSelect,
+  readOnly = false,
+  transparentErrors = false,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
   sidebar?: ReactNode;
   showToolbars?: boolean;
+  toolbarOrientation?: 'vertical' | 'horizontal';
   surahs: readonly Pick<
     Surah,
     '_id' | 'name' | 'transliteration' | 'meaning'
@@ -69,18 +75,39 @@ export const ReadingViewPanel = ({
   tafsirAppearance?: ComponentProps<typeof TafsirContent>['appearance'];
   onFootnoteSelect?: (uuid: number, id: number) => void;
   renderTranslationFooter?: (items: AyahContent[]) => ReactNode;
+  renderTranslationAside?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
+  onPassageSelect?: (passage: QuranPassage) => void;
+  readOnly?: boolean;
+  transparentErrors?: boolean;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
   const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
+  const [asideSlot, setAsideSlot] = useState<HTMLDivElement | null>(null);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const bgContentColor = surface.content;
+
+  const horizontalToolbar = toolbarOrientation === 'horizontal';
+  const readingTools = showToolbars && (
+    <ReadingToolSidebar
+      orientation={toolbarOrientation}
+      passageStore={
+        horizontalToolbar || source === 'indopak' || renderPosition
+          ? passageStore
+          : undefined
+      }
+      renderPosition={renderPosition}
+      textScale={textScale}
+      onTextScaleChange={onTextScaleChange}
+    />
+  );
 
   const renderContent = () => {
     const params = getReadingPanelParams(source, division, quranStructure);
     if (!params) {
       console.error('config not present');
-      return <SomethingWentWrong />;
+      return <SomethingWentWrong transparent={transparentErrors} />;
     }
 
     const { divisionType, divisionNumber, category } = params;
@@ -89,6 +116,7 @@ export const ReadingViewPanel = ({
       <ReadingContentLoader
         key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
+        transparentErrors={transparentErrors}
         className={scrollbarClassName}
         viewportStyles={
           category === 'tafsir'
@@ -102,13 +130,33 @@ export const ReadingViewPanel = ({
         onPassageChange={passageStore.setPassage}
         recordInitialPosition={navigationRevision > 0 && jumpRevision === 0}
         renderFooter={
-          category === 'translation' && renderTranslationFooter && footerSlot
-            ? (items) =>
-                createPortal(renderTranslationFooter(items), footerSlot)
+          horizontalToolbar ||
+          (category === 'translation' &&
+            (renderTranslationFooter || renderTranslationAside))
+            ? (items) => (
+                <>
+                  {toolbarSlot &&
+                    items.length > 0 &&
+                    createPortal(readingTools, toolbarSlot)}
+                  {category === 'translation' &&
+                    renderTranslationFooter &&
+                    footerSlot &&
+                    createPortal(renderTranslationFooter(items), footerSlot)}
+                  {category === 'translation' &&
+                    renderTranslationAside &&
+                    asideSlot &&
+                    createPortal(renderTranslationAside(items), asideSlot)}
+                </>
+              )
             : undefined
         }
-        render={(data, viewport) =>
-          category === 'quran' ? (
+        render={(data, readingViewport) => {
+          const viewport = {
+            ...readingViewport,
+            onPassageSelect: readOnly ? undefined : onPassageSelect,
+            ...(readOnly && { selectWholeItems: false }),
+          };
+          return category === 'quran' ? (
             <QuranContent
               data={data}
               surahs={surahs}
@@ -137,8 +185,8 @@ export const ReadingViewPanel = ({
               divisionColors={divisionColors}
               {...viewport}
             />
-          )
-        }
+          );
+        }}
       />
     );
   };
@@ -148,26 +196,34 @@ export const ReadingViewPanel = ({
       flex={1}
       minH={0}
       minW={0}
+      position="relative"
       overflow="hidden"
       bgColor={bgContentColor}
       w="100%"
       direction="column"
     >
+      {horizontalToolbar && showToolbars && (
+        <Box
+          ref={setToolbarSlot}
+          position="absolute"
+          top="2"
+          insetInlineEnd="2"
+          zIndex={1}
+        />
+      )}
       <Flex flex={1} minH={0} minW={0}>
         {sidebar && (
-          <Box display={showToolbars ? 'contents' : 'none'}>{sidebar}</Box>
+          <Box
+            display={showToolbars && !horizontalToolbar ? 'contents' : 'none'}
+          >
+            {sidebar}
+          </Box>
         )}
         {renderContent()}
 
-        {showToolbars && (
-          <ReadingToolSidebar
-            passageStore={
-              source === 'indopak' || renderPosition ? passageStore : undefined
-            }
-            renderPosition={renderPosition}
-            textScale={textScale}
-            onTextScaleChange={onTextScaleChange}
-          />
+        {!horizontalToolbar && readingTools}
+        {renderTranslationAside && (
+          <Flex ref={setAsideSlot} flexShrink={0} minH={0} />
         )}
       </Flex>
       {renderTranslationFooter && <Box ref={setFooterSlot} flexShrink={0} />}

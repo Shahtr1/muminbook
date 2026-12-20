@@ -1,36 +1,61 @@
 import { Box, chakra, Flex, Icon, Tabs } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { LuChevronUp, LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
-import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { connectionId, defaultConnectionTabs } from '../../connections';
+import { ConnectionReader, ConnectionsPrompt } from './ConnectionReader';
+import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 import { WorkspaceAction } from './WorkspaceAction';
 import { workspaceHeaderActions } from './workspaceAppearance';
+import {
+  ConnectionBookIcon,
+  ConnectionFileIcon,
+} from '../icons/ConnectionIcons';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
-const bottomTabs = [
-  { value: 'debug', label: 'Debug', content: 'No debug output.' },
-  {
-    value: 'terminal',
-    label: 'Terminal',
-    content: Array.from({ length: 20 }, (_, index) => (
-      <Flex key={index}>Line {index + 1}</Flex>
-    )),
-  },
-  { value: 'code', label: 'Code', content: 'No code to display.' },
-];
-
 export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
-  const { layout, updateLayout, focusMode, setFocusMode } =
+  const { layout, panels, updateLayout, focusMode, setFocusMode } =
     useSuhufWorkspaceContext();
   const { surface, border } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
   const contentId = useId();
+  const { books, isPending, isError, refetch } = useBooks();
+  const initialized = useRef(false);
+  const sources = layout.connectionTabs ?? [];
+  useEffect(() => {
+    if (
+      layout.connectionTabs !== undefined ||
+      initialized.current ||
+      isPending ||
+      isError
+    )
+      return;
+    initialized.current = true;
+    const tabs = defaultConnectionTabs(books, panels);
+    updateLayout({
+      connectionTabs: tabs,
+      bottomTab: tabs[0] ? connectionId(tabs[0]) : '',
+    });
+  }, [books, panels, isPending, isError, layout.connectionTabs, updateLayout]);
+  const bottomTabs = sources.map((tab) => ({
+    value: connectionId(tab),
+    icon: tab.kind === 'book' ? <ConnectionBookIcon /> : <ConnectionFileIcon />,
+    label:
+      tab.kind === 'book'
+        ? (books.find((book) => book.uuid === tab.source)?.label ?? tab.name)
+        : tab.name,
+  }));
   const selected =
     bottomTabs.find((tab) => tab.value === layout.bottomTab)?.value ??
-    'terminal';
+    bottomTabs[0]?.value ??
+    '';
+  const activeSource = sources.find((tab) => connectionId(tab) === selected);
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
   const actionStyles = useWorkspaceActionStyles(expanded);
@@ -78,7 +103,49 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               updateLayout({ isBottomTabOpen: true });
           }}
         />
-        <Flex css={workspaceHeaderActions}>
+        <Flex
+          css={[
+            workspaceHeaderActions,
+            {
+              alignSelf: 'stretch',
+              h: 'auto',
+              '& > button': { alignSelf: 'stretch', h: 'auto' },
+            },
+          ]}
+        >
+          <ConnectionSourcesPopover
+            tabs={sources}
+            books={books}
+            onApply={(connectionTabs) =>
+              updateLayout({
+                connectionTabs,
+                bottomTab: connectionTabs.some(
+                  (tab) => connectionId(tab) === selected
+                )
+                  ? selected
+                  : connectionTabs[0]
+                    ? connectionId(connectionTabs[0])
+                    : '',
+              })
+            }
+          />
+          {activeSource && (
+            <WorkspaceAction
+              label="Close source tab"
+              icon={LuX}
+              onClick={() => {
+                const connectionTabs = sources.filter(
+                  (tab) => connectionId(tab) !== selected
+                );
+                updateLayout({
+                  connectionTabs,
+                  bottomTab: connectionTabs[0]
+                    ? connectionId(connectionTabs[0])
+                    : '',
+                });
+              }}
+            />
+          )}
           <WorkspaceAction
             label={maximized ? 'Restore bottom panel' : 'Maximize bottom panel'}
             icon={maximized ? LuMinimize : LuMaximize}
@@ -115,21 +182,35 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         direction="column"
         display={expanded ? 'flex' : 'none'}
       >
-        {bottomTabs.map(({ value, label, content }) => (
-          <Tabs.Content
-            key={value}
-            value={value}
-            aria-label={label}
-            className={
-              value === 'terminal' ? suhufScrollbarClassName : undefined
-            }
-            minH={0}
-            p={value === 'terminal' ? 0 : 2}
-            overflowY="auto"
-          >
-            {content}
-          </Tabs.Content>
-        ))}
+        {isPending ? (
+          <Loader />
+        ) : isError ? (
+          <SomethingWentWrong transparent onRetry={() => void refetch()} />
+        ) : !sources.length ? (
+          <ConnectionsPrompt>Add sources to Connections.</ConnectionsPrompt>
+        ) : (
+          sources.map((tab) => (
+            <Tabs.Content
+              key={connectionId(tab)}
+              value={connectionId(tab)}
+              aria-label={
+                bottomTabs.find((item) => item.value === connectionId(tab))
+                  ?.label
+              }
+              minH={0}
+              flex="1"
+              p="0"
+              css={{ '--tabs-content-padding': '0px' }}
+              overflow="hidden"
+              display={connectionId(tab) === selected ? 'flex' : 'none'}
+              flexDirection="column"
+            >
+              {expanded && connectionId(tab) === selected && (
+                <ConnectionReader tab={tab} books={books} />
+              )}
+            </Tabs.Content>
+          ))
+        )}
       </Flex>
     </Tabs.Root>
   );

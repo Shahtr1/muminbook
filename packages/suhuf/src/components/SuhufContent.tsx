@@ -21,6 +21,7 @@ import { QuranReadingSettings } from './workspace/QuranReadingSettings';
 import { WorkspaceAction } from './workspace/WorkspaceAction';
 import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
 import { LuMaximize } from 'react-icons/lu';
+import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
 import { hasRecitableQuranTab } from '../recitationSource';
 
 const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
@@ -179,6 +180,7 @@ export const SuhufContent = ({
           <Flex flexShrink={0}>{headerControls}</Flex>
         )}
         <WorkspaceLayout divisionColors={colors} />
+        <PassageConnectionsPopover />
       </Flex>
     </SuhufRecitationContext.Provider>
   );

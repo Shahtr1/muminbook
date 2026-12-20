@@ -10,10 +10,13 @@ const mocks = vi.hoisted(() => ({
   setRecitationAyah: vi.fn(),
   fetchQuery: vi.fn(),
   recitationAyah: undefined as number | undefined,
+  playback: undefined as
+    { origin: string; surah: number; status: 'playing' } | undefined,
+  preferencesLoading: false,
 }));
 
 vi.mock('../../SuhufRecitationContext', () => ({
-  useSuhufRecitationPlayer: () => ({ start: mocks.start }),
+  useSuhufRecitationPlayer: () => ({ start: mocks.start, ...mocks.playback }),
 }));
 vi.mock('../../SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
@@ -41,7 +44,7 @@ vi.mock('../../SuhufWorkspaceContext', () => ({
 vi.mock('../useQuranReadingPreferences', () => ({
   useQuranReadingPreferences: () => ({
     recordingSetId: '7',
-    loading: false,
+    loading: mocks.preferencesLoading,
   }),
 }));
 vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
@@ -73,6 +76,8 @@ function setup() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.recitationAyah = undefined;
+  mocks.playback = undefined;
+  mocks.preferencesLoading = false;
   mocks.fetchQuery.mockResolvedValue({
     timings: [{ ayah: 2, startMs: 32_000, endMs: 40_000 }],
   });
@@ -122,6 +127,53 @@ it('restores the saved Quran ayah as a paused cue when Suhuf reopens', async () 
     );
   });
   expect(mocks.setRecitationAyah).not.toHaveBeenCalled();
+});
+
+it('keeps an explicit play request playing when preferences finish loading', async () => {
+  const { wrapper } = setup();
+  mocks.preferencesLoading = true;
+  const reader = renderHook(
+    () => useQuranRecitation('book:indopak', 'indopak'),
+    { wrapper }
+  );
+  await act(() =>
+    reader.result.current.select?.(
+      { uuid: 9, surahId: 'baqarah', ayahNumber: 2 },
+      false
+    )
+  );
+  expect(mocks.start).not.toHaveBeenCalled();
+  mocks.preferencesLoading = false;
+  reader.rerender();
+  await waitFor(() =>
+    expect(mocks.start).toHaveBeenCalledExactlyOnceWith(
+      expect.any(Array),
+      1,
+      32,
+      'suhuf-1:book:indopak',
+      false
+    )
+  );
+});
+
+it('keeps live recitation ahead of the saved ayah across repeated reopens', async () => {
+  const { wrapper } = setup();
+  mocks.recitationAyah = 1;
+  mocks.playback = {
+    origin: 'suhuf-1:book:indopak',
+    surah: 2,
+    status: 'playing',
+  };
+  for (let reopen = 0; reopen < 2; reopen++) {
+    const reader = renderHook(
+      () => useQuranRecitation('book:indopak', 'indopak'),
+      { wrapper }
+    );
+    await act(async () => {});
+    reader.unmount();
+  }
+  expect(mocks.fetchQuery).not.toHaveBeenCalled();
+  expect(mocks.start).not.toHaveBeenCalled();
 });
 
 it('keeps the latest ayah when an earlier chapter request completes late', async () => {

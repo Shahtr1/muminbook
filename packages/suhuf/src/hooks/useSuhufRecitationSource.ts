@@ -1,12 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { hasOpenRecitationSource } from '../recitationSource';
 import { getWorkspacePanels } from '../workspaceTabs';
-import { suhufOptions } from './useSuhuf';
+import { isSavingWorkspace, suhufOptions } from './useSuhuf';
 
 export function useSuhufRecitationSource(workspaceId: string, origin?: string) {
+  const client = useQueryClient();
   const { data } = useQuery({
     ...suhufOptions(workspaceId),
     enabled: Boolean(workspaceId && origin),
+    refetchOnMount: () => !isSavingWorkspace(client, workspaceId),
   });
   return (
     data &&

@@ -127,7 +127,7 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
     }
 
     const tabGuard =
-      (panels || layout?.fileTabs) &&
+      (panels || layout?.fileTabs || layout?.connectionTabs) &&
       (await guardWorkspaceTabUpdate(id, userId, { panels, layout }));
     if (layout?.fileTabs && !panels && tabGuard) {
       const previous = tabGuard['config.panels'];
@@ -151,6 +151,29 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
           !owner || String(owner._id) === id,
           CONFLICT,
           'This file is already open in another Suhuf. Close its file tab there first.'
+        );
+      }
+    }
+    if (getFileStates && layout?.connectionTabs) {
+      const fileIds = layout.connectionTabs
+        .filter((tab) => tab.kind === 'file')
+        .map((tab) => tab.source);
+      const states = await getFileStates(userId, fileIds);
+      const previous = await SuhufModel.findOne({
+        _id: { $eq: id },
+        userId: { $eq: userId },
+      })
+        .select('config.layout.connectionTabs')
+        .lean();
+      const existing = previous?.config?.layout?.connectionTabs ?? [];
+      for (const fileId of fileIds) {
+        appAssert(
+          states.get(fileId) === false ||
+            existing.some(
+              (tab) => tab.kind === 'file' && tab.source === fileId
+            ),
+          NOT_FOUND,
+          'File not found'
         );
       }
     }

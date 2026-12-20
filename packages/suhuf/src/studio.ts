@@ -21,6 +21,11 @@ import { DocumentConflictReviewPreview } from './components/workspace/DocumentCo
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
+import {
+  ConnectionsPreview,
+  PassageConnectionsPreview,
+} from './components/workspace/ConnectionsPreview';
+import * as connectionIcons from './components/icons/ConnectionIcons';
 
 export const suhufPlaybackSpecimen = {
   category: 'patterns',
@@ -46,6 +51,12 @@ export const suhufStudio = {
       }) as const
   ),
   icons: [
+    ...Object.entries(connectionIcons).map(([name, Icon]) => ({
+      name: name.replace(/([a-z])([A-Z])/g, '$1 $2'),
+      app: ({ dimensions = '25px' }: IconProps) =>
+        createElement(Icon, { size: dimensions }),
+      searchTerms: 'connections book file source',
+    })),
     ...Object.entries(documentEditorIcons).map(([name, Icon]) => ({
       name: `Document ${name.replace(/Icon$/, '').replace(/([a-z])([A-Z])/g, '$1 $2')}`,
       app: ({ dimensions = '25px' }: IconProps) =>
@@ -80,6 +91,37 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf passage connections',
+      variants: 'Search, category tabs, and source choice',
+      description:
+        'Search related books, switch categories, and choose a destination from the passage popover.',
+      usage:
+        '<PassageConnectionsContent books={relatedBooks} play={playAyah} onChoose={openConnection} />',
+      Preview: PassageConnectionsPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf Connections footnotes',
+      variants: 'Horizontal reading tools and collapsible footnotes',
+      description:
+        'Adjust the reading size, see the current ayah, and read translator footnotes beside the passage.',
+      usage:
+        '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
+      Preview: () =>
+        createElement(SahihReadingPreview, { footnotesPosition: 'right' }),
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf Connections',
+      variants: 'Source tabs, selection prompt, and book and file search',
+      description:
+        'Find books and files, open matching folders, and choose up to five sources. Default tabs wait for a passage selection.',
+      usage:
+        '<ConnectionSourcesPopover tabs={sources} books={books} onApply={saveSources} />',
+      Preview: ConnectionsPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf saved-version review',
@@ -120,7 +162,7 @@ export const suhufStudio = {
       description:
         'Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
       usage:
-        '<PersonalFilesHeading selected={resource} onSelectRoot={clearSelection} onAction={runAction} />',
+        '<PersonalFilesHeading selected={resource} searchValue={search} onSearchChange={setSearch} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,
     },
     {

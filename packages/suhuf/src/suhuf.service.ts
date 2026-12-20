@@ -4,6 +4,7 @@ import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;
+  readingTextScale?: Partial<Record<'ar' | 'en', number>>;
 };
 
 export const createSuhuf = (data?: { title?: string }) =>
@@ -34,8 +35,10 @@ export const updateSuhufConfig = (
 ) => API.patch<Suhuf>(`/suhuf/${id}/config`, data);
 export const getQuranReadingPreferences = () =>
   API.get<QuranReadingPreferences>('/suhuf/quran-reading-preferences');
-export const saveQuranReadingPreferences = (colors: QuranReadingPreferences) =>
+export const saveQuranReadingPreferences = (
+  preferences: QuranReadingPreferences
+) =>
   API.patch<QuranReadingPreferences>(
     '/suhuf/quran-reading-preferences',
-    colors
+    preferences
   );

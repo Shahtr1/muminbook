@@ -1,0 +1,123 @@
+import { Button, Flex, Stack, Text } from '@chakra-ui/react';
+import {
+  searchPersonalResources,
+  type ResourceSearchMatch,
+} from '@muminbook/web/files/resources';
+import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useId, useState } from 'react';
+import { suhufFileTreeAppearance } from '../../suhufIdentity';
+
+export function PersonalFileSearchResults({
+  query,
+  onChoose,
+  search = searchPersonalResources,
+}: {
+  query: string;
+  onChoose: (item: ResourceSearchMatch) => void;
+  search?: typeof searchPersonalResources;
+}) {
+  const normalized = query.trim().toLowerCase();
+  const previewId = useId();
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(normalized), 250);
+    return () => clearTimeout(timer);
+  }, [normalized]);
+  const results = useQuery({
+    queryKey: [
+      'resources',
+      'search',
+      search === searchPersonalResources ? 'account' : previewId,
+      term,
+    ],
+    queryFn: ({ signal }) => search(term, signal),
+    enabled: Boolean(term) && normalized === term,
+    retry: false,
+  });
+
+  if (term !== normalized || results.isPending)
+    return (
+      <Text role="status" fontSize="xs">
+        Searching My Files…
+      </Text>
+    );
+  if (results.isError)
+    return (
+      <Flex gap="2" align="center">
+        <Text role="status" fontSize="xs">
+          Couldn’t search My Files.
+        </Text>
+        <Button
+          size="xs"
+          variant="ghost"
+          onClick={() => void results.refetch()}
+        >
+          Retry
+        </Button>
+      </Flex>
+    );
+  if (!results.data.matches.length)
+    return (
+      <Text role="status" fontSize="xs">
+        No matching files or folders.
+      </Text>
+    );
+
+  return (
+    <Stack gap="1">
+      {results.data.matches.map((item) => {
+        const parent = item.path.split('/').slice(1, -1).join(' / ');
+        return (
+          <Button
+            key={item._id}
+            type="button"
+            variant="ghost"
+            justifyContent="start"
+            textAlign="start"
+            h="auto"
+            minH="32px"
+            gap="2"
+            px="1.5"
+            py="1"
+            w="full"
+            {...suhufFileTreeAppearance.row}
+            onClick={() => onChoose(item)}
+          >
+            {item.type === 'folder' ? (
+              <FolderSVG
+                dimensions={suhufFileTreeAppearance.folderIconSize}
+                empty={item.empty}
+              />
+            ) : (
+              <FileSVG
+                dimensions={suhufFileTreeAppearance.fileIconSize}
+                activeColor="brand.500"
+              />
+            )}
+            <Stack minW="0" gap="0.5" align="start">
+              <Text maxW="full" truncate fontSize="text13" title={item.name}>
+                {item.name}
+              </Text>
+              <Text
+                maxW="full"
+                truncate
+                fontSize="xs"
+                color="fg.muted"
+                title={parent || 'My Files'}
+              >
+                {parent || 'My Files'}
+              </Text>
+            </Stack>
+          </Button>
+        );
+      })}
+      {results.data.hasMore && (
+        <Text role="status" fontSize="xs">
+          Refine your search to see more results.
+        </Text>
+      )}
+    </Stack>
+  );
+}

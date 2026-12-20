@@ -27,6 +27,7 @@ import {
   PersonalFilesHeading,
   type PersonalFilesAction,
 } from './PersonalFilesHeading';
+import { PersonalFileSearchResults } from './PersonalFileSearchResults';
 
 const rootPath = 'my-files';
 
@@ -91,6 +92,11 @@ export function PersonalFilesSidebar() {
     setTreeSelection({ item, activeFileId: activePersonalFileId });
   }
   const [dialog, setDialog] = useState<PersonalFileOperation>();
+  const [search, setSearch] = useState<string>();
+  const [browsedFolder, setBrowsedFolder] = useState<{
+    path: string;
+    name: string;
+  }>();
   const { data } = usePersonalFileDetails(activePersonalFileId);
   const folderPath = data?.path
     ?.split('/')
@@ -197,8 +203,13 @@ export function PersonalFilesSidebar() {
     <>
       <PersonalFilesHeading
         selected={selected}
-        onSelectRoot={() => setSelection(null)}
+        onSelectRoot={() => {
+          setSelection(null);
+          setBrowsedFolder(undefined);
+        }}
         onAction={chooseAction}
+        searchValue={search}
+        onSearchChange={setSearch}
       />
       <ScrollFade
         flex="1"
@@ -215,29 +226,51 @@ export function PersonalFilesSidebar() {
           },
         }}
       >
-        <FileTree
-          showRoot={false}
-          FolderContents={ResourceFolderContents}
-          appearance={suhufFileTreeAppearance}
-          activePath={selectedFolderPath}
-          activeFileId={highlightedFileId}
-          folderExpansion={{
-            states: fileTreeFolders,
-            onChange: setFileTreeFolderExpanded,
-          }}
-          revealPath={
-            selected?.type === 'file'
-              ? currentSelection?.parentPath
-              : (folderPath ?? rootPath)
-          }
-          onSelectFolderEntry={(folder, parentPath) =>
-            setSelection({ id: folder._id, parentPath })
-          }
-          onSelectFile={(file, parentPath) => {
-            setSelection({ id: file._id, parentPath });
-            openPersonalFile(file);
-          }}
-        />
+        {search?.trim() ? (
+          <PersonalFileSearchResults
+            query={search}
+            onChoose={(item) => {
+              const segments = item.path.split('/').map(encodeURIComponent);
+              setSelection({
+                id: item._id,
+                parentPath: segments.slice(0, -1).join('/'),
+              });
+              if (item.type === 'folder') {
+                setBrowsedFolder({ path: segments.join('/'), name: item.name });
+              } else {
+                setBrowsedFolder(undefined);
+                openPersonalFile(item);
+              }
+              setSearch(undefined);
+            }}
+          />
+        ) : (
+          <FileTree
+            rootPath={browsedFolder?.path}
+            rootLabel={browsedFolder?.name}
+            showRoot={Boolean(browsedFolder)}
+            FolderContents={ResourceFolderContents}
+            appearance={suhufFileTreeAppearance}
+            activePath={selectedFolderPath}
+            activeFileId={highlightedFileId}
+            folderExpansion={{
+              states: fileTreeFolders,
+              onChange: setFileTreeFolderExpanded,
+            }}
+            revealPath={
+              selected?.type === 'file'
+                ? currentSelection?.parentPath
+                : (browsedFolder?.path ?? folderPath ?? rootPath)
+            }
+            onSelectFolderEntry={(folder, parentPath) =>
+              setSelection({ id: folder._id, parentPath })
+            }
+            onSelectFile={(file, parentPath) => {
+              setSelection({ id: file._id, parentPath });
+              openPersonalFile(file);
+            }}
+          />
+        )}
       </ScrollFade>
       {dialog && (
         <PersonalFileDialog
