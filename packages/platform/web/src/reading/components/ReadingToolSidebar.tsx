@@ -48,6 +48,7 @@ export function ReadingPassageNumber({
   tooltipPlacement?: 'left' | 'bottom';
 }) {
   const label = `Surah ${surah}, Ayah ${ayah}`;
+  const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   return (
     <Tooltip
@@ -60,7 +61,7 @@ export function ReadingPassageNumber({
         aria-label={label}
         color={color}
         textAlign="center"
-        fontSize="10px"
+        fontSize={rail?.passageNumberFontSize ?? '10px'}
         fontVariantNumeric="tabular-nums"
         lineHeight="1.2"
         py="1"
@@ -191,7 +192,7 @@ export const ReadingToolSidebar = ({
               display="grid"
               placeItems="center"
               color={iconColor}
-              fontSize="xs"
+              fontSize={rail?.labelFontSize ?? 'xs'}
               fontWeight="semibold"
               css={[
                 rail?.button ?? {
@@ -206,6 +207,7 @@ export const ReadingToolSidebar = ({
                   h: horizontalControlWidth,
                   minH: horizontalControlWidth,
                 },
+                horizontal && rail?.horizontalButton,
               ]}
               onClick={item.onClick}
             >
@@ -217,7 +219,8 @@ export const ReadingToolSidebar = ({
           <Box
             display={horizontal ? 'grid' : 'contents'}
             placeItems="center"
-            w={horizontal ? horizontalControlWidth : undefined}
+            minW={horizontal ? horizontalControlWidth : undefined}
+            px={horizontal ? 1 : undefined}
           >
             <ReadingPositionIndicator
               passageStore={passageStore}

@@ -317,6 +317,19 @@ for (const mode of ['light', 'dark']) {
       contentType: 'image/png',
     });
     const reader = page.getByRole('region', { name: 'Left pane', exact: true });
+    const readingTools = reader.getByRole('navigation', {
+      name: 'Reading tools',
+      exact: true,
+    });
+    for (const button of [
+      reader.getByRole('button', { name: 'List', exact: true }),
+      readingTools.getByRole('button', { name: 'Select text' }),
+    ]) {
+      await expect(button.locator('svg')).toHaveCSS('width', '15px');
+    }
+    await expect(
+      readingTools.getByRole('button', { name: 'Increase text size' })
+    ).toHaveCSS('font-size', '14px');
     const words = reader
       .locator('[data-reading-ayah="1"] [data-reading-text]')
       .first();
@@ -416,6 +429,7 @@ for (const mode of ['light', 'dark']) {
     expect(textViewport.y).toBeCloseTo(paneBox.y, 0);
     const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
     await expect(reference).toBeVisible();
+    await expect(reference).toHaveCSS('font-size', '12px');
     if (info.project.name === 'desktop') {
       await reference.hover();
       const tooltip = page.getByRole('tooltip', { name: 'Surah 1, Ayah 1' });
@@ -432,6 +446,7 @@ for (const mode of ['light', 'dark']) {
     const decrease = toolbar.getByRole('button', {
       name: 'Decrease text size',
     });
+    await expect(increase).toHaveCSS('font-size', '14px');
     if (info.project.name === 'mobile') {
       for (const button of [increase, decrease]) {
         const target = (await button.boundingBox())!;

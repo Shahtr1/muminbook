@@ -24,6 +24,9 @@ export interface WindowAppearance {
   readerRail?: {
     surface: SystemStyleObject;
     button: SystemStyleObject;
+    horizontalButton?: SystemStyleObject;
+    labelFontSize?: TextProps['fontSize'];
+    passageNumberFontSize?: TextProps['fontSize'];
   };
   menu?: {
     variant?: Menu.RootProps['variant'];
