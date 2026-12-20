@@ -1,4 +1,5 @@
 import { Button, Text } from '@chakra-ui/react';
+import { createNameSearch } from '@muminbook/core';
 import { useState } from 'react';
 import {
   XTable,
@@ -24,9 +25,10 @@ export function TablePreview() {
   const [paginated, setPaginated] = useState(true);
   const [search, setSearch] = useState('');
   const [direction, setDirection] = useState<TableSortDirection>('asc');
+  const filter = createNameSearch(search);
   const matching = books
     .map((title, index) => ({ title, pages: index + 1 }))
-    .filter(({ title }) => title.toLowerCase().includes(search.toLowerCase()))
+    .filter(({ title }) => filter.matches(title))
     .sort((a, b) =>
       direction === 'asc'
         ? a.title.localeCompare(b.title)

@@ -16,7 +16,7 @@ const allowed = {
   'admin/server': ['core', 'server'],
   'explorer/src': ['core', 'web'],
   'explorer/server': ['core', 'server'],
-  'sada/src': ['web'],
+  'sada/src': ['core', 'web'],
   'suhuf/src': ['core', 'web'],
   'suhuf/server': ['core', 'server'],
   'platform/web/src': ['core'],

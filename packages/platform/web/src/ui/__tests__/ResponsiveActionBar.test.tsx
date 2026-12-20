@@ -36,10 +36,18 @@ it.each([false, true])(
                 icon: <span />,
                 actions: [
                   {
-                    id: 'rtl',
-                    label: 'Right to left',
+                    id: 'direction',
+                    label: 'Direction',
                     icon: <span />,
-                    onSelect,
+                    actions: [
+                      {
+                        id: 'rtl',
+                        label: 'Right to left',
+                        icon: <span />,
+                        pressed: true,
+                        onSelect,
+                      },
+                    ],
                   },
                 ],
               },
@@ -59,9 +67,21 @@ it.each([false, true])(
     expect(dialog).toHaveAttribute('data-state', 'open');
     if (overflow)
       fireEvent.click(await screen.findByRole('button', { name: 'Alignment' }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Right to left' })
-    );
+    const direction = await screen.findByRole('button', { name: 'Direction' });
+    const chevron = direction.querySelector('[data-action-group-chevron]');
+    expect(direction).toHaveAttribute('aria-expanded', 'false');
+    expect(chevron).toHaveAttribute('data-state', 'closed');
+    fireEvent.click(direction);
+    await waitFor(() => {
+      expect(direction).toHaveAttribute('aria-expanded', 'true');
+      expect(chevron).toHaveAttribute('data-state', 'open');
+    });
+    const command = await screen.findByRole('button', {
+      name: 'Right to left',
+    });
+    expect(command).toHaveAttribute('aria-pressed', 'true');
+    expect(command.querySelector('[data-action-checked]')).toBeVisible();
+    fireEvent.click(command);
     expect(onSelect).toHaveBeenCalledOnce();
     // jsdom does not finish CSS exit animations, so presence can retain the
     // closed content. Verify dismissal rather than animation-driven removal.

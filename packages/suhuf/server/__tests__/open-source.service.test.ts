@@ -4,6 +4,7 @@ import SuhufModel from '../models/suhuf.model.js';
 import { createSuhuf } from '../services/create-suhuf.service.js';
 import { openSource } from '../services/open-source.service.js';
 import { openSourceSchema } from '../schemas/suhuf.schema.js';
+import { QuranDivisionType } from '@muminbook/core';
 
 vi.mock('../models/suhuf.model.js', () => ({ default: { findOne: vi.fn() } }));
 vi.mock('../services/create-suhuf.service.js', () => ({
@@ -34,6 +35,23 @@ it('always creates another workspace for a book, without a file ownership lookup
   expect(createSuhuf).toHaveBeenCalledTimes(2);
   expect(states).not.toHaveBeenCalled();
   expect(SuhufModel.findOne).not.toHaveBeenCalled();
+});
+
+it('opens a Quran search result at its selected division', async () => {
+  const division = { divisionType: QuranDivisionType.Surah, divisionNumber: 6 };
+  const source = openSourceSchema.parse({
+    kind: 'book',
+    source: 'indopak',
+    name: 'Al-An’aam',
+    division,
+  });
+  await openSource(userId, source, createWindow, states);
+  expect(
+    vi.mocked(createSuhuf).mock.calls[0][0].config?.panels?.[0]
+  ).toMatchObject({
+    division,
+    tabs: [{ source: 'indopak', division }],
+  });
 });
 
 it('returns the existing file workspace before applying new-window limits', async () => {
@@ -127,6 +145,16 @@ it('surfaces limit and transport failures without retrying creation', async () =
 it.each([
   { kind: 'file', source: 'invalid' },
   { kind: 'book', source: 'unknown' },
+  {
+    kind: 'book',
+    source: 'indopak',
+    division: { divisionType: 'surah', divisionNumber: 115 },
+  },
+  {
+    kind: 'book',
+    source: 'sahih-bukhari',
+    division: { divisionType: 'juz', divisionNumber: 1 },
+  },
   { kind: 'file', source: fileId, userId: 'another-owner' },
 ])('rejects invalid source requests: %j', (input) => {
   expect(openSourceSchema.safeParse(input).success).toBe(false);

@@ -202,6 +202,7 @@ export const XSearch = ({
   };
 
   const handleInputKeyDown = (e) => {
+    if (e.nativeEvent.isComposing) return;
     // Support closing the search quickly with Escape while focused in the input.
     if (e.key === 'Escape') {
       closeSearch();

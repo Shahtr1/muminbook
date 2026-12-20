@@ -68,3 +68,20 @@ it('offers a close action even with an empty focused mobile search', () => {
   expect(onFocusChange).toHaveBeenLastCalledWith(false);
   expect(screen.queryByLabelText('Close search')).not.toBeInTheDocument();
 });
+
+it('does not submit an unfinished input-method composition', () => {
+  const onSubmit = vi.fn();
+  render(
+    <ChakraProvider value={defaultSystem}>
+      <AppearanceProvider>
+        <XSearch placeholder="Search titles" onSubmit={onSubmit} />
+      </AppearanceProvider>
+    </ChakraProvider>
+  );
+  const input = screen.getByPlaceholderText('Search titles');
+  fireEvent.change(input, { target: { value: 'الأنعام' } });
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  expect(onSubmit).not.toHaveBeenCalled();
+  fireEvent.keyDown(input, { key: 'Enter', isComposing: false });
+  expect(onSubmit).toHaveBeenCalledWith('الأنعام', expect.anything());
+});

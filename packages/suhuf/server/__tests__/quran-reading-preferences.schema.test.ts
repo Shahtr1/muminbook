@@ -12,6 +12,11 @@ describe('account reading text scale', () => {
       expect(
         quranReadingPreferencesSchema.parse({ readingTextScale: { en: scale } })
       ).toEqual({ readingTextScale: { en: scale } });
+      expect(
+        quranReadingPreferencesSchema.parse({
+          connectionTextScale: { ar: scale, en: scale },
+        })
+      ).toEqual({ connectionTextScale: { ar: scale, en: scale } });
     }
   );
 
@@ -25,6 +30,11 @@ describe('account reading text scale', () => {
   ])('rejects invalid size patches %j', (readingTextScale) => {
     expect(
       quranReadingPreferencesSchema.safeParse({ readingTextScale }).success
+    ).toBe(false);
+    expect(
+      quranReadingPreferencesSchema.safeParse({
+        connectionTextScale: readingTextScale,
+      }).success
     ).toBe(false);
   });
 });

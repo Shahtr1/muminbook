@@ -13,9 +13,8 @@ import { NotificationMenu } from '@/app/navigation/menus/NotificationMenu';
 import { UserMenu } from '@/app/navigation/menus/UserMenu';
 import { FeaturesMenu } from '@/app/navigation/menus/FeaturesMenu';
 import { navItems } from '@/app/navigation/navbarData';
-import { XSearch } from '@muminbook/web/ui/XSearch';
+import { MuminbookSearch } from './MuminbookSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { muminbookSearchPlaceholder } from '@/app/brand';
 import { MobileSearchButton } from './MobileSearchButton';
 
 export const Navbar = () => {
@@ -78,11 +77,9 @@ export const Navbar = () => {
             flex={{ base: '1', md: isFocused ? '1' : '0.5 1 224px' }}
             transition="flex 0.3s ease-in-out"
           >
-            <XSearch
-              placeholder={muminbookSearchPlaceholder}
+            <MuminbookSearch
               focused={isFocused}
               onFocusChange={setIsFocused}
-              variant="dropdown"
               isNavSearch
               showShortcutHint={showSearchShortcut}
               closeOnMobile

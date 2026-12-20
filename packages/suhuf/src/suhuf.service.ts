@@ -1,10 +1,12 @@
 import type { Suhuf, SuhufConfig } from './types';
 import API from '@muminbook/web/transport';
+import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type { QuranDivisionColors, QuranRecordingSetId } from '@muminbook/core';
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;
   readingTextScale?: Partial<Record<'ar' | 'en', number>>;
+  connectionTextScale?: QuranReadingPreferences['readingTextScale'];
 };
 
 export const createSuhuf = (data?: { title?: string }) =>
@@ -17,6 +19,7 @@ export const openSuhufSource = (data: {
   kind: 'book' | 'file';
   source: string;
   name?: string;
+  division?: QuranDivisionSelection;
 }) => API.post<{ suhufId: string; existing: boolean }>('/suhuf/open', data);
 export const getFileWorkspace = (fileId: string) =>
   API.get<{ suhufId: string; title: string } | null>(

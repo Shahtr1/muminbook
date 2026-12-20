@@ -163,14 +163,23 @@ for (const { cpuRate, audio, startIndex } of scenarios) {
             `[data-reading-passage-uuid="${start.uuid}"] [data-reading-text]`
           )
           .first()
-          .click();
+          .click({ timeout: switchTimeout });
+        await page
+          .getByRole('dialog', { name: 'Passage connections' })
+          .getByRole('button', { name: 'Play ayah', exact: true })
+          .click({ timeout: switchTimeout });
         const widget = page.getByRole('region', {
           name: 'rail playback widget',
         });
-        await widget.getByRole('button', { name: 'Play', exact: true }).click();
         await expect(
           widget.getByRole('button', { name: 'Pause', exact: true })
-        ).toBeVisible({ timeout: switchTimeout });
+        ).toBeEnabled({ timeout: switchTimeout });
+        await expect
+          .poll(
+            () => page.evaluate(() => document.querySelector('audio')?.paused),
+            { timeout: switchTimeout }
+          )
+          .toBe(false);
       }
 
       const cdp = await page.context().newCDPSession(page);

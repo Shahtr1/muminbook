@@ -13,7 +13,10 @@ it('reports a Quran division selection without a Suhuf provider', async () => {
       <DesignProvider>
         <QuranDivisionListContent
           divisions={{
-            surah: [{ uuid: 2, totalAyat: 286, transliteration: 'Al-Baqara' }],
+            surah: [
+              { uuid: 2, totalAyat: 286, transliteration: 'Al-Baqara' },
+              { uuid: 6, totalAyat: 165, transliteration: 'Al-An’aam' },
+            ],
             juz: [],
             hizb: [],
             manzil: [],
@@ -30,10 +33,16 @@ it('reports a Quran division selection without a Suhuf provider', async () => {
   );
 
   await act(async () => {
-    fireEvent.click(screen.getByText('2. Al-Baqara'));
+    fireEvent.change(screen.getByPlaceholderText('Search surahs'), {
+      target: { value: 'Anaam' },
+    });
+  });
+  expect(screen.queryByText('2. Al-Baqara')).not.toBeInTheDocument();
+  await act(async () => {
+    fireEvent.click(screen.getByText('6. Al-An’aam'));
   });
   expect(onSelect).toHaveBeenCalledWith({
     divisionType: QuranDivisionType.Surah,
-    divisionNumber: 2,
+    divisionNumber: 6,
   });
 });

@@ -6,6 +6,7 @@ interface QuranReadingPreferences {
   colors: Partial<QuranDivisionColors>;
   recordingSetId?: QuranRecordingSetId;
   readingTextScale?: { ar?: number; en?: number };
+  connectionTextScale?: { ar?: number; en?: number };
 }
 
 const colors = new mongoose.Schema<Partial<QuranDivisionColors>>(
@@ -18,6 +19,7 @@ const schema = new mongoose.Schema<QuranReadingPreferences>({
   colors: { type: colors, default: () => ({}) },
   recordingSetId: String,
   readingTextScale: { ar: Number, en: Number },
+  connectionTextScale: { ar: Number, en: Number },
 });
 
 export const QuranReadingPreferencesModel: mongoose.Model<QuranReadingPreferences> =

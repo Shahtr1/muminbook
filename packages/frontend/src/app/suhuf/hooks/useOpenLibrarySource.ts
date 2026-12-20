@@ -15,6 +15,7 @@ import { windowsQueryKey } from '@/app/windows/window.service';
 import { suhufRoute } from './useOpenSuhuf';
 import { AUTH } from '@/features/auth/useAuth';
 import type { User } from '@/features/account/types';
+import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 
 /** Resolve ownership on the server before changing this device's active view. */
 export function useOpenLibrarySource() {
@@ -34,7 +35,8 @@ export function useOpenLibrarySource() {
     kind: 'book' | 'file',
     source: string,
     name: string,
-    existingSuhufId?: string
+    existingSuhufId?: string,
+    division?: QuranDivisionSelection
   ): Promise<boolean> => {
     if (pending.current) return false;
     const accountId = client.getQueryData<User>([AUTH])?._id;
@@ -55,6 +57,7 @@ export function useOpenLibrarySource() {
             kind,
             source,
             name: name.slice(0, 100),
+            ...(division && { division }),
           });
       if (!canContinue()) return false;
       let destinationTitle = '';

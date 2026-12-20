@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import { defaultConnectionTabs, eligibleConnectionBooks } from '../connections';
+import {
+  defaultConnectionTabs,
+  eligibleConnectionBooks,
+  mergeConnectionTabs,
+} from '../connections';
+import type { ConnectionSource } from '../types';
 
 const books = [
   { uuid: 'indopak', label: 'Arabic Quran', order: 1 },
@@ -39,4 +44,34 @@ describe('Connections defaults', () => {
     ).toEqual([]);
     expect(defaultConnectionTabs([], [])).toEqual([]);
   });
+});
+
+it('retains existing positions in the Connections tab order and replaces only tabs chosen for removal', () => {
+  const quran: ConnectionSource = {
+    kind: 'book',
+    source: 'indopak',
+    name: 'Quran',
+  };
+  const notes: ConnectionSource = {
+    kind: 'file',
+    source: 'sahih',
+    name: 'Notes',
+  };
+  const translation: ConnectionSource = {
+    kind: 'book',
+    source: 'sahih',
+    name: 'Saheeh International',
+  };
+  const commentary: ConnectionSource = {
+    kind: 'book',
+    source: 'ibn-kathir',
+    name: 'Ibn Kathir',
+  };
+  expect(
+    mergeConnectionTabs(
+      [quran, notes, translation],
+      [commentary, { ...translation, name: 'Catalog title' }, commentary],
+      ['book:indopak']
+    )
+  ).toEqual([notes, translation, commentary]);
 });

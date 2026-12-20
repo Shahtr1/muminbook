@@ -1,3 +1,4 @@
+import { createNameSearch, getSurahSearchAliases } from '@muminbook/core';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { chakra, Flex, Popover, Portal } from '@chakra-ui/react';
@@ -83,28 +84,24 @@ export const QuranDivisionListContent = ({
     setSearchQuery('');
   };
 
-  const filteredItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return items;
-
-    return items.filter((item) => {
-      const searchableText = [
-        item?.uuid,
-        item?.number,
-        item?.transliteration,
-        item?.name,
-        item?.meaning,
-        item?.label,
-        item?.revelationPlace,
-        item?.totalAyat,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
-
-      return searchableText.includes(query);
-    });
-  }, [items, searchQuery]);
+  const filteredItems = useMemo(
+    () =>
+      createNameSearch(searchQuery).filter(items, (item) => [
+        item.uuid,
+        item.number,
+        item.transliteration,
+        item.name,
+        item.meaning,
+        item.label,
+        item.revelationPlace,
+        item.totalAyat,
+        divisionType + ' ' + item.uuid,
+        ...(divisionType === QuranDivisionType.Surah
+          ? getSurahSearchAliases(item.uuid)
+          : []),
+      ]),
+    [divisionType, items, searchQuery]
+  );
 
   /* =========================================================
      SCROLL EFFECT

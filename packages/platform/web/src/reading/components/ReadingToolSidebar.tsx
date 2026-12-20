@@ -1,4 +1,10 @@
-import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
+import {
+  Box,
+  chakra,
+  Flex,
+  Icon,
+  type SystemStyleObject,
+} from '@chakra-ui/react';
 
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
@@ -8,6 +14,13 @@ import { READING_TEXT_SCALE, type QuranPassage } from '@muminbook/core';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
 import type { ReadingPassageStore } from '../readingPassageStore';
+
+export const horizontalReadingToolbarOverlay = {
+  position: 'absolute',
+  top: '2',
+  insetInlineEnd: '2',
+  zIndex: 1,
+} satisfies SystemStyleObject;
 
 function ReadingPositionIndicator({
   passageStore,

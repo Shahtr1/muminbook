@@ -9,16 +9,20 @@ import { ResourcePreview } from '../get-resource.service.js';
 
 const oid = () => new mongoose.Types.ObjectId();
 
-it('searches owned live folders and documents by literal name across My Files', async () => {
+it('searches owned live folders and documents by normalized name across My Files', async () => {
   const userId = oid();
-  const match = { _id: oid(), name: 'Study [2026]', type: ResourceType.Folder };
-  const limit = vi.fn().mockReturnValue({
-    lean: vi.fn().mockResolvedValue(Array.from({ length: 51 }, () => match)),
+  const match = { _id: oid(), name: 'Study [٢٠٢٦]', type: ResourceType.Folder };
+  const lean = vi.fn().mockReturnValue({
+    cursor: () =>
+      (async function* () {
+        yield { ...match, name: 'Unrelated' };
+        for (let index = 0; index < 51; index++) yield match;
+      })(),
   });
   const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
     select: vi
       .fn()
-      .mockReturnValue({ sort: vi.fn().mockReturnValue({ limit }) }),
+      .mockReturnValue({ sort: vi.fn().mockReturnValue({ lean }) }),
   } as never);
   const aggregate = vi
     .spyOn(ResourceModel, 'aggregate')
@@ -31,12 +35,10 @@ it('searches owned live folders and documents by literal name across My Files', 
     expect(matches).toHaveLength(50);
     expect(matches[0]).toEqual({ ...match, empty: false });
     expect(hasMore).toBe(true);
-    expect(limit).toHaveBeenCalledWith(51);
     expect(find).toHaveBeenCalledWith({
       userId: { $eq: userId },
       deleted: false,
       path: /^my-files\//,
-      name: /\[2026\]/i,
       $or: [
         { type: ResourceType.Folder },
         { type: ResourceType.File, fileFormat: 'document' },
