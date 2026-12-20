@@ -600,6 +600,47 @@ test('Opening multiple connections at the tab limit replaces only the chosen sou
 });
 
 for (const mode of ['light', 'dark']) {
+  test(`both Connections pickers use the Suhuf checkbox fill in ${mode}`, async ({
+    page,
+  }) => {
+    await setup(page, mode);
+    const background =
+      mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+    const header = page.getByTestId('suhuf-bottom-panel-header');
+    await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+    await header.getByRole('button', { name: 'Add sources' }).click();
+    const sources = page.getByRole('dialog', { name: 'Connections sources' });
+    const source = sources.getByRole('checkbox', { name: 'Arabic Quran' });
+    await expect(source).not.toBeChecked();
+    await expect(
+      source.locator('..').locator('[data-part="control"]')
+    ).toHaveCSS('background-color', background);
+    await sources.getByRole('button', { name: 'Cancel' }).click();
+    await expect(sources).toBeHidden();
+
+    const words = page
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    await expect(words).toBeVisible();
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+    const passage = chooser.getByRole('checkbox', {
+      name: /Saheeh International/,
+    });
+    const control = passage.locator('..').locator('[data-part="control"]');
+    await expect(control).toHaveCSS('background-color', background);
+    await passage.press('Space');
+    await expect(passage).toBeChecked();
+    await expect(control).not.toHaveCSS('background-color', background);
+  });
+
   test(`Connections waits for selection and preserves empty choices in ${mode}`, async ({
     page,
   }, info) => {

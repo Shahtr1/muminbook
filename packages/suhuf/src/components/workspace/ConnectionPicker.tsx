@@ -8,6 +8,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState, type ReactNode } from 'react';
 
 const categories = [
@@ -29,6 +30,7 @@ export function ConnectionPickerOption({
   detail?: string;
   onToggle: () => void;
 }) {
+  const { surface } = useSemanticColors();
   return (
     <Checkbox.Root
       checked={checked}
@@ -36,7 +38,9 @@ export function ConnectionPickerOption({
       onCheckedChange={onToggle}
     >
       <Checkbox.HiddenInput />
-      <Checkbox.Control>
+      <Checkbox.Control
+        css={{ '&[data-state="unchecked"]': { bg: surface.content } }}
+      >
         <Checkbox.Indicator />
       </Checkbox.Control>
       <Checkbox.Label>
