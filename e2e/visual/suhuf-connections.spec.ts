@@ -749,7 +749,18 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expect(sourceSearch).toHaveValue('Saheeh');
   await expect(picker.getByRole('checkbox')).toHaveCount(0);
   await sourceSearch.fill('Archive');
-  await picker.getByRole('button', { name: /Archive.*Research/ }).click();
+  const folderResult = picker.getByRole('button', {
+    name: /Archive.*Research/,
+  });
+  await expect(folderResult.locator('svg path')).toHaveAttribute(
+    'fill',
+    'none'
+  );
+  await expect(folderResult.locator('svg path')).toHaveAttribute(
+    'stroke',
+    'currentColor'
+  );
+  await folderResult.click();
   await expect(sourceSearch).toHaveValue('');
   await expect(
     picker.getByRole('button', { name: /Reading notes.*Research.*Archive/ })
@@ -757,9 +768,16 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await sourceSearch.fill('missing');
   await expect(picker.getByText('No matching files or folders.')).toBeVisible();
   await sourceSearch.fill('Reading notes');
-  await picker
-    .getByRole('button', { name: /Reading notes.*Research.*Archive/ })
-    .click();
+  const fileResult = picker.getByRole('button', {
+    name: /Reading notes.*Research.*Archive/,
+  });
+  const fileIcon = fileResult.locator('svg');
+  await expect(fileIcon).toHaveAttribute('viewBox', '0 0 64 64');
+  await expect(fileIcon).toHaveCSS(
+    'fill',
+    await fileIcon.evaluate((icon) => getComputedStyle(icon).color)
+  );
+  await fileResult.click();
   await picker.getByRole('button', { name: 'Apply sources' }).click();
   await expect
     .poll(() => state.config.layout?.connectionTabs)

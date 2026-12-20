@@ -1,10 +1,11 @@
-import { Button, Flex, Stack, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import {
   searchPersonalResources,
   type ResourceSearchMatch,
 } from '@muminbook/web/files/resources';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';
@@ -90,6 +91,7 @@ export function PersonalFileResults({
   onChoose: (item: ResourceSearchMatch) => void;
   hasMore?: boolean;
 }) {
+  const { text } = useSemanticColors();
   return (
     <Stack gap="1">
       {matches.map((item) => {
@@ -110,17 +112,24 @@ export function PersonalFileResults({
             {...suhufFileTreeAppearance.row}
             onClick={() => onChoose(item)}
           >
-            {item.type === 'folder' ? (
-              <FolderSVG
-                dimensions={suhufFileTreeAppearance.folderIconSize}
-                empty={item.empty}
-              />
-            ) : (
-              <FileSVG
-                dimensions={suhufFileTreeAppearance.fileIconSize}
-                activeColor="brand.500"
-              />
-            )}
+            <Box
+              as="span"
+              aria-hidden="true"
+              flexShrink={0}
+              color={item.type === 'folder' ? text.secondary : undefined}
+            >
+              {item.type === 'folder' ? (
+                <FolderSVG
+                  dimensions={suhufFileTreeAppearance.folderIconSize}
+                  outline={suhufFileTreeAppearance.outlineFolders}
+                />
+              ) : (
+                <FileSVG
+                  dimensions={suhufFileTreeAppearance.fileIconSize}
+                  activeColor={suhufFileTreeAppearance.activeColor}
+                />
+              )}
+            </Box>
             <Stack minW="0" gap="0.5" align="start">
               <Text maxW="full" truncate fontSize="text13" title={item.name}>
                 {item.name}
