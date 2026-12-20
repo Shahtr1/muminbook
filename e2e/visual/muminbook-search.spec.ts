@@ -28,7 +28,7 @@ test('Global name search finds a reciter in Arabic and Anaam in Sada and the win
     '/suhuf/open': { suhufId: 'search-result', existing: false },
     '/suhuf/search-result': { _id: 'search-result', title: 'Al-An’aam' },
   });
-  await page.goto('/dashboard');
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const results = await searchHeader(page, 'العفاسي');
   await results.getByRole('button', { name: 'Mishary Rashid Alafasy' }).click();
   await expect(page).toHaveURL(/\/sada$/u);

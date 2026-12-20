@@ -267,7 +267,8 @@ export function MuminbookSearch({
       onSubmit={() => setSearch(query)}
       onFocusChange={onFocusChange}
       dropdownContent={
-        term && (
+        term &&
+        query.trim() === term && (
           <SearchResults
             query={term}
             openSource={openSource}
