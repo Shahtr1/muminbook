@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import type { SuhufConfig } from '../../packages/suhuf/src/types';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -17,7 +18,8 @@ async function openReading(
   page: Page,
   source: 'indopak' | 'sahih',
   respond: (route: Route) => Promise<void>,
-  split = false
+  split = false,
+  beforeSave?: () => Promise<void>
 ) {
   // The reader warms chapter audio even when the fixture never starts playback.
   // Keep the request in the mocked session so it cannot trigger a real sign-in flow.
@@ -32,6 +34,23 @@ async function openReading(
   await page.route('http://localhost:4005/windows/usage', (route) =>
     route.fulfill({ status: 204 })
   );
+  const config: SuhufConfig = {
+    layout: { isSplit: split, splitRatio: [50, 50], connectionTabs: [] },
+    panels: [
+      { active: true, direction: 'left', fileType: 'reading', source },
+      ...(split
+        ? [
+            {
+              active: false,
+              direction: 'right',
+              fileType: 'reading',
+              source,
+            } as const,
+          ]
+        : []),
+    ],
+  };
+  const workspace = { _id: 'reading-test', title: 'Reading test', config };
   const responses: Record<string, unknown> = {
     '/auth/csrf': { csrfToken: 'reading-test-token' },
     '/user': {
@@ -40,26 +59,9 @@ async function openReading(
       email: 'reader@example.test',
       roles: ['user'],
     },
-    '/suhuf/reading-test': {
-      _id: 'reading-test',
-      title: 'Reading test',
-      config: {
-        layout: { isSplit: split, splitRatio: [50, 50] },
-        panels: [
-          { active: true, direction: 'left', fileType: 'reading', source },
-          ...(split
-            ? [
-                {
-                  active: false,
-                  direction: 'right',
-                  fileType: 'reading',
-                  source,
-                },
-              ]
-            : []),
-        ],
-      },
-    },
+    '/suhuf/reading-test': workspace,
+    '/resources/is-my-files-empty': true,
+    '/resources/is-trash-empty': true,
     '/books': [{ uuid: source, label: 'Reading fixture' }],
     '/books/quran-structure': {},
     '/books/quran-recitations': [],
@@ -75,6 +77,20 @@ async function openReading(
       search: '',
     },
   };
+  await page.route(
+    'http://localhost:4005/suhuf/reading-test/config',
+    async (route) => {
+      await beforeSave?.();
+      const patch: SuhufConfig = route.request().postDataJSON();
+      Object.assign(config, {
+        ...patch,
+        layout: { ...config.layout, ...patch.layout },
+        positions: { ...config.positions, ...patch.positions },
+        readingFiles: { ...config.readingFiles, ...patch.readingFiles },
+      });
+      return route.fulfill({ json: workspace });
+    }
+  );
   await page.route(
     (url) =>
       Object.prototype.hasOwnProperty.call(responses, url.pathname) ||
@@ -173,35 +189,26 @@ for (const source of ['indopak', 'sahih'] as const) {
   }) => {
     const configPath = 'http://localhost:4005/suhuf/reading-test/config';
     const releaseSave = Promise.withResolvers<void>();
-    await page.route(configPath, async (route) => {
-      await releaseSave.promise;
-      await route.fulfill({
-        json: {
-          config: {
-            layout: { isSplit: false, splitRatio: [50, 50] },
-            panels: [
-              { active: true, direction: 'left', fileType: 'reading', source },
-            ],
-            positions: route.request().postDataJSON().positions,
+    const reader = await openReading(
+      page,
+      source,
+      (route) =>
+        route.fulfill({
+          json: {
+            data: Array.from({ length: 120 }, (_, index) =>
+              verse(
+                index + 1,
+                (source === 'indopak'
+                  ? 'ٱلْحَمْدُ لِلَّهِ '
+                  : 'Praise belongs to Allah. '
+                ).repeat(16)
+              )
+            ),
+            hasNext: false,
           },
-        },
-      });
-    });
-    const reader = await openReading(page, source, (route) =>
-      route.fulfill({
-        json: {
-          data: Array.from({ length: 120 }, (_, index) =>
-            verse(
-              index + 1,
-              (source === 'indopak'
-                ? 'ٱلْحَمْدُ لِلَّهِ '
-                : 'Praise belongs to Allah. '
-              ).repeat(16)
-            )
-          ),
-          hasNext: false,
-        },
-      })
+        }),
+      false,
+      () => releaseSave.promise
     );
     const first = reader.locator('[data-reading-line]').first();
     await expect(first).toBeVisible();
@@ -503,9 +510,9 @@ test('highlights and selects the whole wrapped ayah without its number', async (
       )
     )
     .toBe(true);
-  await expect(reader.locator('[data-reading-ayah="2"]')).not.toHaveAttribute(
-    'data-highlighted'
-  );
+  await expect(
+    reader.locator('[data-reading-ayah="2"][data-highlighted]')
+  ).toHaveCount(0);
   const marker = parts.last().locator('svg').locator('..');
   await expect(marker).toHaveCSS('user-select', 'none');
   await expect(marker).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -536,7 +543,9 @@ test('highlights and selects the whole wrapped ayah without its number', async (
       (part) => part.getAttribute('data-reading-ayah')
     );
   });
-  expect(highlighted).toEqual(['2']);
+  expect(highlighted).toEqual(
+    Array(await reader.locator('[data-reading-ayah="2"]').count()).fill('2')
+  );
 });
 
 test('split Suhuf panes scroll independently and share the themed scrollbar', async ({
