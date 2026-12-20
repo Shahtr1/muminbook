@@ -303,26 +303,35 @@ async function setup(
   };
 }
 
-for (const theme of ['light', 'dark']) {
-  test(`a saved citation opens its passage and links back to the Document in ${theme}`, async ({
+for (const { theme, scenario } of [
+  { theme: 'light', scenario: 'inactive tab' },
+  { theme: 'dark', scenario: 'visible Document without an editing cursor' },
+  { theme: 'dark', scenario: 'visible Document with an editing cursor' },
+]) {
+  test(`a saved citation opens its passage and links back with ${scenario} in ${theme}`, async ({
     page,
   }) => {
     const fileId = 'b'.repeat(24);
-    const rememberCursor = theme === 'dark';
+    const visible = scenario !== 'inactive tab';
+    const editing = scenario === 'visible Document with an editing cursor';
+    const fileTab = {
+      id: `file:${fileId}`,
+      fileType: 'user' as const,
+      source: fileId,
+      name: 'Reading notes',
+    };
     const state = await setup(
       page,
       theme,
       {
-        layout: { isBottomTabOpen: false },
-        ...(rememberCursor && {
-          positions: {
-            [positionKey(['file', fileId])]: {
-              id: 'document',
-              word: 4,
-              offset: 0,
-            },
+        layout: { isBottomTabOpen: false, isSplit: visible },
+        positions: {
+          [positionKey(['file', fileId])]: {
+            id: 'document',
+            word: 1,
+            offset: 0,
           },
-        }),
+        },
         panels: [
           {
             direction: 'left',
@@ -337,19 +346,39 @@ for (const theme of ['light', 'dark']) {
                 source: 'indopak',
                 name: 'Arabic Quran',
               },
-              {
-                id: `file:${fileId}`,
-                fileType: 'user',
-                source: fileId,
-                name: 'Reading notes',
-              },
+              ...(!visible ? [fileTab] : []),
             ],
           },
+          ...(visible
+            ? [
+                {
+                  direction: 'right' as const,
+                  active: false,
+                  fileType: 'user' as const,
+                  source: fileId,
+                  activeTabId: fileTab.id,
+                  tabs: [fileTab],
+                },
+              ]
+            : []),
         ],
       },
       true
     );
     const left = page.getByRole('region', { name: 'Left pane', exact: true });
+    const documentPane = visible
+      ? page.getByRole('region', { name: 'Right pane', exact: true })
+      : left;
+    const editor = documentPane.getByRole('textbox', { name: 'Document text' });
+    if (visible) await expect(editor).toBeVisible({ timeout: 15_000 });
+    if (editing) {
+      await editor.focus();
+      for (let i = 0; i < 3; i++) await editor.press('ArrowRight');
+      await expect(documentPane.getByLabel('Line 1, column 4')).toBeVisible();
+      await left
+        .getByRole('tab', { name: 'Arabic Quran', exact: true })
+        .focus();
+    }
     const passage = left
       .locator('[data-reading-ayah="1"] [data-reading-text]')
       .first();
@@ -375,7 +404,9 @@ for (const theme of ['light', 'dark']) {
       theme === 'dark' ? 'rgb(24, 24, 24)' : 'rgb(229, 229, 229)'
     );
     await documentDialog.getByRole('button', { name: 'Reading notes' }).click();
-    const citation = left.getByRole('button', { name: 'Arabic Quran · 1:1' });
+    const citation = documentPane.getByRole('button', {
+      name: 'Arabic Quran · 1:1',
+    });
     await expect(citation).toBeVisible();
     await expect
       .poll(() => documentCitations(state.savedDocument().content).length)
@@ -386,7 +417,7 @@ for (const theme of ['light', 'dark']) {
         part.type === 'text' ? part.text : part.type
       )
     ).toEqual(
-      rememberCursor
+      editing
         ? ['My ', 'citation', 'reflection']
         : ['My reflection', 'citation']
     );
@@ -394,9 +425,7 @@ for (const theme of ['light', 'dark']) {
     await expect
       .poll(() => state.config.layout?.bottomTab)
       .toBe('book:indopak');
-    await expect(
-      left.getByRole('textbox', { name: 'Document text' })
-    ).toBeVisible();
+    await expect(editor).toBeVisible();
     await left.getByRole('tab', { name: 'Arabic Quran', exact: true }).click();
     const backlinks = await selectAyah();
     await backlinks.getByRole('tab', { name: 'Files' }).click();

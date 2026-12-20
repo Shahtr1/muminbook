@@ -1,5 +1,9 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
-import type { QuranDivisionType, QuranRecordingSetId } from '@muminbook/core';
+import type {
+  DocumentCitation,
+  QuranDivisionType,
+  QuranRecordingSetId,
+} from '@muminbook/core';
 import type { ReactNode } from 'react';
 import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 
@@ -16,6 +20,12 @@ export interface SuhufPresentation {
 
 export type Direction = 'left' | 'right';
 export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
+
+export interface CitationInsertion {
+  file: string;
+  citation: DocumentCitation;
+  placement: 'cursor' | 'end';
+}
 
 export interface SuhufTab {
   id: string;

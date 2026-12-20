@@ -133,10 +133,11 @@ it('chooses an open Document for the verified citation', async () => {
     await screen.findByRole('dialog', { name: 'Add to Document' })
   );
   fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
-  expect(mocks.queueCitation).toHaveBeenCalledWith(
-    'note',
-    expect.objectContaining({ label: 'Arabic Quran · 2:23' })
-  );
+  expect(mocks.queueCitation).toHaveBeenCalledWith({
+    file: 'note',
+    citation: expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
+    placement: 'end',
+  });
   expect(mocks.selectTab).toHaveBeenCalledWith('right', 'note');
 });
 

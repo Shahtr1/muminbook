@@ -3,7 +3,6 @@ import type {
   QuranRecordingSetId,
   QuranStructure,
   QuranPassage,
-  DocumentCitation,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -33,6 +32,7 @@ import {
   sourcePositionIdentity,
 } from './workspacePositionKey';
 import type {
+  CitationInsertion,
   Direction,
   Suhuf,
   SuhufConfig,
@@ -110,11 +110,9 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
-  pendingCitation?: { file: string; citation: DocumentCitation };
-  queueCitation: (file: string, citation: DocumentCitation) => void;
-  takeCitation: (
-    request: NonNullable<WorkspaceContext['pendingCitation']>
-  ) => boolean;
+  pendingCitation?: CitationInsertion;
+  queueCitation: (request: CitationInsertion) => void;
+  takeCitation: (request: CitationInsertion) => boolean;
   connectionReplacement?: {
     sources: ConnectionSource[];
     position: SuhufPosition;
@@ -481,8 +479,7 @@ export function SuhufProvider({
 
   const value: WorkspaceContext = {
     pendingCitation,
-    queueCitation: (file, citation) => {
-      const request = { file, citation };
+    queueCitation: (request) => {
       pendingCitationRef.current = request;
       setPendingCitation(request);
     },

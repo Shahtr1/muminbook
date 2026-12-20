@@ -259,10 +259,17 @@ function SelectionConnections() {
   const resolved = lookup.isError ? undefined : lookup.data;
   const destinations = panels
     .filter(({ direction }) => direction === 'left' || layout.isSplit)
-    .flatMap(({ tabs, direction }) =>
+    .flatMap(({ tabs, direction, activeTabId }) =>
       (tabs ?? []).flatMap((tab) =>
         tab.fileType === 'user' && tab.source && tab.name
-          ? [{ ...tab, file: tab.source, direction }]
+          ? [
+              {
+                ...tab,
+                file: tab.source,
+                direction,
+                isActive: tab.id === activeTabId,
+              },
+            ]
           : []
       )
     );
@@ -366,7 +373,7 @@ function SelectionConnections() {
           <Stack gap="3" maxH="50dvh" overflowY="auto">
             <Text fontSize="sm">{citation.label}</Text>
             {destinations.length ? (
-              destinations.map(({ id, file, name, direction }) => (
+              destinations.map(({ id, file, name, direction, isActive }) => (
                 <Button
                   key={id}
                   size="sm"
@@ -374,7 +381,11 @@ function SelectionConnections() {
                   justifyContent="start"
                   onClick={() => {
                     window.getSelection()?.removeAllRanges();
-                    queueCitation(file, citation);
+                    queueCitation({
+                      file,
+                      citation,
+                      placement: isActive ? 'cursor' : 'end',
+                    });
                     selectTab(direction, id);
                     setCitation(undefined);
                   }}

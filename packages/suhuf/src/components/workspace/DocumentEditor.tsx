@@ -7,7 +7,6 @@ import { Box, Button, Flex, Input } from '@chakra-ui/react';
 import {
   maxDocumentLines,
   type BookPassageAddress,
-  type DocumentCitation,
   type DocumentNode,
 } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -16,7 +15,7 @@ import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { SuhufPosition } from '../../types';
+import type { CitationInsertion, SuhufPosition } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { DocumentToolbar } from './DocumentToolbar';
 import { DocumentSearchPanel } from './DocumentSearchPanel';
@@ -47,8 +46,8 @@ export function DocumentEditor({
   onPositionChange?: (position: SuhufPosition) => void;
   status?: ReactNode;
   onTextSelection?: () => void;
-  citationRequest?: { file: string; citation: DocumentCitation };
-  consumeCitation?: (request: NonNullable<typeof citationRequest>) => boolean;
+  citationRequest?: CitationInsertion;
+  consumeCitation?: (request: CitationInsertion) => boolean;
   onCitationOpen?: (address: BookPassageAddress) => void;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
@@ -63,7 +62,7 @@ export function DocumentEditor({
   const [goToLineOpen, setGoToLineOpen] = useState(false);
   const [line, setLine] = useState('1');
   const initialPosition = useRef(position);
-  const hasRememberedCursor = useRef(Boolean(position?.word));
+  const editingCursor = useRef<number | undefined>(undefined);
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
   const [url, setUrl] = useState('');
@@ -92,15 +91,13 @@ export function DocumentEditor({
       onChange(next);
     },
     onSelectionUpdate({ editor }) {
-      if (editor.isFocused) hasRememberedCursor.current = true;
+      if (editor.isFocused) editingCursor.current = editor.state.selection.to;
       if (!editor.state.selection.empty) onTextSelection?.();
     },
-    onBlur({ editor }) {
+    onBlur() {
       onPositionChange?.({
         id: 'document',
-        word: hasRememberedCursor.current
-          ? editor.state.selection.to
-          : undefined,
+        word: editingCursor.current ?? initialPosition.current?.word,
         offset: viewport.current?.scrollTop ?? 0,
       });
     },
@@ -127,6 +124,7 @@ export function DocumentEditor({
     if (content === editorContent.current) return;
     editorContent.current = content;
     editor.commands.setContent(content, { emitUpdate: false });
+    editingCursor.current = undefined;
   }, [content, editor]);
 
   useEffect(() => {
@@ -138,12 +136,16 @@ export function DocumentEditor({
 
   useEffect(() => {
     if (!citationRequest || !consumeCitation?.(citationRequest)) return;
-    const { doc, selection } = editor.state;
-    const remembered =
-      hasRememberedCursor.current && selection.$to.parent.inlineContent
-        ? selection.to
-        : undefined;
+    const { doc } = editor.state;
+    const cursor = editingCursor.current;
     const end = doc.content.size;
+    const remembered =
+      citationRequest.placement === 'cursor' &&
+      cursor !== undefined &&
+      cursor <= end &&
+      doc.resolve(cursor).parent.inlineContent
+        ? cursor
+        : undefined;
     const target =
       remembered ?? Selection.findFrom(doc.resolve(end), -1, true)?.to;
     const citation = { type: 'citation', attrs: citationRequest.citation };
@@ -158,7 +160,7 @@ export function DocumentEditor({
       .focus()
       .scrollIntoView()
       .run();
-    if (inserted) hasRememberedCursor.current = true;
+    if (inserted) editingCursor.current = editor.state.selection.to;
   }, [editor, citationRequest, consumeCitation]);
 
   return (
@@ -275,9 +277,7 @@ export function DocumentEditor({
         onScroll={(event) =>
           onPositionChange?.({
             id: 'document',
-            word: hasRememberedCursor.current
-              ? editor.state.selection.to
-              : undefined,
+            word: editingCursor.current ?? initialPosition.current?.word,
             offset: event.currentTarget.scrollTop,
           })
         }
@@ -391,7 +391,7 @@ export function DocumentEditor({
             data-document-content=""
             onPointerDown={(event) => {
               if (!citationFromControl(event.target))
-                hasRememberedCursor.current = true;
+                editingCursor.current = editor.state.selection.to;
             }}
             onClick={(event) => {
               const address = citationFromControl(event.target);
