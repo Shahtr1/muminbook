@@ -4665,7 +4665,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .soft(rail)
         .toHaveScreenshot(`suhuf-sidebar-rail-${mode}.png`);
-      await expect.soft(page).toHaveScreenshot(`suhuf-sidebar-${mode}.png`);
+      await expect.soft(welcome).toHaveScreenshot(`suhuf-welcome-${mode}.png`);
 
       await folderButton.click();
       await expect(files).toHaveCount(0);
