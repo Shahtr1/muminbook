@@ -47,30 +47,17 @@ export function PrayerShortcutLink({
       textAlign="center"
       textWrap="balance"
       color={text.primary}
-      bg={
-        compact
-          ? 'transparent'
-          : tile
-            ? surface.content
-            : { base: 'brand.50', _dark: 'brand.900' }
-      }
+      bg={tile ? surface.content : 'transparent'}
       borderWidth={tile ? '1px' : undefined}
       borderStyle={tile ? 'solid' : undefined}
       borderColor={border.subtle}
       _hover={
         tile
           ? { bg: surface.elevated, borderColor: border.default }
-          : {
-              bg: compact ? 'transparent' : undefined,
-              borderColor: brand.primary,
-            }
+          : { bg: 'transparent', borderColor: brand.primary }
       }
       _active={{
-        bg: compact
-          ? 'transparent'
-          : tile
-            ? surface.subtle
-            : { base: 'brand.100', _dark: 'brand.800' },
+        bg: tile ? surface.subtle : 'transparent',
       }}
       _icon={{ width: iconSize, height: iconSize }}
       asChild
