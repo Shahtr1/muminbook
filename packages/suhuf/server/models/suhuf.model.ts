@@ -3,7 +3,10 @@ import { PrimaryId } from '@muminbook/server/constants/ids';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 import type { QuranDivisionType } from '@muminbook/core';
-import type { divisionSchema } from '../schemas/suhuf-config.schema.js';
+import type {
+  connectionTargetSchema,
+  divisionSchema,
+} from '../schemas/suhuf-config.schema.js';
 import type { z } from 'zod';
 
 type ReadingLayout = {
@@ -48,6 +51,7 @@ export interface SuhufDocument extends mongoose.Document {
       string,
       { id: string; uuid?: number; word?: number; offset: number }
     >;
+    connectionTargets?: Record<string, z.infer<typeof connectionTargetSchema>>;
     readingFiles?: Record<
       string,
       {

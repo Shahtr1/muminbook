@@ -30,6 +30,7 @@ export type ReadingFlowViewport = {
   onPositionChange?: (position: ReadingScrollPosition) => void;
   onPassageChange?: (passage: QuranPassage) => void;
   onPassageSelect?: (passage: QuranPassage) => void;
+  selectedPassageUuid?: number;
   selectWholeItems?: boolean;
   hasMore?: boolean;
 };
@@ -161,6 +162,7 @@ const ReadingRow = memo(function ReadingRow({
   items,
   activeId,
   activeWord,
+  selectedPassageUuid,
   direction,
   lineHeight,
   paragraphGap,
@@ -172,6 +174,7 @@ const ReadingRow = memo(function ReadingRow({
   items: ReadingFlowItem[];
   activeId?: string;
   activeWord?: number;
+  selectedPassageUuid?: number;
   direction: BoxProps['dir'];
   lineHeight: number;
   paragraphGap: number;
@@ -289,6 +292,13 @@ const ReadingRow = memo(function ReadingRow({
               <span
                 data-reading-ayah={ayah}
                 data-reading-passage-uuid={item.passage?.uuid}
+                data-reading-selected-passage={
+                  ayah &&
+                  selectedPassageUuid !== undefined &&
+                  item.passage?.uuid === selectedPassageUuid
+                    ? ''
+                    : undefined
+                }
                 data-reading-presentation={
                   item.kind === 'text' ? item.presentation : undefined
                 }
@@ -413,6 +423,7 @@ export function VirtualReadingFlow({
   onPositionChange,
   onPassageChange,
   onPassageSelect,
+  selectedPassageUuid,
   onSelectWholeItem,
   hasMore,
   prefetchDistance = 0,
@@ -964,6 +975,7 @@ export function VirtualReadingFlow({
             items={items}
             activeId={active?.id}
             activeWord={active?.word}
+            selectedPassageUuid={selectedPassageUuid}
             direction={styles.dir}
             lineHeight={lineHeight}
             leadingLabelWidth={labelWidth}

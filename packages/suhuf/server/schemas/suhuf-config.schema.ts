@@ -98,6 +98,14 @@ const panelSchema = z.object({
   activeTabId: z.string().min(1).max(512).nullable().optional(),
 });
 
+export const connectionTargetSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('book'),
+    uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT),
+  }),
+  z.object({ kind: z.literal('file'), blockId: z.uuid() }),
+]);
+
 export const suhufConfigSchema = z.object({
   tabsRevision: z.number().int().min(0).optional(),
   recitationAyah: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
@@ -144,5 +152,9 @@ export const suhufConfigSchema = z.object({
       })
     )
     .refine((positions) => Object.keys(positions).length <= 10)
+    .optional(),
+  connectionTargets: z
+    .record(z.string().regex(/^[a-f0-9]{2,1024}$/), connectionTargetSchema)
+    .refine((targets) => Object.keys(targets).length <= 5)
     .optional(),
 });

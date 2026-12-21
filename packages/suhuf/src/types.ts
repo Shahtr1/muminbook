@@ -85,6 +85,9 @@ export interface ConnectionSource {
   name: string;
 }
 
+export type ConnectionTarget =
+  { kind: 'book'; uuid: number } | { kind: 'file'; blockId: string };
+
 export interface SuhufPosition {
   id: string;
   uuid?: number;
@@ -107,6 +110,7 @@ export interface SuhufConfig {
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;
+  connectionTargets?: Record<string, ConnectionTarget>;
   readingFiles?: Record<string, SuhufReadingFileSettings>;
 }
 

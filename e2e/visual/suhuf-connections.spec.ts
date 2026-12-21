@@ -245,6 +245,11 @@ async function setup(
       if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
       if (patch.positions)
         config.positions = { ...config.positions, ...patch.positions };
+      if (patch.connectionTargets)
+        config.connectionTargets = {
+          ...config.connectionTargets,
+          ...patch.connectionTargets,
+        };
       if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
@@ -265,6 +270,42 @@ async function setup(
           tabsRevision: revision,
         },
       });
+    if (pathname === '/books/ibn-kathir') {
+      const data = [
+        { uuid: 1, endUuid: 3 },
+        { uuid: 4, endUuid: 7 },
+      ].map(({ uuid, endUuid }) => ({
+        _id: String(uuid),
+        uuid,
+        surahId: 'opening',
+        ayahNumber: uuid,
+        passage: {
+          uuid,
+          ayahNumber: uuid,
+          divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+          starts: [],
+        },
+        content: {
+          text: `<p>Commentary fixture for ayat ${uuid} to ${endUuid}.</p>`,
+          tafsir: {
+            from: `1:${uuid}`,
+            to: `1:${endUuid}`,
+            endUuid,
+            passageId: uuid,
+          },
+        },
+      }));
+      return route.fulfill({
+        json: {
+          data,
+          hasNext: false,
+          hasPrevious: false,
+          nextCursor: null,
+          prevCursor: null,
+          anchorUuid: Number(searchParams.get('atUuid')) >= 4 ? 4 : 1,
+        },
+      });
+    }
     if (pathname === '/books/indopak' || pathname === '/books/sahih') {
       if (pathname === '/books/sahih') {
         bottomRequests += 1;
@@ -715,11 +756,17 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
         ? [{ type: 'text', text: 'Citing paragraph' }, citation]
         : [{ type: 'text', text: `Study paragraph ${index + 1}` }],
   }));
-  await setup(page, hasTouch ? 'light' : 'dark', undefined, true, {
-    schemaVersion: 1,
-    revision: 1,
-    content: { type: 'doc', content: paragraphs },
-  });
+  const state = await setup(
+    page,
+    hasTouch ? 'light' : 'dark',
+    undefined,
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: { type: 'doc', content: paragraphs },
+    }
+  );
 
   const firstDocumentLoad = Promise.withResolvers<void>();
   await page.route(`**/resources/${'b'.repeat(24)}/content`, async (route) => {
@@ -762,6 +809,12 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
   }
   const paragraph = reader.getByText('Citing paragraph', { exact: false });
   await expect(paragraph).toBeInViewport({ ratio: 0.5 });
+  const targetKey = positionKey(['connections', 'file', 'b'.repeat(24)]);
+  await expect
+    .poll(() => state.config.connectionTargets?.[targetKey])
+    .toEqual({ kind: 'file', blockId: paragraphs[30].attrs.id });
+  const targetColor = hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)';
+  await expect(paragraph).toHaveCSS('color', targetColor);
   const content = reader.getByRole('document');
   await expect(content).toHaveAttribute('contenteditable', 'false');
   await expect(reader.getByText(/^Ln \d+, Col \d+$/)).toHaveCount(0);
@@ -769,6 +822,13 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
   const first = reader.getByText('Study paragraph 1', { exact: true });
   await first.scrollIntoViewIfNeeded();
   await expect(paragraph).not.toBeInViewport();
+  await expect(first).not.toHaveCSS('color', targetColor);
+  await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+  await expect.poll(() => state.config.layout?.isBottomTabOpen).toBe(false);
+  await page.reload();
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  await expect(first).toBeInViewport();
+  await expect(paragraph).toHaveCSS('color', targetColor);
 
   const lineNumbers = reader.locator('[data-document-line-number]');
   await expect(lineNumbers.first()).toHaveText('1');
@@ -816,6 +876,7 @@ test('Connections saves independent book and file scroll positions like work pan
         },
       ],
       positions: { [bookKey]: { id: '1', uuid: 1, offset: 0 } },
+      connectionTargets: { [bookKey]: { kind: 'book', uuid: 1 } },
     },
     true,
     {
@@ -895,8 +956,62 @@ test('Connections saves independent book and file scroll positions like work pan
   await page.reload();
   await header.getByRole('button', { name: 'Expand bottom panel' }).click();
   await expect(bookViewport).toHaveJSProperty('scrollTop', 600);
+  expect(state.config.connectionTargets?.[bookKey]).toEqual({
+    kind: 'book',
+    uuid: 1,
+  });
+  await bookViewport.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await expect(
+    bookViewport.locator('[data-reading-ayah="1"] [data-reading-text]').first()
+  ).toHaveCSS('color', 'rgb(151, 237, 230)');
   await selectSource('Reading notes');
   await expect(fileViewport).toHaveJSProperty('scrollTop', 350);
+});
+
+test('Connections highlights the commentary covering a selected ayah', async ({
+  page,
+}) => {
+  const key = positionKey(['connections', 'book', 'ibn-kathir']);
+  await setup(page, 'dark', {
+    layout: {
+      isBottomTabOpen: true,
+      bottomTab: 'book:ibn-kathir',
+      connectionTabs: [
+        { kind: 'book', source: 'ibn-kathir', name: 'Ibn Kathir' },
+      ],
+    },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+    positions: { [key]: { id: 'ayah-2', uuid: 2, offset: 0 } },
+    connectionTargets: { [key]: { kind: 'book', uuid: 2 } },
+  });
+  const reader = page.getByRole('tabpanel', {
+    name: 'Ibn Kathir',
+    exact: true,
+  });
+  await expect(
+    reader
+      .locator('[data-reading-selected-passage] [data-reading-text]')
+      .first()
+  ).toHaveCSS('color', 'rgb(151, 237, 230)');
+  await expect(
+    reader
+      .locator('[data-reading-passage-uuid="1"] [data-reading-text]')
+      .first()
+  ).toHaveCSS('color', 'rgb(151, 237, 230)');
+  await expect(
+    reader
+      .locator('[data-reading-passage-uuid="4"] [data-reading-text]')
+      .first()
+  ).not.toHaveCSS('color', 'rgb(151, 237, 230)');
 });
 
 for (const { theme, scenario } of [
@@ -1020,6 +1135,14 @@ for (const { theme, scenario } of [
     await expect
       .poll(() => state.config.layout?.bottomTab)
       .toBe('book:indopak');
+    await expect
+      .poll(
+        () =>
+          state.config.connectionTargets?.[
+            positionKey(['connections', 'book', 'indopak'])
+          ]
+      )
+      .toEqual({ kind: 'book', uuid: 1 });
     await expect(editor).toBeVisible();
     await left.getByRole('tab', { name: 'Arabic Quran', exact: true }).click();
     const backlinks = await selectAyah();
@@ -1538,6 +1661,16 @@ for (const mode of ['light', 'dark']) {
           ]?.uuid
       )
       .toBe(1);
+    for (const source of ['sahih', 'ibn-kathir']) {
+      await expect
+        .poll(
+          () =>
+            state.config.connectionTargets?.[
+              positionKey(['connections', 'book', source])
+            ]
+        )
+        .toEqual({ kind: 'book', uuid: 1 });
+    }
     await expect(
       page.getByRole('button', { name: /View selected passage/ })
     ).toHaveCount(0);
@@ -1577,6 +1710,16 @@ for (const mode of ['light', 'dark']) {
     ).toContainText(/Translation\s+fixture\s+for\s+ayah\s+1\./, {
       useInnerText: true,
     });
+    const selectedColor =
+      mode === 'light' ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)';
+    await expect(
+      bottom
+        .locator('[data-reading-selected-passage] [data-reading-text]')
+        .first()
+    ).toHaveCSS('color', selectedColor);
+    await expect(
+      bottom.locator('[data-reading-ayah="2"] [data-reading-text]').first()
+    ).not.toHaveCSS('color', selectedColor);
     await expect(
       bottom.getByRole('navigation', { name: 'Reading tools', exact: true })
     ).toHaveCount(0);

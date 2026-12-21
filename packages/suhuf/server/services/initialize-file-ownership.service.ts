@@ -30,6 +30,7 @@ export async function initializeFileOwnership() {
       ? removeWorkspaceFiles(current, duplicates)
       : { ...current };
     config.positions = current.positions;
+    config.connectionTargets = current.connectionTargets;
     const result = await SuhufModel.updateOne(
       {
         _id: { $eq: workspace._id },

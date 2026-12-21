@@ -7,7 +7,7 @@ import type { AyahContent } from '@muminbook/web/reading/types';
 import { useState } from 'react';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
-import { suhufAyahBackgrounds } from '../../suhufColors';
+import { suhufAyahBackgrounds, suhufBookTargetStyles } from '../../suhufColors';
 
 const surahs = [
   {
@@ -85,7 +85,10 @@ export function SahihReadingPreview({
     READING_TEXT_SCALE.default
   );
   return (
-    <Box position="relative">
+    <Box
+      position="relative"
+      css={footnotesPosition === 'right' ? suhufBookTargetStyles : undefined}
+    >
       <Box
         display={footnotesPosition === 'right' ? 'flex' : 'block'}
         h={footnotesPosition === 'right' ? '260px' : undefined}
@@ -111,6 +114,9 @@ export function SahihReadingPreview({
             {viewport && (
               <EnglishContent
                 data={ayat}
+                selectedPassageUuid={
+                  footnotesPosition === 'right' ? 1 : undefined
+                }
                 textScale={textScale}
                 surahs={surahs}
                 appearance={sahihReadingAppearance}

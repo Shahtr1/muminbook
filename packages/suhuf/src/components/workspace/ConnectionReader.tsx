@@ -14,7 +14,10 @@ import type { DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
-import { connectionPositionIdentity } from '../../workspacePositionKey';
+import {
+  connectionPositionIdentity,
+  positionKey,
+} from '../../workspacePositionKey';
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import { connectionId } from '../../connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
@@ -26,6 +29,7 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { ConnectionReadingToolsMenu } from './ConnectionReadingToolsMenu';
+import { suhufBookTargetStyles } from '../../suhufColors';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -48,10 +52,12 @@ export function ConnectionsPrompt({ children }: { children: ReactNode }) {
 function DocumentReader({
   source,
   position,
+  targetBlockId,
   onPositionChange,
 }: {
   source: string;
   position?: SuhufPosition;
+  targetBlockId?: string;
   onPositionChange: (position: SuhufPosition) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -116,6 +122,7 @@ function DocumentReader({
       onCitationOpen={(address) => void followCitation(address)}
       reader={{
         viewport,
+        targetBlockId,
         onScroll: (event) => {
           if (!restored.current) return;
           onPositionChange({
@@ -144,11 +151,11 @@ export function ConnectionReader({
   onToolsOpenChange: (open: boolean) => void;
 }) {
   const { surface } = useSemanticColors();
-  const { surahs, quranStructure, connectionJump, clearConnectionJump } =
+  const { suhuf, surahs, quranStructure, connectionJump, clearConnectionJump } =
     useSuhufWorkspaceContext();
-  const { position, savePosition } = useWorkspacePosition(
-    connectionPositionIdentity(tab)
-  );
+  const identity = connectionPositionIdentity(tab);
+  const { position, savePosition } = useWorkspacePosition(identity);
+  const target = suhuf.config?.connectionTargets?.[positionKey(identity)];
   const [lastJump, setLastJump] = useState<{
     position?: SuhufPosition;
     revision: number;
@@ -179,12 +186,19 @@ export function ConnectionReader({
     return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
   const initial = jump.position ?? position;
   return (
-    <Flex flex="1" minH="0" minW="0" direction="column">
+    <Flex
+      flex="1"
+      minH="0"
+      minW="0"
+      direction="column"
+      css={suhufBookTargetStyles}
+    >
       {tab.kind === 'file' ? (
         <DocumentReader
           key={jump.revision}
           source={tab.source}
           position={initial}
+          targetBlockId={target?.kind === 'file' ? target.blockId : undefined}
           onPositionChange={savePosition}
         />
       ) : initial ? (
@@ -209,6 +223,9 @@ export function ConnectionReader({
             textScale={textScale}
             onTextScaleChange={onTextScaleChange}
             initialPosition={initial}
+            selectedPassageUuid={
+              target?.kind === 'book' ? target.uuid : undefined
+            }
             onPositionChange={savePosition}
             passageStore={passageStore}
             surahs={surahs}

@@ -33,6 +33,12 @@ function applyPatch(
     ...(patch.positions && {
       positions: { ...base?.positions, ...patch.positions },
     }),
+    ...(patch.connectionTargets && {
+      connectionTargets: {
+        ...base?.connectionTargets,
+        ...patch.connectionTargets,
+      },
+    }),
     ...(patch.readingFiles && {
       readingFiles: {
         ...base?.readingFiles,

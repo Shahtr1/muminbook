@@ -37,7 +37,11 @@ const sampleDocument: DocumentNode = {
     'Compare the translations of this ayah.',
     'Read the tafsir for context.',
     'Bring remaining questions to the next study session.',
-  ].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })),
+  ].map((text, index) => ({
+    type: 'paragraph',
+    attrs: { id: `00000000-0000-4000-8000-00000000000${index + 1}` },
+    content: [{ type: 'text', text }],
+  })),
 };
 
 async function searchSampleFiles(query: string) {
@@ -117,7 +121,10 @@ function ConnectionsExample() {
         ) ? (
           <DocumentReadOnlyContent
             content={sampleDocument}
-            reader={{ viewport }}
+            reader={{
+              viewport,
+              targetBlockId: '00000000-0000-4000-8000-000000000001',
+            }}
           />
         ) : (
           <ConnectionsPrompt>

@@ -9,6 +9,7 @@ import { documentContentExtensions } from './documentContentExtensions';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
 import { citationFromControl } from './documentCitation';
+import { suhufConnectionTargetColor } from '../../suhufColors';
 
 export function DocumentReadOnlyContent({
   content,
@@ -21,6 +22,7 @@ export function DocumentReadOnlyContent({
   onContentRendered?: (content: DocumentNode) => void;
   reader?: {
     viewport: RefObject<HTMLDivElement | null>;
+    targetBlockId?: string;
     onScroll?: UIEventHandler<HTMLDivElement>;
   };
 }) {
@@ -78,6 +80,15 @@ export function DocumentReadOnlyContent({
         minW="0"
         overflow="auto"
         bg={surface.content}
+        css={
+          reader.targetBlockId
+            ? {
+                [`& .tiptap [data-id="${CSS.escape(reader.targetBlockId)}"]`]: {
+                  color: suhufConnectionTargetColor,
+                },
+              }
+            : undefined
+        }
         className={suhufScrollbarClassName}
         onScroll={reader.onScroll}
       >

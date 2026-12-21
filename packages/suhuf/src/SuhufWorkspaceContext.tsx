@@ -45,6 +45,7 @@ import type {
   SuhufReadingFileSettings,
   WorkspaceFocusMode,
   ConnectionSource,
+  ConnectionTarget,
 } from './types';
 import {
   connectionId,
@@ -602,13 +603,22 @@ export function SuhufProvider({
         tabs.some((tab, index) => tab !== savedTabs[index]);
       const id = connectionId(first);
       const positions: Record<string, SuhufPosition> = {};
+      const connectionTargets: Record<string, ConnectionTarget> = {};
       for (const source of sources) {
         const key = positionKey(connectionPositionIdentity(source));
         positions[key] = position;
         recordPosition(key, position);
+        if (source.kind === 'book' && position.uuid !== undefined)
+          connectionTargets[key] = { kind: 'book', uuid: position.uuid };
+        if (source.kind === 'file' && position.id.startsWith('block-'))
+          connectionTargets[key] = {
+            kind: 'file',
+            blockId: position.id.slice(6),
+          };
       }
       updateConfig({
         positions,
+        connectionTargets,
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,

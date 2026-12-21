@@ -368,6 +368,7 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       config: {
         layout: { sidebarWidth: 150, splitRatio: [75, 25] },
         positions: { aa: { id: 'verse-1', offset: 0 } },
+        connectionTargets: { aa: { kind: 'book', uuid: 1 } },
         fileTreeFolders: { archive: false, study: true },
       },
     });
@@ -390,10 +391,12 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     result.current.first.mutate({
       layout: { sidebarWidth: 220, splitRatio: [60, 40] },
       fileTreeFolders: { archive: true },
+      connectionTargets: { aa: { kind: 'book', uuid: 2 } },
     });
     const next = {
       layout: { sidebarWidth: 300 },
       positions: { bb: { id: 'verse-2', offset: 3 } },
+      connectionTargets: { bb: { kind: 'book' as const, uuid: 3 } },
       fileTreeFolders: { study: false, draft: true },
     };
     result.current.second.mutate(next);
@@ -413,6 +416,10 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
       positions: {
         aa: { id: 'verse-1', offset: 0 },
         bb: { id: 'verse-2', offset: 3 },
+      },
+      connectionTargets: {
+        aa: { kind: 'book', uuid: 1 },
+        bb: { kind: 'book', uuid: 3 },
       },
     });
   });

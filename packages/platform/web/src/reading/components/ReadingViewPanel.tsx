@@ -53,6 +53,7 @@ export const ReadingViewPanel = ({
   renderTranslationAside,
   quranInteraction,
   onPassageSelect,
+  selectedPassageUuid,
   readOnly = false,
   transparentErrors = false,
 }: {
@@ -83,6 +84,7 @@ export const ReadingViewPanel = ({
   renderTranslationAside?: (items: AyahContent[]) => ReactNode;
   quranInteraction?: QuranReaderInteraction;
   onPassageSelect?: (passage: QuranPassage) => void;
+  selectedPassageUuid?: number;
   readOnly?: boolean;
   transparentErrors?: boolean;
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
@@ -157,8 +159,17 @@ export const ReadingViewPanel = ({
             : undefined
         }
         render={(data, readingViewport) => {
+          const selectedUuid =
+            category === 'tafsir' && selectedPassageUuid !== undefined
+              ? data.find(
+                  ({ uuid, content }) =>
+                    uuid <= selectedPassageUuid &&
+                    (content.tafsir?.endUuid ?? uuid) >= selectedPassageUuid
+                )?.passage?.uuid
+              : selectedPassageUuid;
           const viewport = {
             ...readingViewport,
+            selectedPassageUuid: selectedUuid,
             onPassageSelect: readOnly ? undefined : onPassageSelect,
             ...(readOnly && { selectWholeItems: false }),
           };

@@ -25,3 +25,13 @@ export const suhufAyahBackgrounds = {
     _dark: suhufColors.iconHover.dark,
   },
 };
+
+export const suhufConnectionTargetColor = {
+  base: 'brand.700',
+  _dark: 'brand.200',
+};
+export const suhufBookTargetStyles = {
+  '& [data-reading-selected-passage] [data-reading-text]': {
+    color: suhufConnectionTargetColor,
+  },
+};
