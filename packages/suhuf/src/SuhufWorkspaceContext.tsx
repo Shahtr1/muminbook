@@ -56,6 +56,7 @@ import {
 export interface ConnectionSelection {
   source: string;
   direction: Direction;
+  relatedOnly?: boolean;
   passage?: Pick<QuranPassage, 'uuid'>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
@@ -157,7 +158,8 @@ interface WorkspaceContext extends WorkspaceData {
     passage: Pick<QuranPassage, 'uuid'>,
     direction: Direction,
     play?: () => void,
-    rect?: DOMRect
+    rect?: DOMRect,
+    relatedOnly?: boolean
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -254,12 +256,14 @@ export function SuhufProvider({
       passage: Pick<QuranPassage, 'uuid'>,
       direction: Direction,
       play?: () => void,
-      rect?: DOMRect
+      rect?: DOMRect,
+      relatedOnly = false
     ) => {
       setConnectionSelection({
         source,
         passage,
         direction,
+        relatedOnly,
         rect: rect ?? selectionRect(),
         play,
         selectedText: window.getSelection()?.toString() || undefined,

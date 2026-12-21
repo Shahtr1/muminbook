@@ -1,4 +1,4 @@
-import { Flex, Text } from '@chakra-ui/react';
+import { Button, Flex, Text } from '@chakra-ui/react';
 import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import {
   getDocument,
@@ -31,6 +31,7 @@ import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { ConnectionReadingToolsMenu } from './ConnectionReadingToolsMenu';
 import { suhufBookTargetStyles } from '../../suhufColors';
 import { DocumentBacklinks } from './DocumentBacklinks';
+import { eligibleConnectionBooks } from '../../connections';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -159,8 +160,15 @@ export function ConnectionReader({
   onToolsOpenChange: (open: boolean) => void;
 }) {
   const { surface } = useSemanticColors();
-  const { suhuf, surahs, quranStructure, connectionJump, clearConnectionJump } =
-    useSuhufWorkspaceContext();
+  const {
+    suhuf,
+    surahs,
+    quranStructure,
+    connectionJump,
+    clearConnectionJump,
+    selectConnectionPassage,
+    panels,
+  } = useSuhufWorkspaceContext();
   const identity = connectionPositionIdentity(tab);
   const { position, savePosition } = useWorkspacePosition(identity);
   const target = suhuf.config?.connectionTargets?.[positionKey(identity)];
@@ -181,6 +189,16 @@ export function ConnectionReader({
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
   const destination = books.find((book) => book.uuid === tab.source);
+  const relatedTarget = target?.kind === 'book' ? target.uuid : undefined;
+  const hasRelatedSources =
+    tab.kind === 'book' &&
+    relatedTarget !== undefined &&
+    destination?.sourceMetadata?.provider === 'quran-foundation' &&
+    eligibleConnectionBooks(books).some(
+      (book) =>
+        book.uuid !== tab.source &&
+        book.sourceMetadata?.provider === destination.sourceMetadata?.provider
+    );
   const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
     area: 'connections',
   });
@@ -212,6 +230,26 @@ export function ConnectionReader({
         />
       ) : initial ? (
         <>
+          {hasRelatedSources && relatedTarget !== undefined && (
+            <Flex justify="end" px="2" py="1" flexShrink={0} bg={surface.base}>
+              <Button
+                size="xs"
+                variant="ghost"
+                onClick={(event) =>
+                  selectConnectionPassage(
+                    tab.source,
+                    { uuid: relatedTarget },
+                    panels.find((panel) => panel.active)?.direction ?? 'left',
+                    undefined,
+                    event.currentTarget.getBoundingClientRect(),
+                    true
+                  )
+                }
+              >
+                View sources
+              </Button>
+            </Flex>
+          )}
           {renderTools(
             <ConnectionReadingToolsMenu
               passageStore={passageStore}

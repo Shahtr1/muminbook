@@ -300,6 +300,7 @@ function SelectionConnections({
     queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
     enabled: Boolean(
       connectionPopoverOpen &&
+      !selection?.relatedOnly &&
       uuid &&
       source &&
       (isReference ||
@@ -374,7 +375,7 @@ function SelectionConnections({
                     : undefined
                 }
                 addCitation={
-                  resolved?.citation && selection
+                  !selection?.relatedOnly && resolved?.citation && selection
                     ? () => {
                         onAddCitation({
                           citation: resolved.citation,
@@ -385,7 +386,10 @@ function SelectionConnections({
                     : undefined
                 }
                 addQuotation={
-                  resolved?.citation && quotation && selection
+                  !selection?.relatedOnly &&
+                  resolved?.citation &&
+                  quotation &&
+                  selection
                     ? () => {
                         onAddCitation({
                           citation: resolved.citation,

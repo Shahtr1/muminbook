@@ -690,6 +690,43 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await page.mouse.move(0, 0);
   await sourceLink.click();
   await expect.poll(() => state.config.layout?.bottomTab).toBe('book:indopak');
+  const citedReader = page.getByRole('tabpanel', {
+    name: 'Arabic Quran',
+    exact: true,
+  });
+  await citedReader.getByRole('button', { name: 'View sources' }).click();
+  const related = page.getByRole('dialog', { name: 'Passage connections' });
+  await expect(
+    related.getByRole('checkbox', { name: /Saheeh International/ })
+  ).toBeVisible();
+  await expect(
+    related.getByRole('checkbox', { name: /Ibn Kathir/ })
+  ).toBeVisible();
+  await expect(
+    related.getByRole('button', { name: 'Add to Document' })
+  ).toHaveCount(0);
+  await related
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await related.getByRole('button', { name: 'Open connections' }).click();
+  await expect.poll(() => state.config.layout?.bottomTab).toBe('book:sahih');
+  const translationReader = page.getByRole('tabpanel', {
+    name: 'Saheeh International',
+    exact: true,
+  });
+  await translationReader.getByRole('button', { name: 'View sources' }).click();
+  const translationSources = page.getByRole('dialog', {
+    name: 'Passage connections',
+  });
+  await expect(
+    translationSources.getByRole('checkbox', { name: /Arabic Quran/ })
+  ).toBeVisible();
+  await expect(
+    translationSources.getByRole('checkbox', { name: /Ibn Kathir/ })
+  ).toBeVisible();
+  await translationSources
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .click();
   await words.evaluate((element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
