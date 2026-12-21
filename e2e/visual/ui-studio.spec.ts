@@ -241,7 +241,7 @@ for (const mode of ['light', 'dark'] as const) {
   for (const viewport of ['desktop', 'mobile'] as const) {
     test(`Suhuf quotations remain usable in ${mode} mode on ${viewport}`, async ({
       page,
-    }) => {
+    }, testInfo) => {
       await mockSession(page, ['admin']);
       await page.setViewportSize(
         viewport === 'mobile'
@@ -268,6 +268,9 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(compare).toContainText(
         'Guidance comes from the source text.'
       );
+      await compare.screenshot({
+        path: testInfo.outputPath('quotation-comparison.png'),
+      });
       const original = compare.locator('[aria-label="Original wording"]');
       const current = compare.locator('[aria-label="Current wording"]');
       const initial = await original.boundingBox();

@@ -74,7 +74,7 @@ it('inserts exact quotation metadata and leaves a writable paragraph after it', 
   const saved = onChange.mock.lastCall?.[0] as DocumentNode;
   expect(saved.content?.[1]).toMatchObject({
     type: 'quotation',
-    attrs: { ...citation, original: 'Exact source words.' },
+    attrs: { ...citation, dir: 'auto', original: 'Exact source words.' },
   });
   expect(saved.content?.[2]?.type).toBe('paragraph');
 });

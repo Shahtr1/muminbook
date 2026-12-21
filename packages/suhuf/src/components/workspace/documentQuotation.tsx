@@ -103,7 +103,7 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
               overflow="auto"
               borderWidth="1px"
               borderColor={border.default}
-              bg={surface.base}
+              bg={surface.content}
               aria-label="Original wording"
             >
               <Text
@@ -111,7 +111,7 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
                 py="1"
                 fontWeight="semibold"
                 color={text.primary}
-                bg={surface.subtle}
+                bg={surface.base}
                 borderBottomWidth="1px"
                 borderColor={border.default}
               >
@@ -136,7 +136,7 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
               overflow="auto"
               borderWidth="1px"
               borderColor={border.default}
-              bg={surface.base}
+              bg={surface.content}
               aria-label="Current wording"
             >
               <Text
@@ -144,7 +144,7 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
                 py="1"
                 fontWeight="semibold"
                 color={text.primary}
-                bg={surface.subtle}
+                bg={surface.base}
                 borderBottomWidth="1px"
                 borderColor={border.default}
               >

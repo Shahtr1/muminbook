@@ -62,6 +62,7 @@ describe('saved quotations', () => {
   const quotation = {
     type: 'quotation',
     attrs: {
+      dir: 'auto',
       original: 'The original words',
       address,
       label: 'Test collection · 12',
@@ -86,6 +87,7 @@ describe('saved quotations', () => {
     expect(documentCitations(saved.content)).toEqual([
       {
         citation: {
+          dir: 'auto',
           original: 'The original words',
           address,
           label: 'Test collection · 12',

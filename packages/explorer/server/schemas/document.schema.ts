@@ -128,6 +128,7 @@ const nodes = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('quotation'),
     attrs: z.strictObject({
+      dir,
       original: z.string().min(1).max(80_000),
       address: bookPassageAddressSchema,
       label: z.string().min(1).max(300),
