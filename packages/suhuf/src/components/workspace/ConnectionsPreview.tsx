@@ -200,10 +200,17 @@ export function PassageConnectionsPreview() {
                       id: 'study-notes',
                       name: 'Study notes',
                       blockId: 'sample',
+                      excerpt: 'Compare the translations of this ayah.',
+                    },
+                    {
+                      id: 'study-notes',
+                      name: 'Study notes',
+                      blockId: 'sample-2',
+                      excerpt: 'Read the tafsir for context.',
                     },
                   ]}
-                  onBacklink={({ name }) => {
-                    setDestination(name);
+                  onBacklink={(matches) => {
+                    setDestination(matches[0]?.name ?? 'Study notes');
                     setOpen(false);
                   }}
                   addCitation={() => {

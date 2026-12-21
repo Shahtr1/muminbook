@@ -1,6 +1,8 @@
 import {
   documentCitationKey,
   documentCitations,
+  documentBlock,
+  documentBlockText,
   isDocumentAddress,
   documentLocationMatches,
   type DocumentCitationAddress,
@@ -33,6 +35,17 @@ function ownedDocument(id: PrimaryId, userId: PrimaryId) {
   };
 }
 
+function citingExcerpt(content: DocumentNode, blockId: string) {
+  const block = documentBlock(content, blockId);
+  return block
+    ? documentBlockText(block)
+        .replace(/\n/g, ' ')
+        .replace(/\ufffc/g, '')
+        .trim()
+        .slice(0, 160)
+    : '';
+}
+
 export async function getDocument(id: PrimaryId, userId: PrimaryId) {
   const resource = await ResourceModel.findOne(ownedDocument(id, userId), {
     documentContent: 1,
@@ -51,14 +64,21 @@ export async function saveDocument(
   const citations = documentCitations(draft.content);
   const targets = new Map<
     string,
-    { address: DocumentCitationAddress; blockId: string }
+    { address: DocumentCitationAddress; blockId: string; excerpt: string }
   >();
   for (const {
     citation: { address },
     blockId,
   } of citations) {
     const key = documentCitationKey(address);
-    if (!targets.has(key)) targets.set(key, { address, blockId });
+    const matchId = JSON.stringify([key, blockId]);
+    if (!targets.has(matchId)) {
+      targets.set(matchId, {
+        address,
+        blockId,
+        excerpt: citingExcerpt(draft.content, blockId),
+      });
+    }
   }
   if (targets.size) {
     const current = await getDocument(id, userId);
@@ -80,6 +100,7 @@ export async function saveDocument(
         documentCitationKey(citation.address)
       )
     );
+    const verifiedKeys = new Set<string>();
     const savedAddresses = new Set(
       savedCitations.map(({ citation }) => JSON.stringify(citation.address))
     );
@@ -104,14 +125,16 @@ export async function saveDocument(
       );
       savedAddresses.add(JSON.stringify(address));
     }
-    for (const [key, { address }] of targets) {
+    for (const { address } of targets.values()) {
       if (isDocumentAddress(address)) continue;
-      if (savedKeys.has(key)) continue;
+      const key = documentCitationKey(address);
+      if (savedKeys.has(key) || verifiedKeys.has(key)) continue;
       appAssert(
         await verifyPassage?.(address),
         UNPROCESSABLE_CONTENT,
         'The cited passage has changed or is unavailable'
       );
+      verifiedKeys.add(key);
     }
   }
   const result = await ResourceModel.updateOne(
@@ -123,10 +146,13 @@ export async function saveDocument(
       ? {
           $set: {
             documentContent: next,
-            citationTargets: [...targets].map(([key, { blockId }]) => ({
-              key,
-              blockId,
-            })),
+            citationTargets: [...targets.values()].map(
+              ({ address, blockId, excerpt }) => ({
+                key: documentCitationKey(address),
+                blockId,
+                excerpt,
+              })
+            ),
           },
         }
       : { $set: { documentContent: next }, $unset: { citationTargets: 1 } }
@@ -184,15 +210,60 @@ export async function findDocumentBacklinks(
       fileFormat: 'document',
       'citationTargets.key': matchKey,
     },
-    { name: 1, citationTargets: { $elemMatch: { key: matchKey } } }
+    { name: 1, citationTargets: 1 }
   )
     .sort({ name: 1, _id: 1 })
-    .limit(50)
+    .limit(201)
     .lean();
-  return files.flatMap(({ _id, name, citationTargets }) => {
-    const match = citationTargets?.[0];
-    return match?.blockId
-      ? [{ id: String(_id), name, blockId: match.blockId }]
-      : [];
-  });
+  const keys = new Set([address, ...relatedAddresses].map(documentCitationKey));
+  const legacyIds = files
+    .filter(({ citationTargets }) =>
+      citationTargets?.some(
+        (target) => keys.has(target.key) && target.excerpt === undefined
+      )
+    )
+    .map(({ _id }) => _id);
+  const legacyContents = legacyIds.length
+    ? await ResourceModel.find(
+        {
+          _id: { $in: legacyIds },
+          userId: { $eq: userId },
+          deleted: false,
+          type: ResourceType.File,
+          fileFormat: 'document',
+        },
+        { documentContent: 1 }
+      ).lean()
+    : [];
+  const legacyById = new Map(
+    legacyContents.map((file) => [String(file._id), file.documentContent])
+  );
+  const legacyIdSet = new Set(legacyIds.map(String));
+  return files
+    .flatMap(({ _id, name, citationTargets }) => {
+      const content = legacyById.get(String(_id))?.content;
+      if (legacyIdSet.has(String(_id)) && !content) return [];
+      const targets = content
+        ? documentCitations(content).map(({ citation, blockId }) => ({
+            key: documentCitationKey(citation.address),
+            blockId,
+            excerpt: citingExcerpt(content, blockId),
+          }))
+        : (citationTargets ?? []);
+      const seen = new Set<string>();
+      return targets
+        .filter(({ key, blockId }) => keys.has(key) && blockId)
+        .filter(({ blockId }) => {
+          if (seen.has(blockId)) return false;
+          seen.add(blockId);
+          return true;
+        })
+        .map(({ blockId, excerpt }) => ({
+          id: String(_id),
+          name,
+          blockId,
+          ...(excerpt ? { excerpt } : {}),
+        }));
+    })
+    .slice(0, 201);
 }

@@ -161,22 +161,75 @@ it('shows related book sources without offering another citation', async () => {
   const chooser = within(
     await screen.findByRole('dialog', { name: 'Passage connections' })
   );
-  expect(chooser.getByText('Saheeh International')).toBeVisible();
-  expect(chooser.getByText('Ibn Kathir')).toBeVisible();
+  expect(await chooser.findByText('Saheeh International')).toBeVisible();
+  expect(await chooser.findByText('Ibn Kathir')).toBeVisible();
+  expect(
+    chooser.getAllByText(/The full passage and its exact words\./).length
+  ).toBeGreaterThan(0);
   expect(chooser.queryByRole('button', { name: 'Add to Document' })).toBeNull();
   expect(
     chooser.queryByRole('button', { name: 'Insert quotation into Document' })
   ).toBeNull();
-  expect(getPassageCitation).not.toHaveBeenCalled();
+  expect(getPassageCitation).toHaveBeenCalledWith(
+    'sahih',
+    30,
+    expect.any(AbortSignal)
+  );
   await act(async () => {
     fireEvent.click(
-      chooser.getByRole('checkbox', { name: /Saheeh International/ })
+      await chooser.findByRole('checkbox', { name: /Saheeh International/ })
     );
   });
   fireEvent.click(chooser.getByRole('button', { name: 'Open connections' }));
   expect(mocks.openConnections).toHaveBeenCalledWith(
     [{ kind: 'book', source: 'sahih', name: 'Saheeh International' }],
     { id: 'ayah-30', uuid: 30, word: 0, offset: 0 }
+  );
+});
+
+it('does not offer a related book without a passage at the selected ayah', async () => {
+  const resolved = await vi.mocked(getPassageCitation)('indopak', 30);
+  vi.mocked(getPassageCitation).mockImplementation((source) =>
+    source === 'ibn-kathir'
+      ? Promise.reject(Object.assign(new Error('No passage'), { status: 404 }))
+      : Promise.resolve(resolved)
+  );
+  setup(undefined, true);
+  const chooser = within(
+    await screen.findByRole('dialog', { name: 'Passage connections' })
+  );
+  expect(await chooser.findByText('Saheeh International')).toBeVisible();
+  await waitFor(() =>
+    expect(chooser.queryByText('Finding related books…')).toBeNull()
+  );
+  expect(chooser.queryByText('Ibn Kathir')).toBeNull();
+  expect(
+    chooser.queryByRole('button', { name: 'Retry related books' })
+  ).toBeNull();
+});
+
+it('offers retry for a temporary related-book lookup failure', async () => {
+  const resolved = await vi.mocked(getPassageCitation)('indopak', 30);
+  vi.mocked(getPassageCitation).mockImplementation((source) =>
+    source === 'sahih'
+      ? Promise.reject(Object.assign(new Error('Unavailable'), { status: 503 }))
+      : Promise.resolve(resolved)
+  );
+  setup(undefined, true);
+  const chooser = within(
+    await screen.findByRole('dialog', { name: 'Passage connections' })
+  );
+  const retry = await chooser.findByRole('button', {
+    name: 'Retry related books',
+  });
+  expect(chooser.queryByText('Saheeh International')).toBeNull();
+  fireEvent.click(retry);
+  await waitFor(() =>
+    expect(
+      vi
+        .mocked(getPassageCitation)
+        .mock.calls.filter(([source]) => source === 'sahih').length
+    ).toBe(2)
   );
 });
 
@@ -202,6 +255,75 @@ it('chooses an open Document for the verified citation', async () => {
     expect(
       screen.queryByRole('dialog', { name: 'Add to Document' })
     ).not.toBeInTheDocument()
+  );
+});
+
+it('groups a Document’s citing blocks and opens ordered match navigation', async () => {
+  vi.mocked(getPassageCitation).mockResolvedValue({
+    citation: {
+      address: {
+        source: 'indopak',
+        edition: 'edition-a',
+        kind: 'ayah',
+        passage: '30',
+      },
+      label: 'Arabic Quran · 2:23',
+    },
+    uuid: 30,
+    title: 'Arabic Quran',
+    files: [
+      {
+        id: 'note',
+        name: 'Field notes',
+        blockId: 'block-1',
+        excerpt: 'First point',
+      },
+      {
+        id: 'note',
+        name: 'Field notes',
+        blockId: 'block-2',
+        excerpt: 'Second point',
+      },
+      { id: 'other', name: 'Other notes', blockId: 'block-3' },
+    ],
+  });
+  setup();
+  const popup = within(
+    await screen.findByRole('dialog', { name: 'Passage connections' })
+  );
+  const file = await popup.findByRole('button', { name: /Field notes/ });
+  expect(file).toHaveTextContent('2 matches');
+  expect(file).toHaveTextContent('First point');
+  expect(popup.getByRole('button', { name: /Other notes/ })).toHaveTextContent(
+    '1 match'
+  );
+  fireEvent.change(popup.getByRole('textbox', { name: 'Search connections' }), {
+    target: { value: 'Second point' },
+  });
+  expect(popup.getByRole('button', { name: /Field notes/ })).toHaveTextContent(
+    '2 matches'
+  );
+  expect(popup.queryByRole('button', { name: /Other notes/ })).toBeNull();
+  await act(async () => {
+    fireEvent.click(popup.getByRole('tab', { name: 'Books' }));
+  });
+  await act(async () => {
+    fireEvent.click(popup.getByRole('tab', { name: 'Files' }));
+  });
+  await waitFor(() =>
+    expect(popup.getByRole('textbox', { name: 'Search files' })).toHaveValue(
+      'Second point'
+    )
+  );
+  fireEvent.click(popup.getByRole('button', { name: /Field notes/ }));
+  expect(mocks.openConnections).toHaveBeenCalledWith(
+    [{ kind: 'file', source: 'note', name: 'Field notes' }],
+    { id: 'block-block-1', offset: 0 },
+    [],
+    [
+      { id: 'block-block-1', offset: 0 },
+      { id: 'block-block-2', offset: 0 },
+    ]
   );
 });
 
@@ -277,9 +399,9 @@ it('keeps requested tabs and retries replacement when workspace capacity changes
   const apply = popup.getByRole('button', { name: 'Open connections' });
   expect(apply).toBeDisabled();
   fireEvent.click(
-    popup.getByRole('checkbox', { name: /Saheeh International/ })
+    await popup.findByRole('checkbox', { name: /Saheeh International/ })
   );
-  fireEvent.click(popup.getByRole('checkbox', { name: /Ibn Kathir/ }));
+  fireEvent.click(await popup.findByRole('checkbox', { name: /Ibn Kathir/ }));
   await waitFor(() => expect(apply).toBeEnabled());
   fireEvent.click(apply);
   const replace = within(
@@ -307,7 +429,7 @@ it('starts playback through Play ayah without opening any draft Connections tabs
   const popup = within(
     await screen.findByRole('dialog', { name: 'Passage connections' })
   );
-  fireEvent.click(popup.getByRole('checkbox', { name: /Ibn Kathir/ }));
+  fireEvent.click(await popup.findByRole('checkbox', { name: /Ibn Kathir/ }));
   fireEvent.click(popup.getByRole('button', { name: 'Play ayah' }));
   expect(mocks.play).toHaveBeenCalledOnce();
   expect(mocks.openConnections).not.toHaveBeenCalled();

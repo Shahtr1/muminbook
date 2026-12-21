@@ -17,6 +17,7 @@ export function WorkspaceAction({
   close = false,
   iconSize = 20,
   windowHeaderControl = false,
+  disabled = false,
   css,
   ...accessibility
 }: Pick<ButtonProps, 'aria-controls' | 'aria-expanded' | 'aria-pressed'> & {
@@ -28,6 +29,7 @@ export function WorkspaceAction({
   close?: boolean;
   iconSize?: number;
   windowHeaderControl?: boolean;
+  disabled?: boolean;
   css?: SystemStyleObject;
 }) {
   const styles = useWorkspaceActionStyles(close);
@@ -36,6 +38,7 @@ export function WorkspaceAction({
       <chakra.button
         {...accessibility}
         type="button"
+        disabled={disabled}
         aria-label={label}
         data-window-header-control={windowHeaderControl ? '' : undefined}
         css={[styles, css]}

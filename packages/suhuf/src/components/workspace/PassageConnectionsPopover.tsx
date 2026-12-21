@@ -11,7 +11,7 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
@@ -58,7 +58,11 @@ function ReplaceConnectionSources({
   destination,
   onClose,
 }: {
-  destination: { sources: ConnectionSource[]; position: SuhufPosition };
+  destination: {
+    sources: ConnectionSource[];
+    position: SuhufPosition;
+    matches?: SuhufPosition[];
+  };
   onClose: () => void;
 }) {
   const { layout, openConnections } = useSuhufWorkspaceContext();
@@ -82,11 +86,18 @@ function ReplaceConnectionSources({
             disabled={!canOpen}
             onClick={() => {
               if (
-                openConnections(
-                  destination.sources,
-                  destination.position,
-                  closed
-                )
+                destination.matches
+                  ? openConnections(
+                      destination.sources,
+                      destination.position,
+                      closed,
+                      destination.matches
+                    )
+                  : openConnections(
+                      destination.sources,
+                      destination.position,
+                      closed
+                    )
               )
                 onClose();
             }}
@@ -127,6 +138,8 @@ function ReplaceConnectionSources({
 
 export function PassageConnectionsContent({
   books,
+  bookDetails,
+  bookStatus,
   play,
   addCitation,
   addQuotation,
@@ -138,12 +151,14 @@ export function PassageConnectionsContent({
   onCancel,
 }: {
   books: BookCatalogEntry[];
+  bookDetails?: Record<string, { excerpt?: string; label: string }>;
+  bookStatus?: ReactNode;
   play?: () => void;
   addCitation?: () => void;
   addQuotation?: () => void;
   quotationNotice?: string;
   backlinks?: CitationBacklink[];
-  onBacklink?: (file: CitationBacklink) => void;
+  onBacklink?: (files: CitationBacklink[]) => void;
   backlinkStatus?: ReactNode;
   onApply: (sources: ConnectionSource[]) => void;
   onCancel: () => void;
@@ -154,10 +169,27 @@ export function PassageConnectionsContent({
   const results = createNameSearch(query).filter(books, (book) => [
     book.label,
     book.author,
+    bookDetails?.[book.uuid]?.label,
+    bookDetails?.[book.uuid]?.excerpt,
   ]);
-  const files = createNameSearch(query).filter(backlinks ?? [], (file) => [
-    file.name,
-  ]);
+  const groupedFiles = new Map<string, CitationBacklink[]>();
+  for (const file of backlinks ?? []) {
+    const group = groupedFiles.get(file.id) ?? [];
+    if (!group.some((match) => match.blockId === file.blockId))
+      group.push(file);
+    groupedFiles.set(file.id, group);
+  }
+  const files = createNameSearch(query).filter(
+    [...groupedFiles.values()],
+    (matches) => [matches[0].name, ...matches.map((match) => match.excerpt)]
+  );
+  const search = createNameSearch(query);
+  const fileResults = files.map((matches) => ({
+    matches,
+    excerpt:
+      matches.find((match) => search.matches(match.excerpt ?? ''))?.excerpt ??
+      matches[0].excerpt,
+  }));
   const selectedBooks = selected.flatMap((id) => {
     const book = books.find((item) => item.uuid === id);
     return book ? [book] : [];
@@ -168,15 +200,18 @@ export function PassageConnectionsContent({
       query={query}
       onSearch={setQuery}
       books={
-        results.length
-          ? results.map((book) => (
+        results.length || bookStatus ? (
+          <>
+            {bookStatus}
+            {results.map((book) => (
               <ConnectionPickerOption
                 key={book.uuid}
                 name={book.label}
                 detail={
-                  book.sourceMetadata?.resourceGroup === 'tafsirs'
-                    ? 'Commentary on this ayah (1 match)'
-                    : 'Same ayah (1 match)'
+                  `${book.sourceMetadata?.resourceGroup === 'tafsirs' ? 'Commentary on this ayah' : 'Same ayah'} (1 match)` +
+                  (bookDetails?.[book.uuid]?.excerpt
+                    ? ` · ${bookDetails[book.uuid].excerpt}`
+                    : '')
                 }
                 checked={selected.includes(book.uuid)}
                 onToggle={() =>
@@ -187,26 +222,34 @@ export function PassageConnectionsContent({
                   )
                 }
               />
-            ))
-          : undefined
+            ))}
+          </>
+        ) : undefined
       }
       files={
         files.length || backlinkStatus ? (
           <>
             {backlinkStatus}
-            {files.map((file) => (
+            {fileResults.map(({ matches, excerpt }) => (
               <Button
-                key={file.id}
+                key={matches[0].id}
                 size="sm"
                 variant="ghost"
                 justifyContent="start"
                 whiteSpace="normal"
                 h="auto"
                 minH="9"
-                onClick={() => onBacklink?.(file)}
+                onClick={() => onBacklink?.(matches)}
               >
                 <ConnectionFileIcon aria-hidden="true" />
-                {file.name}
+                <Flex direction="column" align="start" minW="0">
+                  <Text>{matches[0].name}</Text>
+                  <Text fontSize="xs" color={text.secondary}>
+                    Your note · {matches.length}{' '}
+                    {matches.length === 1 ? 'match' : 'matches'}
+                    {excerpt ? ` · ${excerpt}` : ''}
+                  </Text>
+                </Flex>
               </Button>
             ))}
           </>
@@ -320,7 +363,7 @@ function SelectionConnections({
       ),
     [resolved, selection?.selectedText]
   );
-  const results =
+  const candidates =
     selection?.passage &&
     (isReference ||
       (isQuranReadingSource(selection.source) &&
@@ -334,11 +377,50 @@ function SelectionConnections({
                 : origin?.sourceMetadata?.provider)
         )
       : [];
-  function open(sources: ConnectionSource[], position: SuhufPosition) {
+  const related = useQueries({
+    queries: candidates.map((book) => ({
+      queryKey: [...citationQueryKey, book.uuid, uuid],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getPassageCitation(book.uuid, uuid!, signal),
+      enabled: connectionPopoverOpen && Boolean(uuid),
+      retry: false,
+      meta: fileAvailabilityQueryMeta,
+    })),
+  });
+  const results = candidates.filter(
+    (_, index) => related[index]?.data?.citation?.address
+  );
+  const bookDetails = Object.fromEntries(
+    candidates.flatMap((book, index) => {
+      const match = related[index]?.data;
+      if (!match?.citation?.address) return [];
+      const excerpt = quotationFromPassage(
+        match.quotationText,
+        match.citation.address.kind
+      );
+      return [
+        [
+          book.uuid,
+          {
+            label: match.citation.label,
+            excerpt: excerpt?.replace(/\s+/g, ' ').slice(0, 120),
+          },
+        ],
+      ];
+    })
+  );
+  function open(
+    sources: ConnectionSource[],
+    position: SuhufPosition,
+    matches?: SuhufPosition[]
+  ) {
     window.getSelection()?.removeAllRanges();
-    if (!openConnections(sources, position)) {
+    const opened = matches
+      ? openConnections(sources, position, [], matches)
+      : openConnections(sources, position);
+    if (!opened) {
       setConnectionPopoverOpen(false);
-      setConnectionReplacement({ sources, position });
+      setConnectionReplacement({ sources, position, matches });
     }
   }
   return (
@@ -365,6 +447,40 @@ function SelectionConnections({
             >
               <PassageConnectionsContent
                 books={results}
+                bookDetails={bookDetails}
+                bookStatus={
+                  related.some((query) => query.isPending) ? (
+                    <Text fontSize="xs">Finding related books…</Text>
+                  ) : related.some(
+                      (query) =>
+                        query.isError &&
+                        !(
+                          query.error &&
+                          'status' in query.error &&
+                          query.error.status === 404
+                        )
+                    ) ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() =>
+                        related.forEach((query) => {
+                          if (
+                            query.isError &&
+                            !(
+                              query.error &&
+                              'status' in query.error &&
+                              query.error.status === 404
+                            )
+                          )
+                            void query.refetch();
+                        })
+                      }
+                    >
+                      Retry related books
+                    </Button>
+                  ) : undefined
+                }
                 play={
                   selection?.play
                     ? () => {
@@ -409,7 +525,9 @@ function SelectionConnections({
                 }
                 backlinks={resolved?.files}
                 backlinkStatus={
-                  lookup.isError ? (
+                  lookup.isPending && lookup.fetchStatus === 'fetching' ? (
+                    <Text fontSize="xs">Finding saved Documents…</Text>
+                  ) : lookup.isError ? (
                     <Button
                       size="xs"
                       variant="ghost"
@@ -417,14 +535,23 @@ function SelectionConnections({
                     >
                       Retry loading Document citations
                     </Button>
+                  ) : resolved?.matchesTruncated ? (
+                    <Text fontSize="xs">Showing the first 200 matches.</Text>
                   ) : undefined
                 }
-                onBacklink={({ id, name, blockId }) =>
-                  open([{ kind: 'file', source: id, name }], {
+                onBacklink={(files) => {
+                  const [first] = files;
+                  if (!first) return;
+                  const matches = files.map(({ blockId }) => ({
                     id: `block-${blockId}`,
                     offset: 0,
-                  })
-                }
+                  }));
+                  open(
+                    [{ kind: 'file', source: first.id, name: first.name }],
+                    matches[0],
+                    matches
+                  );
+                }}
                 onApply={(sources) => {
                   if (uuid)
                     open(sources, {

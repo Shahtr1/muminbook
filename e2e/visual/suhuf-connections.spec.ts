@@ -16,7 +16,13 @@ async function setup(
   mode: string,
   savedConfig?: SuhufConfig,
   enableCitations = false,
-  initialDocument?: NativeDocument
+  initialDocument?: NativeDocument,
+  citationMatches?: {
+    id: string;
+    name: string;
+    blockId: string;
+    excerpt?: string;
+  }[]
 ) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -144,6 +150,32 @@ async function setup(
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (!enableCitations && pathname === '/suhuf/citations') {
+      const source = searchParams.get('source') ?? 'indopak';
+      const uuid = Number(searchParams.get('uuid'));
+      const title =
+        books.find((book) => book.uuid === source)?.label ?? 'Quran';
+      return route.fulfill({
+        json: {
+          citation: {
+            address: {
+              source,
+              edition: 'fixture-edition',
+              kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+              passage: String(uuid),
+            },
+            label: `${title} · 1:${uuid}`,
+          },
+          uuid,
+          title,
+          quotationText:
+            source === 'ibn-kathir'
+              ? '<p>Commentary fixture.</p>'
+              : 'Source passage.',
+          files: [],
+        },
+      });
+    }
     if (enableCitations && /^\/suhuf\/files\/[^/]+\/workspace$/.test(pathname))
       return route.fulfill({ json: null });
     if (
@@ -184,9 +216,11 @@ async function setup(
           },
           uuid: 1,
           title: reference ? 'Quran' : 'Arabic Quran',
-          files: match
-            ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
-            : [],
+          files:
+            citationMatches ??
+            (match
+              ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
+              : []),
         },
       });
     }
@@ -395,6 +429,116 @@ async function setup(
     },
   };
 }
+
+test('groups citing Document matches and navigates them in Connections', async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  const fileId = 'b'.repeat(24);
+  const firstBlock = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+  const secondBlock = '00000000-0000-4000-8000-000000000002';
+  const state = await setup(
+    page,
+    'dark',
+    undefined,
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: { id: firstBlock },
+            content: [{ type: 'text', text: 'First study point' }],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: secondBlock },
+            content: [{ type: 'text', text: 'Second study point' }],
+          },
+        ],
+      },
+    },
+    [
+      {
+        id: fileId,
+        name: 'Reading notes',
+        blockId: firstBlock,
+        excerpt: 'First study point',
+      },
+      {
+        id: fileId,
+        name: 'Reading notes',
+        blockId: secondBlock,
+        excerpt: 'Second study point',
+      },
+    ]
+  );
+  const words = page
+    .getByRole('region', { name: 'Left pane' })
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+  const file = chooser.getByRole('button', { name: /Reading notes/ });
+  await expect(file).toContainText('2 matches');
+  await expect(file).toContainText('First study point');
+  await file.click();
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await expect(
+    header.getByRole('button', { name: 'Previous connection match' })
+  ).toBeDisabled();
+  const document = page.getByRole('document', { name: 'Saved document text' });
+  await expect(document).toContainText('First study point');
+  await header.getByRole('button', { name: 'Next connection match' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await expect(
+    header.getByRole('button', { name: 'Next connection match' })
+  ).toBeDisabled();
+  await expect
+    .poll(() =>
+      Object.values(state.config.connectionTargets ?? {}).some(
+        (target) => target.kind === 'file' && target.blockId === secondBlock
+      )
+    )
+    .toBe(true);
+  await header
+    .getByRole('button', { name: 'Previous connection match' })
+    .click();
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await expect
+    .poll(() =>
+      Object.values(state.config.connectionTargets ?? {}).some(
+        (target) => target.kind === 'file' && target.blockId === firstBlock
+      )
+    )
+    .toBe(true);
+  await header.getByRole('button', { name: 'Next connection match' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await expect(header).toHaveScreenshot('connection-matches-header.png');
+  await info.attach('connection-match-navigation', {
+    body: await page.screenshot({
+      path: info.outputPath('connection-match-navigation.png'),
+    }),
+    contentType: 'image/png',
+  });
+  await header
+    .getByRole('button', { name: 'Close connection matches' })
+    .click();
+  await expect(header.getByText('2 of 2')).toHaveCount(0);
+  await expect(document).toContainText('Second study point');
+});
 
 test('reloading an open Document restores its saved cursor and scroll', async ({
   page,

@@ -28,7 +28,9 @@ export interface CitationProviders {
     owner: PrimaryId,
     address: DocumentCitationAddress,
     relatedAddresses?: readonly DocumentCitationAddress[]
-  ) => Promise<{ id: string; name: string; blockId: string }[]>;
+  ) => Promise<
+    { id: string; name: string; blockId: string; excerpt?: string }[]
+  >;
 }
 
 export function createPassageCitationHandler({
@@ -41,14 +43,16 @@ export function createPassageCitationHandler({
     const passage = await resolvePassage(source, uuid, true);
     appAssert(passage, NOT_FOUND, 'The cited passage is unavailable');
     const { relatedAddresses, ...resolved } = passage;
+    const files = await findBacklinks(
+      userId,
+      passage.citation.address,
+      relatedAddresses
+    );
     res.set('Cache-Control', 'private, no-store');
     return res.status(OK).json({
       ...resolved,
-      files: await findBacklinks(
-        userId,
-        passage.citation.address,
-        relatedAddresses
-      ),
+      files: files.slice(0, 200),
+      matchesTruncated: files.length > 200,
     });
   });
 }

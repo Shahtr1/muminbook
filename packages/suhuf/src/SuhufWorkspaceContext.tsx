@@ -139,6 +139,7 @@ interface WorkspaceContext extends WorkspaceData {
   connectionReplacement?: {
     sources: ConnectionSource[];
     position: SuhufPosition;
+    matches?: SuhufPosition[];
   };
   setConnectionReplacement: (
     destination?: WorkspaceContext['connectionReplacement']
@@ -148,10 +149,17 @@ interface WorkspaceContext extends WorkspaceData {
   setConnectionPopoverOpen: (open: boolean) => void;
   connectionJump?: { id: string; position: SuhufPosition; revision: number };
   clearConnectionJump: () => void;
+  connectionMatches?: {
+    sourceId: string;
+    positions: SuhufPosition[];
+    activeIndex: number;
+  };
+  clearConnectionMatches: () => void;
   openConnections: (
     sources: ConnectionSource[],
     position: SuhufPosition,
-    closeIds?: string[]
+    closeIds?: string[],
+    matches?: SuhufPosition[]
   ) => boolean;
   selectConnectionPassage: (
     source: string,
@@ -245,6 +253,8 @@ export function SuhufProvider({
   const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
   const [connectionJump, setConnectionJump] =
     useState<WorkspaceContext['connectionJump']>();
+  const [connectionMatches, setConnectionMatches] =
+    useState<WorkspaceContext['connectionMatches']>();
   const connectionJumpSequence = useRef(0);
   const clearConnectionJump = useCallback(
     () => setConnectionJump(undefined),
@@ -607,7 +617,9 @@ export function SuhufProvider({
     setConnectionPopoverOpen,
     connectionJump,
     clearConnectionJump,
-    openConnections: (sources, position, closeIds = []) => {
+    connectionMatches,
+    clearConnectionMatches: () => setConnectionMatches(undefined),
+    openConnections: (sources, position, closeIds = [], matches) => {
       const [first] = sources;
       if (!first) return false;
       const savedTabs = currentConfig()?.layout?.connectionTabs ?? [];
@@ -652,6 +664,15 @@ export function SuhufProvider({
         position,
         revision: ++connectionJumpSequence.current,
       });
+      setConnectionMatches(
+        matches && matches.length > 1
+          ? {
+              sourceId: id,
+              positions: matches,
+              activeIndex: Math.max(0, matches.indexOf(position)),
+            }
+          : undefined
+      );
       setConnectionPopoverOpen(false);
       return true;
     },

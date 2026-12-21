@@ -1,8 +1,14 @@
-import { Box, Flex, Tabs } from '@chakra-ui/react';
+import { Box, Flex, Tabs, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
+import {
+  LuChevronDown,
+  LuChevronUp,
+  LuMaximize,
+  LuMinimize,
+  LuX,
+} from 'react-icons/lu';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
@@ -31,8 +37,16 @@ export const BottomPanelWithHeader = ({
   open: boolean;
   renderTabBarActions?: (controls: ReactNode) => ReactNode;
 }) => {
-  const { layout, panels, updateLayout, focusMode, setFocusMode } =
-    useSuhufWorkspaceContext();
+  const {
+    layout,
+    panels,
+    updateLayout,
+    focusMode,
+    setFocusMode,
+    connectionMatches,
+    clearConnectionMatches,
+    openConnections,
+  } = useSuhufWorkspaceContext();
   const { surface, border } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
   const contentId = useId();
@@ -67,6 +81,8 @@ export const BottomPanelWithHeader = ({
   }));
   const activeSource = activeConnectionSource(layout);
   const selected = activeSource ? connectionId(activeSource) : '';
+  const matches =
+    connectionMatches?.sourceId === selected ? connectionMatches : undefined;
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
   const select = (value: string) =>
@@ -123,6 +139,44 @@ export const BottomPanelWithHeader = ({
             },
           ]}
         >
+          {matches && activeSource && (
+            <Flex align="center" gap="1" px="1" aria-label="Connection matches">
+              <WorkspaceAction
+                label="Previous connection match"
+                icon={LuChevronUp}
+                disabled={matches.activeIndex === 0}
+                onClick={() =>
+                  openConnections(
+                    [activeSource],
+                    matches.positions[matches.activeIndex - 1],
+                    [],
+                    matches.positions
+                  )
+                }
+              />
+              <Text fontSize="xs" whiteSpace="nowrap">
+                {matches.activeIndex + 1} of {matches.positions.length}
+              </Text>
+              <WorkspaceAction
+                label="Next connection match"
+                icon={LuChevronDown}
+                disabled={matches.activeIndex === matches.positions.length - 1}
+                onClick={() =>
+                  openConnections(
+                    [activeSource],
+                    matches.positions[matches.activeIndex + 1],
+                    [],
+                    matches.positions
+                  )
+                }
+              />
+              <WorkspaceAction
+                label="Close connection matches"
+                icon={LuX}
+                onClick={clearConnectionMatches}
+              />
+            </Flex>
+          )}
           <ConnectionSourcesPopover
             tabs={sources}
             books={books}
