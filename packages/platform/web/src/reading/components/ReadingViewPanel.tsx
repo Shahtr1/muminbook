@@ -33,6 +33,7 @@ export const ReadingViewPanel = ({
   showToolbars = true,
   toolbarOrientation = 'vertical',
   toolbarBackground,
+  renderReadingTools,
   surahs,
   quranStructure,
   scrollbarClassName,
@@ -63,6 +64,7 @@ export const ReadingViewPanel = ({
   showToolbars?: boolean;
   toolbarOrientation?: 'vertical' | 'horizontal';
   toolbarBackground?: string;
+  renderReadingTools?: () => ReactNode;
   surahs: readonly Pick<
     Surah,
     '_id' | 'name' | 'transliteration' | 'meaning'
@@ -96,20 +98,24 @@ export const ReadingViewPanel = ({
   const bgContentColor = surface.content;
 
   const horizontalToolbar = toolbarOrientation === 'horizontal';
-  const readingTools = showToolbars && (
-    <ReadingToolSidebar
-      orientation={toolbarOrientation}
-      background={toolbarBackground}
-      passageStore={
-        horizontalToolbar || source === 'indopak' || renderPosition
-          ? passageStore
-          : undefined
-      }
-      renderPosition={renderPosition}
-      textScale={textScale}
-      onTextScaleChange={onTextScaleChange}
-    />
-  );
+  const readingTools =
+    showToolbars &&
+    (renderReadingTools ? (
+      renderReadingTools()
+    ) : (
+      <ReadingToolSidebar
+        orientation={toolbarOrientation}
+        background={toolbarBackground}
+        passageStore={
+          horizontalToolbar || source === 'indopak' || renderPosition
+            ? passageStore
+            : undefined
+        }
+        renderPosition={renderPosition}
+        textScale={textScale}
+        onTextScaleChange={onTextScaleChange}
+      />
+    ));
 
   const renderContent = () => {
     const params = getReadingPanelParams(source, division, quranStructure);

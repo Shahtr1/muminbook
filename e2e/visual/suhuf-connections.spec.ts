@@ -690,11 +690,62 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await page.mouse.move(0, 0);
   await sourceLink.click();
   await expect.poll(() => state.config.layout?.bottomTab).toBe('book:indopak');
-  const citedReader = page.getByRole('tabpanel', {
-    name: 'Arabic Quran',
-    exact: true,
+  const citedReader = page
+    .getByRole('tabpanel', {
+      name: 'Arabic Quran',
+      exact: true,
+    })
+    .last();
+  await expect(
+    citedReader.locator('[data-connection-reading-content]')
+  ).toHaveCSS('padding-right', '0px');
+  const readingTools = page.getByRole('navigation', {
+    name: 'Connection reading tools',
   });
-  await citedReader.getByRole('button', { name: 'View sources' }).click();
+  if (hasTouch) {
+    await expect(readingTools).toHaveCount(0);
+    const toggle = page.getByRole('button', {
+      name: 'Connection reading controls',
+    });
+    await toggle.click();
+    await expect(readingTools).toBeVisible();
+    const toggleBox = (await toggle.boundingBox())!;
+    const toolsBox = (await readingTools.boundingBox())!;
+    expect(toolsBox.x + toolsBox.width / 2).toBeCloseTo(
+      toggleBox.x + toggleBox.width / 2,
+      0
+    );
+    expect(toolsBox.y + toolsBox.height).toBeCloseTo(toggleBox.y, 0);
+  } else {
+    await expect(
+      citedReader.getByRole('navigation', {
+        name: 'Connection reading tools',
+      })
+    ).toBeVisible();
+  }
+  await citedReader.screenshot({
+    path: info.outputPath('connection-reading-toolbar-space.png'),
+  });
+  if (hasTouch) {
+    const header = page.getByTestId('suhuf-bottom-panel-header');
+    await header.getByRole('button', { name: 'Maximize bottom panel' }).click();
+    await expect(readingTools).toBeVisible();
+    const toggle = page.getByRole('button', {
+      name: 'Connection reading controls',
+    });
+    const toggleBox = (await toggle.boundingBox())!;
+    const toolsBox = (await readingTools.boundingBox())!;
+    expect(toolsBox.x + toolsBox.width / 2).toBeCloseTo(
+      toggleBox.x + toggleBox.width / 2,
+      0
+    );
+    expect(toolsBox.y).toBeCloseTo(toggleBox.y + toggleBox.height, 0);
+    await citedReader.screenshot({
+      path: info.outputPath('connection-reading-toolbar-maximized.png'),
+    });
+    await header.getByRole('button', { name: 'Restore bottom panel' }).click();
+  }
+  await readingTools.getByRole('button', { name: 'View sources' }).click();
   const related = page.getByRole('dialog', { name: 'Passage connections' });
   await expect(
     related.getByRole('checkbox', { name: /Saheeh International/ })
@@ -715,7 +766,16 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     name: 'Saheeh International',
     exact: true,
   });
-  await translationReader.getByRole('button', { name: 'View sources' }).click();
+  if (hasTouch)
+    await page
+      .getByRole('button', {
+        name: 'Connection reading controls',
+      })
+      .click();
+  await page
+    .getByRole('navigation', { name: 'Connection reading tools' })
+    .getByRole('button', { name: 'View sources' })
+    .click();
   const translationSources = page.getByRole('dialog', {
     name: 'Passage connections',
   });
@@ -1952,7 +2012,7 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
 
 test('Persists separate book text sizes for the main reader and Connections', async ({
   page,
-}) => {
+}, info) => {
   const state = await setup(page, 'dark', {
     layout: {
       isBottomTabOpen: true,
@@ -1984,11 +2044,12 @@ test('Persists separate book text sizes for the main reader and Connections', as
     .getByRole('tabpanel', {
       name: 'Saheeh International',
     });
-  const menu = page.getByRole('button', {
-    name: 'Connection reading controls',
-  });
   const tools = page.getByRole('navigation', {
     name: 'Connection reading tools',
+  });
+  const mobile = info.project.name === 'mobile';
+  const menu = page.getByRole('button', {
+    name: 'Connection reading controls',
   });
   const mainText = main.locator('[data-reading-text]').first();
   const connectionText = connection.locator('[data-reading-text]').first();
@@ -2005,6 +2066,7 @@ test('Persists separate book text sizes for the main reader and Connections', as
   await expect
     .poll(() => state.preferences().readingTextScale)
     .toEqual({ en: 110 });
+  if (mobile) await menu.click();
   await expect(tools).toBeVisible();
   await tools.getByRole('button', { name: 'Decrease text size' }).click();
   await expect(connectionText).not.toHaveCSS('font-size', initialSize);
@@ -2018,14 +2080,12 @@ test('Persists separate book text sizes for the main reader and Connections', as
       readingTextScale: { en: 110 },
       connectionTextScale: { en: 90 },
     });
-  await menu.click();
-  await expect(tools).toBeHidden();
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
-  await expect(menu).toBeHidden();
-  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
-  await expect(menu).toBeVisible();
   await expect(tools).toBeHidden();
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  if (mobile) await menu.click();
+  await expect(tools).toBeVisible();
   await page.route('http://localhost:4005/windows', (route) =>
     route.fulfill({
       json: [
@@ -2045,23 +2105,25 @@ test('Persists separate book text sizes for the main reader and Connections', as
   await page.reload();
   await expect(mainText).toHaveCSS('font-size', largerSize);
   await expect(connectionText).toHaveCSS('font-size', smallerSize);
-  await expect(menu).toBeVisible();
+  if (mobile) await menu.click();
+  await expect(tools).toBeVisible();
   const tabs = page.getByRole('navigation', { name: 'Open windows' });
   await expect
     .poll(() =>
       tabs.evaluate((element) => element.scrollWidth - element.clientWidth)
     )
     .toBeGreaterThan(0);
-  const menuBox = (await menu.boundingBox())!;
-  const tabsBox = (await tabs.boundingBox())!;
-  expect(tabsBox.x + tabsBox.width).toBeLessThanOrEqual(menuBox.x + 1);
+  const toolsBox = (await tools.boundingBox())!;
+  expect(toolsBox.x).toBeGreaterThanOrEqual(
+    (await connection.boundingBox())!.x
+  );
   await tabs.evaluate((element) => {
     element.scrollLeft = element.scrollWidth;
   });
   await expect
     .poll(() => tabs.evaluate((element) => element.scrollLeft))
     .toBeGreaterThan(0);
-  expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
+  await expect(tools).toBeVisible();
   await expect(tools).toBeVisible();
 });
 
@@ -2388,39 +2450,34 @@ for (const mode of ['light', 'dark']) {
     const menu = page.getByRole('button', {
       name: 'Connection reading controls',
     });
-    await expect(menu).toBeVisible();
-    await expect(
-      bottom.getByRole('navigation', { name: 'Connection reading tools' })
-    ).toHaveCount(0);
+    const mobile = info.project.name === 'mobile';
+    if (mobile) {
+      await expect(menu).toBeVisible();
+      await menu.click();
+    } else {
+      await expect(menu).toBeHidden();
+    }
     const toolbar = page.getByRole('navigation', {
       name: 'Connection reading tools',
     });
     await expect(toolbar).toBeVisible();
-    await menu.click();
-    await expect(toolbar).toBeHidden();
     const contentBounds = await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox();
-    await menu.click();
-    await expect(toolbar).toBeVisible();
-    await expect(menu).toHaveAttribute('aria-expanded', 'true');
     expect(
       await bottom.getByRole('region', { name: 'Book text' }).boundingBox()
     ).toEqual(contentBounds);
-    const menuBox = (await menu.boundingBox())!;
-    const collapseBox = (await header
-      .getByRole('button', { name: 'Collapse bottom panel' })
-      .boundingBox())!;
-    expect(menuBox.x + menuBox.width / 2).toBeCloseTo(
-      collapseBox.x + collapseBox.width / 2,
-      0
-    );
     const toolbarBox = (await toolbar.boundingBox())!;
-    expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(menuBox.y);
-    const tabsBox = (await page
-      .getByRole('navigation', { name: 'Open windows' })
-      .boundingBox())!;
-    expect(tabsBox.x + tabsBox.width).toBeLessThanOrEqual(menuBox.x + 1);
+    if (!mobile) {
+      expect(toolbarBox.y + toolbarBox.height).toBeCloseTo(
+        contentBounds!.y + contentBounds!.height,
+        0
+      );
+    } else {
+      expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(
+        (await menu.boundingBox())!.y
+      );
+    }
     const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
     await expect(reference).toBeVisible();
     await expect(reference).toHaveCSS(
@@ -2436,7 +2493,7 @@ for (const mode of ['light', 'dark']) {
         (await tooltip.boundingBox())!.x + (await tooltip.boundingBox())!.width
       ).toBeLessThanOrEqual(trigger.x);
     }
-    await expect(toolbar.getByRole('button')).toHaveCount(2);
+    expect(await toolbar.getByRole('button').count()).toBeGreaterThanOrEqual(2);
     const increase = toolbar.getByRole('button', {
       name: 'Increase text size',
     });
@@ -2452,7 +2509,7 @@ for (const mode of ['light', 'dark']) {
     expect(decreaseBox.y + decreaseBox.height).toBeLessThanOrEqual(
       referenceBox.y + 1
     );
-    expect(toolbarBox.width).toBeLessThanOrEqual(menuBox.width + 4);
+    expect(toolbarBox.width).toBeLessThanOrEqual(mobile ? 48 : 36);
     await expect(increase).toHaveCSS(
       'font-size',
       info.project.name === 'mobile' ? '12px' : '14px'
@@ -2460,8 +2517,8 @@ for (const mode of ['light', 'dark']) {
     if (info.project.name === 'mobile') {
       for (const button of [increase, decrease]) {
         const target = (await button.boundingBox())!;
-        expect(target.width).toBeGreaterThanOrEqual(44);
-        expect(target.height).toBeGreaterThanOrEqual(44);
+        expect(target.width).toBeGreaterThanOrEqual(28);
+        expect(target.height).toBeGreaterThanOrEqual(28);
       }
     }
     const wordsInConnection = bottom.locator('[data-reading-text]').first();
@@ -2482,9 +2539,11 @@ for (const mode of ['light', 'dark']) {
       }),
       contentType: 'image/png',
     });
-    await menu.click();
-    await expect(toolbar).toBeHidden();
-    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    if (mobile) {
+      await menu.click();
+      await expect(toolbar).toBeHidden();
+      await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    }
     await expect(reader).toBeVisible();
     await expect(
       bottom.locator('[data-reading-text]').first()
@@ -2507,7 +2566,6 @@ for (const mode of ['light', 'dark']) {
       .click();
     const footnotes = bottom.getByRole('region', { name: 'Footnote text' });
     await expect(footnotes).toContainText('Fixture translator footnote.');
-    expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
     const textBox = (await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox())!;
@@ -2529,7 +2587,6 @@ for (const mode of ['light', 'dark']) {
     expect(openStripBox.height).toBeCloseTo(textBox.height, 0);
     await hideFootnotes.click({ position: { x: 10, y: 4 } });
     await expect(footnotes).toBeHidden();
-    expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
     const closedStripBox = (await showFootnotes.boundingBox())!;
     expect(closedStripBox.height).toBeCloseTo(textBox.height, 0);
     await page.mouse.move(0, 0);

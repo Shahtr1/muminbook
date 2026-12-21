@@ -183,7 +183,7 @@ export const SuhufContent = ({
         )}
         <WorkspaceLayout
           divisionColors={colors}
-          renderTabBarActions={focused ? undefined : renderTabBarActions}
+          renderTabBarActions={renderTabBarActions}
         />
         <PassageConnectionsPopover />
         <SourceLinkInterruptionGuard />

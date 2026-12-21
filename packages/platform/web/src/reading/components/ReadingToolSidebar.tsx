@@ -9,7 +9,12 @@ import {
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { useContext, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useContext,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { READING_TEXT_SCALE, type QuranPassage } from '@muminbook/core';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
@@ -98,6 +103,8 @@ export const ReadingToolSidebar = ({
   orientation = 'vertical',
   readOnly = orientation === 'horizontal',
   background,
+  leadingActions,
+  compactButtons = false,
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
@@ -107,6 +114,12 @@ export const ReadingToolSidebar = ({
   orientation?: 'vertical' | 'horizontal';
   readOnly?: boolean;
   background?: string;
+  leadingActions?: {
+    label: string;
+    content: ReactNode;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  }[];
+  compactButtons?: boolean;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -123,7 +136,7 @@ export const ReadingToolSidebar = ({
   const tools: {
     label: string;
     content: ReactNode;
-    onClick?: () => void;
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
     disabled?: boolean;
   }[] = (
     readOnly
@@ -154,6 +167,7 @@ export const ReadingToolSidebar = ({
     ),
     onClick: () => onToolSelect?.(id),
   }));
+  if (leadingActions?.length) tools.unshift(...leadingActions);
   if (textScale !== undefined && onTextScaleChange) {
     tools.push(
       {
@@ -232,12 +246,13 @@ export const ReadingToolSidebar = ({
                   focusVisibleRing: 'inside',
                   cursor: 'pointer',
                 },
-                readOnly && {
-                  w: readOnlyControlWidth,
-                  h: readOnlyControlWidth,
-                  minH: readOnlyControlWidth,
-                },
-                readOnly && rail?.horizontalButton,
+                readOnly &&
+                  !compactButtons && {
+                    w: readOnlyControlWidth,
+                    h: readOnlyControlWidth,
+                    minH: readOnlyControlWidth,
+                  },
+                readOnly && !compactButtons && rail?.horizontalButton,
               ]}
               onClick={item.onClick}
             >

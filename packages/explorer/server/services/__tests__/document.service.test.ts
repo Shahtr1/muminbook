@@ -600,7 +600,7 @@ describe('native document validation', () => {
               marks: [
                 {
                   type: 'textStyle',
-                  attrs: { fontFamily: 'Georgia', fontSize: 20 },
+                  attrs: { fontFamily: 'Georgia', fontSize: 20, color: 'blue' },
                 },
               ],
             },
@@ -614,6 +614,10 @@ describe('native document validation', () => {
     invalid.content.content[0].content[0].marks[0].attrs.fontFamily =
       'url(https://example.test/)';
     expect(documentSaveSchema.safeParse(invalid).success).toBe(false);
+    const invalidColor = makeDoc(1);
+    invalidColor.content.content[0].content[0].marks[0].attrs.color =
+      'javascript:alert(1)';
+    expect(documentSaveSchema.safeParse(invalidColor).success).toBe(false);
   });
   it('accepts a highlighted, aligned paragraph and a divider', () => {
     const content = {

@@ -2,6 +2,7 @@ import { Flex, useBreakpointValue } from '@chakra-ui/react';
 import {
   documentFontFamilies,
   documentFontSizes,
+  documentTextColors,
   documentSourceLink,
 } from '@muminbook/core';
 import {
@@ -14,6 +15,7 @@ import { type Editor, useEditorState } from '@tiptap/react';
 import * as icons from '../icons/DocumentEditorIcons';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 
 type EditorIcon = typeof icons.BoldIcon;
 
@@ -57,6 +59,7 @@ export function DocumentToolbar({
   onPdf: () => void;
 }) {
   const { border, icon, surface, text } = useSemanticColors();
+  const { colorMode } = useColorMode();
   const touchLayout = useBreakpointValue({ base: true, md: false }) ?? false;
   const { w: _width, h: _height, ...actionStyle } = useWorkspaceActionStyles();
   const selection = useEditorState({
@@ -108,6 +111,7 @@ export function DocumentToolbar({
   const setFont = (attrs: {
     fontFamily?: string | null;
     fontSize?: number | null;
+    color?: string | null;
   }) => focused().setMark('textStyle', attrs).run();
   const actions = [
     group(
@@ -192,6 +196,27 @@ export function DocumentToolbar({
           icons.FontSizeIcon,
           () => setFont({ fontSize: size }),
           { pressed: selection.font.fontSize === size }
+        )
+      ),
+    ]),
+    group('Text color', icons.TextColorIcon, [
+      action(
+        'Default text color',
+        icons.TextColorIcon,
+        () => setFont({ color: null }),
+        { pressed: !selection.font.color }
+      ),
+      ...documentTextColors.map((choice) =>
+        action(
+          choice.label,
+          icons.TextColorIcon,
+          () => setFont({ color: choice.value }),
+          {
+            pressed: selection.font.color === choice.value,
+            labelStyle: {
+              color: colorMode === 'dark' ? choice.dark : choice.light,
+            },
+          }
         )
       ),
     ]),

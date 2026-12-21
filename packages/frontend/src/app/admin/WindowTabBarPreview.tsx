@@ -4,6 +4,7 @@ import type {
   WindowTabPlaybackState,
 } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
+import { ConnectionReadingToolsMenuPreview } from '@muminbook/suhuf/studio';
 import { WindowCloseConfirmation } from '@/app/windows/WindowCloseConfirmation';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import {
@@ -17,7 +18,6 @@ import {
   suhufWindowAppearance,
 } from '@muminbook/suhuf';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { ConnectionReadingToolsMenuPreview } from '@muminbook/suhuf/studio';
 import { Box, Button, Text } from '@chakra-ui/react';
 import { createContext, useContext, useState } from 'react';
 

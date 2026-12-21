@@ -3609,6 +3609,16 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeHidden();
       await documentAction(page, 'Font family', 'Georgia');
       await documentAction(page, 'Font size', '20 px');
+      await documentAction(page, 'Text color', 'Blue');
+      await expect(
+        writing.locator('[data-document-text-color="blue"]')
+      ).toHaveText('Study line');
+      await expect(
+        writing.locator('[data-document-text-color="blue"]')
+      ).toHaveCSS(
+        'color',
+        mode === 'dark' ? 'rgb(147, 197, 253)' : 'rgb(29, 78, 216)'
+      );
       await documentAction(page, 'Text size', 'Increase font size');
       await expect(
         writing.locator('span[style*="font-size: 22px"]')
@@ -3634,6 +3644,9 @@ for (const mode of ['light', 'dark'] as const) {
       await documentAction(page, 'Export', 'Save as PDF');
       const preview = page.locator('iframe[title="Document print preview"]');
       await expect(preview).toBeAttached();
+      await expect(
+        preview.contentFrame().locator('[data-document-text-color="blue"]')
+      ).toHaveText('Study line');
       await expect(preview.contentFrame().locator('main')).toContainText(
         'ملاحظات الدراسة'
       );

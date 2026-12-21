@@ -4,6 +4,7 @@ import {
   maxDocumentLines,
   documentFontFamilies,
   documentFontSizes,
+  documentTextColors,
   documentSourceLink,
   quranReferenceSource,
   QURAN_DIVISION_COUNTS,
@@ -65,6 +66,12 @@ const marks = z
         type: z.literal('textStyle'),
         attrs: z.strictObject({
           fontFamily: z.enum(documentFontFamilies).nullish(),
+          color: z
+            .string()
+            .refine((value) =>
+              documentTextColors.some((allowed) => allowed.value === value)
+            )
+            .nullish(),
           fontSize: z
             .number()
             .refine((size) =>

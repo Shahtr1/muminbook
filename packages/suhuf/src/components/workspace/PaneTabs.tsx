@@ -11,7 +11,6 @@ import { MoveToOtherPaneIcon } from '../icons/MoveToOtherPaneIcon';
 import { WorkspaceAction } from './WorkspaceAction';
 import { workspaceHeaderActions } from './workspaceAppearance';
 import { LuX } from 'react-icons/lu';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function PaneTabs({
   panel,
@@ -22,7 +21,6 @@ export function PaneTabs({
 }) {
   const { selectTab, closeTab, focusPanel, moveTab } =
     useSuhufWorkspaceContext();
-  const { border } = useSemanticColors();
   const { books } = useBooks();
   const tabBar = useWorkspaceTabBar({ divider: false });
   const header = useRef<HTMLDivElement>(null);
@@ -111,13 +109,6 @@ export function PaneTabs({
               }
             />
           )}
-          <Box
-            aria-hidden="true"
-            borderInlineStartWidth="1px"
-            borderColor={border.default}
-            h="16px"
-            mx={1}
-          />
           <WorkspaceAction
             label={
               selected.fileType === 'reading' ? 'Close book' : 'Close file'

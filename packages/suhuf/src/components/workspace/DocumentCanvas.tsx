@@ -3,6 +3,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import type { ReactNode, RefObject } from 'react';
 import type { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
+import { documentTextColors } from '@muminbook/core';
 
 type LineGuides = ReturnType<typeof useDocumentLineGuides>;
 
@@ -42,6 +43,18 @@ export function DocumentCanvas({
       color={text.primary}
       css={{
         '--document-gutter': `max(3rem, ${gutterWidth}px)`,
+        ...Object.fromEntries(
+          documentTextColors.map(({ value, light }) => [
+            `--document-color-${value}`,
+            light,
+          ])
+        ),
+        _dark: Object.fromEntries(
+          documentTextColors.map(({ value, dark }) => [
+            `--document-color-${value}`,
+            dark,
+          ])
+        ),
         '& > div[data-document-content]': {
           flex: '1',
           minWidth: '0',

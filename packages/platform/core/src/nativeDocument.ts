@@ -179,6 +179,14 @@ export const documentFontSizes = [
   10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48,
 ] as const;
 
+export const documentTextColors = [
+  { value: 'red', label: 'Red', light: '#b42318', dark: '#ffb4ab' },
+  { value: 'orange', label: 'Orange', light: '#9a3412', dark: '#fdba74' },
+  { value: 'green', label: 'Green', light: '#166534', dark: '#86efac' },
+  { value: 'blue', label: 'Blue', light: '#1d4ed8', dark: '#93c5fd' },
+  { value: 'purple', label: 'Purple', light: '#7e22ce', dark: '#d8b4fe' },
+] as const;
+
 export function countDocumentLines(doc: DocumentNode): number {
   // Count explicit text blocks and hard breaks. Wrapping depends on the viewer.
   let lines = 0;

@@ -1,36 +1,35 @@
 import { chakra, Popover, Portal } from '@chakra-ui/react';
-import {
-  ReadingToolSidebar,
-  readOnlyReadingControlWidth as triggerWidth,
-} from '@muminbook/web/reading/components/ReadingToolSidebar';
+import { useId, useSyncExternalStore, type ComponentProps } from 'react';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
+import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import { useId, useSyncExternalStore } from 'react';
 import {
-  OpenConnectionReadingToolsIcon,
-  CloseConnectionReadingToolsIcon,
-} from '../icons/ConnectionIcons';
+  HiddenReadingToolbarsIcon,
+  ReadingToolbarsIcon,
+} from '../icons/ReadingToolbarsIcon';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import {
   workspaceHeaderActionWidth,
   workspaceHeaderEndInset,
 } from './workspaceAppearance';
 
-export function ConnectionReadingToolsMenu({
+export function ConnectionReadingToolsToggle({
   passageStore,
-  textScale,
-  onTextScaleChange,
-  alignWithWorkspaceHeader = false,
   open,
   onOpenChange,
+  alignWithWorkspaceHeader = false,
+  textScale,
+  onTextScaleChange,
+  leadingActions,
 }: {
   passageStore: ReadingPassageStore;
-  textScale: number;
-  onTextScaleChange?: (change: number) => void;
-  alignWithWorkspaceHeader?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  alignWithWorkspaceHeader?: boolean;
+  textScale?: number;
+  onTextScaleChange?: (change: number) => void;
+  leadingActions?: ComponentProps<typeof ReadingToolSidebar>['leadingActions'];
 }) {
   const passage = useSyncExternalStore(
     passageStore.subscribe,
@@ -39,16 +38,7 @@ export function ConnectionReadingToolsMenu({
   const styles = useWorkspaceActionStyles();
   const triggerId = useId();
   if (!passage) return null;
-  const Arrow = open
-    ? CloseConnectionReadingToolsIcon
-    : OpenConnectionReadingToolsIcon;
-  const endMargin = alignWithWorkspaceHeader
-    ? {
-        base: `${workspaceHeaderEndInset - (triggerWidth.base - workspaceHeaderActionWidth.base) / 2}px`,
-        md: `${workspaceHeaderEndInset}px`,
-      }
-    : undefined;
-
+  const ToolbarIcon = open ? ReadingToolbarsIcon : HiddenReadingToolbarsIcon;
   return (
     <Popover.Root
       ids={{ trigger: triggerId }}
@@ -73,16 +63,15 @@ export function ConnectionReadingToolsMenu({
             css={[
               styles,
               {
-                w: {
-                  base: `${triggerWidth.base}px`,
-                  md: `${triggerWidth.md}px`,
-                },
+                w: `${workspaceHeaderActionWidth.base}px`,
                 h: '40px',
-                me: endMargin,
+                me: alignWithWorkspaceHeader
+                  ? `${workspaceHeaderEndInset}px`
+                  : undefined,
               },
             ]}
           >
-            <Arrow size={20} aria-hidden="true" />
+            <ToolbarIcon size={20} aria-hidden="true" />
           </chakra.button>
         </Popover.Trigger>
       </Tooltip>
@@ -93,17 +82,19 @@ export function ConnectionReadingToolsMenu({
             minW="0"
             p="0"
             css={{
-              '--popover-size': {
-                base: `${triggerWidth.base + 2}px`,
-                md: `${triggerWidth.md + 2}px`,
-              },
+              '--popover-size': '34px',
+              bg: 'transparent',
+              borderWidth: 0,
+              boxShadow: 'none',
             }}
           >
             <ReadingToolSidebar
               readOnly
+              compactButtons
               passageStore={passageStore}
               textScale={textScale}
               onTextScaleChange={onTextScaleChange}
+              leadingActions={leadingActions}
             />
           </XPopoverContent>
         </Popover.Positioner>

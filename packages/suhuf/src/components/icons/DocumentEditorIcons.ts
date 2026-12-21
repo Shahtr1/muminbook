@@ -19,6 +19,7 @@ export {
   LuLink2 as LinkIcon,
   LuPilcrow as ParagraphIcon,
   LuPaintbrush as FormattingIcon,
+  LuPalette as TextColorIcon,
   LuHeading as HeadingIcon,
   LuFileText as TextFileIcon,
   LuFileDown as PdfFileIcon,

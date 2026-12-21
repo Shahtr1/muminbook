@@ -41,7 +41,6 @@ export const BottomPanelWithHeader = ({
   const [localToolsSlot, setLocalToolsSlot] = useState<HTMLDivElement | null>(
     null
   );
-  const [toolsOpen, setToolsOpen] = useState(true);
   const sources = layout.connectionTabs ?? [];
   useEffect(() => {
     if (
@@ -178,7 +177,12 @@ export const BottomPanelWithHeader = ({
             }}
           />
           {!renderTabBarActions && (
-            <Flex ref={setLocalToolsSlot} flexShrink={0} align="center" />
+            <Flex
+              ref={setLocalToolsSlot}
+              display={{ base: 'flex', md: 'none' }}
+              flexShrink={0}
+              align="center"
+            />
           )}
         </Flex>
       </Flex>
@@ -216,10 +220,7 @@ export const BottomPanelWithHeader = ({
                 <ConnectionReader
                   tab={tab}
                   books={books}
-                  toolsInWindowTabBar={Boolean(renderTabBarActions)}
-                  toolsOpen={toolsOpen}
-                  onToolsOpenChange={setToolsOpen}
-                  renderTools={
+                  renderMobileTools={
                     renderTabBarActions ??
                     ((controls) =>
                       localToolsSlot
