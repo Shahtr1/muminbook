@@ -27,7 +27,6 @@ import {
 import type { ConnectionSource, SuhufPosition } from '../../types';
 import { connectionId } from '../../connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
@@ -174,7 +173,6 @@ export function ConnectionReader({
   books: BookCatalogEntry[];
   renderMobileTools: (controls: ReactNode) => ReactNode;
 }) {
-  const { surface } = useSemanticColors();
   const {
     suhuf,
     surahs,
@@ -310,20 +308,8 @@ export function ConnectionReader({
               passageStore={passageStore}
               surahs={surahs}
               quranStructure={quranStructure}
-              translationAppearance={{
-                ...sahihReadingAppearance,
-                viewport: {
-                  ...sahihReadingAppearance.viewport,
-                  bg: surface.content,
-                },
-              }}
-              tafsirAppearance={{
-                ...tafsirReadingAppearance,
-                viewport: {
-                  ...tafsirReadingAppearance.viewport,
-                  bg: surface.content,
-                },
-              }}
+              translationAppearance={sahihReadingAppearance}
+              tafsirAppearance={tafsirReadingAppearance}
               scrollbarClassName={suhufScrollbarClassName}
               onFootnoteSelect={
                 tab.source === 'sahih'

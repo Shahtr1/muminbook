@@ -49,7 +49,7 @@ export function DocumentLinkDestination({
   const previewId = useId();
   const inputAppearance = useWindowInputAppearance();
   const { surface, text } = useSemanticColors();
-  const { field } = linkDestinationSurfaces(surface, file?._id);
+  const { field } = linkDestinationSurfaces(surface);
   useEffect(() => {
     const timer = setTimeout(() => setTerm(query.trim()), 250);
     return () => clearTimeout(timer);

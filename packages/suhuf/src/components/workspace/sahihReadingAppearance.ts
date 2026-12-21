@@ -1,4 +1,5 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
+import { suhufColors } from '../../suhufColors';
 
 const footnoteMarkerSizing = { scale: 0.85, padding: 4, minWidth: 24 };
 
@@ -7,7 +8,10 @@ export const sahihReadingAppearance = {
   endPadding: 32,
   footnoteMarkerSizing,
   viewport: {
-    bg: { base: '#fafafa', _dark: '#171717' },
+    bg: {
+      base: suhufColors.content.light,
+      _dark: suhufColors.content.dark,
+    },
   },
   page: {
     w: 'calc(100% - max(clamp(8px, 16%, 32px), min(9%, 112px)))',

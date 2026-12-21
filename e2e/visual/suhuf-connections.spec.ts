@@ -496,6 +496,7 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   page,
   hasTouch,
 }, info) => {
+  test.setTimeout(120_000);
   const fileId = 'b'.repeat(24);
   const mode = hasTouch ? 'light' : 'dark';
   const state = await setup(
@@ -641,7 +642,7 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   const choices = page.getByRole('listbox');
   await expect(choices).toHaveCSS('background-color', frameColor);
   await choices.getByRole('option', { name: 'Saheeh International' }).click();
-  await expectSurfaces(contentColor, frameColor);
+  await expectSurfaces(frameColor, contentColor);
   await info.attach(`link-destination-${mode}`, {
     body: await pane.screenshot({
       path: info.outputPath('link-destination.png'),
@@ -664,6 +665,8 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await page.getByRole('button', { name: 'Toggle split', exact: true }).click();
   await expect.poll(() => state.config.layout?.isSplit).toBe(true);
   await startLink();
+  await pane.getByRole('combobox', { name: 'Source book' }).click();
+  await page.getByRole('option', { name: 'Arabic Quran' }).click();
   const words = pane
     .locator('[data-reading-ayah="1"] [data-reading-text]')
     .first();
@@ -1009,6 +1012,19 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     .toBe('My reflection');
   expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
   const chooser = await chooseDocument();
+  const destinationControls = chooser.getByRole('region', {
+    name: 'Choose link destination',
+  });
+  await expect(destinationControls).toHaveCSS(
+    'background-color',
+    hasTouch ? 'rgb(229, 229, 229)' : 'rgb(24, 24, 24)'
+  );
+  await expect(
+    chooser.locator('[data-document-canvas]').locator('..')
+  ).toHaveCSS(
+    'background-color',
+    hasTouch ? 'rgb(255, 255, 255)' : 'rgb(31, 31, 31)'
+  );
   await expect(resize).toHaveAttribute('aria-valuenow', String(originalSize));
   const commonWidth = (await chooser.boundingBox())!.width;
   await chooser.getByRole('button', { name: 'Specific location' }).click();

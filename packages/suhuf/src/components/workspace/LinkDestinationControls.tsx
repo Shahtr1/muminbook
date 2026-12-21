@@ -49,7 +49,7 @@ export function LinkDestinationControls({
 }) {
   const { border, surface, text, icon, brand } = useSemanticColors();
   const { section: sectionSurface, field: fieldSurface } =
-    linkDestinationSurfaces(surface, source);
+    linkDestinationSurfaces(surface);
   const collection = createListCollection({
     items: sources.map((source) => ({
       value: source.uuid,

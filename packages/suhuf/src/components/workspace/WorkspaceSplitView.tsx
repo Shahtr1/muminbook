@@ -154,7 +154,7 @@ function PanelContent({
     };
     const jump = onDestinationSelect ? destinationJump : pendingJump;
     const destinationSurfaces = onDestinationSelect
-      ? linkDestinationSurfaces(surface, source)
+      ? linkDestinationSurfaces(surface)
       : undefined;
     return (
       <ReadingViewPanel
@@ -220,28 +220,8 @@ function PanelContent({
         navigationRevision={navigationRevision}
         jumpRevision={jump?.revision ?? jumpRevision}
         passageStore={passageStore}
-        translationAppearance={
-          destinationSurfaces
-            ? {
-                ...sahihReadingAppearance,
-                viewport: {
-                  ...sahihReadingAppearance.viewport,
-                  bg: destinationSurfaces.field,
-                },
-              }
-            : sahihReadingAppearance
-        }
-        tafsirAppearance={
-          destinationSurfaces
-            ? {
-                ...tafsirReadingAppearance,
-                viewport: {
-                  ...tafsirReadingAppearance.viewport,
-                  bg: destinationSurfaces.field,
-                },
-              }
-            : tafsirReadingAppearance
-        }
+        translationAppearance={sahihReadingAppearance}
+        tafsirAppearance={tafsirReadingAppearance}
         onFootnoteSelect={
           source === 'sahih' && !onDestinationSelect ? openFootnote : undefined
         }

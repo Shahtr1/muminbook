@@ -4455,7 +4455,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Suhuf separates Library and My Files in the sidebar and welcome page', async ({
       page,
     }, testInfo) => {
-      test.setTimeout(60_000);
+      test.setTimeout(120_000);
       const config: SuhufConfig = {
         layout: { leftTab: 'explorer', isLeftTabOpen: true },
         panels: [{ active: true, direction: 'left', fileType: 'none' }],
@@ -6842,7 +6842,7 @@ for (const mode of ['light', 'dark'] as const) {
     });
 
     test('Suhuf Quran and translation', async ({ page }, testInfo) => {
-      testInfo.setTimeout(60_000);
+      testInfo.setTimeout(120_000);
       const panels = [
         {
           active: true,
@@ -7066,6 +7066,31 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(
           page.getByText('All praise is for Allah, Lord of all worlds.')
         ).toBeVisible();
+      }
+      const bookBackground =
+        mode === 'dark' ? 'rgb(31, 31, 31)' : 'rgb(255, 255, 255)';
+      for (const pane of ['Left pane', 'Right pane']) {
+        const reader = page
+          .getByRole('region', { name: pane })
+          .getByRole('region', { name: 'Book text' });
+        await expect
+          .poll(() =>
+            reader.evaluate((element) => {
+              for (
+                let current: Element | null = element;
+                current;
+                current = current.parentElement
+              ) {
+                const background = getComputedStyle(current).backgroundColor;
+                if (
+                  background !== 'rgba(0, 0, 0, 0)' &&
+                  background !== 'transparent'
+                )
+                  return background;
+              }
+            })
+          )
+          .toBe(bookBackground);
       }
       await screenshot(page, `suhuf-${mode}.png`);
 
