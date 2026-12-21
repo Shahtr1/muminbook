@@ -5,6 +5,5 @@
         <item name="android:statusBarColor">@color/ringing_background</item>
         <item name="android:navigationBarColor">@color/ringing_background</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
