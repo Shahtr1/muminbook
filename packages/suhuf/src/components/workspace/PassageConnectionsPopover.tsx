@@ -46,12 +46,10 @@ export function quotationFromPassage(
           .join('\n\n')
       : rawText;
   if (!text) return;
-  if (
-    selectedText &&
-    selectedText.length <= 80_000 &&
-    text.includes(selectedText)
-  )
-    return selectedText;
+  if (selectedText)
+    return selectedText.length <= 80_000 && text.includes(selectedText)
+      ? selectedText
+      : undefined;
   return text.length <= 80_000 ? text : undefined;
 }
 
@@ -131,6 +129,7 @@ export function PassageConnectionsContent({
   play,
   addCitation,
   addQuotation,
+  quotationNotice,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -141,6 +140,7 @@ export function PassageConnectionsContent({
   play?: () => void;
   addCitation?: () => void;
   addQuotation?: () => void;
+  quotationNotice?: string;
   backlinks?: CitationBacklink[];
   onBacklink?: (file: CitationBacklink) => void;
   backlinkStatus?: ReactNode;
@@ -260,6 +260,11 @@ export function PassageConnectionsContent({
               <ConnectionFileIcon aria-hidden="true" />
               Insert quotation into Document
             </Button>
+          )}
+          {quotationNotice && (
+            <Text px="2" fontSize="xs" color="fg.muted">
+              {quotationNotice}
+            </Text>
           )}
         </>
       }
@@ -387,6 +392,13 @@ function SelectionConnections({
                         });
                         setConnectionPopoverOpen(false);
                       }
+                    : undefined
+                }
+                quotationNotice={
+                  resolved?.quotationText &&
+                  !quotation &&
+                  selection?.selectedText
+                    ? 'Select words within one passage to quote them.'
                     : undefined
                 }
                 backlinks={resolved?.files}

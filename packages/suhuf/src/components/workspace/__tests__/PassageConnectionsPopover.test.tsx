@@ -143,6 +143,12 @@ it('quotes the reader wording and excludes commentary markup', () => {
       'commentary',
       'Unrelated words'
     )
+  ).toBeUndefined();
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary'
+    )
   ).toBe('First sentence.\n\nSecond sentence.');
   expect(quotationFromPassage('<p></p>', 'commentary')).toBeUndefined();
   expect(quotationFromPassage('A'.repeat(80_001), 'ayah')).toBeUndefined();
@@ -174,7 +180,7 @@ it('chooses an open Document for the verified citation', async () => {
   );
 });
 
-it('inserts only verified selected wording and otherwise uses the full passage', async () => {
+it('inserts only verified selected wording and rejects a mismatched selection', async () => {
   setup('exact words');
   fireEvent.click(
     await screen.findByRole('button', {
@@ -198,6 +204,18 @@ it('inserts only verified selected wording and otherwise uses the full passage',
   );
   cleanup();
   setup('Words from another source');
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', {
+        name: 'Insert quotation into Document',
+      })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findByText('Select words within one passage to quote them.')
+  ).toBeVisible();
+  cleanup();
+  setup();
   fireEvent.click(
     await screen.findByRole('button', {
       name: 'Insert quotation into Document',
