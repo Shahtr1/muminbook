@@ -42,6 +42,7 @@ type Appearance = {
   popoverButton?: ButtonProps;
   tooltipPlacement?: 'top' | 'bottom';
   showPopoverArrow?: boolean;
+  showGroupChevrons?: boolean;
 };
 
 function ActionPopover({
@@ -182,18 +183,20 @@ function ActionMenuEntries({
           >
             {entry.icon}
             {entry.label}
-            <Collapsible.Indicator asChild>
-              <Icon
-                as={LuChevronDown}
-                aria-hidden="true"
-                data-action-group-chevron=""
-                marginInlineStart="auto"
-                flexShrink={0}
-                rotate="-90deg"
-                _rtl={{ rotate: '90deg' }}
-                _open={{ rotate: '0deg' }}
-              />
-            </Collapsible.Indicator>
+            {appearance?.showGroupChevrons && (
+              <Collapsible.Indicator asChild>
+                <Icon
+                  as={LuChevronDown}
+                  aria-hidden="true"
+                  data-action-group-chevron=""
+                  marginInlineStart="auto"
+                  flexShrink={0}
+                  rotate="-90deg"
+                  _rtl={{ rotate: '90deg' }}
+                  _open={{ rotate: '0deg' }}
+                />
+              </Collapsible.Indicator>
+            )}
           </Button>
         </Collapsible.Trigger>
         <Collapsible.Content>
@@ -325,7 +328,12 @@ export function ResponsiveActionBar({
             label={entry.label}
             open={openPopover === `group:${entry.id}`}
             onOpenChange={(open) => changePopover(`group:${entry.id}`, open)}
-            trigger={iconButton(entry.label, entry.icon, undefined, true)}
+            trigger={iconButton(
+              entry.label,
+              entry.icon,
+              undefined,
+              appearance?.showGroupChevrons
+            )}
             tooltipPlacement={appearance?.tooltipPlacement}
             showArrow={appearance?.showPopoverArrow}
           >
@@ -355,9 +363,7 @@ export function ResponsiveActionBar({
           onOpenChange={(open) => changePopover('overflow', open)}
           trigger={iconButton(
             overflowLabel,
-            <EllipsisVerticalIcon aria-hidden="true" />,
-            undefined,
-            true
+            <EllipsisVerticalIcon aria-hidden="true" />
           )}
           tooltipPlacement={appearance?.tooltipPlacement}
           showArrow={appearance?.showPopoverArrow}

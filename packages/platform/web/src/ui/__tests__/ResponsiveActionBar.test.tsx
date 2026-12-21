@@ -16,9 +16,14 @@ vi.mock('../hooks/useParentWidth', () => ({
 
 afterEach(cleanup);
 
-it.each([false, true])(
-  'dismisses when an action focuses the editor (overflow: %s)',
-  async (overflow) => {
+it.each([
+  { overflow: false, showGroupChevrons: false },
+  { overflow: true, showGroupChevrons: false },
+  { overflow: false, showGroupChevrons: true },
+  { overflow: true, showGroupChevrons: true },
+])(
+  'dismisses when an action focuses the editor ($overflow, $showGroupChevrons)',
+  async ({ overflow, showGroupChevrons }) => {
     const onSelect = vi.fn(() => {
       screen.getByRole('textbox', { name: 'Editor' }).focus();
     });
@@ -29,6 +34,9 @@ it.each([false, true])(
             label="Editor tools"
             overflowLabel="More tools"
             maxVisible={overflow ? 0 : 1}
+            appearance={
+              showGroupChevrons ? { showGroupChevrons: true } : undefined
+            }
             actions={[
               {
                 id: 'alignment',
@@ -60,6 +68,9 @@ it.each([false, true])(
     const trigger = screen.getByRole('button', {
       name: overflow ? 'More tools' : 'Alignment',
     });
+    expect(trigger.querySelector('[data-action-group-chevron]') !== null).toBe(
+      !overflow && showGroupChevrons
+    );
     fireEvent.click(trigger);
     const dialog = await screen.findByRole('dialog', {
       name: overflow ? 'More tools' : 'Alignment',
@@ -70,11 +81,14 @@ it.each([false, true])(
     const direction = await screen.findByRole('button', { name: 'Direction' });
     const chevron = direction.querySelector('[data-action-group-chevron]');
     expect(direction).toHaveAttribute('aria-expanded', 'false');
-    expect(chevron).toHaveAttribute('data-state', 'closed');
+    if (showGroupChevrons)
+      expect(chevron).toHaveAttribute('data-state', 'closed');
+    else expect(chevron).toBeNull();
     fireEvent.click(direction);
     await waitFor(() => {
       expect(direction).toHaveAttribute('aria-expanded', 'true');
-      expect(chevron).toHaveAttribute('data-state', 'open');
+      if (showGroupChevrons)
+        expect(chevron).toHaveAttribute('data-state', 'open');
     });
     const command = await screen.findByRole('button', {
       name: 'Right to left',

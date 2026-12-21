@@ -374,6 +374,7 @@ export function DocumentToolbar({
         appearance={{
           tooltipPlacement: 'bottom',
           showPopoverArrow: false,
+          showGroupChevrons: true,
           iconButton: {
             unstyled: true,
             ...actionStyle,

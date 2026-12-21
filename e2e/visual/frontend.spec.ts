@@ -4128,9 +4128,8 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(newFile).toHaveCount(0);
       await expect(newFolder).toHaveCount(0);
       await expect(refresh).toHaveCount(0);
-      await expect(
-        more.locator('svg:not([data-action-group-chevron])')
-      ).toHaveCSS('color', idleIcon);
+      await expect(more.locator('[data-action-group-chevron]')).toHaveCount(0);
+      await expect(more.locator('svg')).toHaveCSS('color', idleIcon);
       await more.press('Enter');
       await expect(popover).toBeVisible();
       for (const name of [
