@@ -6957,11 +6957,30 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const settingsBox = (await settings.boundingBox())!;
       const maximizeBox = (await maximize.boundingBox())!;
-      const sidebarBox = (await layout
-        .getByRole('button', { name: 'Toggle sidebar' })
-        .boundingBox())!;
-      expect(maximizeBox.x - settingsBox.x - settingsBox.width).toBeCloseTo(4);
-      expect(sidebarBox.x - maximizeBox.x - maximizeBox.width).toBeCloseTo(4);
+      const layoutBoxes = await Promise.all(
+        [
+          'Toggle split',
+          'Toggle sidebar',
+          'Toggle bottom panel',
+          'Toggle history sidebar',
+        ].map(
+          async (name) =>
+            (await layout.getByRole('button', { name }).boundingBox())!
+        )
+      );
+      const expectedGap = mobileHeader
+        ? await maximize.evaluate((button) =>
+            Number.parseFloat(getComputedStyle(button.parentElement!).columnGap)
+          )
+        : 4;
+      expect(maximizeBox.x - settingsBox.x - settingsBox.width).toBeCloseTo(
+        expectedGap
+      );
+      for (const [previous, next] of [
+        [maximizeBox, layoutBoxes[0]],
+        ...layoutBoxes.slice(1).map((box, index) => [layoutBoxes[index], box]),
+      ])
+        expect(next.x - previous.x - previous.width).toBeCloseTo(expectedGap);
       await expect(
         page.getByRole('button', { name: 'Maximize reading area' })
       ).toHaveCount(1);
@@ -6987,6 +7006,7 @@ for (const mode of ['light', 'dark'] as const) {
           ['Maximize reading area', '22px'],
           ['Toggle sidebar', '22px'],
           ['Toggle bottom panel', '22px'],
+          ['Toggle history sidebar', '22px'],
           ['Toggle split', '22px'],
         ]) {
           const button = header.getByRole('button', { name, exact: true });
@@ -6994,7 +7014,7 @@ for (const mode of ['light', 'dark'] as const) {
           await expect(button.locator('svg')).toHaveCSS('width', iconWidth);
           const buttonBox = (await button.boundingBox())!;
           expect(buttonBox.width).toBeCloseTo(settingsBox.width);
-          expect(buttonBox.width).toBeGreaterThanOrEqual(28);
+          expect(buttonBox.width).toBeGreaterThanOrEqual(23);
           expect(buttonBox.y).toBeCloseTo(headerBox.y + 2);
           await button.tap({ trial: true });
         }
@@ -7030,23 +7050,26 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Reading toolbars',
       });
       const layoutIcons = await Promise.all(
-        ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
-          async (name) => {
-            const toggle = page.getByRole('button', { name, exact: true });
-            if (!mobileHeader) await expect(toggle).toHaveCSS('width', '20px');
-            await expect(toggle).toHaveCSS(
-              'height',
-              mobileHeader ? '36px' : '20px'
-            );
-            await expect(toggle).toHaveCSS(
-              'background-color',
-              'rgba(0, 0, 0, 0)'
-            );
-            const icon = toggle.locator('svg');
-            await expect(icon).toBeVisible();
-            return (await icon.boundingBox())!;
-          }
-        )
+        [
+          'Toggle sidebar',
+          'Toggle bottom panel',
+          'Toggle history sidebar',
+          'Toggle split',
+        ].map(async (name) => {
+          const toggle = page.getByRole('button', { name, exact: true });
+          if (!mobileHeader) await expect(toggle).toHaveCSS('width', '20px');
+          await expect(toggle).toHaveCSS(
+            'height',
+            mobileHeader ? '36px' : '20px'
+          );
+          await expect(toggle).toHaveCSS(
+            'background-color',
+            'rgba(0, 0, 0, 0)'
+          );
+          const icon = toggle.locator('svg');
+          await expect(icon).toBeVisible();
+          return (await icon.boundingBox())!;
+        })
       );
       for (const icon of layoutIcons) {
         expect(icon.width).toBe(mobileHeader ? 22 : 20);
@@ -7414,7 +7437,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(header).toHaveCSS('height', '41px');
         const close = header.getByRole('button', { name: 'Close window' });
         await expect(close).toBeInViewport({ ratio: 1 });
-        expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(23);
+        expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(20);
         await header
           .getByRole('button', { name: 'Open search' })
           .tap({ trial: true });

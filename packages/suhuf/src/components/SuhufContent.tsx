@@ -24,6 +24,7 @@ import { LuMaximize } from 'react-icons/lu';
 import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
 import { hasRecitableQuranTab } from '../recitationSource';
 import { SourceLinkInterruptionGuard } from './workspace/SourceLinkInterruptionGuard';
+import { SidebarRightIcon } from './icons/SidebarRightIcon';
 
 const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
@@ -55,6 +56,7 @@ export const SuhufContent = ({
     useQuranReadingPreferences();
   const focused = focusMode !== null;
   const [selectionStore] = useState(createAyahSelectionStore);
+  const [historyOpen, setHistoryOpen] = useState(false);
   useLayoutEffect(() => {
     if (!focused) return;
     onFocusModeChange?.(true);
@@ -119,6 +121,7 @@ export const SuhufContent = ({
           role="group"
           aria-label="Workspace layout"
         >
+          {splitControl}
           <WorkspaceLayoutToggle
             label="Toggle sidebar"
             pressed={layout.isLeftTabOpen}
@@ -131,7 +134,12 @@ export const SuhufContent = ({
             icon={SidebarBottomSVG}
             onToggle={toggleBottomPanel}
           />
-          {splitControl}
+          <WorkspaceLayoutToggle
+            label="Toggle history sidebar"
+            pressed={historyOpen}
+            icon={SidebarRightIcon}
+            onToggle={() => setHistoryOpen((open) => !open)}
+          />
         </Flex>
       </Flex>
     </Flex>
@@ -184,6 +192,8 @@ export const SuhufContent = ({
         <WorkspaceLayout
           divisionColors={colors}
           renderTabBarActions={renderTabBarActions}
+          historyOpen={historyOpen}
+          onCloseHistory={() => setHistoryOpen(false)}
         />
         <PassageConnectionsPopover />
         <SourceLinkInterruptionGuard />

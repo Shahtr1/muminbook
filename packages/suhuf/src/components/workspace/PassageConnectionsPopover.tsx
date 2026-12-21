@@ -65,6 +65,7 @@ function ReplaceConnectionSources({
     sources: ConnectionSource[];
     position: SuhufPosition;
     matches?: SuhufPosition[];
+    historyCursor?: number;
   };
   onClose: () => void;
 }) {
@@ -94,12 +95,15 @@ function ReplaceConnectionSources({
                       destination.sources,
                       destination.position,
                       closed,
-                      destination.matches
+                      destination.matches,
+                      destination.historyCursor
                     )
                   : openConnections(
                       destination.sources,
                       destination.position,
-                      closed
+                      closed,
+                      undefined,
+                      destination.historyCursor
                     )
               )
                 onClose();

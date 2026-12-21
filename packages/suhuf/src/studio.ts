@@ -1,6 +1,8 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { SourceLinkInterruptionPreview } from './components/workspace/SourceLinkInterruptionGuard';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
+import { SidebarRightIcon } from './components/icons/SidebarRightIcon';
+import { ConnectionHistoryPreview } from './components/workspace/ConnectionHistorySidebar';
 import {
   HiddenReadingToolbarsIcon,
   ReadingToolbarsIcon,
@@ -83,6 +85,11 @@ export const suhufStudio = {
       searchTerms: 'split document tab arrow',
     },
     {
+      name: 'Suhuf history sidebar',
+      app: SidebarRightIcon,
+      searchTerms: 'connections history right sidebar',
+    },
+    {
       name: 'Reading toolbars',
       app: ReadingToolbarsIcon,
       searchTerms: 'reader sidebars focus',
@@ -94,6 +101,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf Connections history',
+      variants: 'Reading trail, back, forward, and current location',
+      description:
+        'Revisit saved Connections locations without changing the work panes.',
+      usage:
+        '<ConnectionHistoryPanel history={history} onNavigate={navigate} />',
+      Preview: ConnectionHistoryPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf passage selection interruption',

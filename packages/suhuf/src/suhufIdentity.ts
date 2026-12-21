@@ -71,12 +71,12 @@ export const suhufReadingRailWidth = { base: 34, md: 34 };
 export const suhufWindowAppearance = {
   header: {
     styles: {
-      // Leave room for the home mark and gaps between all eleven buttons.
+      // Keep every window action visible with the right history toggle.
       mdDown: {
         '--window-header-control-gap':
-          'clamp(3px, calc((100vw - 270px) / 30), 6px)',
+          'clamp(2px, calc((100vw - 300px) / 30), 4px)',
         '--window-header-control-width':
-          'clamp(23px, calc((100vw - 33px - 11 * var(--window-header-control-gap)) / 11), 32px)',
+          'clamp(20px, calc((100vw - 33px - 12 * var(--window-header-control-gap)) / 13), 32px)',
         gap: 'var(--window-header-control-gap)',
         pr: 1,
         '& [data-window-header-navigation]': { pr: 0 },

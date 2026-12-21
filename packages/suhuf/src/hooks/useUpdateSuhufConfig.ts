@@ -43,6 +43,9 @@ function applyPatch(
         ...patch.connectionTargets,
       },
     }),
+    ...(patch.connectionHistory && {
+      connectionHistory: patch.connectionHistory,
+    }),
     ...(patch.readingFiles && {
       readingFiles: {
         ...base?.readingFiles,

@@ -46,6 +46,7 @@ export const BottomPanelWithHeader = ({
     connectionMatches,
     clearConnectionMatches,
     openConnections,
+    selectConnectionSource,
   } = useSuhufWorkspaceContext();
   const { surface, border } = useSemanticColors();
   const tabBar = useWorkspaceTabBar();
@@ -85,8 +86,7 @@ export const BottomPanelWithHeader = ({
     connectionMatches?.sourceId === selected ? connectionMatches : undefined;
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
-  const select = (value: string) =>
-    updateLayout({ bottomTab: value, isBottomTabOpen: true });
+  const select = selectConnectionSource;
 
   return (
     <Tabs.Root

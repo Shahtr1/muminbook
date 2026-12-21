@@ -110,6 +110,27 @@ export const connectionTargetSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const positionSchema = z.object({
+  id: z.string().min(1).max(128),
+  uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
+  word: z.number().int().nonnegative().max(10_000_000).optional(),
+  offset: z.number().nonnegative().max(10_000_000),
+});
+
+const historyEntrySchema = z.object({
+  source: layoutSchema.shape.layout.shape.connectionTabs.unwrap().element,
+  position: positionSchema,
+  matches: z.array(positionSchema).max(200).optional(),
+  visitedAt: z.iso.datetime().optional(),
+});
+
+const connectionHistorySchema = z
+  .object({
+    entries: z.array(historyEntrySchema).max(50),
+    cursor: z.number().int().min(0).max(49),
+  })
+  .refine(({ entries, cursor }) => entries.length > cursor);
+
 export const suhufConfigSchema = z.object({
   tabsRevision: z.number().int().min(0).optional(),
   recitationAyah: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
@@ -161,4 +182,5 @@ export const suhufConfigSchema = z.object({
     .record(z.string().regex(/^[a-f0-9]{2,1024}$/), connectionTargetSchema)
     .refine((targets) => Object.keys(targets).length <= 5)
     .optional(),
+  connectionHistory: connectionHistorySchema.optional(),
 });

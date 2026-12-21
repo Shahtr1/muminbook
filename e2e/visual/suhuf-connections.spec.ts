@@ -321,6 +321,8 @@ async function setup(
           ...config.connectionTargets,
           ...patch.connectionTargets,
         };
+      if (patch.connectionHistory)
+        config.connectionHistory = patch.connectionHistory;
       if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
@@ -522,9 +524,9 @@ test('groups citing Document matches and navigates them in Connections', async (
     document.dispatchEvent(new Event('selectionchange'));
   });
   const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+  await chooser.getByRole('tab', { name: 'Files' }).click();
   const file = chooser.getByRole('button', { name: /Reading notes/ });
   await expect(file).toContainText('2 matches');
-  await expect(file).toContainText('First study point');
   await file.click();
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await expect(header.getByText('1 of 2')).toBeVisible();
@@ -535,6 +537,34 @@ test('groups citing Document matches and navigates them in Connections', async (
   await expect(document).toContainText('First study point');
   await header.getByRole('button', { name: 'Next connection match' }).click();
   await expect(header.getByText('2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const history = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(history).toBeVisible();
+  const historyBox = (await history.boundingBox())!;
+  const overlayBox = (await page.getByLabel('History overlay').boundingBox())!;
+  const workspaceBox = (await page
+    .getByRole('region', { name: 'Left pane' })
+    .boundingBox())!;
+  const connectionsBox = (await page
+    .getByTestId('suhuf-bottom-panel-header')
+    .boundingBox())!;
+  expect(historyBox.y).toBeLessThanOrEqual(workspaceBox.y);
+  expect(historyBox.y + historyBox.height).toBeGreaterThan(connectionsBox.y);
+  expect(historyBox.x + historyBox.width).toBeCloseTo(
+    overlayBox.x + overlayBox.width
+  );
+  await expect(
+    history.getByRole('button', { name: /Reading notes/ })
+  ).toHaveCount(2);
+  await history.getByRole('button', { name: 'Back in Connections' }).click();
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await history.getByRole('button', { name: 'Forward in Connections' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await expect.poll(() => state.config.connectionHistory?.cursor).toBe(1);
+  await history.getByRole('button', { name: 'Close history' }).click();
+  await expect(history).toBeHidden();
   await expect(
     header.getByRole('button', { name: 'Next connection match' })
   ).toBeDisabled();
@@ -570,6 +600,72 @@ test('groups citing Document matches and navigates them in Connections', async (
     .click();
   await expect(header.getByText('2 of 2')).toHaveCount(0);
   await expect(document).toContainText('Second study point');
+  const savedHistoryCount = state.config.connectionHistory?.entries.length;
+  expect(savedHistoryCount).toBeGreaterThanOrEqual(2);
+  await page.reload();
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const restoredHistory = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(
+    restoredHistory.getByRole('button', { name: /Reading notes/ })
+  ).toHaveCount(savedHistoryCount!);
+  await restoredHistory
+    .getByRole('button', { name: 'Back in Connections' })
+    .click();
+  await expect(
+    page.getByTestId('suhuf-bottom-panel-header').getByText('1 of 2')
+  ).toBeVisible();
+});
+
+test('history uses the Suhuf palette in light mode', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T09:25:00.000Z'));
+  await setup(page, 'light', {
+    layout: { isBottomTabOpen: false },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+    connectionHistory: {
+      cursor: 1,
+      entries: [
+        {
+          source: { kind: 'book', source: 'indopak', name: 'Arabic Quran' },
+          position: { id: 'ayah-1', uuid: 1, offset: 0 },
+          visitedAt: '2026-12-21T09:15:00.000Z',
+        },
+        {
+          source: {
+            kind: 'book',
+            source: 'sahih',
+            name: 'Saheeh International',
+          },
+          position: { id: 'ayah-2', uuid: 2, offset: 0 },
+          visitedAt: '2026-12-21T09:22:00.000Z',
+        },
+      ],
+    },
+  });
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const history = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(
+    history.getByRole('button', { name: /Saheeh International/ })
+  ).toHaveAttribute('aria-current', 'step');
+  await expect(history.getByText('3m')).toBeVisible();
+  const latest = (await history
+    .getByRole('button', { name: /Saheeh International/ })
+    .boundingBox())!;
+  const earlier = (await history
+    .getByRole('button', { name: /Arabic Quran/ })
+    .boundingBox())!;
+  expect(latest.y).toBeLessThan(earlier.y);
+  await expect(history).toHaveScreenshot('connections-history-light.png');
 });
 
 test('reloading an open Document restores its saved cursor and scroll', async ({
