@@ -1,5 +1,5 @@
 import { chakra, Popover, Portal } from '@chakra-ui/react';
-import { useId, useSyncExternalStore, type ComponentProps } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
@@ -21,7 +21,6 @@ export function ConnectionReadingToolsToggle({
   alignWithWorkspaceHeader = false,
   textScale,
   onTextScaleChange,
-  leadingActions,
 }: {
   passageStore: ReadingPassageStore;
   open: boolean;
@@ -29,7 +28,6 @@ export function ConnectionReadingToolsToggle({
   alignWithWorkspaceHeader?: boolean;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
-  leadingActions?: ComponentProps<typeof ReadingToolSidebar>['leadingActions'];
 }) {
   const passage = useSyncExternalStore(
     passageStore.subscribe,
@@ -94,7 +92,6 @@ export function ConnectionReadingToolsToggle({
               passageStore={passageStore}
               textScale={textScale}
               onTextScaleChange={onTextScaleChange}
-              leadingActions={leadingActions}
             />
           </XPopoverContent>
         </Popover.Positioner>

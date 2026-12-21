@@ -154,7 +154,6 @@ export function DocumentBacklinksPreview() {
       <Stack minH="200px" w="full" gap="3">
         <DocumentBacklinksMenu
           fileId="sample-document-backlinks"
-          iconOnly
           loadBacklinks={async () => [
             {
               id: '123456789012345678901234',
@@ -167,7 +166,7 @@ export function DocumentBacklinksPreview() {
         <Text fontSize="sm" role="status">
           {opened
             ? `Opened ${opened} at its citing line.`
-            : 'Open Links to find the note that refers here.'}
+            : 'Open Links in the work pane to find the note that refers here.'}
         </Text>
       </Stack>
     </WindowAppearanceContext.Provider>

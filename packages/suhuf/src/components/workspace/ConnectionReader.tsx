@@ -1,4 +1,4 @@
-import { Box, Flex, Icon, Text } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
 import {
   getDocument,
@@ -11,13 +11,7 @@ import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewP
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import type { DocumentNode } from '@muminbook/core';
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import {
@@ -34,11 +28,8 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
-import { RelatedSourcesIcon } from '../icons/ConnectionIcons';
 import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
-import { eligibleConnectionBooks } from '../../connections';
-import { DocumentBacklinks } from './DocumentBacklinks';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -135,13 +126,6 @@ function DocumentReader({
       display="flex"
       flexDirection="column"
     >
-      <Box position="absolute" top="1" right="2" zIndex={2}>
-        <DocumentBacklinks
-          fileId={source}
-          content={document.data.content}
-          iconOnly
-        />
-      </Box>
       <DocumentReadOnlyContent
         content={document.data.content}
         onContentRendered={setRenderedContent}
@@ -173,15 +157,8 @@ export function ConnectionReader({
   books: BookCatalogEntry[];
   renderMobileTools: (controls: ReactNode) => ReactNode;
 }) {
-  const {
-    suhuf,
-    surahs,
-    quranStructure,
-    connectionJump,
-    clearConnectionJump,
-    selectConnectionPassage,
-    panels,
-  } = useSuhufWorkspaceContext();
+  const { suhuf, surahs, quranStructure, connectionJump, clearConnectionJump } =
+    useSuhufWorkspaceContext();
   const identity = connectionPositionIdentity(tab);
   const { position, savePosition } = useWorkspacePosition(identity);
   const target = suhuf.config?.connectionTargets?.[positionKey(identity)];
@@ -203,41 +180,6 @@ export function ConnectionReader({
   const [footnotesOpen, setFootnotesOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const destination = books.find((book) => book.uuid === tab.source);
-  const relatedTarget = target?.kind === 'book' ? target.uuid : undefined;
-  const hasRelatedSources =
-    tab.kind === 'book' &&
-    relatedTarget !== undefined &&
-    destination?.sourceMetadata?.provider === 'quran-foundation' &&
-    eligibleConnectionBooks(books).some(
-      (book) =>
-        book.uuid !== tab.source &&
-        book.sourceMetadata?.provider === destination.sourceMetadata?.provider
-    );
-  const relatedActions =
-    hasRelatedSources && relatedTarget !== undefined
-      ? [
-          {
-            label: 'View sources',
-            content: (
-              <Icon boxSize={3} asChild>
-                <RelatedSourcesIcon />
-              </Icon>
-            ),
-            onClick: (event: MouseEvent<HTMLButtonElement>) => {
-              const rect = event.currentTarget.getBoundingClientRect();
-              setMobileToolsOpen(false);
-              selectConnectionPassage(
-                tab.source,
-                { uuid: relatedTarget },
-                panels.find((panel) => panel.active)?.direction ?? 'left',
-                undefined,
-                rect,
-                true
-              );
-            },
-          },
-        ]
-      : undefined;
   const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
     area: 'connections',
   });
@@ -294,7 +236,6 @@ export function ConnectionReader({
                     passageStore={passageStore}
                     textScale={textScale}
                     onTextScaleChange={onTextScaleChange}
-                    leadingActions={relatedActions}
                   />
                 </Box>
               )}
@@ -345,7 +286,6 @@ export function ConnectionReader({
                   passageStore={passageStore}
                   textScale={textScale}
                   onTextScaleChange={onTextScaleChange}
-                  leadingActions={relatedActions}
                   alignWithWorkspaceHeader
                   open={mobileToolsOpen}
                   onOpenChange={setMobileToolsOpen}

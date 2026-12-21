@@ -56,13 +56,12 @@ const tabs: ConnectionSource[] = [
 ];
 type Destination = { sources: ConnectionSource[]; position: SuhufPosition };
 
-function setup(selectedText?: string, relatedOnly = false) {
+function setup(selectedText?: string) {
   const client = new QueryClient();
   const state = {
     connectionSelection: {
       source: 'indopak',
       direction: 'left',
-      relatedOnly,
       passage: { uuid: 30 },
       rect: new DOMRect(20, 20, 30, 20),
       play: mocks.play,
@@ -156,37 +155,6 @@ it('quotes the reader wording and excludes commentary markup', () => {
   expect(quotationFromPassage('A'.repeat(80_001), 'ayah', 'AAAA')).toBe('AAAA');
 });
 
-it('shows related book sources without offering another citation', async () => {
-  setup(undefined, true);
-  const chooser = within(
-    await screen.findByRole('dialog', { name: 'Passage connections' })
-  );
-  expect(await chooser.findByText('Saheeh International')).toBeVisible();
-  expect(await chooser.findByText('Ibn Kathir')).toBeVisible();
-  expect(
-    chooser.queryByText(/The full passage and its exact words\./)
-  ).not.toBeInTheDocument();
-  expect(chooser.queryByRole('button', { name: 'Add to Document' })).toBeNull();
-  expect(
-    chooser.queryByRole('button', { name: 'Insert quotation into Document' })
-  ).toBeNull();
-  expect(getPassageCitation).toHaveBeenCalledWith(
-    'sahih',
-    30,
-    expect.any(AbortSignal)
-  );
-  await act(async () => {
-    fireEvent.click(
-      await chooser.findByRole('checkbox', { name: /Saheeh International/ })
-    );
-  });
-  fireEvent.click(chooser.getByRole('button', { name: 'Open connections' }));
-  expect(mocks.openConnections).toHaveBeenCalledWith(
-    [{ kind: 'book', source: 'sahih', name: 'Saheeh International' }],
-    { id: 'ayah-30', uuid: 30, word: 0, offset: 0 }
-  );
-});
-
 it('does not offer a related book without a passage at the selected ayah', async () => {
   const resolved = await vi.mocked(getPassageCitation)('indopak', 30);
   vi.mocked(getPassageCitation).mockImplementation((source) =>
@@ -194,7 +162,7 @@ it('does not offer a related book without a passage at the selected ayah', async
       ? Promise.reject(Object.assign(new Error('No passage'), { status: 404 }))
       : Promise.resolve(resolved)
   );
-  setup(undefined, true);
+  setup();
   const chooser = within(
     await screen.findByRole('dialog', { name: 'Passage connections' })
   );
@@ -215,7 +183,7 @@ it('offers retry for a temporary related-book lookup failure', async () => {
       ? Promise.reject(Object.assign(new Error('Unavailable'), { status: 503 }))
       : Promise.resolve(resolved)
   );
-  setup(undefined, true);
+  setup();
   const chooser = within(
     await screen.findByRole('dialog', { name: 'Passage connections' })
   );

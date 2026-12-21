@@ -905,6 +905,9 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await citedReader.screenshot({
     path: info.outputPath('connection-reading-toolbar-space.png'),
   });
+  await expect(
+    readingTools.getByRole('button', { name: 'View sources' })
+  ).toHaveCount(0);
   if (hasTouch) {
     const header = page.getByTestId('suhuf-bottom-panel-header');
     await header.getByRole('button', { name: 'Maximize bottom panel' }).click();
@@ -924,49 +927,6 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     });
     await header.getByRole('button', { name: 'Restore bottom panel' }).click();
   }
-  await readingTools.getByRole('button', { name: 'View sources' }).click();
-  const related = page.getByRole('dialog', { name: 'Passage connections' });
-  await expect(
-    related.getByRole('checkbox', { name: /Saheeh International/ })
-  ).toBeVisible();
-  await expect(
-    related.getByRole('checkbox', { name: /Ibn Kathir/ })
-  ).toBeVisible();
-  await related.screenshot({ path: info.outputPath('related-sources.png') });
-  await expect(
-    related.getByRole('button', { name: 'Add to Document' })
-  ).toHaveCount(0);
-  await related
-    .getByRole('checkbox', { name: /Saheeh International/ })
-    .press('Space');
-  await related.getByRole('button', { name: 'Open connections' }).click();
-  await expect.poll(() => state.config.layout?.bottomTab).toBe('book:sahih');
-  const translationReader = page.getByRole('tabpanel', {
-    name: 'Saheeh International',
-    exact: true,
-  });
-  if (hasTouch)
-    await page
-      .getByRole('button', {
-        name: 'Connection reading controls',
-      })
-      .click();
-  await page
-    .getByRole('navigation', { name: 'Connection reading tools' })
-    .getByRole('button', { name: 'View sources' })
-    .click();
-  const translationSources = page.getByRole('dialog', {
-    name: 'Passage connections',
-  });
-  await expect(
-    translationSources.getByRole('checkbox', { name: /Arabic Quran/ })
-  ).toBeVisible();
-  await expect(
-    translationSources.getByRole('checkbox', { name: /Ibn Kathir/ })
-  ).toBeVisible();
-  await translationSources
-    .getByRole('button', { name: 'Cancel', exact: true })
-    .click();
   await words.evaluate((element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -1017,7 +977,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   const destinationId = 'c'.repeat(24);
   const destinationBlock = '798cf6cb-9490-4432-b115-e76a8a090e6b';
   let targetText = 'Linked study passage ' + 'reading context '.repeat(30);
-  let failIncomingLinks = true;
   const firstDestinationLoad = Promise.withResolvers<void>();
   let failDestinationLoad = true;
   const state = await setup(
@@ -1090,10 +1049,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     })
   );
   await page.route(`**/resources/${destinationId}/backlinks`, async (route) => {
-    if (failIncomingLinks) {
-      failIncomingLinks = false;
-      return route.fulfill({ status: 503, json: { message: 'Try again' } });
-    }
     return route.fulfill({
       json: [
         {
@@ -1341,40 +1296,7 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     'color',
     hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
   );
-  const readerLinks = reader.getByRole('button', {
-    name: 'Links',
-    exact: true,
-  });
-  await expect(readerLinks).toHaveCSS(
-    'color',
-    hasTouch ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
-  );
-  await expect(readerLinks).toHaveCSS(
-    'background-color',
-    hasTouch ? 'rgb(255, 255, 255)' : 'rgb(31, 31, 31)'
-  );
-  await readerLinks.click();
-  const incoming = page.getByRole('dialog', { name: 'Document links' });
-  await expect(
-    incoming.getByText('Oops! Something went wrong.', { exact: true })
-  ).toBeVisible();
-  await incoming.getByRole('button', { name: 'Retry loading text' }).click();
-  await expect(
-    incoming.getByRole('img', { name: 'Incoming link' })
-  ).toBeVisible();
-  await expect(
-    incoming.getByRole('img', { name: 'Outgoing link' })
-  ).toHaveCount(0);
-  await page
-    .getByRole('dialog', { name: 'Document links' })
-    .getByRole('button', { name: 'Reading notes' })
-    .click();
-  const citingReader = page
-    .getByRole('tabpanel', { name: 'Reading notes', exact: true })
-    .filter({ has: page.getByRole('document') });
-  await expect(citingReader.getByRole('document')).toContainText(
-    'My reflection'
-  );
+  await expect(reader.getByRole('button', { name: 'Links' })).toHaveCount(0);
   targetText = 'Changed target text';
   await link.click();
   await expect(
