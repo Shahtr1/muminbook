@@ -26,6 +26,7 @@ function getDeviceMode(): ColorMode {
 
 const AppearanceContext = createContext<{
   colorMode: ColorMode;
+  preference: Appearance;
   setColorMode: (appearance: Appearance) => void;
 } | null>(null);
 
@@ -73,7 +74,7 @@ export function AppearanceProvider({
   }
 
   return (
-    <AppearanceContext.Provider value={{ colorMode, setColorMode }}>
+    <AppearanceContext.Provider value={{ colorMode, preference, setColorMode }}>
       {children}
     </AppearanceContext.Provider>
   );
@@ -82,9 +83,10 @@ export function AppearanceProvider({
 export function useColorMode() {
   const appearance = useContext(AppearanceContext);
   if (!appearance) throw new Error('Missing AppearanceProvider');
-  const { colorMode, setColorMode } = appearance;
+  const { colorMode, preference, setColorMode } = appearance;
   return {
     colorMode,
+    preference,
     setColorMode,
     toggleColorMode: () =>
       setColorMode(colorMode === 'light' ? 'dark' : 'light'),

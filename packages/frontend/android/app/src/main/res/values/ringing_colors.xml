@@ -1,0 +1,7 @@
+<resources>
+    <color name="ringing_background">#F5F2ED</color>
+    <color name="ringing_text">#171C22</color>
+    <color name="ringing_muted">#667078</color>
+    <color name="ringing_accent">#216D67</color>
+    <color name="ringing_mark_background">#E3EFEB</color>
+</resources>

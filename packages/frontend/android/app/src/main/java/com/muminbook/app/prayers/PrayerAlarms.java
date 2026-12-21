@@ -20,7 +20,8 @@ import org.json.JSONException;
 
 final class PrayerAlarms {
     static final String FIRE = "com.muminbook.app.prayers.FIRE";
-    static final String CHANNEL = "prayer-reminders-vibrate";
+    static final String CHANNEL = "prayer-reminders-ringing-v1";
+    private static final String PREVIOUS_CHANNEL = "prayer-reminders-vibrate";
     private static final String LEGACY_CHANNEL = "azan-playback";
     private static final int REQUEST = 40;
     private static final long LATE_LIMIT = 5 * 60 * 1000;
@@ -28,7 +29,7 @@ final class PrayerAlarms {
     private PrayerAlarms() {}
 
     static void ensureChannel(Context context) {
-        var channel = new NotificationChannel(CHANNEL, "Prayer reminders", NotificationManager.IMPORTANCE_DEFAULT);
+        var channel = new NotificationChannel(CHANNEL, "Prayer reminders", NotificationManager.IMPORTANCE_HIGH);
         channel.setSound(null, null);
         channel.enableVibration(true);
         context.getSystemService(NotificationManager.class).createNotificationChannel(channel);
@@ -42,6 +43,7 @@ final class PrayerAlarms {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
         var manager = context.getSystemService(NotificationManager.class);
         var channel = manager.getNotificationChannel(CHANNEL);
+        if (channel == null) channel = manager.getNotificationChannel(PREVIOUS_CHANNEL);
         if (channel == null) channel = manager.getNotificationChannel(LEGACY_CHANNEL);
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }

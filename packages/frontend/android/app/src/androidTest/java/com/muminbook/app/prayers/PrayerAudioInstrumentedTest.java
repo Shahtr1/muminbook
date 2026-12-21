@@ -79,11 +79,21 @@ public class PrayerAudioInstrumentedTest {
     }
 
     @Test
+    public void newSettingsUseTheBundledAdhanRecordings() throws Exception {
+        var defaults = PrayerSettings.read(new JSONObject());
+        assertEquals("adhan-makkah", defaults.azanSound());
+        assertEquals("adhan-fajr-selected", defaults.fajrAzanSound());
+        assertNotNull(PrayerSound.forId(defaults.azanSound()));
+        assertNotNull(PrayerSound.forId(defaults.fajrAzanSound()));
+    }
+
+    @Test
     public void prayerChannelVibratesWithoutSystemAudio() {
         PrayerAlarms.ensureChannel(context);
         var channel = context.getSystemService(NotificationManager.class).getNotificationChannel(PrayerAlarms.CHANNEL);
         assertTrue(channel.shouldVibrate());
         assertNull(channel.getSound());
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
     }
 
     @Test
