@@ -449,11 +449,12 @@ test('reloading an open Document restores its saved cursor and scroll', async ({
 test('selected Document text links to a book passage and can be cancelled', async ({
   page,
   hasTouch,
-}) => {
+}, info) => {
   const fileId = 'b'.repeat(24);
+  const mode = hasTouch ? 'light' : 'dark';
   const state = await setup(
     page,
-    'dark',
+    mode,
     {
       layout: { isSplit: true, isBottomTabOpen: false },
       panels: [
@@ -499,6 +500,62 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   }
   await startLink();
   await expect(editor).toHaveAttribute('contenteditable', 'false');
+  const controls = pane.getByRole('region', {
+    name: 'Choose link destination',
+  });
+  const book = pane.getByRole('region', { name: 'Book text' });
+  const passageButton = pane.getByRole('button', { name: 'Use this passage' });
+  const dropdown = controls.getByRole('combobox', { name: 'Source book' });
+  const frameColor =
+    mode === 'light' ? 'rgb(229, 229, 229)' : 'rgb(24, 24, 24)';
+  const contentColor =
+    mode === 'light' ? 'rgb(255, 255, 255)' : 'rgb(31, 31, 31)';
+  async function expectSurfaces(sectionColor: string, bookColor: string) {
+    await expect(controls).toHaveCSS('background-color', sectionColor);
+    await expect(dropdown).toHaveCSS('background-color', bookColor);
+    await expect(passageButton).toBeVisible();
+    await expect(
+      pane.getByRole('button', { name: /Jump from Surah/ })
+    ).toBeVisible();
+    for (const [element, color] of [
+      [book, bookColor],
+      [passageButton, sectionColor],
+    ] as const) {
+      await expect
+        .poll(() =>
+          element.evaluate((node) => {
+            for (
+              let current: Element | null = node;
+              current;
+              current = current.parentElement
+            ) {
+              const background = getComputedStyle(current).backgroundColor;
+              if (
+                background !== 'rgba(0, 0, 0, 0)' &&
+                background !== 'transparent'
+              )
+                return background;
+            }
+          })
+        )
+        .toBe(color);
+    }
+  }
+  await expectSurfaces(frameColor, contentColor);
+  await dropdown.click();
+  const choices = page.getByRole('listbox');
+  await expect(choices).toHaveCSS('background-color', frameColor);
+  await choices.getByRole('option', { name: 'Saheeh International' }).click();
+  await expectSurfaces(contentColor, frameColor);
+  await info.attach(`link-destination-${mode}`, {
+    body: await pane.screenshot({
+      path: info.outputPath('link-destination.png'),
+    }),
+    contentType: 'image/png',
+  });
+  await dropdown.click();
+  await choices.getByRole('option', { name: 'Arabic Quran' }).click();
+  await expectSurfaces(frameColor, contentColor);
   await pane.getByRole('button', { name: 'Cancel' }).click();
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await expect

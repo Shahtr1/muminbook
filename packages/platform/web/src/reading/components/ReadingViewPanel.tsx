@@ -32,6 +32,7 @@ export const ReadingViewPanel = ({
   sidebar,
   showToolbars = true,
   toolbarOrientation = 'vertical',
+  toolbarBackground,
   surahs,
   quranStructure,
   scrollbarClassName,
@@ -60,6 +61,7 @@ export const ReadingViewPanel = ({
   sidebar?: ReactNode;
   showToolbars?: boolean;
   toolbarOrientation?: 'vertical' | 'horizontal';
+  toolbarBackground?: string;
   surahs: readonly Pick<
     Surah,
     '_id' | 'name' | 'transliteration' | 'meaning'
@@ -95,6 +97,7 @@ export const ReadingViewPanel = ({
   const readingTools = showToolbars && (
     <ReadingToolSidebar
       orientation={toolbarOrientation}
+      background={toolbarBackground}
       passageStore={
         horizontalToolbar || source === 'indopak' || renderPosition
           ? passageStore

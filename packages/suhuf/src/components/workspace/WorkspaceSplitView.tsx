@@ -1,4 +1,4 @@
-import { Button, Flex, NativeSelect, Text } from '@chakra-ui/react';
+import { Button, Flex } from '@chakra-ui/react';
 import {
   maxSuhufFileTabs,
   QuranDivisionType,
@@ -52,7 +52,8 @@ import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
-import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
+import { LinkDestinationControls } from './LinkDestinationControls';
+import { linkDestinationSurfaces } from './linkDestinationAppearance';
 import { useQuery } from '@tanstack/react-query';
 import { eligibleConnectionBooks } from '../../connections';
 import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
@@ -74,6 +75,7 @@ function PanelContent({
   divisionColors?: QuranDivisionColors;
   onDestinationSelect?: (passage: QuranPassage) => void;
 }) {
+  const { surface } = useSemanticColors();
   const {
     suhuf,
     showReadingToolbars,
@@ -151,6 +153,9 @@ function PanelContent({
       selectDivision(panel.direction, division);
     };
     const jump = onDestinationSelect ? destinationJump : pendingJump;
+    const destinationSurfaces = onDestinationSelect
+      ? linkDestinationSurfaces(surface, source)
+      : undefined;
     return (
       <ReadingViewPanel
         source={source}
@@ -183,6 +188,7 @@ function PanelContent({
         onTextScaleChange={onDestinationSelect ? undefined : onTextScaleChange}
         showToolbars={onDestinationSelect ? true : showReadingToolbars}
         toolbarOrientation={onDestinationSelect ? 'horizontal' : 'vertical'}
+        toolbarBackground={destinationSurfaces?.section}
         division={panel.division}
         surahs={surahs}
         quranStructure={quranStructure}
@@ -214,8 +220,28 @@ function PanelContent({
         navigationRevision={navigationRevision}
         jumpRevision={jump?.revision ?? jumpRevision}
         passageStore={passageStore}
-        translationAppearance={sahihReadingAppearance}
-        tafsirAppearance={tafsirReadingAppearance}
+        translationAppearance={
+          destinationSurfaces
+            ? {
+                ...sahihReadingAppearance,
+                viewport: {
+                  ...sahihReadingAppearance.viewport,
+                  bg: destinationSurfaces.field,
+                },
+              }
+            : sahihReadingAppearance
+        }
+        tafsirAppearance={
+          destinationSurfaces
+            ? {
+                ...tafsirReadingAppearance,
+                viewport: {
+                  ...tafsirReadingAppearance.viewport,
+                  bg: destinationSurfaces.field,
+                },
+              }
+            : tafsirReadingAppearance
+        }
         onFootnoteSelect={
           source === 'sahih' && !onDestinationSelect ? openFootnote : undefined
         }
@@ -268,7 +294,9 @@ function PanelContent({
                     >
                       Use this passage
                     </Button>
-                    {reference}
+                    <Flex w="8" flexShrink={0} justify="center">
+                      {reference}
+                    </Flex>
                   </Flex>
                 ) : (
                   reference
@@ -314,8 +342,6 @@ function LinkDestinationPane({
 }) {
   const { sourceLink, finishSourceLink, panels } = useSuhufWorkspaceContext();
   const { books } = useBooks();
-  const appearance = useWindowInputAppearance();
-  const { border, surface } = useSemanticColors();
   const [requestedSource, setRequestedSource] = useState<string>();
   const [selected, setSelected] = useState<{ source: string; uuid: number }>();
   const tabs = panels.flatMap(({ tabs }) => tabs ?? []);
@@ -338,71 +364,36 @@ function LinkDestinationPane({
   });
   return (
     <Flex direction="column" flex="1" minH="0" minW="0">
-      <Flex
-        direction="column"
-        gap="2"
-        p="2"
-        bg={surface.base}
-        borderBottomWidth="1px"
-        borderColor={border.default}
-      >
-        <Text fontWeight="semibold">Choose link destination</Text>
-        <Text fontSize="sm" truncate>
-          {sourceLink?.text}
-        </Text>
-        <NativeSelect.Root size="sm" disabled={!available.length}>
-          <NativeSelect.Field
-            aria-label="Source book"
-            css={appearance?.css}
-            value={source ?? ''}
-            onChange={(event) => {
-              setRequestedSource(event.target.value);
-              setSelected(undefined);
-            }}
-          >
-            {available.map((book) => (
-              <option key={book.uuid} value={book.uuid}>
-                {book.label}
-              </option>
-            ))}
-          </NativeSelect.Field>
-          <NativeSelect.Indicator />
-        </NativeSelect.Root>
-        {atLimit && (
-          <Text fontSize="xs">
-            {panel.activeTabId
+      <LinkDestinationControls
+        books={available}
+        source={source}
+        selectedText={sourceLink?.text}
+        limitMessage={
+          atLimit
+            ? panel.activeTabId
               ? 'The selected book temporarily takes the place of this pane’s active tab.'
-              : 'Choose an open book, or cancel and close a tab to make room.'}
-          </Text>
-        )}
-        <Flex align="center" gap="2" wrap="wrap">
-          <Text fontSize="sm" role="status">
-            {result.isError
-              ? 'Couldn’t verify the passage.'
-              : (result.data?.citation.label ??
-                (uuid
-                  ? 'Checking passage…'
-                  : 'Select text in the book to choose its passage.'))}
-          </Text>
-          {result.isError && (
-            <Button size="sm" onClick={() => void result.refetch()}>
-              Retry
-            </Button>
-          )}
-          <Button
-            size="sm"
-            disabled={!result.data || result.isError}
-            onClick={() => {
-              if (result.data) finishSourceLink(result.data.citation);
-            }}
-          >
-            Add link
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => finishSourceLink()}>
-            Cancel
-          </Button>
-        </Flex>
-      </Flex>
+              : 'Choose an open book, or cancel and close a tab to make room.'
+            : undefined
+        }
+        status={
+          result.isError
+            ? 'Couldn’t verify the passage.'
+            : (result.data?.citation.label ??
+              (uuid
+                ? 'Checking passage…'
+                : 'Select text in the book to choose its passage.'))
+        }
+        canAdd={Boolean(result.data && !result.isError)}
+        onSourceChange={(next) => {
+          setRequestedSource(next);
+          setSelected(undefined);
+        }}
+        onRetry={result.isError ? () => void result.refetch() : undefined}
+        onAdd={() => {
+          if (result.data) finishSourceLink(result.data.citation);
+        }}
+        onCancel={() => finishSourceLink()}
+      />
       {source && (
         <PanelContent
           key={source}

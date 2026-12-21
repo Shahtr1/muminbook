@@ -97,6 +97,7 @@ export const ReadingToolSidebar = ({
   onTextScaleChange,
   orientation = 'vertical',
   readOnly = orientation === 'horizontal',
+  background,
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
@@ -105,6 +106,7 @@ export const ReadingToolSidebar = ({
   onTextScaleChange?: (change: number) => void;
   orientation?: 'vertical' | 'horizontal';
   readOnly?: boolean;
+  background?: string;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -192,6 +194,14 @@ export const ReadingToolSidebar = ({
         css={[
           rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 },
           readOnly && { w: 'auto', gap: 0, p: 0, borderWidth: 0 },
+          background
+            ? {
+                bg: background,
+                borderWidth: '1px',
+                borderColor: border.default,
+                borderRadius: 'sm',
+              }
+            : undefined,
         ]}
       >
         {tools.map((item) => (

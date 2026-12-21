@@ -1,7 +1,15 @@
-import { Button, Flex, Text } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import type { DocumentCitation, DocumentNode } from '@muminbook/core';
 import { useState } from 'react';
 import { DocumentEditor } from './DocumentEditor';
+import { LinkDestinationControls } from './LinkDestinationControls';
+import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { suhufWindowAppearance } from '../../suhufIdentity';
+
+const sampleBooks = [
+  { uuid: 'indopak', label: "The Holy Qur'an" },
+  { uuid: 'sahih', label: 'Saheeh International' },
+];
 
 const sample: DocumentNode = {
   type: 'doc',
@@ -46,59 +54,59 @@ export function DocumentEditorPreview() {
   const [opened, setOpened] = useState(false);
   const [link, setLink] = useState<{
     finish: (citation?: DocumentCitation) => void;
+    text: string;
   }>();
+  const [source, setSource] = useState('sahih');
+  const sourceLabel = `${sampleBooks.find((book) => book.uuid === source)?.label} · 1:1`;
   return (
-    <Flex
-      w="full"
-      direction="column"
-      h="320px"
-      minW="0"
-      borderWidth="1px"
-      borderRadius="md"
-      overflow="hidden"
-    >
-      <DocumentEditor
-        name="Study notes"
-        content={content}
-        onChange={setContent}
-        choosingSource={Boolean(link)}
-        onChooseSource={(_text, finish) => setLink({ finish })}
-        onCitationOpen={() => setOpened(true)}
-        status={
-          opened && <Text role="status">Opened the sample citation.</Text>
-        }
-      />
-      {link && (
-        <Flex gap="2" p="2">
-          <Button
-            size="sm"
-            onClick={() => {
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <Flex
+        w="full"
+        direction="column"
+        h="320px"
+        minW="0"
+        borderWidth="1px"
+        borderRadius="md"
+        overflow="hidden"
+      >
+        <DocumentEditor
+          name="Study notes"
+          content={content}
+          onChange={setContent}
+          choosingSource={Boolean(link)}
+          onChooseSource={(text, finish) => setLink({ text, finish })}
+          onCitationOpen={() => setOpened(true)}
+          status={
+            opened && <Text role="status">Opened the sample citation.</Text>
+          }
+        />
+        {link && (
+          <LinkDestinationControls
+            books={sampleBooks}
+            source={source}
+            selectedText={link.text}
+            status={sourceLabel}
+            canAdd
+            onSourceChange={setSource}
+            onAdd={() => {
               link.finish({
                 address: {
-                  source: 'sahih',
+                  source,
                   edition: 'sample',
                   kind: 'ayah',
                   passage: '1',
                 },
-                label: 'Saheeh International · 1:1',
+                label: sourceLabel,
               });
               setLink(undefined);
             }}
-          >
-            Link to sample passage
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
+            onCancel={() => {
               link.finish();
               setLink(undefined);
             }}
-          >
-            Cancel
-          </Button>
-        </Flex>
-      )}
-    </Flex>
+          />
+        )}
+      </Flex>
+    </WindowAppearanceContext.Provider>
   );
 }
