@@ -17,6 +17,7 @@ import {
   configureNativeDocumentExport,
   type NativeDocumentExport,
 } from '@muminbook/web/files/documentExport';
+import { RingingAppearanceSync } from './features/prayers/RingingAppearanceSync';
 
 configureWebTransport(API);
 if (isAndroidApp)
@@ -31,6 +32,7 @@ const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DesignProvider native={isNativeApp}>
+      <RingingAppearanceSync />
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <GuardedNavigation>

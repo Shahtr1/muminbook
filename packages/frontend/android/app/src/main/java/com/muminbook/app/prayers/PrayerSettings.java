@@ -19,8 +19,8 @@ record PrayerSettings(
     String phoneSound
 ) {
     static final Set<Prayer> DAILY = EnumSet.of(Prayer.FAJR, Prayer.DHUHR, Prayer.ASR, Prayer.MAGHRIB, Prayer.ISHA);
-    static final String DEFAULT_AZAN = PrayerSound.ADHAN.id;
-    static final String DEFAULT_FAJR_AZAN = PrayerSound.ADHAN_FAJR.id;
+    static final String DEFAULT_AZAN = PrayerSound.ADHAN_MAKKAH.id;
+    static final String DEFAULT_FAJR_AZAN = PrayerSound.ADHAN_FAJR_SELECTED.id;
     static final String SYSTEM_TONE = PrayerSound.NOTIFICATION.id;
 
     enum Mode { OFF, AZAN, PHONE, VIBRATE }

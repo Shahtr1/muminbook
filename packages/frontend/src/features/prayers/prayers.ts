@@ -47,6 +47,9 @@ interface PrayerPlugin {
   deleteSound(input: { id: string }): Promise<PrayerState>;
   previewSound(input: { id: string }): Promise<void>;
   stopPreview(): Promise<void>;
+  setRingingAppearance(input: {
+    mode: 'light' | 'dark' | 'system';
+  }): Promise<void>;
   addListener(
     event: 'previewEnded',
     listener: (event?: { failed?: boolean }) => void

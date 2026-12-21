@@ -1884,6 +1884,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const shortcutIcon = shortcut.locator('svg');
       const shortcutLabel = shortcut.getByText('Adhan time', { exact: true });
+      await expect(shortcut).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(shortcutIcon).toHaveCSS('width', '36px');
       await expect(shortcutLabel).toHaveCSS(
         'font-size',
@@ -1911,6 +1912,12 @@ for (const mode of ['light', 'dark'] as const) {
             (formBox.x + formBox.width / 2)
         )
       ).toBeLessThan(1);
+      const loginPath = testInfo.outputPath(`android-login-adhan-${mode}.png`);
+      await page.screenshot({ path: loginPath });
+      await testInfo.attach('Android login Adhan shortcut', {
+        path: loginPath,
+        contentType: 'image/png',
+      });
     });
 
     test('Explorer creates and renames native Documents without extensions', async ({

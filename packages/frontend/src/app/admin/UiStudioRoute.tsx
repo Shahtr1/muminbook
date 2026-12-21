@@ -67,7 +67,7 @@ const contributions = {
       name: 'Adhan Time',
       variants: 'Compact sign-in shortcut · dashboard tile',
       description:
-        'Preview the labeled dashboard tile and the sign-in shortcut with its label below the lantern.',
+        'Preview the labeled dashboard tile and transparent shortcuts for sign-in and loading states.',
       usage: '<PrayerShortcutLink layout="tile" nextPrayer={nextPrayer} />',
       Preview: PrayerShortcutPreview,
     },
