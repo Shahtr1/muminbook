@@ -5197,6 +5197,10 @@ for (const mode of ['light', 'dark'] as const) {
           'padding-top',
           '0px'
         );
+        await expect(frame.locator('[data-pane-tab-control]')).toHaveCSS(
+          'box-shadow',
+          'none'
+        );
       }
       const bottomHeader = page.getByTestId('suhuf-bottom-panel-header');
       await expect(

@@ -24,7 +24,7 @@ export function PaneTabs({
     useSuhufWorkspaceContext();
   const { border } = useSemanticColors();
   const { books } = useBooks();
-  const tabBar = useWorkspaceTabBar();
+  const tabBar = useWorkspaceTabBar({ divider: false });
   const header = useRef<HTMLDivElement>(null);
   const focusAfterClose = useRef(false);
   const { direction } = panel;

@@ -2,14 +2,16 @@ import type { SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useSuhufTabTextStyles } from './useSuhufTabTextStyles';
 
-export function useWorkspaceTabBar(): SystemStyleObject {
+export function useWorkspaceTabBar({
+  divider = true,
+}: { divider?: boolean } = {}): SystemStyleObject {
   const { surface } = useSemanticColors();
   const tabText = useSuhufTabTextStyles();
 
   return {
     bg: surface.base,
     ps: '4px',
-    boxShadow: `inset 0 -1px ${surface.gutter}`,
+    boxShadow: divider ? `inset 0 -1px ${surface.gutter}` : 'none',
     '& [data-workspace-tab]': {
       display: 'inline-flex',
       alignItems: 'center',
