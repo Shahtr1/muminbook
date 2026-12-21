@@ -20,6 +20,9 @@ export const useDeleteWindow = () => {
       return deleteWindow(id);
     },
     onSuccess: async (_data, { id, contentQueryKey }) => {
+      // A departing app may finish a position save after deletion. Remove its
+      // cached workspace before notifying listeners that the close succeeded.
+      queryClient.removeQueries({ queryKey: contentQueryKey });
       toast.success('Window deleted');
       await queryClient.cancelQueries({
         queryKey: windowsQueryKey,
@@ -29,7 +32,6 @@ export const useDeleteWindow = () => {
         windows?.filter(({ _id }) => _id !== id)
       );
       void queryClient.invalidateQueries({ queryKey: windowsQueryKey });
-      queryClient.removeQueries({ queryKey: contentQueryKey });
     },
     onError: toast.error,
     onSettled: toast.stopLoading,

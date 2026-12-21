@@ -275,6 +275,26 @@ describe('useUpdateSuhufConfig (Workspace version)', () => {
     });
   });
 
+  it('does not alert for a pending save after its workspace is deleted', async () => {
+    const id = 'deleted-while-saving';
+    testQueryClient.setQueryData(['suhuf', id], {
+      _id: id,
+      config: { layout: { isSplit: false } },
+    });
+    const save = Promise.withResolvers<never>();
+    vi.mocked(services.updateSuhufConfig).mockReturnValue(save.promise);
+    const { result } = renderHook(() => useUpdateSuhufConfig(id), { wrapper });
+    result.current.mutate({ layout: { isSplit: true } });
+    await waitFor(() => expect(services.updateSuhufConfig).toHaveBeenCalled());
+    result.current.mutate({ recitationAyah: 12 });
+    testQueryClient.removeQueries({ queryKey: ['suhuf', id] });
+    save.reject(new Error('Suhuf not found'));
+    await waitFor(() => expect(testQueryClient.isMutating()).toBe(0));
+    expect(services.updateSuhufConfig).toHaveBeenCalledTimes(1);
+    expect(mockToast.error).not.toHaveBeenCalled();
+    expect(testQueryClient.getQueryData(['suhuf', id])).toBeUndefined();
+  });
+
   /* ------------------------------------------------------------------ */
   /* mutateAsync */
   /* ------------------------------------------------------------------ */
