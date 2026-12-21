@@ -1,5 +1,7 @@
 import {
   documentCitationKey,
+  isDocumentAddress,
+  documentLocationMatches,
   isQuranReferenceAddress,
   quranReferenceSource,
   type DocumentCitationAddress,
@@ -12,6 +14,7 @@ import {
 } from '../SuhufWorkspaceContext';
 import { getPassageCitation } from '../suhuf.service';
 import type { ConnectionSource, Direction } from '../types';
+import { getDocument, getFileDetails } from '@muminbook/web/files/resources';
 
 export function useFollowBookCitation() {
   const {
@@ -30,6 +33,55 @@ export function useFollowBookCitation() {
     direction?: Direction
   ) => {
     pending.current?.abort();
+    if (isDocumentAddress(address)) {
+      const request = new AbortController();
+      pending.current = request;
+      try {
+        const [document, file] = await Promise.all([
+          getDocument(address.fileId, request.signal),
+          getFileDetails(address.fileId, request.signal),
+        ]);
+        request.signal.throwIfAborted();
+        if (
+          address.location &&
+          !documentLocationMatches(document.content, address.location)
+        ) {
+          toast.error({
+            message:
+              'This link needs attention. The Document location has changed. Choose the location again.',
+          });
+          return;
+        }
+        const sources: ConnectionSource[] = [
+          {
+            kind: 'file',
+            source: address.fileId,
+            name: file.path.split('/').at(-1) || 'Document',
+          },
+        ];
+        const position = {
+          id: address.location
+            ? `block-${address.location.blockId}`
+            : 'document',
+          word: address.location?.offset,
+          offset: 0,
+        };
+        if (!openConnections(sources, position))
+          setConnectionReplacement({ sources, position });
+      } catch (error) {
+        if (!request.signal.aborted)
+          toast.error({
+            message:
+              error &&
+              typeof error === 'object' &&
+              'status' in error &&
+              (error.status === 403 || error.status === 404)
+                ? 'This link needs attention. The Document is unavailable.'
+                : 'Could not open the linked Document. Try again.',
+          });
+      }
+      return;
+    }
     if (isQuranReferenceAddress(address)) {
       const uuid = quranAyahUuid(surahs, address.surah, address.ayah);
       if (!uuid || !rect) {

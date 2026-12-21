@@ -2,6 +2,7 @@ import {
   bookPassageKey,
   documentCitationKey,
   isQuranReferenceAddress,
+  isDocumentAddress,
   quranReferenceSource,
   type DocumentCitation,
   type DocumentCitationAddress,
@@ -165,6 +166,7 @@ export async function resolveBookCitation(
 }
 
 export async function verifyBookCitation(address: DocumentCitationAddress) {
+  if (isDocumentAddress(address)) return false;
   if (isQuranReferenceAddress(address)) {
     const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
       .select('generation')

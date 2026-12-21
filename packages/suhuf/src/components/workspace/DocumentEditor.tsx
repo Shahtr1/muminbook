@@ -31,6 +31,11 @@ import { citationFromControl, citationControlRect } from './documentCitation';
 import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
 import { AyahReferenceForm } from './AyahReferenceForm';
 import type { Surah } from '@muminbook/web/reading/types';
+import { DocumentLinkChooser } from './DocumentLinkChooser';
+import type {
+  getDocument,
+  searchPersonalResources,
+} from '@muminbook/web/files/resources';
 
 const extensions = [...documentContentExtensions, DocumentSearchHighlights];
 
@@ -48,6 +53,7 @@ export function DocumentEditor({
   choosingSource = false,
   onChooseSource,
   surahs,
+  documentSources,
 }: {
   name: string;
   content: DocumentNode;
@@ -60,6 +66,10 @@ export function DocumentEditor({
   consumeCitation?: (request: CitationInsertion) => boolean;
   onCitationOpen?: (address: DocumentCitationAddress, rect?: DOMRect) => void;
   surahs?: readonly Pick<Surah, 'uuid' | 'totalAyat'>[];
+  documentSources?: {
+    searchFiles?: typeof searchPersonalResources;
+    loadDocument?: typeof getDocument;
+  };
   choosingSource?: boolean;
   onChooseSource?: (
     text: string,
@@ -81,6 +91,7 @@ export function DocumentEditor({
   const editingCursor = useRef<number | undefined>(undefined);
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
+  const [choosingDocument, setChoosingDocument] = useState(false);
   const linkSelection = useRef<{
     from: number;
     to: number;
@@ -137,8 +148,8 @@ export function DocumentEditor({
   }
 
   useEffect(() => {
-    editor?.setEditable(!choosingSource, false);
-  }, [choosingSource, editor]);
+    editor?.setEditable(!choosingSource && !choosingDocument, false);
+  }, [choosingSource, choosingDocument, editor]);
 
   useEffect(() => {
     if (!editor || content === editorContent.current) return;
@@ -340,7 +351,20 @@ export function DocumentEditor({
                     linkSelection.current.from === linkSelection.current.to
                   }
                 >
-                  Choose book passage
+                  Book
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={
+                    !linkSelection.current ||
+                    linkSelection.current.from === linkSelection.current.to
+                  }
+                  onClick={() => {
+                    setEditingLink(false);
+                    setChoosingDocument(true);
+                  }}
+                >
+                  Document
                 </Button>
                 <Button
                   size="sm"
@@ -426,6 +450,20 @@ export function DocumentEditor({
             </Flex>
           </Tabs.Content>
         </Tabs.Root>
+      )}
+      {choosingDocument && (
+        <DocumentLinkChooser
+          {...documentSources}
+          onChoose={(citation) => {
+            setChoosingDocument(false);
+            if (linkSelection.current)
+              finishLink(linkSelection.current, citation);
+          }}
+          onClose={() => {
+            setChoosingDocument(false);
+            if (linkSelection.current) finishLink(linkSelection.current);
+          }}
+        />
       )}
       <Box
         ref={viewport}

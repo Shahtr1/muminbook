@@ -30,6 +30,7 @@ import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { ConnectionReadingToolsMenu } from './ConnectionReadingToolsMenu';
 import { suhufBookTargetStyles } from '../../suhufColors';
+import { DocumentBacklinks } from './DocumentBacklinks';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -53,11 +54,13 @@ function DocumentReader({
   source,
   position,
   targetBlockId,
+  targetOffset,
   onPositionChange,
 }: {
   source: string;
   position?: SuhufPosition;
   targetBlockId?: string;
+  targetOffset?: number;
   onPositionChange: (position: SuhufPosition) => void;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
@@ -116,22 +119,27 @@ function DocumentReader({
     );
   }
   return (
-    <DocumentReadOnlyContent
-      content={document.data.content}
-      onContentRendered={setRenderedContent}
-      onCitationOpen={(address, rect) => void followCitation(address, rect)}
-      reader={{
-        viewport,
-        targetBlockId,
-        onScroll: (event) => {
-          if (!restored.current) return;
-          onPositionChange({
-            id: 'document',
-            offset: event.currentTarget.scrollTop,
-          });
-        },
-      }}
-    />
+    <>
+      <DocumentBacklinks fileId={source} />
+      <DocumentReadOnlyContent
+        content={document.data.content}
+        onContentRendered={setRenderedContent}
+        onCitationOpen={(address, rect) => void followCitation(address, rect)}
+        reader={{
+          viewport,
+          targetBlockId,
+          targetOffset,
+          jumpToTarget: position?.id.startsWith('block-'),
+          onScroll: (event) => {
+            if (!restored.current) return;
+            onPositionChange({
+              id: 'document',
+              offset: event.currentTarget.scrollTop,
+            });
+          },
+        }}
+      />
+    </>
   );
 }
 
@@ -199,6 +207,7 @@ export function ConnectionReader({
           source={tab.source}
           position={initial}
           targetBlockId={target?.kind === 'file' ? target.blockId : undefined}
+          targetOffset={target?.kind === 'file' ? target.offset : undefined}
           onPositionChange={savePosition}
         />
       ) : initial ? (

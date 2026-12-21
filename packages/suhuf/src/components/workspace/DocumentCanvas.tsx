@@ -112,6 +112,7 @@ export function DocumentCanvas({
               {numbers && (
                 <Box
                   data-document-line-number=""
+                  data-active={activeLine === index + 1 ? '' : undefined}
                   position="absolute"
                   left="0"
                   w="var(--document-gutter)"

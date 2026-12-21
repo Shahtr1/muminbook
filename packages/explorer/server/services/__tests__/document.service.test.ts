@@ -6,12 +6,14 @@ import {
   configureProductLimits,
   documentSourceLink,
   documentCitationKey,
+  type DocumentAddress,
 } from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
 import { documentSaveSchema } from '../../schemas/document.schema.js';
 import {
   findDocumentBacklinks,
   getDocument,
+  getDocumentBacklinks,
   saveDocument,
 } from '../document.service.js';
 
@@ -62,6 +64,151 @@ function existingDocument(documentContent: unknown) {
 }
 
 describe('native document saves', () => {
+  function documentLink(address: DocumentAddress) {
+    return documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Study notes' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  }
+
+  it('saves a private Document link and its backlink in one revision-checked write', async () => {
+    const destination = new Types.ObjectId();
+    const lookup = existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const address: DocumentAddress = {
+      kind: 'document',
+      fileId: String(destination),
+      location: { blockId, offset: 8, before: 'Private ', after: 'reflection' },
+    };
+    const linked = documentLink(address);
+    await saveDocument(id, owner, linked);
+    expect(lookup).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: { $eq: destination },
+        userId: { $eq: owner },
+        deleted: false,
+        fileFormat: 'document',
+      }),
+      expect.anything()
+    );
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ 'documentContent.revision': { $eq: 4 } }),
+      {
+        $set: {
+          documentContent: { ...linked, revision: 5 },
+          citationTargets: [{ key: documentCitationKey(address), blockId }],
+        },
+      }
+    );
+  });
+
+  it('rejects unavailable Document targets before saving any backlink', async () => {
+    const lookup = existingDocument(draft);
+    lookup
+      .mockReturnValueOnce({
+        lean: async () => ({ documentContent: draft }),
+      } as never)
+      .mockReturnValueOnce({ lean: async () => null } as never);
+    const update = vi.spyOn(ResourceModel, 'updateOne');
+    await expect(
+      saveDocument(
+        id,
+        owner,
+        documentLink({ kind: 'document', fileId: String(new Types.ObjectId()) })
+      )
+    ).rejects.toMatchObject({ statusCode: NOT_FOUND });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('rejects changed locations even when an existing link points to the same block', async () => {
+    const fileId = String(new Types.ObjectId());
+    const original: DocumentAddress = {
+      kind: 'document',
+      fileId,
+      location: { blockId, offset: 0, before: '', after: 'Private reflection' },
+    };
+    const changed: DocumentAddress = {
+      ...original,
+      location: {
+        blockId,
+        offset: 8,
+        before: 'Private ',
+        after: 'removed text',
+      },
+    };
+    const current = documentLink(original);
+    existingDocument(current);
+    const update = vi.spyOn(ResourceModel, 'updateOne');
+    await expect(
+      saveDocument(id, owner, documentLink(changed))
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('allows unchanged links to remain while an unavailable destination awaits repair', async () => {
+    const linked = documentLink({
+      kind: 'document',
+      fileId: String(new Types.ObjectId()),
+    });
+    const lookup = existingDocument(linked);
+    vi.spyOn(ResourceModel, 'updateOne').mockResolvedValue({
+      matchedCount: 1,
+    } as never);
+    await saveDocument(id, owner, linked);
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks destination access before looking for incoming links', async () => {
+    existingDocument(null);
+    const find = vi.spyOn(ResourceModel, 'find');
+    await expect(getDocumentBacklinks(id, owner)).rejects.toMatchObject({
+      statusCode: NOT_FOUND,
+    });
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it('looks up incoming whole-Document and block links with owned, active sources', async () => {
+    existingDocument(draft);
+    const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
+      sort: () => ({ limit: () => ({ lean: async () => [] }) }),
+    } as never);
+    await expect(getDocumentBacklinks(id, owner)).resolves.toEqual([]);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        'citationTargets.key': {
+          $in: [
+            JSON.stringify(['document', String(id), null]),
+            JSON.stringify(['document', String(id), blockId]),
+          ],
+        },
+      }),
+      expect.anything()
+    );
+  });
+
   it('indexes an edition-independent Quran reference in the same document revision', async () => {
     existingDocument(draft);
     const update = vi

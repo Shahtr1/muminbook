@@ -617,10 +617,17 @@ export function SuhufProvider({
         recordPosition(key, position);
         if (source.kind === 'book' && position.uuid !== undefined)
           connectionTargets[key] = { kind: 'book', uuid: position.uuid };
-        if (source.kind === 'file' && position.id.startsWith('block-'))
+        if (source.kind === 'file')
           connectionTargets[key] = {
             kind: 'file',
-            blockId: position.id.slice(6),
+            ...(position.id.startsWith('block-')
+              ? {
+                  blockId: position.id.slice(6),
+                  ...(position.word !== undefined
+                    ? { offset: position.word }
+                    : {}),
+                }
+              : {}),
           };
       }
       updateConfig({

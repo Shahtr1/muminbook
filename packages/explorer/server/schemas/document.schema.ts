@@ -24,6 +24,18 @@ const documentCitationAddressSchema = z.union([
       .max(QURAN_DIVISION_COUNTS[QuranDivisionType.Surah]),
     ayah: z.number().int().min(1).max(286),
   }),
+  z.strictObject({
+    kind: z.literal('document'),
+    fileId: z.string().regex(/^[a-f0-9]{24}$/),
+    location: z
+      .strictObject({
+        blockId: z.uuid(),
+        offset: z.number().int().min(0).max(80_000),
+        before: z.string().max(24),
+        after: z.string().max(48),
+      })
+      .optional(),
+  }),
 ]);
 
 const inline = ['text', 'hardBreak', 'citation'];

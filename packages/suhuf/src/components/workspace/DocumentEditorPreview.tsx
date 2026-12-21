@@ -79,6 +79,27 @@ export function DocumentEditorPreview() {
             { uuid: 2, totalAyat: 286 },
           ]}
           onChooseSource={(text, finish) => setLink({ text, finish })}
+          documentSources={{
+            searchFiles: async (query) => ({
+              matches: 'study notes'.includes(query.toLowerCase())
+                ? [
+                    {
+                      _id: 'b'.repeat(24),
+                      name: 'Study notes',
+                      type: 'file',
+                      fileFormat: 'document',
+                      path: 'my-files/Study notes',
+                    },
+                  ]
+                : [],
+              hasMore: false,
+            }),
+            loadDocument: async () => ({
+              schemaVersion: 1,
+              revision: 0,
+              content: sample,
+            }),
+          }}
           onCitationOpen={() => setOpened(true)}
           status={
             opened && <Text role="status">Opened the sample citation.</Text>

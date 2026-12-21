@@ -1,8 +1,12 @@
 import {
   documentCitationKey,
   documentCitations,
+  isDocumentAddress,
+  documentLocationMatches,
   type DocumentCitationAddress,
   type NativeDocument,
+  type DocumentAddress,
+  type DocumentNode,
 } from '@muminbook/core';
 import {
   CONFLICT,
@@ -13,6 +17,7 @@ import type { PrimaryId } from '@muminbook/server/constants/ids';
 import appAssert from '@muminbook/server/utils/appAssert';
 import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
+import { Types } from 'mongoose';
 
 export type VerifyBookPassage = (
   address: DocumentCitationAddress
@@ -43,6 +48,7 @@ export async function saveDocument(
   verifyPassage?: VerifyBookPassage
 ) {
   const next = { ...draft, revision: draft.revision + 1 };
+  const citations = documentCitations(draft.content);
   const targets = new Map<
     string,
     { address: DocumentCitationAddress; blockId: string }
@@ -50,7 +56,7 @@ export async function saveDocument(
   for (const {
     citation: { address },
     blockId,
-  } of documentCitations(draft.content)) {
+  } of citations) {
     const key = documentCitationKey(address);
     if (!targets.has(key)) targets.set(key, { address, blockId });
   }
@@ -68,12 +74,38 @@ export async function saveDocument(
         'A newer version of this document has been saved'
       );
     }
+    const savedCitations = documentCitations(current.content);
     const savedKeys = new Set(
-      documentCitations(current.content).map(({ citation }) =>
+      savedCitations.map(({ citation }) =>
         documentCitationKey(citation.address)
       )
     );
+    const savedAddresses = new Set(
+      savedCitations.map(({ citation }) => JSON.stringify(citation.address))
+    );
+    const destinations = new Map<string, NativeDocument>([[String(id), draft]]);
+    for (const {
+      citation: { address },
+    } of citations) {
+      if (
+        !isDocumentAddress(address) ||
+        savedAddresses.has(JSON.stringify(address))
+      )
+        continue;
+      const destination =
+        destinations.get(address.fileId) ??
+        (await getDocument(new Types.ObjectId(address.fileId), userId));
+      destinations.set(address.fileId, destination);
+      appAssert(
+        !address.location ||
+          documentLocationMatches(destination.content, address.location),
+        UNPROCESSABLE_CONTENT,
+        'The Document location has changed. Choose the location again.'
+      );
+      savedAddresses.add(JSON.stringify(address));
+    }
     for (const [key, { address }] of targets) {
+      if (isDocumentAddress(address)) continue;
       if (savedKeys.has(key)) continue;
       appAssert(
         await verifyPassage?.(address),
@@ -110,6 +142,29 @@ export async function saveDocument(
     return current;
   }
   appAssert(false, CONFLICT, 'A newer version of this document has been saved');
+}
+
+export async function getDocumentBacklinks(id: PrimaryId, userId: PrimaryId) {
+  const document = await getDocument(id, userId);
+  const related: DocumentAddress[] = [];
+  function visit(node: DocumentNode) {
+    if (
+      (node.type === 'paragraph' || node.type === 'heading') &&
+      typeof node.attrs?.id === 'string'
+    )
+      related.push({
+        kind: 'document',
+        fileId: String(id),
+        location: { blockId: node.attrs.id, offset: 0, before: '', after: '' },
+      });
+    node.content?.forEach(visit);
+  }
+  visit(document.content);
+  return findDocumentBacklinks(
+    userId,
+    { kind: 'document', fileId: String(id) },
+    related
+  );
 }
 
 export async function findDocumentBacklinks(

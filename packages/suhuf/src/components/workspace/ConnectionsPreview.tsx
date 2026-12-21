@@ -22,6 +22,7 @@ import { ConnectionsPrompt } from './ConnectionReader';
 import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
+import { DocumentBacklinksMenu } from './DocumentBacklinks';
 import {
   ConnectionBookIcon,
   ConnectionFileIcon,
@@ -142,6 +143,32 @@ export function ConnectionsPreview() {
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <ConnectionsExample />
+    </WindowAppearanceContext.Provider>
+  );
+}
+
+export function DocumentBacklinksPreview() {
+  const [opened, setOpened] = useState('');
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <Stack minH="200px" w="full" gap="3">
+        <DocumentBacklinksMenu
+          fileId="sample-document-backlinks"
+          loadBacklinks={async () => [
+            {
+              id: '123456789012345678901234',
+              name: 'Study notes',
+              blockId: '00000000-0000-4000-8000-000000000001',
+            },
+          ]}
+          onOpen={(sources) => setOpened(sources[0].name)}
+        />
+        <Text fontSize="sm" role="status">
+          {opened
+            ? `Opened ${opened} at its citing line.`
+            : 'Open Linked Documents to find the note that refers here.'}
+        </Text>
+      </Stack>
     </WindowAppearanceContext.Provider>
   );
 }

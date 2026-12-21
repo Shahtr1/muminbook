@@ -86,7 +86,8 @@ export interface ConnectionSource {
 }
 
 export type ConnectionTarget =
-  { kind: 'book'; uuid: number } | { kind: 'file'; blockId: string };
+  | { kind: 'book'; uuid: number }
+  | { kind: 'file'; blockId?: string; offset?: number };
 
 export interface SuhufPosition {
   id: string;

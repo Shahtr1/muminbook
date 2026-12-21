@@ -550,7 +550,7 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     await expect(
       page.getByRole('tab', { name: 'Source', exact: true })
     ).toHaveAttribute('aria-selected', 'true');
-    await page.getByRole('button', { name: 'Choose book passage' }).click();
+    await page.getByRole('button', { name: 'Book', exact: true }).click();
     await expect(pane.getByText('Choose link destination')).toBeVisible();
   }
   await startLink();
@@ -710,6 +710,250 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await page.evaluate(() => history.forward());
   await expect(page).toHaveURL(/selection-check=1/);
+});
+
+test('Document links preview a stable location, restore cancelled selection, and reopen with an active line', async ({
+  page,
+  hasTouch,
+}, info) => {
+  const fileId = 'b'.repeat(24);
+  const destinationId = 'c'.repeat(24);
+  const destinationBlock = '798cf6cb-9490-4432-b115-e76a8a090e6b';
+  let targetText = 'Linked study passage';
+  const incomingLinks = Promise.withResolvers<void>();
+  let failIncomingLinks = true;
+  const state = await setup(
+    page,
+    hasTouch ? 'light' : 'dark',
+    {
+      layout: { isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            {
+              id: `file:${fileId}`,
+              fileType: 'user',
+              source: fileId,
+              name: 'Reading notes',
+            },
+          ],
+        },
+      ],
+    },
+    true
+  );
+  await page.route(`**/resources/${destinationId}/content`, (route) =>
+    route.fulfill({
+      json: {
+        schemaVersion: 1,
+        revision: 0,
+        content: {
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { id: destinationBlock },
+              content: [{ type: 'text', text: targetText }],
+            },
+          ],
+        },
+      },
+    })
+  );
+  await page.route(`**/resources/${destinationId}`, (route) =>
+    route.fulfill({
+      json: { path: 'my-files/Moved/Renamed notes', fileFormat: 'document' },
+    })
+  );
+  await page.route('**/resources/search?**', (route) =>
+    route.fulfill({
+      json: {
+        matches: [
+          {
+            _id: destinationId,
+            type: 'file',
+            fileFormat: 'document',
+            name: 'Study notes',
+            path: 'my-files/Study notes',
+          },
+        ],
+        hasMore: false,
+      },
+    })
+  );
+  await page.route(`**/resources/${destinationId}/backlinks`, async (route) => {
+    if (failIncomingLinks) {
+      await incomingLinks.promise;
+      failIncomingLinks = false;
+      return route.fulfill({ status: 503, json: { message: 'Try again' } });
+    }
+    return route.fulfill({
+      json: [
+        {
+          id: fileId,
+          name: 'Reading notes',
+          blockId: '3e497128-bfb2-46fb-915e-12efcb564ab1',
+        },
+      ],
+    });
+  });
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  async function chooseDocument() {
+    await editor.press('Control+A');
+    const link = page.getByRole('button', { name: 'Link', exact: true });
+    if (!(await link.isVisible()))
+      await page.getByRole('button', { name: 'More document tools' }).click();
+    await link.click();
+    await page.getByRole('tab', { name: 'Source', exact: true }).click();
+    await page.getByRole('button', { name: 'Document', exact: true }).click();
+    const chooser = page.getByRole('dialog', { name: 'Link to Document' });
+    await chooser
+      .getByRole('textbox', { name: 'Search My Files' })
+      .fill('Study');
+    await chooser.getByRole('button', { name: /Study notes/ }).click();
+    await expect(
+      chooser.getByRole('button', { name: 'Whole Document', exact: true })
+    ).toHaveAttribute('aria-pressed', 'true');
+    return chooser;
+  }
+  const cancelled = await chooseDocument();
+  await cancelled.getByRole('button', { name: 'Specific location' }).click();
+  await expect(
+    cancelled.getByRole('spinbutton', { name: 'Destination column' })
+  ).toHaveValue('1');
+  await cancelled.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(editor).toHaveAttribute('contenteditable', 'true');
+  await expect
+    .poll(() => editor.evaluate(() => window.getSelection()?.toString()))
+    .toBe('My reflection');
+  expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
+  const chooser = await chooseDocument();
+  const commonWidth = (await chooser.boundingBox())!.width;
+  await chooser.getByRole('button', { name: 'Specific location' }).click();
+  expect((await chooser.boundingBox())!.width).toBeCloseTo(commonWidth, 0);
+  await expect(
+    chooser.getByRole('spinbutton', { name: 'Destination column' })
+  ).toHaveValue('1');
+  await chooser
+    .getByRole('spinbutton', { name: 'Destination line' })
+    .fill('999');
+  await expect(
+    chooser.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeDisabled();
+  await chooser.getByRole('spinbutton', { name: 'Destination line' }).fill('1');
+  await chooser
+    .getByRole('spinbutton', { name: 'Destination column' })
+    .fill('2');
+  await expect(
+    chooser.getByText(
+      'Enter a line and column, or highlight text in the preview.',
+      { exact: true }
+    )
+  ).toBeVisible();
+  await chooser
+    .getByRole('document')
+    .locator('p')
+    .evaluate((paragraph) => {
+      const range = document.createRange();
+      range.setStart(paragraph.firstChild!, 7);
+      range.setEnd(paragraph.firstChild!, 12);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+  await expect(
+    chooser.getByRole('spinbutton', { name: 'Destination column' })
+  ).toHaveValue('8');
+  await expect(
+    chooser.locator('[data-document-line-number][data-active]')
+  ).toHaveText('1');
+  await expect(
+    chooser.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('document-link-preview.png') });
+  await chooser.getByRole('button', { name: 'Add link', exact: true }).click();
+  await expect
+    .poll(() => documentCitations(state.savedDocument().content).length)
+    .toBe(1);
+  expect(
+    documentCitations(state.savedDocument().content)[0].citation.address
+  ).toEqual({
+    kind: 'document',
+    fileId: destinationId,
+    location: {
+      blockId: destinationBlock,
+      offset: 7,
+      before: 'Linked ',
+      after: 'study passage',
+    },
+  });
+  const link = editor.locator('[data-document-citation]');
+  await link.click();
+  const reader = page.getByRole('tabpanel', {
+    name: 'Renamed notes',
+    exact: true,
+  });
+  await expect(reader.getByRole('document')).toHaveText(targetText);
+  await expect(
+    reader.locator('[data-document-line-number][data-active]')
+  ).toHaveText('1');
+  const text = reader.getByRole('document').locator('p');
+  await expect(text).not.toHaveCSS(
+    'color',
+    hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
+  );
+  await reader
+    .getByRole('button', { name: 'Linked Documents', exact: true })
+    .click();
+  const incoming = page.getByRole('dialog', { name: 'Linked Documents' });
+  try {
+    await expect(incoming.locator('[data-loading-ring]')).toBeVisible();
+  } finally {
+    incomingLinks.resolve();
+  }
+  await expect(
+    incoming.getByText('Oops! Something went wrong.', { exact: true })
+  ).toBeVisible();
+  await incoming.getByRole('button', { name: 'Retry loading text' }).click();
+  await page
+    .getByRole('dialog', { name: 'Linked Documents' })
+    .getByRole('button', { name: 'Reading notes', exact: true })
+    .click();
+  const citingReader = page
+    .getByRole('tabpanel', { name: 'Reading notes', exact: true })
+    .filter({ has: page.getByRole('document') });
+  await expect(citingReader.getByRole('document')).toContainText(
+    'My reflection'
+  );
+  targetText = 'Changed target text';
+  await link.click();
+  await expect(
+    page.getByText(
+      'This link needs attention. The Document location has changed. Choose the location again.',
+      { exact: true }
+    )
+  ).toBeVisible();
+  const wholeDocument = await chooseDocument();
+  await wholeDocument
+    .getByRole('button', { name: 'Add link', exact: true })
+    .click();
+  await expect
+    .poll(
+      () =>
+        documentCitations(state.savedDocument().content)[0]?.citation.address
+    )
+    .toEqual({ kind: 'document', fileId: destinationId });
+  await link.click();
+  await expect(reader.getByRole('document')).toHaveText(targetText);
+  await expect(
+    reader.locator('[data-document-line-number][data-active]')
+  ).toHaveCount(0);
 });
 
 test('links selected Document text to an edition-independent Quran reference', async ({
@@ -971,7 +1215,12 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
     .poll(() => state.config.connectionTargets?.[targetKey])
     .toEqual({ kind: 'file', blockId: paragraphs[30].attrs.id });
   const targetColor = hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)';
-  await expect(paragraph).toHaveCSS('color', targetColor);
+  await expect(paragraph).not.toHaveCSS('color', targetColor);
+  const activeNumber = reader.locator(
+    '[data-document-line-number][data-active]'
+  );
+  await expect(activeNumber).toHaveCount(1);
+  await expect(activeNumber).toBeInViewport();
   const content = reader.getByRole('document');
   await expect(content).toHaveAttribute('contenteditable', 'false');
   await expect(reader.getByText(/^Ln \d+, Col \d+$/)).toHaveCount(0);
@@ -985,7 +1234,8 @@ test('a backlink scrolls to its paragraph on first open and when revisited', asy
   await page.reload();
   await header.getByRole('button', { name: 'Expand bottom panel' }).click();
   await expect(first).toBeInViewport();
-  await expect(paragraph).toHaveCSS('color', targetColor);
+  await expect(paragraph).not.toHaveCSS('color', targetColor);
+  await expect(activeNumber).toHaveCount(1);
 
   const lineNumbers = reader.locator('[data-document-line-number]');
   await expect(lineNumbers.first()).toHaveText('1');

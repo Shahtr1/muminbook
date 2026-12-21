@@ -103,7 +103,11 @@ export const connectionTargetSchema = z.discriminatedUnion('kind', [
     kind: z.literal('book'),
     uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT),
   }),
-  z.object({ kind: z.literal('file'), blockId: z.uuid() }),
+  z.object({
+    kind: z.literal('file'),
+    blockId: z.uuid().optional(),
+    offset: z.number().int().min(0).max(80_000).optional(),
+  }),
 ]);
 
 export const suhufConfigSchema = z.object({

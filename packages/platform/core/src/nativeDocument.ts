@@ -28,7 +28,61 @@ export interface QuranReferenceAddress {
 }
 
 export type DocumentCitationAddress =
-  BookPassageAddress | QuranReferenceAddress;
+  BookPassageAddress | QuranReferenceAddress | DocumentAddress;
+
+export interface DocumentAddress {
+  kind: 'document';
+  fileId: string;
+  location?: { blockId: string; offset: number; before: string; after: string };
+}
+
+export function isDocumentAddress(
+  address: DocumentCitationAddress
+): address is DocumentAddress {
+  return address.kind === 'document' && 'fileId' in address;
+}
+
+export function documentBlock(
+  content: DocumentNode,
+  blockId: string
+): DocumentNode | undefined {
+  if (
+    (content.type === 'paragraph' || content.type === 'heading') &&
+    content.attrs?.id === blockId
+  )
+    return content;
+  for (const child of content.content ?? []) {
+    const found = documentBlock(child, blockId);
+    if (found) return found;
+  }
+}
+
+export function documentBlockText(node: DocumentNode): string {
+  if (node.type === 'text') return node.text ?? '';
+  if (node.type === 'hardBreak') return '\n';
+  if (node.type === 'citation') return '\ufffc';
+  return (node.content ?? []).map(documentBlockText).join('');
+}
+
+export function documentLocationMatches(
+  content: DocumentNode,
+  location: NonNullable<DocumentAddress['location']>
+) {
+  const block = documentBlock(content, location.blockId);
+  if (!block) return false;
+  const text = documentBlockText(block);
+  return (
+    Number.isInteger(location.offset) &&
+    location.offset >= 0 &&
+    location.offset <= text.length &&
+    text.slice(
+      Math.max(0, location.offset - location.before.length),
+      location.offset
+    ) === location.before &&
+    text.slice(location.offset, location.offset + location.after.length) ===
+      location.after
+  );
+}
 
 export function isQuranReferenceAddress(
   address: DocumentCitationAddress
@@ -52,6 +106,12 @@ export function bookPassageKey({
 }
 
 export function documentCitationKey(address: DocumentCitationAddress) {
+  if (isDocumentAddress(address))
+    return JSON.stringify([
+      'document',
+      address.fileId,
+      address.location?.blockId ?? null,
+    ]);
   return isQuranReferenceAddress(address)
     ? JSON.stringify([quranReferenceSource, address.surah, address.ayah])
     : bookPassageKey(address);

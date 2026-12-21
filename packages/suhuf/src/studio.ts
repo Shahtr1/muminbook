@@ -24,6 +24,7 @@ import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
 import {
   ConnectionsPreview,
+  DocumentBacklinksPreview,
   PassageConnectionsPreview,
 } from './components/workspace/ConnectionsPreview';
 import * as connectionIcons from './components/icons/ConnectionIcons';
@@ -130,10 +131,19 @@ export const suhufStudio = {
       variants:
         'Source tabs, selection prompt, search by category, and panel toggle',
       description:
-        'Search for books and Documents, open a matching folder’s results, and choose up to five sources. Default tabs wait for a passage selection.',
+        'Search for books and Documents, open a matching folder’s results, and choose up to five sources. File destinations use an active line number without recoloring their text. Default book tabs wait for a passage selection.',
       usage:
         '<ConnectionSourcesPopover tabs={sources} books={books} onApply={saveSources} />',
       Preview: ConnectionsPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf Document backlinks',
+      variants: 'Incoming private Documents, read-only destination navigation',
+      description:
+        'Open Linked Documents and choose the sample note to return to its citing line.',
+      usage: '<DocumentBacklinks fileId={fileId} />',
+      Preview: DocumentBacklinksPreview,
     },
     {
       category: 'patterns',
@@ -152,7 +162,7 @@ export const suhufStudio = {
       variants:
         'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
       description:
-        'Edit the sample notes, select words to link to a sample passage, or resize to see tools move into categories and overflow.',
+        'Edit the sample notes and select words to link to an ayah, book passage, or Document. Under Source, choose Document and search Study notes to preview a whole Document or a line and column. File destinations use the active line number. Resize to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

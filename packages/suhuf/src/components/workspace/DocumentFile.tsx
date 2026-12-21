@@ -12,6 +12,7 @@ import { DocumentEditor } from './DocumentEditor';
 import { DocumentConflictReview } from './DocumentConflictReview';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
+import { DocumentBacklinks } from './DocumentBacklinks';
 
 type FileProps = {
   id: string;
@@ -68,6 +69,7 @@ function LoadedDocument({
         }
         status={
           <>
+            <DocumentBacklinks fileId={id} />
             <Text role="status" fontSize="xs">
               {state.citationUnavailable
                 ? 'A cited passage has changed or is unavailable. Remove that citation and retry the save.'

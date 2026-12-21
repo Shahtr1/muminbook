@@ -3,6 +3,7 @@ import {
   type BookPassageAddress,
   type DocumentCitationAddress,
   type DocumentCitation,
+  type DocumentAddress,
   quranReferenceSource,
 } from '@muminbook/core';
 import { Mark, Node } from '@tiptap/react';
@@ -15,7 +16,41 @@ export function citationFromControl(target: EventTarget | null) {
   if (!value) return;
   try {
     const address = JSON.parse(value) as
-      (Partial<BookPassageAddress> & { surah?: number; ayah?: number }) | null;
+      | (Partial<BookPassageAddress> & {
+          surah?: number;
+          ayah?: number;
+          fileId?: string;
+          location?: DocumentAddress['location'];
+        })
+      | null;
+    if (
+      address?.kind === 'document' &&
+      typeof address.fileId === 'string' &&
+      /^[a-f0-9]{24}$/.test(address.fileId)
+    ) {
+      const location = address.location;
+      if (
+        location !== undefined &&
+        (!location ||
+          typeof location.blockId !== 'string' ||
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(
+            location.blockId
+          ) ||
+          !Number.isInteger(location.offset) ||
+          location.offset < 0 ||
+          location.offset > 80_000 ||
+          typeof location.before !== 'string' ||
+          location.before.length > 24 ||
+          typeof location.after !== 'string' ||
+          location.after.length > 48)
+      )
+        return;
+      return {
+        kind: 'document',
+        fileId: address.fileId,
+        ...(location ? { location } : {}),
+      } satisfies DocumentAddress;
+    }
     if (
       address?.kind === quranReferenceSource &&
       typeof address.surah === 'number' &&
