@@ -1,4 +1,8 @@
-import { createNameSearch, type DocumentCitation } from '@muminbook/core';
+import {
+  createNameSearch,
+  quranReferenceSource,
+  type DocumentCitation,
+} from '@muminbook/core';
 import { Button, Flex, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
@@ -246,6 +250,7 @@ function SelectionConnections({
   const origin = books.find((book) => book.uuid === selection?.source);
   const uuid = selection?.passage?.uuid;
   const source = selection?.source;
+  const isReference = source === quranReferenceSource;
   const lookup = useQuery({
     queryKey: [...citationQueryKey, source, uuid],
     queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
@@ -253,8 +258,9 @@ function SelectionConnections({
       connectionPopoverOpen &&
       uuid &&
       source &&
-      origin?.sourceMetadata?.provider === 'quran-foundation' &&
-      isQuranReadingSource(source)
+      (isReference ||
+        (origin?.sourceMetadata?.provider === 'quran-foundation' &&
+          isQuranReadingSource(source)))
     ),
     retry: false,
     meta: fileAvailabilityQueryMeta,
@@ -262,12 +268,16 @@ function SelectionConnections({
   const resolved = lookup.isError ? undefined : lookup.data;
   const results =
     selection?.passage &&
-    isQuranReadingSource(selection.source) &&
-    origin?.sourceMetadata?.provider === 'quran-foundation'
+    (isReference ||
+      (isQuranReadingSource(selection.source) &&
+        origin?.sourceMetadata?.provider === 'quran-foundation'))
       ? eligibleConnectionBooks(books).filter(
           (book) =>
             book.uuid !== selection.source &&
-            book.sourceMetadata?.provider === origin.sourceMetadata?.provider
+            book.sourceMetadata?.provider ===
+              (isReference
+                ? 'quran-foundation'
+                : origin?.sourceMetadata?.provider)
         )
       : [];
   function open(sources: ConnectionSource[], position: SuhufPosition) {

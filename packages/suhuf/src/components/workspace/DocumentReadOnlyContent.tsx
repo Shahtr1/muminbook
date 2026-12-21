@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react';
-import type { BookPassageAddress, DocumentNode } from '@muminbook/core';
+import type { DocumentCitationAddress, DocumentNode } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useRef, type RefObject, type UIEventHandler } from 'react';
@@ -8,7 +8,7 @@ import { DocumentCanvas } from './DocumentCanvas';
 import { documentContentExtensions } from './documentContentExtensions';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
-import { citationFromControl } from './documentCitation';
+import { citationFromControl, citationControlRect } from './documentCitation';
 import { suhufConnectionTargetColor } from '../../suhufColors';
 
 export function DocumentReadOnlyContent({
@@ -18,7 +18,7 @@ export function DocumentReadOnlyContent({
   reader,
 }: {
   content: DocumentNode;
-  onCitationOpen?: (address: BookPassageAddress) => void;
+  onCitationOpen?: (address: DocumentCitationAddress, rect?: DOMRect) => void;
   onContentRendered?: (content: DocumentNode) => void;
   reader?: {
     viewport: RefObject<HTMLDivElement | null>;
@@ -54,7 +54,8 @@ export function DocumentReadOnlyContent({
       data-document-content=""
       onClick={(event) => {
         const address = citationFromControl(event.target);
-        if (address) onCitationOpen?.(address);
+        if (address)
+          onCitationOpen?.(address, citationControlRect(event.target));
       }}
       onKeyDown={(event) => {
         if (
@@ -66,7 +67,7 @@ export function DocumentReadOnlyContent({
         const address = citationFromControl(event.target);
         if (address) {
           event.preventDefault();
-          onCitationOpen?.(address);
+          onCitationOpen?.(address, citationControlRect(event.target));
         }
       }}
     />

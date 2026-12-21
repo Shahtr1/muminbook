@@ -119,7 +119,7 @@ function DocumentReader({
     <DocumentReadOnlyContent
       content={document.data.content}
       onContentRendered={setRenderedContent}
-      onCitationOpen={(address) => void followCitation(address)}
+      onCitationOpen={(address, rect) => void followCitation(address, rect)}
       reader={{
         viewport,
         targetBlockId,

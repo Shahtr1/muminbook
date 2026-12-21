@@ -1,4 +1,7 @@
-import type { BookPassageAddress, DocumentCitation } from '@muminbook/core';
+import type {
+  DocumentCitationAddress,
+  DocumentCitation,
+} from '@muminbook/core';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import { getUserId } from '@muminbook/server/requestOwner';
@@ -15,12 +18,14 @@ export interface CitationProviders {
         citation: DocumentCitation;
         uuid: number;
         title: string;
+        relatedAddresses?: DocumentCitationAddress[];
       }
     | undefined
   >;
   findBacklinks: (
     owner: PrimaryId,
-    address: BookPassageAddress
+    address: DocumentCitationAddress,
+    relatedAddresses?: readonly DocumentCitationAddress[]
   ) => Promise<{ id: string; name: string; blockId: string }[]>;
 }
 
@@ -33,10 +38,15 @@ export function createPassageCitationHandler({
     const { source, uuid } = passageCitationQuery.parse(req.query);
     const passage = await resolvePassage(source, uuid);
     appAssert(passage, NOT_FOUND, 'The cited passage is unavailable');
+    const { relatedAddresses, ...resolved } = passage;
     res.set('Cache-Control', 'private, no-store');
     return res.status(OK).json({
-      ...passage,
-      files: await findBacklinks(userId, passage.citation.address),
+      ...resolved,
+      files: await findBacklinks(
+        userId,
+        passage.citation.address,
+        relatedAddresses
+      ),
     });
   });
 }

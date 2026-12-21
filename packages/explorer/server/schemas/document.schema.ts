@@ -5,10 +5,26 @@ import {
   documentFontFamilies,
   documentFontSizes,
   documentSourceLink,
+  quranReferenceSource,
+  QURAN_DIVISION_COUNTS,
+  QuranDivisionType,
   type DocumentNode,
 } from '@muminbook/core';
 import { z } from 'zod';
 import { bookPassageAddressSchema } from '@muminbook/server/schemas/book-passage.schema';
+
+const documentCitationAddressSchema = z.union([
+  bookPassageAddressSchema,
+  z.strictObject({
+    kind: z.literal(quranReferenceSource),
+    surah: z
+      .number()
+      .int()
+      .min(1)
+      .max(QURAN_DIVISION_COUNTS[QuranDivisionType.Surah]),
+    ayah: z.number().int().min(1).max(286),
+  }),
+]);
 
 const inline = ['text', 'hardBreak', 'citation'];
 const blocks = [
@@ -47,7 +63,7 @@ const marks = z
       z.strictObject({
         type: z.literal(documentSourceLink),
         attrs: z.strictObject({
-          address: bookPassageAddressSchema,
+          address: documentCitationAddressSchema,
           label: z.string().min(1).max(300),
         }),
       }),
@@ -115,7 +131,7 @@ const nodes = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('citation'),
     attrs: z.strictObject({
-      address: bookPassageAddressSchema,
+      address: documentCitationAddressSchema,
       label: z.string().min(1).max(300),
       dir,
     }),

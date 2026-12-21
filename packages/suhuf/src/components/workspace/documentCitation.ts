@@ -1,7 +1,9 @@
 import {
   documentSourceLink,
   type BookPassageAddress,
+  type DocumentCitationAddress,
   type DocumentCitation,
+  quranReferenceSource,
 } from '@muminbook/core';
 import { Mark, Node } from '@tiptap/react';
 
@@ -12,7 +14,24 @@ export function citationFromControl(target: EventTarget | null) {
       .documentCitation;
   if (!value) return;
   try {
-    const address = JSON.parse(value) as Partial<BookPassageAddress> | null;
+    const address = JSON.parse(value) as
+      (Partial<BookPassageAddress> & { surah?: number; ayah?: number }) | null;
+    if (
+      address?.kind === quranReferenceSource &&
+      typeof address.surah === 'number' &&
+      typeof address.ayah === 'number' &&
+      Number.isInteger(address.surah) &&
+      Number.isInteger(address.ayah) &&
+      address.surah >= 1 &&
+      address.surah <= 114 &&
+      address.ayah >= 1 &&
+      address.ayah <= 286
+    )
+      return {
+        kind: quranReferenceSource,
+        surah: address.surah,
+        ayah: address.ayah,
+      } satisfies DocumentCitationAddress;
     if (
       typeof address?.source === 'string' &&
       typeof address.edition === 'string' &&
@@ -23,6 +42,14 @@ export function citationFromControl(target: EventTarget | null) {
   } catch {
     return;
   }
+}
+
+export function citationControlRect(target: EventTarget | null) {
+  return target instanceof HTMLElement
+    ? target
+        .closest<HTMLElement>('[data-document-citation]')
+        ?.getBoundingClientRect()
+    : undefined;
 }
 
 export const DocumentSourceLink = Mark.create({

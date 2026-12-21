@@ -1,7 +1,7 @@
 import {
-  bookPassageKey,
+  documentCitationKey,
   documentCitations,
-  type BookPassageAddress,
+  type DocumentCitationAddress,
   type NativeDocument,
 } from '@muminbook/core';
 import {
@@ -15,7 +15,7 @@ import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 
 export type VerifyBookPassage = (
-  address: BookPassageAddress
+  address: DocumentCitationAddress
 ) => Promise<boolean>;
 
 function ownedDocument(id: PrimaryId, userId: PrimaryId) {
@@ -45,13 +45,13 @@ export async function saveDocument(
   const next = { ...draft, revision: draft.revision + 1 };
   const targets = new Map<
     string,
-    { address: BookPassageAddress; blockId: string }
+    { address: DocumentCitationAddress; blockId: string }
   >();
   for (const {
     citation: { address },
     blockId,
   } of documentCitations(draft.content)) {
-    const key = bookPassageKey(address);
+    const key = documentCitationKey(address);
     if (!targets.has(key)) targets.set(key, { address, blockId });
   }
   if (targets.size) {
@@ -70,7 +70,7 @@ export async function saveDocument(
     }
     const savedKeys = new Set(
       documentCitations(current.content).map(({ citation }) =>
-        bookPassageKey(citation.address)
+        documentCitationKey(citation.address)
       )
     );
     for (const [key, { address }] of targets) {
@@ -114,18 +114,22 @@ export async function saveDocument(
 
 export async function findDocumentBacklinks(
   userId: PrimaryId,
-  address: BookPassageAddress
+  address: DocumentCitationAddress,
+  relatedAddresses: readonly DocumentCitationAddress[] = []
 ) {
-  const key = bookPassageKey(address);
+  const key = documentCitationKey(address);
+  const matchKey = relatedAddresses.length
+    ? { $in: [key, ...relatedAddresses.map(documentCitationKey)] }
+    : { $eq: key };
   const files = await ResourceModel.find(
     {
       userId: { $eq: userId },
       deleted: false,
       type: ResourceType.File,
       fileFormat: 'document',
-      'citationTargets.key': { $eq: key },
+      'citationTargets.key': matchKey,
     },
-    { name: 1, citationTargets: { $elemMatch: { key: { $eq: key } } } }
+    { name: 1, citationTargets: { $elemMatch: { key: matchKey } } }
   )
     .sort({ name: 1, _id: 1 })
     .limit(50)

@@ -5,6 +5,7 @@ import {
   bookPassageKey,
   configureProductLimits,
   documentSourceLink,
+  documentCitationKey,
 } from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
 import { documentSaveSchema } from '../../schemas/document.schema.js';
@@ -61,6 +62,63 @@ function existingDocument(documentContent: unknown) {
 }
 
 describe('native document saves', () => {
+  it('indexes an edition-independent Quran reference in the same document revision', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const reference = { kind: 'quran-reference' as const, surah: 2, ayah: 3 };
+    const linked = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address: reference, label: 'Quran · 2:3' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const verify = vi.fn().mockResolvedValue(true);
+    await saveDocument(id, owner, linked, verify);
+    expect(verify).toHaveBeenCalledWith(reference);
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      $set: {
+        documentContent: { ...linked, revision: 5 },
+        citationTargets: [{ key: documentCitationKey(reference), blockId }],
+      },
+    });
+    const find = vi
+      .spyOn(ResourceModel, 'find')
+      .mockReturnValue({
+        sort: vi.fn().mockReturnThis(),
+        limit: vi.fn().mockReturnThis(),
+        lean: async () => [],
+      } as never);
+    await findDocumentBacklinks(owner, address, [reference]);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        'citationTargets.key': {
+          $in: [bookPassageKey(address), documentCitationKey(reference)],
+        },
+      }),
+      expect.anything()
+    );
+  });
   it('indexes a source link attached to existing text', async () => {
     existingDocument(draft);
     const update = vi

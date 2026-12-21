@@ -56,7 +56,7 @@ import {
 export interface ConnectionSelection {
   source: string;
   direction: Direction;
-  passage?: QuranPassage;
+  passage?: Pick<QuranPassage, 'uuid'>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
 }
@@ -151,9 +151,10 @@ interface WorkspaceContext extends WorkspaceData {
   ) => boolean;
   selectConnectionPassage: (
     source: string,
-    passage: QuranPassage,
+    passage: Pick<QuranPassage, 'uuid'>,
     direction: Direction,
-    play?: () => void
+    play?: () => void,
+    rect?: DOMRect
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -247,15 +248,16 @@ export function SuhufProvider({
   const selectConnectionPassage = useCallback(
     (
       source: string,
-      passage: QuranPassage,
+      passage: Pick<QuranPassage, 'uuid'>,
       direction: Direction,
-      play?: () => void
+      play?: () => void,
+      rect?: DOMRect
     ) => {
       setConnectionSelection({
         source,
         passage,
         direction,
-        rect: selectionRect(),
+        rect: rect ?? selectionRect(),
         play,
       });
       setConnectionPopoverOpen(true);

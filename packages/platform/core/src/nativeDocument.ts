@@ -19,8 +19,25 @@ export interface BookPassageAddress {
   passage: string;
 }
 
+export const quranReferenceSource = 'quran-reference';
+
+export interface QuranReferenceAddress {
+  kind: typeof quranReferenceSource;
+  surah: number;
+  ayah: number;
+}
+
+export type DocumentCitationAddress =
+  BookPassageAddress | QuranReferenceAddress;
+
+export function isQuranReferenceAddress(
+  address: DocumentCitationAddress
+): address is QuranReferenceAddress {
+  return address.kind === quranReferenceSource && 'surah' in address;
+}
+
 export interface DocumentCitation {
-  address: BookPassageAddress;
+  address: DocumentCitationAddress;
   label: string;
 }
 export const documentSourceLink = 'sourceLink';
@@ -32,6 +49,12 @@ export function bookPassageKey({
   passage,
 }: BookPassageAddress) {
   return JSON.stringify([source, edition, kind, passage]);
+}
+
+export function documentCitationKey(address: DocumentCitationAddress) {
+  return isQuranReferenceAddress(address)
+    ? JSON.stringify([quranReferenceSource, address.surah, address.ayah])
+    : bookPassageKey(address);
 }
 
 export function documentCitations(content: DocumentNode) {

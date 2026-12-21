@@ -47,18 +47,25 @@ it('resolves a commentary passage at the start of the imported range', async () 
       to: '2:5',
     })
   );
-  vi.spyOn(SyncedQuranAyahModel, 'findOne').mockReturnValue(
-    query({ surahId: 2, sno: 1 })
-  );
+  const findAyah = vi
+    .spyOn(SyncedQuranAyahModel, 'findOne')
+    .mockReturnValueOnce(query({ surahId: 2, sno: 1 }))
+    .mockReturnValueOnce(query({ surahId: 2, sno: 3 }))
+    .mockReturnValue(query({ surahId: 2, sno: 1 }));
   const resolved = await resolveBookCitation('ibn-kathir', 10);
   expect(findRange).toHaveBeenCalledWith({
     generation: { $eq: 'tafsir-generation' },
     uuid: { $lte: 10 },
     endUuid: { $gte: 10 },
   });
+  expect(findAyah).toHaveBeenNthCalledWith(2, {
+    generation: { $eq: 'quran-generation' },
+    uuid: { $eq: 10 },
+  });
   expect(resolved).toEqual({
     uuid: 8,
     title: 'Ibn Kathir',
+    relatedAddresses: [{ kind: 'quran-reference', surah: 2, ayah: 3 }],
     citation: {
       label: 'Ibn Kathir · 2:1–2:5',
       address: {
@@ -77,4 +84,30 @@ it('resolves a commentary passage at the start of the imported range', async () 
   await expect(verifyBookCitation({ ...address, passage: '10' })).resolves.toBe(
     false
   );
+});
+
+it('resolves and validates an ayah reference without a book edition', async () => {
+  vi.spyOn(QuranSyncStateModel, 'findById').mockReturnValue(
+    query({ generation: 'quran-generation' })
+  );
+  vi.spyOn(SyncedQuranAyahModel, 'findOne').mockReturnValue(
+    query({ surahId: 2, sno: 3 })
+  );
+  vi.spyOn(BookModel, 'findOne').mockReturnValue(query(null));
+  const exists = vi
+    .spyOn(SyncedQuranAyahModel, 'exists')
+    .mockResolvedValue({ _id: 'ayah' } as never);
+  const resolved = await resolveBookCitation('quran-reference', 10);
+  expect(resolved?.citation).toEqual({
+    address: { kind: 'quran-reference', surah: 2, ayah: 3 },
+    label: 'Quran · 2:3',
+  });
+  await expect(verifyBookCitation(resolved!.citation.address)).resolves.toBe(
+    true
+  );
+  expect(exists).toHaveBeenCalledWith({
+    generation: { $eq: 'quran-generation' },
+    surahId: { $eq: 2 },
+    sno: { $eq: 3 },
+  });
 });

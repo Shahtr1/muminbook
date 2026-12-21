@@ -168,19 +168,22 @@ async function setup(
     }
     if (enableCitations && pathname === '/suhuf/citations') {
       const match = documentCitations(savedDocument.content)[0];
+      const reference = searchParams.get('source') === 'quran-reference';
       return route.fulfill({
         json: {
           citation: {
-            address: {
-              source: 'indopak',
-              edition: 'fixture-edition',
-              kind: 'ayah',
-              passage: '1',
-            },
-            label: 'Arabic Quran · 1:1',
+            address: reference
+              ? { kind: 'quran-reference', surah: 1, ayah: 1 }
+              : {
+                  source: 'indopak',
+                  edition: 'fixture-edition',
+                  kind: 'ayah',
+                  passage: '1',
+                },
+            label: reference ? 'Quran · 1:1' : 'Arabic Quran · 1:1',
           },
           uuid: 1,
-          title: 'Arabic Quran',
+          title: reference ? 'Quran' : 'Arabic Quran',
           files: match
             ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
             : [],
@@ -533,6 +536,17 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     if (!(await link.isVisible()))
       await page.getByRole('button', { name: 'More document tools' }).click();
     await link.click();
+    const tabs = page.getByRole('tablist', { name: 'Link type' });
+    await expect(tabs.getByRole('tab')).toHaveText([
+      'Ayah',
+      'Source',
+      'Web address',
+    ]);
+    await expect(tabs.getByRole('tab', { name: 'Web address' })).toHaveCSS(
+      'color',
+      mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
+    );
+    await tabs.getByRole('tab', { name: 'Source', exact: true }).click();
     await expect(
       page.getByRole('tab', { name: 'Source', exact: true })
     ).toHaveAttribute('aria-selected', 'true');
@@ -643,6 +657,96 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await expect(
     connections.getByRole('button', { name: 'Reading notes' })
   ).toBeVisible();
+});
+
+test('links selected Document text to an edition-independent Quran reference', async ({
+  page,
+}) => {
+  const fileId = 'b'.repeat(24);
+  const state = await setup(
+    page,
+    'dark',
+    {
+      layout: { isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            {
+              id: `file:${fileId}`,
+              fileType: 'user',
+              source: fileId,
+              name: 'Reading notes',
+            },
+          ],
+        },
+      ],
+    },
+    true
+  );
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  await expect(editor).toBeVisible();
+  await editor.press('Control+A');
+  const link = page.getByRole('button', { name: 'Link', exact: true });
+  if (!(await link.isVisible()))
+    await page.getByRole('button', { name: 'More document tools' }).click();
+  await link.click();
+  await expect(
+    page.getByRole('tab', { name: 'Ayah', exact: true })
+  ).toHaveAttribute('aria-selected', 'true');
+  const surah = page.getByRole('textbox', { name: 'Surah', exact: true });
+  const ayah = page.getByRole('textbox', { name: 'Ayah', exact: true });
+  const add = page.getByRole('button', { name: 'Add link', exact: true });
+  await surah.fill('115');
+  await expect(add).toBeDisabled();
+  await expect(page.getByText('Use 1–114')).toBeVisible();
+  await surah.fill('1');
+  await ayah.fill('8');
+  await expect(page.getByText('Use 1–7')).toBeVisible();
+  await expect(add).toBeDisabled();
+  await ayah.fill('1');
+  await add.click();
+  const reference = editor.getByRole('link', { name: 'My reflection' });
+  await expect(reference).toBeVisible();
+  await expect
+    .poll(() =>
+      documentCitations(state.savedDocument().content).map(
+        ({ citation }) => citation.address
+      )
+    )
+    .toEqual([{ kind: 'quran-reference', surah: 1, ayah: 1 }]);
+  await reference.click();
+  const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+  await expect(
+    chooser.getByRole('checkbox', { name: /Arabic Quran/ })
+  ).toBeVisible();
+  await expect(
+    chooser.getByRole('checkbox', { name: /Saheeh International/ })
+  ).toBeVisible();
+  await expect(
+    chooser.getByRole('checkbox', { name: /Ibn Kathir/ })
+  ).toBeVisible();
+  await chooser.getByRole('tab', { name: 'Files' }).click();
+  await expect(
+    chooser.getByRole('button', { name: 'Reading notes' })
+  ).toBeVisible();
+  await chooser.getByRole('tab', { name: 'Books' }).click();
+  await chooser
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await chooser.getByRole('button', { name: 'Open connections' }).click();
+  await expect
+    .poll(
+      () =>
+        state.config.connectionTargets?.[
+          positionKey(['connections', 'book', 'sahih'])
+        ]
+    )
+    .toEqual({ kind: 'book', uuid: 1 });
 });
 
 for (const createNew of [false, true]) {

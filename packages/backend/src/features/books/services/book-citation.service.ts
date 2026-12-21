@@ -1,4 +1,12 @@
-import { bookPassageKey, type BookPassageAddress } from '@muminbook/core';
+import {
+  bookPassageKey,
+  documentCitationKey,
+  isQuranReferenceAddress,
+  quranReferenceSource,
+  type DocumentCitation,
+  type DocumentCitationAddress,
+  type QuranReferenceAddress,
+} from '@muminbook/core';
 import BookModel from '../models/book.model.js';
 import {
   IBN_KATHIR_SYNC_STATE_ID,
@@ -25,9 +33,54 @@ const editions = new Map([
   ],
 ]);
 
-export async function resolveBookCitation(source: string, uuid: number) {
+type ResolvedCitation = {
+  citation: DocumentCitation;
+  uuid: number;
+  title: string;
+  relatedAddresses?: DocumentCitationAddress[];
+};
+
+function quranReference(ayah: {
+  surahId: number;
+  sno: number;
+}): QuranReferenceAddress {
+  return { kind: quranReferenceSource, surah: ayah.surahId, ayah: ayah.sno };
+}
+
+export async function resolveBookCitation(
+  source: string,
+  uuid: number
+): Promise<ResolvedCitation | undefined> {
+  if (!Number.isSafeInteger(uuid) || uuid < 1) return;
+  if (source === quranReferenceSource) {
+    const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
+      .select('generation')
+      .lean();
+    if (!state?.generation) return;
+    const ayah = await SyncedQuranAyahModel.findOne({
+      generation: { $eq: state.generation },
+      uuid: { $eq: uuid },
+    })
+      .select('surahId sno')
+      .lean();
+    if (!ayah) return;
+    const related = await Promise.all(
+      [...editions.keys()].map((book) => resolveBookCitation(book, uuid))
+    );
+    return {
+      citation: {
+        address: quranReference(ayah),
+        label: `Quran · ${ayah.surahId}:${ayah.sno}`,
+      },
+      uuid,
+      title: 'Quran',
+      relatedAddresses: related.flatMap((book) =>
+        book ? [book.citation.address] : []
+      ),
+    };
+  }
   const provider = editions.get(source);
-  if (!provider || !Number.isSafeInteger(uuid) || uuid < 1) return;
+  if (!provider) return;
   const [book, state] = await Promise.all([
     BookModel.findOne({ uuid: { $eq: source } })
       .select('label sourceMetadata')
@@ -86,6 +139,15 @@ export async function resolveBookCitation(source: string, uuid: number) {
       ? anchor.from
       : `${anchor.from}–${anchor.to}`
     : `${ayah.surahId}:${ayah.sno}`;
+  const referencedAyah =
+    start === uuid
+      ? ayah
+      : await SyncedQuranAyahModel.findOne({
+          generation: { $eq: quranState.generation },
+          uuid: { $eq: uuid },
+        })
+          .select('surahId sno')
+          .lean();
   return {
     citation: {
       address: {
@@ -98,16 +160,30 @@ export async function resolveBookCitation(source: string, uuid: number) {
     },
     uuid: start,
     title: book.label,
+    relatedAddresses: referencedAyah ? [quranReference(referencedAyah)] : [],
   };
 }
 
-export async function verifyBookCitation(address: BookPassageAddress) {
+export async function verifyBookCitation(address: DocumentCitationAddress) {
+  if (isQuranReferenceAddress(address)) {
+    const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
+      .select('generation')
+      .lean();
+    return Boolean(
+      state?.generation &&
+      (await SyncedQuranAyahModel.exists({
+        generation: { $eq: state.generation },
+        surahId: { $eq: address.surah },
+        sno: { $eq: address.ayah },
+      }))
+    );
+  }
   const current = await resolveBookCitation(
     address.source,
     Number(address.passage)
   );
   return Boolean(
     current &&
-    bookPassageKey(current.citation.address) === bookPassageKey(address)
+    documentCitationKey(current.citation.address) === bookPassageKey(address)
   );
 }

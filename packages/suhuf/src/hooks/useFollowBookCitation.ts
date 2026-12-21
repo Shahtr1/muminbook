@@ -1,18 +1,50 @@
-import { bookPassageKey, type BookPassageAddress } from '@muminbook/core';
+import {
+  documentCitationKey,
+  isQuranReferenceAddress,
+  quranReferenceSource,
+  type DocumentCitationAddress,
+} from '@muminbook/core';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useRef } from 'react';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import {
+  quranAyahUuid,
+  useSuhufWorkspaceContext,
+} from '../SuhufWorkspaceContext';
 import { getPassageCitation } from '../suhuf.service';
-import type { ConnectionSource } from '../types';
+import type { ConnectionSource, Direction } from '../types';
 
 export function useFollowBookCitation() {
-  const { openConnections, setConnectionReplacement } =
-    useSuhufWorkspaceContext();
+  const {
+    openConnections,
+    setConnectionReplacement,
+    selectConnectionPassage,
+    surahs,
+    panels,
+  } = useSuhufWorkspaceContext();
   const toast = useXToast();
   const pending = useRef<AbortController | undefined>(undefined);
   useEffect(() => () => pending.current?.abort(), []);
-  return async (address: BookPassageAddress) => {
+  return async (
+    address: DocumentCitationAddress,
+    rect?: DOMRect,
+    direction?: Direction
+  ) => {
     pending.current?.abort();
+    if (isQuranReferenceAddress(address)) {
+      const uuid = quranAyahUuid(surahs, address.surah, address.ayah);
+      if (!uuid || !rect) {
+        toast.error({ message: 'Could not open the Quran reference.' });
+        return;
+      }
+      selectConnectionPassage(
+        quranReferenceSource,
+        { uuid },
+        direction ?? panels.find((panel) => panel.active)?.direction ?? 'left',
+        undefined,
+        rect
+      );
+      return;
+    }
     const request = new AbortController();
     pending.current = request;
     try {
@@ -23,7 +55,8 @@ export function useFollowBookCitation() {
       );
       if (request.signal.aborted) return;
       if (
-        bookPassageKey(current.citation.address) !== bookPassageKey(address)
+        documentCitationKey(current.citation.address) !==
+        documentCitationKey(address)
       ) {
         toast.error({
           message:

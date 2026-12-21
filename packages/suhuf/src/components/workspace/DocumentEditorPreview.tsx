@@ -74,6 +74,10 @@ export function DocumentEditorPreview() {
           content={content}
           onChange={setContent}
           choosingSource={Boolean(link)}
+          surahs={[
+            { uuid: 1, totalAyat: 7 },
+            { uuid: 2, totalAyat: 286 },
+          ]}
           onChooseSource={(text, finish) => setLink({ text, finish })}
           onCitationOpen={() => setOpened(true)}
           status={

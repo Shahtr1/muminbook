@@ -8,9 +8,10 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import {
   maxDocumentLines,
   documentSourceLink,
-  type BookPassageAddress,
+  type DocumentCitationAddress,
   type DocumentCitation,
   type DocumentNode,
+  quranReferenceSource,
 } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
@@ -26,7 +27,10 @@ import { DocumentSearchHighlights } from './documentSearch';
 import { downloadDocumentText, printDocument } from './documentExport';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { DocumentLineLimit } from './documentLineLimit';
-import { citationFromControl } from './documentCitation';
+import { citationFromControl, citationControlRect } from './documentCitation';
+import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
+import { AyahReferenceForm } from './AyahReferenceForm';
+import type { Surah } from '@muminbook/web/reading/types';
 
 const extensions = [...documentContentExtensions, DocumentSearchHighlights];
 
@@ -43,6 +47,7 @@ export function DocumentEditor({
   onCitationOpen,
   choosingSource = false,
   onChooseSource,
+  surahs,
 }: {
   name: string;
   content: DocumentNode;
@@ -53,7 +58,8 @@ export function DocumentEditor({
   onTextSelection?: () => void;
   citationRequest?: CitationInsertion;
   consumeCitation?: (request: CitationInsertion) => boolean;
-  onCitationOpen?: (address: BookPassageAddress) => void;
+  onCitationOpen?: (address: DocumentCitationAddress, rect?: DOMRect) => void;
+  surahs?: readonly Pick<Surah, 'uuid' | 'totalAyat'>[];
   choosingSource?: boolean;
   onChooseSource?: (
     text: string,
@@ -61,6 +67,7 @@ export function DocumentEditor({
   ) => void;
 }) {
   const { border, surface, text } = useSemanticColors();
+  const tabText = useSuhufTabTextStyles();
   const inputAppearance = useWindowInputAppearance();
   const toast = useXToast();
   const viewport = useRef<HTMLDivElement>(null);
@@ -193,27 +200,43 @@ export function DocumentEditor({
       .trim();
     if (!selectedText) return;
     setEditingLink(false);
-    onChooseSource?.(selectedText, (citation) => {
-      if (editor.isDestroyed) return;
-      editor.setEditable(true, false);
-      if (editor.state.doc !== saved.doc) {
-        if (citation)
-          toast.error({
-            message:
-              'The Document changed. Select the words again to add a source link.',
-          });
-        editor.commands.focus();
-        return;
-      }
-      const edit = editor
-        .chain()
-        .setTextSelection({ from: saved.from, to: saved.to });
+    onChooseSource?.(selectedText, (citation) => finishLink(saved, citation));
+  }
+
+  function finishLink(
+    saved: NonNullable<typeof linkSelection.current>,
+    citation?: DocumentCitation
+  ) {
+    if (!editor) return;
+    if (editor.isDestroyed) return;
+    editor.setEditable(true, false);
+    if (editor.state.doc !== saved.doc) {
       if (citation)
-        edit
-          .unsetLink()
-          .setMark(documentSourceLink, { ...citation })
-          .setTextSelection(saved.to);
-      edit.focus().run();
+        toast.error({
+          message:
+            'The Document changed. Select the words again to add a source link.',
+        });
+      editor.commands.focus();
+      return;
+    }
+    const edit = editor
+      .chain()
+      .setTextSelection({ from: saved.from, to: saved.to });
+    if (citation)
+      edit
+        .unsetLink()
+        .setMark(documentSourceLink, { ...citation })
+        .setTextSelection(saved.to);
+    edit.focus().run();
+  }
+
+  function addAyahLink(surah: number, ayah: number) {
+    const saved = linkSelection.current;
+    if (!saved || saved.from === saved.to) return;
+    setEditingLink(false);
+    finishLink(saved, {
+      address: { kind: quranReferenceSource, surah, ayah },
+      label: `Quran · ${surah}:${ayah}`,
     });
   }
 
@@ -266,13 +289,46 @@ export function DocumentEditor({
         />
       </Box>
       {editingLink && (
-        <Tabs.Root defaultValue={onChooseSource ? 'source' : 'web'} size="sm">
-          <Tabs.List aria-label="Link type">
+        <Tabs.Root
+          defaultValue={surahs ? 'ayah' : onChooseSource ? 'source' : 'web'}
+          size="sm"
+        >
+          <Tabs.List aria-label="Link type" css={{ '& [role="tab"]': tabText }}>
+            {surahs && <Tabs.Trigger value="ayah">Ayah</Tabs.Trigger>}
             {onChooseSource && (
               <Tabs.Trigger value="source">Source</Tabs.Trigger>
             )}
             <Tabs.Trigger value="web">Web address</Tabs.Trigger>
           </Tabs.List>
+          {surahs && (
+            <Tabs.Content value="ayah" p="2">
+              <AyahReferenceForm
+                surahs={surahs}
+                onSubmit={addAyahLink}
+                disabled={
+                  !linkSelection.current ||
+                  linkSelection.current.from === linkSelection.current.to
+                }
+                renderActions={(valid) => (
+                  <Flex alignSelf="start" pt="4" gap="1">
+                    <Button size="xs" type="submit" disabled={!valid}>
+                      Add link
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => {
+                        setEditingLink(false);
+                        editor.commands.focus();
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </Flex>
+                )}
+              />
+            </Tabs.Content>
+          )}
           {onChooseSource && (
             <Tabs.Content value="source" p="2">
               <Flex gap="2" align="center">
@@ -401,7 +457,8 @@ export function DocumentEditor({
             }}
             onClick={(event) => {
               const address = citationFromControl(event.target);
-              if (address && !choosingSource) onCitationOpen?.(address);
+              if (address && !choosingSource)
+                onCitationOpen?.(address, citationControlRect(event.target));
             }}
             onKeyDown={(event) => {
               if (
@@ -413,7 +470,7 @@ export function DocumentEditor({
               const address = citationFromControl(event.target);
               if (!address || choosingSource) return;
               event.preventDefault();
-              onCitationOpen?.(address);
+              onCitationOpen?.(address, citationControlRect(event.target));
             }}
           />
         </DocumentCanvas>

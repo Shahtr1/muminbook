@@ -44,6 +44,7 @@ function LoadedDocument({
     sourceLink,
     beginSourceLink,
     discardSourceLink,
+    surahs,
   } = useSuhufWorkspaceContext();
   useEffect(() => () => discardSourceLink(id), [discardSourceLink, id]);
   const followCitation = useFollowBookCitation();
@@ -54,6 +55,7 @@ function LoadedDocument({
         content={state.draft.content}
         onChange={state.change}
         choosingSource={sourceLink?.file === id}
+        surahs={surahs}
         onChooseSource={(text, finish) =>
           beginSourceLink({ file: id, direction, text, finish })
         }
@@ -61,7 +63,9 @@ function LoadedDocument({
           pendingCitation?.file === id ? pendingCitation : undefined
         }
         consumeCitation={takeCitation}
-        onCitationOpen={(address) => void followCitation(address)}
+        onCitationOpen={(address, rect) =>
+          void followCitation(address, rect, direction)
+        }
         status={
           <>
             <Text role="status" fontSize="xs">
