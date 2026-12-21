@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   ConnectionFileIcon,
+  DocumentLinksIcon,
   IncomingDocumentLinkIcon,
   LinkedDocumentTextIcon,
   OutgoingDocumentLinkIcon,
@@ -27,13 +28,16 @@ import {
   type DocumentNode,
 } from '@muminbook/core';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
+import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 
 export function DocumentBacklinks({
   fileId,
   content,
+  iconOnly = false,
 }: {
   fileId: string;
   content: DocumentNode;
+  iconOnly?: boolean;
 }) {
   const { openConnections, setConnectionReplacement } =
     useSuhufWorkspaceContext();
@@ -42,6 +46,7 @@ export function DocumentBacklinks({
     <DocumentBacklinksMenu
       fileId={fileId}
       content={content}
+      iconOnly={iconOnly}
       onFollow={(address) => void followCitation(address)}
       onOpen={(sources, position) => {
         if (!openConnections(sources, position))
@@ -57,14 +62,17 @@ export function DocumentBacklinksMenu({
   onOpen,
   onFollow,
   loadBacklinks = getDocumentBacklinks,
+  iconOnly = false,
 }: {
   fileId: string;
   content?: DocumentNode;
   onOpen: (sources: ConnectionSource[], position: SuhufPosition) => void;
   onFollow?: (address: DocumentAddress) => void;
   loadBacklinks?: typeof getDocumentBacklinks;
+  iconOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const actionStyles = useWorkspaceActionStyles();
   const outgoing = new Map<
     string,
     { address: DocumentAddress; label: string; text: string }
@@ -114,11 +122,25 @@ export function DocumentBacklinksMenu({
       onOpenChange={({ open }) => setOpen(open)}
       positioning={{ placement: 'top-start' }}
     >
-      <Popover.Trigger asChild>
-        <Button size="xs" variant="ghost" alignSelf="start">
-          Links
-        </Button>
-      </Popover.Trigger>
+      {iconOnly ? (
+        <Popover.Trigger asChild>
+          <Button
+            aria-label="Links"
+            title="Links"
+            size="xs"
+            variant="ghost"
+            css={actionStyles}
+          >
+            <DocumentLinksIcon size={20} aria-hidden="true" />
+          </Button>
+        </Popover.Trigger>
+      ) : (
+        <Popover.Trigger asChild>
+          <Button size="xs" variant="ghost" alignSelf="start">
+            Links
+          </Button>
+        </Popover.Trigger>
+      )}
       <Portal>
         <Popover.Positioner>
           <XPopoverContent

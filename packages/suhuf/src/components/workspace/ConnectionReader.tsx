@@ -38,8 +38,8 @@ import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToo
 import { RelatedSourcesIcon } from '../icons/ConnectionIcons';
 import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
-import { DocumentBacklinks } from './DocumentBacklinks';
 import { eligibleConnectionBooks } from '../../connections';
+import { DocumentBacklinks } from './DocumentBacklinks';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -128,8 +128,21 @@ function DocumentReader({
     );
   }
   return (
-    <>
-      <DocumentBacklinks fileId={source} content={document.data.content} />
+    <Box
+      position="relative"
+      flex="1"
+      minH={0}
+      minW={0}
+      display="flex"
+      flexDirection="column"
+    >
+      <Box position="absolute" top="1" right="2" zIndex={2}>
+        <DocumentBacklinks
+          fileId={source}
+          content={document.data.content}
+          iconOnly
+        />
+      </Box>
       <DocumentReadOnlyContent
         content={document.data.content}
         onContentRendered={setRenderedContent}
@@ -148,7 +161,7 @@ function DocumentReader({
           },
         }}
       />
-    </>
+    </Box>
   );
 }
 
