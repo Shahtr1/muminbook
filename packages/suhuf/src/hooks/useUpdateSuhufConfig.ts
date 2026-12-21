@@ -96,9 +96,9 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
     mutate: submit,
     mutateAsync: submitAsync,
     ...state
-  } = useMutation({
+  } = useMutation<Suhuf | undefined, Error, Save>({
     scope: { id: `suhuf-config-${suhufId}` },
-    mutationFn: ({ patch, workspace, hadWorkspace }: Save) => {
+    mutationFn: async ({ patch, workspace, hadWorkspace }) => {
       // A queued position save must not run after its window was deleted.
       if (hadWorkspace && !queryClient.getQueryData<Suhuf>(['suhuf', suhufId]))
         return;
