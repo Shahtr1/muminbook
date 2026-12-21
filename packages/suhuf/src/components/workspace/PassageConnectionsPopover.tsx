@@ -9,6 +9,7 @@ import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOpt
 import { tafsirBlocks } from '@muminbook/web/reading/components/content/TafsirContent';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -25,7 +26,9 @@ import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
   ConnectionFileIcon,
   ConnectionPlayIcon,
+  LinkedDocumentTextIcon,
 } from '../icons/ConnectionIcons';
+import { NewFileIcon } from '../icons/PersonalFileActionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
 import {
@@ -138,12 +141,10 @@ function ReplaceConnectionSources({
 
 export function PassageConnectionsContent({
   books,
-  bookDetails,
   bookStatus,
   play,
   addCitation,
   addQuotation,
-  quotationNotice,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -151,12 +152,10 @@ export function PassageConnectionsContent({
   onCancel,
 }: {
   books: BookCatalogEntry[];
-  bookDetails?: Record<string, { excerpt?: string; label: string }>;
   bookStatus?: ReactNode;
   play?: () => void;
   addCitation?: () => void;
   addQuotation?: () => void;
-  quotationNotice?: string;
   backlinks?: CitationBacklink[];
   onBacklink?: (files: CitationBacklink[]) => void;
   backlinkStatus?: ReactNode;
@@ -169,8 +168,6 @@ export function PassageConnectionsContent({
   const results = createNameSearch(query).filter(books, (book) => [
     book.label,
     book.author,
-    bookDetails?.[book.uuid]?.label,
-    bookDetails?.[book.uuid]?.excerpt,
   ]);
   const groupedFiles = new Map<string, CitationBacklink[]>();
   for (const file of backlinks ?? []) {
@@ -181,15 +178,8 @@ export function PassageConnectionsContent({
   }
   const files = createNameSearch(query).filter(
     [...groupedFiles.values()],
-    (matches) => [matches[0].name, ...matches.map((match) => match.excerpt)]
+    (matches) => [matches[0].name]
   );
-  const search = createNameSearch(query);
-  const fileResults = files.map((matches) => ({
-    matches,
-    excerpt:
-      matches.find((match) => search.matches(match.excerpt ?? ''))?.excerpt ??
-      matches[0].excerpt,
-  }));
   const selectedBooks = selected.flatMap((id) => {
     const book = books.find((item) => item.uuid === id);
     return book ? [book] : [];
@@ -208,7 +198,6 @@ export function PassageConnectionsContent({
                 key={book.uuid}
                 name={book.label}
                 detail={`${book.sourceMetadata?.resourceGroup === 'tafsirs' ? 'Commentary on this ayah' : 'Same ayah'} (1 match)`}
-                excerpt={bookDetails?.[book.uuid]?.excerpt}
                 checked={selected.includes(book.uuid)}
                 onToggle={() =>
                   setSelected((current) =>
@@ -226,7 +215,7 @@ export function PassageConnectionsContent({
         files.length || backlinkStatus ? (
           <>
             {backlinkStatus}
-            {fileResults.map(({ matches, excerpt }) => (
+            {files.map((matches) => (
               <Button
                 key={matches[0].id}
                 size="sm"
@@ -249,11 +238,6 @@ export function PassageConnectionsContent({
                     Your note · {matches.length}{' '}
                     {matches.length === 1 ? 'match' : 'matches'}
                   </Text>
-                  {excerpt && (
-                    <Text fontSize="xs" color={text.secondary} lineClamp={2}>
-                      {excerpt}
-                    </Text>
-                  )}
                 </Flex>
               </Button>
             ))}
@@ -261,7 +245,11 @@ export function PassageConnectionsContent({
         ) : undefined
       }
       emptyMessage="No connections found."
-      status={`${selectedBooks.length} of ${maxConnectionTabs} sources selected`}
+      error={
+        selectedBooks.length > maxConnectionTabs
+          ? `Choose no more than ${maxConnectionTabs} sources.`
+          : undefined
+      }
       actionLabel="Open connections"
       actionDisabled={
         !selectedBooks.length || selectedBooks.length > maxConnectionTabs
@@ -279,42 +267,40 @@ export function PassageConnectionsContent({
       leadingAction={
         <>
           {play && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={play}
-            >
-              <ConnectionPlayIcon aria-hidden="true" />
-              Play ayah
-            </Button>
+            <Tooltip content="Play ayah">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Play ayah"
+                onClick={play}
+              >
+                <ConnectionPlayIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
           {addCitation && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={addCitation}
-            >
-              <ConnectionFileIcon aria-hidden="true" />
-              Add to Document
-            </Button>
+            <Tooltip content="Add to Document">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Add to Document"
+                onClick={addCitation}
+              >
+                <NewFileIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
           {addQuotation && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={addQuotation}
-            >
-              <ConnectionFileIcon aria-hidden="true" />
-              Insert quotation into Document
-            </Button>
-          )}
-          {quotationNotice && (
-            <Text px="2" fontSize="xs" color={text.secondary}>
-              {quotationNotice}
-            </Text>
+            <Tooltip content="Insert quotation into Document">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Insert quotation into Document"
+                onClick={addQuotation}
+              >
+                <LinkedDocumentTextIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
         </>
       }
@@ -395,25 +381,6 @@ function SelectionConnections({
   const results = candidates.filter(
     (_, index) => related[index]?.data?.citation?.address
   );
-  const bookDetails = Object.fromEntries(
-    candidates.flatMap((book, index) => {
-      const match = related[index]?.data;
-      if (!match?.citation?.address) return [];
-      const excerpt = quotationFromPassage(
-        match.quotationText,
-        match.citation.address.kind
-      );
-      return [
-        [
-          book.uuid,
-          {
-            label: match.citation.label,
-            excerpt: excerpt?.replace(/\s+/g, ' ').slice(0, 120),
-          },
-        ],
-      ];
-    })
-  );
   function open(
     sources: ConnectionSource[],
     position: SuhufPosition,
@@ -447,12 +414,14 @@ function SelectionConnections({
             <XPopoverContent
               aria-label="Passage connections"
               w="min(340px, calc(100vw - 24px))"
-              maxH="min(70dvh, var(--available-height))"
+              maxH="min(420px, 70dvh, var(--available-height))"
+              display="flex"
+              flexDirection="column"
+              overflow="hidden"
               showArrow
             >
               <PassageConnectionsContent
                 books={results}
-                bookDetails={bookDetails}
                 bookStatus={
                   related.some((query) => query.isPending) ? (
                     <Text fontSize="xs">Finding related books…</Text>
@@ -519,13 +488,6 @@ function SelectionConnections({
                         });
                         setConnectionPopoverOpen(false);
                       }
-                    : undefined
-                }
-                quotationNotice={
-                  resolved?.quotationText &&
-                  !quotation &&
-                  selection?.selectedText
-                    ? 'Select words within one passage to quote them.'
                     : undefined
                 }
                 backlinks={resolved?.files}

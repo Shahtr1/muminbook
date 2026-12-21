@@ -164,8 +164,8 @@ it('shows related book sources without offering another citation', async () => {
   expect(await chooser.findByText('Saheeh International')).toBeVisible();
   expect(await chooser.findByText('Ibn Kathir')).toBeVisible();
   expect(
-    chooser.getAllByText(/The full passage and its exact words\./).length
-  ).toBeGreaterThan(0);
+    chooser.queryByText(/The full passage and its exact words\./)
+  ).not.toBeInTheDocument();
   expect(chooser.queryByRole('button', { name: 'Add to Document' })).toBeNull();
   expect(
     chooser.queryByRole('button', { name: 'Insert quotation into Document' })
@@ -291,14 +291,16 @@ it('groups a Document’s citing blocks and opens ordered match navigation', asy
   const popup = within(
     await screen.findByRole('dialog', { name: 'Passage connections' })
   );
+  fireEvent.click(popup.getByRole('tab', { name: 'Files' }));
   const file = await popup.findByRole('button', { name: /Field notes/ });
   expect(file).toHaveTextContent('2 matches');
-  expect(file).toHaveTextContent('First point');
+  expect(file).not.toHaveTextContent('First point');
   expect(popup.getByRole('button', { name: /Other notes/ })).toHaveTextContent(
     '1 match'
   );
-  fireEvent.change(popup.getByRole('textbox', { name: 'Search connections' }), {
-    target: { value: 'Second point' },
+  fireEvent.click(popup.getByRole('button', { name: 'Search connections' }));
+  fireEvent.change(popup.getByRole('textbox', { name: 'Search files' }), {
+    target: { value: 'Field notes' },
   });
   expect(popup.getByRole('button', { name: /Field notes/ })).toHaveTextContent(
     '2 matches'
@@ -312,7 +314,7 @@ it('groups a Document’s citing blocks and opens ordered match navigation', asy
   });
   await waitFor(() =>
     expect(popup.getByRole('textbox', { name: 'Search files' })).toHaveValue(
-      'Second point'
+      'Field notes'
     )
   );
   fireEvent.click(popup.getByRole('button', { name: /Field notes/ }));
@@ -359,8 +361,8 @@ it('inserts only verified selected wording and rejects a mismatched selection', 
     ).not.toBeInTheDocument()
   );
   expect(
-    await screen.findByText('Select words within one passage to quote them.')
-  ).toBeVisible();
+    screen.queryByText('Select words within one passage to quote them.')
+  ).not.toBeInTheDocument();
   cleanup();
   setup();
   fireEvent.click(

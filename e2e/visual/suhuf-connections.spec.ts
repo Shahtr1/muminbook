@@ -1135,8 +1135,27 @@ test('Document links use the read-only opposite pane and restore cancelled selec
         'false'
       );
     await expect(
-      chooser.getByRole('button', { name: 'Whole Document', exact: true })
-    ).toHaveAttribute('aria-pressed', 'true');
+      chooser.getByRole('spinbutton', { name: 'Destination line' })
+    ).toBeEmpty();
+    await expect(
+      chooser.getByRole('spinbutton', { name: 'Destination column' })
+    ).toBeEmpty();
+    await expect(chooser.getByTitle('My reflection')).toHaveCSS(
+      'text-overflow',
+      'ellipsis'
+    );
+    const lineBox = (await chooser
+      .getByRole('spinbutton', {
+        name: 'Destination line',
+      })
+      .boundingBox())!;
+    const cancelBox = (await chooser
+      .getByRole('button', {
+        name: 'Cancel',
+        exact: true,
+      })
+      .boundingBox())!;
+    expect(lineBox.x + lineBox.width).toBeLessThan(cancelBox.x);
     return chooser;
   }
   const cancelled = await chooseDocument(false);
@@ -1173,10 +1192,12 @@ test('Document links use the read-only opposite pane and restore cancelled selec
       state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
     )
   ).toBe(savedRatio);
-  await cancelled.getByRole('button', { name: 'Specific location' }).click();
+  await cancelled
+    .getByRole('spinbutton', { name: 'Destination column' })
+    .fill('1');
   await expect(
-    cancelled.getByRole('spinbutton', { name: 'Destination column' })
-  ).toHaveValue('1');
+    cancelled.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeDisabled();
   await cancelled.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await expect(
@@ -1203,14 +1224,16 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   );
   await expect(resize).toHaveAttribute('aria-valuenow', String(originalSize));
   const commonWidth = (await chooser.boundingBox())!.width;
-  await chooser.getByRole('button', { name: 'Specific location' }).click();
   expect((await chooser.boundingBox())!.width).toBeCloseTo(commonWidth, 0);
-  await expect(
-    chooser.getByRole('spinbutton', { name: 'Destination column' })
-  ).toHaveValue('1');
   await chooser
     .getByRole('spinbutton', { name: 'Destination line' })
     .fill('999');
+  await expect(
+    chooser.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeDisabled();
+  await chooser
+    .getByRole('spinbutton', { name: 'Destination column' })
+    .fill('1');
   await expect(
     chooser.getByRole('button', { name: 'Add link', exact: true })
   ).toBeDisabled();
@@ -1218,12 +1241,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   await chooser
     .getByRole('spinbutton', { name: 'Destination column' })
     .fill('2');
-  await expect(
-    chooser.getByText(
-      'Enter a line and column, or highlight text in the Document below.',
-      { exact: true }
-    )
-  ).toBeVisible();
   await chooser
     .getByRole('document')
     .locator('p')
@@ -2169,11 +2186,13 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expectConnectionPickerContained(picker, 'Apply sources');
   const booksTab = picker.getByRole('tab', { name: 'Books', exact: true });
   const filesTab = picker.getByRole('tab', { name: 'Files', exact: true });
+  await filesTab.click();
   await expect(
     picker.getByText('Search My Files by Document or folder name.')
   ).toBeVisible();
   expect(state.folderRequests()).toBe(folderRequestsBeforeOpeningPicker);
   await booksTab.click();
+  await picker.getByRole('button', { name: 'Search sources' }).click();
   const bookSearch = picker.getByRole('textbox', { name: 'Search books' });
   await bookSearch.fill('Saheeh');
   await expect(picker.getByRole('checkbox')).toHaveCount(1);
@@ -2209,6 +2228,13 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expect(fileIcon).toHaveAttribute('viewBox', '0 0 24 24');
   await expect(fileIcon).toHaveAttribute('fill', 'none');
   await fileResult.click();
+  await picker.getByRole('button', { name: 'Close connection search' }).click();
+  await expect(
+    picker.getByRole('textbox', { name: 'Search files' })
+  ).toHaveCount(0);
+  await expect(
+    picker.getByRole('button', { name: 'Search sources' })
+  ).toBeFocused();
   await picker.getByRole('button', { name: 'Apply sources' }).click();
   await expect
     .poll(() => state.config.layout?.connectionTabs)
@@ -2241,6 +2267,7 @@ test('Connections keeps long Document results inside the picker', async ({
   await picker.getByRole('tab', { name: 'Files', exact: true }).click();
   const results = picker.getByRole('tabpanel', { name: 'Files' });
   await expect(results.getByRole('button')).toHaveCount(matches.length);
+  await expect(results).not.toContainText(matches[0].excerpt);
   expect(
     await results.evaluate(
       (element) => element.scrollHeight > element.clientHeight
@@ -2258,7 +2285,49 @@ test('Connections keeps long Document results inside the picker', async ({
   await expectConnectionPickerContained(picker, 'Open connections');
 });
 
-test('Connections limits related book previews without covering its actions', async ({
+test('Add sources shows an error only after the five-source limit', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: {
+      isBottomTabOpen: true,
+      connectionTabs: Array.from({ length: 5 }, (_, index) => ({
+        kind: 'file',
+        source: String(index + 1).repeat(24),
+        name: `Note ${index + 1}`,
+      })),
+    },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+  });
+  await page
+    .getByTestId('suhuf-bottom-panel-header')
+    .getByRole('button', { name: 'Add sources' })
+    .click();
+  const picker = page.getByRole('dialog', { name: 'Connections sources' });
+  await expect(picker.getByRole('alert')).toHaveCount(0);
+  await picker
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await expect(picker.getByRole('alert')).toHaveText(
+    'Choose no more than 5 sources.'
+  );
+  await expect(
+    picker.getByRole('button', { name: 'Apply sources' })
+  ).toBeDisabled();
+  await picker
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await expect(picker.getByRole('alert')).toHaveCount(0);
+});
+
+test('Connections omits related book wording without covering its actions', async ({
   page,
 }, info) => {
   await setup(page, 'dark');
@@ -2299,10 +2368,11 @@ test('Connections limits related book previews without covering its actions', as
   });
   const picker = page.getByRole('dialog', { name: 'Passage connections' });
   await expect(picker.getByRole('checkbox')).toHaveCount(2);
+  await expect(picker).not.toContainText('A long source passage');
   await expectConnectionPickerContained(picker, 'Open connections');
-  await info.attach('long-book-previews', {
+  await info.attach('related-book-results', {
     body: await picker.screenshot({
-      path: info.outputPath('long-book-previews.png'),
+      path: info.outputPath('related-book-results.png'),
     }),
     contentType: 'image/png',
   });
@@ -2623,10 +2693,10 @@ for (const mode of ['light', 'dark']) {
     });
     await expect(chooser).toBeVisible();
     await expectConnectionPickerContained(chooser, 'Open connections');
-    const search = chooser.getByRole('textbox', { name: 'Search connections' });
     await expect(
-      chooser.getByRole('tab', { name: 'All', exact: true })
+      chooser.getByRole('tab', { name: 'Books', exact: true })
     ).toHaveAttribute('aria-selected', 'true');
+    await expect(chooser.getByRole('tab', { name: 'All' })).toHaveCount(0);
     const categories = chooser.getByRole('tablist', {
       name: 'Connection categories',
     });
@@ -2644,6 +2714,8 @@ for (const mode of ['light', 'dark']) {
         )
         .toBeLessThanOrEqual(1);
     }
+    await chooser.getByRole('button', { name: 'Search connections' }).click();
+    const search = chooser.getByRole('textbox', { name: 'Search books' });
     await search.fill('Saheeh');
     await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
     await expect(
@@ -2964,12 +3036,11 @@ for (const mode of ['light', 'dark']) {
       .click();
     const picker = page.getByRole('dialog', { name: 'Connections sources' });
     await expect(
-      picker.getByText('Search My Files by Document or folder name.')
-    ).toBeVisible();
+      picker.getByRole('tab', { name: 'Books', exact: true })
+    ).toHaveAttribute('aria-selected', 'true');
     expect(state.folderRequests()).toBe(0);
-    await picker
-      .getByRole('textbox', { name: 'Search sources' })
-      .fill('Saheeh');
+    await picker.getByRole('button', { name: 'Search sources' }).click();
+    await picker.getByRole('textbox', { name: 'Search books' }).fill('Saheeh');
     await picker.getByText('Saheeh International', { exact: true }).click();
     await picker.getByRole('button', { name: 'Apply sources' }).click();
     await expect(

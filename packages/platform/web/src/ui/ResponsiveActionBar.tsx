@@ -34,6 +34,7 @@ export type ResponsiveAction = ActionIdentity & {
 export type ResponsiveActionGroup = ActionIdentity & {
   actions: readonly Entry[];
   expandPriority?: number;
+  renderMenu?: (close: () => void) => ReactNode;
 };
 
 type Entry = ResponsiveAction | ResponsiveActionGroup;
@@ -201,11 +202,15 @@ function ActionMenuEntries({
         </Collapsible.Trigger>
         <Collapsible.Content>
           <Stack ps="3" gap={0}>
-            <ActionMenuEntries
-              entries={entry.actions}
-              close={close}
-              appearance={appearance}
-            />
+            {entry.renderMenu ? (
+              entry.renderMenu(close)
+            ) : (
+              <ActionMenuEntries
+                entries={entry.actions}
+                close={close}
+                appearance={appearance}
+              />
+            )}
           </Stack>
         </Collapsible.Content>
       </Collapsible.Root>
@@ -337,13 +342,17 @@ export function ResponsiveActionBar({
             tooltipPlacement={appearance?.tooltipPlacement}
             showArrow={appearance?.showPopoverArrow}
           >
-            {(close) => (
-              <ActionMenuEntries
-                entries={entry.actions}
-                close={close}
-                appearance={appearance}
-              />
-            )}
+            {(close) =>
+              entry.renderMenu ? (
+                entry.renderMenu(close)
+              ) : (
+                <ActionMenuEntries
+                  entries={entry.actions}
+                  close={close}
+                  appearance={appearance}
+                />
+              )
+            }
           </ActionPopover>
         ) : (
           <Tooltip

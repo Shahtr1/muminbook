@@ -160,9 +160,9 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf document editor',
       variants:
-        'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
+        'Compact responsive tool groups, font dropdown, color swatches, nested alignment and direction, and checkmarks for active commands',
       description:
-        'Edit the sample notes and select words to link to an ayah, book passage, or Document. The sample quotation shows its edited status; compare or restore its original wording. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and highlighting or line/column selection. File destinations use the active line number. Resize to see tools move into categories and overflow.',
+        'Edit the sample notes and select words to link to an ayah, book passage, or Document. Choose a font from the dropdown or a text color from the swatches. The sample quotation shows its edited status; compare or restore its original wording. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and optional line and column inputs. File destinations use the active line number. Resize to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

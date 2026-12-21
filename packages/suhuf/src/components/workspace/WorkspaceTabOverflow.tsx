@@ -10,8 +10,8 @@ import { LuEllipsis } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { workspaceTabMaxWidth } from './workspaceAppearance';
 
-const triggerWidth = 24;
-const triggerGap = 4;
+const triggerWidth = 28;
+const triggerGap = 2;
 const triggerSpace = triggerWidth + triggerGap;
 
 export function WorkspaceTabOverflow({

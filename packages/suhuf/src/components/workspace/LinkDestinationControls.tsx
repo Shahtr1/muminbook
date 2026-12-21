@@ -19,6 +19,7 @@ export function LinkDestinationControls({
   sourceKind = 'book',
   search,
   children,
+  footerLeading,
   source,
   selectedText,
   limitMessage,
@@ -37,10 +38,11 @@ export function LinkDestinationControls({
     status?: string;
   };
   children?: ReactNode;
+  footerLeading?: ReactNode;
   source?: string;
   selectedText?: string;
   limitMessage?: string;
-  status: string;
+  status?: string;
   canAdd: boolean;
   onSourceChange: (source: string) => void;
   onRetry?: () => void;
@@ -82,6 +84,9 @@ export function LinkDestinationControls({
             fontSize="xs"
             color={text.secondary}
             truncate
+            minW={0}
+            w="full"
+            maxW="full"
             title={selectedText}
           >
             {selectedText}
@@ -98,7 +103,7 @@ export function LinkDestinationControls({
           if (next) onSourceChange(next);
         }}
       >
-        <Select.Control>
+        <Select.Control minW={0}>
           <Select.Trigger
             aria-label={
               sourceKind === 'document' ? 'Source Document' : 'Source book'
@@ -107,10 +112,14 @@ export function LinkDestinationControls({
             _dark={{ bg: fieldSurface }}
             borderColor={border.default}
             borderRadius="sm"
+            minW={0}
             focusVisibleRing="inside"
             _expanded={{ borderColor: brand.primary }}
           >
             <Select.ValueText
+              minW={0}
+              flex="1"
+              truncate
               placeholder={
                 sourceKind === 'document'
                   ? 'Choose a Document'
@@ -161,7 +170,9 @@ export function LinkDestinationControls({
                   {sourceKind === 'document' && (
                     <ConnectionFileIcon aria-hidden="true" />
                   )}
-                  <Select.ItemText>{item.label}</Select.ItemText>
+                  <Select.ItemText minW={0} flex="1" truncate>
+                    {item.label}
+                  </Select.ItemText>
                   <Select.ItemIndicator color={brand.primary} />
                 </Select.Item>
               ))}
@@ -176,15 +187,18 @@ export function LinkDestinationControls({
         </Text>
       )}
       <Flex align="center" gap="2" wrap="wrap">
-        <Text
-          fontSize="xs"
-          color={text.secondary}
-          flex="1"
-          minW="min(100%, 8rem)"
-          role="status"
-        >
-          {status}
-        </Text>
+        {footerLeading}
+        {status && (
+          <Text
+            fontSize="xs"
+            color={text.secondary}
+            flex="1"
+            minW="min(100%, 8rem)"
+            role="status"
+          >
+            {status}
+          </Text>
+        )}
         {onRetry && (
           <Button size="xs" variant="ghost" onClick={onRetry}>
             Retry

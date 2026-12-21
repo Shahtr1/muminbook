@@ -108,6 +108,10 @@ export function ConnectionSourcesPopover({
           <XPopoverContent
             aria-label="Connections sources"
             w="min(340px, calc(100vw - 24px))"
+            maxH="min(420px, 70dvh, var(--available-height))"
+            display="flex"
+            flexDirection="column"
+            overflow="hidden"
             showArrow
           >
             <ConnectionPicker
@@ -151,7 +155,11 @@ export function ConnectionSourcesPopover({
                 </>
               }
               emptyMessage="No sources found."
-              status={`${draft.length} of ${maxConnectionTabs} sources selected`}
+              error={
+                draft.length > maxConnectionTabs
+                  ? `Choose no more than ${maxConnectionTabs} sources.`
+                  : undefined
+              }
               actionLabel="Apply sources"
               actionDisabled={draft.length > maxConnectionTabs}
               onCancel={() => setOpen(false)}

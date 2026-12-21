@@ -190,6 +190,18 @@ async function documentAction(
         .map((animation) => animation.finished.catch(() => undefined))
     );
   });
+  if (category === 'Font family') {
+    await popup
+      .getByRole('combobox', { name: 'Font family' })
+      .selectOption({ label: action });
+    await expect(popup).toBeHidden();
+    return;
+  }
+  if (category === 'Text color') {
+    await popup.getByRole('button', { name: action, exact: true }).click();
+    await expect(popup).toBeHidden();
+    return;
+  }
   if (subgroup) {
     const path = test.info().outputPath('document-nested-tool-group.png');
     await popup.screenshot({ path });
@@ -3499,7 +3511,8 @@ for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize(viewport);
         await expect(bold).toBeVisible();
       } else {
-        await expect(format).toHaveCSS('width', '40px');
+        await expect(format).toHaveCSS('width', '28px');
+        expect((await tools.boundingBox())!.height).toBeLessThanOrEqual(36);
         await format.click();
         const formatMenu = page.getByRole('dialog', {
           name: 'Format text',
@@ -5577,6 +5590,23 @@ for (const mode of ['light', 'dark'] as const) {
       const overflow = left.getByRole('button', {
         name: 'More left pane tabs',
       });
+      await expect(overflow).toBeVisible();
+      const overflowBox = (await overflow.boundingBox())!;
+      const moveBox = (await left
+        .getByRole('button', {
+          name: 'Move to other pane',
+        })
+        .boundingBox())!;
+      expect(
+        moveBox.x - (overflowBox.x + overflowBox.width)
+      ).toBeLessThanOrEqual(4);
+      expect(
+        Math.abs(
+          overflowBox.y +
+            overflowBox.height / 2 -
+            (moveBox.y + moveBox.height / 2)
+        )
+      ).toBeLessThanOrEqual(1);
       await overflow.click();
       const overflowMenu = page.getByRole('dialog', {
         name: 'More left pane tabs',
