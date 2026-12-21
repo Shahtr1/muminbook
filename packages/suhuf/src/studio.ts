@@ -1,4 +1,5 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
+import { SourceLinkInterruptionPreview } from './components/workspace/SourceLinkInterruptionGuard';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
 import {
   HiddenReadingToolbarsIcon,
@@ -92,6 +93,15 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf passage selection interruption',
+      variants: 'Keep selecting or cancel selection',
+      description:
+        'Review the confirmation shown when leaving a passage selection task.',
+      usage: '<SourceLinkInterruptionGuard />',
+      Preview: SourceLinkInterruptionPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf passage connections',

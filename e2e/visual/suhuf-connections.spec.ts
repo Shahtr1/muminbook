@@ -555,6 +555,26 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   }
   await startLink();
   await expect(editor).toHaveAttribute('contenteditable', 'false');
+  await page.getByRole('button', { name: 'Toggle split', exact: true }).click();
+  const interruption = page.getByRole('dialog', {
+    name: 'Cancel passage selection?',
+  });
+  await expect(interruption).toBeVisible();
+  await interruption.getByRole('button', { name: 'Keep selecting' }).click();
+  await expect(editor).toHaveAttribute('contenteditable', 'false');
+  expect(state.config.layout?.isSplit).toBe(true);
+  await page.evaluate(() =>
+    history.pushState(
+      { ...history.state, idx: (history.state?.idx ?? 0) + 1 },
+      '',
+      `${location.pathname}?selection-check=1`
+    )
+  );
+  await page.evaluate(() => history.back());
+  await expect(interruption).toBeVisible();
+  await interruption.getByRole('button', { name: 'Keep selecting' }).click();
+  await expect(page).toHaveURL(/selection-check=1/);
+  await expect(editor).toHaveAttribute('contenteditable', 'false');
   const controls = pane.getByRole('region', {
     name: 'Choose link destination',
   });
@@ -611,12 +631,18 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await dropdown.click();
   await choices.getByRole('option', { name: 'Arabic Quran' }).click();
   await expectSurfaces(frameColor, contentColor);
-  await pane.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Toggle split', exact: true }).click();
+  await interruption
+    .getByRole('button', { name: 'Cancel selection', exact: true })
+    .click();
+  await expect.poll(() => state.config.layout?.isSplit).toBe(false);
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await expect
     .poll(() => page.evaluate(() => window.getSelection()?.toString()))
     .toBe('My reflection');
   expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Toggle split', exact: true }).click();
+  await expect.poll(() => state.config.layout?.isSplit).toBe(true);
   await startLink();
   const words = pane
     .locator('[data-reading-ayah="1"] [data-reading-text]')
@@ -657,6 +683,33 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await expect(
     connections.getByRole('button', { name: 'Reading notes' })
   ).toBeVisible();
+  await connections
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .click();
+  await startLink();
+  await page.evaluate(() => history.back());
+  await expect(interruption).toBeVisible();
+  await interruption.getByRole('button', { name: 'Keep selecting' }).click();
+  await page
+    .getByRole('button', { name: 'Minimize window', exact: true })
+    .click();
+  await expect(interruption).toBeVisible();
+  await interruption.getByRole('button', { name: 'Keep selecting' }).click();
+  await expect(editor).toHaveAttribute('contenteditable', 'false');
+  if (!hasTouch) {
+    await page.getByText('Dashboard', { exact: true }).first().click();
+    await expect(interruption).toBeVisible();
+    await interruption.getByRole('button', { name: 'Keep selecting' }).click();
+  }
+  await expect(page).toHaveURL(/suhuf\/connections/);
+  await page.evaluate(() => history.back());
+  await interruption
+    .getByRole('button', { name: 'Cancel selection', exact: true })
+    .click();
+  await expect(page).not.toHaveURL(/selection-check=1/);
+  await expect(editor).toHaveAttribute('contenteditable', 'true');
+  await page.evaluate(() => history.forward());
+  await expect(page).toHaveURL(/selection-check=1/);
 });
 
 test('links selected Document text to an edition-independent Quran reference', async ({

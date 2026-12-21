@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "exports": {
+    "./navigation/interruptionGuard": "./src/navigation/interruptionGuard.ts",
     "./files/documentExport": "./src/files/documentExport.ts",
     "./files/hooks/useResources": "./src/files/hooks/useResources.ts",
     "./files/resources": "./src/files/resources.ts",

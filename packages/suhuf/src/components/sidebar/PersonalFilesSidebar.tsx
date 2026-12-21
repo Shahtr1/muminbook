@@ -28,6 +28,7 @@ import {
   type PersonalFilesAction,
 } from './PersonalFilesHeading';
 import { PersonalFileSearchResults } from './PersonalFileSearchResults';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 
 const rootPath = 'my-files';
 
@@ -207,7 +208,11 @@ export function PersonalFilesSidebar() {
           setSelection(null);
           setBrowsedFolder(undefined);
         }}
-        onAction={chooseAction}
+        onAction={(action) =>
+          action === 'trash' || action === 'copy' || action === 'file'
+            ? runAfterInterruption(() => chooseAction(action))
+            : chooseAction(action)
+        }
         searchValue={search}
         onSearchChange={setSearch}
       />

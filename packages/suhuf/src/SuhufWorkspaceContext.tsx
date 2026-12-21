@@ -87,6 +87,7 @@ import {
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { useFileWorkspaceGuard } from './hooks/useFileWorkspaceGuard';
 import { getFileWorkspace } from './suhuf.service';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -447,7 +448,9 @@ export function SuhufProvider({
     file: ResourceSummary,
     onLimit = () => toast.error({ message: suhufFileTabLimitMessage })
   ) {
-    guardFileWorkspace(file, () => openOwnedPersonalFile(file, onLimit));
+    runAfterInterruption(() => {
+      void guardFileWorkspace(file, () => openOwnedPersonalFile(file, onLimit));
+    });
   }
 
   function openOwnedPersonalFile(file: ResourceSummary, onLimit: () => void) {
@@ -546,11 +549,13 @@ export function SuhufProvider({
     direction: Direction,
     edit: (panel: SuhufPanel) => SuhufPanel
   ) {
-    const current = getWorkspacePanels(currentConfig());
-    const updated = current.map((panel) =>
-      panel.direction === direction ? edit(panel) : panel
-    );
-    updateConfig({ panels: focusPane(updated, direction) });
+    runAfterInterruption(() => {
+      const current = getWorkspacePanels(currentConfig());
+      const updated = current.map((panel) =>
+        panel.direction === direction ? edit(panel) : panel
+      );
+      updateConfig({ panels: focusPane(updated, direction) });
+    });
   }
 
   const updateLayout = useCallback(
@@ -656,7 +661,7 @@ export function SuhufProvider({
     updateReadingFile,
     recordPosition,
     getLocalPosition,
-    toggleSplit,
+    toggleSplit: () => runAfterInterruption(toggleSplit),
     toggleLeftSidebar: () => {
       const current = currentConfig();
       const isLeftTabOpen = !current?.layout?.isLeftTabOpen;
@@ -681,7 +686,7 @@ export function SuhufProvider({
           ? { ...current, showToolbars: !current.showToolbars }
           : current
       ),
-    openFile,
+    openFile: (source) => runAfterInterruption(() => openFile(source)),
     fileTreeFolders: config?.fileTreeFolders,
     setFileTreeFolderExpanded: (id, expanded) => {
       if (currentConfig()?.fileTreeFolders?.[id] !== expanded) {
@@ -713,34 +718,36 @@ export function SuhufProvider({
       editPanel(direction, (panel) => closePaneTab(panel, id));
     },
     moveTab: (direction) => {
-      const config = currentConfig();
-      const source = panels.find((panel) => panel.direction === direction)!;
-      if (!source.activeTabId) return;
-      const fullPanels = getWorkspacePanels(config).map((panel) =>
-        panel.direction === direction
-          ? selectPaneTab(panel, source.activeTabId ?? null)
-          : panel
-      );
-      const move = moveWorkspaceTab(
-        { ...config, panels: fullPanels },
-        direction
-      );
-      if (!move) {
-        toast.error({
-          message: 'Close a tab in the other pane before moving this one.',
-        });
-        return;
-      }
-      const identity = sourcePositionIdentity(source);
-      const key = positionKey(identity);
-      const position = findSavedPosition(
-        config?.positions,
-        identity,
-        legacyPanePositions(direction, identity)
-      );
-      if (position && !getLocalPosition(key) && !config?.positions?.[key])
-        recordPosition(key, position);
-      updateConfig(move.patch);
+      runAfterInterruption(() => {
+        const config = currentConfig();
+        const source = panels.find((panel) => panel.direction === direction)!;
+        if (!source.activeTabId) return;
+        const fullPanels = getWorkspacePanels(config).map((panel) =>
+          panel.direction === direction
+            ? selectPaneTab(panel, source.activeTabId ?? null)
+            : panel
+        );
+        const move = moveWorkspaceTab(
+          { ...config, panels: fullPanels },
+          direction
+        );
+        if (!move) {
+          toast.error({
+            message: 'Close a tab in the other pane before moving this one.',
+          });
+          return;
+        }
+        const identity = sourcePositionIdentity(source);
+        const key = positionKey(identity);
+        const position = findSavedPosition(
+          config?.positions,
+          identity,
+          legacyPanePositions(direction, identity)
+        );
+        if (position && !getLocalPosition(key) && !config?.positions?.[key])
+          recordPosition(key, position);
+        updateConfig(move.patch);
+      });
     },
     focusMode: focus.mode,
     setFocusMode: (mode) =>

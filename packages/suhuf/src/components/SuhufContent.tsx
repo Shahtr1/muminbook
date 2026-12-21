@@ -23,6 +23,7 @@ import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
 import { LuMaximize } from 'react-icons/lu';
 import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
 import { hasRecitableQuranTab } from '../recitationSource';
+import { SourceLinkInterruptionGuard } from './workspace/SourceLinkInterruptionGuard';
 
 const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
@@ -185,6 +186,7 @@ export const SuhufContent = ({
           renderTabBarActions={focused ? undefined : renderTabBarActions}
         />
         <PassageConnectionsPopover />
+        <SourceLinkInterruptionGuard />
       </Flex>
     </SuhufRecitationContext.Provider>
   );

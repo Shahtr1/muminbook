@@ -1,4 +1,5 @@
 import spacings from '@muminbook/web/ui/theme/spacings';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import type { AnalyticsApp } from '@muminbook/core';
@@ -117,8 +118,14 @@ export const AppContainer = ({
               title={windowTitle}
               contentRef={setWindowHeaderSlot}
               isWindowBusy={isActiveWindowBusy}
-              onClose={() => setPendingCloseId(activeWindowId)}
-              onMinimize={() => leaveWindow('minimize', minimizeWindow)}
+              onClose={() =>
+                runAfterInterruption(() => setPendingCloseId(activeWindowId))
+              }
+              onMinimize={() =>
+                runAfterInterruption(() =>
+                  leaveWindow('minimize', minimizeWindow)
+                )
+              }
             />
           )
         ) : (
@@ -154,7 +161,11 @@ export const AppContainer = ({
               )
             }
             onOpen={openWindow}
-            onClose={setPendingCloseId}
+            onClose={(id) =>
+              id === activeWindowId
+                ? runAfterInterruption(() => setPendingCloseId(id))
+                : setPendingCloseId(id)
+            }
           />
         </Flex>
       )}
