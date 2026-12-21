@@ -24,7 +24,6 @@ export function DocumentLinkDestination({
   openDocuments,
   onAdd,
   onCancel,
-  allowNewSource = true,
   limitMessage,
   searchFiles = searchPersonalResources,
   loadDocument = getDocument,
@@ -33,7 +32,6 @@ export function DocumentLinkDestination({
   openDocuments: ResourceSummary[];
   onAdd: (citation: DocumentCitation) => void;
   onCancel: () => void;
-  allowNewSource?: boolean;
   limitMessage?: string;
   searchFiles?: typeof searchPersonalResources;
   loadDocument?: typeof getDocument;
@@ -71,8 +69,7 @@ export function DocumentLinkDestination({
     ...(file ? [file] : []),
   ].filter(
     (item, index, items) =>
-      items.findIndex((other) => other._id === item._id) === index &&
-      (allowNewSource || openDocuments.some((open) => open._id === item._id))
+      items.findIndex((other) => other._id === item._id) === index
   );
   const document = useQuery({
     queryKey: ['suhuf-document-link-preview', file?._id],

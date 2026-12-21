@@ -1,6 +1,5 @@
 import { Button, Flex } from '@chakra-ui/react';
 import {
-  maxSuhufFileTabs,
   QuranDivisionType,
   type QuranDivisionColors,
   type QuranPassage,
@@ -341,18 +340,12 @@ function LinkDestinationPane({
   width: number;
   divisionColors: QuranDivisionColors;
 }) {
-  const { sourceLink, finishSourceLink, panels } = useSuhufWorkspaceContext();
+  const { sourceLink, finishSourceLink } = useSuhufWorkspaceContext();
   const { books } = useBooks();
   const [requestedSource, setRequestedSource] = useState<string>();
   const [selected, setSelected] = useState<{ source: string; uuid: number }>();
-  const tabs = panels.flatMap(({ tabs }) => tabs ?? []);
-  const atLimit = tabs.length >= maxSuhufFileTabs;
-  const available = eligibleConnectionBooks(books).filter(
-    (book) =>
-      !atLimit ||
-      Boolean(panel.activeTabId) ||
-      tabs.some((tab) => tab.fileType === 'reading' && tab.source === book.uuid)
-  );
+  // Selection previews do not create or replace saved pane tabs.
+  const available = eligibleConnectionBooks(books);
   const source =
     available.find((book) => book.uuid === (requestedSource ?? panel.source))
       ?.uuid ?? available[0]?.uuid;
@@ -370,10 +363,8 @@ function LinkDestinationPane({
         source={source}
         selectedText={sourceLink?.text}
         limitMessage={
-          atLimit
-            ? panel.activeTabId
-              ? 'The selected book temporarily takes the place of this pane’s active tab.'
-              : 'Choose an open book, or cancel and close a tab to make room.'
+          panel.activeTabId
+            ? 'The selected book temporarily takes the place of this pane’s active tab.'
             : undefined
         }
         status={
@@ -486,14 +477,9 @@ function WorkspacePane({
           <DocumentLinkDestination
             selectedText={sourceLink.text}
             openDocuments={documents}
-            allowNewSource={
-              tabs.length < maxSuhufFileTabs || Boolean(panel.activeTabId)
-            }
             limitMessage={
-              tabs.length >= maxSuhufFileTabs
-                ? panel.activeTabId
-                  ? 'The selected Document temporarily takes the place of this pane’s active tab.'
-                  : 'Choose an open Document, or cancel and close a tab to make room.'
+              panel.activeTabId
+                ? 'The selected Document temporarily takes the place of this pane’s active tab.'
                 : undefined
             }
             onAdd={finishSourceLink}

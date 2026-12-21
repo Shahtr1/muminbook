@@ -702,6 +702,7 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await expect(
     related.getByRole('checkbox', { name: /Ibn Kathir/ })
   ).toBeVisible();
+  await related.screenshot({ path: info.outputPath('related-sources.png') });
   await expect(
     related.getByRole('button', { name: 'Add to Document' })
   ).toHaveCount(0);
@@ -1122,6 +1123,92 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     .poll(() => documentCitations(state.savedDocument().content))
     .toEqual([]);
   await expect(editor.locator('[data-document-citation]')).toHaveCount(0);
+});
+
+test('a full tab list still allows temporary book selection in an empty pane', async ({
+  page,
+}) => {
+  const fileId = 'b'.repeat(24);
+  const tabs = [
+    {
+      id: `file:${fileId}`,
+      fileType: 'user' as const,
+      source: fileId,
+      name: 'Reading notes',
+    },
+    ...['indopak', 'sahih', 'ibn-kathir', 'other'].map((source) => ({
+      id: `book:${source}`,
+      fileType: 'reading' as const,
+      source,
+    })),
+  ];
+  const state = await setup(
+    page,
+    'dark',
+    {
+      layout: { isSplit: true, isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs,
+        },
+        {
+          direction: 'right',
+          active: false,
+          fileType: 'none',
+          activeTabId: null,
+          tabs: [],
+        },
+      ],
+    },
+    true
+  );
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  await editor.press('Control+A');
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.getByRole('tab', { name: 'Source', exact: true }).click();
+  await page.getByRole('button', { name: 'Book', exact: true }).click();
+  const chooser = page.getByRole('region', { name: 'Right pane' });
+  await expect(chooser.getByText('Choose link destination')).toBeVisible();
+  await chooser.getByRole('combobox', { name: 'Source book' }).click();
+  await expect(
+    page.getByRole('option', { name: 'Saheeh International' })
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.route('**/resources/search?**', (route) =>
+    route.fulfill({
+      json: {
+        matches: [
+          {
+            _id: 'c'.repeat(24),
+            type: 'file',
+            fileFormat: 'document',
+            name: 'Study notes',
+            path: 'my-files/Study notes',
+          },
+        ],
+        hasMore: false,
+      },
+    })
+  );
+  await editor.press('Control+A');
+  await page.getByRole('button', { name: 'Link', exact: true }).click();
+  await page.getByRole('tab', { name: 'Source', exact: true }).click();
+  await page.getByRole('button', { name: 'Document', exact: true }).click();
+  await chooser.getByRole('combobox', { name: 'Source Document' }).click();
+  await page.getByRole('textbox', { name: 'Search My Files' }).fill('Study');
+  await expect(
+    page.getByRole('option', { name: 'Study notes', exact: true })
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await chooser.getByRole('button', { name: 'Cancel', exact: true }).click();
+  expect(state.config.panels?.[0].tabs).toEqual(tabs);
+  expect(state.config.panels?.[1].tabs).toEqual([]);
 });
 
 test('links selected Document text to an edition-independent Quran reference', async ({
