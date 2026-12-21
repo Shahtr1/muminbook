@@ -186,6 +186,16 @@ public final class PrayerPlugin extends Plugin {
         });
     }
 
+    @PluginMethod
+    public void setRingingAppearance(PluginCall call) {
+        try {
+            RingingAppearance.save(getContext(), call.getString("mode"));
+            call.resolve();
+        } catch (IllegalArgumentException failure) {
+            call.reject("Choose a valid appearance.");
+        }
+    }
+
     private void resolveState(PluginCall call) {
         try {
             call.resolve(state());

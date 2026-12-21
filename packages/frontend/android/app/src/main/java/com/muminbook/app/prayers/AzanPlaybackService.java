@@ -11,18 +11,22 @@ import android.os.Looper;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
-import com.muminbook.app.MainActivity;
 import com.muminbook.app.R;
 import java.io.IOException;
 
 public final class AzanPlaybackService extends Service {
     private static final int NOTIFICATION = 41;
-    private static final String STOP = "com.muminbook.app.prayers.STOP";
+    static final String STOP = "com.muminbook.app.prayers.STOP";
+    private static boolean ringing;
     private final Handler timer = new Handler(Looper.getMainLooper());
 
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    static boolean isRinging() {
+        return ringing;
     }
 
     @Override
@@ -33,6 +37,7 @@ public final class AzanPlaybackService extends Service {
         }
         String prayer = intent.getStringExtra("prayer");
         PrayerAlarms.ensureChannel(this);
+        ringing = true;
         startForeground(NOTIFICATION, notification(prayer));
         timer.removeCallbacksAndMessages(null);
         // Bound the wake lock and foreground lifetime even if a codec never reports completion.
@@ -62,12 +67,17 @@ public final class AzanPlaybackService extends Service {
     }
 
     private Notification notification(String prayer) {
-        var open = PendingIntent.getActivity(this, 41, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        var open = PendingIntent.getActivity(this, 41, new Intent(this, RingingActivity.class)
+            .putExtra("prayer", prayer), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         var stop = PendingIntent.getService(this, 42, new Intent(this, AzanPlaybackService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         return new NotificationCompat.Builder(this, PrayerAlarms.CHANNEL)
             .setSmallIcon(R.drawable.mb_launcher_foreground).setContentTitle(PrayerAlarms.notificationTitle(prayer))
             .setContentText("Prayer reminder is playing").setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setContentIntent(open).setOnlyAlertOnce(true).setOngoing(true)
+            .setColor(RingingAppearance.themed(this).getColor(R.color.ringing_accent))
+            .setContentIntent(open).setFullScreenIntent(open, true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setOnlyAlertOnce(true).setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, "Stop sound", stop).build();
     }
@@ -76,6 +86,8 @@ public final class AzanPlaybackService extends Service {
     public void onDestroy() {
         timer.removeCallbacksAndMessages(null);
         AzanAudio.stopReminder();
+        ringing = false;
+        RingingActivity.closeIfOpen();
         stopForeground(STOP_FOREGROUND_REMOVE);
         super.onDestroy();
     }
