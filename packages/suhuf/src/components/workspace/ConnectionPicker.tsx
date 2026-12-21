@@ -11,6 +11,10 @@ import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState, type ReactNode } from 'react';
 import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 
 const categories = [
   { value: 'all', label: 'All' },
@@ -23,12 +27,14 @@ export function ConnectionPickerOption({
   checked,
   disabled,
   detail,
+  excerpt,
   onToggle,
 }: {
   name: string;
   checked: boolean;
   disabled?: boolean;
   detail?: string;
+  excerpt?: string;
   onToggle: () => void;
 }) {
   const { surface } = useSemanticColors();
@@ -37,6 +43,7 @@ export function ConnectionPickerOption({
       checked={checked}
       disabled={disabled}
       onCheckedChange={onToggle}
+      maxW="full"
     >
       <Checkbox.HiddenInput />
       <Checkbox.Control
@@ -44,11 +51,16 @@ export function ConnectionPickerOption({
       >
         <Checkbox.Indicator />
       </Checkbox.Control>
-      <Checkbox.Label>
+      <Checkbox.Label minW={0} overflowWrap="anywhere">
         {name}
         {detail && (
           <Text as="span" display="block" fontSize="xs">
             {detail}
+          </Text>
+        )}
+        {excerpt && (
+          <Text as="span" display="-webkit-box" lineClamp={2} fontSize="xs">
+            {excerpt}
           </Text>
         )}
       </Checkbox.Label>
@@ -95,11 +107,15 @@ export function ConnectionPicker({
   const visibleFiles = category !== 'books' && files;
   return (
     <Popover.Body
+      className={suhufScrollbarClassName}
+      css={suhufScrollbarStyles}
       display="flex"
       flexDirection="column"
       gap="2"
       minH={0}
-      maxH="calc(var(--available-height) - 16px)"
+      maxH="min(70dvh, calc(var(--available-height) - 16px))"
+      overflowY="auto"
+      overflowX="hidden"
     >
       {leadingAction}
       <XSearch
@@ -117,6 +133,7 @@ export function ConnectionPicker({
         display="flex"
         flexDirection="column"
         minH={0}
+        minW={0}
       >
         <Tabs.List
           aria-label="Connection categories"
@@ -138,10 +155,13 @@ export function ConnectionPicker({
           ))}
         </Tabs.List>
         <Tabs.Content
+          className={suhufScrollbarClassName}
+          css={suhufScrollbarStyles}
           value={category}
           maxH="40dvh"
           minH={0}
           overflowY="auto"
+          overflowX="hidden"
           p="0"
           pt="2"
         >

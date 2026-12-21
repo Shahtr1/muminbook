@@ -10,6 +10,10 @@ import {
 } from '@chakra-ui/react';
 import { getDocumentBacklinks } from '@muminbook/web/files/resources';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -146,6 +150,8 @@ export function DocumentBacklinksMenu({
       <Portal>
         <Popover.Positioner>
           <XPopoverContent
+            className={suhufScrollbarClassName}
+            css={suhufScrollbarStyles}
             aria-label="Document links"
             maxH="min(60dvh, 320px)"
             overflowY="auto"

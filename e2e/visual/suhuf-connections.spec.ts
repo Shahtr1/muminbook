@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
@@ -10,6 +10,38 @@ import {
 } from '../../packages/platform/core/src/nativeDocument';
 
 test.setTimeout(60_000);
+
+async function expectConnectionPickerContained(
+  picker: Locator,
+  actionLabel: string
+) {
+  const bounds = (await picker.boundingBox())!;
+  const tabs = (await picker
+    .getByRole('tablist', { name: 'Connection categories' })
+    .boundingBox())!;
+  const action = (await picker
+    .getByRole('button', { name: actionLabel })
+    .boundingBox())!;
+  const results = (await picker.getByRole('tabpanel').boundingBox())!;
+  const viewport = await picker.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.y).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(tabs.y + tabs.height).toBeLessThanOrEqual(action.y + 1);
+  expect(results.y + results.height).toBeLessThanOrEqual(action.y + 1);
+  expect(action.y + action.height).toBeLessThanOrEqual(
+    bounds.y + bounds.height + 1
+  );
+  expect(
+    await picker.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1
+    )
+  ).toBe(true);
+}
 
 async function setup(
   page: Page,
@@ -2134,6 +2166,7 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   const folderRequestsBeforeOpeningPicker = state.folderRequests();
   await header.getByRole('button', { name: 'Add sources' }).click();
   const picker = page.getByRole('dialog', { name: 'Connections sources' });
+  await expectConnectionPickerContained(picker, 'Apply sources');
   const booksTab = picker.getByRole('tab', { name: 'Books', exact: true });
   const filesTab = picker.getByRole('tab', { name: 'Files', exact: true });
   await expect(
@@ -2180,6 +2213,99 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expect
     .poll(() => state.config.layout?.connectionTabs)
     .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
+});
+
+test('Connections keeps long Document results inside the picker', async ({
+  page,
+}) => {
+  const matches = Array.from({ length: 45 }, (_, index) => ({
+    id: String(index + 1).padStart(24, '0'),
+    name: `Research Document ${index + 1} with a longer descriptive title`,
+    blockId: `block-${index + 1}`,
+    excerpt: 'A longer passage excerpt that must stay within the picker width.',
+  }));
+  await setup(page, 'dark', undefined, true, undefined, matches);
+  const words = page
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const picker = page.getByRole('dialog', { name: 'Passage connections' });
+  await picker.getByRole('tab', { name: 'Files', exact: true }).click();
+  const results = picker.getByRole('tabpanel', { name: 'Files' });
+  await expect(results.getByRole('button')).toHaveCount(matches.length);
+  expect(
+    await results.evaluate(
+      (element) => element.scrollHeight > element.clientHeight
+    )
+  ).toBe(true);
+  await expect(results).toHaveClass(/suhuf-scrollbar/);
+  expect(
+    await results.evaluate((element) =>
+      getComputedStyle(element, '::-webkit-scrollbar').getPropertyValue('width')
+    )
+  ).toBe('10px');
+  await results
+    .getByRole('button', { name: /Research Document 45/ })
+    .scrollIntoViewIfNeeded();
+  await expectConnectionPickerContained(picker, 'Open connections');
+});
+
+test('Connections limits related book previews without covering its actions', async ({
+  page,
+}, info) => {
+  await setup(page, 'dark');
+  await page.route('**/suhuf/citations?**', (route) => {
+    const source = new URL(route.request().url()).searchParams.get('source');
+    if (source !== 'sahih' && source !== 'ibn-kathir') return route.fallback();
+    return route.fulfill({
+      json: {
+        citation: {
+          address: {
+            source,
+            edition: 'fixture-edition',
+            kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+            passage: '1',
+          },
+          label: `${source} · 1:1`,
+        },
+        uuid: 1,
+        quotationText:
+          'A long source passage with enough words to wrap across many lines. '.repeat(
+            12
+          ),
+        files: [],
+      },
+    });
+  });
+  const words = page
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const picker = page.getByRole('dialog', { name: 'Passage connections' });
+  await expect(picker.getByRole('checkbox')).toHaveCount(2);
+  await expectConnectionPickerContained(picker, 'Open connections');
+  await info.attach('long-book-previews', {
+    body: await picker.screenshot({
+      path: info.outputPath('long-book-previews.png'),
+    }),
+    contentType: 'image/png',
+  });
 });
 
 test('Persists separate book text sizes for the main reader and Connections', async ({
@@ -2496,6 +2622,7 @@ for (const mode of ['light', 'dark']) {
       exact: true,
     });
     await expect(chooser).toBeVisible();
+    await expectConnectionPickerContained(chooser, 'Open connections');
     const search = chooser.getByRole('textbox', { name: 'Search connections' });
     await expect(
       chooser.getByRole('tab', { name: 'All', exact: true })

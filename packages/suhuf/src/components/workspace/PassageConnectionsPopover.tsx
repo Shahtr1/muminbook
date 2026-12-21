@@ -207,12 +207,8 @@ export function PassageConnectionsContent({
               <ConnectionPickerOption
                 key={book.uuid}
                 name={book.label}
-                detail={
-                  `${book.sourceMetadata?.resourceGroup === 'tafsirs' ? 'Commentary on this ayah' : 'Same ayah'} (1 match)` +
-                  (bookDetails?.[book.uuid]?.excerpt
-                    ? ` · ${bookDetails[book.uuid].excerpt}`
-                    : '')
-                }
+                detail={`${book.sourceMetadata?.resourceGroup === 'tafsirs' ? 'Commentary on this ayah' : 'Same ayah'} (1 match)`}
+                excerpt={bookDetails?.[book.uuid]?.excerpt}
                 checked={selected.includes(book.uuid)}
                 onToggle={() =>
                   setSelected((current) =>
@@ -242,13 +238,22 @@ export function PassageConnectionsContent({
                 onClick={() => onBacklink?.(matches)}
               >
                 <ConnectionFileIcon aria-hidden="true" />
-                <Flex direction="column" align="start" minW="0">
+                <Flex
+                  direction="column"
+                  align="start"
+                  minW="0"
+                  overflowWrap="anywhere"
+                >
                   <Text>{matches[0].name}</Text>
                   <Text fontSize="xs" color={text.secondary}>
                     Your note · {matches.length}{' '}
                     {matches.length === 1 ? 'match' : 'matches'}
-                    {excerpt ? ` · ${excerpt}` : ''}
                   </Text>
+                  {excerpt && (
+                    <Text fontSize="xs" color={text.secondary} lineClamp={2}>
+                      {excerpt}
+                    </Text>
+                  )}
                 </Flex>
               </Button>
             ))}

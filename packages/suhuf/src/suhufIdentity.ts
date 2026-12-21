@@ -114,8 +114,8 @@ export const suhufWindowAppearance = {
     },
     button: {
       w: { base: 'calc(100% - 4px)', md: '80%' },
-      h: { base: '28px', md: '24px' },
-      minH: { mdDown: '28px' },
+      h: { base: '30px', md: '24px' },
+      minH: { mdDown: '30px' },
       flexShrink: { mdDown: 0 },
       '& svg': { boxSize: { base: '13px', md: '15px' } },
       borderRadius: 'sm',
