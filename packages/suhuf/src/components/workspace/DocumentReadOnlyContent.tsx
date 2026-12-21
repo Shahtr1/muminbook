@@ -33,10 +33,13 @@ export function DocumentReadOnlyContent({
   locationRequest?: {
     line: number;
     column: number;
+    location?: DocumentAddress['location'];
+    onCoordinatesChange?: (line: number, column: number) => void;
     onResolve: (location: DocumentAddress['location']) => void;
   };
   reader?: {
     viewport: RefObject<HTMLDivElement | null>;
+    background?: string;
     targetBlockId?: string;
     targetOffset?: number;
     jumpToTarget?: boolean;
@@ -67,14 +70,18 @@ export function DocumentReadOnlyContent({
   }, [editor, content, onContentRendered]);
   const { rows } = useDocumentLineGuides(reader ? editor : null, canvas);
   let targetPosition: number | undefined;
-  if (reader?.targetBlockId && editor)
+  const targetBlockId =
+    locationRequest?.location?.blockId ?? reader?.targetBlockId;
+  const targetOffset =
+    locationRequest?.location?.offset ?? reader?.targetOffset ?? 0;
+  if (targetBlockId && editor)
     editor.state.doc.descendants((node, position) => {
       if (
         node.isTextblock &&
-        node.attrs.id === reader.targetBlockId &&
-        (reader.targetOffset ?? 0) <= node.content.size
+        node.attrs.id === targetBlockId &&
+        targetOffset <= node.content.size
       )
-        targetPosition = position + 1 + (reader.targetOffset ?? 0);
+        targetPosition = position + 1 + targetOffset;
     });
   const activeIndex =
     targetPosition === undefined
@@ -105,6 +112,8 @@ export function DocumentReadOnlyContent({
   const requestedLine = locationRequest?.line;
   const requestedColumn = locationRequest?.column;
   const onResolve = locationRequest?.onResolve;
+  const stableLocation = locationRequest?.location;
+  const onCoordinatesChange = locationRequest?.onCoordinatesChange;
   useEffect(() => {
     const surface = canvas.current;
     if (!editor || !surface || !onLocationSelect) return;
@@ -137,6 +146,18 @@ export function DocumentReadOnlyContent({
   useEffect(() => {
     if (!editor || requestedLine === undefined || requestedColumn === undefined)
       return;
+    if (stableLocation) {
+      // Keep the selected text offset fixed while its manual line is edited.
+      if (targetPosition === undefined) return;
+      const coordinates = documentLineCoordinates(editor, rows, targetPosition);
+      if (
+        coordinates &&
+        (coordinates.line !== requestedLine ||
+          coordinates.column !== requestedColumn)
+      )
+        onCoordinatesChange?.(coordinates.line, coordinates.column);
+      return;
+    }
     onResolve?.(
       documentLineLocation(editor, rows, requestedLine, requestedColumn)
     );
@@ -155,6 +176,9 @@ export function DocumentReadOnlyContent({
     requestedLine,
     requestedColumn,
     onResolve,
+    stableLocation,
+    targetPosition,
+    onCoordinatesChange,
     reader?.viewport,
   ]);
   const documentContent = (
@@ -189,7 +213,7 @@ export function DocumentReadOnlyContent({
         minH="0"
         minW="0"
         overflow="auto"
-        bg={surface.content}
+        bg={reader.background ?? surface.content}
         className={suhufScrollbarClassName}
         onScroll={reader.onScroll}
       >
@@ -197,7 +221,7 @@ export function DocumentReadOnlyContent({
           canvas={canvas}
           rows={rows}
           activeLine={
-            locationRequest
+            locationRequest && !stableLocation
               ? rows[locationRequest.line - 1]
                 ? locationRequest.line
                 : undefined
@@ -205,7 +229,6 @@ export function DocumentReadOnlyContent({
                 ? undefined
                 : activeIndex + 1
           }
-          numbers
           shading
         >
           {documentContent}

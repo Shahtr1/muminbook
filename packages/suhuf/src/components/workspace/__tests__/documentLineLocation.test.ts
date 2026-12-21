@@ -5,6 +5,7 @@ import { documentContentExtensions } from '../documentContentExtensions';
 import {
   documentLineCoordinates,
   documentLineLocation,
+  documentLineRanges,
 } from '../documentLineLocation';
 
 const blockId = '3e497128-bfb2-46fb-915e-12efcb564ab1';
@@ -35,15 +36,16 @@ const editor = () =>
 const editors: Editor[] = [];
 afterEach(() => editors.splice(0).forEach((item) => item.destroy()));
 
-it('resolves wrapped display coordinates by Unicode characters and stable block offsets', () => {
+it('numbers manual lines and counts Unicode columns across wrapped continuations', () => {
   const instance = editor();
   editors.push(instance);
-  const rows = [
-    { position: 1 },
-    { position: 6 },
-    { position: 12 },
-    { position: 13 },
-  ];
+  const rows = documentLineRanges(instance);
+  expect(rows).toEqual([
+    { position: 1, end: 5 },
+    { position: 6, end: 10 },
+    { position: 12, end: 12 },
+    { position: 13, end: 13 },
+  ]);
   expect(documentLineLocation(instance, rows, 1, 3)).toEqual({
     blockId,
     offset: 3,
@@ -68,9 +70,53 @@ it('resolves wrapped display coordinates by Unicode characters and stable block 
   expect(documentLineLocation(instance, rows, 3, 1)?.offset).toBe(0);
   expect(documentLineLocation(instance, rows, 4, 1)).toBeUndefined();
   expect(documentLineLocation(instance, rows, 1, 99)).toBeUndefined();
+  expect(documentLineLocation(instance, rows, 1, 5)).toBeUndefined();
   expect(documentLineLocation(instance, rows, 1, 0)).toBeUndefined();
   expect(documentLineLocation(instance, rows, 0, 1)).toBeUndefined();
   expect(documentLineLocation(instance, rows, 1.5, 1)).toBeUndefined();
+});
+
+it('numbers pasted newlines, soft breaks, empty paragraphs and list items without using width', () => {
+  const instance = editor();
+  editors.push(instance);
+  instance.commands.setContent({
+    type: 'doc',
+    content: [
+      { type: 'paragraph', content: [{ type: 'text', text: 'a\nb\r\nc' }] },
+      {
+        type: 'paragraph',
+        content: [{ type: 'hardBreak' }, { type: 'hardBreak' }],
+      },
+      {
+        type: 'bulletList',
+        content: [
+          {
+            type: 'listItem',
+            content: [
+              {
+                type: 'paragraph',
+                content: [
+                  { type: 'text', text: 'A long sentence '.repeat(80) },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  });
+  const rows = documentLineRanges(instance);
+  expect(rows).toHaveLength(7);
+  expect(rows.slice(0, 3)).toEqual([
+    { position: 1, end: 2 },
+    { position: 3, end: 4 },
+    { position: 6, end: 7 },
+  ]);
+  const last = rows[6];
+  expect(documentLineCoordinates(instance, rows, last.position + 70)).toEqual({
+    line: 7,
+    column: 71,
+  });
 });
 
 it('keeps locations through unrelated edits and rejects changed or removed context', () => {

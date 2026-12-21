@@ -3,6 +3,7 @@ import type { DocumentCitation, DocumentNode } from '@muminbook/core';
 import { useState } from 'react';
 import { DocumentEditor } from './DocumentEditor';
 import { LinkDestinationControls } from './LinkDestinationControls';
+import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 
@@ -55,6 +56,7 @@ export function DocumentEditorPreview() {
   const [link, setLink] = useState<{
     finish: (citation?: DocumentCitation) => void;
     text: string;
+    kind?: 'book' | 'document';
   }>();
   const [source, setSource] = useState('sahih');
   const sourceLabel = `${sampleBooks.find((book) => book.uuid === source)?.label} · 1:1`;
@@ -62,8 +64,8 @@ export function DocumentEditorPreview() {
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Flex
         w="full"
-        direction="column"
-        h="320px"
+        direction={{ base: 'column', md: 'row' }}
+        h="480px"
         minW="0"
         borderWidth="1px"
         borderRadius="md"
@@ -78,51 +80,44 @@ export function DocumentEditorPreview() {
             { uuid: 1, totalAyat: 7 },
             { uuid: 2, totalAyat: 286 },
           ]}
-          onChooseSource={(text, finish) => setLink({ text, finish })}
-          documentSources={{
-            searchFiles: async (query) => ({
-              matches: 'study notes'.includes(query.toLowerCase())
-                ? [
-                    {
-                      _id: 'b'.repeat(24),
-                      name: 'Study notes',
-                      type: 'file',
-                      fileFormat: 'document',
-                      path: 'my-files/Study notes',
-                    },
-                  ]
-                : [],
-              hasMore: false,
-            }),
-            loadDocument: async () => ({
-              schemaVersion: 1,
-              revision: 0,
-              content: sample,
-            }),
-          }}
+          onChooseSource={(text, finish, kind) =>
+            setLink({ text, finish, kind })
+          }
           onCitationOpen={() => setOpened(true)}
           status={
             opened && <Text role="status">Opened the sample citation.</Text>
           }
         />
-        {link && (
-          <LinkDestinationControls
-            books={sampleBooks}
-            source={source}
+        {link?.kind === 'document' ? (
+          <DocumentLinkDestination
             selectedText={link.text}
-            status={sourceLabel}
-            canAdd
-            onSourceChange={setSource}
-            onAdd={() => {
-              link.finish({
-                address: {
-                  source,
-                  edition: 'sample',
-                  kind: 'ayah',
-                  passage: '1',
+            openDocuments={[
+              {
+                _id: 'b'.repeat(24),
+                name: 'Study notes',
+                type: 'file',
+                fileFormat: 'document',
+              },
+            ]}
+            loadDocument={async () => ({
+              schemaVersion: 1,
+              revision: 0,
+              content: sample,
+            })}
+            searchFiles={async () => ({
+              matches: [
+                {
+                  _id: 'b'.repeat(24),
+                  name: 'Study notes',
+                  type: 'file',
+                  fileFormat: 'document',
+                  path: 'my-files/Study notes',
                 },
-                label: sourceLabel,
-              });
+              ],
+              hasMore: false,
+            })}
+            onAdd={(citation) => {
+              link.finish(citation);
               setLink(undefined);
             }}
             onCancel={() => {
@@ -130,6 +125,33 @@ export function DocumentEditorPreview() {
               setLink(undefined);
             }}
           />
+        ) : (
+          link && (
+            <LinkDestinationControls
+              sources={sampleBooks}
+              source={source}
+              selectedText={link.text}
+              status={sourceLabel}
+              canAdd
+              onSourceChange={setSource}
+              onAdd={() => {
+                link.finish({
+                  address: {
+                    source,
+                    edition: 'sample',
+                    kind: 'ayah',
+                    passage: '1',
+                  },
+                  label: sourceLabel,
+                });
+                setLink(undefined);
+              }}
+              onCancel={() => {
+                link.finish();
+                setLink(undefined);
+              }}
+            />
+          )
         )}
       </Flex>
     </WindowAppearanceContext.Provider>

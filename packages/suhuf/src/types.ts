@@ -23,6 +23,7 @@ export type Direction = 'left' | 'right';
 export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
 
 export interface SourceLinkRequest {
+  kind?: 'book' | 'document';
   file: string;
   direction: Direction;
   text: string;

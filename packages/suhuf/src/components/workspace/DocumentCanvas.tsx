@@ -14,14 +14,12 @@ export function DocumentCanvas({
   canvas,
   rows,
   activeLine,
-  numbers,
   shading,
   children,
 }: {
   rows: LineGuides['rows'];
   activeLine?: number;
   canvas: RefObject<HTMLDivElement | null>;
-  numbers: boolean;
   shading: boolean;
   children: ReactNode;
 }) {
@@ -43,7 +41,7 @@ export function DocumentCanvas({
       flexDirection="column"
       color={text.primary}
       css={{
-        '--document-gutter': numbers ? `max(3rem, ${gutterWidth}px)` : '0rem',
+        '--document-gutter': `max(3rem, ${gutterWidth}px)`,
         '& > div[data-document-content]': {
           flex: '1',
           minWidth: '0',
@@ -71,70 +69,62 @@ export function DocumentCanvas({
         ...typography,
       }}
     >
-      {(numbers || shading) && (
+      <Box
+        aria-hidden="true"
+        data-document-line-guides=""
+        position="absolute"
+        inset="0"
+        pointerEvents="none"
+      >
         <Box
-          aria-hidden="true"
-          data-document-line-guides=""
           position="absolute"
-          inset="0"
-          pointerEvents="none"
-        >
-          {numbers && (
+          insetBlock="0"
+          left="0"
+          w="var(--document-gutter)"
+          bg={surface.base}
+          borderRightWidth="1px"
+          borderColor={border.default}
+        />
+        {rows.map((row, index) => (
+          <Box
+            key={index}
+            position="absolute"
+            top={`${row.top}px`}
+            h={`${row.height}px`}
+            insetInline="0"
+          >
+            {shading && index % 2 === 1 && (
+              <Box
+                data-document-row-shade=""
+                position="absolute"
+                left="var(--document-gutter)"
+                right="0"
+                h="full"
+                bg={overlay.subtle}
+                opacity={0.22}
+              />
+            )}
             <Box
+              data-document-line-number=""
+              data-active={activeLine === index + 1 ? '' : undefined}
               position="absolute"
-              insetBlock="0"
               left="0"
               w="var(--document-gutter)"
-              bg={surface.base}
-              borderRightWidth="1px"
-              borderColor={border.default}
-            />
-          )}
-          {rows.map((row, index) => (
-            <Box
-              key={index}
-              position="absolute"
-              top={`${row.top}px`}
-              h={`${row.height}px`}
-              insetInline="0"
+              textAlign="end"
+              pr="2"
+              dir="ltr"
+              color={activeLine === index + 1 ? text.primary : text.secondary}
+              fontFamily="mono"
+              fontSize={`${numberSize(row.fontSize)}px`}
+              lineHeight={`${row.numberHeight}px`}
+              whiteSpace="nowrap"
+              overflowWrap="normal"
             >
-              {shading && index % 2 === 1 && (
-                <Box
-                  data-document-row-shade=""
-                  position="absolute"
-                  left="var(--document-gutter)"
-                  right="0"
-                  h="full"
-                  bg={overlay.subtle}
-                  opacity={0.22}
-                />
-              )}
-              {numbers && (
-                <Box
-                  data-document-line-number=""
-                  data-active={activeLine === index + 1 ? '' : undefined}
-                  position="absolute"
-                  left="0"
-                  w="var(--document-gutter)"
-                  textAlign="end"
-                  pr="2"
-                  dir="ltr"
-                  color={
-                    activeLine === index + 1 ? text.primary : text.secondary
-                  }
-                  fontFamily="mono"
-                  fontSize={`${numberSize(row.fontSize)}px`}
-                  lineHeight={`${row.height}px`}
-                  whiteSpace="nowrap"
-                  overflowWrap="normal"
-                >
-                  {index + 1}
-                </Box>
-              )}
+              {index + 1}
             </Box>
-          ))}
-        </Box>
-      )}
+          </Box>
+        ))}
+      </Box>
       {children}
     </Box>
   );

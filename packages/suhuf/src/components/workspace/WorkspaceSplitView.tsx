@@ -57,6 +57,7 @@ import { linkDestinationSurfaces } from './linkDestinationAppearance';
 import { useQuery } from '@tanstack/react-query';
 import { eligibleConnectionBooks } from '../../connections';
 import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
+import { DocumentLinkDestination } from './DocumentLinkDestination';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -365,7 +366,7 @@ function LinkDestinationPane({
   return (
     <Flex direction="column" flex="1" minH="0" minW="0">
       <LinkDestinationControls
-        books={available}
+        sources={available}
         source={source}
         selectedText={sourceLink?.text}
         limitMessage={
@@ -429,7 +430,26 @@ function WorkspacePane({
   basis?: string;
   divisionColors: QuranDivisionColors;
 }) {
-  const { focusPanel, sourceLink } = useSuhufWorkspaceContext();
+  const { focusPanel, sourceLink, finishSourceLink, panels } =
+    useSuhufWorkspaceContext();
+  const tabs = panels.flatMap((pane) => pane.tabs ?? []);
+  const documents = [getActivePaneTab(panel), ...tabs]
+    .flatMap((tab) =>
+      tab?.fileType === 'user' && tab.source && tab.source !== sourceLink?.file
+        ? [
+            {
+              _id: tab.source,
+              name: tab.name ?? 'Document',
+              type: 'file' as const,
+              fileFormat: 'document' as const,
+            },
+          ]
+        : []
+    )
+    .filter(
+      (file, index, files) =>
+        files.findIndex((other) => other._id === file._id) === index
+    );
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
   const focus = (event: { target: EventTarget }) => {
@@ -462,11 +482,30 @@ function WorkspacePane({
       onPointerDown={focus}
     >
       {sourceLink && sourceLink.direction !== panel.direction ? (
-        <LinkDestinationPane
-          panel={panel}
-          width={width}
-          divisionColors={divisionColors}
-        />
+        sourceLink.kind === 'document' ? (
+          <DocumentLinkDestination
+            selectedText={sourceLink.text}
+            openDocuments={documents}
+            allowNewSource={
+              tabs.length < maxSuhufFileTabs || Boolean(panel.activeTabId)
+            }
+            limitMessage={
+              tabs.length >= maxSuhufFileTabs
+                ? panel.activeTabId
+                  ? 'The selected Document temporarily takes the place of this pane’s active tab.'
+                  : 'Choose an open Document, or cancel and close a tab to make room.'
+                : undefined
+            }
+            onAdd={finishSourceLink}
+            onCancel={() => finishSourceLink()}
+          />
+        ) : (
+          <LinkDestinationPane
+            panel={panel}
+            width={width}
+            divisionColors={divisionColors}
+          />
+        )
       ) : (
         <PaneTabs panel={panel}>
           <PanelContent
@@ -503,13 +542,24 @@ export function WorkspaceSplitView({
   );
   const primaryId = useId();
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
+  const [selectionSizes, setSelectionSizes] = useState<{
+    request: NonNullable<typeof sourceLink>;
+    ratios: Partial<Record<'mobileSplitRatio' | 'splitRatio', number>>;
+  }>();
+  useEffect(() => {
+    if (!sourceLink) setSelectionSizes(undefined);
+  }, [sourceLink]);
   const [first, second] = layout[ratioKey] ?? [];
-  const saved =
+  const normalSize =
     Number.isFinite(first) && Number.isFinite(second) && first + second > 0
       ? Math.round((100 * first) / (first + second))
       : stacked
         ? 50
         : 75;
+  const saved =
+    sourceLink && selectionSizes?.request === sourceLink
+      ? (selectionSizes.ratios[ratioKey] ?? normalSize)
+      : normalSize;
   const minimum = stacked ? workspacePaneMinHeight : paneMinimum;
   const { min, max } = workspaceResizeRange(
     stacked ? height : width,
@@ -551,16 +601,26 @@ export function WorkspaceSplitView({
         id={primaryId}
         basis={secondPanel ? workspacePaneBasis(size) : undefined}
       />
-      {secondPanel && !sourceLink && (
+      {secondPanel && (
         <WorkspaceResizeHandle
-          key={ratioKey}
+          key={`${ratioKey}:${sourceLink ? 'selection' : 'workspace'}`}
           label="Resize workspace split"
           controls={primaryId}
           vertical={!stacked}
           value={size}
           min={min}
           max={max}
-          onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
+          onCommit={(next) => {
+            if (sourceLink)
+              setSelectionSizes((previous) => ({
+                request: sourceLink,
+                ratios: {
+                  ...(previous?.request === sourceLink ? previous.ratios : {}),
+                  [ratioKey]: next,
+                },
+              }));
+            else updateLayout({ [ratioKey]: [next, 100 - next] });
+          }}
         />
       )}
       {secondPanel && (

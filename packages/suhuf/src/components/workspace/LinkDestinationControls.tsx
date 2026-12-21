@@ -10,9 +10,15 @@ import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { linkDestinationSurfaces } from './linkDestinationAppearance';
+import type { ReactNode } from 'react';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import { ConnectionFileIcon } from '../icons/ConnectionIcons';
 
 export function LinkDestinationControls({
-  books,
+  sources,
+  sourceKind = 'book',
+  search,
+  children,
   source,
   selectedText,
   limitMessage,
@@ -23,7 +29,14 @@ export function LinkDestinationControls({
   onAdd,
   onCancel,
 }: {
-  books: readonly Pick<BookCatalogEntry, 'uuid' | 'label'>[];
+  sources: readonly Pick<BookCatalogEntry, 'uuid' | 'label'>[];
+  sourceKind?: 'book' | 'document';
+  search?: {
+    value: string;
+    onChange: (query: string) => void;
+    status?: string;
+  };
+  children?: ReactNode;
   source?: string;
   selectedText?: string;
   limitMessage?: string;
@@ -38,7 +51,10 @@ export function LinkDestinationControls({
   const { section: sectionSurface, field: fieldSurface } =
     linkDestinationSurfaces(surface, source);
   const collection = createListCollection({
-    items: books.map((book) => ({ value: book.uuid, label: book.label })),
+    items: sources.map((source) => ({
+      value: source.uuid,
+      label: source.label,
+    })),
   });
 
   return (
@@ -47,6 +63,9 @@ export function LinkDestinationControls({
       aria-label="Choose link destination"
       direction="column"
       flexShrink={0}
+      maxH="65%"
+      minH="0"
+      overflowY="auto"
       gap="2"
       px="3"
       py="2"
@@ -73,7 +92,7 @@ export function LinkDestinationControls({
         size="sm"
         collection={collection}
         value={source ? [source] : []}
-        disabled={!books.length}
+        disabled={!sources.length && !search}
         positioning={{ strategy: 'fixed', sameWidth: true }}
         onValueChange={({ value: [next] }) => {
           if (next) onSourceChange(next);
@@ -81,7 +100,9 @@ export function LinkDestinationControls({
       >
         <Select.Control>
           <Select.Trigger
-            aria-label="Source book"
+            aria-label={
+              sourceKind === 'document' ? 'Source Document' : 'Source book'
+            }
             bg={fieldSurface}
             _dark={{ bg: fieldSurface }}
             borderColor={border.default}
@@ -89,7 +110,13 @@ export function LinkDestinationControls({
             focusVisibleRing="inside"
             _expanded={{ borderColor: brand.primary }}
           >
-            <Select.ValueText placeholder="No books available" />
+            <Select.ValueText
+              placeholder={
+                sourceKind === 'document'
+                  ? 'Choose a Document'
+                  : 'No books available'
+              }
+            />
           </Select.Trigger>
           <Select.IndicatorGroup>
             <Select.Indicator color={icon.default} />
@@ -103,12 +130,37 @@ export function LinkDestinationControls({
               maxH="192px"
               overscrollBehavior="contain"
             >
+              {search && (
+                <Flex
+                  direction="column"
+                  gap="2"
+                  p="1"
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape') event.stopPropagation();
+                  }}
+                >
+                  <XSearch
+                    inputAriaLabel="Search My Files"
+                    placeholder="Search My Files"
+                    value={search.value}
+                    onChange={search.onChange}
+                  />
+                  {search.status && (
+                    <Text role="status" fontSize="xs">
+                      {search.status}
+                    </Text>
+                  )}
+                </Flex>
+              )}
               {collection.items.map((item) => (
                 <Select.Item
                   item={item}
                   key={item.value}
                   _highlighted={{ bg: icon.hover }}
                 >
+                  {sourceKind === 'document' && (
+                    <ConnectionFileIcon aria-hidden="true" />
+                  )}
                   <Select.ItemText>{item.label}</Select.ItemText>
                   <Select.ItemIndicator color={brand.primary} />
                 </Select.Item>
@@ -117,6 +169,7 @@ export function LinkDestinationControls({
           </Select.Positioner>
         </Portal>
       </Select.Root>
+      {children}
       {limitMessage && (
         <Text fontSize="xs" color={text.secondary}>
           {limitMessage}

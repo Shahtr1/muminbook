@@ -554,6 +554,24 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     await expect(pane.getByText('Choose link destination')).toBeVisible();
   }
   await startLink();
+  const bookResize = page.getByRole('separator', {
+    name: 'Resize workspace split',
+    exact: true,
+  });
+  const bookSize = Number(await bookResize.getAttribute('aria-valuenow'));
+  const savedBookRatio = JSON.stringify(
+    state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
+  );
+  await bookResize.press(hasTouch ? 'ArrowUp' : 'ArrowLeft');
+  await expect(bookResize).toHaveAttribute(
+    'aria-valuenow',
+    String(bookSize - 5)
+  );
+  expect(
+    JSON.stringify(
+      state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
+    )
+  ).toBe(savedBookRatio);
   await expect(editor).toHaveAttribute('contenteditable', 'false');
   await page.getByRole('button', { name: 'Toggle split', exact: true }).click();
   const interruption = page.getByRole('dialog', {
@@ -712,16 +730,18 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await expect(page).toHaveURL(/selection-check=1/);
 });
 
-test('Document links preview a stable location, restore cancelled selection, and reopen with an active line', async ({
+test('Document links use the read-only opposite pane and restore cancelled selection', async ({
   page,
   hasTouch,
 }, info) => {
   const fileId = 'b'.repeat(24);
   const destinationId = 'c'.repeat(24);
   const destinationBlock = '798cf6cb-9490-4432-b115-e76a8a090e6b';
-  let targetText = 'Linked study passage';
+  let targetText = 'Linked study passage ' + 'reading context '.repeat(30);
   const incomingLinks = Promise.withResolvers<void>();
   let failIncomingLinks = true;
+  const firstDestinationLoad = Promise.withResolvers<void>();
+  let failDestinationLoad = true;
   const state = await setup(
     page,
     hasTouch ? 'light' : 'dark',
@@ -747,8 +767,13 @@ test('Document links preview a stable location, restore cancelled selection, and
     },
     true
   );
-  await page.route(`**/resources/${destinationId}/content`, (route) =>
-    route.fulfill({
+  await page.route(`**/resources/${destinationId}/content`, async (route) => {
+    if (failDestinationLoad) {
+      await firstDestinationLoad.promise;
+      failDestinationLoad = false;
+      return route.fulfill({ status: 503, json: { message: 'Try again' } });
+    }
+    return route.fulfill({
       json: {
         schemaVersion: 1,
         revision: 0,
@@ -763,8 +788,8 @@ test('Document links preview a stable location, restore cancelled selection, and
           ],
         },
       },
-    })
-  );
+    });
+  });
   await page.route(`**/resources/${destinationId}`, (route) =>
     route.fulfill({
       json: { path: 'my-files/Moved/Renamed notes', fileFormat: 'document' },
@@ -803,7 +828,7 @@ test('Document links preview a stable location, restore cancelled selection, and
     });
   });
   const editor = page.getByRole('textbox', { name: 'Document text' });
-  async function chooseDocument() {
+  async function chooseDocument(waitForContent = true) {
     await editor.press('Control+A');
     const link = page.getByRole('button', { name: 'Link', exact: true });
     if (!(await link.isVisible()))
@@ -811,28 +836,79 @@ test('Document links preview a stable location, restore cancelled selection, and
     await link.click();
     await page.getByRole('tab', { name: 'Source', exact: true }).click();
     await page.getByRole('button', { name: 'Document', exact: true }).click();
-    const chooser = page.getByRole('dialog', { name: 'Link to Document' });
-    await chooser
-      .getByRole('textbox', { name: 'Search My Files' })
-      .fill('Study');
-    await chooser.getByRole('button', { name: /Study notes/ }).click();
+    const chooser = page.getByRole('region', {
+      name: 'Right pane',
+      exact: true,
+    });
+    await expect(
+      page.getByRole('dialog', { name: 'Link to Document' })
+    ).toHaveCount(0);
+    await expect(editor).toHaveAttribute('contenteditable', 'false');
+    await chooser.getByRole('combobox', { name: 'Source Document' }).click();
+    await page.getByRole('textbox', { name: 'Search My Files' }).fill('Study');
+    await page
+      .getByRole('option', { name: 'Study notes', exact: true })
+      .click();
+    if (waitForContent)
+      await expect(chooser.getByRole('document')).toHaveAttribute(
+        'contenteditable',
+        'false'
+      );
     await expect(
       chooser.getByRole('button', { name: 'Whole Document', exact: true })
     ).toHaveAttribute('aria-pressed', 'true');
     return chooser;
   }
-  const cancelled = await chooseDocument();
+  const cancelled = await chooseDocument(false);
+  try {
+    await expect(cancelled.locator('[data-loading-ring]')).toBeVisible();
+  } finally {
+    firstDestinationLoad.resolve();
+  }
+  await expect(
+    cancelled.getByText('Oops! Something went wrong.', { exact: true })
+  ).toBeVisible();
+  await cancelled
+    .getByRole('button', { name: 'Retry loading text', exact: true })
+    .click();
+  await expect(cancelled.getByRole('document')).toHaveAttribute(
+    'contenteditable',
+    'false'
+  );
+  const resize = page.getByRole('separator', {
+    name: 'Resize workspace split',
+    exact: true,
+  });
+  const originalSize = Number(await resize.getAttribute('aria-valuenow'));
+  const savedRatio = JSON.stringify(
+    state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
+  );
+  await resize.press(hasTouch ? 'ArrowUp' : 'ArrowLeft');
+  await expect(resize).toHaveAttribute(
+    'aria-valuenow',
+    String(originalSize - 5)
+  );
+  expect(
+    JSON.stringify(
+      state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
+    )
+  ).toBe(savedRatio);
   await cancelled.getByRole('button', { name: 'Specific location' }).click();
   await expect(
     cancelled.getByRole('spinbutton', { name: 'Destination column' })
   ).toHaveValue('1');
   await cancelled.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(editor).toHaveAttribute('contenteditable', 'true');
+  await expect(
+    cancelled.getByText('Choose link destination', { exact: true })
+  ).toHaveCount(0);
+  expect(state.config.layout?.isSplit ?? false).toBe(false);
   await expect
     .poll(() => editor.evaluate(() => window.getSelection()?.toString()))
     .toBe('My reflection');
   expect(documentCitations(state.savedDocument().content)).toHaveLength(0);
   const chooser = await chooseDocument();
+  await expect(resize).toHaveAttribute('aria-valuenow', String(originalSize));
   const commonWidth = (await chooser.boundingBox())!.width;
   await chooser.getByRole('button', { name: 'Specific location' }).click();
   expect((await chooser.boundingBox())!.width).toBeCloseTo(commonWidth, 0);
@@ -851,7 +927,7 @@ test('Document links preview a stable location, restore cancelled selection, and
     .fill('2');
   await expect(
     chooser.getByText(
-      'Enter a line and column, or highlight text in the preview.',
+      'Enter a line and column, or highlight text in the Document below.',
       { exact: true }
     )
   ).toBeVisible();
@@ -860,23 +936,44 @@ test('Document links preview a stable location, restore cancelled selection, and
     .locator('p')
     .evaluate((paragraph) => {
       const range = document.createRange();
-      range.setStart(paragraph.firstChild!, 7);
-      range.setEnd(paragraph.firstChild!, 12);
+      range.setStart(paragraph.firstChild!, 70);
+      range.setEnd(paragraph.firstChild!, 75);
       const selection = window.getSelection()!;
       selection.removeAllRanges();
       selection.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
   await expect(
-    chooser.getByRole('spinbutton', { name: 'Destination column' })
-  ).toHaveValue('8');
+    chooser.getByRole('spinbutton', { name: 'Destination line' })
+  ).toHaveValue('1');
   await expect(
-    chooser.locator('[data-document-line-number][data-active]')
-  ).toHaveText('1');
+    chooser.getByRole('spinbutton', { name: 'Destination column' })
+  ).toHaveValue('71');
   await expect(
     chooser.getByRole('button', { name: 'Add link', exact: true })
   ).toBeEnabled();
-  await page.screenshot({ path: info.outputPath('document-link-preview.png') });
+  await resize.press(hasTouch ? 'ArrowUp' : 'ArrowLeft');
+  await expect(resize).toHaveAttribute(
+    'aria-valuenow',
+    String(originalSize - 5)
+  );
+  const selectedLine = await chooser
+    .getByRole('spinbutton', { name: 'Destination line' })
+    .inputValue();
+  expect(selectedLine).toBe('1');
+  await expect(
+    chooser.getByRole('spinbutton', { name: 'Destination column' })
+  ).toHaveValue('71');
+  await expect(chooser.locator('[data-document-line-number]')).toHaveText([
+    '1',
+  ]);
+  await expect(
+    chooser.locator('[data-document-line-number][data-active]')
+  ).toHaveText(selectedLine);
+  await expect(
+    chooser.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('document-link-pane.png') });
   await chooser.getByRole('button', { name: 'Add link', exact: true }).click();
   await expect
     .poll(() => documentCitations(state.savedDocument().content).length)
@@ -888,9 +985,9 @@ test('Document links preview a stable location, restore cancelled selection, and
     fileId: destinationId,
     location: {
       blockId: destinationBlock,
-      offset: 7,
-      before: 'Linked ',
-      after: 'study passage',
+      offset: 70,
+      before: targetText.slice(46, 70),
+      after: targetText.slice(70, 118),
     },
   });
   const link = editor.locator('[data-document-citation]');
@@ -902,7 +999,7 @@ test('Document links preview a stable location, restore cancelled selection, and
   await expect(reader.getByRole('document')).toHaveText(targetText);
   await expect(
     reader.locator('[data-document-line-number][data-active]')
-  ).toHaveText('1');
+  ).toHaveCount(1);
   const text = reader.getByRole('document').locator('p');
   await expect(text).not.toHaveCSS(
     'color',
@@ -954,6 +1051,12 @@ test('Document links preview a stable location, restore cancelled selection, and
   await expect(
     reader.locator('[data-document-line-number][data-active]')
   ).toHaveCount(0);
+  await editor.press('Control+A');
+  await editor.press('Backspace');
+  await expect
+    .poll(() => documentCitations(state.savedDocument().content))
+    .toEqual([]);
+  await expect(editor.locator('[data-document-citation]')).toHaveCount(0);
 });
 
 test('links selected Document text to an edition-independent Quran reference', async ({

@@ -41,9 +41,7 @@ export function DocumentToolbar({
   onLink,
   onSearch,
   onGoToLine,
-  numbers,
   shading,
-  onToggleNumbers,
   onToggleShading,
   onText,
   onPdf,
@@ -53,9 +51,7 @@ export function DocumentToolbar({
   onLink: () => void;
   onSearch: (mode: 'find' | 'replace') => void;
   onGoToLine: () => void;
-  numbers: boolean;
   shading: boolean;
-  onToggleNumbers: () => void;
   onToggleShading: () => void;
   onText: () => void;
   onPdf: () => void;
@@ -335,9 +331,6 @@ export function DocumentToolbar({
       4
     ),
     group('View', icons.DocumentViewIcon, [
-      action('Show line numbers', icons.LineNumbersIcon, onToggleNumbers, {
-        pressed: numbers,
-      }),
       action('Alternate row shading', icons.RowShadingIcon, onToggleShading, {
         pressed: shading,
       }),

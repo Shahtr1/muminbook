@@ -31,11 +31,6 @@ import { citationFromControl, citationControlRect } from './documentCitation';
 import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
 import { AyahReferenceForm } from './AyahReferenceForm';
 import type { Surah } from '@muminbook/web/reading/types';
-import { DocumentLinkChooser } from './DocumentLinkChooser';
-import type {
-  getDocument,
-  searchPersonalResources,
-} from '@muminbook/web/files/resources';
 
 const extensions = [...documentContentExtensions, DocumentSearchHighlights];
 
@@ -53,7 +48,6 @@ export function DocumentEditor({
   choosingSource = false,
   onChooseSource,
   surahs,
-  documentSources,
 }: {
   name: string;
   content: DocumentNode;
@@ -66,14 +60,11 @@ export function DocumentEditor({
   consumeCitation?: (request: CitationInsertion) => boolean;
   onCitationOpen?: (address: DocumentCitationAddress, rect?: DOMRect) => void;
   surahs?: readonly Pick<Surah, 'uuid' | 'totalAyat'>[];
-  documentSources?: {
-    searchFiles?: typeof searchPersonalResources;
-    loadDocument?: typeof getDocument;
-  };
   choosingSource?: boolean;
   onChooseSource?: (
     text: string,
-    finish: (citation?: DocumentCitation) => void
+    finish: (citation?: DocumentCitation) => void,
+    kind?: 'book' | 'document'
   ) => void;
 }) {
   const { border, surface, text } = useSemanticColors();
@@ -82,7 +73,6 @@ export function DocumentEditor({
   const toast = useXToast();
   const viewport = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
-  const [numbers, setNumbers] = useState(true);
   const [shading, setShading] = useState(true);
   const [search, setSearch] = useState<'find' | 'replace'>();
   const [goToLineOpen, setGoToLineOpen] = useState(false);
@@ -91,7 +81,6 @@ export function DocumentEditor({
   const editingCursor = useRef<number | undefined>(undefined);
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
-  const [choosingDocument, setChoosingDocument] = useState(false);
   const linkSelection = useRef<{
     from: number;
     to: number;
@@ -148,8 +137,8 @@ export function DocumentEditor({
   }
 
   useEffect(() => {
-    editor?.setEditable(!choosingSource && !choosingDocument, false);
-  }, [choosingSource, choosingDocument, editor]);
+    editor?.setEditable(!choosingSource, false);
+  }, [choosingSource, editor]);
 
   useEffect(() => {
     if (!editor || content === editorContent.current) return;
@@ -197,7 +186,7 @@ export function DocumentEditor({
 
   if (!editor) return <Loader role="status" aria-label="Loading Document" />;
 
-  function chooseSource() {
+  function chooseSource(kind: 'book' | 'document') {
     const saved = linkSelection.current;
     if (
       !editor ||
@@ -211,7 +200,11 @@ export function DocumentEditor({
       .trim();
     if (!selectedText) return;
     setEditingLink(false);
-    onChooseSource?.(selectedText, (citation) => finishLink(saved, citation));
+    onChooseSource?.(
+      selectedText,
+      (citation) => finishLink(saved, citation),
+      kind
+    );
   }
 
   function finishLink(
@@ -289,9 +282,7 @@ export function DocumentEditor({
             setSearch(mode);
           }}
           onGoToLine={openGoToLine}
-          numbers={numbers}
           shading={shading}
-          onToggleNumbers={() => setNumbers(!numbers)}
           onToggleShading={() => setShading(!shading)}
           onText={() =>
             void downloadDocumentText(name, editor).catch(toast.error)
@@ -345,7 +336,7 @@ export function DocumentEditor({
               <Flex gap="2" align="center">
                 <Button
                   size="sm"
-                  onClick={chooseSource}
+                  onClick={() => chooseSource('book')}
                   disabled={
                     !linkSelection.current ||
                     linkSelection.current.from === linkSelection.current.to
@@ -359,10 +350,7 @@ export function DocumentEditor({
                     !linkSelection.current ||
                     linkSelection.current.from === linkSelection.current.to
                   }
-                  onClick={() => {
-                    setEditingLink(false);
-                    setChoosingDocument(true);
-                  }}
+                  onClick={() => chooseSource('document')}
                 >
                   Document
                 </Button>
@@ -451,20 +439,6 @@ export function DocumentEditor({
           </Tabs.Content>
         </Tabs.Root>
       )}
-      {choosingDocument && (
-        <DocumentLinkChooser
-          {...documentSources}
-          onChoose={(citation) => {
-            setChoosingDocument(false);
-            if (linkSelection.current)
-              finishLink(linkSelection.current, citation);
-          }}
-          onClose={() => {
-            setChoosingDocument(false);
-            if (linkSelection.current) finishLink(linkSelection.current);
-          }}
-        />
-      )}
       <Box
         ref={viewport}
         flex="1"
@@ -483,7 +457,6 @@ export function DocumentEditor({
           canvas={canvas}
           rows={rows}
           activeLine={cursor.line}
-          numbers={numbers}
           shading={shading}
         >
           <EditorContent

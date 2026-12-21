@@ -57,8 +57,8 @@ function LoadedDocument({
         onChange={state.change}
         choosingSource={sourceLink?.file === id}
         surahs={surahs}
-        onChooseSource={(text, finish) =>
-          beginSourceLink({ file: id, direction, text, finish })
+        onChooseSource={(text, finish, kind) =>
+          beginSourceLink({ file: id, direction, text, finish, kind })
         }
         citationRequest={
           pendingCitation?.file === id ? pendingCitation : undefined

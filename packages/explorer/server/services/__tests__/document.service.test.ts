@@ -6,6 +6,7 @@ import {
   configureProductLimits,
   documentSourceLink,
   documentCitationKey,
+  documentCitations,
   type DocumentAddress,
 } from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
@@ -301,6 +302,59 @@ describe('native document saves', () => {
         citationTargets: [{ key: bookPassageKey(address), blockId }],
       },
     });
+  });
+  it('clears the backlink when linked writing is deleted', async () => {
+    const linked = documentLink({
+      kind: 'document',
+      fileId: String(new Types.ObjectId()),
+    });
+    existingDocument(linked);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const remaining = {
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [{ type: 'text', text: 'Remaining writing' }],
+          },
+        ],
+      },
+    };
+    expect(documentCitations(linked.content)).toHaveLength(1);
+    expect(documentCitations(remaining.content)).toHaveLength(0);
+    await saveDocument(id, owner, remaining);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'documentContent.revision': { $eq: draft.revision },
+      }),
+      {
+        $set: {
+          documentContent: { ...remaining, revision: draft.revision + 1 },
+        },
+        $unset: { citationTargets: 1 },
+      }
+    );
+  });
+  it('clears the backlink when an inserted citation is deleted', async () => {
+    existingDocument(citingDraft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    expect(documentCitations(citingDraft.content)).toHaveLength(1);
+    await saveDocument(id, owner, draft);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'documentContent.revision': { $eq: draft.revision },
+      }),
+      {
+        $set: { documentContent: { ...draft, revision: draft.revision + 1 } },
+        $unset: { citationTargets: 1 },
+      }
+    );
   });
   it('accepts the current revision atomically for an owned, active document', async () => {
     const update = vi

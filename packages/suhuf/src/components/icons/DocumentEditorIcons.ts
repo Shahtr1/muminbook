@@ -22,7 +22,6 @@ export {
   LuHeading as HeadingIcon,
   LuFileText as TextFileIcon,
   LuFileDown as PdfFileIcon,
-  LuListOrdered as LineNumbersIcon,
   LuRows3 as RowShadingIcon,
   LuReplace as ReplaceIcon,
   LuList as BulletListIcon,

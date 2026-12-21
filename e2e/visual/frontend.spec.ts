@@ -199,7 +199,7 @@ async function documentAction(
     });
   }
   const item = popup.getByRole('button', { name: action, exact: true });
-  if (action === 'Show line numbers') {
+  if (action === 'Alternate row shading') {
     const selected = (await item.getAttribute('aria-pressed')) === 'true';
     const check = item.locator('[data-action-checked]');
     if (selected) await expect(check).toBeVisible();
@@ -3587,9 +3587,9 @@ for (const mode of ['light', 'dark'] as const) {
       ]);
       await expect(page.locator('[data-document-row-shade]')).toHaveCount(1);
       await expect(page.getByText(/^Ln 2, Col /)).toBeVisible();
-      await documentAction(page, 'View', 'Show line numbers');
-      await expect(page.locator('[data-document-line-number]')).toHaveCount(0);
-      await documentAction(page, 'View', 'Show line numbers');
+      await documentAction(page, 'View', 'Alternate row shading');
+      await expect(page.locator('[data-document-row-shade]')).toHaveCount(0);
+      await documentAction(page, 'View', 'Alternate row shading');
       await expect(page.locator('[data-document-line-number]')).toHaveCount(2);
       await documentAction(page, 'Search', 'Find and replace');
       await page.getByRole('textbox', { name: 'Find text' }).fill('Beta');
