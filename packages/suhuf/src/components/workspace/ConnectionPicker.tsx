@@ -10,6 +10,7 @@ import {
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState, type ReactNode } from 'react';
+import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
 
 const categories = [
   { value: 'all', label: 'All' },
@@ -83,6 +84,7 @@ export function ConnectionPicker({
   leadingAction?: ReactNode;
 }) {
   const [category, setCategory] = useState('all');
+  const tabText = useSuhufTabTextStyles();
   const activeSearchLabel =
     category === 'books'
       ? 'Search books'
@@ -121,6 +123,7 @@ export function ConnectionPicker({
           alignItems="stretch"
           minH="9"
           flexShrink={0}
+          css={{ '& [role="tab"]': tabText }}
         >
           {categories.map(({ value, label }) => (
             <Tabs.Trigger

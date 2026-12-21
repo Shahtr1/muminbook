@@ -1,16 +1,14 @@
 import { Box, Flex } from '@chakra-ui/react';
 import { QuranDivisionType, READING_TEXT_SCALE } from '@muminbook/core';
-import {
-  ReadingToolSidebar,
-  horizontalReadingToolbarOverlay,
-} from '@muminbook/web/reading/components/ReadingToolSidebar';
+import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
+import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { EnglishContent } from '@muminbook/web/reading/components/content/EnglishContent';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { useState } from 'react';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
-import { suhufAyahBackgrounds } from '../../suhufColors';
+import { suhufAyahBackgrounds, suhufBookTargetStyles } from '../../suhufColors';
 
 const surahs = [
   {
@@ -82,12 +80,16 @@ export function SahihReadingPreview({
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [passageStore] = useState(createReadingPassageStore);
   const [expanded, setExpanded] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [selection, setSelection] = useState<FootnoteSelection>();
   const [textScale, setTextScale] = useState<number>(
     READING_TEXT_SCALE.default
   );
   return (
-    <Box position="relative">
+    <Box
+      position="relative"
+      css={footnotesPosition === 'right' ? suhufBookTargetStyles : undefined}
+    >
       <Box
         display={footnotesPosition === 'right' ? 'flex' : 'block'}
         h={footnotesPosition === 'right' ? '260px' : undefined}
@@ -113,6 +115,9 @@ export function SahihReadingPreview({
             {viewport && (
               <EnglishContent
                 data={ayat}
+                selectedPassageUuid={
+                  footnotesPosition === 'right' ? 1 : undefined
+                }
                 textScale={textScale}
                 surahs={surahs}
                 appearance={sahihReadingAppearance}
@@ -130,19 +135,20 @@ export function SahihReadingPreview({
               />
             )}
           </Box>
-          {footnotesPosition === 'right' && (
-            <Flex css={horizontalReadingToolbarOverlay}>
-              <ReadingToolSidebar
-                orientation="horizontal"
-                passageStore={passageStore}
-                textScale={textScale}
-                onTextScaleChange={(change) =>
-                  setTextScale((current) => current + change)
-                }
-              />
-            </Flex>
-          )}
         </Box>
+        {footnotesPosition === 'right' && (
+          <Box display={{ base: 'none', md: 'block' }} alignSelf="flex-end">
+            <ReadingToolSidebar
+              readOnly
+              compactButtons
+              passageStore={passageStore}
+              textScale={textScale}
+              onTextScaleChange={(change) =>
+                setTextScale((current) => current + change)
+              }
+            />
+          </Box>
+        )}
         <SahihFootnotes
           position={footnotesPosition}
           ayat={ayat}
@@ -155,6 +161,37 @@ export function SahihReadingPreview({
           }}
         />
       </Box>
+      {footnotesPosition === 'right' && (
+        <Flex display={{ base: 'flex', md: 'none' }} justify="flex-end">
+          <ConnectionReadingToolsToggle
+            open={toolsOpen}
+            onOpenChange={setToolsOpen}
+            passageStore={passageStore}
+            textScale={textScale}
+            onTextScaleChange={(change) =>
+              setTextScale((current) => current + change)
+            }
+          />
+        </Flex>
+      )}
+    </Box>
+  );
+}
+
+export function ConnectionReadingToolsMenuPreview() {
+  const [open, setOpen] = useState(false);
+  const [passageStore] = useState(() => {
+    const store = createReadingPassageStore();
+    store.setPassage(ayat[0].passage);
+    return store;
+  });
+  return (
+    <Box display={{ base: 'block', md: 'none' }}>
+      <ConnectionReadingToolsToggle
+        open={open}
+        onOpenChange={setOpen}
+        passageStore={passageStore}
+      />
     </Box>
   );
 }

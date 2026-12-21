@@ -2,6 +2,7 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './app/App';
 import { BrowserRouter } from 'react-router-dom';
+import { GuardedNavigation } from './app/navigation/GuardedNavigation';
 import { QueryClientProvider } from '@tanstack/react-query';
 import queryClient from './lib/api/queryClient';
 import { ToastRegion } from '@muminbook/web/ui/toast/toast';
@@ -32,16 +33,18 @@ createRoot(document.getElementById('root')!).render(
     <DesignProvider native={isNativeApp}>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          <DefaultLoadingIconContext.Provider
-            value={isAndroidApp ? AndroidLoadingMark : MuminbookMark}
-          >
-            <App />
-          </DefaultLoadingIconContext.Provider>
-          {LocalQueryDevtools && (
-            <Suspense fallback={null}>
-              <LocalQueryDevtools />
-            </Suspense>
-          )}
+          <GuardedNavigation>
+            <DefaultLoadingIconContext.Provider
+              value={isAndroidApp ? AndroidLoadingMark : MuminbookMark}
+            >
+              <App />
+            </DefaultLoadingIconContext.Provider>
+            {LocalQueryDevtools && (
+              <Suspense fallback={null}>
+                <LocalQueryDevtools />
+              </Suspense>
+            )}
+          </GuardedNavigation>
         </BrowserRouter>
       </QueryClientProvider>
       <ToastRegion />

@@ -1,5 +1,10 @@
 import { Flex, useBreakpointValue } from '@chakra-ui/react';
-import { documentFontFamilies, documentFontSizes } from '@muminbook/core';
+import {
+  documentFontFamilies,
+  documentFontSizes,
+  documentTextColors,
+  documentSourceLink,
+} from '@muminbook/core';
 import {
   ResponsiveActionBar,
   type ResponsiveAction,
@@ -10,6 +15,7 @@ import { type Editor, useEditorState } from '@tiptap/react';
 import * as icons from '../icons/DocumentEditorIcons';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 
 type EditorIcon = typeof icons.BoldIcon;
 
@@ -37,9 +43,7 @@ export function DocumentToolbar({
   onLink,
   onSearch,
   onGoToLine,
-  numbers,
   shading,
-  onToggleNumbers,
   onToggleShading,
   onText,
   onPdf,
@@ -49,14 +53,13 @@ export function DocumentToolbar({
   onLink: () => void;
   onSearch: (mode: 'find' | 'replace') => void;
   onGoToLine: () => void;
-  numbers: boolean;
   shading: boolean;
-  onToggleNumbers: () => void;
   onToggleShading: () => void;
   onText: () => void;
   onPdf: () => void;
 }) {
   const { border, icon, surface, text } = useSemanticColors();
+  const { colorMode } = useColorMode();
   const touchLayout = useBreakpointValue({ base: true, md: false }) ?? false;
   const { w: _width, h: _height, ...actionStyle } = useWorkspaceActionStyles();
   const selection = useEditorState({
@@ -74,7 +77,7 @@ export function DocumentToolbar({
       block: editor.isActive('heading')
         ? editor.getAttributes('heading')
         : editor.getAttributes('paragraph'),
-      link: editor.isActive('link'),
+      link: editor.isActive('link') || editor.isActive(documentSourceLink),
       selected: !editor.state.selection.empty,
       undo: editor.can().undo(),
       redo: editor.can().redo(),
@@ -108,6 +111,7 @@ export function DocumentToolbar({
   const setFont = (attrs: {
     fontFamily?: string | null;
     fontSize?: number | null;
+    color?: string | null;
   }) => focused().setMark('textStyle', attrs).run();
   const actions = [
     group(
@@ -192,6 +196,27 @@ export function DocumentToolbar({
           icons.FontSizeIcon,
           () => setFont({ fontSize: size }),
           { pressed: selection.font.fontSize === size }
+        )
+      ),
+    ]),
+    group('Text color', icons.TextColorIcon, [
+      action(
+        'Default text color',
+        icons.TextColorIcon,
+        () => setFont({ color: null }),
+        { pressed: !selection.font.color }
+      ),
+      ...documentTextColors.map((choice) =>
+        action(
+          choice.label,
+          icons.TextColorIcon,
+          () => setFont({ color: choice.value }),
+          {
+            pressed: selection.font.color === choice.value,
+            labelStyle: {
+              color: colorMode === 'dark' ? choice.dark : choice.light,
+            },
+          }
         )
       ),
     ]),
@@ -331,9 +356,6 @@ export function DocumentToolbar({
       4
     ),
     group('View', icons.DocumentViewIcon, [
-      action('Show line numbers', icons.LineNumbersIcon, onToggleNumbers, {
-        pressed: numbers,
-      }),
       action('Alternate row shading', icons.RowShadingIcon, onToggleShading, {
         pressed: shading,
       }),
@@ -370,6 +392,7 @@ export function DocumentToolbar({
         appearance={{
           tooltipPlacement: 'bottom',
           showPopoverArrow: false,
+          showGroupChevrons: true,
           iconButton: {
             unstyled: true,
             ...actionStyle,

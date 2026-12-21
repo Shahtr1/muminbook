@@ -21,7 +21,7 @@ function SuhufResizeExample({ vertical }: { vertical: boolean }) {
   const [saved, setSaved] = useState(50);
   const [selected, setSelected] = useState('Book notes');
   const { surface } = useSemanticColors();
-  const tabBar = useWorkspaceTabBar();
+  const tabBar = useWorkspaceTabBar({ divider: false });
   const id = useId();
   return (
     <Flex

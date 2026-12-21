@@ -32,6 +32,7 @@ export function FilePreview({
       <DocumentFile
         id={id}
         name={name}
+        direction={direction}
         position={position}
         onPositionChange={savePosition}
         onTextSelection={clearConnectionSelection}

@@ -90,6 +90,7 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
       layout,
       panels,
       positions,
+      connectionTargets,
       readingFiles,
       fileTreeFolders,
       tabsRevision = 0,
@@ -119,6 +120,9 @@ export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
 
     for (const [key, position] of Object.entries(positions ?? {})) {
       update[`config.positions.${key}`] = position;
+    }
+    for (const [key, target] of Object.entries(connectionTargets ?? {})) {
+      update[`config.connectionTargets.${key}`] = target;
     }
     for (const [key, settings] of Object.entries(readingFiles ?? {})) {
       for (const [field, value] of Object.entries(settings)) {

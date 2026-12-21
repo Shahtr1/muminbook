@@ -1,12 +1,20 @@
 import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { bookPassageKey, configureProductLimits } from '@muminbook/core';
+import {
+  bookPassageKey,
+  configureProductLimits,
+  documentSourceLink,
+  documentCitationKey,
+  documentCitations,
+  type DocumentAddress,
+} from '@muminbook/core';
 import ResourceModel from '../../models/resource.model.js';
 import { documentSaveSchema } from '../../schemas/document.schema.js';
 import {
   findDocumentBacklinks,
   getDocument,
+  getDocumentBacklinks,
   saveDocument,
 } from '../document.service.js';
 
@@ -50,6 +58,67 @@ const citingDraft = {
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('saved quotations', () => {
+  const quotation = {
+    type: 'quotation',
+    attrs: {
+      dir: 'auto',
+      original: 'The original words',
+      address,
+      label: 'Test collection · 12',
+    },
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { id: blockId },
+        content: [{ type: 'text', text: 'Edited words' }],
+      },
+    ],
+  };
+
+  it('keeps original wording and indexes the citation when current wording changes', () => {
+    const saved = documentSaveSchema.parse({
+      ...draft,
+      content: { type: 'doc', content: [quotation] },
+    });
+    expect(saved.content.content?.[0].attrs?.original).toBe(
+      'The original words'
+    );
+    expect(documentCitations(saved.content)).toEqual([
+      {
+        citation: {
+          dir: 'auto',
+          original: 'The original words',
+          address,
+          label: 'Test collection · 12',
+        },
+        blockId,
+        text: 'Edited words',
+      },
+    ]);
+  });
+
+  it('rejects missing provenance, extra content and duplicated block identities', () => {
+    for (const invalid of [
+      { ...quotation, attrs: { ...quotation.attrs, original: '' } },
+      { ...quotation, attrs: { ...quotation.attrs, address: null } },
+      { ...quotation, content: [...quotation.content, paragraph] },
+    ])
+      expect(
+        documentSaveSchema.safeParse({
+          ...draft,
+          content: { type: 'doc', content: [invalid] },
+        }).success
+      ).toBe(false);
+    expect(
+      documentSaveSchema.safeParse({
+        ...draft,
+        content: { type: 'doc', content: [quotation, paragraph] },
+      }).success
+    ).toBe(false);
+  });
+});
+
 function existingDocument(documentContent: unknown) {
   return vi.spyOn(ResourceModel, 'findOne').mockReturnValue({
     lean: async () => (documentContent ? { documentContent } : null),
@@ -57,6 +126,297 @@ function existingDocument(documentContent: unknown) {
 }
 
 describe('native document saves', () => {
+  function documentLink(address: DocumentAddress) {
+    return documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Study notes' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+  }
+
+  it('saves a private Document link and its backlink in one revision-checked write', async () => {
+    const destination = new Types.ObjectId();
+    const lookup = existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const address: DocumentAddress = {
+      kind: 'document',
+      fileId: String(destination),
+      location: { blockId, offset: 8, before: 'Private ', after: 'reflection' },
+    };
+    const linked = documentLink(address);
+    await saveDocument(id, owner, linked);
+    expect(lookup).toHaveBeenCalledWith(
+      expect.objectContaining({
+        _id: { $eq: destination },
+        userId: { $eq: owner },
+        deleted: false,
+        fileFormat: 'document',
+      }),
+      expect.anything()
+    );
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ 'documentContent.revision': { $eq: 4 } }),
+      {
+        $set: {
+          documentContent: { ...linked, revision: 5 },
+          citationTargets: [{ key: documentCitationKey(address), blockId }],
+        },
+      }
+    );
+  });
+
+  it('rejects unavailable Document targets before saving any backlink', async () => {
+    const lookup = existingDocument(draft);
+    lookup
+      .mockReturnValueOnce({
+        lean: async () => ({ documentContent: draft }),
+      } as never)
+      .mockReturnValueOnce({ lean: async () => null } as never);
+    const update = vi.spyOn(ResourceModel, 'updateOne');
+    await expect(
+      saveDocument(
+        id,
+        owner,
+        documentLink({ kind: 'document', fileId: String(new Types.ObjectId()) })
+      )
+    ).rejects.toMatchObject({ statusCode: NOT_FOUND });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('rejects changed locations even when an existing link points to the same block', async () => {
+    const fileId = String(new Types.ObjectId());
+    const original: DocumentAddress = {
+      kind: 'document',
+      fileId,
+      location: { blockId, offset: 0, before: '', after: 'Private reflection' },
+    };
+    const changed: DocumentAddress = {
+      ...original,
+      location: {
+        blockId,
+        offset: 8,
+        before: 'Private ',
+        after: 'removed text',
+      },
+    };
+    const current = documentLink(original);
+    existingDocument(current);
+    const update = vi.spyOn(ResourceModel, 'updateOne');
+    await expect(
+      saveDocument(id, owner, documentLink(changed))
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('allows unchanged links to remain while an unavailable destination awaits repair', async () => {
+    const linked = documentLink({
+      kind: 'document',
+      fileId: String(new Types.ObjectId()),
+    });
+    const lookup = existingDocument(linked);
+    vi.spyOn(ResourceModel, 'updateOne').mockResolvedValue({
+      matchedCount: 1,
+    } as never);
+    await saveDocument(id, owner, linked);
+    expect(lookup).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks destination access before looking for incoming links', async () => {
+    existingDocument(null);
+    const find = vi.spyOn(ResourceModel, 'find');
+    await expect(getDocumentBacklinks(id, owner)).rejects.toMatchObject({
+      statusCode: NOT_FOUND,
+    });
+    expect(find).not.toHaveBeenCalled();
+  });
+
+  it('looks up incoming whole-Document and block links with owned, active sources', async () => {
+    existingDocument(draft);
+    const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
+      sort: () => ({ limit: () => ({ lean: async () => [] }) }),
+    } as never);
+    await expect(getDocumentBacklinks(id, owner)).resolves.toEqual([]);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        'citationTargets.key': {
+          $in: [
+            JSON.stringify(['document', String(id), null]),
+            JSON.stringify(['document', String(id), blockId]),
+          ],
+        },
+      }),
+      expect.anything()
+    );
+  });
+
+  it('indexes an edition-independent Quran reference in the same document revision', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const reference = { kind: 'quran-reference' as const, surah: 2, ayah: 3 };
+    const linked = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address: reference, label: 'Quran · 2:3' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const verify = vi.fn().mockResolvedValue(true);
+    await saveDocument(id, owner, linked, verify);
+    expect(verify).toHaveBeenCalledWith(reference);
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      $set: {
+        documentContent: { ...linked, revision: 5 },
+        citationTargets: [{ key: documentCitationKey(reference), blockId }],
+      },
+    });
+    const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [],
+    } as never);
+    await findDocumentBacklinks(owner, address, [reference]);
+    expect(find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        'citationTargets.key': {
+          $in: [bookPassageKey(address), documentCitationKey(reference)],
+        },
+      }),
+      expect.anything()
+    );
+  });
+  it('indexes a source link attached to existing text', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const linked = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'Private reflection',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Test collection · 12' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const verify = vi.fn().mockResolvedValue(true);
+    await saveDocument(id, owner, linked, verify);
+    expect(verify).toHaveBeenCalledWith(address);
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      $set: {
+        documentContent: { ...linked, revision: 5 },
+        citationTargets: [{ key: bookPassageKey(address), blockId }],
+      },
+    });
+  });
+  it('clears the backlink when linked writing is deleted', async () => {
+    const linked = documentLink({
+      kind: 'document',
+      fileId: String(new Types.ObjectId()),
+    });
+    existingDocument(linked);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const remaining = {
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [{ type: 'text', text: 'Remaining writing' }],
+          },
+        ],
+      },
+    };
+    expect(documentCitations(linked.content)).toHaveLength(1);
+    expect(documentCitations(remaining.content)).toHaveLength(0);
+    await saveDocument(id, owner, remaining);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'documentContent.revision': { $eq: draft.revision },
+      }),
+      {
+        $set: {
+          documentContent: { ...remaining, revision: draft.revision + 1 },
+        },
+        $unset: { citationTargets: 1 },
+      }
+    );
+  });
+  it('clears the backlink when an inserted citation is deleted', async () => {
+    existingDocument(citingDraft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    expect(documentCitations(citingDraft.content)).toHaveLength(1);
+    await saveDocument(id, owner, draft);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'documentContent.revision': { $eq: draft.revision },
+      }),
+      {
+        $set: { documentContent: { ...draft, revision: draft.revision + 1 } },
+        $unset: { citationTargets: 1 },
+      }
+    );
+  });
   it('accepts the current revision atomically for an owned, active document', async () => {
     const update = vi
       .spyOn(ResourceModel, 'updateOne')
@@ -240,7 +600,7 @@ describe('native document validation', () => {
               marks: [
                 {
                   type: 'textStyle',
-                  attrs: { fontFamily: 'Georgia', fontSize: 20 },
+                  attrs: { fontFamily: 'Georgia', fontSize: 20, color: 'blue' },
                 },
               ],
             },
@@ -254,6 +614,10 @@ describe('native document validation', () => {
     invalid.content.content[0].content[0].marks[0].attrs.fontFamily =
       'url(https://example.test/)';
     expect(documentSaveSchema.safeParse(invalid).success).toBe(false);
+    const invalidColor = makeDoc(1);
+    invalidColor.content.content[0].content[0].marks[0].attrs.color =
+      'javascript:alert(1)';
+    expect(documentSaveSchema.safeParse(invalidColor).success).toBe(false);
   });
   it('accepts a highlighted, aligned paragraph and a divider', () => {
     const content = {

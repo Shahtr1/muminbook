@@ -9,17 +9,20 @@ import {
 } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { PassageConnectionsContent } from './PassageConnectionsPopover';
-import { useId, useState } from 'react';
-import type { FileTreeFolderContentsProps } from '@muminbook/web/ui/file-tree/FileTree';
+import { useId, useRef, useState } from 'react';
+import { createNameSearch, type DocumentNode } from '@muminbook/core';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { connectionId, defaultConnectionTabs } from '../../connections';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
+import { CitationDocumentChooser } from './CitationDocumentChooser';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { ConnectionsPrompt } from './ConnectionReader';
+import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
+import { DocumentBacklinksMenu } from './DocumentBacklinks';
 import {
   ConnectionBookIcon,
   ConnectionFileIcon,
@@ -29,23 +32,19 @@ const books = [
   { uuid: 'sahih', label: 'Saheeh International', order: 1 },
   { uuid: 'ibn-kathir', label: 'Ibn Kathir — Abridged', order: 2 },
 ] as BookCatalogEntry[];
-function SampleFiles({ children }: FileTreeFolderContentsProps) {
-  return children({
-    resources: [
-      {
-        _id: '123456789012345678901234',
-        name: 'Study notes',
-        type: 'file',
-        path: 'my-files',
-        fileFormat: 'document',
-        pinned: false,
-        deleted: false,
-        createdAt: '',
-        updatedAt: '',
-      },
-    ],
-  });
-}
+const sampleDocument: DocumentNode = {
+  type: 'doc',
+  content: [
+    'Compare the translations of this ayah.',
+    'Read the tafsir for context.',
+    'Bring remaining questions to the next study session.',
+  ].map((text, index) => ({
+    type: 'paragraph',
+    attrs: { id: `00000000-0000-4000-8000-00000000000${index + 1}` },
+    content: [{ type: 'text', text }],
+  })),
+};
+
 async function searchSampleFiles(query: string) {
   const matches = createNameSearch(query).matches('Study notes')
     ? [
@@ -53,6 +52,7 @@ async function searchSampleFiles(query: string) {
           _id: '123456789012345678901234',
           name: 'Study notes',
           type: 'file' as const,
+          fileFormat: 'document' as const,
           path: 'my-files/Study notes',
         },
       ]
@@ -66,6 +66,7 @@ function ConnectionsExample() {
   const [selected, setSelected] = useState('book:sahih');
   const [expanded, setExpanded] = useState(true);
   const contentId = useId();
+  const viewport = useRef<HTMLDivElement>(null);
   const tabBar = useWorkspaceTabBar();
   return (
     <Tabs.Root
@@ -98,7 +99,6 @@ function ConnectionsExample() {
         <ConnectionSourcesPopover
           tabs={sources}
           books={books}
-          FolderContents={SampleFiles}
           searchFiles={searchSampleFiles}
           onApply={(tabs) => {
             setSources(tabs);
@@ -111,12 +111,29 @@ function ConnectionsExample() {
           onToggle={() => setExpanded(!expanded)}
         />
       </Flex>
-      <Flex id={contentId} display={expanded ? 'flex' : 'none'} flex="1">
-        <ConnectionsPrompt>
-          {sources.length
-            ? 'Select a passage to see its connections.'
-            : 'Add sources to Connections.'}
-        </ConnectionsPrompt>
+      <Flex
+        id={contentId}
+        display={expanded ? 'flex' : 'none'}
+        flex="1"
+        minH="0"
+      >
+        {sources.some(
+          (tab) => tab.kind === 'file' && connectionId(tab) === selected
+        ) ? (
+          <DocumentReadOnlyContent
+            content={sampleDocument}
+            reader={{
+              viewport,
+              targetBlockId: '00000000-0000-4000-8000-000000000001',
+            }}
+          />
+        ) : (
+          <ConnectionsPrompt>
+            {sources.length
+              ? 'Select a passage to see its connections.'
+              : 'Add sources to Connections.'}
+          </ConnectionsPrompt>
+        )}
       </Flex>
     </Tabs.Root>
   );
@@ -130,9 +147,38 @@ export function ConnectionsPreview() {
   );
 }
 
+export function DocumentBacklinksPreview() {
+  const [opened, setOpened] = useState('');
+  return (
+    <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
+      <Stack minH="200px" w="full" gap="3">
+        <DocumentBacklinksMenu
+          fileId="sample-document-backlinks"
+          iconOnly
+          loadBacklinks={async () => [
+            {
+              id: '123456789012345678901234',
+              name: 'Study notes',
+              blockId: '00000000-0000-4000-8000-000000000001',
+            },
+          ]}
+          onOpen={(sources) => setOpened(sources[0].name)}
+        />
+        <Text fontSize="sm" role="status">
+          {opened
+            ? `Opened ${opened} at its citing line.`
+            : 'Open Links to find the note that refers here.'}
+        </Text>
+      </Stack>
+    </WindowAppearanceContext.Provider>
+  );
+}
+
 export function PassageConnectionsPreview() {
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState('');
+  const [addingCitation, setAddingCitation] = useState(false);
+  const [quoting, setQuoting] = useState(false);
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack>
@@ -161,8 +207,14 @@ export function PassageConnectionsPreview() {
                     setOpen(false);
                   }}
                   addCitation={() => {
-                    setDestination('Sample citation added to Study notes');
                     setOpen(false);
+                    setQuoting(false);
+                    setAddingCitation(true);
+                  }}
+                  addQuotation={() => {
+                    setOpen(false);
+                    setQuoting(true);
+                    setAddingCitation(true);
                   }}
                   play={() => {
                     setDestination('Sample recitation selected');
@@ -178,6 +230,30 @@ export function PassageConnectionsPreview() {
             </Popover.Positioner>
           </Portal>
         </Popover.Root>
+        {addingCitation && (
+          <CitationDocumentChooser
+            title={
+              quoting ? 'Insert quotation into Document' : 'Add to Document'
+            }
+            label="Saheeh International · 1:1"
+            openDocuments={[]}
+            searchFiles={searchSampleFiles}
+            createDocument={async (name) => ({
+              _id: 'sample-document',
+              name,
+              type: 'file',
+              fileFormat: 'document',
+            })}
+            onChoose={async ({ name }) =>
+              setDestination(
+                quoting
+                  ? `Sample quotation inserted into ${name}`
+                  : `Sample citation added to ${name}`
+              )
+            }
+            onClose={() => setAddingCitation(false)}
+          />
+        )}
         <Text role="status" fontSize="sm">
           {destination || 'Choose connections from the sample passage.'}
         </Text>
@@ -185,4 +261,3 @@ export function PassageConnectionsPreview() {
     </WindowAppearanceContext.Provider>
   );
 }
-import { createNameSearch } from '@muminbook/core';

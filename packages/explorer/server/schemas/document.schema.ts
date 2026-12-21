@@ -4,16 +4,47 @@ import {
   maxDocumentLines,
   documentFontFamilies,
   documentFontSizes,
+  documentTextColors,
+  documentSourceLink,
+  quranReferenceSource,
+  QURAN_DIVISION_COUNTS,
+  QuranDivisionType,
   type DocumentNode,
 } from '@muminbook/core';
 import { z } from 'zod';
 import { bookPassageAddressSchema } from '@muminbook/server/schemas/book-passage.schema';
+
+const documentCitationAddressSchema = z.union([
+  bookPassageAddressSchema,
+  z.strictObject({
+    kind: z.literal(quranReferenceSource),
+    surah: z
+      .number()
+      .int()
+      .min(1)
+      .max(QURAN_DIVISION_COUNTS[QuranDivisionType.Surah]),
+    ayah: z.number().int().min(1).max(286),
+  }),
+  z.strictObject({
+    kind: z.literal('document'),
+    fileId: z.string().regex(/^[a-f0-9]{24}$/),
+    location: z
+      .strictObject({
+        blockId: z.uuid(),
+        offset: z.number().int().min(0).max(80_000),
+        before: z.string().max(24),
+        after: z.string().max(48),
+      })
+      .optional(),
+  }),
+]);
 
 const inline = ['text', 'hardBreak', 'citation'];
 const blocks = [
   'paragraph',
   'heading',
   'blockquote',
+  'quotation',
   'bulletList',
   'orderedList',
   'horizontalRule',
@@ -35,12 +66,25 @@ const marks = z
         type: z.literal('textStyle'),
         attrs: z.strictObject({
           fontFamily: z.enum(documentFontFamilies).nullish(),
+          color: z
+            .string()
+            .refine((value) =>
+              documentTextColors.some((allowed) => allowed.value === value)
+            )
+            .nullish(),
           fontSize: z
             .number()
             .refine((size) =>
               documentFontSizes.some((allowed) => size === allowed)
             )
             .nullish(),
+        }),
+      }),
+      z.strictObject({
+        type: z.literal(documentSourceLink),
+        attrs: z.strictObject({
+          address: documentCitationAddressSchema,
+          label: z.string().min(1).max(300),
         }),
       }),
       z.strictObject({
@@ -89,6 +133,16 @@ const nodes = z.discriminatedUnion('type', [
     content: children.min(1),
   }),
   z.strictObject({
+    type: z.literal('quotation'),
+    attrs: z.strictObject({
+      dir,
+      original: z.string().min(1).max(80_000),
+      address: bookPassageAddressSchema,
+      label: z.string().min(1).max(300),
+    }),
+    content: children.length(1),
+  }),
+  z.strictObject({
     type: z.literal('orderedList'),
     attrs: z
       .strictObject({
@@ -107,7 +161,7 @@ const nodes = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('citation'),
     attrs: z.strictObject({
-      address: bookPassageAddressSchema,
+      address: documentCitationAddressSchema,
       label: z.string().min(1).max(300),
       dir,
     }),
@@ -141,13 +195,15 @@ function validDocument(content: unknown) {
     if (!('content' in node)) continue;
     node.content?.forEach((child, index) => {
       const allowedChildren =
-        node.type === 'bulletList' || node.type === 'orderedList'
-          ? ['listItem']
-          : node.type === 'paragraph' || node.type === 'heading'
-            ? inline
-            : node.type === 'listItem' && index === 0
-              ? ['paragraph']
-              : blocks;
+        node.type === 'quotation'
+          ? ['paragraph']
+          : node.type === 'bulletList' || node.type === 'orderedList'
+            ? ['listItem']
+            : node.type === 'paragraph' || node.type === 'heading'
+              ? inline
+              : node.type === 'listItem' && index === 0
+                ? ['paragraph']
+                : blocks;
       pending.push({
         value: child,
         depth: depth + 1,

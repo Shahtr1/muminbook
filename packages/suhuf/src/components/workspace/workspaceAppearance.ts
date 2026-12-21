@@ -6,13 +6,16 @@ export const workspaceTabMaxWidth = 180;
 const workspaceHeaderHeight = 40;
 export const workspacePaneMinHeight = workspaceHeaderHeight + 3;
 export const workspaceHeaderActionWidth = { base: 28, md: 32 };
+const workspaceHeaderEndPadding = 4;
+export const workspaceHeaderEndInset =
+  workspaceGutter + 1 + workspaceHeaderEndPadding;
 const mobileHeaderActionGap = 2;
 export const workspaceHeaderActions = {
   alignItems: 'center',
   alignSelf: 'center',
   flexShrink: 0,
   h: '32px',
-  pe: 1,
+  pe: `${workspaceHeaderEndPadding}px`,
   gap: { base: `${mobileHeaderActionGap}px`, md: 0 },
 } satisfies SystemStyleObject;
 export const workspaceWindowHeaderAction = {

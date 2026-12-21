@@ -1,13 +1,17 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useSuhufTabTextStyles } from './useSuhufTabTextStyles';
 
-export function useWorkspaceTabBar(): SystemStyleObject {
-  const { surface, icon, text } = useSemanticColors();
+export function useWorkspaceTabBar({
+  divider = true,
+}: { divider?: boolean } = {}): SystemStyleObject {
+  const { surface } = useSemanticColors();
+  const tabText = useSuhufTabTextStyles();
 
   return {
     bg: surface.base,
     ps: '4px',
-    boxShadow: `inset 0 -1px ${surface.gutter}`,
+    boxShadow: divider ? `inset 0 -1px ${surface.gutter}` : 'none',
     '& [data-workspace-tab]': {
       display: 'inline-flex',
       alignItems: 'center',
@@ -17,15 +21,13 @@ export function useWorkspaceTabBar(): SystemStyleObject {
       px: 'clamp(0px, calc((100cqw - 10px) / 2), 10px)',
       fontSize: 'xs',
       whiteSpace: 'nowrap',
-      color: icon.default,
+      ...tabText,
       borderWidth: '1px',
       borderColor: 'transparent',
       borderRadius: '8px 8px 0 0',
-      _hover: { color: text.primary },
     },
     '& [data-workspace-tab][aria-selected=true]': {
       bg: surface.content,
-      color: text.primary,
       borderColor: surface.gutter,
       borderBottomColor: surface.content,
     },

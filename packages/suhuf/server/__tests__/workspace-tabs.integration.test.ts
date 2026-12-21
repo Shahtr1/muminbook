@@ -52,6 +52,9 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     const legacyPosition = Buffer.from(
       JSON.stringify(['left', 'file', fileId])
     ).toString('hex');
+    const connectionPosition = Buffer.from(
+      JSON.stringify(['connections', 'file', fileId])
+    ).toString('hex');
     const book = {
       id: 'book:sahih',
       source: 'sahih',
@@ -65,6 +68,12 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       positions: {
         [positionKey]: { id: 'line-1', offset: 10 },
         [legacyPosition]: { id: 'line-2', offset: 20 },
+      },
+      connectionTargets: {
+        [connectionPosition]: {
+          kind: 'file' as const,
+          blockId: '00000000-0000-4000-8000-000000000001',
+        },
       },
       panels: [
         {
@@ -108,6 +117,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       tabs: [book],
     });
     expect(saved?.config.positions).toEqual({});
+    expect(saved?.config.connectionTargets).toEqual({});
     expect((await SuhufModel.findById(second._id))?.config.layout).toEqual({
       fileTabs: [],
       activeFileTab: null,
@@ -505,7 +515,19 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       positions: { saved: { id: 'paragraph', offset: 2 } },
     };
     const first = await SuhufModel.create({ userId, config });
-    const second = await SuhufModel.create({ userId, config });
+    const targetKey = Buffer.from(
+      JSON.stringify(['connections', 'file', fileId])
+    ).toString('hex');
+    const connectionTargets = {
+      [targetKey]: {
+        kind: 'file' as const,
+        blockId: '00000000-0000-4000-8000-000000000001',
+      },
+    };
+    const second = await SuhufModel.create({
+      userId,
+      config: { ...config, connectionTargets },
+    });
     await SuhufModel.collection.updateMany(
       { _id: { $in: [first._id, second._id] } },
       { $unset: { ownershipVersion: '' } }
@@ -516,6 +538,7 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
     expect(duplicate.fileIds).toEqual([]);
     expect(duplicate.config.panels[0].tabs).toEqual([]);
     expect(duplicate.config.positions).toEqual(config.positions);
+    expect(duplicate.config.connectionTargets).toEqual(connectionTargets);
     await initializeFileOwnership();
     expect((await SuhufModel.findById(first._id))?.config).toEqual(config);
     expect(await SuhufModel.countDocuments({ userId })).toBe(2);

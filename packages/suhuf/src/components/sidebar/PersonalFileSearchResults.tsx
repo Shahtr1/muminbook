@@ -1,21 +1,24 @@
-import { Button, Flex, Stack, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import {
   searchPersonalResources,
   type ResourceSearchMatch,
 } from '@muminbook/web/files/resources';
-import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';
+import { ConnectionFileIcon } from '../icons/ConnectionIcons';
 
 export function PersonalFileSearchResults({
   query,
   onChoose,
+  documentsOnly = false,
   search = searchPersonalResources,
 }: {
   query: string;
   onChoose: (item: ResourceSearchMatch) => void;
+  documentsOnly?: boolean;
   search?: typeof searchPersonalResources;
 }) {
   const normalized = query.trim();
@@ -58,7 +61,12 @@ export function PersonalFileSearchResults({
         </Button>
       </Flex>
     );
-  if (!results.data.matches.length)
+  const matches = documentsOnly
+    ? results.data.matches.filter(
+        (item) => item.type === 'folder' || item.fileFormat === 'document'
+      )
+    : results.data.matches;
+  if (!matches.length && !results.data.hasMore)
     return (
       <Text role="status" fontSize="xs">
         No matching files or folders.
@@ -66,8 +74,27 @@ export function PersonalFileSearchResults({
     );
 
   return (
+    <PersonalFileResults
+      matches={matches}
+      hasMore={results.data.hasMore}
+      onChoose={onChoose}
+    />
+  );
+}
+
+export function PersonalFileResults({
+  matches,
+  onChoose,
+  hasMore = false,
+}: {
+  matches: ResourceSearchMatch[];
+  onChoose: (item: ResourceSearchMatch) => void;
+  hasMore?: boolean;
+}) {
+  const { text } = useSemanticColors();
+  return (
     <Stack gap="1">
-      {results.data.matches.map((item) => {
+      {matches.map((item) => {
         const parent = item.path.split('/').slice(1, -1).join(' / ');
         return (
           <Button
@@ -85,17 +112,23 @@ export function PersonalFileSearchResults({
             {...suhufFileTreeAppearance.row}
             onClick={() => onChoose(item)}
           >
-            {item.type === 'folder' ? (
-              <FolderSVG
-                dimensions={suhufFileTreeAppearance.folderIconSize}
-                empty={item.empty}
-              />
-            ) : (
-              <FileSVG
-                dimensions={suhufFileTreeAppearance.fileIconSize}
-                activeColor="brand.500"
-              />
-            )}
+            <Box
+              as="span"
+              aria-hidden="true"
+              flexShrink={0}
+              color={item.type === 'folder' ? text.secondary : undefined}
+            >
+              {item.type === 'folder' ? (
+                <FolderSVG
+                  dimensions={suhufFileTreeAppearance.folderIconSize}
+                  outline={suhufFileTreeAppearance.outlineFolders}
+                />
+              ) : (
+                <ConnectionFileIcon
+                  size={suhufFileTreeAppearance.fileIconSize}
+                />
+              )}
+            </Box>
             <Stack minW="0" gap="0.5" align="start">
               <Text maxW="full" truncate fontSize="text13" title={item.name}>
                 {item.name}
@@ -113,7 +146,7 @@ export function PersonalFileSearchResults({
           </Button>
         );
       })}
-      {results.data.hasMore && (
+      {hasMore && (
         <Text role="status" fontSize="xs">
           Refine your search to see more results.
         </Text>

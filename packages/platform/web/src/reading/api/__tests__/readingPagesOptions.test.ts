@@ -180,7 +180,7 @@ it('falls back to the first real Ruku when an older workspace stored an unavaila
   expect(
     getReadingPanelParams('indopak', {
       divisionType: QuranDivisionType.Ruku,
-      divisionNumber: 558,
+      divisionNumber: 559,
     })
   ).toMatchObject({ divisionType: QuranDivisionType.Ruku, divisionNumber: 1 });
 });

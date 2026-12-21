@@ -1,4 +1,9 @@
-import type { Direction, SuhufPanel, SuhufPosition } from './types';
+import type {
+  ConnectionSource,
+  Direction,
+  SuhufPanel,
+  SuhufPosition,
+} from './types';
 
 export type PositionIdentity = (string | number | undefined)[];
 
@@ -22,6 +27,12 @@ export function panelPositionIdentity(panel: SuhufPanel): PositionIdentity {
 export function sourcePositionIdentity(panel: SuhufPanel): PositionIdentity {
   if (panel.fileType === 'user' && panel.source) return ['file', panel.source];
   return panelPositionIdentity(panel);
+}
+
+export function connectionPositionIdentity(
+  tab: ConnectionSource
+): PositionIdentity {
+  return ['connections', tab.kind, tab.source];
 }
 
 export function legacyPanePositions(

@@ -1,13 +1,27 @@
-import { Flex } from '@chakra-ui/react';
-import { QuranDivisionType, type QuranDivisionColors } from '@muminbook/core';
+import { Button, Flex } from '@chakra-ui/react';
+import {
+  QuranDivisionType,
+  type QuranDivisionColors,
+  type QuranPassage,
+} from '@muminbook/core';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { lazy, Suspense, useId, useLayoutEffect, useState } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useState,
+} from 'react';
+import {
+  quranAyahUuid,
+  useSuhufWorkspaceContext,
+} from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { WelcomePanel } from '../panels/WelcomePanel';
@@ -36,6 +50,13 @@ import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
+import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
+import { LinkDestinationControls } from './LinkDestinationControls';
+import { linkDestinationSurfaces } from './linkDestinationAppearance';
+import { useQuery } from '@tanstack/react-query';
+import { eligibleConnectionBooks } from '../../connections';
+import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
+import { DocumentLinkDestination } from './DocumentLinkDestination';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -47,11 +68,14 @@ function PanelContent({
   panel,
   width,
   divisionColors,
+  onDestinationSelect,
 }: {
   panel: SuhufPanel;
   width: number;
   divisionColors?: QuranDivisionColors;
+  onDestinationSelect?: (passage: QuranPassage) => void;
 }) {
+  const { surface } = useSemanticColors();
   const {
     suhuf,
     showReadingToolbars,
@@ -73,7 +97,9 @@ function PanelContent({
   });
   const [passageStore] = useState(createReadingPassageStore);
   const recitation = useQuranRecitation(
-    panel.fileType === 'reading' ? panel.activeTabId : null,
+    panel.fileType === 'reading' && !onDestinationSelect
+      ? panel.activeTabId
+      : null,
     panel.source,
     panel.active,
     passageStore
@@ -82,6 +108,10 @@ function PanelContent({
     useState<FootnoteSelection>();
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [jumpRevision, setJumpRevision] = useState(0);
+  const [destinationJump, setDestinationJump] = useState<{
+    uuid: number;
+    revision: number;
+  }>();
   const pendingJump =
     readerJump?.direction === panel.direction &&
     readerJump.tabId === panel.activeTabId &&
@@ -122,67 +152,81 @@ function PanelContent({
       setNavigationRevision((revision) => revision + 1);
       selectDivision(panel.direction, division);
     };
+    const jump = onDestinationSelect ? destinationJump : pendingJump;
+    const destinationSurfaces = onDestinationSelect
+      ? linkDestinationSurfaces(surface)
+      : undefined;
     return (
       <ReadingViewPanel
         source={source}
-        onPassageSelect={(passage) => {
-          const surahId = surahs.find(
-            (surah) => surah.uuid === passage.divisions.surah
-          )?._id;
-          selectConnectionPassage(
-            source,
-            passage,
-            recitation.select && surahId
-              ? () => {
-                  void recitation.select?.(
-                    {
-                      uuid: passage.uuid,
-                      ayahNumber: passage.ayahNumber,
-                      surahId,
-                    },
-                    false
-                  );
-                }
-              : undefined
-          );
-        }}
+        onPassageSelect={
+          onDestinationSelect ??
+          ((passage) => {
+            const surahId = surahs.find(
+              (surah) => surah.uuid === passage.divisions.surah
+            )?._id;
+            selectConnectionPassage(
+              source,
+              passage,
+              panel.direction,
+              recitation.select && surahId
+                ? () => {
+                    void recitation.select?.(
+                      {
+                        uuid: passage.uuid,
+                        ayahNumber: passage.ayahNumber,
+                        surahId,
+                      },
+                      false
+                    );
+                  }
+                : undefined
+            );
+          })
+        }
         textScale={textScale}
-        onTextScaleChange={onTextScaleChange}
-        showToolbars={showReadingToolbars}
+        onTextScaleChange={onDestinationSelect ? undefined : onTextScaleChange}
+        showToolbars={onDestinationSelect ? true : showReadingToolbars}
+        toolbarOrientation={onDestinationSelect ? 'horizontal' : 'vertical'}
+        toolbarBackground={destinationSurfaces?.section}
         division={panel.division}
         surahs={surahs}
         quranStructure={quranStructure}
         sidebar={
-          <ReadingSidebarPanel
-            panel={panel}
-            paneWidth={width}
-            passageStore={passageStore}
-            filterType={filterType}
-            divisionColors={divisionColors}
-            onSelectDivision={jumpToDivision}
-          />
+          !onDestinationSelect && (
+            <ReadingSidebarPanel
+              panel={panel}
+              paneWidth={width}
+              passageStore={passageStore}
+              filterType={filterType}
+              divisionColors={divisionColors}
+              onSelectDivision={jumpToDivision}
+            />
+          )
         }
         scrollbarClassName={suhufScrollbarClassName}
         initialPosition={
-          pendingJump
+          jump
             ? {
-                id: `ayah-${pendingJump.uuid}`,
-                uuid: pendingJump.uuid,
+                id: `ayah-${jump.uuid}`,
+                uuid: jump.uuid,
                 offset: 0,
               }
             : navigationRevision === 0
               ? position
               : undefined
         }
-        onPositionChange={savePosition}
+        onPositionChange={onDestinationSelect ? undefined : savePosition}
         navigationRevision={navigationRevision}
-        jumpRevision={pendingJump?.revision ?? jumpRevision}
+        jumpRevision={jump?.revision ?? jumpRevision}
         passageStore={passageStore}
         translationAppearance={sahihReadingAppearance}
         tafsirAppearance={tafsirReadingAppearance}
-        onFootnoteSelect={source === 'sahih' ? openFootnote : undefined}
+        onFootnoteSelect={
+          source === 'sahih' && !onDestinationSelect ? openFootnote : undefined
+        }
         renderTranslationFooter={
-          source === 'sahih'
+          source === 'sahih' && !onDestinationSelect
             ? (ayat) => (
                 <SahihFootnotes
                   ayat={ayat}
@@ -200,17 +244,44 @@ function PanelContent({
             : undefined
         }
         renderPosition={
-          tabId && surahs.length
-            ? (passage) => (
-                <AyahJumpPopover
-                  surah={passage.divisions.surah}
-                  ayah={passage.ayahNumber}
-                  surahs={surahs}
-                  onJump={(surah, ayah) =>
-                    navigateToAyah(`${suhuf._id}:${tabId}`, surah, ayah)
-                  }
-                />
-              )
+          (tabId || onDestinationSelect) && surahs.length
+            ? (passage) => {
+                const reference = (
+                  <AyahJumpPopover
+                    surah={passage.divisions.surah}
+                    ayah={passage.ayahNumber}
+                    surahs={surahs}
+                    onJump={(surah, ayah) => {
+                      if (!onDestinationSelect) {
+                        navigateToAyah(`${suhuf._id}:${tabId}`, surah, ayah);
+                        return;
+                      }
+                      const uuid = quranAyahUuid(surahs, surah, ayah);
+                      if (uuid)
+                        setDestinationJump((previous) => ({
+                          uuid,
+                          revision: (previous?.revision ?? 0) + 1,
+                        }));
+                    }}
+                  />
+                );
+                return onDestinationSelect ? (
+                  <Flex align="center" gap="1">
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => onDestinationSelect(passage)}
+                    >
+                      Use this passage
+                    </Button>
+                    <Flex w="8" flexShrink={0} justify="center">
+                      {reference}
+                    </Flex>
+                  </Flex>
+                ) : (
+                  reference
+                );
+              }
             : undefined
         }
         filterType={filterType}
@@ -240,6 +311,85 @@ function PanelContent({
   return <WelcomePanel />;
 }
 
+function LinkDestinationPane({
+  panel,
+  width,
+  divisionColors,
+}: {
+  panel: SuhufPanel;
+  width: number;
+  divisionColors: QuranDivisionColors;
+}) {
+  const { sourceLink, finishSourceLink } = useSuhufWorkspaceContext();
+  const { books } = useBooks();
+  const [requestedSource, setRequestedSource] = useState<string>();
+  const [selected, setSelected] = useState<{ source: string; uuid: number }>();
+  // Selection previews do not create or replace saved pane tabs.
+  const available = eligibleConnectionBooks(books);
+  const source =
+    available.find((book) => book.uuid === (requestedSource ?? panel.source))
+      ?.uuid ?? available[0]?.uuid;
+  const uuid = selected?.source === source ? selected?.uuid : undefined;
+  const result = useQuery({
+    queryKey: [...citationQueryKey, source, uuid],
+    queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
+    enabled: Boolean(source && uuid),
+    retry: false,
+  });
+  return (
+    <Flex direction="column" flex="1" minH="0" minW="0">
+      <LinkDestinationControls
+        sources={available}
+        source={source}
+        selectedText={sourceLink?.text}
+        limitMessage={
+          panel.activeTabId
+            ? 'The selected book temporarily takes the place of this pane’s active tab.'
+            : undefined
+        }
+        status={
+          result.isError
+            ? 'Couldn’t verify the passage.'
+            : (result.data?.citation.label ??
+              (uuid
+                ? 'Checking passage…'
+                : 'Select text in the book to choose its passage.'))
+        }
+        canAdd={Boolean(result.data && !result.isError)}
+        onSourceChange={(next) => {
+          setRequestedSource(next);
+          setSelected(undefined);
+        }}
+        onRetry={result.isError ? () => void result.refetch() : undefined}
+        onAdd={() => {
+          if (result.data) finishSourceLink(result.data.citation);
+        }}
+        onCancel={() => finishSourceLink()}
+      />
+      {source && (
+        <PanelContent
+          key={source}
+          panel={
+            source === panel.source && panel.fileType === 'reading'
+              ? panel
+              : {
+                  direction: panel.direction,
+                  active: false,
+                  fileType: 'reading',
+                  source,
+                }
+          }
+          width={width}
+          divisionColors={divisionColors}
+          onDestinationSelect={(passage) =>
+            setSelected({ source, uuid: passage.uuid })
+          }
+        />
+      )}
+    </Flex>
+  );
+}
+
 function WorkspacePane({
   panel,
   id,
@@ -251,10 +401,30 @@ function WorkspacePane({
   basis?: string;
   divisionColors: QuranDivisionColors;
 }) {
-  const { focusPanel } = useSuhufWorkspaceContext();
+  const { focusPanel, sourceLink, finishSourceLink, panels } =
+    useSuhufWorkspaceContext();
+  const tabs = panels.flatMap((pane) => pane.tabs ?? []);
+  const documents = [getActivePaneTab(panel), ...tabs]
+    .flatMap((tab) =>
+      tab?.fileType === 'user' && tab.source && tab.source !== sourceLink?.file
+        ? [
+            {
+              _id: tab.source,
+              name: tab.name ?? 'Document',
+              type: 'file' as const,
+              fileFormat: 'document' as const,
+            },
+          ]
+        : []
+    )
+    .filter(
+      (file, index, files) =>
+        files.findIndex((other) => other._id === file._id) === index
+    );
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
   const focus = (event: { target: EventTarget }) => {
+    if (sourceLink) return;
     if (
       event.target instanceof Element &&
       event.target.closest('[data-pane-tab-control]')
@@ -282,14 +452,36 @@ function WorkspacePane({
       onFocus={focus}
       onPointerDown={focus}
     >
-      <PaneTabs panel={panel}>
-        <PanelContent
-          key={panel.activeTabId}
-          panel={panel}
-          width={width}
-          divisionColors={divisionColors}
-        />
-      </PaneTabs>
+      {sourceLink && sourceLink.direction !== panel.direction ? (
+        sourceLink.kind === 'document' ? (
+          <DocumentLinkDestination
+            selectedText={sourceLink.text}
+            openDocuments={documents}
+            limitMessage={
+              panel.activeTabId
+                ? 'The selected Document temporarily takes the place of this pane’s active tab.'
+                : undefined
+            }
+            onAdd={finishSourceLink}
+            onCancel={() => finishSourceLink()}
+          />
+        ) : (
+          <LinkDestinationPane
+            panel={panel}
+            width={width}
+            divisionColors={divisionColors}
+          />
+        )
+      ) : (
+        <PaneTabs panel={panel}>
+          <PanelContent
+            key={panel.activeTabId}
+            panel={panel}
+            width={width}
+            divisionColors={divisionColors}
+          />
+        </PaneTabs>
+      )}
     </Flex>
   );
 }
@@ -303,20 +495,37 @@ export function WorkspaceSplitView({
   paneMinimum: number;
   divisionColors: QuranDivisionColors;
 }) {
-  const { layout, panels, updateLayout, focusMode } =
-    useSuhufWorkspaceContext();
+  const {
+    layout,
+    panels,
+    updateLayout,
+    focusMode,
+    sourceLink,
+    finishSourceLink,
+  } = useSuhufWorkspaceContext();
   const [split, { width, height }] = useWorkspacePaneSize(
     stacked ? 'height' : 'width'
   );
   const primaryId = useId();
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
+  const [selectionSizes, setSelectionSizes] = useState<{
+    request: NonNullable<typeof sourceLink>;
+    ratios: Partial<Record<'mobileSplitRatio' | 'splitRatio', number>>;
+  }>();
+  useEffect(() => {
+    if (!sourceLink) setSelectionSizes(undefined);
+  }, [sourceLink]);
   const [first, second] = layout[ratioKey] ?? [];
-  const saved =
+  const normalSize =
     Number.isFinite(first) && Number.isFinite(second) && first + second > 0
       ? Math.round((100 * first) / (first + second))
       : stacked
         ? 50
         : 75;
+  const saved =
+    sourceLink && selectionSizes?.request === sourceLink
+      ? (selectionSizes.ratios[ratioKey] ?? normalSize)
+      : normalSize;
   const minimum = stacked ? workspacePaneMinHeight : paneMinimum;
   const { min, max } = workspaceResizeRange(
     stacked ? height : width,
@@ -324,7 +533,23 @@ export function WorkspaceSplitView({
     minimum
   );
   const size = Math.max(min, Math.min(max, saved));
-  const secondPanel = layout.isSplit ? panels[1] : undefined;
+  const secondPanel = layout.isSplit || sourceLink ? panels[1] : undefined;
+  useEffect(() => {
+    if (!sourceLink) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) finishSourceLink();
+    }
+    function confirmLeave(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('keydown', cancel);
+    window.addEventListener('beforeunload', confirmLeave);
+    return () => {
+      window.removeEventListener('keydown', cancel);
+      window.removeEventListener('beforeunload', confirmLeave);
+    };
+  }, [sourceLink, finishSourceLink]);
 
   return (
     <Flex
@@ -344,14 +569,24 @@ export function WorkspaceSplitView({
       />
       {secondPanel && (
         <WorkspaceResizeHandle
-          key={ratioKey}
+          key={`${ratioKey}:${sourceLink ? 'selection' : 'workspace'}`}
           label="Resize workspace split"
           controls={primaryId}
           vertical={!stacked}
           value={size}
           min={min}
           max={max}
-          onCommit={(next) => updateLayout({ [ratioKey]: [next, 100 - next] })}
+          onCommit={(next) => {
+            if (sourceLink)
+              setSelectionSizes((previous) => ({
+                request: sourceLink,
+                ratios: {
+                  ...(previous?.request === sourceLink ? previous.ratios : {}),
+                  [ratioKey]: next,
+                },
+              }));
+            else updateLayout({ [ratioKey]: [next, 100 - next] });
+          }}
         />
       )}
       {secondPanel && (

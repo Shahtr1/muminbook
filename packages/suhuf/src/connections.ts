@@ -1,11 +1,16 @@
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
-import type { ConnectionSource, SuhufPanel } from './types';
+import type { ConnectionSource, SuhufLayout, SuhufPanel } from './types';
 
 export const maxConnectionTabs = 5;
 
 export function connectionId(tab: ConnectionSource) {
   return `${tab.kind}:${tab.source}`;
+}
+
+export function activeConnectionSource(layout?: SuhufLayout) {
+  const tabs = layout?.connectionTabs ?? [];
+  return tabs.find((tab) => connectionId(tab) === layout?.bottomTab) ?? tabs[0];
 }
 
 export function mergeConnectionTabs(

@@ -1,4 +1,5 @@
 import spacings from '@muminbook/web/ui/theme/spacings';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import type { AnalyticsApp } from '@muminbook/core';
@@ -71,10 +72,13 @@ export const AppContainer = ({
   const pendingCloseTab = tabs.find((tab) => tab.id === pendingCloseId);
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
+  const [tabBarActionsSlot, setTabBarActionsSlot] =
+    useState<HTMLDivElement | null>(null);
   const [windowChromeHidden, setWindowChromeHidden] = useState(false);
   const hideChrome = isWindowRoute && windowChromeHidden;
   const outletContext: WindowOutletContext = {
     headerSlot: windowHeaderSlot,
+    tabBarActionsSlot,
     setWindowChromeHidden,
   };
 
@@ -114,8 +118,14 @@ export const AppContainer = ({
               title={windowTitle}
               contentRef={setWindowHeaderSlot}
               isWindowBusy={isActiveWindowBusy}
-              onClose={() => setPendingCloseId(activeWindowId)}
-              onMinimize={() => leaveWindow('minimize', minimizeWindow)}
+              onClose={() =>
+                runAfterInterruption(() => setPendingCloseId(activeWindowId))
+              }
+              onMinimize={() =>
+                runAfterInterruption(() =>
+                  leaveWindow('minimize', minimizeWindow)
+                )
+              }
             />
           )
         ) : (
@@ -141,8 +151,21 @@ export const AppContainer = ({
             tabAppearance={windowApp?.tabAppearance}
             accent={windowApp?.identity.accent}
             activeWindowId={activeWindowId}
+            endActions={
+              isWindowRoute && (
+                <Flex
+                  ref={setTabBarActionsSlot}
+                  align="center"
+                  flexShrink={0}
+                />
+              )
+            }
             onOpen={openWindow}
-            onClose={setPendingCloseId}
+            onClose={(id) =>
+              id === activeWindowId
+                ? runAfterInterruption(() => setPendingCloseId(id))
+                : setPendingCloseId(id)
+            }
           />
         </Flex>
       )}
