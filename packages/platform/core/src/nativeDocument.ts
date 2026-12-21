@@ -117,13 +117,26 @@ export function documentCitationKey(address: DocumentCitationAddress) {
     : bookPassageKey(address);
 }
 
-export function documentCitations(content: DocumentNode) {
+export function documentCitations(content: DocumentNode): {
+  citation: DocumentCitation;
+  blockId: string;
+  text?: string;
+}[] {
   const citations: {
     citation: DocumentCitation;
     blockId: string;
     text?: string;
   }[] = [];
   function visit(node: DocumentNode, blockId?: string) {
+    if (node.type === 'quotation' && node.attrs) {
+      const paragraph = node.content?.[0];
+      if (typeof paragraph?.attrs?.id === 'string')
+        citations.push({
+          citation: node.attrs as unknown as DocumentCitation,
+          blockId: paragraph.attrs.id,
+          text: documentBlockText(paragraph),
+        });
+    }
     if (
       (node.type === 'paragraph' || node.type === 'heading') &&
       typeof node.attrs?.id === 'string'

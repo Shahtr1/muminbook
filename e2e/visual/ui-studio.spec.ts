@@ -238,6 +238,50 @@ for (const mode of ['light', 'dark'] as const) {
 }
 
 for (const mode of ['light', 'dark'] as const) {
+  for (const viewport of ['desktop', 'mobile'] as const) {
+    test(`Suhuf quotations remain usable in ${mode} mode on ${viewport}`, async ({
+      page,
+    }) => {
+      await mockSession(page, ['admin']);
+      await page.setViewportSize(
+        viewport === 'mobile'
+          ? { width: 390, height: 844 }
+          : { width: 1280, height: 800 }
+      );
+      await page.addInitScript(
+        (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
+        mode
+      );
+      await page.goto(studioPath);
+      await page.getByRole('tab', { name: 'Patterns', exact: true }).click();
+      await page
+        .getByPlaceholder('Search the studio')
+        .fill('Suhuf document editor');
+      const edited = page.getByRole('button', { name: 'Edited quotation' });
+      await expect(edited).toBeVisible();
+      await edited.click();
+      const compare = page.getByRole('dialog', { name: 'Compare quotation' });
+      await expect(compare).toContainText('Edition: sample');
+      await expect(compare).toContainText(
+        'Guidance comes from the source text.'
+      );
+      await compare.getByRole('button', { name: 'Restore original' }).click();
+      await expect(edited).toHaveCount(0);
+      await expect(
+        page.getByRole('button', {
+          name: 'Open source: Saheeh International · 1:1',
+        })
+      ).toBeVisible();
+      expect(
+        await page
+          .locator('blockquote[data-document-quotation]')
+          .evaluate(
+            (element) => element.getBoundingClientRect().right <= innerWidth + 1
+          )
+      ).toBe(true);
+    });
+  }
+
   test(`Suhuf popover sizes and arrow are available in UI Studio in ${mode} mode`, async ({
     page,
   }) => {

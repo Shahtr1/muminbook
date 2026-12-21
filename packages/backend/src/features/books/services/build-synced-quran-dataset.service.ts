@@ -1,4 +1,8 @@
-import { QURAN_AYAH_COUNT } from '@muminbook/core';
+import {
+  QURAN_AYAH_COUNT,
+  QURAN_DIVISION_COUNTS,
+  QuranDivisionType,
+} from '@muminbook/core';
 import { z } from 'zod';
 import type {
   SyncedQuranAyah,
@@ -16,7 +20,7 @@ const verseSchema = z.object({
   verse_number: positiveInt,
   juz_number: positiveInt.max(30),
   manzil_number: positiveInt.max(7),
-  ruku_number: positiveInt,
+  ruku_number: positiveInt.max(QURAN_DIVISION_COUNTS[QuranDivisionType.Ruku]),
   rub_el_hizb_number: positiveInt.max(240),
   sajdah_number: positiveInt.nullable(),
   words_count: positiveInt,
@@ -59,6 +63,7 @@ export function buildSyncedQuranDataset(coreRecords: SyncRecord[]) {
 
   let chapterId = 1;
   let verseNumber = 1;
+  let lastRuku = 0;
   const ayat = verses.map((verse, index): SyncedQuranAyah => {
     if (
       verse.id !== index + 1 ||
@@ -69,6 +74,9 @@ export function buildSyncedQuranDataset(coreRecords: SyncRecord[]) {
       throw new Error(
         `Unexpected Quran ayah ${verse.verse_key} at ID ${index + 1}.`
       );
+    if (verse.ruku_number !== lastRuku && verse.ruku_number !== lastRuku + 1)
+      throw new Error(`Unexpected ruku boundary at ${verse.verse_key}.`);
+    lastRuku = verse.ruku_number;
     if (verseNumber === chapters.get(chapterId)) {
       chapterId++;
       verseNumber = 1;
@@ -110,5 +118,9 @@ export function buildSyncedQuranDataset(coreRecords: SyncRecord[]) {
   });
   if (chapterId !== 115)
     throw new Error('Quran Foundation did not supply every complete surah.');
+  if (lastRuku !== QURAN_DIVISION_COUNTS[QuranDivisionType.Ruku])
+    throw new Error(
+      `Quran Foundation did not supply all ${QURAN_DIVISION_COUNTS[QuranDivisionType.Ruku]} rukus.`
+    );
   return { ayat };
 }

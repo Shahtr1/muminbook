@@ -12,12 +12,14 @@ import { passageCitationQuery } from '../schemas/citation.schema.js';
 export interface CitationProviders {
   resolvePassage: (
     source: string,
-    uuid: number
+    uuid: number,
+    includeQuotation?: boolean
   ) => Promise<
     | {
         citation: DocumentCitation;
         uuid: number;
         title: string;
+        quotationText?: string;
         relatedAddresses?: DocumentCitationAddress[];
       }
     | undefined
@@ -36,7 +38,7 @@ export function createPassageCitationHandler({
   return catchErrors(async (req, res) => {
     const userId = await getUserId(req);
     const { source, uuid } = passageCitationQuery.parse(req.query);
-    const passage = await resolvePassage(source, uuid);
+    const passage = await resolvePassage(source, uuid, true);
     appAssert(passage, NOT_FOUND, 'The cited passage is unavailable');
     const { relatedAddresses, ...resolved } = passage;
     res.set('Cache-Control', 'private, no-store');

@@ -58,6 +58,65 @@ const citingDraft = {
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('saved quotations', () => {
+  const quotation = {
+    type: 'quotation',
+    attrs: {
+      original: 'The original words',
+      address,
+      label: 'Test collection · 12',
+    },
+    content: [
+      {
+        type: 'paragraph',
+        attrs: { id: blockId },
+        content: [{ type: 'text', text: 'Edited words' }],
+      },
+    ],
+  };
+
+  it('keeps original wording and indexes the citation when current wording changes', () => {
+    const saved = documentSaveSchema.parse({
+      ...draft,
+      content: { type: 'doc', content: [quotation] },
+    });
+    expect(saved.content.content?.[0].attrs?.original).toBe(
+      'The original words'
+    );
+    expect(documentCitations(saved.content)).toEqual([
+      {
+        citation: {
+          original: 'The original words',
+          address,
+          label: 'Test collection · 12',
+        },
+        blockId,
+        text: 'Edited words',
+      },
+    ]);
+  });
+
+  it('rejects missing provenance, extra content and duplicated block identities', () => {
+    for (const invalid of [
+      { ...quotation, attrs: { ...quotation.attrs, original: '' } },
+      { ...quotation, attrs: { ...quotation.attrs, address: null } },
+      { ...quotation, content: [...quotation.content, paragraph] },
+    ])
+      expect(
+        documentSaveSchema.safeParse({
+          ...draft,
+          content: { type: 'doc', content: [invalid] },
+        }).success
+      ).toBe(false);
+    expect(
+      documentSaveSchema.safeParse({
+        ...draft,
+        content: { type: 'doc', content: [quotation, paragraph] },
+      }).success
+    ).toBe(false);
+  });
+});
+
 function existingDocument(documentContent: unknown) {
   return vi.spyOn(ResourceModel, 'findOne').mockReturnValue({
     lean: async () => (documentContent ? { documentContent } : null),

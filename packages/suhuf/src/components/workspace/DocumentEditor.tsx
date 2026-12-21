@@ -141,6 +141,22 @@ export function DocumentEditor({
   }, [choosingSource, editor]);
 
   useEffect(() => {
+    if (!editor || !onCitationOpen || choosingSource) return;
+    const open = (event: Event) => {
+      const { address, rect } = (
+        event as CustomEvent<{
+          address: DocumentCitationAddress;
+          rect: DOMRect;
+        }>
+      ).detail;
+      onCitationOpen(address, rect);
+    };
+    editor.view.dom.addEventListener('document-quotation-open', open);
+    return () =>
+      editor.view.dom.removeEventListener('document-quotation-open', open);
+  }, [editor, onCitationOpen, choosingSource]);
+
+  useEffect(() => {
     if (!editor || content === editorContent.current) return;
     editorContent.current = content;
     editor.commands.setContent(content, { emitUpdate: false });
@@ -170,13 +186,31 @@ export function DocumentEditor({
     const target =
       remembered ?? Selection.findFrom(doc.resolve(end), -1, true)?.to;
     const citation = { type: 'citation', attrs: citationRequest.citation };
+    const quotation = citationRequest.quotation;
     const inserted = editor
       .chain()
       .insertContentAt(
         target ?? end,
-        target === undefined
-          ? { type: 'paragraph', content: [citation] }
-          : citation
+        quotation
+          ? [
+              {
+                type: 'quotation',
+                attrs: {
+                  ...citationRequest.citation,
+                  original: quotation,
+                },
+                content: [
+                  {
+                    type: 'paragraph',
+                    content: [{ type: 'text', text: quotation }],
+                  },
+                ],
+              },
+              { type: 'paragraph' },
+            ]
+          : target === undefined
+            ? { type: 'paragraph', content: [citation] }
+            : citation
       )
       .focus()
       .scrollIntoView()

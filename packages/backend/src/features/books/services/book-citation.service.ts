@@ -39,6 +39,7 @@ type ResolvedCitation = {
   uuid: number;
   title: string;
   relatedAddresses?: DocumentCitationAddress[];
+  quotationText?: string;
 };
 
 function quranReference(ayah: {
@@ -50,7 +51,8 @@ function quranReference(ayah: {
 
 export async function resolveBookCitation(
   source: string,
-  uuid: number
+  uuid: number,
+  includeQuotation = false
 ): Promise<ResolvedCitation | undefined> {
   if (!Number.isSafeInteger(uuid) || uuid < 1) return;
   if (source === quranReferenceSource) {
@@ -115,7 +117,7 @@ export async function resolveBookCitation(
           endUuid: { $gte: uuid },
         })
           .sort({ uuid: -1 })
-          .select('uuid from to')
+          .select(includeQuotation ? 'uuid from to text' : 'uuid from to')
           .lean()
       : undefined;
   if (source === 'ibn-kathir' && !anchor) return;
@@ -124,17 +126,32 @@ export async function resolveBookCitation(
     generation: { $eq: quranState.generation },
     uuid: { $eq: start },
   })
-    .select('surahId sno')
+    .select(
+      includeQuotation && source === 'indopak'
+        ? 'surahId sno ayah'
+        : 'surahId sno'
+    )
     .lean();
   if (!ayah) return;
   if (
     source === 'sahih' &&
+    !includeQuotation &&
     !(await SyncedQuranTranslationModel.exists({
       ...edition,
       uuid: { $eq: uuid },
     }))
   )
     return;
+  const translation =
+    source === 'sahih' && includeQuotation
+      ? await SyncedQuranTranslationModel.findOne({
+          ...edition,
+          uuid: { $eq: uuid },
+        })
+          .select('text')
+          .lean()
+      : undefined;
+  if (source === 'sahih' && includeQuotation && !translation) return;
   const reference = anchor
     ? anchor.from === anchor.to
       ? anchor.from
@@ -162,6 +179,16 @@ export async function resolveBookCitation(
     uuid: start,
     title: book.label,
     relatedAddresses: referencedAyah ? [quranReference(referencedAyah)] : [],
+    ...(includeQuotation
+      ? {
+          quotationText:
+            source === 'ibn-kathir'
+              ? anchor?.text
+              : source === 'sahih'
+                ? translation?.text
+                : ayah.ayah,
+        }
+      : {}),
   };
 }
 

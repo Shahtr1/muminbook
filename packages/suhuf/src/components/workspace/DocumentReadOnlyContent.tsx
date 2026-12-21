@@ -68,6 +68,21 @@ export function DocumentReadOnlyContent({
     editor.commands.setContent(content, { emitUpdate: false });
     onContentRendered?.(content);
   }, [editor, content, onContentRendered]);
+  useEffect(() => {
+    if (!editor || !onCitationOpen) return;
+    const open = (event: Event) => {
+      const { address, rect } = (
+        event as CustomEvent<{
+          address: DocumentCitationAddress;
+          rect: DOMRect;
+        }>
+      ).detail;
+      onCitationOpen(address, rect);
+    };
+    editor.view.dom.addEventListener('document-quotation-open', open);
+    return () =>
+      editor.view.dom.removeEventListener('document-quotation-open', open);
+  }, [editor, onCitationOpen]);
   const { rows } = useDocumentLineGuides(reader ? editor : null, canvas);
   let targetPosition: number | undefined;
   const targetBlockId =

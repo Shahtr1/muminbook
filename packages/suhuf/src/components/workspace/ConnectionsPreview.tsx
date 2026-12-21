@@ -177,6 +177,7 @@ export function PassageConnectionsPreview() {
   const [open, setOpen] = useState(false);
   const [destination, setDestination] = useState('');
   const [addingCitation, setAddingCitation] = useState(false);
+  const [quoting, setQuoting] = useState(false);
   return (
     <WindowAppearanceContext.Provider value={suhufWindowAppearance}>
       <Stack>
@@ -206,6 +207,12 @@ export function PassageConnectionsPreview() {
                   }}
                   addCitation={() => {
                     setOpen(false);
+                    setQuoting(false);
+                    setAddingCitation(true);
+                  }}
+                  addQuotation={() => {
+                    setOpen(false);
+                    setQuoting(true);
                     setAddingCitation(true);
                   }}
                   play={() => {
@@ -224,6 +231,9 @@ export function PassageConnectionsPreview() {
         </Popover.Root>
         {addingCitation && (
           <CitationDocumentChooser
+            title={
+              quoting ? 'Insert quotation into Document' : 'Add to Document'
+            }
             label="Saheeh International · 1:1"
             openDocuments={[]}
             searchFiles={searchSampleFiles}
@@ -234,7 +244,11 @@ export function PassageConnectionsPreview() {
               fileFormat: 'document',
             })}
             onChoose={async ({ name }) =>
-              setDestination(`Sample citation added to ${name}`)
+              setDestination(
+                quoting
+                  ? `Sample quotation inserted into ${name}`
+                  : `Sample citation added to ${name}`
+              )
             }
             onClose={() => setAddingCitation(false)}
           />

@@ -28,7 +28,7 @@ export const QURAN_DIVISION_COUNTS = {
   [QuranDivisionType.Juz]: 30,
   [QuranDivisionType.Manzil]: 7,
   [QuranDivisionType.Hizb]: 60,
-  [QuranDivisionType.Ruku]: 556,
+  [QuranDivisionType.Ruku]: 558,
 } as const;
 
 export const QURAN_COLORED_DIVISIONS = [

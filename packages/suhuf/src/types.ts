@@ -34,6 +34,7 @@ export interface CitationInsertion {
   file: string;
   citation: DocumentCitation;
   placement: 'cursor' | 'end';
+  quotation?: string;
 }
 
 export interface SuhufTab {

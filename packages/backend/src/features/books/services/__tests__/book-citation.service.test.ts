@@ -7,6 +7,7 @@ import {
   SyncedQuranAyahModel,
 } from '../../models/quran-sync.model.js';
 import { SyncedTafsirModel } from '../../models/synced-tafsir.model.js';
+import { SyncedQuranTranslationModel } from '../../models/synced-quran-translation.model.js';
 import {
   resolveBookCitation,
   verifyBookCitation,
@@ -21,6 +22,44 @@ function query(value: unknown) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+it('returns the exact displayed translation text for quotation insertion', async () => {
+  vi.spyOn(BookModel, 'findOne').mockReturnValue(
+    query({
+      label: 'Saheeh International',
+      sourceMetadata: {
+        provider: 'quran-foundation',
+        resourceGroup: 'translations',
+        resourceId: 20,
+      },
+    })
+  );
+  vi.spyOn(QuranSyncStateModel, 'findById').mockReturnValue(
+    query({ generation: 'generation-1' })
+  );
+  vi.spyOn(SyncedQuranAyahModel, 'findOne').mockReturnValue(
+    query({ surahId: 1, sno: 1 })
+  );
+  const translation = vi
+    .spyOn(SyncedQuranTranslationModel, 'findOne')
+    .mockReturnValue(
+      query({
+        text: 'Exact displayed words.',
+        sourceText: 'Exact [1] displayed words.',
+      })
+    );
+  const resolved = await resolveBookCitation('sahih', 1, true);
+  expect(translation).toHaveBeenCalledWith({
+    generation: { $eq: 'generation-1' },
+    uuid: { $eq: 1 },
+  });
+  expect(resolved?.quotationText).toBe('Exact displayed words.');
+  expect(resolved?.citation.address).toMatchObject({
+    source: 'sahih',
+    edition: 'quran-foundation:translations:20:generation-1',
+    passage: '1',
+  });
+});
 
 it('resolves a commentary passage at the start of the imported range', async () => {
   vi.spyOn(BookModel, 'findOne').mockReturnValue(

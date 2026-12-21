@@ -43,6 +43,28 @@ const sample: DocumentNode = {
       ],
     },
     {
+      type: 'quotation',
+      attrs: {
+        original: 'Guidance comes from the source text.',
+        address: {
+          source: 'sahih',
+          edition: 'sample',
+          kind: 'ayah',
+          passage: '1',
+        },
+        label: 'Saheeh International · 1:1',
+      },
+      content: [
+        {
+          type: 'paragraph',
+          attrs: { id: 'f5ab0f44-2e29-40bc-bfed-5b7f2dd0a775' },
+          content: [
+            { type: 'text', text: 'Guidance comes from this source text.' },
+          ],
+        },
+      ],
+    },
+    {
       type: 'paragraph',
       attrs: { id: '798cf6cb-9490-4432-b115-e76a8a090e6b', dir: 'rtl' },
       content: [{ type: 'text', text: 'ملاحظات الدراسة' }],

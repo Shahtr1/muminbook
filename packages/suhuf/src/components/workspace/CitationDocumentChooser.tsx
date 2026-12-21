@@ -23,6 +23,7 @@ function createDocumentInFolder(name: string, path: string) {
 
 export function CitationDocumentChooser({
   label,
+  title = 'Add to Document',
   openDocuments,
   onChoose,
   onClose,
@@ -30,6 +31,7 @@ export function CitationDocumentChooser({
   createDocument = createDocumentInFolder,
 }: {
   label: string;
+  title?: string;
   openDocuments: ResourceSummary[];
   onChoose: (file: ResourceSummary, signal: AbortSignal) => Promise<void>;
   onClose: () => void;
@@ -110,11 +112,7 @@ export function CitationDocumentChooser({
   }
 
   return (
-    <XModal
-      isOpen
-      title="Add to Document"
-      onClose={pending ? undefined : onClose}
-    >
+    <XModal isOpen title={title} onClose={pending ? undefined : onClose}>
       <Stack gap="3" maxH="65dvh" w="full" minW="0">
         <Text fontSize="sm">{label}</Text>
         {pending && (

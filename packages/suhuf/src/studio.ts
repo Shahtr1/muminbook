@@ -109,7 +109,7 @@ export const suhufStudio = {
       variants:
         'Search by category, multiple source selections, and the Document chooser',
       description:
-        'Open related books or add the sample passage to an existing or new Document.',
+        'Open related books, add a source link, or insert a quotation into an existing or new Document.',
       usage:
         '<PassageConnectionsContent books={relatedBooks} play={playAyah} onApply={openConnections} onCancel={dismiss} />',
       Preview: PassageConnectionsPreview,
@@ -162,7 +162,7 @@ export const suhufStudio = {
       variants:
         'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
       description:
-        'Edit the sample notes and select words to link to an ayah, book passage, or Document. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and highlighting or line/column selection. File destinations use the active line number. Resize to see tools move into categories and overflow.',
+        'Edit the sample notes and select words to link to an ayah, book passage, or Document. The sample quotation shows its edited status; compare or restore its original wording. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and highlighting or line/column selection. File destinations use the active line number. Resize to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

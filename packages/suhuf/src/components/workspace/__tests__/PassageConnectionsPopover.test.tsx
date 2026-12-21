@@ -12,7 +12,10 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ConnectionSource, SuhufPosition } from '../../../types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PassageConnectionsPopover } from '../PassageConnectionsPopover';
+import {
+  PassageConnectionsPopover,
+  quotationFromPassage,
+} from '../PassageConnectionsPopover';
 import { getPassageCitation } from '../../../suhuf.service';
 
 const mocks = vi.hoisted(() => ({
@@ -53,7 +56,7 @@ const tabs: ConnectionSource[] = [
 ];
 type Destination = { sources: ConnectionSource[]; position: SuhufPosition };
 
-function setup() {
+function setup(selectedText?: string) {
   const client = new QueryClient();
   const state = {
     connectionSelection: {
@@ -62,6 +65,7 @@ function setup() {
       passage: { uuid: 30 },
       rect: new DOMRect(20, 20, 30, 20),
       play: mocks.play,
+      selectedText,
     },
     connectionPopoverOpen: true,
     setConnectionPopoverOpen: (open: boolean) => {
@@ -119,10 +123,31 @@ beforeEach(() => {
     },
     uuid: 30,
     title: 'Arabic Quran',
+    quotationText: 'The full passage and its exact words.',
     files: [{ id: 'note', blockId: 'block-1', name: 'Field notes' }],
   });
 });
 afterEach(cleanup);
+
+it('quotes the reader wording and excludes commentary markup', () => {
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary',
+      'Second sentence.'
+    )
+  ).toBe('Second sentence.');
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary',
+      'Unrelated words'
+    )
+  ).toBe('First sentence.\n\nSecond sentence.');
+  expect(quotationFromPassage('<p></p>', 'commentary')).toBeUndefined();
+  expect(quotationFromPassage('A'.repeat(80_001), 'ayah')).toBeUndefined();
+  expect(quotationFromPassage('A'.repeat(80_001), 'ayah', 'AAAA')).toBe('AAAA');
+});
 
 it('chooses an open Document for the verified citation', async () => {
   setup();
@@ -139,12 +164,59 @@ it('chooses an open Document for the verified citation', async () => {
     { _id: 'note', name: 'Field notes', type: 'file', fileFormat: 'document' },
     expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
     'left',
-    expect.any(AbortSignal)
+    expect.any(AbortSignal),
+    undefined
   );
   await waitFor(() =>
     expect(
       screen.queryByRole('dialog', { name: 'Add to Document' })
     ).not.toBeInTheDocument()
+  );
+});
+
+it('inserts only verified selected wording and otherwise uses the full passage', async () => {
+  setup('exact words');
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  const chooser = within(
+    await screen.findByRole('dialog', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  await act(async () => {
+    fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
+  });
+  expect(mocks.openCitationDocument).toHaveBeenCalledWith(
+    expect.objectContaining({ _id: 'note' }),
+    expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
+    'left',
+    expect.any(AbortSignal),
+    'exact words'
+  );
+  cleanup();
+  setup('Words from another source');
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  const secondChooser = within(
+    await screen.findByRole('dialog', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  await act(async () => {
+    fireEvent.click(secondChooser.getByRole('button', { name: 'Field notes' }));
+  });
+  expect(mocks.openCitationDocument).toHaveBeenLastCalledWith(
+    expect.objectContaining({ _id: 'note' }),
+    expect.any(Object),
+    'left',
+    expect.any(AbortSignal),
+    'The full passage and its exact words.'
   );
 });
 

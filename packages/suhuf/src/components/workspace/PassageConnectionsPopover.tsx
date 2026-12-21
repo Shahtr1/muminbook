@@ -6,9 +6,10 @@ import {
 import { Button, Flex, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
+import { tafsirBlocks } from '@muminbook/web/reading/components/content/TafsirContent';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -31,6 +32,28 @@ import {
   getPassageCitation,
   type CitationBacklink,
 } from '../../suhuf.service';
+
+export function quotationFromPassage(
+  rawText: string | undefined,
+  kind: string,
+  selectedText?: string
+) {
+  if (!rawText) return;
+  const text =
+    kind === 'commentary'
+      ? tafsirBlocks(rawText)
+          .map((block) => block.text)
+          .join('\n\n')
+      : rawText;
+  if (!text) return;
+  if (
+    selectedText &&
+    selectedText.length <= 80_000 &&
+    text.includes(selectedText)
+  )
+    return selectedText;
+  return text.length <= 80_000 ? text : undefined;
+}
 
 function ReplaceConnectionSources({
   destination,
@@ -107,6 +130,7 @@ export function PassageConnectionsContent({
   books,
   play,
   addCitation,
+  addQuotation,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -116,6 +140,7 @@ export function PassageConnectionsContent({
   books: BookCatalogEntry[];
   play?: () => void;
   addCitation?: () => void;
+  addQuotation?: () => void;
   backlinks?: CitationBacklink[];
   onBacklink?: (file: CitationBacklink) => void;
   backlinkStatus?: ReactNode;
@@ -225,6 +250,17 @@ export function PassageConnectionsContent({
               Add to Document
             </Button>
           )}
+          {addQuotation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="start"
+              onClick={addQuotation}
+            >
+              <ConnectionFileIcon aria-hidden="true" />
+              Insert quotation into Document
+            </Button>
+          )}
         </>
       }
     />
@@ -237,6 +273,7 @@ function SelectionConnections({
   onAddCitation: (selection: {
     citation: DocumentCitation;
     direction: Direction;
+    quotation?: string;
   }) => void;
 }) {
   const {
@@ -266,6 +303,15 @@ function SelectionConnections({
     meta: fileAvailabilityQueryMeta,
   });
   const resolved = lookup.isError ? undefined : lookup.data;
+  const quotation = useMemo(
+    () =>
+      quotationFromPassage(
+        resolved?.quotationText,
+        resolved?.citation.address.kind ?? '',
+        selection?.selectedText
+      ),
+    [resolved, selection?.selectedText]
+  );
   const results =
     selection?.passage &&
     (isReference ||
@@ -331,6 +377,18 @@ function SelectionConnections({
                       }
                     : undefined
                 }
+                addQuotation={
+                  resolved?.citation && quotation && selection
+                    ? () => {
+                        onAddCitation({
+                          citation: resolved.citation,
+                          direction: selection.direction,
+                          quotation,
+                        });
+                        setConnectionPopoverOpen(false);
+                      }
+                    : undefined
+                }
                 backlinks={resolved?.files}
                 backlinkStatus={
                   lookup.isError ? (
@@ -379,6 +437,7 @@ export function PassageConnectionsPopover() {
   const [chosenPassage, setChosenPassage] = useState<{
     citation: DocumentCitation;
     direction: Direction;
+    quotation?: string;
   }>();
   const openDocuments = panels.flatMap(({ tabs }) =>
     (tabs ?? []).flatMap((tab) =>
@@ -407,13 +466,19 @@ export function PassageConnectionsPopover() {
       {chosenPassage && (
         <CitationDocumentChooser
           label={chosenPassage.citation.label}
+          title={
+            chosenPassage.quotation
+              ? 'Insert quotation into Document'
+              : 'Add to Document'
+          }
           openDocuments={openDocuments}
           onChoose={(file, signal) =>
             openCitationDocument(
               file,
               chosenPassage.citation,
               chosenPassage.direction,
-              signal
+              signal,
+              chosenPassage.quotation
             )
           }
           onClose={() => setChosenPassage(undefined)}

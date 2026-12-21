@@ -59,6 +59,7 @@ export interface ConnectionSelection {
   passage?: Pick<QuranPassage, 'uuid'>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
+  selectedText?: string;
 }
 
 function selectionRect() {
@@ -130,7 +131,8 @@ interface WorkspaceContext extends WorkspaceData {
     file: ResourceSummary,
     citation: DocumentCitation,
     origin: Direction,
-    signal: AbortSignal
+    signal: AbortSignal,
+    quotation?: string
   ) => Promise<void>;
   takeCitation: (request: CitationInsertion) => boolean;
   connectionReplacement?: {
@@ -260,6 +262,7 @@ export function SuhufProvider({
         direction,
         rect: rect ?? selectionRect(),
         play,
+        selectedText: window.getSelection()?.toString() || undefined,
       });
       setConnectionPopoverOpen(true);
     },
@@ -478,7 +481,8 @@ export function SuhufProvider({
     file: ResourceSummary,
     citation: DocumentCitation,
     origin: Direction,
-    signal: AbortSignal
+    signal: AbortSignal,
+    quotation?: string
   ) {
     const owner = await getFileWorkspace(file._id, signal);
     signal.throwIfAborted();
@@ -520,6 +524,7 @@ export function SuhufProvider({
       file: file._id,
       citation,
       placement: useCursor ? 'cursor' : 'end',
+      quotation,
     };
     window.getSelection()?.removeAllRanges();
     pendingCitationRef.current = request;

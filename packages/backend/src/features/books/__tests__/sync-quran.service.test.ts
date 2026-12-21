@@ -35,7 +35,7 @@ function coreRecords() {
         verse_number: ayah.sno,
         juz_number: ayah.juzId,
         manzil_number: ayah.manzil,
-        ruku_number: ayah.ruku,
+        ruku_number: Math.floor(((ayah.uuid - 1) * 558) / 6236) + 1,
         rub_el_hizb_number: ayah.hizbQuarter,
         sajdah_number: null,
         words_count: 1,
@@ -94,6 +94,26 @@ it('rejects an ayah assigned to the wrong position even when the total count mat
 
   expect(() => buildSyncedQuranDataset(records)).toThrow(
     'Unexpected Quran ayah 1:2 at ID 1.'
+  );
+});
+
+it('rejects a missing or reordered ruku boundary before publishing the edition', () => {
+  const skipped = coreRecords();
+  const verse = skipped.find(
+    (record) => 'ruku_number' in record && record.id === 12
+  );
+  if (!verse || !('ruku_number' in verse)) throw new Error('Missing fixture');
+  verse.ruku_number = 3;
+  expect(() => buildSyncedQuranDataset(skipped)).toThrow(
+    'Unexpected ruku boundary at 2:5.'
+  );
+
+  const incomplete = coreRecords();
+  for (const record of incomplete)
+    if ('ruku_number' in record && record.ruku_number === 558)
+      record.ruku_number = 557;
+  expect(() => buildSyncedQuranDataset(incomplete)).toThrow(
+    'Quran Foundation did not supply all 558 rukus.'
   );
 });
 

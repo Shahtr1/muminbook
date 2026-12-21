@@ -43,6 +43,7 @@ const blocks = [
   'paragraph',
   'heading',
   'blockquote',
+  'quotation',
   'bulletList',
   'orderedList',
   'horizontalRule',
@@ -125,6 +126,15 @@ const nodes = z.discriminatedUnion('type', [
     content: children.min(1),
   }),
   z.strictObject({
+    type: z.literal('quotation'),
+    attrs: z.strictObject({
+      original: z.string().min(1).max(80_000),
+      address: bookPassageAddressSchema,
+      label: z.string().min(1).max(300),
+    }),
+    content: children.length(1),
+  }),
+  z.strictObject({
     type: z.literal('orderedList'),
     attrs: z
       .strictObject({
@@ -177,13 +187,15 @@ function validDocument(content: unknown) {
     if (!('content' in node)) continue;
     node.content?.forEach((child, index) => {
       const allowedChildren =
-        node.type === 'bulletList' || node.type === 'orderedList'
-          ? ['listItem']
-          : node.type === 'paragraph' || node.type === 'heading'
-            ? inline
-            : node.type === 'listItem' && index === 0
-              ? ['paragraph']
-              : blocks;
+        node.type === 'quotation'
+          ? ['paragraph']
+          : node.type === 'bulletList' || node.type === 'orderedList'
+            ? ['listItem']
+            : node.type === 'paragraph' || node.type === 'heading'
+              ? inline
+              : node.type === 'listItem' && index === 0
+                ? ['paragraph']
+                : blocks;
       pending.push({
         value: child,
         depth: depth + 1,

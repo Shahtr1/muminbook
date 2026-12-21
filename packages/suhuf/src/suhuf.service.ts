@@ -23,6 +23,7 @@ export const getPassageCitation = (
     citation: DocumentCitation;
     uuid: number;
     title: string;
+    quotationText?: string;
     files: CitationBacklink[];
   }>(`/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}`, {
     signal,
