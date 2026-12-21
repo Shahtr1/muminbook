@@ -120,7 +120,7 @@ function DocumentReader({
   }
   return (
     <>
-      <DocumentBacklinks fileId={source} />
+      <DocumentBacklinks fileId={source} content={document.data.content} />
       <DocumentReadOnlyContent
         content={document.data.content}
         onContentRendered={setRenderedContent}

@@ -166,7 +166,7 @@ export function DocumentBacklinksPreview() {
         <Text fontSize="sm" role="status">
           {opened
             ? `Opened ${opened} at its citing line.`
-            : 'Open Linked Documents to find the note that refers here.'}
+            : 'Open Links to find the note that refers here.'}
         </Text>
       </Stack>
     </WindowAppearanceContext.Provider>

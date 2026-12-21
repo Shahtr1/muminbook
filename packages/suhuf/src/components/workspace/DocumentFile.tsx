@@ -69,7 +69,7 @@ function LoadedDocument({
         }
         status={
           <>
-            <DocumentBacklinks fileId={id} />
+            <DocumentBacklinks fileId={id} content={state.draft.content} />
             <Text role="status" fontSize="xs">
               {state.citationUnavailable
                 ? 'A cited passage has changed or is unavailable. Remove that citation and retry the save.'

@@ -163,6 +163,9 @@ export function useDocumentDraft(id: string, initial: NativeDocument) {
             current && current.revision > saved.revision ? current : saved
         );
         void client.invalidateQueries({ queryKey: citationQueryKey });
+        void client.invalidateQueries({
+          queryKey: ['suhuf-document-backlinks'],
+        });
       }
     );
     const unsubscribe = client.getQueryCache().subscribe((event) => {

@@ -141,7 +141,7 @@ export const suhufStudio = {
       name: 'Suhuf Document backlinks',
       variants: 'Incoming private Documents, read-only destination navigation',
       description:
-        'Open Linked Documents and choose the sample note to return to its citing line.',
+        'Open Links and choose the sample note to return to its citing line.',
       usage: '<DocumentBacklinks fileId={fileId} />',
       Preview: DocumentBacklinksPreview,
     },

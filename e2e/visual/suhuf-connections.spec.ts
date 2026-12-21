@@ -197,6 +197,8 @@ async function setup(
       }
       return route.fulfill({ json: savedDocument });
     }
+    if (enableCitations && pathname === `/resources/${notes._id}/backlinks`)
+      return route.fulfill({ json: [] });
     if (pathname === '/resources') folderRequests += 1;
     if (pathname === '/resources/search') {
       const search = createNameSearch(searchParams.get('q') ?? '');
@@ -738,7 +740,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   const destinationId = 'c'.repeat(24);
   const destinationBlock = '798cf6cb-9490-4432-b115-e76a8a090e6b';
   let targetText = 'Linked study passage ' + 'reading context '.repeat(30);
-  const incomingLinks = Promise.withResolvers<void>();
   let failIncomingLinks = true;
   const firstDestinationLoad = Promise.withResolvers<void>();
   let failDestinationLoad = true;
@@ -813,7 +814,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   );
   await page.route(`**/resources/${destinationId}/backlinks`, async (route) => {
     if (failIncomingLinks) {
-      await incomingLinks.promise;
       failIncomingLinks = false;
       return route.fulfill({ status: 503, json: { message: 'Try again' } });
     }
@@ -828,6 +828,9 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     });
   });
   const editor = page.getByRole('textbox', { name: 'Document text' });
+  await expect(
+    page.getByRole('button', { name: 'Links', exact: true })
+  ).toHaveCount(0);
   async function chooseDocument(waitForContent = true) {
     await editor.press('Control+A');
     const link = page.getByRole('button', { name: 'Link', exact: true });
@@ -990,8 +993,34 @@ test('Document links use the read-only opposite pane and restore cancelled selec
       after: targetText.slice(70, 118),
     },
   });
+  await page.getByRole('button', { name: 'Links', exact: true }).click();
+  const documentLinks = page.getByRole('dialog', { name: 'Document links' });
+  expect((await documentLinks.boundingBox())!.width).toBeLessThanOrEqual(261);
+  expect(
+    await documentLinks.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return (
+        rect.top >= 0 &&
+        rect.bottom <= innerHeight &&
+        rect.left >= 0 &&
+        rect.right <= innerWidth &&
+        element.contains(
+          document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2
+          )
+        )
+      );
+    })
+  ).toBe(true);
+  await expect(
+    documentLinks.getByRole('img', { name: 'Outgoing link' })
+  ).toBeVisible();
+  await expect(
+    documentLinks.getByRole('button', { name: 'Study notes' })
+  ).toContainText('My reflection');
   const link = editor.locator('[data-document-citation]');
-  await link.click();
+  await documentLinks.getByRole('button', { name: 'Study notes' }).click();
   const reader = page.getByRole('tabpanel', {
     name: 'Renamed notes',
     exact: true,
@@ -1005,22 +1034,21 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     'color',
     hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
   );
-  await reader
-    .getByRole('button', { name: 'Linked Documents', exact: true })
-    .click();
-  const incoming = page.getByRole('dialog', { name: 'Linked Documents' });
-  try {
-    await expect(incoming.locator('[data-loading-ring]')).toBeVisible();
-  } finally {
-    incomingLinks.resolve();
-  }
+  await reader.getByRole('button', { name: 'Links', exact: true }).click();
+  const incoming = page.getByRole('dialog', { name: 'Document links' });
   await expect(
     incoming.getByText('Oops! Something went wrong.', { exact: true })
   ).toBeVisible();
   await incoming.getByRole('button', { name: 'Retry loading text' }).click();
+  await expect(
+    incoming.getByRole('img', { name: 'Incoming link' })
+  ).toBeVisible();
+  await expect(
+    incoming.getByRole('img', { name: 'Outgoing link' })
+  ).toHaveCount(0);
   await page
-    .getByRole('dialog', { name: 'Linked Documents' })
-    .getByRole('button', { name: 'Reading notes', exact: true })
+    .getByRole('dialog', { name: 'Document links' })
+    .getByRole('button', { name: 'Reading notes' })
     .click();
   const citingReader = page
     .getByRole('tabpanel', { name: 'Reading notes', exact: true })

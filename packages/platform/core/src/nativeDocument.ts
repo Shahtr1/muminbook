@@ -118,7 +118,11 @@ export function documentCitationKey(address: DocumentCitationAddress) {
 }
 
 export function documentCitations(content: DocumentNode) {
-  const citations: { citation: DocumentCitation; blockId: string }[] = [];
+  const citations: {
+    citation: DocumentCitation;
+    blockId: string;
+    text?: string;
+  }[] = [];
   function visit(node: DocumentNode, blockId?: string) {
     if (
       (node.type === 'paragraph' || node.type === 'heading') &&
@@ -136,6 +140,7 @@ export function documentCitations(content: DocumentNode) {
           citations.push({
             citation: mark.attrs as unknown as DocumentCitation,
             blockId,
+            text: node.text,
           });
       }
     }
