@@ -466,7 +466,6 @@ export function SuhufProvider({
         name: file.name,
       },
       {
-        besideReading: file.fileFormat === 'document',
         unavailableFileIds: suhuf.unavailableFileIds,
       }
     );

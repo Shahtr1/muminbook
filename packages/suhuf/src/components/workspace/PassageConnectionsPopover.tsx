@@ -9,6 +9,7 @@ import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOpt
 import { tafsirBlocks } from '@muminbook/web/reading/components/content/TafsirContent';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
@@ -147,6 +148,7 @@ export function PassageConnectionsContent({
   onApply: (sources: ConnectionSource[]) => void;
   onCancel: () => void;
 }) {
+  const { text } = useSemanticColors();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const results = createNameSearch(query).filter(books, (book) => [
@@ -262,7 +264,7 @@ export function PassageConnectionsContent({
             </Button>
           )}
           {quotationNotice && (
-            <Text px="2" fontSize="xs" color="fg.muted">
+            <Text px="2" fontSize="xs" color={text.secondary}>
               {quotationNotice}
             </Text>
           )}
@@ -312,7 +314,7 @@ function SelectionConnections({
     () =>
       quotationFromPassage(
         resolved?.quotationText,
-        resolved?.citation.address.kind ?? '',
+        resolved?.citation?.address?.kind ?? '',
         selection?.selectedText
       ),
     [resolved, selection?.selectedText]

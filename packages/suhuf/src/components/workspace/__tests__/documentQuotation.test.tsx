@@ -95,7 +95,15 @@ it('compares an edited quotation and restores its preserved original', async () 
   });
   expect(dialog).toHaveTextContent('Guidance comes from the source text.');
   expect(dialog).toHaveTextContent('Guidance comes from this source text.');
-  expect(dialog).toHaveTextContent('Edition: sample');
+  expect(dialog).toHaveTextContent('Original wording');
+  expect(dialog).toHaveTextContent('Current wording');
+  expect(dialog).not.toHaveTextContent('Edition:');
+  expect(dialog).not.toHaveTextContent('Saheeh International');
+  const resize = screen.getByRole('separator', {
+    name: 'Resize quotation comparison',
+  });
+  fireEvent.keyDown(resize, { key: 'ArrowRight' });
+  expect(resize).toHaveAttribute('aria-valuenow', '55');
   fireEvent.click(screen.getByRole('button', { name: 'Restore original' }));
   await waitFor(() =>
     expect(

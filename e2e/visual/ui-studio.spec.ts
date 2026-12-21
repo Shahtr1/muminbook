@@ -261,10 +261,29 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(edited).toBeVisible();
       await edited.click();
       const compare = page.getByRole('dialog', { name: 'Compare quotation' });
-      await expect(compare).toContainText('Edition: sample');
+      await expect(compare).toContainText('Original wording');
+      await expect(compare).toContainText('Current wording');
+      await expect(compare).not.toContainText('Edition:');
+      await expect(compare).not.toContainText('Saheeh International');
       await expect(compare).toContainText(
         'Guidance comes from the source text.'
       );
+      const original = compare.locator('[aria-label="Original wording"]');
+      const current = compare.locator('[aria-label="Current wording"]');
+      const initial = await original.boundingBox();
+      const currentBox = await current.boundingBox();
+      expect(initial).not.toBeNull();
+      expect(currentBox).not.toBeNull();
+      expect(Math.abs(initial!.height - currentBox!.height)).toBeLessThan(1);
+      const divider = compare.getByRole('separator', {
+        name: 'Resize quotation comparison',
+      });
+      await divider.focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(divider).toHaveAttribute('aria-valuenow', '55');
+      await expect
+        .poll(async () => (await original.boundingBox())!.width)
+        .toBeGreaterThan(initial!.width);
       await compare.getByRole('button', { name: 'Restore original' }).click();
       await expect(edited).toHaveCount(0);
       await expect(

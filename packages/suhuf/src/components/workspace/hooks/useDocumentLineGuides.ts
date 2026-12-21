@@ -31,9 +31,18 @@ function lineOffsets(editor: Editor, canvas: HTMLElement) {
         ? at.node
         : (at.node.parentElement ?? block);
     const computed = getComputedStyle(element);
-    const fontSize = Number.parseFloat(computed.fontSize) || 16;
+    const first = resolved.parent.childAfter(resolved.parentOffset).node;
+    const markedSize = first?.marks.find(
+      (mark) => mark.type.name === 'textStyle'
+    )?.attrs.fontSize;
+    const fontSize =
+      typeof markedSize === 'number'
+        ? markedSize
+        : Number.parseFloat(computed.fontSize) || 16;
     const numberHeight =
-      Number.parseFloat(computed.lineHeight) || fontSize * 1.65;
+      typeof markedSize === 'number'
+        ? fontSize * 1.65
+        : Number.parseFloat(computed.lineHeight) || fontSize * 1.65;
     const top = Math.max(
       bounds.top,
       (point.top + point.bottom - numberHeight) / 2

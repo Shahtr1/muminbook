@@ -8,8 +8,9 @@ import {
   ReactNodeViewRenderer,
 } from '@tiptap/react';
 import { Node } from '@tiptap/core';
-import { useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import type { NodeViewProps } from '@tiptap/react';
+import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 
 export function quotationEdited(current: string, original: string) {
   return current !== original;
@@ -18,6 +19,8 @@ export function quotationEdited(current: string, original: string) {
 function QuotationView({ node, editor, getPos }: NodeViewProps) {
   const { border, surface, text } = useSemanticColors();
   const [comparing, setComparing] = useState(false);
+  const [comparisonSplit, setComparisonSplit] = useState(50);
+  const comparisonId = useId();
   const { original, address, label } = node.attrs as DocumentCitation & {
     address: BookPassageAddress;
     original: string;
@@ -90,24 +93,68 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
             </Flex>
           }
         >
-          <Box
-            p="2"
-            borderWidth="1px"
-            borderColor={border.default}
-            bg={surface.base}
-          >
-            <Text fontWeight="semibold" color={text.primary}>
-              Original · {label}
-            </Text>
-            <Text fontSize="xs">Edition: {address.edition}</Text>
-            <Text whiteSpace="pre-wrap">{original}</Text>
-          </Box>
-          <Box p="2" borderWidth="1px" borderColor={border.default} mt="2">
-            <Text fontWeight="semibold" color={text.primary}>
-              Current wording
-            </Text>
-            <Text whiteSpace="pre-wrap">{node.textContent}</Text>
-          </Box>
+          <Flex id={comparisonId} width="100%" align="stretch" minH="120px">
+            <Box
+              flex="0 0 var(--suhuf-resize-preview, var(--comparison-split))"
+              style={
+                { '--comparison-split': `${comparisonSplit}%` } as CSSProperties
+              }
+              minW={0}
+              overflow="auto"
+              borderWidth="1px"
+              borderColor={border.default}
+              bg={surface.base}
+              aria-label="Original wording"
+            >
+              <Text
+                px="2"
+                py="1"
+                fontWeight="semibold"
+                color={text.primary}
+                bg={surface.subtle}
+                borderBottomWidth="1px"
+                borderColor={border.default}
+              >
+                Original wording
+              </Text>
+              <Text p="2" whiteSpace="pre-wrap" overflowWrap="anywhere">
+                {original}
+              </Text>
+            </Box>
+            <WorkspaceResizeHandle
+              label="Resize quotation comparison"
+              controls={comparisonId}
+              vertical
+              value={comparisonSplit}
+              min={25}
+              max={75}
+              onCommit={setComparisonSplit}
+            />
+            <Box
+              flex="1"
+              minW={0}
+              overflow="auto"
+              borderWidth="1px"
+              borderColor={border.default}
+              bg={surface.base}
+              aria-label="Current wording"
+            >
+              <Text
+                px="2"
+                py="1"
+                fontWeight="semibold"
+                color={text.primary}
+                bg={surface.subtle}
+                borderBottomWidth="1px"
+                borderColor={border.default}
+              >
+                Current wording
+              </Text>
+              <Text p="2" whiteSpace="pre-wrap" overflowWrap="anywhere">
+                {node.textContent}
+              </Text>
+            </Box>
+          </Flex>
         </XModal>
       )}
     </NodeViewWrapper>
