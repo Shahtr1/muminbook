@@ -7272,10 +7272,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(selectText).toBeVisible();
       if (mobileHeader) {
         await expect(chapterButton).toHaveCSS('width', '28px');
-        await expect(chapterButton).toHaveCSS('height', '28px');
+        await expect(chapterButton).toHaveCSS('height', '30px');
         await expect(chapterButton.locator('svg')).toHaveCSS('width', '13px');
         await expect(selectText).toHaveCSS('width', '28px');
-        await expect(selectText).toHaveCSS('height', '28px');
+        await expect(selectText).toHaveCSS('height', '30px');
         await expect(selectText.locator('svg')).toHaveCSS('width', '13px');
         const comment = toolRail.getByRole('button', { name: 'Add a comment' });
         const selectBox = (await selectText.boundingBox())!;
@@ -7284,7 +7284,7 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeCloseTo(4);
         await expect(
           toolRail.getByRole('button', { name: /^Jump from Surah/ })
-        ).toHaveCSS('height', '28px');
+        ).toHaveCSS('height', '30px');
       }
       const toolRailBox = (await toolRail.boundingBox())!;
       const toolButtonBox = (await selectText.boundingBox())!;
