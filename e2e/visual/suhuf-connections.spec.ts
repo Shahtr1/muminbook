@@ -1137,10 +1137,17 @@ test('Persists separate book text sizes for the main reader and Connections', as
   });
   const main = page.getByRole('region', { name: 'Left pane', exact: true });
   const connection = page
-    .getByRole('tabpanel', { name: 'Saheeh International' })
-    .filter({
-      has: page.getByRole('navigation', { name: 'Connection reading tools' }),
+    .getByTestId('suhuf-bottom-panel-header')
+    .locator('..')
+    .getByRole('tabpanel', {
+      name: 'Saheeh International',
     });
+  const menu = page.getByRole('button', {
+    name: 'Connection reading controls',
+  });
+  const tools = page.getByRole('navigation', {
+    name: 'Connection reading tools',
+  });
   const mainText = main.locator('[data-reading-text]').first();
   const connectionText = connection.locator('[data-reading-text]').first();
   const initialSize = await mainText.evaluate(
@@ -1156,7 +1163,8 @@ test('Persists separate book text sizes for the main reader and Connections', as
   await expect
     .poll(() => state.preferences().readingTextScale)
     .toEqual({ en: 110 });
-  await connection.getByRole('button', { name: 'Decrease text size' }).click();
+  await expect(tools).toBeVisible();
+  await tools.getByRole('button', { name: 'Decrease text size' }).click();
   await expect(connectionText).not.toHaveCSS('font-size', initialSize);
   await expect(mainText).toHaveCSS('font-size', largerSize);
   const smallerSize = await connectionText.evaluate(
@@ -1168,9 +1176,51 @@ test('Persists separate book text sizes for the main reader and Connections', as
       readingTextScale: { en: 110 },
       connectionTextScale: { en: 90 },
     });
+  await menu.click();
+  await expect(tools).toBeHidden();
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+  await expect(menu).toBeHidden();
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  await expect(menu).toBeVisible();
+  await expect(tools).toBeHidden();
+  await page.route('http://localhost:4005/windows', (route) =>
+    route.fulfill({
+      json: [
+        {
+          _id: 'window',
+          type: 'Suhuf',
+          typeId: { _id: 'connections', title: 'Study' },
+        },
+        ...Array.from({ length: 8 }, (_, index) => ({
+          _id: `window-${index}`,
+          type: 'Suhuf',
+          typeId: { _id: `study-${index}`, title: `Study ${index + 1}` },
+        })),
+      ],
+    })
+  );
   await page.reload();
   await expect(mainText).toHaveCSS('font-size', largerSize);
   await expect(connectionText).toHaveCSS('font-size', smallerSize);
+  await expect(menu).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Open windows' });
+  await expect
+    .poll(() =>
+      tabs.evaluate((element) => element.scrollWidth - element.clientWidth)
+    )
+    .toBeGreaterThan(0);
+  const menuBox = (await menu.boundingBox())!;
+  const tabsBox = (await tabs.boundingBox())!;
+  expect(tabsBox.x + tabsBox.width).toBeLessThanOrEqual(menuBox.x + 1);
+  await tabs.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await expect
+    .poll(() => tabs.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+  expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
+  await expect(tools).toBeVisible();
 });
 
 test('Opening multiple connections at the tab limit replaces only the chosen sources', async ({
@@ -1473,20 +1523,42 @@ for (const mode of ['light', 'dark']) {
     await expect(
       bottom.getByRole('navigation', { name: 'Reading tools', exact: true })
     ).toHaveCount(0);
-    const toolbar = bottom.getByRole('navigation', {
+    const menu = page.getByRole('button', {
+      name: 'Connection reading controls',
+    });
+    await expect(menu).toBeVisible();
+    await expect(
+      bottom.getByRole('navigation', { name: 'Connection reading tools' })
+    ).toHaveCount(0);
+    const toolbar = page.getByRole('navigation', {
       name: 'Connection reading tools',
     });
-    const toolbarBox = (await toolbar.boundingBox())!;
-    const paneBox = (await bottom.boundingBox())!;
-    const topInset = toolbarBox.y - paneBox.y;
-    const textViewport = (await bottom
+    await expect(toolbar).toBeVisible();
+    await menu.click();
+    await expect(toolbar).toBeHidden();
+    const contentBounds = await bottom
       .getByRole('region', { name: 'Book text' })
+      .boundingBox();
+    await menu.click();
+    await expect(toolbar).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      await bottom.getByRole('region', { name: 'Book text' }).boundingBox()
+    ).toEqual(contentBounds);
+    const menuBox = (await menu.boundingBox())!;
+    const collapseBox = (await header
+      .getByRole('button', { name: 'Collapse bottom panel' })
       .boundingBox())!;
-    const rightInset =
-      textViewport.x + textViewport.width - toolbarBox.x - toolbarBox.width;
-    expect(topInset).toBeGreaterThan(0);
-    expect(rightInset).toBeCloseTo(topInset, 0);
-    expect(textViewport.y).toBeCloseTo(paneBox.y, 0);
+    expect(menuBox.x + menuBox.width / 2).toBeCloseTo(
+      collapseBox.x + collapseBox.width / 2,
+      0
+    );
+    const toolbarBox = (await toolbar.boundingBox())!;
+    expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(menuBox.y);
+    const tabsBox = (await page
+      .getByRole('navigation', { name: 'Open windows' })
+      .boundingBox())!;
+    expect(tabsBox.x + tabsBox.width).toBeLessThanOrEqual(menuBox.x + 1);
     const reference = toolbar.getByLabel('Surah 1, Ayah 1', { exact: true });
     await expect(reference).toBeVisible();
     await expect(reference).toHaveCSS(
@@ -1498,9 +1570,9 @@ for (const mode of ['light', 'dark']) {
       const tooltip = page.getByRole('tooltip', { name: 'Surah 1, Ayah 1' });
       await expect(tooltip).toBeVisible();
       const trigger = (await reference.boundingBox())!;
-      expect((await tooltip.boundingBox())!.y).toBeGreaterThanOrEqual(
-        trigger.y + trigger.height
-      );
+      expect(
+        (await tooltip.boundingBox())!.x + (await tooltip.boundingBox())!.width
+      ).toBeLessThanOrEqual(trigger.x);
     }
     await expect(toolbar.getByRole('button')).toHaveCount(2);
     const increase = toolbar.getByRole('button', {
@@ -1509,6 +1581,16 @@ for (const mode of ['light', 'dark']) {
     const decrease = toolbar.getByRole('button', {
       name: 'Decrease text size',
     });
+    const increaseBox = (await increase.boundingBox())!;
+    const decreaseBox = (await decrease.boundingBox())!;
+    const referenceBox = (await reference.boundingBox())!;
+    expect(increaseBox.y + increaseBox.height).toBeLessThanOrEqual(
+      decreaseBox.y + 1
+    );
+    expect(decreaseBox.y + decreaseBox.height).toBeLessThanOrEqual(
+      referenceBox.y + 1
+    );
+    expect(toolbarBox.width).toBeLessThanOrEqual(menuBox.width + 4);
     await expect(increase).toHaveCSS(
       'font-size',
       info.project.name === 'mobile' ? '12px' : '14px'
@@ -1532,6 +1614,15 @@ for (const mode of ['light', 'dark']) {
     await expect(words).toHaveCSS('font-size', arabicFontSize);
     await decrease.click();
     await expect(wordsInConnection).toHaveCSS('font-size', initialFontSize);
+    await info.attach(`connections-reading-controls-${mode}`, {
+      body: await page.screenshot({
+        path: info.outputPath('connection-reading-controls.png'),
+      }),
+      contentType: 'image/png',
+    });
+    await menu.click();
+    await expect(toolbar).toBeHidden();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
     await expect(reader).toBeVisible();
     await expect(
       bottom.locator('[data-reading-text]').first()
@@ -1545,14 +1636,7 @@ for (const mode of ['light', 'dark']) {
     const hideFootnotes = footnoteControls.getByRole('button', {
       name: 'Hide footnotes',
     });
-    const toolbarGap = async () => {
-      const controlsBox = (await footnoteControls.boundingBox())!;
-      const toolsBox = (await toolbar.boundingBox())!;
-      return controlsBox.x - toolsBox.x - toolsBox.width;
-    };
     await expect(showFootnotes).toBeVisible();
-    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
-    const collapsedToolbarX = (await toolbar.boundingBox())!.x;
     await expect(
       bottom.getByRole('region', { name: 'Footnote text' })
     ).toBeHidden();
@@ -1561,8 +1645,7 @@ for (const mode of ['light', 'dark']) {
       .click();
     const footnotes = bottom.getByRole('region', { name: 'Footnote text' });
     await expect(footnotes).toContainText('Fixture translator footnote.');
-    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
-    expect((await toolbar.boundingBox())!.x).toBeLessThan(collapsedToolbarX);
+    expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
     const textBox = (await bottom
       .getByRole('region', { name: 'Book text' })
       .boundingBox())!;
@@ -1580,13 +1663,11 @@ for (const mode of ['light', 'dark']) {
       'aria-valuenow',
       String(Math.round(Math.max(96, originalWidth - 16)))
     );
-    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
     const openStripBox = (await hideFootnotes.boundingBox())!;
     expect(openStripBox.height).toBeCloseTo(textBox.height, 0);
     await hideFootnotes.click({ position: { x: 10, y: 4 } });
     await expect(footnotes).toBeHidden();
-    await expect.poll(toolbarGap).toBeCloseTo(topInset, 0);
-    expect((await toolbar.boundingBox())!.x).toBeCloseTo(collapsedToolbarX, 0);
+    expect((await menu.boundingBox())!.x).toBeCloseTo(menuBox.x, 0);
     const closedStripBox = (await showFootnotes.boundingBox())!;
     expect(closedStripBox.height).toBeCloseTo(textBox.height, 0);
     await page.mouse.move(0, 0);

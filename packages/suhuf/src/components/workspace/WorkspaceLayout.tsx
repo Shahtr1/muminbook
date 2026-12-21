@@ -3,7 +3,7 @@ import type { QuranDivisionColors } from '@muminbook/core';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { BottomPanelWithHeader } from './BottomPanelWithHeader';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
@@ -21,8 +21,10 @@ import {
 
 export function WorkspaceLayout({
   divisionColors,
+  renderTabBarActions,
 }: {
   divisionColors: QuranDivisionColors;
+  renderTabBarActions?: (controls: ReactNode) => ReactNode;
 }) {
   const { layout, updateLayout, focusMode, sourceLink } =
     useSuhufWorkspaceContext();
@@ -113,7 +115,10 @@ export function WorkspaceLayout({
             {...workspaceFrame}
             borderColor={surface.gutter}
           >
-            <BottomPanelWithHeader open={open} />
+            <BottomPanelWithHeader
+              open={open}
+              renderTabBarActions={renderTabBarActions}
+            />
           </Flex>
         </Flex>
       </Flex>

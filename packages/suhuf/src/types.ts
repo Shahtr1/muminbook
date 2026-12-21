@@ -10,6 +10,7 @@ import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 export interface SuhufPresentation {
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
   renderHeader?: (controls: ReactNode) => ReactNode;
+  renderTabBarActions?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void | Promise<void>;

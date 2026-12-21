@@ -71,10 +71,13 @@ export const AppContainer = ({
   const pendingCloseTab = tabs.find((tab) => tab.id === pendingCloseId);
   const [windowHeaderSlot, setWindowHeaderSlot] =
     useState<HTMLDivElement | null>(null);
+  const [tabBarActionsSlot, setTabBarActionsSlot] =
+    useState<HTMLDivElement | null>(null);
   const [windowChromeHidden, setWindowChromeHidden] = useState(false);
   const hideChrome = isWindowRoute && windowChromeHidden;
   const outletContext: WindowOutletContext = {
     headerSlot: windowHeaderSlot,
+    tabBarActionsSlot,
     setWindowChromeHidden,
   };
 
@@ -141,6 +144,15 @@ export const AppContainer = ({
             tabAppearance={windowApp?.tabAppearance}
             accent={windowApp?.identity.accent}
             activeWindowId={activeWindowId}
+            endActions={
+              isWindowRoute && (
+                <Flex
+                  ref={setTabBarActionsSlot}
+                  align="center"
+                  flexShrink={0}
+                />
+              )
+            }
             onOpen={openWindow}
             onClose={setPendingCloseId}
           />

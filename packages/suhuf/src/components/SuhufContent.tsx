@@ -28,6 +28,7 @@ const headerGap = { base: 'var(--window-header-control-gap, 4px)', md: 1 };
 
 export const SuhufContent = ({
   renderHeader,
+  renderTabBarActions,
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onSuhufRenamed,
@@ -179,7 +180,10 @@ export const SuhufContent = ({
         ) : (
           <Flex flexShrink={0}>{headerControls}</Flex>
         )}
-        <WorkspaceLayout divisionColors={colors} />
+        <WorkspaceLayout
+          divisionColors={colors}
+          renderTabBarActions={focused ? undefined : renderTabBarActions}
+        />
         <PassageConnectionsPopover />
       </Flex>
     </SuhufRecitationContext.Provider>

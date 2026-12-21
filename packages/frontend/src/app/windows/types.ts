@@ -42,6 +42,7 @@ export interface WindowHeaderProps {
 
 export interface WindowOutletContext {
   headerSlot: HTMLDivElement | null;
+  tabBarActionsSlot: HTMLDivElement | null;
   setWindowChromeHidden: (hidden: boolean) => void;
 }
 
@@ -107,6 +108,7 @@ export interface WindowTab {
 
 export interface WindowTabBarProps {
   tabs: WindowTab[];
+  endActions?: ReactNode;
   closeConfirmationOpen?: boolean;
   styles?: SystemStyleObject;
   tabAppearance?: WindowTabAppearance;

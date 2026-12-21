@@ -18,6 +18,7 @@ import { getVisibleWorkspacePanels } from './workspaceTabs';
 export const Suhuf = ({
   suhufId,
   renderHeader,
+  renderTabBarActions,
   workspaceHeight = '100%',
   onOpenNewSuhuf,
   onOpenExistingSuhuf,
@@ -84,6 +85,7 @@ export const Suhuf = ({
     >
       <SuhufContent
         renderHeader={renderHeader}
+        renderTabBarActions={renderTabBarActions}
         workspaceHeight={workspaceHeight}
         onOpenNewSuhuf={onOpenNewSuhuf}
         onSuhufRenamed={onSuhufRenamed}

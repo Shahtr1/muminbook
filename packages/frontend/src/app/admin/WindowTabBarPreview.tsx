@@ -17,6 +17,7 @@ import {
   suhufWindowAppearance,
 } from '@muminbook/suhuf';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
+import { ConnectionReadingToolsMenuPreview } from '@muminbook/suhuf/studio';
 import { Box, Button, Text } from '@chakra-ui/react';
 import { createContext, useContext, useState } from 'react';
 
@@ -128,6 +129,11 @@ export function WindowTabBarPreview() {
               }}
               accent={foreground?.identity.accent}
               activeWindowId={activeId}
+              endActions={
+                activeWindow?.app === 'Suhuf' && (
+                  <ConnectionReadingToolsMenuPreview />
+                )
+              }
               onOpen={(tab) => setActiveId(tab.id)}
               onClose={setPendingCloseId}
             />

@@ -25,6 +25,7 @@ import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
+import { ConnectionReadingToolsMenu } from './ConnectionReadingToolsMenu';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -130,9 +131,17 @@ function DocumentReader({
 export function ConnectionReader({
   tab,
   books,
+  renderTools,
+  toolsInWindowTabBar,
+  toolsOpen,
+  onToolsOpenChange,
 }: {
   tab: ConnectionSource;
   books: BookCatalogEntry[];
+  renderTools: (controls: ReactNode) => ReactNode;
+  toolsInWindowTabBar: boolean;
+  toolsOpen: boolean;
+  onToolsOpenChange: (open: boolean) => void;
 }) {
   const { surface } = useSemanticColors();
   const { surahs, quranStructure, connectionJump, clearConnectionJump } =
@@ -179,62 +188,75 @@ export function ConnectionReader({
           onPositionChange={savePosition}
         />
       ) : initial ? (
-        <ReadingViewPanel
-          key={`${connectionId(tab)}:${jump.revision}`}
-          source={tab.source}
-          readOnly
-          transparentErrors
-          toolbarOrientation="horizontal"
-          textScale={textScale}
-          onTextScaleChange={onTextScaleChange}
-          initialPosition={initial}
-          onPositionChange={savePosition}
-          passageStore={passageStore}
-          surahs={surahs}
-          quranStructure={quranStructure}
-          translationAppearance={{
-            ...sahihReadingAppearance,
-            viewport: {
-              ...sahihReadingAppearance.viewport,
-              bg: surface.content,
-            },
-          }}
-          tafsirAppearance={{
-            ...tafsirReadingAppearance,
-            viewport: {
-              ...tafsirReadingAppearance.viewport,
-              bg: surface.content,
-            },
-          }}
-          scrollbarClassName={suhufScrollbarClassName}
-          onFootnoteSelect={
-            tab.source === 'sahih'
-              ? (uuid, id) => {
-                  setFootnoteSelection({
-                    uuid,
-                    id,
-                    readingUuid: passageStore.getPassage()?.uuid,
-                  });
-                  setFootnotesOpen(true);
-                }
-              : undefined
-          }
-          renderTranslationAside={
-            tab.source === 'sahih'
-              ? (ayat) =>
-                  ayat.some((ayah) => ayah.content.footnotes?.length) ? (
-                    <SahihFootnotes
-                      position="right"
-                      ayat={ayat}
-                      passageStore={passageStore}
-                      selection={footnoteSelection}
-                      expanded={footnotesOpen}
-                      onToggle={() => setFootnotesOpen((open) => !open)}
-                    />
-                  ) : null
-              : undefined
-          }
-        />
+        <>
+          {renderTools(
+            <ConnectionReadingToolsMenu
+              passageStore={passageStore}
+              textScale={textScale}
+              onTextScaleChange={onTextScaleChange}
+              alignWithWorkspaceHeader={toolsInWindowTabBar}
+              open={toolsOpen}
+              onOpenChange={onToolsOpenChange}
+            />
+          )}
+          <ReadingViewPanel
+            key={`${connectionId(tab)}:${jump.revision}`}
+            source={tab.source}
+            readOnly
+            transparentErrors
+            toolbarOrientation="horizontal"
+            showToolbars={false}
+            textScale={textScale}
+            onTextScaleChange={onTextScaleChange}
+            initialPosition={initial}
+            onPositionChange={savePosition}
+            passageStore={passageStore}
+            surahs={surahs}
+            quranStructure={quranStructure}
+            translationAppearance={{
+              ...sahihReadingAppearance,
+              viewport: {
+                ...sahihReadingAppearance.viewport,
+                bg: surface.content,
+              },
+            }}
+            tafsirAppearance={{
+              ...tafsirReadingAppearance,
+              viewport: {
+                ...tafsirReadingAppearance.viewport,
+                bg: surface.content,
+              },
+            }}
+            scrollbarClassName={suhufScrollbarClassName}
+            onFootnoteSelect={
+              tab.source === 'sahih'
+                ? (uuid, id) => {
+                    setFootnoteSelection({
+                      uuid,
+                      id,
+                      readingUuid: passageStore.getPassage()?.uuid,
+                    });
+                    setFootnotesOpen(true);
+                  }
+                : undefined
+            }
+            renderTranslationAside={
+              tab.source === 'sahih'
+                ? (ayat) =>
+                    ayat.some((ayah) => ayah.content.footnotes?.length) ? (
+                      <SahihFootnotes
+                        position="right"
+                        ayat={ayat}
+                        passageStore={passageStore}
+                        selection={footnoteSelection}
+                        expanded={footnotesOpen}
+                        onToggle={() => setFootnotesOpen((open) => !open)}
+                      />
+                    ) : null
+                : undefined
+            }
+          />
+        </>
       ) : (
         <ConnectionsPrompt>
           Select a passage to see its connections.

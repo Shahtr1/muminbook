@@ -1,6 +1,7 @@
 import { Box, Flex, Tabs } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -23,7 +24,13 @@ import {
 } from '../icons/ConnectionIcons';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
-export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
+export const BottomPanelWithHeader = ({
+  open,
+  renderTabBarActions,
+}: {
+  open: boolean;
+  renderTabBarActions?: (controls: ReactNode) => ReactNode;
+}) => {
   const { layout, panels, updateLayout, focusMode, setFocusMode } =
     useSuhufWorkspaceContext();
   const { surface, border } = useSemanticColors();
@@ -31,6 +38,10 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
   const contentId = useId();
   const { books, isPending, isError, refetch } = useBooks();
   const initialized = useRef(false);
+  const [localToolsSlot, setLocalToolsSlot] = useState<HTMLDivElement | null>(
+    null
+  );
+  const [toolsOpen, setToolsOpen] = useState(true);
   const sources = layout.connectionTabs ?? [];
   useEffect(() => {
     if (
@@ -166,6 +177,9 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               updateLayout({ isBottomTabOpen: !expanded });
             }}
           />
+          {!renderTabBarActions && (
+            <Flex ref={setLocalToolsSlot} flexShrink={0} align="center" />
+          )}
         </Flex>
       </Flex>
       <Flex
@@ -199,7 +213,20 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               flexDirection="column"
             >
               {expanded && connectionId(tab) === selected && (
-                <ConnectionReader tab={tab} books={books} />
+                <ConnectionReader
+                  tab={tab}
+                  books={books}
+                  toolsInWindowTabBar={Boolean(renderTabBarActions)}
+                  toolsOpen={toolsOpen}
+                  onToolsOpenChange={setToolsOpen}
+                  renderTools={
+                    renderTabBarActions ??
+                    ((controls) =>
+                      localToolsSlot
+                        ? createPortal(controls, localToolsSlot)
+                        : null)
+                  }
+                />
               )}
             </Tabs.Content>
           ))

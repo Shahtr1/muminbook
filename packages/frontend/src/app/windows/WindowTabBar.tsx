@@ -15,6 +15,7 @@ import type { WindowTab, WindowTabBarProps } from './types';
 
 export const WindowTabBar = ({
   tabs,
+  endActions,
   closeConfirmationOpen = false,
   styles,
   activeWindowId,
@@ -58,15 +59,15 @@ export const WindowTabBar = ({
 
   if (!tabs.length) return null;
 
-  return (
+  const tabList = (
     <Flex
       as="nav"
       className="window-tabs"
       data-audio-playing={tabs.some((tab) => tab.audioPlaying) ? '' : undefined}
       aria-label={label}
       h="100%"
-      flexShrink={0}
-      w="100%"
+      flex="1"
+      minW={0}
       overflowX="auto"
       overflowY="hidden"
       css={[
@@ -317,6 +318,16 @@ export const WindowTabBar = ({
           </Source>
         );
       })}
+    </Flex>
+  );
+  return (
+    <Flex h="100%" w="100%" minW={0}>
+      {tabList}
+      {endActions && (
+        <Flex align="center" flexShrink={0}>
+          {endActions}
+        </Flex>
+      )}
     </Flex>
   );
 };

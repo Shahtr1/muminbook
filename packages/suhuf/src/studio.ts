@@ -26,6 +26,7 @@ import {
   PassageConnectionsPreview,
 } from './components/workspace/ConnectionsPreview';
 import * as connectionIcons from './components/icons/ConnectionIcons';
+export { ConnectionReadingToolsMenuPreview } from './components/workspace/SahihReadingPreview';
 
 export const suhufPlaybackSpecimen = {
   category: 'patterns',
@@ -105,9 +106,9 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Connections footnotes',
-      variants: 'Horizontal reading tools and collapsible footnotes',
+      variants: 'Reading controls menu and collapsible footnotes',
       description:
-        'Adjust the Connections text size and see the current ayah. Click anywhere on the footnote strip to expand or collapse the footnotes and move the toolbar with the reading pane.',
+        'Open the reading controls menu to adjust the Connections text size and see the current ayah. Click anywhere on the footnote strip to expand or collapse the footnotes.',
       usage:
         '<SahihFootnotes position="right" ayat={ayat} passageStore={passageStore} expanded={expanded} onToggle={toggle} />',
       Preview: () =>
