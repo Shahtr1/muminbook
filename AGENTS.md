@@ -40,6 +40,8 @@ Use the [Suhuf workspace design](docs/implementation/suhuf/WORKSPACE.md) for the
 
 Use the `feature/` prefix whenever you create or suggest a branch name, including for bug fixes, security fixes, and documentation changes. Use lowercase, hyphen-separated names such as `feature/snyk-critical-high-vulnerabilities`. GitHub Actions enforces the prefix and exempts the long-lived `main` and `develop` branches. See the [branch naming check](.github/workflows/ci.yml).
 
+Keep all changes for the current task on the branch the user designated. Ask before switching to or creating a different branch unless the user has already requested that branch change.
+
 # Workspace ownership
 
 Keep Admin, Suhuf, and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.

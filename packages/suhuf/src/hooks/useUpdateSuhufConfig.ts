@@ -8,7 +8,11 @@ import { useCallback } from 'react';
 import { updateSuhufConfig } from '../suhuf.service';
 import type { Suhuf, SuhufConfig } from '../types';
 
-type Save = { patch: SuhufConfig; workspace: WorkspaceSaves };
+type Save = {
+  patch: SuhufConfig;
+  workspace: WorkspaceSaves;
+  hadWorkspace: boolean;
+};
 type WorkspaceSaves = {
   confirmed: SuhufConfig | undefined;
   pending: Save[];
@@ -32,6 +36,12 @@ function applyPatch(
     }),
     ...(patch.positions && {
       positions: { ...base?.positions, ...patch.positions },
+    }),
+    ...(patch.connectionTargets && {
+      connectionTargets: {
+        ...base?.connectionTargets,
+        ...patch.connectionTargets,
+      },
     }),
     ...(patch.readingFiles && {
       readingFiles: {
@@ -69,7 +79,7 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
         };
         workspaces.set(suhufId, workspace);
       }
-      const save = { patch, workspace };
+      const save = { patch, workspace, hadWorkspace: Boolean(current) };
       workspace.pending.push(save);
       if (current) {
         queryClient.setQueryData(queryKey, {
@@ -86,19 +96,29 @@ export const useUpdateSuhufConfig = (suhufId: string) => {
     mutate: submit,
     mutateAsync: submitAsync,
     ...state
-  } = useMutation({
+  } = useMutation<Suhuf | undefined, Error, Save>({
     scope: { id: `suhuf-config-${suhufId}` },
-    mutationFn: ({ patch, workspace }: Save) =>
-      updateSuhufConfig(suhufId, {
+    mutationFn: async ({ patch, workspace, hadWorkspace }) => {
+      // A queued position save must not run after its window was deleted.
+      if (hadWorkspace && !queryClient.getQueryData<Suhuf>(['suhuf', suhufId]))
+        return;
+      return updateSuhufConfig(suhufId, {
         ...patch,
         ...((patch.panels ||
           patch.layout?.fileTabs ||
           patch.layout?.connectionTabs) && {
           tabsRevision: workspace.tabsRevision,
         }),
-      }),
+      });
+    },
     onSettled: (response, error, save) => {
-      if (error) toast.error(error);
+      // A position save can finish after its window has been deleted. Its
+      // workspace query is removed on successful deletion, so there is no
+      // draft to restore or error to show in that case.
+      const workspaceExists = Boolean(
+        queryClient.getQueryData<Suhuf>(['suhuf', suhufId])
+      );
+      if (error && (!save.hadWorkspace || workspaceExists)) toast.error(error);
       const { workspace, patch } = save;
       if (!error)
         workspace.confirmed =

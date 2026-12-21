@@ -87,7 +87,7 @@ const contributions = {
       variants: `Suhuf · ${sadaName} · Active · inactive · opening · audio playing · rename · delete`,
       description: `Hover over the ${sadaName} tab or open its playback controls using the arrow. Switch between apps to see the foreground app style the controls and audio signals.`,
       usage:
-        '<WindowTabBar tabs={tabs} activeWindowId={id} onOpen={open} onClose={close} />',
+        '<WindowTabBar tabs={tabs} activeWindowId={id} endActions={appActions} onOpen={open} onClose={close} />',
       Preview: WindowTabBarPreview,
     },
     {

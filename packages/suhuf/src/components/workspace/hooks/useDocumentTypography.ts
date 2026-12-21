@@ -21,7 +21,7 @@ export function useDocumentTypography() {
     },
     '& hr': { borderColor: border.default, marginBlock: '2' },
     '& a': { textDecoration: 'underline' },
-    '& button[data-document-citation]': {
+    '& [data-document-citation]': {
       color: brand.primary,
       textDecoration: 'underline',
       textAlign: 'start',

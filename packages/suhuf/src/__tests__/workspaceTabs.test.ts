@@ -236,6 +236,36 @@ it('saves the old division position when navigating to another division', () => 
   ).toEqual([positionKey(['reading', 'sahih', 'surah', 1])]);
 });
 
+it('saves the active Connections source on switch, removal, or collapse', () => {
+  const reading = {
+    kind: 'book',
+    source: 'sahih',
+    name: 'Saheeh International',
+  } as const;
+  const document = { kind: 'file', source: 'notes', name: 'Notes' } as const;
+  const config: SuhufConfig = {
+    layout: { isBottomTabOpen: true, connectionTabs: [reading, document] },
+  };
+
+  expect(
+    positionsForTabsBeingLeft(config, { layout: { bottomTab: 'file:notes' } })
+  ).toEqual([positionKey(['connections', 'book', 'sahih'])]);
+  expect(
+    positionsForTabsBeingLeft(config, {
+      layout: { connectionTabs: [document] },
+    })
+  ).toEqual([positionKey(['connections', 'book', 'sahih'])]);
+  const fileOpen = { layout: { ...config.layout, bottomTab: 'file:notes' } };
+  expect(
+    positionsForTabsBeingLeft(fileOpen, { layout: { isBottomTabOpen: false } })
+  ).toEqual([positionKey(['connections', 'file', 'notes'])]);
+  expect(
+    positionsForTabsBeingLeft(fileOpen, {
+      layout: { connectionTabs: [document] },
+    })
+  ).toEqual([]);
+});
+
 it('switches an open sidebar to the selected pane document and respects a closed sidebar', () => {
   const config: SuhufConfig = {
     layout: { isLeftTabOpen: true, leftTab: 'files', isSplit: true },

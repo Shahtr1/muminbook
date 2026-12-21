@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { documentSaveSchema } from '../schemas/document.schema.js';
 import {
   getDocument,
+  getDocumentBacklinks,
   saveDocument,
   type VerifyBookPassage,
 } from '../services/document.service.js';
@@ -25,6 +26,14 @@ export const getDocumentHandler = catchErrors(async (req, res) => {
   return res
     .status(OK)
     .json(await getDocument(documentId(req.params.id), userId));
+});
+
+export const getDocumentBacklinksHandler = catchErrors(async (req, res) => {
+  const userId = await getUserId(req);
+  res.set('Cache-Control', 'no-store');
+  return res
+    .status(OK)
+    .json(await getDocumentBacklinks(documentId(req.params.id), userId));
 });
 
 export const createSaveDocumentHandler = (verifyPassage?: VerifyBookPassage) =>

@@ -4,6 +4,7 @@ import type {
   WindowTabPlaybackState,
 } from '@/app/windows/types';
 import { WindowTabBar } from '@/app/windows/WindowTabBar';
+import { ConnectionReadingToolsMenuPreview } from '@muminbook/suhuf/studio';
 import { WindowCloseConfirmation } from '@/app/windows/WindowCloseConfirmation';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
 import {
@@ -128,6 +129,11 @@ export function WindowTabBarPreview() {
               }}
               accent={foreground?.identity.accent}
               activeWindowId={activeId}
+              endActions={
+                activeWindow?.app === 'Suhuf' && (
+                  <ConnectionReadingToolsMenuPreview />
+                )
+              }
               onOpen={(tab) => setActiveId(tab.id)}
               onClose={setPendingCloseId}
             />

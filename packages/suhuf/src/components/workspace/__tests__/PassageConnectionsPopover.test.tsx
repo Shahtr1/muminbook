@@ -1,6 +1,7 @@
 import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -11,7 +12,10 @@ import {
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { ConnectionSource, SuhufPosition } from '../../../types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PassageConnectionsPopover } from '../PassageConnectionsPopover';
+import {
+  PassageConnectionsPopover,
+  quotationFromPassage,
+} from '../PassageConnectionsPopover';
 import { getPassageCitation } from '../../../suhuf.service';
 
 const mocks = vi.hoisted(() => ({
@@ -19,8 +23,7 @@ const mocks = vi.hoisted(() => ({
   useBooks: vi.fn(),
   openConnections: vi.fn(),
   play: vi.fn(),
-  queueCitation: vi.fn(),
-  selectTab: vi.fn(),
+  openCitationDocument: vi.fn(),
 }));
 vi.mock('../../../suhuf.service', () => ({
   citationQueryKey: ['suhuf-citations'],
@@ -53,14 +56,17 @@ const tabs: ConnectionSource[] = [
 ];
 type Destination = { sources: ConnectionSource[]; position: SuhufPosition };
 
-function setup() {
+function setup(selectedText?: string, relatedOnly = false) {
   const client = new QueryClient();
   const state = {
     connectionSelection: {
       source: 'indopak',
+      direction: 'left',
+      relatedOnly,
       passage: { uuid: 30 },
       rect: new DOMRect(20, 20, 30, 20),
       play: mocks.play,
+      selectedText,
     },
     connectionPopoverOpen: true,
     setConnectionPopoverOpen: (open: boolean) => {
@@ -82,8 +88,7 @@ function setup() {
       state.connectionReplacement = destination;
       view.rerender(content());
     },
-    queueCitation: mocks.queueCitation,
-    selectTab: mocks.selectTab,
+    openCitationDocument: mocks.openCitationDocument,
   };
   mocks.useContext.mockReturnValue(state);
   const content = () => (
@@ -119,10 +124,61 @@ beforeEach(() => {
     },
     uuid: 30,
     title: 'Arabic Quran',
+    quotationText: 'The full passage and its exact words.',
     files: [{ id: 'note', blockId: 'block-1', name: 'Field notes' }],
   });
 });
 afterEach(cleanup);
+
+it('quotes the reader wording and excludes commentary markup', () => {
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary',
+      'Second sentence.'
+    )
+  ).toBe('Second sentence.');
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary',
+      'Unrelated words'
+    )
+  ).toBeUndefined();
+  expect(
+    quotationFromPassage(
+      '<p>First sentence.</p><p>Second sentence.</p>',
+      'commentary'
+    )
+  ).toBe('First sentence.\n\nSecond sentence.');
+  expect(quotationFromPassage('<p></p>', 'commentary')).toBeUndefined();
+  expect(quotationFromPassage('A'.repeat(80_001), 'ayah')).toBeUndefined();
+  expect(quotationFromPassage('A'.repeat(80_001), 'ayah', 'AAAA')).toBe('AAAA');
+});
+
+it('shows related book sources without offering another citation', async () => {
+  setup(undefined, true);
+  const chooser = within(
+    await screen.findByRole('dialog', { name: 'Passage connections' })
+  );
+  expect(chooser.getByText('Saheeh International')).toBeVisible();
+  expect(chooser.getByText('Ibn Kathir')).toBeVisible();
+  expect(chooser.queryByRole('button', { name: 'Add to Document' })).toBeNull();
+  expect(
+    chooser.queryByRole('button', { name: 'Insert quotation into Document' })
+  ).toBeNull();
+  expect(getPassageCitation).not.toHaveBeenCalled();
+  await act(async () => {
+    fireEvent.click(
+      chooser.getByRole('checkbox', { name: /Saheeh International/ })
+    );
+  });
+  fireEvent.click(chooser.getByRole('button', { name: 'Open connections' }));
+  expect(mocks.openConnections).toHaveBeenCalledWith(
+    [{ kind: 'book', source: 'sahih', name: 'Saheeh International' }],
+    { id: 'ayah-30', uuid: 30, word: 0, offset: 0 }
+  );
+});
 
 it('chooses an open Document for the verified citation', async () => {
   setup();
@@ -132,12 +188,79 @@ it('chooses an open Document for the verified citation', async () => {
   const chooser = within(
     await screen.findByRole('dialog', { name: 'Add to Document' })
   );
-  fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
-  expect(mocks.queueCitation).toHaveBeenCalledWith(
-    'note',
-    expect.objectContaining({ label: 'Arabic Quran · 2:23' })
+  await act(async () => {
+    fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
+  });
+  expect(mocks.openCitationDocument).toHaveBeenCalledWith(
+    { _id: 'note', name: 'Field notes', type: 'file', fileFormat: 'document' },
+    expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
+    'left',
+    expect.any(AbortSignal),
+    undefined
   );
-  expect(mocks.selectTab).toHaveBeenCalledWith('right', 'note');
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('dialog', { name: 'Add to Document' })
+    ).not.toBeInTheDocument()
+  );
+});
+
+it('inserts only verified selected wording and rejects a mismatched selection', async () => {
+  setup('exact words');
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  const chooser = within(
+    await screen.findByRole('dialog', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  await act(async () => {
+    fireEvent.click(chooser.getByRole('button', { name: 'Field notes' }));
+  });
+  expect(mocks.openCitationDocument).toHaveBeenCalledWith(
+    expect.objectContaining({ _id: 'note' }),
+    expect.objectContaining({ label: 'Arabic Quran · 2:23' }),
+    'left',
+    expect.any(AbortSignal),
+    'exact words'
+  );
+  cleanup();
+  setup('Words from another source');
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('button', {
+        name: 'Insert quotation into Document',
+      })
+    ).not.toBeInTheDocument()
+  );
+  expect(
+    await screen.findByText('Select words within one passage to quote them.')
+  ).toBeVisible();
+  cleanup();
+  setup();
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  const secondChooser = within(
+    await screen.findByRole('dialog', {
+      name: 'Insert quotation into Document',
+    })
+  );
+  await act(async () => {
+    fireEvent.click(secondChooser.getByRole('button', { name: 'Field notes' }));
+  });
+  expect(mocks.openCitationDocument).toHaveBeenLastCalledWith(
+    expect.objectContaining({ _id: 'note' }),
+    expect.any(Object),
+    'left',
+    expect.any(AbortSignal),
+    'The full passage and its exact words.'
+  );
 });
 
 it('keeps requested tabs and retries replacement when workspace capacity changes', async () => {

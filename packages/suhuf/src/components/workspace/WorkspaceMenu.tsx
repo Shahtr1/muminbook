@@ -23,6 +23,7 @@ import { IoCheckmarkOutline, IoCloseOutline } from 'react-icons/io5';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 
 export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const { mutate: renameSuhuf } = useRenameSuhuf(onSuhufRenamed);
@@ -41,7 +42,7 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
   const [editedTitle, setEditedTitle] = useState(suhuf?.title || '');
 
   const handleAddSuhuf = () => {
-    onOpenNewSuhuf();
+    runAfterInterruption(onOpenNewSuhuf);
     setIsMenuOpen(false);
     cancelEdit();
   };

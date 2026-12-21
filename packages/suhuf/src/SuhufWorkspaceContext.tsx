@@ -1,9 +1,9 @@
 import type {
+  DocumentCitation,
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
   QuranPassage,
-  DocumentCitation,
 } from '@muminbook/core';
 import { suhufFileTabLimitMessage } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -27,12 +27,15 @@ import {
 import { useOpenFile } from './hooks/useOpenFile';
 import { useWorkspaceConfig } from './hooks/useWorkspaceConfig';
 import {
+  connectionPositionIdentity,
   findSavedPosition,
   legacyPanePositions,
   positionKey,
   sourcePositionIdentity,
 } from './workspacePositionKey';
 import type {
+  CitationInsertion,
+  SourceLinkRequest,
   Direction,
   Suhuf,
   SuhufConfig,
@@ -42,6 +45,7 @@ import type {
   SuhufReadingFileSettings,
   WorkspaceFocusMode,
   ConnectionSource,
+  ConnectionTarget,
 } from './types';
 import {
   connectionId,
@@ -51,9 +55,12 @@ import {
 
 export interface ConnectionSelection {
   source: string;
-  passage?: QuranPassage;
+  direction: Direction;
+  relatedOnly?: boolean;
+  passage?: Pick<QuranPassage, 'uuid'>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
+  selectedText?: string;
 }
 
 function selectionRect() {
@@ -81,6 +88,8 @@ import {
 } from './workspaceTabs';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { useFileWorkspaceGuard } from './hooks/useFileWorkspaceGuard';
+import { getFileWorkspace } from './suhuf.service';
+import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 
 interface QuranReaderJump {
   direction: Direction;
@@ -89,7 +98,11 @@ interface QuranReaderJump {
   revision: number;
 }
 
-function quranAyahUuid(surahs: Surah[], surahNumber: number, ayah: number) {
+export function quranAyahUuid(
+  surahs: Surah[],
+  surahNumber: number,
+  ayah: number
+) {
   if (!Number.isSafeInteger(ayah) || ayah < 1) return;
   let previousAyat = 0;
   for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
@@ -110,11 +123,19 @@ interface WorkspaceData {
 }
 
 interface WorkspaceContext extends WorkspaceData {
-  pendingCitation?: { file: string; citation: DocumentCitation };
-  queueCitation: (file: string, citation: DocumentCitation) => void;
-  takeCitation: (
-    request: NonNullable<WorkspaceContext['pendingCitation']>
-  ) => boolean;
+  sourceLink?: SourceLinkRequest;
+  beginSourceLink: (request: SourceLinkRequest) => void;
+  finishSourceLink: (citation?: DocumentCitation) => void;
+  discardSourceLink: (file: string) => void;
+  pendingCitation?: CitationInsertion;
+  openCitationDocument: (
+    file: ResourceSummary,
+    citation: DocumentCitation,
+    origin: Direction,
+    signal: AbortSignal,
+    quotation?: string
+  ) => Promise<void>;
+  takeCitation: (request: CitationInsertion) => boolean;
   connectionReplacement?: {
     sources: ConnectionSource[];
     position: SuhufPosition;
@@ -134,8 +155,11 @@ interface WorkspaceContext extends WorkspaceData {
   ) => boolean;
   selectConnectionPassage: (
     source: string,
-    passage: QuranPassage,
-    play?: () => void
+    passage: Pick<QuranPassage, 'uuid'>,
+    direction: Direction,
+    play?: () => void,
+    rect?: DOMRect,
+    relatedOnly?: boolean
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -197,6 +221,19 @@ export function SuhufProvider({
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const { suhuf, surahs } = data;
+  const [sourceLink, setSourceLink] = useState<SourceLinkRequest>();
+  const sourceLinkRef = useRef<SourceLinkRequest | undefined>(undefined);
+  const finishSourceLink = useCallback((citation?: DocumentCitation) => {
+    const request = sourceLinkRef.current;
+    sourceLinkRef.current = undefined;
+    setSourceLink(undefined);
+    request?.finish(citation);
+  }, []);
+  const discardSourceLink = useCallback((file: string) => {
+    if (sourceLinkRef.current?.file !== file) return;
+    sourceLinkRef.current = undefined;
+    setSourceLink(undefined);
+  }, []);
   const [pendingCitation, setPendingCitation] =
     useState<WorkspaceContext['pendingCitation']>();
   const pendingCitationRef =
@@ -214,8 +251,23 @@ export function SuhufProvider({
     []
   );
   const selectConnectionPassage = useCallback(
-    (source: string, passage: QuranPassage, play?: () => void) => {
-      setConnectionSelection({ source, passage, rect: selectionRect(), play });
+    (
+      source: string,
+      passage: Pick<QuranPassage, 'uuid'>,
+      direction: Direction,
+      play?: () => void,
+      rect?: DOMRect,
+      relatedOnly = false
+    ) => {
+      setConnectionSelection({
+        source,
+        passage,
+        direction,
+        relatedOnly,
+        rect: rect ?? selectionRect(),
+        play,
+        selectedText: window.getSelection()?.toString() || undefined,
+      });
       setConnectionPopoverOpen(true);
     },
     []
@@ -241,26 +293,28 @@ export function SuhufProvider({
     [queryClient, suhuf._id, suhuf.config]
   );
   const updateConfig = useCallback(
-    (change: SuhufConfig) => {
+    (change: SuhufConfig, waitForSave = false) => {
       const current = currentConfig();
       const patch = followWorkspaceSelection(current, change);
-      const positionsToSave = positionsForTabsBeingLeft(current, patch);
+      const positionsToSave = [
+        ...positionsForTabsBeingLeft(current, patch),
+        ...Object.keys(patch.positions ?? {}),
+      ];
       const persistConfig = (next: SuhufConfig) =>
         positionsToSave.length
-          ? savePositions(positionsToSave, next)
-          : saveConfig(next);
+          ? savePositions(positionsToSave, next, waitForSave)
+          : saveConfig(next, waitForSave);
       const migrated = legacyReadingFiles(current);
       const additions = Object.entries(migrated);
       const legacySidebar = current?.layout?.reading?.length;
       if (!additions.length && !legacySidebar) {
-        persistConfig(patch);
-        return;
+        return persistConfig(patch);
       }
       const readingFiles = { ...patch.readingFiles };
       for (const [key, fields] of additions) {
         readingFiles[key] = { ...fields, ...readingFiles[key] };
       }
-      persistConfig({
+      return persistConfig({
         ...patch,
         ...(legacySidebar && { layout: { ...patch.layout, reading: [] } }),
         readingFiles,
@@ -401,7 +455,9 @@ export function SuhufProvider({
     file: ResourceSummary,
     onLimit = () => toast.error({ message: suhufFileTabLimitMessage })
   ) {
-    guardFileWorkspace(file, () => openOwnedPersonalFile(file, onLimit));
+    runAfterInterruption(() => {
+      void guardFileWorkspace(file, () => openOwnedPersonalFile(file, onLimit));
+    });
   }
 
   function openOwnedPersonalFile(file: ResourceSummary, onLimit: () => void) {
@@ -414,7 +470,6 @@ export function SuhufProvider({
         name: file.name,
       },
       {
-        besideReading: file.fileFormat === 'document',
         unavailableFileIds: suhuf.unavailableFileIds,
       }
     );
@@ -423,6 +478,60 @@ export function SuhufProvider({
       return;
     }
     if (result.patch) updateConfig(result.patch);
+  }
+
+  async function openCitationDocument(
+    file: ResourceSummary,
+    citation: DocumentCitation,
+    origin: Direction,
+    signal: AbortSignal,
+    quotation?: string
+  ) {
+    const owner = await getFileWorkspace(file._id, signal);
+    signal.throwIfAborted();
+    if (owner && owner.suhufId !== suhuf._id) {
+      throw new Error(
+        `This Document is open in ${owner.title}. Close its tab there or choose another Document.`
+      );
+    }
+
+    const config = currentConfig();
+    const id = fileTabId(file._id);
+    const isVisible = (
+      config: SuhufConfig | undefined,
+      unavailable?: string[]
+    ) =>
+      getVisibleWorkspacePanels(config, unavailable).some(
+        ({ activeTabId, direction }) =>
+          activeTabId === id &&
+          (direction === 'left' || config?.layout?.isSplit)
+      );
+    const useCursor = isVisible(config, suhuf.unavailableFileIds);
+    const opened = openWorkspaceTab(
+      config,
+      { id, fileType: 'user', source: file._id, name: file.name },
+      {
+        preferredDirection: origin === 'left' ? 'right' : 'left',
+        unavailableFileIds: suhuf.unavailableFileIds,
+      }
+    );
+    if (!opened) throw new Error(suhufFileTabLimitMessage);
+    if (opened.patch) await updateConfig(opened.patch, true);
+    signal.throwIfAborted();
+
+    const latest = queryClient.getQueryData<Suhuf>(['suhuf', suhuf._id]);
+    if (!latest || !isVisible(latest.config, latest.unavailableFileIds))
+      throw new Error('The Document could not be opened. Try again.');
+
+    const request: CitationInsertion = {
+      file: file._id,
+      citation,
+      placement: useCursor ? 'cursor' : 'end',
+      quotation,
+    };
+    window.getSelection()?.removeAllRanges();
+    pendingCitationRef.current = request;
+    setPendingCitation(request);
   }
 
   function focusPanel(direction: Direction, followSelection = false) {
@@ -448,24 +557,18 @@ export function SuhufProvider({
     direction: Direction,
     edit: (panel: SuhufPanel) => SuhufPanel
   ) {
-    const current = getWorkspacePanels(currentConfig());
-    const updated = current.map((panel) =>
-      panel.direction === direction ? edit(panel) : panel
-    );
-    updateConfig({ panels: focusPane(updated, direction) });
+    runAfterInterruption(() => {
+      const current = getWorkspacePanels(currentConfig());
+      const updated = current.map((panel) =>
+        panel.direction === direction ? edit(panel) : panel
+      );
+      updateConfig({ panels: focusPane(updated, direction) });
+    });
   }
 
   const updateLayout = useCallback(
-    (partial: SuhufLayout) => {
-      if (
-        partial.bottomTab !== undefined ||
-        partial.connectionTabs ||
-        partial.isBottomTabOpen === false
-      ) {
-        savePositions(undefined, { layout: partial });
-      } else updateConfig({ layout: partial });
-    },
-    [savePositions, updateConfig]
+    (partial: SuhufLayout) => updateConfig({ layout: partial }),
+    [updateConfig]
   );
 
   function toggleSplit() {
@@ -480,12 +583,17 @@ export function SuhufProvider({
   }
 
   const value: WorkspaceContext = {
-    pendingCitation,
-    queueCitation: (file, citation) => {
-      const request = { file, citation };
-      pendingCitationRef.current = request;
-      setPendingCitation(request);
+    sourceLink,
+    beginSourceLink: (request) => {
+      finishSourceLink();
+      sourceLinkRef.current = request;
+      setSourceLink(request);
+      setConnectionPopoverOpen(false);
     },
+    finishSourceLink,
+    discardSourceLink,
+    pendingCitation,
+    openCitationDocument,
     takeCitation: (request) => {
       if (pendingCitationRef.current !== request) return false;
       pendingCitationRef.current = undefined;
@@ -509,13 +617,30 @@ export function SuhufProvider({
         tabs.length !== savedTabs.length ||
         tabs.some((tab, index) => tab !== savedTabs[index]);
       const id = connectionId(first);
+      const positions: Record<string, SuhufPosition> = {};
+      const connectionTargets: Record<string, ConnectionTarget> = {};
       for (const source of sources) {
-        recordPosition(
-          positionKey(['connections', source.kind, source.source]),
-          position
-        );
+        const key = positionKey(connectionPositionIdentity(source));
+        positions[key] = position;
+        recordPosition(key, position);
+        if (source.kind === 'book' && position.uuid !== undefined)
+          connectionTargets[key] = { kind: 'book', uuid: position.uuid };
+        if (source.kind === 'file')
+          connectionTargets[key] = {
+            kind: 'file',
+            ...(position.id.startsWith('block-')
+              ? {
+                  blockId: position.id.slice(6),
+                  ...(position.word !== undefined
+                    ? { offset: position.word }
+                    : {}),
+                }
+              : {}),
+          };
       }
-      savePositions(undefined, {
+      updateConfig({
+        positions,
+        connectionTargets,
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,
@@ -551,7 +676,7 @@ export function SuhufProvider({
     updateReadingFile,
     recordPosition,
     getLocalPosition,
-    toggleSplit,
+    toggleSplit: () => runAfterInterruption(toggleSplit),
     toggleLeftSidebar: () => {
       const current = currentConfig();
       const isLeftTabOpen = !current?.layout?.isLeftTabOpen;
@@ -576,7 +701,7 @@ export function SuhufProvider({
           ? { ...current, showToolbars: !current.showToolbars }
           : current
       ),
-    openFile,
+    openFile: (source) => runAfterInterruption(() => openFile(source)),
     fileTreeFolders: config?.fileTreeFolders,
     setFileTreeFolderExpanded: (id, expanded) => {
       if (currentConfig()?.fileTreeFolders?.[id] !== expanded) {
@@ -608,34 +733,36 @@ export function SuhufProvider({
       editPanel(direction, (panel) => closePaneTab(panel, id));
     },
     moveTab: (direction) => {
-      const config = currentConfig();
-      const source = panels.find((panel) => panel.direction === direction)!;
-      if (!source.activeTabId) return;
-      const fullPanels = getWorkspacePanels(config).map((panel) =>
-        panel.direction === direction
-          ? selectPaneTab(panel, source.activeTabId ?? null)
-          : panel
-      );
-      const move = moveWorkspaceTab(
-        { ...config, panels: fullPanels },
-        direction
-      );
-      if (!move) {
-        toast.error({
-          message: 'Close a tab in the other pane before moving this one.',
-        });
-        return;
-      }
-      const identity = sourcePositionIdentity(source);
-      const key = positionKey(identity);
-      const position = findSavedPosition(
-        config?.positions,
-        identity,
-        legacyPanePositions(direction, identity)
-      );
-      if (position && !getLocalPosition(key) && !config?.positions?.[key])
-        recordPosition(key, position);
-      updateConfig(move.patch);
+      runAfterInterruption(() => {
+        const config = currentConfig();
+        const source = panels.find((panel) => panel.direction === direction)!;
+        if (!source.activeTabId) return;
+        const fullPanels = getWorkspacePanels(config).map((panel) =>
+          panel.direction === direction
+            ? selectPaneTab(panel, source.activeTabId ?? null)
+            : panel
+        );
+        const move = moveWorkspaceTab(
+          { ...config, panels: fullPanels },
+          direction
+        );
+        if (!move) {
+          toast.error({
+            message: 'Close a tab in the other pane before moving this one.',
+          });
+          return;
+        }
+        const identity = sourcePositionIdentity(source);
+        const key = positionKey(identity);
+        const position = findSavedPosition(
+          config?.positions,
+          identity,
+          legacyPanePositions(direction, identity)
+        );
+        if (position && !getLocalPosition(key) && !config?.positions?.[key])
+          recordPosition(key, position);
+        updateConfig(move.patch);
+      });
     },
     focusMode: focus.mode,
     setFocusMode: (mode) =>

@@ -22,7 +22,8 @@ function fileIdFromPosition(key: string) {
     const id =
       kind === 'file'
         ? next
-        : (kind === 'left' || kind === 'right') && next === 'file'
+        : (kind === 'left' || kind === 'right' || kind === 'connections') &&
+            next === 'file'
           ? legacyId
           : undefined;
     return typeof id === 'string' ? id : undefined;
@@ -44,7 +45,10 @@ function savedFileIds(config: Config) {
   }
   for (const { id } of config.layout?.fileTabs ?? []) ids.add(id);
   if (config.layout?.activeFileTab) ids.add(config.layout.activeFileTab);
-  for (const key of Object.keys(config.positions ?? {})) {
+  for (const key of [
+    ...Object.keys(config.positions ?? {}),
+    ...Object.keys(config.connectionTargets ?? {}),
+  ]) {
     const id = fileIdFromPosition(key);
     if (id) ids.add(id);
   }
@@ -98,6 +102,7 @@ export function removeWorkspaceFiles(
   });
   const layout = config.layout;
   const positions = config.positions;
+  const connectionTargets = config.connectionTargets;
   return {
     ...config,
     ...(panels && { panels }),
@@ -113,6 +118,13 @@ export function removeWorkspaceFiles(
     ...(positions && {
       positions: Object.fromEntries(
         Object.entries(positions).filter(
+          ([key]) => !removed(fileIdFromPosition(key))
+        )
+      ),
+    }),
+    ...(connectionTargets && {
+      connectionTargets: Object.fromEntries(
+        Object.entries(connectionTargets).filter(
           ([key]) => !removed(fileIdFromPosition(key))
         )
       ),

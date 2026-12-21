@@ -1,10 +1,16 @@
-import { createNameSearch, type DocumentCitation } from '@muminbook/core';
+import {
+  createNameSearch,
+  quranReferenceSource,
+  type DocumentCitation,
+} from '@muminbook/core';
 import { Button, Flex, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
+import { tafsirBlocks } from '@muminbook/web/reading/components/content/TafsirContent';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { useState, type ReactNode } from 'react';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -15,17 +21,38 @@ import {
   mergeConnectionTabs,
 } from '../../connections';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import type { ConnectionSource, SuhufPosition } from '../../types';
+import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
   ConnectionFileIcon,
   ConnectionPlayIcon,
 } from '../icons/ConnectionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
+import { CitationDocumentChooser } from './CitationDocumentChooser';
 import {
   citationQueryKey,
   getPassageCitation,
   type CitationBacklink,
 } from '../../suhuf.service';
+
+export function quotationFromPassage(
+  rawText: string | undefined,
+  kind: string,
+  selectedText?: string
+) {
+  if (!rawText) return;
+  const text =
+    kind === 'commentary'
+      ? tafsirBlocks(rawText)
+          .map((block) => block.text)
+          .join('\n\n')
+      : rawText;
+  if (!text) return;
+  if (selectedText)
+    return selectedText.length <= 80_000 && text.includes(selectedText)
+      ? selectedText
+      : undefined;
+  return text.length <= 80_000 ? text : undefined;
+}
 
 function ReplaceConnectionSources({
   destination,
@@ -102,6 +129,8 @@ export function PassageConnectionsContent({
   books,
   play,
   addCitation,
+  addQuotation,
+  quotationNotice,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -111,12 +140,15 @@ export function PassageConnectionsContent({
   books: BookCatalogEntry[];
   play?: () => void;
   addCitation?: () => void;
+  addQuotation?: () => void;
+  quotationNotice?: string;
   backlinks?: CitationBacklink[];
   onBacklink?: (file: CitationBacklink) => void;
   backlinkStatus?: ReactNode;
   onApply: (sources: ConnectionSource[]) => void;
   onCancel: () => void;
 }) {
+  const { text } = useSemanticColors();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const results = createNameSearch(query).filter(books, (book) => [
@@ -220,60 +252,86 @@ export function PassageConnectionsContent({
               Add to Document
             </Button>
           )}
+          {addQuotation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              justifyContent="start"
+              onClick={addQuotation}
+            >
+              <ConnectionFileIcon aria-hidden="true" />
+              Insert quotation into Document
+            </Button>
+          )}
+          {quotationNotice && (
+            <Text px="2" fontSize="xs" color={text.secondary}>
+              {quotationNotice}
+            </Text>
+          )}
         </>
       }
     />
   );
 }
 
-function SelectionConnections() {
+function SelectionConnections({
+  onAddCitation,
+}: {
+  onAddCitation: (selection: {
+    citation: DocumentCitation;
+    direction: Direction;
+    quotation?: string;
+  }) => void;
+}) {
   const {
     connectionSelection: selection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,
     openConnections,
     setConnectionReplacement,
-    layout,
-    panels,
-    selectTab,
-    queueCitation,
   } = useSuhufWorkspaceContext();
   const { books } = useBooks();
-  const [citation, setCitation] = useState<DocumentCitation>();
   const origin = books.find((book) => book.uuid === selection?.source);
   const uuid = selection?.passage?.uuid;
   const source = selection?.source;
+  const isReference = source === quranReferenceSource;
   const lookup = useQuery({
     queryKey: [...citationQueryKey, source, uuid],
     queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
     enabled: Boolean(
       connectionPopoverOpen &&
+      !selection?.relatedOnly &&
       uuid &&
       source &&
-      origin?.sourceMetadata?.provider === 'quran-foundation' &&
-      isQuranReadingSource(source)
+      (isReference ||
+        (origin?.sourceMetadata?.provider === 'quran-foundation' &&
+          isQuranReadingSource(source)))
     ),
     retry: false,
     meta: fileAvailabilityQueryMeta,
   });
   const resolved = lookup.isError ? undefined : lookup.data;
-  const destinations = panels
-    .filter(({ direction }) => direction === 'left' || layout.isSplit)
-    .flatMap(({ tabs, direction }) =>
-      (tabs ?? []).flatMap((tab) =>
-        tab.fileType === 'user' && tab.source && tab.name
-          ? [{ ...tab, file: tab.source, direction }]
-          : []
-      )
-    );
+  const quotation = useMemo(
+    () =>
+      quotationFromPassage(
+        resolved?.quotationText,
+        resolved?.citation?.address?.kind ?? '',
+        selection?.selectedText
+      ),
+    [resolved, selection?.selectedText]
+  );
   const results =
     selection?.passage &&
-    isQuranReadingSource(selection.source) &&
-    origin?.sourceMetadata?.provider === 'quran-foundation'
+    (isReference ||
+      (isQuranReadingSource(selection.source) &&
+        origin?.sourceMetadata?.provider === 'quran-foundation'))
       ? eligibleConnectionBooks(books).filter(
           (book) =>
             book.uuid !== selection.source &&
-            book.sourceMetadata?.provider === origin.sourceMetadata?.provider
+            book.sourceMetadata?.provider ===
+              (isReference
+                ? 'quran-foundation'
+                : origin?.sourceMetadata?.provider)
         )
       : [];
   function open(sources: ConnectionSource[], position: SuhufPosition) {
@@ -317,11 +375,36 @@ function SelectionConnections() {
                     : undefined
                 }
                 addCitation={
-                  resolved?.citation
+                  !selection?.relatedOnly && resolved?.citation && selection
                     ? () => {
-                        setCitation(resolved.citation);
+                        onAddCitation({
+                          citation: resolved.citation,
+                          direction: selection.direction,
+                        });
                         setConnectionPopoverOpen(false);
                       }
+                    : undefined
+                }
+                addQuotation={
+                  !selection?.relatedOnly &&
+                  resolved?.citation &&
+                  quotation &&
+                  selection
+                    ? () => {
+                        onAddCitation({
+                          citation: resolved.citation,
+                          direction: selection.direction,
+                          quotation,
+                        });
+                        setConnectionPopoverOpen(false);
+                      }
+                    : undefined
+                }
+                quotationNotice={
+                  resolved?.quotationText &&
+                  !quotation &&
+                  selection?.selectedText
+                    ? 'Select words within one passage to quote them.'
                     : undefined
                 }
                 backlinks={resolved?.files}
@@ -357,41 +440,6 @@ function SelectionConnections() {
           </Popover.Positioner>
         </Portal>
       </Popover.Root>
-      {citation && (
-        <XModal
-          isOpen
-          title="Add to Document"
-          onClose={() => setCitation(undefined)}
-        >
-          <Stack gap="3" maxH="50dvh" overflowY="auto">
-            <Text fontSize="sm">{citation.label}</Text>
-            {destinations.length ? (
-              destinations.map(({ id, file, name, direction }) => (
-                <Button
-                  key={id}
-                  size="sm"
-                  variant="ghost"
-                  justifyContent="start"
-                  onClick={() => {
-                    window.getSelection()?.removeAllRanges();
-                    queueCitation(file, citation);
-                    selectTab(direction, id);
-                    setCitation(undefined);
-                  }}
-                >
-                  <ConnectionFileIcon aria-hidden="true" />
-                  {name ?? 'Document'}
-                </Button>
-              ))
-            ) : (
-              <Text>
-                Open a Document in this workspace, then select the passage
-                again.
-              </Text>
-            )}
-          </Stack>
-        </XModal>
-      )}
     </>
   );
 }
@@ -401,16 +449,59 @@ export function PassageConnectionsPopover() {
     connectionSelection,
     connectionReplacement,
     setConnectionReplacement,
+    panels,
+    openCitationDocument,
   } = useSuhufWorkspaceContext();
+  const [chosenPassage, setChosenPassage] = useState<{
+    citation: DocumentCitation;
+    direction: Direction;
+    quotation?: string;
+  }>();
+  const openDocuments = panels.flatMap(({ tabs }) =>
+    (tabs ?? []).flatMap((tab) =>
+      tab.fileType === 'user' && tab.source && tab.name
+        ? [
+            {
+              _id: tab.source,
+              name: tab.name,
+              type: 'file' as const,
+              fileFormat: 'document' as const,
+            },
+          ]
+        : []
+    )
+  );
   return (
     <>
       <SelectionConnections
+        onAddCitation={setChosenPassage}
         key={
           connectionSelection
             ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
             : 'none'
         }
       />
+      {chosenPassage && (
+        <CitationDocumentChooser
+          label={chosenPassage.citation.label}
+          title={
+            chosenPassage.quotation
+              ? 'Insert quotation into Document'
+              : 'Add to Document'
+          }
+          openDocuments={openDocuments}
+          onChoose={(file, signal) =>
+            openCitationDocument(
+              file,
+              chosenPassage.citation,
+              chosenPassage.direction,
+              signal,
+              chosenPassage.quotation
+            )
+          }
+          onClose={() => setChosenPassage(undefined)}
+        />
+      )}
       {connectionReplacement && (
         <ReplaceConnectionSources
           destination={connectionReplacement}

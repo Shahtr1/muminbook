@@ -1,4 +1,8 @@
-import { documentFontFamilies, documentFontSizes } from '@muminbook/core';
+import {
+  documentFontFamilies,
+  documentFontSizes,
+  documentTextColors,
+} from '@muminbook/core';
 import { Mark } from '@tiptap/react';
 
 export function documentFontFamily(value: unknown) {
@@ -7,6 +11,10 @@ export function documentFontFamily(value: unknown) {
 
 export function documentFontSize(value: unknown) {
   return documentFontSizes.find((size) => size === value) ?? null;
+}
+
+export function documentTextColor(value: unknown) {
+  return documentTextColors.find((color) => color.value === value) ?? null;
 }
 
 export const DocumentFontStyle = Mark.create({
@@ -35,6 +43,20 @@ export const DocumentFontStyle = Mark.create({
           return size ? { style: `font-size: ${size}px` } : {};
         },
       },
+      color: {
+        default: null,
+        parseHTML: (element) =>
+          documentTextColor(element.dataset.documentTextColor)?.value ?? null,
+        renderHTML: ({ color }) => {
+          const selected = documentTextColor(color);
+          return selected
+            ? {
+                'data-document-text-color': selected.value,
+                style: `color: var(--document-color-${selected.value}, ${selected.light})`,
+              }
+            : {};
+        },
+      },
     };
   },
   parseHTML() {
@@ -42,7 +64,11 @@ export const DocumentFontStyle = Mark.create({
       {
         tag: 'span[style]',
         getAttrs: (element) =>
-          element.style.fontFamily || element.style.fontSize ? null : false,
+          element.style.fontFamily ||
+          element.style.fontSize ||
+          documentTextColor(element.dataset.documentTextColor)
+            ? null
+            : false,
       },
     ];
   },

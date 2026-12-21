@@ -3,7 +3,6 @@ export {
   LuAArrowDown as DecreaseFontSizeIcon,
   LuCaseSensitive as FontFamilyIcon,
   LuRuler as FontSizeIcon,
-  LuALargeSmall as TextSizeIcon,
   LuListStart as GoToLineIcon,
   LuAlignCenter as AlignCenterIcon,
   LuAlignJustify as AlignJustifyIcon,
@@ -20,10 +19,10 @@ export {
   LuLink2 as LinkIcon,
   LuPilcrow as ParagraphIcon,
   LuPaintbrush as FormattingIcon,
+  LuPalette as TextColorIcon,
   LuHeading as HeadingIcon,
   LuFileText as TextFileIcon,
   LuFileDown as PdfFileIcon,
-  LuListOrdered as LineNumbersIcon,
   LuRows3 as RowShadingIcon,
   LuReplace as ReplaceIcon,
   LuList as BulletListIcon,
@@ -39,3 +38,4 @@ export {
   LuUndo2 as UndoIcon,
   LuX as CloseDocumentSearchIcon,
 } from 'react-icons/lu';
+export { TextSizeIcon } from './TextSizeIcon';

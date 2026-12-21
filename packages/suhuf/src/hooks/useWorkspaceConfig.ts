@@ -3,21 +3,23 @@ import type { SuhufConfig, SuhufPosition } from '../types';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 
 export function useWorkspaceConfig(id: string) {
-  const { mutate } = useUpdateSuhufConfig(id);
+  const { mutate, mutateAsync } = useUpdateSuhufConfig(id);
   const localPositions = useRef<Record<string, SuhufPosition>>({});
   const dirtyPositions = useRef<Record<string, SuhufPosition>>({});
   const pendingAyah = useRef<number>(undefined);
   const ayahTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const saveConfig = useCallback(
-    (patch?: SuhufConfig) => {
-      if (patch) mutate(patch);
+    (patch?: SuhufConfig, waitForSave = false) => {
+      if (!patch) return;
+      if (waitForSave) return mutateAsync(patch);
+      mutate(patch);
     },
-    [mutate]
+    [mutate, mutateAsync]
   );
 
   const savePositions = useCallback(
-    (keys?: string[], patch?: SuhufConfig) => {
+    (keys?: string[], patch?: SuhufConfig, waitForSave = false) => {
       const selectedKeys = keys ?? Object.keys(dirtyPositions.current);
       const positions: Record<string, SuhufPosition> = {};
       for (const key of selectedKeys) {
@@ -26,23 +28,23 @@ export function useWorkspaceConfig(id: string) {
         positions[key] = position;
         delete dirtyPositions.current[key];
       }
-      if (!Object.keys(positions).length) {
-        if (patch) mutate(patch);
-        return;
+      if (!Object.keys(positions).length) return saveConfig(patch, waitForSave);
+      const next = {
+        ...patch,
+        positions: { ...positions, ...patch?.positions },
+      };
+      const restore = () => {
+        dirtyPositions.current = { ...positions, ...dirtyPositions.current };
+      };
+      if (waitForSave) {
+        return mutateAsync(next).catch((error: unknown) => {
+          restore();
+          throw error;
+        });
       }
-      mutate(
-        { ...patch, positions: { ...positions, ...patch?.positions } },
-        {
-          onError: () => {
-            dirtyPositions.current = {
-              ...positions,
-              ...dirtyPositions.current,
-            };
-          },
-        }
-      );
+      mutate(next, { onError: restore });
     },
-    [mutate]
+    [mutate, mutateAsync, saveConfig]
   );
 
   const recordPosition = useCallback((key: string, position: SuhufPosition) => {

@@ -3,7 +3,8 @@ import TextAlign from '@tiptap/extension-text-align';
 import StarterKit from '@tiptap/starter-kit';
 import { DocumentFontStyle } from './documentFontStyle';
 import UniqueID from '@tiptap/extension-unique-id';
-import { DocumentCitationNode } from './documentCitation';
+import { DocumentCitationNode, DocumentSourceLink } from './documentCitation';
+import { DocumentQuotation } from './documentQuotation';
 
 export function isDocumentWebUrl(value: string) {
   const url = URL.parse(value);
@@ -29,6 +30,8 @@ export const documentContentExtensions = [
   Highlight,
   DocumentFontStyle,
   DocumentCitationNode,
+  DocumentQuotation,
+  DocumentSourceLink,
   UniqueID.configure({ types: ['paragraph', 'heading'] }),
   TextAlign.configure({ types: ['heading', 'paragraph'] }),
 ];

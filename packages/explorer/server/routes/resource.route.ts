@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   getDocumentHandler,
+  getDocumentBacklinksHandler,
   createSaveDocumentHandler,
 } from '../controllers/document.controller.js';
 import {
@@ -54,6 +55,7 @@ export function createResourceRouter(
   resourceRoutes.patch('/:id/access', updateAccessedAtHandler);
   resourceRoutes.get('/is-trash-empty', isTrashEmptyHandler);
   resourceRoutes.get('/:id/content', getDocumentHandler);
+  resourceRoutes.get('/:id/backlinks', getDocumentBacklinksHandler);
   resourceRoutes.patch(
     '/:id/content',
     createSaveDocumentHandler(verifyPassage)

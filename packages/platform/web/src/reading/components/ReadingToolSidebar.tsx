@@ -9,7 +9,12 @@ import {
 import { Tooltip } from '../../ui/tooltip';
 import { FaComment, FaHighlighter } from 'react-icons/fa';
 import { FaArrowPointer } from 'react-icons/fa6';
-import { useContext, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  useContext,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { READING_TEXT_SCALE, type QuranPassage } from '@muminbook/core';
 import { useSemanticColors } from '../../ui/theme/hooks/useSemanticColors';
 import { WindowAppearanceContext } from '../../ui/theme/WindowAppearanceContext';
@@ -21,6 +26,8 @@ export const horizontalReadingToolbarOverlay = {
   insetInlineEnd: '2',
   zIndex: 1,
 } satisfies SystemStyleObject;
+
+export const readOnlyReadingControlWidth = { base: 44, md: 32 };
 
 function ReadingPositionIndicator({
   passageStore,
@@ -94,6 +101,10 @@ export const ReadingToolSidebar = ({
   textScale,
   onTextScaleChange,
   orientation = 'vertical',
+  readOnly = orientation === 'horizontal',
+  background,
+  leadingActions,
+  compactButtons = false,
 }: {
   onToolSelect?: (id: string) => void;
   passageStore?: ReadingPassageStore;
@@ -101,12 +112,23 @@ export const ReadingToolSidebar = ({
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
   orientation?: 'vertical' | 'horizontal';
+  readOnly?: boolean;
+  background?: string;
+  leadingActions?: {
+    label: string;
+    content: ReactNode;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  }[];
+  compactButtons?: boolean;
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   const horizontal = orientation === 'horizontal';
-  const horizontalControlWidth = { base: '44px', md: '28px' };
+  const readOnlyControlWidth = {
+    base: `${readOnlyReadingControlWidth.base}px`,
+    md: `${readOnlyReadingControlWidth.md}px`,
+  };
   const bgColor = surface.base;
   const iconColor = icon.default;
   const iconHoverGray = icon.hover;
@@ -114,10 +136,10 @@ export const ReadingToolSidebar = ({
   const tools: {
     label: string;
     content: ReactNode;
-    onClick?: () => void;
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
     disabled?: boolean;
   }[] = (
-    horizontal
+    readOnly
       ? []
       : [
           {
@@ -145,6 +167,7 @@ export const ReadingToolSidebar = ({
     ),
     onClick: () => onToolSelect?.(id),
   }));
+  if (leadingActions?.length) tools.unshift(...leadingActions);
   if (textScale !== undefined && onTextScaleChange) {
     tools.push(
       {
@@ -165,17 +188,17 @@ export const ReadingToolSidebar = ({
   return (
     <Box
       as="nav"
-      aria-label={horizontal ? 'Connection reading tools' : 'Reading tools'}
+      aria-label={readOnly ? 'Connection reading tools' : 'Reading tools'}
       h="fit-content"
-      maxH={rail ? { mdDown: 'calc(100% - 6px)' } : undefined}
-      overflowY={rail ? { mdDown: 'auto' } : undefined}
+      maxH={rail && !readOnly ? { mdDown: 'calc(100% - 6px)' } : undefined}
+      overflowY={rail && !readOnly ? { mdDown: 'auto' } : undefined}
       flexShrink={0}
-      maxW={horizontal ? '100%' : '25%'}
+      maxW={readOnly ? '100%' : '25%'}
       minW={0}
       borderRadius="sm"
       borderWidth={rail ? 0 : '1px'}
       borderColor={border.default}
-      m={horizontal ? 0 : '3px'}
+      m={readOnly ? 0 : '3px'}
     >
       <Flex
         h="100%"
@@ -184,7 +207,15 @@ export const ReadingToolSidebar = ({
         flexDir={horizontal ? 'row' : 'column'}
         css={[
           rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 },
-          horizontal && { w: 'auto', gap: 1, px: 2, py: 0 },
+          readOnly && { w: 'auto', gap: 0, p: 0, borderWidth: 0 },
+          background
+            ? {
+                bg: background,
+                borderWidth: '1px',
+                borderColor: border.default,
+                borderRadius: 'sm',
+              }
+            : undefined,
         ]}
       >
         {tools.map((item) => (
@@ -215,12 +246,13 @@ export const ReadingToolSidebar = ({
                   focusVisibleRing: 'inside',
                   cursor: 'pointer',
                 },
-                horizontal && {
-                  w: horizontalControlWidth,
-                  h: horizontalControlWidth,
-                  minH: horizontalControlWidth,
-                },
-                horizontal && rail?.horizontalButton,
+                readOnly &&
+                  !compactButtons && {
+                    w: readOnlyControlWidth,
+                    h: readOnlyControlWidth,
+                    minH: readOnlyControlWidth,
+                  },
+                readOnly && !compactButtons && rail?.horizontalButton,
               ]}
               onClick={item.onClick}
             >
@@ -230,16 +262,16 @@ export const ReadingToolSidebar = ({
         ))}
         {passageStore && (
           <Box
-            display={horizontal ? 'grid' : 'contents'}
+            display={readOnly ? 'grid' : 'contents'}
             placeItems="center"
-            minW={horizontal ? horizontalControlWidth : undefined}
-            px={horizontal ? 1 : undefined}
+            minW={readOnly ? readOnlyControlWidth : undefined}
+            px={readOnly ? 1 : undefined}
           >
             <ReadingPositionIndicator
               passageStore={passageStore}
               color={iconColor}
               orientation={orientation}
-              renderPosition={horizontal ? undefined : renderPosition}
+              renderPosition={renderPosition}
             />
           </Box>
         )}

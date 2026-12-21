@@ -1,13 +1,18 @@
 import { Box, Flex, Tabs } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { LuMaximize, LuMinimize, LuX } from 'react-icons/lu';
 import { BottomPanelToggle } from './BottomPanelToggle';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { connectionId, defaultConnectionTabs } from '../../connections';
+import {
+  activeConnectionSource,
+  connectionId,
+  defaultConnectionTabs,
+} from '../../connections';
 import { ConnectionReader, ConnectionsPrompt } from './ConnectionReader';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
@@ -19,7 +24,13 @@ import {
 } from '../icons/ConnectionIcons';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 
-export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
+export const BottomPanelWithHeader = ({
+  open,
+  renderTabBarActions,
+}: {
+  open: boolean;
+  renderTabBarActions?: (controls: ReactNode) => ReactNode;
+}) => {
   const { layout, panels, updateLayout, focusMode, setFocusMode } =
     useSuhufWorkspaceContext();
   const { surface, border } = useSemanticColors();
@@ -27,6 +38,9 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
   const contentId = useId();
   const { books, isPending, isError, refetch } = useBooks();
   const initialized = useRef(false);
+  const [localToolsSlot, setLocalToolsSlot] = useState<HTMLDivElement | null>(
+    null
+  );
   const sources = layout.connectionTabs ?? [];
   useEffect(() => {
     if (
@@ -51,11 +65,8 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
         ? (books.find((book) => book.uuid === tab.source)?.label ?? tab.name)
         : tab.name,
   }));
-  const selected =
-    bottomTabs.find((tab) => tab.value === layout.bottomTab)?.value ??
-    bottomTabs[0]?.value ??
-    '';
-  const activeSource = sources.find((tab) => connectionId(tab) === selected);
+  const activeSource = activeConnectionSource(layout);
+  const selected = activeSource ? connectionId(activeSource) : '';
   const maximized = focusMode === 'bottom';
   const expanded = open || maximized;
   const select = (value: string) =>
@@ -165,6 +176,14 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               updateLayout({ isBottomTabOpen: !expanded });
             }}
           />
+          {!renderTabBarActions && (
+            <Flex
+              ref={setLocalToolsSlot}
+              display={{ base: 'flex', md: 'none' }}
+              flexShrink={0}
+              align="center"
+            />
+          )}
         </Flex>
       </Flex>
       <Flex
@@ -198,7 +217,17 @@ export const BottomPanelWithHeader = ({ open }: { open: boolean }) => {
               flexDirection="column"
             >
               {expanded && connectionId(tab) === selected && (
-                <ConnectionReader tab={tab} books={books} />
+                <ConnectionReader
+                  tab={tab}
+                  books={books}
+                  renderMobileTools={
+                    renderTabBarActions ??
+                    ((controls) =>
+                      localToolsSlot
+                        ? createPortal(controls, localToolsSlot)
+                        : null)
+                  }
+                />
               )}
             </Tabs.Content>
           ))

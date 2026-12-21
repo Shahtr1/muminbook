@@ -34,6 +34,12 @@ export const saveDocument = (id: string, draft: NativeDocument) =>
     draft
   );
 
+export const getDocumentBacklinks = (id: string, signal?: AbortSignal) =>
+  API.get<{ id: string; name: string; blockId: string }[]>(
+    `/resources/${encodeURIComponent(id)}/backlinks`,
+    { signal }
+  );
+
 export const renameResource = (data: { id: string; name: string }) =>
   API.patch(`/resources/${encodeURIComponent(data.id)}/rename`, data);
 

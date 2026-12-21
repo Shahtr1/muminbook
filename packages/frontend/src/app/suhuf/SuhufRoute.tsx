@@ -49,7 +49,7 @@ function SuhufWindow({
   id?: string;
   onSuhufRenamed: () => void | Promise<void>;
 }) {
-  const { headerSlot, setWindowChromeHidden } =
+  const { headerSlot, tabBarActionsSlot, setWindowChromeHidden } =
     useOutletContext<WindowOutletContext>();
   const openNewSuhuf = useOpenSuhuf();
   const openLibrarySource = useOpenLibrarySource();
@@ -145,6 +145,11 @@ function SuhufWindow({
       }}
       renderHeader={(controls) =>
         headerSlot ? createPortal(controls, headerSlot) : null
+      }
+      renderTabBarActions={
+        tabBarActionsSlot
+          ? (controls) => createPortal(controls, tabBarActionsSlot)
+          : undefined
       }
     />
   );

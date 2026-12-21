@@ -1,5 +1,10 @@
 import { maxSuhufFileTabs } from '@muminbook/core';
-import { positionKey, sourcePositionIdentity } from './workspacePositionKey';
+import { activeConnectionSource, connectionId } from './connections';
+import {
+  connectionPositionIdentity,
+  positionKey,
+  sourcePositionIdentity,
+} from './workspacePositionKey';
 import type {
   Direction,
   SuhufConfig,
@@ -232,9 +237,11 @@ export function openWorkspaceTab(
   tab: SuhufTab,
   {
     besideReading = false,
+    preferredDirection,
     unavailableFileIds = [],
   }: {
     besideReading?: boolean;
+    preferredDirection?: Direction;
     unavailableFileIds?: readonly string[];
   } = {}
 ) {
@@ -256,6 +263,7 @@ export function openWorkspaceTab(
   const other = panels.find((panel) => panel !== focused);
   const destination =
     (hasTab(focused) ? focused : panels.find(hasTab)) ??
+    panels.find(({ direction }) => direction === preferredDirection) ??
     (besideReading && focused.fileType === 'reading' && focused.source && other
       ? other
       : focused);
@@ -291,14 +299,15 @@ export function positionsForTabsBeingLeft(
       ])
     ),
   };
+  const layout = { ...config?.layout, ...patch.layout };
   const current = getWorkspacePanels(config);
   const next = getWorkspacePanels({
     ...config,
     ...patch,
-    layout: { ...config?.layout, ...patch.layout },
+    layout,
     readingFiles,
   });
-  return current.flatMap((panel, index) => {
+  const positions = current.flatMap((panel, index) => {
     const nextPanel = next[index];
     if (!panel.activeTabId || !nextPanel) return [];
     return panel.activeTabId !== nextPanel?.activeTabId ||
@@ -307,6 +316,16 @@ export function positionsForTabsBeingLeft(
       ? [positionKey(sourcePositionIdentity(panel))]
       : [];
   });
+  const source = activeConnectionSource(config?.layout);
+  const nextSource = activeConnectionSource(layout);
+  if (
+    source &&
+    (patch.layout?.isBottomTabOpen === false ||
+      !nextSource ||
+      connectionId(source) !== connectionId(nextSource))
+  )
+    positions.push(positionKey(connectionPositionIdentity(source)));
+  return positions;
 }
 
 export function closePaneTab(panel: SuhufPanel, id: string) {

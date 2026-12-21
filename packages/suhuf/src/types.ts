@@ -1,11 +1,16 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
-import type { QuranDivisionType, QuranRecordingSetId } from '@muminbook/core';
+import type {
+  DocumentCitation,
+  QuranDivisionType,
+  QuranRecordingSetId,
+} from '@muminbook/core';
 import type { ReactNode } from 'react';
 import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
 
 export interface SuhufPresentation {
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
   renderHeader?: (controls: ReactNode) => ReactNode;
+  renderTabBarActions?: (controls: ReactNode) => ReactNode;
   workspaceHeight?: string;
   onOpenNewSuhuf?: () => void;
   onSuhufRenamed?: () => void | Promise<void>;
@@ -16,6 +21,21 @@ export interface SuhufPresentation {
 
 export type Direction = 'left' | 'right';
 export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
+
+export interface SourceLinkRequest {
+  kind?: 'book' | 'document';
+  file: string;
+  direction: Direction;
+  text: string;
+  finish: (citation?: DocumentCitation) => void;
+}
+
+export interface CitationInsertion {
+  file: string;
+  citation: DocumentCitation;
+  placement: 'cursor' | 'end';
+  quotation?: string;
+}
 
 export interface SuhufTab {
   id: string;
@@ -67,6 +87,10 @@ export interface ConnectionSource {
   name: string;
 }
 
+export type ConnectionTarget =
+  | { kind: 'book'; uuid: number }
+  | { kind: 'file'; blockId?: string; offset?: number };
+
 export interface SuhufPosition {
   id: string;
   uuid?: number;
@@ -89,6 +113,7 @@ export interface SuhufConfig {
   layout?: SuhufLayout;
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;
+  connectionTargets?: Record<string, ConnectionTarget>;
   readingFiles?: Record<string, SuhufReadingFileSettings>;
 }
 

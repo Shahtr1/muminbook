@@ -338,6 +338,7 @@ describe('workspace configuration', () => {
         activeFileTab: null,
       },
       positions: { '6162': { id: 'verse-44', word: 2, offset: 4 } },
+      connectionTargets: { '6162': { kind: 'book', uuid: 44 } },
     };
     vi.mocked(SuhufModel.findOneAndUpdate).mockResolvedValue({
       _id: mockSuhufId,
@@ -363,6 +364,7 @@ describe('workspace configuration', () => {
           fileIds: ['note'],
           'config.layout.activeFileTab': null,
           'config.positions.6162': { id: 'verse-44', word: 2, offset: 4 },
+          'config.connectionTargets.6162': { kind: 'book', uuid: 44 },
         },
         $unset: { 'config.layout.showReadingToolbars': '' },
         $inc: { tabsRevision: 1 },
@@ -477,6 +479,9 @@ describe('workspace configuration', () => {
     { positions: { 'aa.$set': { id: 'verse', offset: 0 } } },
     { positions: { aa: { id: 'verse', word: -1, offset: 0 } } },
     { positions: { aa: { id: 'verse', offset: -1 } } },
+    { connectionTargets: { 'aa.$set': { kind: 'book', uuid: 1 } } },
+    { connectionTargets: { aa: { kind: 'book', uuid: 0 } } },
+    { connectionTargets: { aa: { kind: 'file', blockId: 'invalid' } } },
   ])(
     'rejects invalid preferences or positions before touching storage (%j)',
     async (body) => {
