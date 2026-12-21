@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  chakra,
   Flex,
   Popover,
   Portal,
@@ -29,6 +30,7 @@ import {
 } from '@muminbook/core';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function DocumentBacklinks({
   fileId,
@@ -73,6 +75,7 @@ export function DocumentBacklinksMenu({
 }) {
   const [open, setOpen] = useState(false);
   const actionStyles = useWorkspaceActionStyles();
+  const { surface } = useSemanticColors();
   const outgoing = new Map<
     string,
     { address: DocumentAddress; label: string; text: string }
@@ -124,15 +127,14 @@ export function DocumentBacklinksMenu({
     >
       {iconOnly ? (
         <Popover.Trigger asChild>
-          <Button
+          <chakra.button
+            type="button"
             aria-label="Links"
             title="Links"
-            size="xs"
-            variant="ghost"
-            css={actionStyles}
+            css={[actionStyles, { bg: surface.content }]}
           >
             <DocumentLinksIcon size={20} aria-hidden="true" />
-          </Button>
+          </chakra.button>
         </Popover.Trigger>
       ) : (
         <Popover.Trigger asChild>

@@ -154,6 +154,7 @@ export function DocumentBacklinksPreview() {
       <Stack minH="200px" w="full" gap="3">
         <DocumentBacklinksMenu
           fileId="sample-document-backlinks"
+          iconOnly
           loadBacklinks={async () => [
             {
               id: '123456789012345678901234',

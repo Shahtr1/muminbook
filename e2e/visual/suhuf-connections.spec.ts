@@ -1132,7 +1132,19 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     'color',
     hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
   );
-  await reader.getByRole('button', { name: 'Links', exact: true }).click();
+  const readerLinks = reader.getByRole('button', {
+    name: 'Links',
+    exact: true,
+  });
+  await expect(readerLinks).toHaveCSS(
+    'color',
+    hasTouch ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
+  );
+  await expect(readerLinks).toHaveCSS(
+    'background-color',
+    hasTouch ? 'rgb(255, 255, 255)' : 'rgb(31, 31, 31)'
+  );
+  await readerLinks.click();
   const incoming = page.getByRole('dialog', { name: 'Document links' });
   await expect(
     incoming.getByText('Oops! Something went wrong.', { exact: true })
