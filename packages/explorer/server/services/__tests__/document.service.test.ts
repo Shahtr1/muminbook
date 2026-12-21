@@ -100,13 +100,11 @@ describe('native document saves', () => {
         citationTargets: [{ key: documentCitationKey(reference), blockId }],
       },
     });
-    const find = vi
-      .spyOn(ResourceModel, 'find')
-      .mockReturnValue({
-        sort: vi.fn().mockReturnThis(),
-        limit: vi.fn().mockReturnThis(),
-        lean: async () => [],
-      } as never);
+    const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [],
+    } as never);
     await findDocumentBacklinks(owner, address, [reference]);
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({

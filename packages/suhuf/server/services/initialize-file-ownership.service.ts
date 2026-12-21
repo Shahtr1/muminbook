@@ -27,10 +27,16 @@ export async function initializeFileOwnership() {
       owners.flatMap(({ fileIds }) => fileIds.filter((id) => ids.includes(id)))
     );
     const config = duplicates.size
-      ? removeWorkspaceFiles(current, duplicates)
-      : { ...current };
-    config.positions = current.positions;
-    config.connectionTargets = current.connectionTargets;
+      ? {
+          ...removeWorkspaceFiles(current, duplicates),
+          ...(current.positions !== undefined && {
+            positions: current.positions,
+          }),
+          ...(current.connectionTargets !== undefined && {
+            connectionTargets: current.connectionTargets,
+          }),
+        }
+      : current;
     const result = await SuhufModel.updateOne(
       {
         _id: { $eq: workspace._id },
