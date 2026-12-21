@@ -89,8 +89,8 @@ function ReplaceConnectionSources({
           <Button
             disabled={!canOpen}
             onClick={() => {
-              if (
-                destination.matches
+              const opened =
+                destination.historyCursor !== undefined
                   ? openConnections(
                       destination.sources,
                       destination.position,
@@ -98,15 +98,19 @@ function ReplaceConnectionSources({
                       destination.matches,
                       destination.historyCursor
                     )
-                  : openConnections(
-                      destination.sources,
-                      destination.position,
-                      closed,
-                      undefined,
-                      destination.historyCursor
-                    )
-              )
-                onClose();
+                  : destination.matches
+                    ? openConnections(
+                        destination.sources,
+                        destination.position,
+                        closed,
+                        destination.matches
+                      )
+                    : openConnections(
+                        destination.sources,
+                        destination.position,
+                        closed
+                      );
+              if (opened) onClose();
             }}
           >
             Replace and open
