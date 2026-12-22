@@ -795,6 +795,18 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(sidebarDelete).toHaveText('');
     await expect(sidebarDelete.locator('svg')).toBeVisible();
     const row = annotationSidebar.getByRole('listitem').first();
+    await expect
+      .poll(async () => {
+        const rowBounds = (await row.boundingBox())!;
+        const commentBounds = (await commentText.boundingBox())!;
+        return (
+          rowBounds.y +
+          rowBounds.height -
+          commentBounds.y -
+          commentBounds.height
+        );
+      })
+      .toBeLessThanOrEqual(12);
     const rowBox = (await row.boundingBox())!;
     const deleteButtonBox = (await sidebarDelete.boundingBox())!;
     expect(deleteButtonBox.y - rowBox.y).toBeLessThan(12);

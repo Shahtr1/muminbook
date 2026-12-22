@@ -2,7 +2,11 @@ import { Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
-import { List, type RowComponentProps } from 'react-window';
+import {
+  List,
+  useDynamicRowHeight,
+  type RowComponentProps,
+} from 'react-window';
 import { IoCloseOutline } from 'react-icons/io5';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
@@ -46,6 +50,10 @@ export function BookAnnotationsList({
       ),
     [mode, query.data]
   );
+  const rowHeight = useDynamicRowHeight({
+    defaultRowHeight: mode === 'comments' ? 104 : 76,
+    key: `${mode}:${items.map((item) => item._id).join(',')}`,
+  });
 
   const open = useCallback(
     async (annotation: BookAnnotation) => {
@@ -145,7 +153,6 @@ export function BookAnnotationsList({
       return (
         <div style={style} {...ariaAttributes}>
           <Flex
-            h="full"
             minW={0}
             direction="column"
             py={1}
@@ -154,7 +161,6 @@ export function BookAnnotationsList({
           >
             <Flex
               position="relative"
-              flex={1}
               minW={0}
               borderRadius="sm"
               _hover={{ bg: suhufSidebarHover }}
@@ -271,10 +277,7 @@ export function BookAnnotationsList({
         rowComponent={Row}
         rowProps={{}}
         rowCount={items.length + (query.hasNextPage ? 1 : 0)}
-        rowHeight={(index) =>
-          (mode === 'comments' ? 128 : 88) +
-          (items[index]?.status === 'changed' ? 20 : 0)
-        }
+        rowHeight={rowHeight}
         overscanCount={2}
         onRowsRendered={({ stopIndex }) => {
           if (
