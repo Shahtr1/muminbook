@@ -25,9 +25,10 @@ const mocks = vi.hoisted(() => ({
   play: vi.fn(),
   openCitationDocument: vi.fn(),
 }));
-vi.mock('../../../suhuf.service', () => ({
-  citationQueryKey: ['suhuf-citations'],
+vi.mock(import('../../../suhuf.service'), async (importOriginal) => ({
+  ...(await importOriginal()),
   getPassageCitation: vi.fn(),
+  createBookAnnotation: vi.fn(),
 }));
 vi.mock('../../../SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: mocks.useContext,
