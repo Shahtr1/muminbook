@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
@@ -11,12 +11,50 @@ import {
 
 test.setTimeout(60_000);
 
+async function expectConnectionPickerContained(
+  picker: Locator,
+  actionLabel: string
+) {
+  const bounds = (await picker.boundingBox())!;
+  const tabs = (await picker
+    .getByRole('tablist', { name: 'Connection categories' })
+    .boundingBox())!;
+  const action = (await picker
+    .getByRole('button', { name: actionLabel })
+    .boundingBox())!;
+  const results = (await picker.getByRole('tabpanel').boundingBox())!;
+  const viewport = await picker.evaluate(() => ({
+    width: window.innerWidth,
+    height: window.innerHeight,
+  }));
+  expect(bounds.x).toBeGreaterThanOrEqual(-1);
+  expect(bounds.y).toBeGreaterThanOrEqual(-1);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+  expect(tabs.y + tabs.height).toBeLessThanOrEqual(action.y + 1);
+  expect(results.y + results.height).toBeLessThanOrEqual(action.y + 1);
+  expect(action.y + action.height).toBeLessThanOrEqual(
+    bounds.y + bounds.height + 1
+  );
+  expect(
+    await picker.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth + 1
+    )
+  ).toBe(true);
+}
+
 async function setup(
   page: Page,
   mode: string,
   savedConfig?: SuhufConfig,
   enableCitations = false,
-  initialDocument?: NativeDocument
+  initialDocument?: NativeDocument,
+  citationMatches?: {
+    id: string;
+    name: string;
+    blockId: string;
+    excerpt?: string;
+  }[]
 ) {
   await page.addInitScript(
     (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
@@ -144,6 +182,32 @@ async function setup(
   await page.route('https://fonts.googleapis.com/**', (route) => route.abort());
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
+    if (!enableCitations && pathname === '/suhuf/citations') {
+      const source = searchParams.get('source') ?? 'indopak';
+      const uuid = Number(searchParams.get('uuid'));
+      const title =
+        books.find((book) => book.uuid === source)?.label ?? 'Quran';
+      return route.fulfill({
+        json: {
+          citation: {
+            address: {
+              source,
+              edition: 'fixture-edition',
+              kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+              passage: String(uuid),
+            },
+            label: `${title} · 1:${uuid}`,
+          },
+          uuid,
+          title,
+          quotationText:
+            source === 'ibn-kathir'
+              ? '<p>Commentary fixture.</p>'
+              : 'Source passage.',
+          files: [],
+        },
+      });
+    }
     if (enableCitations && /^\/suhuf\/files\/[^/]+\/workspace$/.test(pathname))
       return route.fulfill({ json: null });
     if (
@@ -184,9 +248,11 @@ async function setup(
           },
           uuid: 1,
           title: reference ? 'Quran' : 'Arabic Quran',
-          files: match
-            ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
-            : [],
+          files:
+            citationMatches ??
+            (match
+              ? [{ id: notes._id, name: notes.name, blockId: match.blockId }]
+              : []),
         },
       });
     }
@@ -255,6 +321,8 @@ async function setup(
           ...config.connectionTargets,
           ...patch.connectionTargets,
         };
+      if (patch.connectionHistory)
+        config.connectionHistory = patch.connectionHistory;
       if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
@@ -395,6 +463,210 @@ async function setup(
     },
   };
 }
+
+test('groups citing Document matches and navigates them in Connections', async ({
+  page,
+}, info) => {
+  test.setTimeout(120_000);
+  const fileId = 'b'.repeat(24);
+  const firstBlock = '3e497128-bfb2-46fb-915e-12efcb564ab1';
+  const secondBlock = '00000000-0000-4000-8000-000000000002';
+  const state = await setup(
+    page,
+    'dark',
+    undefined,
+    true,
+    {
+      schemaVersion: 1,
+      revision: 1,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            attrs: { id: firstBlock },
+            content: [{ type: 'text', text: 'First study point' }],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: secondBlock },
+            content: [{ type: 'text', text: 'Second study point' }],
+          },
+        ],
+      },
+    },
+    [
+      {
+        id: fileId,
+        name: 'Reading notes',
+        blockId: firstBlock,
+        excerpt: 'First study point',
+      },
+      {
+        id: fileId,
+        name: 'Reading notes',
+        blockId: secondBlock,
+        excerpt: 'Second study point',
+      },
+    ]
+  );
+  const words = page
+    .getByRole('region', { name: 'Left pane' })
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const chooser = page.getByRole('dialog', { name: 'Passage connections' });
+  await chooser.getByRole('tab', { name: 'Files' }).click();
+  const file = chooser.getByRole('button', { name: /Reading notes/ });
+  await expect(file).toContainText('2 matches');
+  await file.click();
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await expect(
+    header.getByRole('button', { name: 'Previous connection match' })
+  ).toBeDisabled();
+  const document = page.getByRole('document', { name: 'Saved document text' });
+  await expect(document).toContainText('First study point');
+  await header.getByRole('button', { name: 'Next connection match' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const history = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(history).toBeVisible();
+  const historyBox = (await history.boundingBox())!;
+  const overlayBox = (await page.getByLabel('History overlay').boundingBox())!;
+  const workspaceBox = (await page
+    .getByRole('region', { name: 'Left pane' })
+    .boundingBox())!;
+  const connectionsBox = (await page
+    .getByTestId('suhuf-bottom-panel-header')
+    .boundingBox())!;
+  expect(historyBox.y).toBeLessThanOrEqual(workspaceBox.y);
+  expect(historyBox.y + historyBox.height).toBeGreaterThan(connectionsBox.y);
+  expect(historyBox.x + historyBox.width).toBeCloseTo(
+    overlayBox.x + overlayBox.width
+  );
+  await expect(
+    history.getByRole('button', { name: /Reading notes/ })
+  ).toHaveCount(2);
+  await history.getByRole('button', { name: 'Back in Connections' }).click();
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await history.getByRole('button', { name: 'Forward in Connections' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await expect.poll(() => state.config.connectionHistory?.cursor).toBe(1);
+  await history.getByRole('button', { name: 'Close history' }).click();
+  await expect(history).toBeHidden();
+  await expect(
+    header.getByRole('button', { name: 'Next connection match' })
+  ).toBeDisabled();
+  await expect
+    .poll(() =>
+      Object.values(state.config.connectionTargets ?? {}).some(
+        (target) => target.kind === 'file' && target.blockId === secondBlock
+      )
+    )
+    .toBe(true);
+  await header
+    .getByRole('button', { name: 'Previous connection match' })
+    .click();
+  await expect(header.getByText('1 of 2')).toBeVisible();
+  await expect
+    .poll(() =>
+      Object.values(state.config.connectionTargets ?? {}).some(
+        (target) => target.kind === 'file' && target.blockId === firstBlock
+      )
+    )
+    .toBe(true);
+  await header.getByRole('button', { name: 'Next connection match' }).click();
+  await expect(header.getByText('2 of 2')).toBeVisible();
+  await expect(header).toHaveScreenshot('connection-matches-header.png');
+  await info.attach('connection-match-navigation', {
+    body: await page.screenshot({
+      path: info.outputPath('connection-match-navigation.png'),
+    }),
+    contentType: 'image/png',
+  });
+  await header
+    .getByRole('button', { name: 'Close connection matches' })
+    .click();
+  await expect(header.getByText('2 of 2')).toHaveCount(0);
+  await expect(document).toContainText('Second study point');
+  const savedHistoryCount = state.config.connectionHistory?.entries.length;
+  expect(savedHistoryCount).toBeGreaterThanOrEqual(2);
+  await page.reload();
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const restoredHistory = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(
+    restoredHistory.getByRole('button', { name: /Reading notes/ })
+  ).toHaveCount(savedHistoryCount!);
+  await restoredHistory
+    .getByRole('button', { name: 'Back in Connections' })
+    .click();
+  await expect(
+    page.getByTestId('suhuf-bottom-panel-header').getByText('1 of 2')
+  ).toBeVisible();
+});
+
+test('history uses the Suhuf palette in light mode', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-21T09:25:00.000Z'));
+  await setup(page, 'light', {
+    layout: { isBottomTabOpen: false },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+    connectionHistory: {
+      cursor: 1,
+      entries: [
+        {
+          source: { kind: 'book', source: 'indopak', name: 'Arabic Quran' },
+          position: { id: 'ayah-1', uuid: 1, offset: 0 },
+          visitedAt: '2026-12-21T09:15:00.000Z',
+        },
+        {
+          source: {
+            kind: 'book',
+            source: 'sahih',
+            name: 'Saheeh International',
+          },
+          position: { id: 'ayah-2', uuid: 2, offset: 0 },
+          visitedAt: '2026-12-21T09:22:00.000Z',
+        },
+      ],
+    },
+  });
+  await page.getByRole('button', { name: 'Toggle history sidebar' }).click();
+  const history = page.getByRole('complementary', {
+    name: 'Connections history',
+  });
+  await expect(
+    history.getByRole('button', { name: /Saheeh International/ })
+  ).toHaveAttribute('aria-current', 'step');
+  await expect(history.getByText('3m')).toBeVisible();
+  const latest = (await history
+    .getByRole('button', { name: /Saheeh International/ })
+    .boundingBox())!;
+  const earlier = (await history
+    .getByRole('button', { name: /Arabic Quran/ })
+    .boundingBox())!;
+  expect(latest.y).toBeLessThan(earlier.y);
+  await expect(history).toHaveScreenshot('connections-history-light.png');
+});
 
 test('reloading an open Document restores its saved cursor and scroll', async ({
   page,
@@ -729,6 +1001,9 @@ test('selected Document text links to a book passage and can be cancelled', asyn
   await citedReader.screenshot({
     path: info.outputPath('connection-reading-toolbar-space.png'),
   });
+  await expect(
+    readingTools.getByRole('button', { name: 'View sources' })
+  ).toHaveCount(0);
   if (hasTouch) {
     const header = page.getByTestId('suhuf-bottom-panel-header');
     await header.getByRole('button', { name: 'Maximize bottom panel' }).click();
@@ -748,49 +1023,6 @@ test('selected Document text links to a book passage and can be cancelled', asyn
     });
     await header.getByRole('button', { name: 'Restore bottom panel' }).click();
   }
-  await readingTools.getByRole('button', { name: 'View sources' }).click();
-  const related = page.getByRole('dialog', { name: 'Passage connections' });
-  await expect(
-    related.getByRole('checkbox', { name: /Saheeh International/ })
-  ).toBeVisible();
-  await expect(
-    related.getByRole('checkbox', { name: /Ibn Kathir/ })
-  ).toBeVisible();
-  await related.screenshot({ path: info.outputPath('related-sources.png') });
-  await expect(
-    related.getByRole('button', { name: 'Add to Document' })
-  ).toHaveCount(0);
-  await related
-    .getByRole('checkbox', { name: /Saheeh International/ })
-    .press('Space');
-  await related.getByRole('button', { name: 'Open connections' }).click();
-  await expect.poll(() => state.config.layout?.bottomTab).toBe('book:sahih');
-  const translationReader = page.getByRole('tabpanel', {
-    name: 'Saheeh International',
-    exact: true,
-  });
-  if (hasTouch)
-    await page
-      .getByRole('button', {
-        name: 'Connection reading controls',
-      })
-      .click();
-  await page
-    .getByRole('navigation', { name: 'Connection reading tools' })
-    .getByRole('button', { name: 'View sources' })
-    .click();
-  const translationSources = page.getByRole('dialog', {
-    name: 'Passage connections',
-  });
-  await expect(
-    translationSources.getByRole('checkbox', { name: /Arabic Quran/ })
-  ).toBeVisible();
-  await expect(
-    translationSources.getByRole('checkbox', { name: /Ibn Kathir/ })
-  ).toBeVisible();
-  await translationSources
-    .getByRole('button', { name: 'Cancel', exact: true })
-    .click();
   await words.evaluate((element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -841,7 +1073,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   const destinationId = 'c'.repeat(24);
   const destinationBlock = '798cf6cb-9490-4432-b115-e76a8a090e6b';
   let targetText = 'Linked study passage ' + 'reading context '.repeat(30);
-  let failIncomingLinks = true;
   const firstDestinationLoad = Promise.withResolvers<void>();
   let failDestinationLoad = true;
   const state = await setup(
@@ -914,10 +1145,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     })
   );
   await page.route(`**/resources/${destinationId}/backlinks`, async (route) => {
-    if (failIncomingLinks) {
-      failIncomingLinks = false;
-      return route.fulfill({ status: 503, json: { message: 'Try again' } });
-    }
     return route.fulfill({
       json: [
         {
@@ -959,8 +1186,27 @@ test('Document links use the read-only opposite pane and restore cancelled selec
         'false'
       );
     await expect(
-      chooser.getByRole('button', { name: 'Whole Document', exact: true })
-    ).toHaveAttribute('aria-pressed', 'true');
+      chooser.getByRole('spinbutton', { name: 'Destination line' })
+    ).toBeEmpty();
+    await expect(
+      chooser.getByRole('spinbutton', { name: 'Destination column' })
+    ).toBeEmpty();
+    await expect(chooser.getByTitle('My reflection')).toHaveCSS(
+      'text-overflow',
+      'ellipsis'
+    );
+    const lineBox = (await chooser
+      .getByRole('spinbutton', {
+        name: 'Destination line',
+      })
+      .boundingBox())!;
+    const cancelBox = (await chooser
+      .getByRole('button', {
+        name: 'Cancel',
+        exact: true,
+      })
+      .boundingBox())!;
+    expect(lineBox.x + lineBox.width).toBeLessThan(cancelBox.x);
     return chooser;
   }
   const cancelled = await chooseDocument(false);
@@ -997,10 +1243,12 @@ test('Document links use the read-only opposite pane and restore cancelled selec
       state.config.layout?.[hasTouch ? 'mobileSplitRatio' : 'splitRatio']
     )
   ).toBe(savedRatio);
-  await cancelled.getByRole('button', { name: 'Specific location' }).click();
+  await cancelled
+    .getByRole('spinbutton', { name: 'Destination column' })
+    .fill('1');
   await expect(
-    cancelled.getByRole('spinbutton', { name: 'Destination column' })
-  ).toHaveValue('1');
+    cancelled.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeDisabled();
   await cancelled.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(editor).toHaveAttribute('contenteditable', 'true');
   await expect(
@@ -1027,14 +1275,16 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   );
   await expect(resize).toHaveAttribute('aria-valuenow', String(originalSize));
   const commonWidth = (await chooser.boundingBox())!.width;
-  await chooser.getByRole('button', { name: 'Specific location' }).click();
   expect((await chooser.boundingBox())!.width).toBeCloseTo(commonWidth, 0);
-  await expect(
-    chooser.getByRole('spinbutton', { name: 'Destination column' })
-  ).toHaveValue('1');
   await chooser
     .getByRole('spinbutton', { name: 'Destination line' })
     .fill('999');
+  await expect(
+    chooser.getByRole('button', { name: 'Add link', exact: true })
+  ).toBeDisabled();
+  await chooser
+    .getByRole('spinbutton', { name: 'Destination column' })
+    .fill('1');
   await expect(
     chooser.getByRole('button', { name: 'Add link', exact: true })
   ).toBeDisabled();
@@ -1042,12 +1292,6 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   await chooser
     .getByRole('spinbutton', { name: 'Destination column' })
     .fill('2');
-  await expect(
-    chooser.getByText(
-      'Enter a line and column, or highlight text in the Document below.',
-      { exact: true }
-    )
-  ).toBeVisible();
   await chooser
     .getByRole('document')
     .locator('p')
@@ -1148,40 +1392,7 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     'color',
     hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
   );
-  const readerLinks = reader.getByRole('button', {
-    name: 'Links',
-    exact: true,
-  });
-  await expect(readerLinks).toHaveCSS(
-    'color',
-    hasTouch ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
-  );
-  await expect(readerLinks).toHaveCSS(
-    'background-color',
-    hasTouch ? 'rgb(255, 255, 255)' : 'rgb(31, 31, 31)'
-  );
-  await readerLinks.click();
-  const incoming = page.getByRole('dialog', { name: 'Document links' });
-  await expect(
-    incoming.getByText('Oops! Something went wrong.', { exact: true })
-  ).toBeVisible();
-  await incoming.getByRole('button', { name: 'Retry loading text' }).click();
-  await expect(
-    incoming.getByRole('img', { name: 'Incoming link' })
-  ).toBeVisible();
-  await expect(
-    incoming.getByRole('img', { name: 'Outgoing link' })
-  ).toHaveCount(0);
-  await page
-    .getByRole('dialog', { name: 'Document links' })
-    .getByRole('button', { name: 'Reading notes' })
-    .click();
-  const citingReader = page
-    .getByRole('tabpanel', { name: 'Reading notes', exact: true })
-    .filter({ has: page.getByRole('document') });
-  await expect(citingReader.getByRole('document')).toContainText(
-    'My reflection'
-  );
+  await expect(reader.getByRole('button', { name: 'Links' })).toHaveCount(0);
   targetText = 'Changed target text';
   await link.click();
   await expect(
@@ -1990,13 +2201,16 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   const folderRequestsBeforeOpeningPicker = state.folderRequests();
   await header.getByRole('button', { name: 'Add sources' }).click();
   const picker = page.getByRole('dialog', { name: 'Connections sources' });
+  await expectConnectionPickerContained(picker, 'Apply sources');
   const booksTab = picker.getByRole('tab', { name: 'Books', exact: true });
   const filesTab = picker.getByRole('tab', { name: 'Files', exact: true });
+  await filesTab.click();
   await expect(
     picker.getByText('Search My Files by Document or folder name.')
   ).toBeVisible();
   expect(state.folderRequests()).toBe(folderRequestsBeforeOpeningPicker);
   await booksTab.click();
+  await picker.getByRole('button', { name: 'Search sources' }).click();
   const bookSearch = picker.getByRole('textbox', { name: 'Search books' });
   await bookSearch.fill('Saheeh');
   await expect(picker.getByRole('checkbox')).toHaveCount(1);
@@ -2032,10 +2246,154 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
   await expect(fileIcon).toHaveAttribute('viewBox', '0 0 24 24');
   await expect(fileIcon).toHaveAttribute('fill', 'none');
   await fileResult.click();
+  await picker.getByRole('button', { name: 'Close connection search' }).click();
+  await expect(
+    picker.getByRole('textbox', { name: 'Search files' })
+  ).toHaveCount(0);
+  await expect(
+    picker.getByRole('button', { name: 'Search sources' })
+  ).toBeFocused();
   await picker.getByRole('button', { name: 'Apply sources' }).click();
   await expect
     .poll(() => state.config.layout?.connectionTabs)
     .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
+});
+
+test('Connections keeps long Document results inside the picker', async ({
+  page,
+}) => {
+  const matches = Array.from({ length: 45 }, (_, index) => ({
+    id: String(index + 1).padStart(24, '0'),
+    name: `Research Document ${index + 1} with a longer descriptive title`,
+    blockId: `block-${index + 1}`,
+    excerpt: 'A longer passage excerpt that must stay within the picker width.',
+  }));
+  await setup(page, 'dark', undefined, true, undefined, matches);
+  const words = page
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const picker = page.getByRole('dialog', { name: 'Passage connections' });
+  await picker.getByRole('tab', { name: 'Files', exact: true }).click();
+  const results = picker.getByRole('tabpanel', { name: 'Files' });
+  await expect(results.getByRole('button')).toHaveCount(matches.length);
+  await expect(results).not.toContainText(matches[0].excerpt);
+  expect(
+    await results.evaluate(
+      (element) => element.scrollHeight > element.clientHeight
+    )
+  ).toBe(true);
+  await expect(results).toHaveClass(/suhuf-scrollbar/);
+  expect(
+    await results.evaluate((element) =>
+      getComputedStyle(element, '::-webkit-scrollbar').getPropertyValue('width')
+    )
+  ).toBe('10px');
+  await results
+    .getByRole('button', { name: /Research Document 45/ })
+    .scrollIntoViewIfNeeded();
+  await expectConnectionPickerContained(picker, 'Open connections');
+});
+
+test('Add sources shows an error only after the five-source limit', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: {
+      isBottomTabOpen: true,
+      connectionTabs: Array.from({ length: 5 }, (_, index) => ({
+        kind: 'file',
+        source: String(index + 1).repeat(24),
+        name: `Note ${index + 1}`,
+      })),
+    },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'indopak',
+      },
+    ],
+  });
+  await page
+    .getByTestId('suhuf-bottom-panel-header')
+    .getByRole('button', { name: 'Add sources' })
+    .click();
+  const picker = page.getByRole('dialog', { name: 'Connections sources' });
+  await expect(picker.getByRole('alert')).toHaveCount(0);
+  await picker
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await expect(picker.getByRole('alert')).toHaveText(
+    'Choose no more than 5 sources.'
+  );
+  await expect(
+    picker.getByRole('button', { name: 'Apply sources' })
+  ).toBeDisabled();
+  await picker
+    .getByRole('checkbox', { name: /Saheeh International/ })
+    .press('Space');
+  await expect(picker.getByRole('alert')).toHaveCount(0);
+});
+
+test('Connections omits related book wording without covering its actions', async ({
+  page,
+}, info) => {
+  await setup(page, 'dark');
+  await page.route('**/suhuf/citations?**', (route) => {
+    const source = new URL(route.request().url()).searchParams.get('source');
+    if (source !== 'sahih' && source !== 'ibn-kathir') return route.fallback();
+    return route.fulfill({
+      json: {
+        citation: {
+          address: {
+            source,
+            edition: 'fixture-edition',
+            kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+            passage: '1',
+          },
+          label: `${source} · 1:1`,
+        },
+        uuid: 1,
+        quotationText:
+          'A long source passage with enough words to wrap across many lines. '.repeat(
+            12
+          ),
+        files: [],
+      },
+    });
+  });
+  const words = page
+    .locator('[data-reading-ayah="1"] [data-reading-text]')
+    .first();
+  await expect(words).toBeVisible();
+  await words.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+  });
+  const picker = page.getByRole('dialog', { name: 'Passage connections' });
+  await expect(picker.getByRole('checkbox')).toHaveCount(2);
+  await expect(picker).not.toContainText('A long source passage');
+  await expectConnectionPickerContained(picker, 'Open connections');
+  await info.attach('related-book-results', {
+    body: await picker.screenshot({
+      path: info.outputPath('related-book-results.png'),
+    }),
+    contentType: 'image/png',
+  });
 });
 
 test('Persists separate book text sizes for the main reader and Connections', async ({
@@ -2352,10 +2710,11 @@ for (const mode of ['light', 'dark']) {
       exact: true,
     });
     await expect(chooser).toBeVisible();
-    const search = chooser.getByRole('textbox', { name: 'Search connections' });
+    await expectConnectionPickerContained(chooser, 'Open connections');
     await expect(
-      chooser.getByRole('tab', { name: 'All', exact: true })
+      chooser.getByRole('tab', { name: 'Books', exact: true })
     ).toHaveAttribute('aria-selected', 'true');
+    await expect(chooser.getByRole('tab', { name: 'All' })).toHaveCount(0);
     const categories = chooser.getByRole('tablist', {
       name: 'Connection categories',
     });
@@ -2373,6 +2732,8 @@ for (const mode of ['light', 'dark']) {
         )
         .toBeLessThanOrEqual(1);
     }
+    await chooser.getByRole('button', { name: 'Search connections' }).click();
+    const search = chooser.getByRole('textbox', { name: 'Search books' });
     await search.fill('Saheeh');
     await chooser.getByRole('tab', { name: 'Files', exact: true }).click();
     await expect(
@@ -2693,12 +3054,11 @@ for (const mode of ['light', 'dark']) {
       .click();
     const picker = page.getByRole('dialog', { name: 'Connections sources' });
     await expect(
-      picker.getByText('Search My Files by Document or folder name.')
-    ).toBeVisible();
+      picker.getByRole('tab', { name: 'Books', exact: true })
+    ).toHaveAttribute('aria-selected', 'true');
     expect(state.folderRequests()).toBe(0);
-    await picker
-      .getByRole('textbox', { name: 'Search sources' })
-      .fill('Saheeh');
+    await picker.getByRole('button', { name: 'Search sources' }).click();
+    await picker.getByRole('textbox', { name: 'Search books' }).fill('Saheeh');
     await picker.getByText('Saheeh International', { exact: true }).click();
     await picker.getByRole('button', { name: 'Apply sources' }).click();
     await expect(

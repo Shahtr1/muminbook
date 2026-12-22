@@ -9,9 +9,10 @@ import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOpt
 import { tafsirBlocks } from '@muminbook/web/reading/components/content/TafsirContent';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useMemo, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
@@ -25,7 +26,9 @@ import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
   ConnectionFileIcon,
   ConnectionPlayIcon,
+  LinkedDocumentTextIcon,
 } from '../icons/ConnectionIcons';
+import { NewFileIcon } from '../icons/PersonalFileActionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
 import {
@@ -58,7 +61,12 @@ function ReplaceConnectionSources({
   destination,
   onClose,
 }: {
-  destination: { sources: ConnectionSource[]; position: SuhufPosition };
+  destination: {
+    sources: ConnectionSource[];
+    position: SuhufPosition;
+    matches?: SuhufPosition[];
+    historyCursor?: number;
+  };
   onClose: () => void;
 }) {
   const { layout, openConnections } = useSuhufWorkspaceContext();
@@ -81,14 +89,28 @@ function ReplaceConnectionSources({
           <Button
             disabled={!canOpen}
             onClick={() => {
-              if (
-                openConnections(
-                  destination.sources,
-                  destination.position,
-                  closed
-                )
-              )
-                onClose();
+              const opened =
+                destination.historyCursor !== undefined
+                  ? openConnections(
+                      destination.sources,
+                      destination.position,
+                      closed,
+                      destination.matches,
+                      destination.historyCursor
+                    )
+                  : destination.matches
+                    ? openConnections(
+                        destination.sources,
+                        destination.position,
+                        closed,
+                        destination.matches
+                      )
+                    : openConnections(
+                        destination.sources,
+                        destination.position,
+                        closed
+                      );
+              if (opened) onClose();
             }}
           >
             Replace and open
@@ -127,10 +149,10 @@ function ReplaceConnectionSources({
 
 export function PassageConnectionsContent({
   books,
+  bookStatus,
   play,
   addCitation,
   addQuotation,
-  quotationNotice,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -138,12 +160,12 @@ export function PassageConnectionsContent({
   onCancel,
 }: {
   books: BookCatalogEntry[];
+  bookStatus?: ReactNode;
   play?: () => void;
   addCitation?: () => void;
   addQuotation?: () => void;
-  quotationNotice?: string;
   backlinks?: CitationBacklink[];
-  onBacklink?: (file: CitationBacklink) => void;
+  onBacklink?: (files: CitationBacklink[]) => void;
   backlinkStatus?: ReactNode;
   onApply: (sources: ConnectionSource[]) => void;
   onCancel: () => void;
@@ -155,9 +177,17 @@ export function PassageConnectionsContent({
     book.label,
     book.author,
   ]);
-  const files = createNameSearch(query).filter(backlinks ?? [], (file) => [
-    file.name,
-  ]);
+  const groupedFiles = new Map<string, CitationBacklink[]>();
+  for (const file of backlinks ?? []) {
+    const group = groupedFiles.get(file.id) ?? [];
+    if (!group.some((match) => match.blockId === file.blockId))
+      group.push(file);
+    groupedFiles.set(file.id, group);
+  }
+  const files = createNameSearch(query).filter(
+    [...groupedFiles.values()],
+    (matches) => [matches[0].name]
+  );
   const selectedBooks = selected.flatMap((id) => {
     const book = books.find((item) => item.uuid === id);
     return book ? [book] : [];
@@ -168,16 +198,14 @@ export function PassageConnectionsContent({
       query={query}
       onSearch={setQuery}
       books={
-        results.length
-          ? results.map((book) => (
+        results.length || bookStatus ? (
+          <>
+            {bookStatus}
+            {results.map((book) => (
               <ConnectionPickerOption
                 key={book.uuid}
                 name={book.label}
-                detail={
-                  book.sourceMetadata?.resourceGroup === 'tafsirs'
-                    ? 'Commentary on this ayah (1 match)'
-                    : 'Same ayah (1 match)'
-                }
+                detail={`${book.sourceMetadata?.resourceGroup === 'tafsirs' ? 'Commentary on this ayah' : 'Same ayah'} (1 match)`}
                 checked={selected.includes(book.uuid)}
                 onToggle={() =>
                   setSelected((current) =>
@@ -187,33 +215,49 @@ export function PassageConnectionsContent({
                   )
                 }
               />
-            ))
-          : undefined
+            ))}
+          </>
+        ) : undefined
       }
       files={
         files.length || backlinkStatus ? (
           <>
             {backlinkStatus}
-            {files.map((file) => (
+            {files.map((matches) => (
               <Button
-                key={file.id}
+                key={matches[0].id}
                 size="sm"
                 variant="ghost"
                 justifyContent="start"
                 whiteSpace="normal"
                 h="auto"
                 minH="9"
-                onClick={() => onBacklink?.(file)}
+                onClick={() => onBacklink?.(matches)}
               >
                 <ConnectionFileIcon aria-hidden="true" />
-                {file.name}
+                <Flex
+                  direction="column"
+                  align="start"
+                  minW="0"
+                  overflowWrap="anywhere"
+                >
+                  <Text>{matches[0].name}</Text>
+                  <Text fontSize="xs" color={text.secondary}>
+                    Your note · {matches.length}{' '}
+                    {matches.length === 1 ? 'match' : 'matches'}
+                  </Text>
+                </Flex>
               </Button>
             ))}
           </>
         ) : undefined
       }
       emptyMessage="No connections found."
-      status={`${selectedBooks.length} of ${maxConnectionTabs} sources selected`}
+      error={
+        selectedBooks.length > maxConnectionTabs
+          ? `Choose no more than ${maxConnectionTabs} sources.`
+          : undefined
+      }
       actionLabel="Open connections"
       actionDisabled={
         !selectedBooks.length || selectedBooks.length > maxConnectionTabs
@@ -231,42 +275,40 @@ export function PassageConnectionsContent({
       leadingAction={
         <>
           {play && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={play}
-            >
-              <ConnectionPlayIcon aria-hidden="true" />
-              Play ayah
-            </Button>
+            <Tooltip content="Play ayah">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Play ayah"
+                onClick={play}
+              >
+                <ConnectionPlayIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
           {addCitation && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={addCitation}
-            >
-              <ConnectionFileIcon aria-hidden="true" />
-              Add to Document
-            </Button>
+            <Tooltip content="Add to Document">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Add to Document"
+                onClick={addCitation}
+              >
+                <NewFileIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
           {addQuotation && (
-            <Button
-              size="sm"
-              variant="ghost"
-              justifyContent="start"
-              onClick={addQuotation}
-            >
-              <ConnectionFileIcon aria-hidden="true" />
-              Insert quotation into Document
-            </Button>
-          )}
-          {quotationNotice && (
-            <Text px="2" fontSize="xs" color={text.secondary}>
-              {quotationNotice}
-            </Text>
+            <Tooltip content="Insert quotation into Document">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Insert quotation into Document"
+                onClick={addQuotation}
+              >
+                <LinkedDocumentTextIcon aria-hidden="true" />
+              </Button>
+            </Tooltip>
           )}
         </>
       }
@@ -300,7 +342,6 @@ function SelectionConnections({
     queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
     enabled: Boolean(
       connectionPopoverOpen &&
-      !selection?.relatedOnly &&
       uuid &&
       source &&
       (isReference ||
@@ -320,7 +361,7 @@ function SelectionConnections({
       ),
     [resolved, selection?.selectedText]
   );
-  const results =
+  const candidates =
     selection?.passage &&
     (isReference ||
       (isQuranReadingSource(selection.source) &&
@@ -334,11 +375,31 @@ function SelectionConnections({
                 : origin?.sourceMetadata?.provider)
         )
       : [];
-  function open(sources: ConnectionSource[], position: SuhufPosition) {
+  const related = useQueries({
+    queries: candidates.map((book) => ({
+      queryKey: [...citationQueryKey, book.uuid, uuid],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getPassageCitation(book.uuid, uuid!, signal),
+      enabled: connectionPopoverOpen && Boolean(uuid),
+      retry: false,
+      meta: fileAvailabilityQueryMeta,
+    })),
+  });
+  const results = candidates.filter(
+    (_, index) => related[index]?.data?.citation?.address
+  );
+  function open(
+    sources: ConnectionSource[],
+    position: SuhufPosition,
+    matches?: SuhufPosition[]
+  ) {
     window.getSelection()?.removeAllRanges();
-    if (!openConnections(sources, position)) {
+    const opened = matches
+      ? openConnections(sources, position, [], matches)
+      : openConnections(sources, position);
+    if (!opened) {
       setConnectionPopoverOpen(false);
-      setConnectionReplacement({ sources, position });
+      setConnectionReplacement({ sources, position, matches });
     }
   }
   return (
@@ -360,11 +421,47 @@ function SelectionConnections({
             <XPopoverContent
               aria-label="Passage connections"
               w="min(340px, calc(100vw - 24px))"
-              maxH="min(70dvh, var(--available-height))"
+              maxH="min(420px, 70dvh, var(--available-height))"
+              display="flex"
+              flexDirection="column"
+              overflow="hidden"
               showArrow
             >
               <PassageConnectionsContent
                 books={results}
+                bookStatus={
+                  related.some((query) => query.isPending) ? (
+                    <Text fontSize="xs">Finding related books…</Text>
+                  ) : related.some(
+                      (query) =>
+                        query.isError &&
+                        !(
+                          query.error &&
+                          'status' in query.error &&
+                          query.error.status === 404
+                        )
+                    ) ? (
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      onClick={() =>
+                        related.forEach((query) => {
+                          if (
+                            query.isError &&
+                            !(
+                              query.error &&
+                              'status' in query.error &&
+                              query.error.status === 404
+                            )
+                          )
+                            void query.refetch();
+                        })
+                      }
+                    >
+                      Retry related books
+                    </Button>
+                  ) : undefined
+                }
                 play={
                   selection?.play
                     ? () => {
@@ -375,7 +472,7 @@ function SelectionConnections({
                     : undefined
                 }
                 addCitation={
-                  !selection?.relatedOnly && resolved?.citation && selection
+                  resolved?.citation && selection
                     ? () => {
                         onAddCitation({
                           citation: resolved.citation,
@@ -386,10 +483,7 @@ function SelectionConnections({
                     : undefined
                 }
                 addQuotation={
-                  !selection?.relatedOnly &&
-                  resolved?.citation &&
-                  quotation &&
-                  selection
+                  resolved?.citation && quotation && selection
                     ? () => {
                         onAddCitation({
                           citation: resolved.citation,
@@ -400,16 +494,11 @@ function SelectionConnections({
                       }
                     : undefined
                 }
-                quotationNotice={
-                  resolved?.quotationText &&
-                  !quotation &&
-                  selection?.selectedText
-                    ? 'Select words within one passage to quote them.'
-                    : undefined
-                }
                 backlinks={resolved?.files}
                 backlinkStatus={
-                  lookup.isError ? (
+                  lookup.isPending && lookup.fetchStatus === 'fetching' ? (
+                    <Text fontSize="xs">Finding saved Documents…</Text>
+                  ) : lookup.isError ? (
                     <Button
                       size="xs"
                       variant="ghost"
@@ -417,14 +506,23 @@ function SelectionConnections({
                     >
                       Retry loading Document citations
                     </Button>
+                  ) : resolved?.matchesTruncated ? (
+                    <Text fontSize="xs">Showing the first 200 matches.</Text>
                   ) : undefined
                 }
-                onBacklink={({ id, name, blockId }) =>
-                  open([{ kind: 'file', source: id, name }], {
+                onBacklink={(files) => {
+                  const [first] = files;
+                  if (!first) return;
+                  const matches = files.map(({ blockId }) => ({
                     id: `block-${blockId}`,
                     offset: 0,
-                  })
-                }
+                  }));
+                  open(
+                    [{ kind: 'file', source: first.id, name: first.name }],
+                    matches[0],
+                    matches
+                  );
+                }}
                 onApply={(sources) => {
                   if (uuid)
                     open(sources, {

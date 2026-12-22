@@ -1,6 +1,8 @@
 import { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 import { SourceLinkInterruptionPreview } from './components/workspace/SourceLinkInterruptionGuard';
 import { MoveToOtherPaneIcon } from './components/icons/MoveToOtherPaneIcon';
+import { SidebarRightIcon } from './components/icons/SidebarRightIcon';
+import { ConnectionHistoryPreview } from './components/workspace/ConnectionHistorySidebar';
 import {
   HiddenReadingToolbarsIcon,
   ReadingToolbarsIcon,
@@ -83,6 +85,11 @@ export const suhufStudio = {
       searchTerms: 'split document tab arrow',
     },
     {
+      name: 'Suhuf history sidebar',
+      app: SidebarRightIcon,
+      searchTerms: 'connections history right sidebar',
+    },
+    {
       name: 'Reading toolbars',
       app: ReadingToolbarsIcon,
       searchTerms: 'reader sidebars focus',
@@ -94,6 +101,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf Connections history',
+      variants: 'Reading trail, back, forward, and current location',
+      description:
+        'Revisit saved Connections locations without changing the work panes.',
+      usage:
+        '<ConnectionHistoryPanel history={history} onNavigate={navigate} />',
+      Preview: ConnectionHistoryPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf passage selection interruption',
@@ -139,9 +156,9 @@ export const suhufStudio = {
     {
       category: 'patterns',
       name: 'Suhuf Document backlinks',
-      variants: 'Incoming private Documents, read-only destination navigation',
+      variants: 'Incoming private Documents, work-pane navigation',
       description:
-        'Open Links and choose the sample note to return to its citing line.',
+        'Open Links in a work-pane Document and choose the sample note to return to its citing line.',
       usage: '<DocumentBacklinks fileId={fileId} />',
       Preview: DocumentBacklinksPreview,
     },
@@ -160,9 +177,9 @@ export const suhufStudio = {
       category: 'patterns',
       name: 'Suhuf document editor',
       variants:
-        'Responsive tool groups with chevrons, nested alignment and direction sections, and checkmarks for active commands',
+        'Compact responsive tool groups, font dropdown, color swatches, nested alignment and direction, and checkmarks for active commands',
       description:
-        'Edit the sample notes and select words to link to an ayah, book passage, or Document. The sample quotation shows its edited status; compare or restore its original wording. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and highlighting or line/column selection. File destinations use the active line number. Resize to see tools move into categories and overflow.',
+        'Edit the sample notes and select words to link to an ayah, book passage, or Document. Choose a font from the dropdown or a text color from the swatches. The sample quotation shows its edited status; compare or restore its original wording. Under Source, choose Book or Document to use the shared destination controls. Documents open read-only beside the note, with a searchable dropdown and optional line and column inputs. File destinations use the active line number. Resize to see tools move into categories and overflow.',
       usage:
         '<DocumentEditor name={name} content={content} onChange={setContent} />',
       Preview: DocumentEditorPreview,

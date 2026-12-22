@@ -1,13 +1,17 @@
 import { Box, chakra, Popover, Portal } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { LuEllipsis } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { workspaceTabMaxWidth } from './workspaceAppearance';
 
-const triggerWidth = 24;
-const triggerGap = 4;
+const triggerWidth = 28;
+const triggerGap = 2;
 const triggerSpace = triggerWidth + triggerGap;
 
 export function WorkspaceTabOverflow({
@@ -110,8 +114,19 @@ export function WorkspaceTabOverflow({
       </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
-          <XPopoverContent aria-label={label} size="md" w="max-content">
-            <Box overflowY="auto" p="1">
+          <XPopoverContent
+            aria-label={label}
+            size="md"
+            w="max-content"
+            maxH="min(60dvh, var(--available-height))"
+          >
+            <Box
+              className={suhufScrollbarClassName}
+              css={suhufScrollbarStyles}
+              overflowY="auto"
+              minH={0}
+              p="1"
+            >
               {tabs
                 .filter((tab) => hiddenTabs.includes(tab.value))
                 .map((tab) => (

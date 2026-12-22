@@ -11,7 +11,7 @@ export interface ResourceDocument extends mongoose.Document {
   parent?: PrimaryId | null;
   fileFormat?: 'document';
   documentContent?: NativeDocument;
-  citationTargets?: { key: string; blockId: string }[];
+  citationTargets?: { key: string; blockId: string; excerpt?: string }[];
   pinned: boolean;
   accessedAt?: Date;
   deleted: boolean;
@@ -45,7 +45,10 @@ const resourceSchema = new mongoose.Schema<ResourceDocument>(
     documentContent: { type: mongoose.Schema.Types.Mixed },
     citationTargets: {
       type: [
-        new mongoose.Schema({ key: String, blockId: String }, { _id: false }),
+        new mongoose.Schema(
+          { key: String, blockId: String, excerpt: String },
+          { _id: false }
+        ),
       ],
       default: undefined,
     },

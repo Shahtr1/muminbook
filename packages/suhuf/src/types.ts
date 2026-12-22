@@ -98,6 +98,18 @@ export interface SuhufPosition {
   offset: number;
 }
 
+export interface ConnectionHistoryEntry {
+  source: ConnectionSource;
+  position: SuhufPosition;
+  matches?: SuhufPosition[];
+  visitedAt?: string;
+}
+
+export interface ConnectionHistory {
+  entries: ConnectionHistoryEntry[];
+  cursor: number;
+}
+
 export interface SuhufReadingFileSettings {
   textScale?: number;
   footnotesOpen?: boolean;
@@ -114,6 +126,7 @@ export interface SuhufConfig {
   panels?: SuhufPanel[];
   positions?: Record<string, SuhufPosition>;
   connectionTargets?: Record<string, ConnectionTarget>;
+  connectionHistory?: ConnectionHistory;
   readingFiles?: Record<string, SuhufReadingFileSettings>;
 }
 

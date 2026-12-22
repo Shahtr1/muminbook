@@ -41,14 +41,13 @@ export function DocumentLinkDestination({
   const [file, setFile] = useState<ResourceSummary | undefined>(
     openDocuments[0]
   );
-  const [specific, setSpecific] = useState(false);
-  const [line, setLine] = useState('1');
-  const [column, setColumn] = useState('1');
+  const [line, setLine] = useState('');
+  const [column, setColumn] = useState('');
   const [location, setLocation] = useState<DocumentAddress['location']>();
   const viewport = useRef<HTMLDivElement>(null);
   const previewId = useId();
   const inputAppearance = useWindowInputAppearance();
-  const { surface, text } = useSemanticColors();
+  const { surface } = useSemanticColors();
   const { field } = linkDestinationSurfaces(surface);
   useEffect(() => {
     const timer = setTimeout(() => setTerm(query.trim()), 250);
@@ -80,7 +79,6 @@ export function DocumentLinkDestination({
   });
   const selectLocation = useCallback(
     (selectedLine: number, selectedColumn: number) => {
-      setSpecific(true);
       if (line === String(selectedLine) && column === String(selectedColumn))
         return;
       setLocation(undefined);
@@ -96,7 +94,15 @@ export function DocumentLinkDestination({
     },
     []
   );
+  const specific = Boolean(line || column);
+  const validCoordinate = (value: string) =>
+    value !== '' &&
+    Number.isSafeInteger(Number(value)) &&
+    Number(value) > 0 &&
+    String(Number(value)) === value;
+  const completeCoordinates = validCoordinate(line) && validCoordinate(column);
   const validLocation = Boolean(
+    completeCoordinates &&
     location &&
     document.data &&
     documentLocationMatches(document.data.content, location)
@@ -135,11 +141,11 @@ export function DocumentLinkDestination({
               ? 'Couldn’t open the Document.'
               : document.isPending
                 ? 'Opening Document…'
-                : specific
-                  ? validLocation
-                    ? `Line ${line}, column ${column}`
-                    : 'Choose a valid line and column, or highlight text in the Document.'
-                  : 'Links to the beginning of this Document. Highlight text to choose a specific location.'
+                : specific && !completeCoordinates
+                  ? 'Enter both a valid line and column, or highlight text in the Document.'
+                  : specific && !validLocation
+                    ? 'Choose a valid line and column, or highlight text in the Document.'
+                    : undefined
         }
         canAdd={Boolean(
           file && document.isSuccess && (!specific || validLocation)
@@ -149,8 +155,8 @@ export function DocumentLinkDestination({
           if (!next || next._id === file?._id) return;
           setFile(next);
           setLocation(undefined);
-          setLine('1');
-          setColumn('1');
+          setLine('');
+          setColumn('');
         }}
         onRetry={
           document.isError
@@ -171,81 +177,41 @@ export function DocumentLinkDestination({
             });
         }}
         onCancel={onCancel}
-      >
-        {file && (
-          <>
-            <Flex gap="1" wrap="wrap" align="center">
-              <Button
+        footerLeading={
+          file ? (
+            <Flex gap="2" align="center" flexShrink={0}>
+              <Input
+                {...inputAppearance}
                 size="xs"
-                variant={specific ? 'ghost' : 'solid'}
-                aria-pressed={!specific}
-                onClick={() => {
-                  const selection =
-                    viewport.current?.ownerDocument.getSelection();
-                  if (
-                    selection?.anchorNode &&
-                    viewport.current?.contains(selection.anchorNode)
-                  )
-                    selection.removeAllRanges();
-                  setSpecific(false);
+                w="16"
+                aria-label="Destination line"
+                placeholder="Line"
+                type="number"
+                min={1}
+                value={line}
+                onChange={(event) => {
+                  setLocation(undefined);
+                  setLine(event.target.value);
                 }}
-              >
-                Whole Document
-              </Button>
-              <Button
+              />
+              <Input
+                {...inputAppearance}
                 size="xs"
-                variant={specific ? 'solid' : 'ghost'}
-                aria-pressed={specific}
-                onClick={() => setSpecific(true)}
-              >
-                Specific location
-              </Button>
-              {specific && (
-                <>
-                  <Flex as="label" align="center" gap="1">
-                    <Text fontSize="xs">Line</Text>
-                    <Input
-                      {...inputAppearance}
-                      size="xs"
-                      w="14"
-                      aria-label="Destination line"
-                      type="number"
-                      min={1}
-                      value={line}
-                      onChange={(event) => {
-                        setLocation(undefined);
-                        setLine(event.target.value);
-                      }}
-                    />
-                  </Flex>
-                  <Flex as="label" align="center" gap="1">
-                    <Text fontSize="xs">Column</Text>
-                    <Input
-                      {...inputAppearance}
-                      size="xs"
-                      w="14"
-                      aria-label="Destination column"
-                      type="number"
-                      min={1}
-                      value={column}
-                      onChange={(event) => {
-                        setLocation(undefined);
-                        setColumn(event.target.value);
-                      }}
-                    />
-                  </Flex>
-                </>
-              )}
+                w="16"
+                aria-label="Destination column"
+                placeholder="Column"
+                type="number"
+                min={1}
+                value={column}
+                onChange={(event) => {
+                  setLocation(undefined);
+                  setColumn(event.target.value);
+                }}
+              />
             </Flex>
-            {specific && (
-              <Text fontSize="xs" color={text.secondary}>
-                Enter a line and column, or highlight text in the Document
-                below.
-              </Text>
-            )}
-          </>
-        )}
-      </LinkDestinationControls>
+          ) : undefined
+        }
+      />
       <Flex direction="column" flex="1" minH="0" minW="0" bg={field}>
         {!file ? (
           <Flex flex="1" align="center" justify="center" p="4">
@@ -267,7 +233,7 @@ export function DocumentLinkDestination({
             reader={{ viewport, background: field }}
             onLocationSelect={selectLocation}
             locationRequest={
-              specific
+              completeCoordinates
                 ? {
                     line: Number(line),
                     column: Number(column),

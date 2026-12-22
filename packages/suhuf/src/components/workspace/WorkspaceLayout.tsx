@@ -3,12 +3,13 @@ import type { QuranDivisionColors } from '@muminbook/core';
 import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { BottomPanelWithHeader } from './BottomPanelWithHeader';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { WorkspaceSplitView } from './WorkspaceSplitView';
+import { ConnectionHistorySidebar } from './ConnectionHistorySidebar';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import {
   workspaceFrame,
@@ -22,12 +23,24 @@ import {
 export function WorkspaceLayout({
   divisionColors,
   renderTabBarActions,
+  historyOpen = false,
+  onCloseHistory = () => undefined,
 }: {
   divisionColors: QuranDivisionColors;
   renderTabBarActions?: (controls: ReactNode) => ReactNode;
+  historyOpen?: boolean;
+  onCloseHistory?: () => void;
 }) {
   const { layout, updateLayout, focusMode, sourceLink } =
     useSuhufWorkspaceContext();
+  useEffect(() => {
+    if (!historyOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseHistory();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [historyOpen, onCloseHistory]);
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
   const [panes, paneSize] = useWorkspacePaneSize();
@@ -70,6 +83,7 @@ export function WorkspaceLayout({
       overflowX="auto"
       overflowY="hidden"
       isolation="isolate"
+      position="relative"
     >
       {!focusMode && (
         <WorkspaceSidebar workspaceWidth={width} paneMinimum={paneMinimum} />
@@ -122,6 +136,26 @@ export function WorkspaceLayout({
           </Flex>
         </Flex>
       </Flex>
+      {historyOpen && (
+        <Flex
+          position="absolute"
+          inset="0"
+          zIndex={20}
+          justify="end"
+          aria-label="History overlay"
+        >
+          <Flex
+            position="absolute"
+            inset="0"
+            bg="blackAlpha.500"
+            onClick={onCloseHistory}
+            aria-hidden="true"
+          />
+          <Flex position="relative" h="full" minH={0}>
+            <ConnectionHistorySidebar onClose={onCloseHistory} />
+          </Flex>
+        </Flex>
+      )}
     </Flex>
   );
 }

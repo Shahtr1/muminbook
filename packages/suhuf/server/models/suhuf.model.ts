@@ -52,6 +52,19 @@ export interface SuhufDocument extends mongoose.Document {
       { id: string; uuid?: number; word?: number; offset: number }
     >;
     connectionTargets?: Record<string, z.infer<typeof connectionTargetSchema>>;
+    connectionHistory?: {
+      entries: {
+        source: { kind: 'book' | 'file'; source: string; name: string };
+        position: { id: string; uuid?: number; word?: number; offset: number };
+        matches?: {
+          id: string;
+          uuid?: number;
+          word?: number;
+          offset: number;
+        }[];
+      }[];
+      cursor: number;
+    };
     readingFiles?: Record<
       string,
       {

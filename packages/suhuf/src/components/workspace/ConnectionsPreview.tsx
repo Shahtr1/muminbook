@@ -154,7 +154,6 @@ export function DocumentBacklinksPreview() {
       <Stack minH="200px" w="full" gap="3">
         <DocumentBacklinksMenu
           fileId="sample-document-backlinks"
-          iconOnly
           loadBacklinks={async () => [
             {
               id: '123456789012345678901234',
@@ -167,7 +166,7 @@ export function DocumentBacklinksPreview() {
         <Text fontSize="sm" role="status">
           {opened
             ? `Opened ${opened} at its citing line.`
-            : 'Open Links to find the note that refers here.'}
+            : 'Open Links in the work pane to find the note that refers here.'}
         </Text>
       </Stack>
     </WindowAppearanceContext.Provider>
@@ -200,10 +199,17 @@ export function PassageConnectionsPreview() {
                       id: 'study-notes',
                       name: 'Study notes',
                       blockId: 'sample',
+                      excerpt: 'Compare the translations of this ayah.',
+                    },
+                    {
+                      id: 'study-notes',
+                      name: 'Study notes',
+                      blockId: 'sample-2',
+                      excerpt: 'Read the tafsir for context.',
                     },
                   ]}
-                  onBacklink={({ name }) => {
-                    setDestination(name);
+                  onBacklink={(matches) => {
+                    setDestination(matches[0]?.name ?? 'Study notes');
                     setOpen(false);
                   }}
                   addCitation={() => {

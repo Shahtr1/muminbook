@@ -190,6 +190,18 @@ async function documentAction(
         .map((animation) => animation.finished.catch(() => undefined))
     );
   });
+  if (category === 'Font family') {
+    await popup
+      .getByRole('combobox', { name: 'Font family' })
+      .selectOption({ label: action });
+    await expect(popup).toBeHidden();
+    return;
+  }
+  if (category === 'Text color') {
+    await popup.getByRole('button', { name: action, exact: true }).click();
+    await expect(popup).toBeHidden();
+    return;
+  }
   if (subgroup) {
     const path = test.info().outputPath('document-nested-tool-group.png');
     await popup.screenshot({ path });
@@ -3499,7 +3511,8 @@ for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize(viewport);
         await expect(bold).toBeVisible();
       } else {
-        await expect(format).toHaveCSS('width', '40px');
+        await expect(format).toHaveCSS('width', '28px');
+        expect((await tools.boundingBox())!.height).toBeLessThanOrEqual(36);
         await format.click();
         const formatMenu = page.getByRole('dialog', {
           name: 'Format text',
@@ -4652,7 +4665,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .soft(rail)
         .toHaveScreenshot(`suhuf-sidebar-rail-${mode}.png`);
-      await expect.soft(page).toHaveScreenshot(`suhuf-sidebar-${mode}.png`);
+      await expect.soft(welcome).toHaveScreenshot(`suhuf-welcome-${mode}.png`);
 
       await folderButton.click();
       await expect(files).toHaveCount(0);
@@ -5577,6 +5590,23 @@ for (const mode of ['light', 'dark'] as const) {
       const overflow = left.getByRole('button', {
         name: 'More left pane tabs',
       });
+      await expect(overflow).toBeVisible();
+      const overflowBox = (await overflow.boundingBox())!;
+      const moveBox = (await left
+        .getByRole('button', {
+          name: 'Move to other pane',
+        })
+        .boundingBox())!;
+      expect(
+        moveBox.x - (overflowBox.x + overflowBox.width)
+      ).toBeLessThanOrEqual(4);
+      expect(
+        Math.abs(
+          overflowBox.y +
+            overflowBox.height / 2 -
+            (moveBox.y + moveBox.height / 2)
+        )
+      ).toBeLessThanOrEqual(1);
       await overflow.click();
       const overflowMenu = page.getByRole('dialog', {
         name: 'More left pane tabs',
@@ -6927,11 +6957,30 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const settingsBox = (await settings.boundingBox())!;
       const maximizeBox = (await maximize.boundingBox())!;
-      const sidebarBox = (await layout
-        .getByRole('button', { name: 'Toggle sidebar' })
-        .boundingBox())!;
-      expect(maximizeBox.x - settingsBox.x - settingsBox.width).toBeCloseTo(4);
-      expect(sidebarBox.x - maximizeBox.x - maximizeBox.width).toBeCloseTo(4);
+      const layoutBoxes = await Promise.all(
+        [
+          'Toggle split',
+          'Toggle sidebar',
+          'Toggle bottom panel',
+          'Toggle history sidebar',
+        ].map(
+          async (name) =>
+            (await layout.getByRole('button', { name }).boundingBox())!
+        )
+      );
+      const expectedGap = mobileHeader
+        ? await maximize.evaluate((button) =>
+            Number.parseFloat(getComputedStyle(button.parentElement!).columnGap)
+          )
+        : 4;
+      expect(maximizeBox.x - settingsBox.x - settingsBox.width).toBeCloseTo(
+        expectedGap
+      );
+      for (const [previous, next] of [
+        [maximizeBox, layoutBoxes[0]],
+        ...layoutBoxes.slice(1).map((box, index) => [layoutBoxes[index], box]),
+      ])
+        expect(next.x - previous.x - previous.width).toBeCloseTo(expectedGap);
       await expect(
         page.getByRole('button', { name: 'Maximize reading area' })
       ).toHaveCount(1);
@@ -6957,6 +7006,7 @@ for (const mode of ['light', 'dark'] as const) {
           ['Maximize reading area', '22px'],
           ['Toggle sidebar', '22px'],
           ['Toggle bottom panel', '22px'],
+          ['Toggle history sidebar', '22px'],
           ['Toggle split', '22px'],
         ]) {
           const button = header.getByRole('button', { name, exact: true });
@@ -6964,7 +7014,7 @@ for (const mode of ['light', 'dark'] as const) {
           await expect(button.locator('svg')).toHaveCSS('width', iconWidth);
           const buttonBox = (await button.boundingBox())!;
           expect(buttonBox.width).toBeCloseTo(settingsBox.width);
-          expect(buttonBox.width).toBeGreaterThanOrEqual(28);
+          expect(buttonBox.width).toBeGreaterThanOrEqual(23);
           expect(buttonBox.y).toBeCloseTo(headerBox.y + 2);
           await button.tap({ trial: true });
         }
@@ -7000,23 +7050,26 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Reading toolbars',
       });
       const layoutIcons = await Promise.all(
-        ['Toggle sidebar', 'Toggle bottom panel', 'Toggle split'].map(
-          async (name) => {
-            const toggle = page.getByRole('button', { name, exact: true });
-            if (!mobileHeader) await expect(toggle).toHaveCSS('width', '20px');
-            await expect(toggle).toHaveCSS(
-              'height',
-              mobileHeader ? '36px' : '20px'
-            );
-            await expect(toggle).toHaveCSS(
-              'background-color',
-              'rgba(0, 0, 0, 0)'
-            );
-            const icon = toggle.locator('svg');
-            await expect(icon).toBeVisible();
-            return (await icon.boundingBox())!;
-          }
-        )
+        [
+          'Toggle sidebar',
+          'Toggle bottom panel',
+          'Toggle history sidebar',
+          'Toggle split',
+        ].map(async (name) => {
+          const toggle = page.getByRole('button', { name, exact: true });
+          if (!mobileHeader) await expect(toggle).toHaveCSS('width', '20px');
+          await expect(toggle).toHaveCSS(
+            'height',
+            mobileHeader ? '36px' : '20px'
+          );
+          await expect(toggle).toHaveCSS(
+            'background-color',
+            'rgba(0, 0, 0, 0)'
+          );
+          const icon = toggle.locator('svg');
+          await expect(icon).toBeVisible();
+          return (await icon.boundingBox())!;
+        })
       );
       for (const icon of layoutIcons) {
         expect(icon.width).toBe(mobileHeader ? 22 : 20);
@@ -7242,10 +7295,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(selectText).toBeVisible();
       if (mobileHeader) {
         await expect(chapterButton).toHaveCSS('width', '28px');
-        await expect(chapterButton).toHaveCSS('height', '28px');
+        await expect(chapterButton).toHaveCSS('height', '30px');
         await expect(chapterButton.locator('svg')).toHaveCSS('width', '13px');
         await expect(selectText).toHaveCSS('width', '28px');
-        await expect(selectText).toHaveCSS('height', '28px');
+        await expect(selectText).toHaveCSS('height', '30px');
         await expect(selectText.locator('svg')).toHaveCSS('width', '13px');
         const comment = toolRail.getByRole('button', { name: 'Add a comment' });
         const selectBox = (await selectText.boundingBox())!;
@@ -7254,7 +7307,7 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeCloseTo(4);
         await expect(
           toolRail.getByRole('button', { name: /^Jump from Surah/ })
-        ).toHaveCSS('height', '28px');
+        ).toHaveCSS('height', '30px');
       }
       const toolRailBox = (await toolRail.boundingBox())!;
       const toolButtonBox = (await selectText.boundingBox())!;
@@ -7384,7 +7437,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(header).toHaveCSS('height', '41px');
         const close = header.getByRole('button', { name: 'Close window' });
         await expect(close).toBeInViewport({ ratio: 1 });
-        expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(23);
+        expect((await close.boundingBox())!.width).toBeGreaterThanOrEqual(20);
         await header
           .getByRole('button', { name: 'Open search' })
           .tap({ trial: true });

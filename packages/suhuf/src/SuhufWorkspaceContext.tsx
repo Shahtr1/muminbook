@@ -5,7 +5,11 @@ import type {
   QuranStructure,
   QuranPassage,
 } from '@muminbook/core';
-import { suhufFileTabLimitMessage } from '@muminbook/core';
+import {
+  documentBlock,
+  documentBlockText,
+  suhufFileTabLimitMessage,
+} from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
 import type {
   Juz,
@@ -46,17 +50,26 @@ import type {
   WorkspaceFocusMode,
   ConnectionSource,
   ConnectionTarget,
+  ConnectionHistoryEntry,
+  ConnectionHistory,
 } from './types';
 import {
   connectionId,
+  activeConnectionSource,
   maxConnectionTabs,
   mergeConnectionTabs,
 } from './connections';
+import {
+  appendConnectionHistory,
+  connectionHistoryAt,
+  moveConnectionHistory,
+} from './connectionHistory';
+import { getDocument } from '@muminbook/web/files/resources';
+import { getPassageCitation } from './suhuf.service';
 
 export interface ConnectionSelection {
   source: string;
   direction: Direction;
-  relatedOnly?: boolean;
   passage?: Pick<QuranPassage, 'uuid'>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
@@ -139,6 +152,8 @@ interface WorkspaceContext extends WorkspaceData {
   connectionReplacement?: {
     sources: ConnectionSource[];
     position: SuhufPosition;
+    matches?: SuhufPosition[];
+    historyCursor?: number;
   };
   setConnectionReplacement: (
     destination?: WorkspaceContext['connectionReplacement']
@@ -148,18 +163,28 @@ interface WorkspaceContext extends WorkspaceData {
   setConnectionPopoverOpen: (open: boolean) => void;
   connectionJump?: { id: string; position: SuhufPosition; revision: number };
   clearConnectionJump: () => void;
+  connectionMatches?: {
+    sourceId: string;
+    positions: SuhufPosition[];
+    activeIndex: number;
+  };
+  connectionHistory?: ConnectionHistory;
+  clearConnectionMatches: () => void;
   openConnections: (
     sources: ConnectionSource[],
     position: SuhufPosition,
-    closeIds?: string[]
+    closeIds?: string[],
+    matches?: SuhufPosition[],
+    historyCursor?: number
   ) => boolean;
+  navigateConnectionHistory: (index: number) => Promise<void>;
+  selectConnectionSource: (id: string) => void;
   selectConnectionPassage: (
     source: string,
     passage: Pick<QuranPassage, 'uuid'>,
     direction: Direction,
     play?: () => void,
-    rect?: DOMRect,
-    relatedOnly?: boolean
+    rect?: DOMRect
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -245,25 +270,42 @@ export function SuhufProvider({
   const [connectionPopoverOpen, setConnectionPopoverOpen] = useState(false);
   const [connectionJump, setConnectionJump] =
     useState<WorkspaceContext['connectionJump']>();
+  const [connectionMatches, setConnectionMatches] =
+    useState<WorkspaceContext['connectionMatches']>();
   const connectionJumpSequence = useRef(0);
+  const historyRequest = useRef(0);
   const clearConnectionJump = useCallback(
     () => setConnectionJump(undefined),
     []
   );
+  const currentConnectionEntry = (): ConnectionHistoryEntry | undefined => {
+    const current = currentConfig();
+    const source = activeConnectionSource(current?.layout ?? {});
+    if (!source) return;
+    const key = positionKey(connectionPositionIdentity(source));
+    const position = getLocalPosition(key) ?? current?.positions?.[key];
+    if (!position || (source.kind === 'book' && position.uuid === undefined))
+      return;
+    return {
+      source,
+      position,
+      ...(connectionMatches?.sourceId === connectionId(source) && {
+        matches: connectionMatches.positions,
+      }),
+    };
+  };
   const selectConnectionPassage = useCallback(
     (
       source: string,
       passage: Pick<QuranPassage, 'uuid'>,
       direction: Direction,
       play?: () => void,
-      rect?: DOMRect,
-      relatedOnly = false
+      rect?: DOMRect
     ) => {
       setConnectionSelection({
         source,
         passage,
         direction,
-        relatedOnly,
         rect: rect ?? selectionRect(),
         play,
         selectedText: window.getSelection()?.toString() || undefined,
@@ -607,7 +649,16 @@ export function SuhufProvider({
     setConnectionPopoverOpen,
     connectionJump,
     clearConnectionJump,
-    openConnections: (sources, position, closeIds = []) => {
+    connectionMatches,
+    connectionHistory: config?.connectionHistory,
+    clearConnectionMatches: () => setConnectionMatches(undefined),
+    openConnections: (
+      sources,
+      position,
+      closeIds = [],
+      matches,
+      historyCursor
+    ) => {
       const [first] = sources;
       if (!first) return false;
       const savedTabs = currentConfig()?.layout?.connectionTabs ?? [];
@@ -617,6 +668,19 @@ export function SuhufProvider({
         tabs.length !== savedTabs.length ||
         tabs.some((tab, index) => tab !== savedTabs[index]);
       const id = connectionId(first);
+      const previous = currentConnectionEntry();
+      const currentHistory = currentConfig()?.connectionHistory;
+      const destination: ConnectionHistoryEntry = {
+        source: first,
+        position,
+        ...(matches && { matches }),
+      };
+      const connectionHistory =
+        historyCursor === undefined
+          ? appendConnectionHistory(currentHistory, previous, destination)
+          : currentHistory && connectionHistoryAt(currentHistory, historyCursor)
+            ? moveConnectionHistory(currentHistory, previous, historyCursor)
+            : undefined;
       const positions: Record<string, SuhufPosition> = {};
       const connectionTargets: Record<string, ConnectionTarget> = {};
       for (const source of sources) {
@@ -641,6 +705,7 @@ export function SuhufProvider({
       updateConfig({
         positions,
         connectionTargets,
+        ...(connectionHistory && { connectionHistory }),
         layout: {
           bottomTab: id,
           isBottomTabOpen: true,
@@ -652,8 +717,93 @@ export function SuhufProvider({
         position,
         revision: ++connectionJumpSequence.current,
       });
+      setConnectionMatches(
+        matches && matches.length > 1
+          ? {
+              sourceId: id,
+              positions: matches,
+              activeIndex: Math.max(
+                0,
+                matches.findIndex(
+                  (item) =>
+                    item.id === position.id &&
+                    item.uuid === position.uuid &&
+                    item.word === position.word &&
+                    item.offset === position.offset
+                )
+              ),
+            }
+          : undefined
+      );
       setConnectionPopoverOpen(false);
       return true;
+    },
+    navigateConnectionHistory: async (index) => {
+      const history = currentConfig()?.connectionHistory;
+      const entry = connectionHistoryAt(history, index);
+      if (!entry) return;
+      const request = ++historyRequest.current;
+      try {
+        if (entry.source.kind === 'file') {
+          const document = await getDocument(entry.source.source);
+          if (entry.position.id.startsWith('block-')) {
+            const block = documentBlock(
+              document.content,
+              entry.position.id.slice(6)
+            );
+            if (
+              !block ||
+              (entry.position.word ?? 0) > documentBlockText(block).length
+            )
+              throw new Error('History location changed');
+          }
+        } else {
+          if (entry.position.uuid === undefined)
+            throw new Error('History location is missing a passage');
+          await getPassageCitation(entry.source.source, entry.position.uuid);
+        }
+        if (request !== historyRequest.current) return;
+        if (
+          !value.openConnections(
+            [entry.source],
+            entry.position,
+            [],
+            entry.matches,
+            index
+          )
+        )
+          setConnectionReplacement({
+            sources: [entry.source],
+            position: entry.position,
+            matches: entry.matches,
+            historyCursor: index,
+          });
+      } catch {
+        if (request === historyRequest.current)
+          toast.error({ message: 'This history location is unavailable.' });
+      }
+    },
+    selectConnectionSource: (id) => {
+      const current = currentConfig();
+      const source = current?.layout?.connectionTabs?.find(
+        (tab) => connectionId(tab) === id
+      );
+      if (!source) return;
+      const key = positionKey(connectionPositionIdentity(source));
+      const position = getLocalPosition(key) ?? current?.positions?.[key];
+      const previous = currentConnectionEntry();
+      const connectionHistory =
+        position && (source.kind === 'file' || position.uuid !== undefined)
+          ? appendConnectionHistory(current?.connectionHistory, previous, {
+              source,
+              position,
+            })
+          : undefined;
+      updateConfig({
+        layout: { bottomTab: id, isBottomTabOpen: true },
+        ...(connectionHistory && { connectionHistory }),
+      });
+      setConnectionMatches(undefined);
     },
     selectConnectionPassage,
     clearConnectionSelection: () => {

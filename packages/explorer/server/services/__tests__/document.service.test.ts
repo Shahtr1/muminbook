@@ -179,7 +179,13 @@ describe('native document saves', () => {
       {
         $set: {
           documentContent: { ...linked, revision: 5 },
-          citationTargets: [{ key: documentCitationKey(address), blockId }],
+          citationTargets: [
+            {
+              key: documentCitationKey(address),
+              blockId,
+              excerpt: expect.any(String),
+            },
+          ],
         },
       }
     );
@@ -306,7 +312,13 @@ describe('native document saves', () => {
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       $set: {
         documentContent: { ...linked, revision: 5 },
-        citationTargets: [{ key: documentCitationKey(reference), blockId }],
+        citationTargets: [
+          {
+            key: documentCitationKey(reference),
+            blockId,
+            excerpt: expect.any(String),
+          },
+        ],
       },
     });
     const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
@@ -360,7 +372,13 @@ describe('native document saves', () => {
     expect(update).toHaveBeenCalledWith(expect.anything(), {
       $set: {
         documentContent: { ...linked, revision: 5 },
-        citationTargets: [{ key: bookPassageKey(address), blockId }],
+        citationTargets: [
+          {
+            key: bookPassageKey(address),
+            blockId,
+            excerpt: expect.any(String),
+          },
+        ],
       },
     });
   });
@@ -453,10 +471,79 @@ describe('native document saves', () => {
       {
         $set: {
           documentContent: saved,
-          citationTargets: [{ key: bookPassageKey(address), blockId }],
+          citationTargets: [
+            {
+              key: bookPassageKey(address),
+              blockId,
+              excerpt: expect.any(String),
+            },
+          ],
         },
       }
     );
+  });
+
+  it('indexes two citing blocks for one source without verifying the same target twice', async () => {
+    existingDocument(draft);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const verify = vi.fn().mockResolvedValue(true);
+    const secondBlock = '00000000-0000-4000-8000-000000000002';
+    const linked = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'First point',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Source' },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: secondBlock },
+            content: [
+              {
+                type: 'text',
+                text: 'Second point',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Source' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    await saveDocument(id, owner, linked, verify);
+    expect(verify).toHaveBeenCalledExactlyOnceWith(address);
+    expect(update).toHaveBeenCalledWith(expect.anything(), {
+      $set: {
+        documentContent: { ...linked, revision: 5 },
+        citationTargets: [
+          { key: bookPassageKey(address), blockId, excerpt: 'First point' },
+          {
+            key: bookPassageKey(address),
+            blockId: secondBlock,
+            excerpt: 'Second point',
+          },
+        ],
+      },
+    });
   });
 
   it('skips the write for a stale or unverified new citation', async () => {
@@ -483,7 +570,9 @@ describe('native document saves', () => {
         {
           _id: id,
           name: 'Notes',
-          citationTargets: [{ key: bookPassageKey(address), blockId }],
+          citationTargets: [
+            { key: bookPassageKey(address), blockId, excerpt: 'Notes' },
+          ],
         },
       ],
     };
@@ -491,7 +580,7 @@ describe('native document saves', () => {
       .spyOn(ResourceModel, 'find')
       .mockReturnValue(query as never);
     await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([
-      { id: String(id), name: 'Notes', blockId },
+      { id: String(id), name: 'Notes', blockId, excerpt: 'Notes' },
     ]);
     expect(find).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -499,13 +588,129 @@ describe('native document saves', () => {
         deleted: false,
         'citationTargets.key': { $eq: bookPassageKey(address) },
       }),
-      {
-        name: 1,
-        citationTargets: {
-          $elemMatch: { key: { $eq: bookPassageKey(address) } },
-        },
-      }
+      { name: 1, citationTargets: 1 }
     );
+  });
+
+  it('returns distinct citing blocks in document order without unrelated targets', async () => {
+    const secondBlock = '00000000-0000-4000-8000-000000000002';
+    const key = bookPassageKey(address);
+    vi.spyOn(ResourceModel, 'find').mockReturnValue({
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [
+        {
+          _id: id,
+          name: 'Notes',
+          citationTargets: [
+            { key, blockId, excerpt: 'First reflection' },
+            { key: 'unrelated', blockId: secondBlock },
+            { key, blockId: secondBlock, excerpt: 'Second reflection' },
+          ],
+        },
+      ],
+    } as never);
+    await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([
+      { id: String(id), name: 'Notes', blockId, excerpt: 'First reflection' },
+      {
+        id: String(id),
+        name: 'Notes',
+        blockId: secondBlock,
+        excerpt: 'Second reflection',
+      },
+    ]);
+  });
+
+  it('reads all matches from an older single-block index without changing the Document', async () => {
+    const secondBlock = '00000000-0000-4000-8000-000000000002';
+    const legacyContent = {
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            ...paragraph,
+            content: [
+              {
+                type: 'text',
+                text: 'First',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Source' },
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: 'paragraph',
+            attrs: { id: secondBlock },
+            content: [
+              {
+                type: 'text',
+                text: 'Second',
+                marks: [
+                  {
+                    type: documentSourceLink,
+                    attrs: { address, label: 'Source' },
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const find = vi.spyOn(ResourceModel, 'find');
+    find.mockReturnValueOnce({
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [
+        {
+          _id: id,
+          name: 'Legacy notes',
+          citationTargets: [{ key: bookPassageKey(address), blockId }],
+        },
+      ],
+    } as never);
+    find.mockReturnValueOnce({
+      lean: async () => [{ _id: id, documentContent: legacyContent }],
+    } as never);
+    await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([
+      { id: String(id), name: 'Legacy notes', blockId, excerpt: 'First' },
+      {
+        id: String(id),
+        name: 'Legacy notes',
+        blockId: secondBlock,
+        excerpt: 'Second',
+      },
+    ]);
+    expect(find).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        userId: { $eq: owner },
+        deleted: false,
+        _id: { $in: [id] },
+      }),
+      { documentContent: 1 }
+    );
+  });
+
+  it('hides a legacy match if its Document becomes unavailable before content is read', async () => {
+    const find = vi.spyOn(ResourceModel, 'find');
+    find.mockReturnValueOnce({
+      sort: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: async () => [
+        {
+          _id: id,
+          name: 'Hidden notes',
+          citationTargets: [{ key: bookPassageKey(address), blockId }],
+        },
+      ],
+    } as never);
+    find.mockReturnValueOnce({ lean: async () => [] } as never);
+    await expect(findDocumentBacklinks(owner, address)).resolves.toEqual([]);
   });
 
   it('rejects a simultaneous edit with a conflicting document at the next revision', async () => {
