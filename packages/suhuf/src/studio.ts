@@ -21,6 +21,7 @@ import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
 import { DocumentConflictReviewPreview } from './components/workspace/DocumentConflictReviewPreview';
+import { BookAnnotationDialogPreview } from './components/workspace/BookAnnotationDialog';
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -101,6 +102,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf book highlight',
+      variants: 'Standard highlight and private comment',
+      description:
+        'Save selected source wording as a private highlight or comment.',
+      usage:
+        '<BookAnnotationDialog source={source} passage={uuid} selectedText={selectedText} onClose={close} />',
+      Preview: BookAnnotationDialogPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf Connections history',

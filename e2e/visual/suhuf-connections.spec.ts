@@ -323,6 +323,8 @@ async function setup(
         };
       if (patch.connectionHistory)
         config.connectionHistory = patch.connectionHistory;
+      if (patch.readingFiles)
+        config.readingFiles = { ...config.readingFiles, ...patch.readingFiles };
       if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
@@ -617,6 +619,183 @@ test('groups citing Document matches and navigates them in Connections', async (
     page.getByTestId('suhuf-bottom-panel-header').getByText('1 of 2')
   ).toBeVisible();
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`saves a private book highlight and comment and reopens its passage in ${theme}`, async ({
+    page,
+  }, info) => {
+    await setup(page, theme);
+    const pane = page.getByRole('region', { name: 'Left pane' });
+    const words = pane
+      .locator('[data-reading-ayah="1"] [data-reading-text]')
+      .first();
+    await expect(words).toBeVisible();
+    const selectedText = (await words.textContent())!.trim();
+    const annotations: Record<string, unknown>[] = [];
+    await page.route('http://localhost:4005/suhuf/citations**', (route) => {
+      const url = new URL(route.request().url());
+      return route.fulfill({
+        json: {
+          citation: {
+            address: {
+              source: url.searchParams.get('source'),
+              edition: 'fixture-edition',
+              kind: 'ayah',
+              passage: url.searchParams.get('uuid'),
+            },
+            label: 'Arabic Quran · 1:1',
+          },
+          uuid: 1,
+          title: 'Arabic Quran',
+          quotationText: selectedText,
+          files: [],
+        },
+      });
+    });
+    await page.route('http://localhost:4005/suhuf/annotations**', (route) => {
+      const method = route.request().method();
+      if (method === 'POST') {
+        const body = route.request().postDataJSON();
+        const item = {
+          _id: 'a'.repeat(24),
+          ...body,
+          uuid: body.passage,
+          edition: 'fixture-edition',
+          kind: 'ayah',
+          label: 'Arabic Quran · 1:1',
+          offset: 0,
+          status: 'current',
+        };
+        annotations.push(item);
+        return route.fulfill({ status: 201, json: item });
+      }
+      if (method === 'DELETE') {
+        annotations.length = 0;
+        return route.fulfill({ json: { deleted: true } });
+      }
+      return route.fulfill({ json: { items: annotations, nextCursor: null } });
+    });
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    await page
+      .getByRole('dialog', { name: 'Passage connections' })
+      .getByRole('button', { name: 'Highlight selected words' })
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Highlight passage' });
+    await dialog
+      .getByRole('textbox', { name: 'Private comment (optional)' })
+      .fill('Ask my teacher about this wording.');
+    await dialog.getByRole('button', { name: 'Save highlight' }).click();
+    await expect(dialog).not.toBeVisible();
+    await pane.getByRole('button', { name: 'Highlights' }).click();
+    await expect(
+      pane.getByText('Ask my teacher about this wording.')
+    ).toBeVisible();
+    await info.attach('book-highlight-and-comment', {
+      body: await pane.screenshot(),
+      contentType: 'image/png',
+    });
+    await pane.getByRole('button', { name: 'Highlights' }).click();
+    await expect(
+      pane.getByRole('button', { name: /Open comment on/ }).first()
+    ).toBeVisible({ timeout: 5000 });
+    await pane
+      .getByRole('button', { name: /Open comment on/ })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('dialog', { name: 'Book comment' })
+    ).toContainText('Ask my teacher about this wording.');
+    await page.keyboard.press('Escape');
+    await pane.getByRole('button', { name: 'Highlights' }).click();
+    await pane.getByRole('button', { name: 'Highlights' }).click();
+    expect(annotations).toHaveLength(1);
+    expect(annotations[0]).toMatchObject({ selectedText, color: 'yellow' });
+    await page.keyboard.press('s');
+    await expect(
+      pane.getByRole('button', { name: 'Add a comment' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const commentDialog = page.getByRole('dialog', {
+      name: 'Comment on passage',
+    });
+    await expect(commentDialog).toBeVisible();
+    await commentDialog
+      .getByRole('textbox', { name: 'Private comment' })
+      .focus();
+    await page.keyboard.press('v');
+    await expect(
+      commentDialog.getByRole('textbox', { name: 'Private comment' })
+    ).toHaveValue('v');
+    await commentDialog
+      .getByRole('textbox', { name: 'Private comment' })
+      .fill('');
+    await commentDialog.getByRole('button', { name: 'Save comment' }).click();
+    await expect(commentDialog.getByRole('alert')).toContainText(
+      'Write a comment'
+    );
+    await commentDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(
+      pane.getByRole('button', { name: 'Add a comment' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Shift+h');
+    await expect(
+      pane.getByRole('button', { name: 'Highlight text' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    await expect(
+      page.getByRole('dialog', { name: 'Highlight passage' })
+    ).toBeVisible();
+    await page
+      .getByRole('dialog', { name: 'Highlight passage' })
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+    await page.keyboard.press('v');
+    await expect(
+      pane.getByRole('button', { name: 'Select text' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    const highlightsButton = pane.getByRole('button', { name: 'Highlights' });
+    if ((await highlightsButton.getAttribute('aria-pressed')) !== 'true')
+      await highlightsButton.click();
+    await expect(
+      pane.getByText('Ask my teacher about this wording.')
+    ).toBeVisible();
+    await pane
+      .getByRole('region', { name: 'Book sidebar' })
+      .getByRole('button', { name: /Arabic Quran/ })
+      .click();
+    await expect(
+      pane.locator('[data-reading-passage-uuid="1"]').first()
+    ).toBeVisible();
+    await pane.getByRole('button', { name: /Delete annotation:/ }).click();
+    await expect(pane.getByText('No highlights yet.')).toBeVisible();
+    await pane.getByRole('button', { name: 'Highlights' }).click();
+    await expect(
+      pane.getByRole('button', { name: /Open comment on/ })
+    ).toHaveCount(0);
+  });
+}
 
 test('history uses the Suhuf palette in light mode', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T09:25:00.000Z'));

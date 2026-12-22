@@ -11,7 +11,7 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -31,6 +31,8 @@ import {
 import { NewFileIcon } from '../icons/PersonalFileActionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
+import { BookAnnotationDialog } from './BookAnnotationDialog';
+import { BsHighlights } from 'react-icons/bs';
 import {
   citationQueryKey,
   getPassageCitation,
@@ -153,6 +155,7 @@ export function PassageConnectionsContent({
   play,
   addCitation,
   addQuotation,
+  addHighlight,
   backlinks,
   onBacklink,
   backlinkStatus,
@@ -164,6 +167,7 @@ export function PassageConnectionsContent({
   play?: () => void;
   addCitation?: () => void;
   addQuotation?: () => void;
+  addHighlight?: () => void;
   backlinks?: CitationBacklink[];
   onBacklink?: (files: CitationBacklink[]) => void;
   backlinkStatus?: ReactNode;
@@ -310,6 +314,18 @@ export function PassageConnectionsContent({
               </Button>
             </Tooltip>
           )}
+          {addHighlight && (
+            <Tooltip content="Highlight selected words">
+              <Button
+                size="xs"
+                variant="ghost"
+                aria-label="Highlight selected words"
+                onClick={addHighlight}
+              >
+                <BsHighlights aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          )}
         </>
       }
     />
@@ -318,11 +334,18 @@ export function PassageConnectionsContent({
 
 function SelectionConnections({
   onAddCitation,
+  onAddAnnotation,
 }: {
   onAddCitation: (selection: {
     citation: DocumentCitation;
     direction: Direction;
     quotation?: string;
+  }) => void;
+  onAddAnnotation: (selection: {
+    source: string;
+    passage: number;
+    selectedText: string;
+    requireComment?: boolean;
   }) => void;
 }) {
   const {
@@ -361,6 +384,31 @@ function SelectionConnections({
       ),
     [resolved, selection?.selectedText]
   );
+  useEffect(() => {
+    if (
+      !connectionPopoverOpen ||
+      !selection?.intent ||
+      !selection.selectedText ||
+      !selection.passage ||
+      !resolved?.citation ||
+      !quotation
+    )
+      return;
+    onAddAnnotation({
+      source: selection.source,
+      passage: selection.passage.uuid,
+      selectedText: quotation,
+      requireComment: selection.intent === 'comment',
+    });
+    setConnectionPopoverOpen(false);
+  }, [
+    connectionPopoverOpen,
+    onAddAnnotation,
+    quotation,
+    resolved,
+    selection,
+    setConnectionPopoverOpen,
+  ]);
   const candidates =
     selection?.passage &&
     (isReference ||
@@ -494,6 +542,21 @@ function SelectionConnections({
                       }
                     : undefined
                 }
+                addHighlight={
+                  resolved?.citation &&
+                  quotation &&
+                  selection?.passage &&
+                  selection.selectedText
+                    ? () => {
+                        onAddAnnotation({
+                          source: selection.source,
+                          passage: selection.passage!.uuid,
+                          selectedText: quotation,
+                        });
+                        setConnectionPopoverOpen(false);
+                      }
+                    : undefined
+                }
                 backlinks={resolved?.files}
                 backlinkStatus={
                   lookup.isPending && lookup.fetchStatus === 'fetching' ? (
@@ -555,6 +618,12 @@ export function PassageConnectionsPopover() {
     direction: Direction;
     quotation?: string;
   }>();
+  const [annotationSelection, setAnnotationSelection] = useState<{
+    source: string;
+    passage: number;
+    selectedText: string;
+    requireComment?: boolean;
+  }>();
   const openDocuments = panels.flatMap(({ tabs }) =>
     (tabs ?? []).flatMap((tab) =>
       tab.fileType === 'user' && tab.source && tab.name
@@ -573,12 +642,19 @@ export function PassageConnectionsPopover() {
     <>
       <SelectionConnections
         onAddCitation={setChosenPassage}
+        onAddAnnotation={setAnnotationSelection}
         key={
           connectionSelection
             ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
             : 'none'
         }
       />
+      {annotationSelection && (
+        <BookAnnotationDialog
+          {...annotationSelection}
+          onClose={() => setAnnotationSelection(undefined)}
+        />
+      )}
       {chosenPassage && (
         <CitationDocumentChooser
           label={chosenPassage.citation.label}

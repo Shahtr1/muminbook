@@ -30,6 +30,8 @@ import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
+import { useBookHighlights } from './hooks/useBookHighlights';
+import { BookCommentMarkers } from './BookCommentMarkers';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -179,6 +181,11 @@ export function ConnectionReader({
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const bookRoot = useRef<HTMLDivElement>(null);
+  const bookMarkers = useBookHighlights(
+    tab.kind === 'book' ? tab.source : undefined,
+    bookRoot
+  );
   const destination = books.find((book) => book.uuid === tab.source);
   const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
     area: 'connections',
@@ -212,74 +219,78 @@ export function ConnectionReader({
       ) : initial ? (
         <>
           <Flex
+            position="relative"
             data-connection-reading-content=""
             flex="1"
             minH={0}
             minW={0}
             direction="column"
           >
-            <ReadingViewPanel
-              key={`${connectionId(tab)}:${jump.revision}`}
-              source={tab.source}
-              readOnly
-              transparentErrors
-              toolbarOrientation="vertical"
-              renderReadingTools={() => (
-                <Box
-                  display={{ base: 'none', md: 'block' }}
-                  alignSelf="flex-end"
-                  flexShrink={0}
-                >
-                  <ReadingToolSidebar
-                    readOnly
-                    compactButtons
-                    passageStore={passageStore}
-                    textScale={textScale}
-                    onTextScaleChange={onTextScaleChange}
-                  />
-                </Box>
-              )}
-              textScale={textScale}
-              onTextScaleChange={onTextScaleChange}
-              initialPosition={initial}
-              selectedPassageUuid={
-                target?.kind === 'book' ? target.uuid : undefined
-              }
-              onPositionChange={savePosition}
-              passageStore={passageStore}
-              surahs={surahs}
-              quranStructure={quranStructure}
-              translationAppearance={sahihReadingAppearance}
-              tafsirAppearance={tafsirReadingAppearance}
-              scrollbarClassName={suhufScrollbarClassName}
-              onFootnoteSelect={
-                tab.source === 'sahih'
-                  ? (uuid, id) => {
-                      setFootnoteSelection({
-                        uuid,
-                        id,
-                        readingUuid: passageStore.getPassage()?.uuid,
-                      });
-                      setFootnotesOpen(true);
-                    }
-                  : undefined
-              }
-              renderTranslationAside={
-                tab.source === 'sahih'
-                  ? (ayat) =>
-                      ayat.some((ayah) => ayah.content.footnotes?.length) ? (
-                        <SahihFootnotes
-                          position="right"
-                          ayat={ayat}
-                          passageStore={passageStore}
-                          selection={footnoteSelection}
-                          expanded={footnotesOpen}
-                          onToggle={() => setFootnotesOpen((open) => !open)}
-                        />
-                      ) : null
-                  : undefined
-              }
-            />
+            <Flex ref={bookRoot} flex="1" minH={0} minW={0}>
+              <ReadingViewPanel
+                key={`${connectionId(tab)}:${jump.revision}`}
+                source={tab.source}
+                readOnly
+                transparentErrors
+                toolbarOrientation="vertical"
+                renderReadingTools={() => (
+                  <Box
+                    display={{ base: 'none', md: 'block' }}
+                    alignSelf="flex-end"
+                    flexShrink={0}
+                  >
+                    <ReadingToolSidebar
+                      readOnly
+                      compactButtons
+                      passageStore={passageStore}
+                      textScale={textScale}
+                      onTextScaleChange={onTextScaleChange}
+                    />
+                  </Box>
+                )}
+                textScale={textScale}
+                onTextScaleChange={onTextScaleChange}
+                initialPosition={initial}
+                selectedPassageUuid={
+                  target?.kind === 'book' ? target.uuid : undefined
+                }
+                onPositionChange={savePosition}
+                passageStore={passageStore}
+                surahs={surahs}
+                quranStructure={quranStructure}
+                translationAppearance={sahihReadingAppearance}
+                tafsirAppearance={tafsirReadingAppearance}
+                scrollbarClassName={suhufScrollbarClassName}
+                onFootnoteSelect={
+                  tab.source === 'sahih'
+                    ? (uuid, id) => {
+                        setFootnoteSelection({
+                          uuid,
+                          id,
+                          readingUuid: passageStore.getPassage()?.uuid,
+                        });
+                        setFootnotesOpen(true);
+                      }
+                    : undefined
+                }
+                renderTranslationAside={
+                  tab.source === 'sahih'
+                    ? (ayat) =>
+                        ayat.some((ayah) => ayah.content.footnotes?.length) ? (
+                          <SahihFootnotes
+                            position="right"
+                            ayat={ayat}
+                            passageStore={passageStore}
+                            selection={footnoteSelection}
+                            expanded={footnotesOpen}
+                            onToggle={() => setFootnotesOpen((open) => !open)}
+                          />
+                        ) : null
+                    : undefined
+                }
+              />
+            </Flex>
+            <BookCommentMarkers markers={bookMarkers} />
             {renderMobileTools(
               <Box display={{ base: 'block', md: 'none' }}>
                 <ConnectionReadingToolsToggle

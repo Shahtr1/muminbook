@@ -10,6 +10,7 @@ import {
 import {
   createSuhufRouter,
   createCitationRouter,
+  createAnnotationRouter,
   completeSuhufOpening,
   detachDeletedFiles,
   deleteSuhuf,
@@ -109,6 +110,12 @@ export function registerRoutes(app: Express) {
       resolvePassage: resolveBookCitation,
       findBacklinks: findDocumentBacklinks,
     })
+  );
+  app.use(
+    '/suhuf/annotations',
+    authenticate(),
+    resolveFeatureOwner,
+    createAnnotationRouter(resolveBookCitation)
   );
   app.use(
     '/suhuf',

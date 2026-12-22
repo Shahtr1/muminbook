@@ -3,6 +3,7 @@ import {
   chakra,
   Flex,
   Icon,
+  Kbd,
   type SystemStyleObject,
 } from '@chakra-ui/react';
 
@@ -96,6 +97,7 @@ export function ReadingPassageNumber({
 
 export const ReadingToolSidebar = ({
   onToolSelect,
+  activeTool = 'text-select',
   passageStore,
   renderPosition,
   textScale,
@@ -107,6 +109,7 @@ export const ReadingToolSidebar = ({
   compactButtons = false,
 }: {
   onToolSelect?: (id: string) => void;
+  activeTool?: 'text-select' | 'comment' | 'highlight';
   passageStore?: ReadingPassageStore;
   renderPosition?: (passage: QuranPassage) => ReactNode;
   textScale?: number;
@@ -138,6 +141,8 @@ export const ReadingToolSidebar = ({
     content: ReactNode;
     onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
     disabled?: boolean;
+    id?: string;
+    shortcut?: string;
   }[] = (
     readOnly
       ? []
@@ -145,21 +150,26 @@ export const ReadingToolSidebar = ({
           {
             label: 'Select text',
             id: 'text-select',
+            shortcut: 'V',
             icon: FaArrowPointer,
           },
           {
             label: 'Add a comment',
             id: 'comment',
+            shortcut: 'S',
             icon: FaComment,
           },
           {
             label: 'Highlight text',
             id: 'highlight',
+            shortcut: 'Shift+H',
             icon: FaHighlighter,
           },
         ]
-  ).map(({ label, id, icon: ToolIcon }) => ({
+  ).map(({ label, id, shortcut, icon: ToolIcon }) => ({
     label,
+    id,
+    shortcut,
     content: (
       <Icon boxSize={3} asChild>
         <ToolIcon />
@@ -221,7 +231,9 @@ export const ReadingToolSidebar = ({
         {tools.map((item) => (
           <Tooltip
             key={item.label}
-            content={item.label}
+            content={
+              item.shortcut ? `${item.label} (${item.shortcut})` : item.label
+            }
             variant="inverted"
             positioning={{
               placement: horizontal ? 'bottom' : 'left',
@@ -230,12 +242,15 @@ export const ReadingToolSidebar = ({
             <chakra.button
               type="button"
               aria-label={item.label}
+              aria-keyshortcuts={item.shortcut}
+              aria-pressed={item.id ? activeTool === item.id : undefined}
               disabled={item.disabled}
               _hover={{ bg: iconHoverGray }}
               _disabled={{ opacity: 0.45 }}
-              display="grid"
+              display={item.id ? 'flex' : 'grid'}
+              flexDirection={item.id ? 'column' : undefined}
               placeItems="center"
-              color={iconColor}
+              color={item.id === activeTool ? icon.active : iconColor}
               fontSize={rail?.labelFontSize ?? 'xs'}
               fontWeight="semibold"
               css={[
@@ -257,6 +272,20 @@ export const ReadingToolSidebar = ({
               onClick={item.onClick}
             >
               {item.content}
+              {item.shortcut && (
+                <Kbd
+                  bg="transparent"
+                  border="none"
+                  boxShadow="none"
+                  color={item.id === activeTool ? icon.active : iconColor}
+                  fontSize="8px"
+                  lineHeight="1"
+                  p="0"
+                  minW="0"
+                >
+                  {item.shortcut === 'Shift+H' ? '⇧H' : item.shortcut}
+                </Kbd>
+              )}
             </chakra.button>
           </Tooltip>
         ))}

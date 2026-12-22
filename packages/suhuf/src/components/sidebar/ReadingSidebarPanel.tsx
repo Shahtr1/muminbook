@@ -234,7 +234,7 @@ export const ReadingSidebarPanel = ({
             py={2}
             px={activeTab === 'list' ? 0 : 2}
             direction="column"
-            overflowY="auto"
+            overflowY={activeTab === 'list' ? 'auto' : 'hidden'}
           >
             {renderListContent()}
           </Flex>

@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Direction from '../direction.js';
 import FileType from '../fileType.js';
 import SuhufModel from '../models/suhuf.model.js';
+import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import {
   configSuhufHandler,
   getSuhufHandler,
@@ -339,6 +340,22 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
   it('merges reading preferences per account and removes them on account deletion', async () => {
     const reader = new mongoose.Types.ObjectId();
     const other = new mongoose.Types.ObjectId();
+    const annotation = {
+      source: 'sahih',
+      edition: 'fixture:1',
+      kind: 'ayah',
+      passage: '1',
+      uuid: 1,
+      label: 'Saheeh International · 1:1',
+      selectedText: 'In the name',
+      offset: 0,
+      color: 'yellow',
+      comment: 'A private question',
+    } as const;
+    await SuhufAnnotationModel.create([
+      { owner: reader, ...annotation },
+      { owner: other, ...annotation },
+    ]);
     expect(await getQuranReadingPreferences(reader)).toEqual({});
 
     await saveQuranReadingPreferences(reader, { juz: '#165c96' });
@@ -368,6 +385,10 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       connectionTextScale: { ar: 80, en: 130 },
     });
     await deleteOwnedSuhufData(reader);
+    expect(await SuhufAnnotationModel.countDocuments({ owner: reader })).toBe(
+      0
+    );
+    expect(await SuhufAnnotationModel.countDocuments({ owner: other })).toBe(1);
     expect(await getQuranReadingPreferences(reader)).toEqual({});
     expect(await getQuranReadingPreferences(other)).toEqual({ juz: '#339933' });
   });

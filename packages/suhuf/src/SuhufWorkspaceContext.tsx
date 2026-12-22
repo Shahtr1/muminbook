@@ -74,6 +74,7 @@ export interface ConnectionSelection {
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
   selectedText?: string;
+  intent?: 'highlight' | 'comment';
 }
 
 function selectionRect() {
@@ -184,7 +185,8 @@ interface WorkspaceContext extends WorkspaceData {
     passage: Pick<QuranPassage, 'uuid'>,
     direction: Direction,
     play?: () => void,
-    rect?: DOMRect
+    rect?: DOMRect,
+    intent?: 'highlight' | 'comment'
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -300,7 +302,8 @@ export function SuhufProvider({
       passage: Pick<QuranPassage, 'uuid'>,
       direction: Direction,
       play?: () => void,
-      rect?: DOMRect
+      rect?: DOMRect,
+      intent?: 'highlight' | 'comment'
     ) => {
       setConnectionSelection({
         source,
@@ -309,6 +312,7 @@ export function SuhufProvider({
         rect: rect ?? selectionRect(),
         play,
         selectedText: window.getSelection()?.toString() || undefined,
+        intent,
       });
       setConnectionPopoverOpen(true);
     },

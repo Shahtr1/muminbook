@@ -6,6 +6,7 @@ import { listOwnedExplorerData } from '@muminbook/explorer-server';
 import {
   getQuranReadingPreferences,
   listOwnedSuhufData,
+  listOwnedSuhufAnnotations,
 } from '@muminbook/suhuf-server';
 import { getDeactivatedAccount } from './account-lifecycle.controller.js';
 import { getLifecycleAccount } from '../services/account-lifecycle.service.js';
@@ -45,6 +46,13 @@ async function* exportAccountData(user: UserDocument) {
     yield* asJson(suhuf);
   } finally {
     await suhuf.close();
+  }
+  yield ',"suhufAnnotations":';
+  const annotations = listOwnedSuhufAnnotations(user._id);
+  try {
+    yield* asJson(annotations);
+  } finally {
+    await annotations.close();
   }
   yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}`;
   yield `,"sadaWindow":${JSON.stringify(await getSadaWindow(user._id))}}`;

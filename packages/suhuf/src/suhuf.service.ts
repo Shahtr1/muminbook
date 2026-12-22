@@ -15,6 +15,46 @@ export interface CitationBacklink {
 }
 
 export const citationQueryKey = ['suhuf-citations'] as const;
+export const annotationQueryKey = ['suhuf-annotations'] as const;
+export interface BookAnnotation {
+  _id: string;
+  source: string;
+  edition: string;
+  kind: string;
+  passage: string;
+  uuid: number;
+  label: string;
+  selectedText: string;
+  offset: number;
+  color: 'yellow';
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+  status: 'current' | 'changed';
+}
+
+export const getBookAnnotations = (
+  source?: string,
+  cursor?: string,
+  signal?: AbortSignal
+) =>
+  API.get<{ items: BookAnnotation[]; nextCursor: string | null }>(
+    `/suhuf/annotations?${source ? `source=${encodeURIComponent(source)}&` : ''}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}`,
+    { signal }
+  );
+export const createBookAnnotation = (data: {
+  source: string;
+  passage: number;
+  selectedText: string;
+  color: BookAnnotation['color'];
+  comment: string;
+}) => API.post<BookAnnotation>('/suhuf/annotations', data);
+export const updateBookAnnotation = (
+  id: string,
+  data: { color?: BookAnnotation['color']; comment?: string }
+) => API.patch<BookAnnotation>(`/suhuf/annotations/${id}`, data);
+export const deleteBookAnnotation = (id: string) =>
+  API.delete(`/suhuf/annotations/${id}`);
 export const getPassageCitation = (
   source: string,
   uuid: number,
