@@ -9,6 +9,7 @@ import { LuX } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 import { useDeleteBookAnnotation } from '../../hooks/useBookAnnotationChanges';
 import type { BookAnnotationMarker } from './hooks/useBookHighlights';
+import { EditBookComment } from './EditBookComment';
 
 export function BookAnnotationMarkers({
   markers,
@@ -21,6 +22,7 @@ export function BookAnnotationMarkers({
 }) {
   const { text, icon, border } = useSemanticColors();
   const [openId, setOpenId] = useState<string>();
+  const [editing, setEditing] = useState<BookAnnotationMarker>();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const controlStyle = {
@@ -102,6 +104,18 @@ export function BookAnnotationMarkers({
                       >
                         {marker.comment}
                       </Text>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        mt="2"
+                        disabled={marker.pending}
+                        onClick={() => {
+                          setOpenId(undefined);
+                          setEditing(marker);
+                        }}
+                      >
+                        Edit comment
+                      </Button>
                     </XPopoverContent>
                   </Popover.Positioner>
                 </Portal>
@@ -122,6 +136,13 @@ export function BookAnnotationMarkers({
           marker.container,
           marker.id
         )
+      )}
+      {editing && (
+        <EditBookComment
+          id={editing.id}
+          comment={editing.comment}
+          onClose={() => setEditing(undefined)}
+        />
       )}
     </>
   );

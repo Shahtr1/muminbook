@@ -21,11 +21,21 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
   const [comparing, setComparing] = useState(false);
   const [comparisonSplit, setComparisonSplit] = useState(50);
   const comparisonId = useId();
-  const { original, address, label } = node.attrs as DocumentCitation & {
-    address: BookPassageAddress;
-    original: string;
-  };
+  const { original, address, label, replacement } =
+    node.attrs as DocumentCitation & {
+      address: BookPassageAddress;
+      original: string;
+      replacement?: DocumentCitation;
+    };
   const edited = quotationEdited(node.textContent, original);
+
+  function openSource(citation: DocumentCitation, rect: DOMRect) {
+    editor.view.dom.dispatchEvent(
+      new CustomEvent('document-quotation-open', {
+        detail: { address: citation.address, rect, position: getPos() },
+      })
+    );
+  }
 
   function restore() {
     const position = getPos();
@@ -54,19 +64,33 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
           variant="ghost"
           data-document-citation={JSON.stringify(address)}
           aria-label={`Open source: ${label}`}
-          onClick={(event) =>
-            editor.view.dom.dispatchEvent(
-              new CustomEvent('document-quotation-open', {
-                detail: {
-                  address,
-                  rect: event.currentTarget.getBoundingClientRect(),
-                },
-              })
-            )
-          }
+          onClick={(event) => {
+            event.stopPropagation();
+            openSource(
+              { address, label },
+              event.currentTarget.getBoundingClientRect()
+            );
+          }}
         >
           {label}
         </Button>
+        {replacement && (
+          <Button
+            size="xs"
+            variant="ghost"
+            data-document-citation={JSON.stringify(replacement.address)}
+            aria-label={`Open replacement source: ${replacement.label}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              openSource(
+                replacement,
+                event.currentTarget.getBoundingClientRect()
+              );
+            }}
+          >
+            Related source · {replacement.label}
+          </Button>
+        )}
         {edited && (
           <Button size="xs" variant="ghost" onClick={() => setComparing(true)}>
             Edited quotation
@@ -172,6 +196,7 @@ export const DocumentQuotation = Node.create({
       original: { default: '', rendered: false },
       address: { default: null, rendered: false },
       label: { default: '', rendered: false },
+      replacement: { default: null, rendered: false },
     };
   },
   parseHTML() {
@@ -184,7 +209,13 @@ export const DocumentQuotation = Node.create({
           const encoded = element.getAttribute('data-document-citation');
           if (!original || !label || !encoded) return false;
           try {
-            return { original, label, address: JSON.parse(encoded) };
+            const replacement = element.getAttribute('data-replacement');
+            return {
+              original,
+              label,
+              address: JSON.parse(encoded),
+              replacement: replacement ? JSON.parse(replacement) : null,
+            };
           } catch {
             return false;
           }
@@ -193,7 +224,7 @@ export const DocumentQuotation = Node.create({
     ];
   },
   renderHTML({ node }) {
-    const { original, address, label } = node.attrs;
+    const { original, address, label, replacement } = node.attrs;
     return [
       'blockquote',
       {
@@ -201,6 +232,7 @@ export const DocumentQuotation = Node.create({
         'data-original': original,
         'data-document-citation': JSON.stringify(address),
         'data-label': label,
+        ...(replacement && { 'data-replacement': JSON.stringify(replacement) }),
       },
       0,
     ];

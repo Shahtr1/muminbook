@@ -22,6 +22,7 @@ import { suhufIdentity } from './suhufIdentity';
 import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
 import { DocumentConflictReviewPreview } from './components/workspace/DocumentConflictReviewPreview';
 import { BookCommentPopoverPreview } from './components/workspace/BookCommentPopover';
+import { EditBookCommentPreview } from './components/workspace/EditBookComment';
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -110,6 +111,26 @@ export const suhufStudio = {
       usage:
         '<BookCommentPopover source={source} passage={uuid} selectedText={selectedText} anchorRect={rect} onClose={close} />',
       Preview: BookCommentPopoverPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf edit comment',
+      variants: 'Existing private comment, cancel and save',
+      description:
+        'Revise a saved comment without changing its selected source wording.',
+      usage: '<EditBookComment id={id} comment={comment} onClose={close} />',
+      Preview: EditBookCommentPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Suhuf reference repair',
+      variants: 'Changed citation and preserved quotation provenance',
+      description:
+        'Open the sample citation or quotation and choose a replacement source.',
+      usage:
+        '<DocumentEditor onCitationOpen={followCitation} onChooseSource={chooseSource} />',
+      Preview: () =>
+        createElement(DocumentEditorPreview, { repairExample: true }),
     },
     {
       category: 'patterns',

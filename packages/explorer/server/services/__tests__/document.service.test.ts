@@ -117,6 +117,100 @@ describe('saved quotations', () => {
       }).success
     ).toBe(false);
   });
+
+  it('validates and indexes a replacement reference separately from the original quotation', () => {
+    const replacement = {
+      address: { ...address, edition: 'current-edition' },
+      label: 'Current source',
+    };
+    const saved = documentSaveSchema.parse({
+      ...draft,
+      content: {
+        type: 'doc',
+        content: [{ ...quotation, attrs: { ...quotation.attrs, replacement } }],
+      },
+    });
+    expect(saved.content.content?.[0].attrs).toMatchObject({
+      original: 'The original words',
+      address,
+      replacement,
+    });
+    expect(
+      documentCitations(saved.content).map(({ citation }) => citation.address)
+    ).toEqual([address, replacement.address]);
+    expect(
+      documentSaveSchema.safeParse({
+        ...draft,
+        content: {
+          type: 'doc',
+          content: [
+            {
+              ...quotation,
+              attrs: {
+                ...quotation.attrs,
+                replacement: { ...replacement, address: null },
+              },
+            },
+          ],
+        },
+      }).success
+    ).toBe(false);
+  });
+
+  it('rechecks the replacement without requiring a previously saved original edition to remain available', async () => {
+    const current = documentSaveSchema.parse({
+      ...draft,
+      content: { type: 'doc', content: [quotation] },
+    });
+    const replacement = {
+      address: { ...address, edition: 'new-edition' },
+      label: 'New edition',
+    };
+    const repaired = documentSaveSchema.parse({
+      ...current,
+      content: {
+        type: 'doc',
+        content: [{ ...quotation, attrs: { ...quotation.attrs, replacement } }],
+      },
+    });
+    existingDocument(current);
+    const update = vi
+      .spyOn(ResourceModel, 'updateOne')
+      .mockResolvedValue({ matchedCount: 1 } as never);
+    const verify = vi.fn().mockResolvedValue(false);
+    await expect(
+      saveDocument(id, owner, repaired, verify)
+    ).rejects.toMatchObject({ statusCode: 422 });
+    expect(update).not.toHaveBeenCalled();
+    verify.mockResolvedValue(true);
+    await saveDocument(id, owner, repaired, verify);
+    expect(verify.mock.calls).toEqual([
+      [replacement.address],
+      [replacement.address],
+    ]);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        'documentContent.revision': { $eq: current.revision },
+      }),
+      {
+        $set: {
+          documentContent: { ...repaired, revision: repaired.revision + 1 },
+          citationTargets: [
+            {
+              key: documentCitationKey(address),
+              blockId,
+              excerpt: expect.any(String),
+            },
+            {
+              key: documentCitationKey(replacement.address),
+              blockId,
+              excerpt: expect.any(String),
+            },
+          ],
+        },
+      }
+    );
+  });
 });
 
 function existingDocument(documentContent: unknown) {
