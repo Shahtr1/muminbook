@@ -94,6 +94,8 @@ function PanelContent({
     clearReaderJump,
     navigateToAyah,
     selectConnectionPassage,
+    connectionSelection,
+    connectionPopoverOpen,
     setConnectionPopoverOpen,
   } = useSuhufWorkspaceContext();
   const readingSettings = panel.source
@@ -151,7 +153,13 @@ function PanelContent({
     panel.fileType === 'reading' && !onDestinationSelect
       ? panel.source
       : undefined,
-    bookRoot
+    bookRoot,
+    connectionPopoverOpen &&
+      connectionSelection?.intent === 'comment' &&
+      connectionSelection.source === panel.source &&
+      connectionSelection.direction === panel.direction
+      ? connectionSelection
+      : undefined
   );
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' && !onDestinationSelect

@@ -586,7 +586,15 @@ function DirectAnnotationSelection({
       toast.error('Select words in one passage to add an annotation.');
       return;
     }
-    if (selection.intent !== 'highlight') return;
+    if (selection.intent === 'comment') {
+      const current = selectedBookAnnotationText(selection.passage.uuid);
+      if (
+        current?.text === selectedText &&
+        current.textOffset === selection.textOffset
+      )
+        window.getSelection()?.removeAllRanges();
+      return;
+    }
     setConnectionPopoverOpen(false);
     const key = `${selection.source}:${selection.passage.uuid}:${selection.textOffset}:${selectedText}`;
     const now = Date.now();

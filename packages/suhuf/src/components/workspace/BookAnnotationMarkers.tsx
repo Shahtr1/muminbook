@@ -53,7 +53,7 @@ export function BookAnnotationMarkers({
             data-annotation-controls=""
             dir="ltr"
             position="absolute"
-            zIndex={1}
+            zIndex={2}
             align="center"
             left={`${marker.x}px`}
             top={`${marker.y}px`}

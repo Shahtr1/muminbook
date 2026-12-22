@@ -5,6 +5,8 @@ import { useEffect, useId, useState, type RefObject } from 'react';
 import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
 import { annotationTextNodes } from '../../../bookAnnotationSelection';
 import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
+import { suhufAnnotationBackgrounds } from '../../../suhufColors';
+import type { ConnectionSelection } from '../../../SuhufWorkspaceContext';
 import {
   suhufReadingRailControlGap,
   suhufReadingRailControlSize,
@@ -103,7 +105,8 @@ export function highlightRange(
 
 export function useBookHighlights(
   source: string | undefined,
-  root: RefObject<HTMLElement | null>
+  root: RefObject<HTMLElement | null>,
+  draft?: Pick<ConnectionSelection, 'passage' | 'selectedText' | 'textOffset'>
 ) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [markers, setMarkers] = useState<BookAnnotationMarker[]>([]);
@@ -135,11 +138,11 @@ export function useBookHighlights(
       (annotation) =>
         annotation.source === source && annotation.status === 'current'
     );
-    if (!current.length) return;
+    if (!current.length && !draft) return;
     const style = document.createElement('style');
     style.textContent = `
-      ::highlight(suhuf-${id}-highlight) { background-color: rgba(241, 201, 90, .42); }
-      ::highlight(suhuf-${id}-comment) { background-color: rgba(234, 128, 42, .42); }
+      ::highlight(suhuf-${id}-highlight) { background-color: ${suhufAnnotationBackgrounds.highlight}; }
+      ::highlight(suhuf-${id}-comment) { background-color: ${suhufAnnotationBackgrounds.comment}; }
     `;
     document.head.append(style);
     let frame = 0;
@@ -204,6 +207,22 @@ export function useBookHighlights(
           x: edge - textRect.left - controlSize / 2,
           y: rect.top - textRect.top + scrollTop - controlSize + 5,
         });
+      }
+      const draftText = draft?.selectedText?.trim();
+      if (draft?.passage && draftText) {
+        const parts = partsByPassage.get(draft.passage.uuid);
+        const alreadyMarked = current.some(
+          (annotation) =>
+            annotation.comment &&
+            annotation.uuid === draft.passage?.uuid &&
+            annotation.selectedText === draftText &&
+            annotation.textOffset === draft.textOffset
+        );
+        if (parts && !alreadyMarked) {
+          const range = highlightRange(parts, draftText, draft.textOffset);
+          if (range)
+            grouped.set('comment', [...(grouped.get('comment') ?? []), range]);
+        }
       }
       // Calculate in scroll-content coordinates, then anchor each control to its
       // rendered line. Scrolling moves the line and control together naturally.
@@ -303,6 +322,6 @@ export function useBookHighlights(
       registry.delete(`suhuf-${id}-comment`);
       setMarkers((previous) => (previous.length ? [] : previous));
     };
-  }, [annotations, controlGap, controlSize, id, root, source]);
+  }, [annotations, controlGap, controlSize, draft, id, root, source]);
   return { markers, controlSize, controlGap };
 }

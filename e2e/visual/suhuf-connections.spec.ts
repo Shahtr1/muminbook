@@ -713,6 +713,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByRole('button', { name: 'Select text' })
     ).toHaveAttribute('aria-pressed', 'true');
+    const selectionBackground = () =>
+      words.evaluate(
+        (element) => getComputedStyle(element, '::selection').backgroundColor
+      );
+    const arrowSelection = await selectionBackground();
     await words.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
@@ -734,6 +739,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(
       await words.evaluate((element) => getComputedStyle(element).cursor)
     ).toContain('%23f1c95a');
+    expect(await selectionBackground()).toBe(arrowSelection);
     await words.evaluate(async (element) => {
       element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -774,28 +780,53 @@ for (const theme of ['light', 'dark'] as const) {
     expect(
       await words.evaluate((element) => getComputedStyle(element).cursor)
     ).toContain('%23ea802a');
-    await words.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const selection = window.getSelection()!;
-      selection.removeAllRanges();
-      selection.addRange(range);
-      document.dispatchEvent(new Event('selectionchange'));
-    });
+    expect(await selectionBackground()).toBe(arrowSelection);
+    const selectCommentText = () =>
+      words.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection()!;
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.dispatchEvent(new Event('selectionchange'));
+      });
+    const commentMarks = () =>
+      words.evaluate(
+        (element) =>
+          [...CSS.highlights.entries()]
+            .filter(
+              ([name]) => name.startsWith('suhuf-') && name.endsWith('-comment')
+            )
+            .flatMap(([, ranges]) => [...ranges])
+            .filter((range) => element.contains(range.startContainer)).length
+      );
+    await selectCommentText();
     const firstComment = page.getByRole('dialog', {
       name: 'Comment on passage',
     });
     await expect(firstComment).toBeVisible();
     await expect(connections).not.toBeVisible();
+    await expect.poll(commentMarks).toBe(1);
+    await expect(
+      pane.getByRole('button', { name: /Delete comment on/ })
+    ).toHaveCount(0);
+    expect(annotations).toHaveLength(1);
+    await firstComment.getByRole('button', { name: 'Cancel' }).click();
+    await expect(firstComment).not.toBeVisible();
+    await expect.poll(commentMarks).toBe(0);
+    await selectCommentText();
+    await expect(firstComment).toBeVisible();
     await firstComment
       .getByRole('textbox', { name: 'Private comment' })
       .fill('Ask my teacher about this wording.');
+    await expect.poll(commentMarks).toBe(1);
     await firstComment.getByRole('button', { name: 'Save comment' }).click();
     await expect(firstComment).not.toBeVisible();
     await expect(
       pane.getByRole('button', { name: /Delete comment on/ })
     ).toBeDisabled();
     expect(annotations).toHaveLength(1);
+    await expect.poll(commentMarks).toBe(1);
     commentSave.resolve();
     await expect(firstComment.getByRole('alert')).toHaveText(
       'Could not save this comment. Try again.'
@@ -806,6 +837,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByRole('button', { name: /Delete comment on/ })
     ).toHaveCount(0);
+    await expect.poll(commentMarks).toBe(1);
     await firstComment.getByRole('button', { name: 'Save comment' }).click();
     await pane.getByRole('button', { name: 'Highlights' }).click();
     await expect(
@@ -1058,6 +1090,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByRole('button', { name: 'Select text' })
     ).toHaveAttribute('aria-pressed', 'true');
+    expect(await selectionBackground()).toBe(arrowSelection);
     await page.reload();
     const commentsButton = pane.getByRole('button', { name: 'Comments' });
     if ((await commentsButton.getAttribute('aria-pressed')) !== 'true')
