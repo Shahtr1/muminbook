@@ -257,7 +257,15 @@ for (const mode of ['light', 'dark'] as const) {
       await page
         .getByPlaceholder('Search the studio')
         .fill('Suhuf document editor');
-      const edited = page.getByRole('button', { name: 'Edited quotation' });
+      const editorPreview = page.getByRole('article').filter({
+        has: page.getByRole('heading', {
+          name: 'Suhuf document editor',
+          exact: true,
+        }),
+      });
+      const edited = editorPreview.getByRole('button', {
+        name: 'Edited quotation',
+      });
       await expect(edited).toBeVisible();
       await edited.click();
       const compare = page.getByRole('dialog', { name: 'Compare quotation' });
@@ -290,12 +298,12 @@ for (const mode of ['light', 'dark'] as const) {
       await compare.getByRole('button', { name: 'Restore original' }).click();
       await expect(edited).toHaveCount(0);
       await expect(
-        page.getByRole('button', {
+        editorPreview.getByRole('button', {
           name: 'Open source: Saheeh International · 1:1',
         })
       ).toBeVisible();
       expect(
-        await page
+        await editorPreview
           .locator('blockquote[data-document-quotation]')
           .evaluate(
             (element) => element.getBoundingClientRect().right <= innerWidth + 1
