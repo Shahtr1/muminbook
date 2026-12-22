@@ -110,11 +110,18 @@ export const listAnnotationsHandler = (
 export const updateAnnotationHandler = catchErrors(async (req, res) => {
   const owner = await getUserId(req);
   const { id } = annotationIdSchema.parse(req.params);
-  const patch = updateAnnotationSchema.parse(req.body);
-  appAssert(Object.keys(patch).length, BAD_REQUEST, 'No changes supplied');
+  const { color, comment } = updateAnnotationSchema.parse(req.body);
+  appAssert(
+    color !== undefined || comment !== undefined,
+    BAD_REQUEST,
+    'No changes supplied'
+  );
+  const fields: { color?: 'yellow'; comment?: string } = {};
+  if (color === 'yellow') fields.color = 'yellow';
+  if (typeof comment === 'string') fields.comment = comment;
   const annotation = await SuhufAnnotationModel.findOneAndUpdate(
     { _id: { $eq: id }, owner: { $eq: owner } },
-    { $set: patch },
+    { $set: fields },
     { returnDocument: 'after' }
   ).lean();
   appAssert(annotation, NOT_FOUND, 'Annotation not found');

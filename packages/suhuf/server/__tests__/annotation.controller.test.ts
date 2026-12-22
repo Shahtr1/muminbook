@@ -210,3 +210,29 @@ it('updates only an annotation owned by the signed-in account', async () => {
     { returnDocument: 'after' }
   );
 });
+
+it('allows clearing a comment while updating the annotation color', async () => {
+  request.body = { color: 'yellow', comment: '' };
+  vi.mocked(SuhufAnnotationModel.findOneAndUpdate).mockReturnValue({
+    lean: vi.fn().mockResolvedValue({ color: 'yellow', comment: '' }),
+  } as never);
+
+  await updateAnnotationHandler(request as Request, response as Response, next);
+
+  expect(SuhufAnnotationModel.findOneAndUpdate).toHaveBeenCalledWith(
+    { _id: { $eq: request.params!.id }, owner: { $eq: owner } },
+    { $set: { color: 'yellow', comment: '' } },
+    { returnDocument: 'after' }
+  );
+});
+
+it.each([
+  {},
+  { comment: { value: 'Not a string' } },
+  { owner: 'another-account' },
+])('rejects an invalid annotation update before writing', async (body) => {
+  request.body = body;
+  await updateAnnotationHandler(request as Request, response as Response, next);
+  expect(SuhufAnnotationModel.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledWith(expect.any(Error));
+});
