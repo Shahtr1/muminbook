@@ -70,6 +70,18 @@ export const suhufReadingRailWidth = { base: 34, md: 34 };
 export const suhufReadingRailControlSize = { base: 30, md: 24 };
 export const suhufReadingRailControlGap = { base: 4, md: 8 };
 
+export const suhufAnnotationControlStyles = {
+  '& [data-reading-flow]:has(> [data-reading-line] > [data-annotation-controls])':
+    {
+      // Controls are anchored to lines but can extend into the page margins.
+      overflow: 'clip',
+      overflowClipMargin: {
+        base: `${suhufReadingRailControlSize.base * 2 + suhufReadingRailControlGap.base}px`,
+        md: `${suhufReadingRailControlSize.md * 2 + suhufReadingRailControlGap.md}px`,
+      },
+    },
+};
+
 export const suhufWindowAppearance = {
   header: {
     styles: {

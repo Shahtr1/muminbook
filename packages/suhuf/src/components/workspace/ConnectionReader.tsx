@@ -32,6 +32,7 @@ import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
+import { suhufAnnotationControlStyles } from '../../suhufIdentity';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -226,7 +227,13 @@ export function ConnectionReader({
             minW={0}
             direction="column"
           >
-            <Flex ref={bookRoot} flex="1" minH={0} minW={0}>
+            <Flex
+              ref={bookRoot}
+              flex="1"
+              minH={0}
+              minW={0}
+              css={suhufAnnotationControlStyles}
+            >
               <ReadingViewPanel
                 key={`${connectionId(tab)}:${jump.revision}`}
                 source={tab.source}

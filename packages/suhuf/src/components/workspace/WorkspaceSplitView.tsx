@@ -30,7 +30,10 @@ import { WelcomePanel } from '../panels/WelcomePanel';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
-import { suhufActiveAccent } from '../../suhufIdentity';
+import {
+  suhufActiveAccent,
+  suhufAnnotationControlStyles,
+} from '../../suhufIdentity';
 import { suhufAyahBackgrounds } from '../../suhufColors';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
@@ -228,15 +231,16 @@ function PanelContent({
           flex="1"
           minH={0}
           minW={0}
-          css={
+          css={[
+            suhufAnnotationControlStyles,
             activeTool === 'text-select' || onDestinationSelect
               ? undefined
               : {
                   '& [data-reading-text], & [data-reading-text] *': {
                     cursor: `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`,
                   },
-                }
-          }
+                },
+          ]}
         >
           <ReadingViewPanel
             activeTool={activeTool}

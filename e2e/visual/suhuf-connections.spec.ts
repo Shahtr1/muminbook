@@ -621,6 +621,68 @@ test('groups citing Document matches and navigates them in Connections', async (
   ).toBeVisible();
 });
 
+test('annotation controls remain clickable beyond the book text margin', async ({
+  page,
+}) => {
+  await setup(page, 'dark', {
+    layout: { isBottomTabOpen: false },
+    panels: [
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source: 'ibn-kathir',
+      },
+    ],
+  });
+  await page.route('http://localhost:4005/suhuf/annotations**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            _id: 'a'.repeat(24),
+            source: 'ibn-kathir',
+            edition: 'fixture-edition',
+            kind: 'commentary',
+            passage: '1',
+            uuid: 1,
+            label: 'Ibn Kathir · 1:1',
+            selectedText: 'Commentary',
+            textOffset: 0,
+            color: 'yellow',
+            comment: 'Check this interpretation.',
+            offset: 0,
+            status: 'current',
+          },
+        ],
+        nextCursor: null,
+      },
+    })
+  );
+  await page.reload();
+  const pane = page.getByRole('region', { name: 'Left pane' });
+  const comment = pane.getByRole('button', { name: /Open comment on/ });
+  await expect(comment).toBeVisible();
+  await expect
+    .poll(() =>
+      comment.evaluate((button) => {
+        const rect = button.getBoundingClientRect();
+        const flow = button.closest('[data-reading-flow]')!;
+        const x = rect.left + 2;
+        const y = rect.top + rect.height / 2;
+        return (
+          x < flow.getBoundingClientRect().left &&
+          button.contains(document.elementFromPoint(x, y))
+        );
+      })
+    )
+    .toBe(true);
+  await comment.click({ position: { x: 2, y: 10 } });
+  await expect(
+    page.getByRole('dialog', { name: 'Book comment' })
+  ).toContainText('Check this interpretation.');
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`saves a private book highlight and comment and reopens its passage in ${theme}`, async ({
     page,
