@@ -666,6 +666,14 @@ for (const { mode, synced, title } of scenarios) {
     await expect(
       list.getByRole('button', { name: '30. Juz 30' })
     ).toHaveAttribute('aria-current', 'true');
+    await expect(list.getByText('30. Juz 30', { exact: true })).toHaveCSS(
+      'font-size',
+      info.project.name === 'mobile' ? '10px' : '13px'
+    );
+    expect(
+      (await list.getByRole('button', { name: '30. Juz 30' }).boundingBox())!
+        .height
+    ).toBeGreaterThan(info.project.name === 'mobile' ? 24 : 50);
     const divisionFade = list.locator('[data-scroll-fade]');
     const divisionScroller = divisionFade.getByRole('list');
     await expect(divisionFade).toHaveAttribute('data-scroll-fade', 'top');
@@ -887,7 +895,13 @@ for (const { mode, synced, title } of scenarios) {
         };
       });
       const next = (await nextRow.boundingBox())!;
-      expect(next.y - bounds.top).toBeCloseTo(36);
+      expect(next.y - bounds.top).toBeCloseTo(
+        info.project.name === 'mobile' ? 36 : 48
+      );
+      await expect(row.locator('p').first()).toHaveCSS(
+        'font-size',
+        info.project.name === 'mobile' ? '12px' : '13px'
+      );
       expect(next.height).toBeCloseTo(bounds.height);
       expect(bounds.centerOffset).toBeLessThan(1);
       expect(bounds.gap).toBeGreaterThanOrEqual(8);

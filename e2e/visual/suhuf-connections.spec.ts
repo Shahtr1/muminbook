@@ -775,13 +775,83 @@ for (const theme of ['light', 'dark'] as const) {
       pane.getByText('Ask my teacher about this wording.')
     ).toHaveCount(0);
     await pane.getByRole('button', { name: 'Comments' }).click();
+    const annotationSidebar = pane.getByRole('region', {
+      name: 'Book sidebar',
+    });
+    const commentText = annotationSidebar.getByText(
+      'Ask my teacher about this wording.'
+    );
+    await expect(commentText).toBeVisible();
     await expect(
-      pane.getByText('Ask my teacher about this wording.')
+      annotationSidebar.getByText('1:1', { exact: true })
     ).toBeVisible();
+    await expect(annotationSidebar.getByText(/Arabic Quran/)).toHaveCount(0);
+    expect((await annotationSidebar.boundingBox())!.width).toBeCloseTo(
+      info.project.name === 'mobile' ? 160 : 240
+    );
+    const sidebarDelete = annotationSidebar.getByRole('button', {
+      name: /Delete annotation:/,
+    });
+    await expect(sidebarDelete).toHaveText('');
+    await expect(sidebarDelete.locator('svg')).toBeVisible();
+    const row = annotationSidebar.getByRole('listitem').first();
+    const rowBox = (await row.boundingBox())!;
+    const deleteButtonBox = (await sidebarDelete.boundingBox())!;
+    expect(deleteButtonBox.y - rowBox.y).toBeLessThan(12);
+    expect(
+      rowBox.x + rowBox.width - deleteButtonBox.x - deleteButtonBox.width
+    ).toBeLessThan(5);
+    const selectedWordsColor = await annotationSidebar
+      .getByText(selectedText, { exact: true })
+      .evaluate((element) => getComputedStyle(element).color);
+    await expect(commentText).not.toHaveCSS('color', selectedWordsColor);
+    if (info.project.name === 'desktop') {
+      await sidebarDelete.hover();
+      await expect(sidebarDelete).toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)'
+      );
+      await expect(sidebarDelete.locator('xpath=..')).toHaveCSS(
+        'background-color',
+        theme === 'dark' ? 'rgb(41, 41, 41)' : 'rgb(222, 222, 222)'
+      );
+      await page.mouse.move(0, 0);
+    }
     await info.attach('book-highlight-and-comment', {
-      body: await pane.screenshot(),
+      body: await pane.screenshot({
+        path: info.outputPath('annotation-sidebar.png'),
+      }),
       contentType: 'image/png',
     });
+    // Updating the division list must not rebuild the marks in the book text.
+    await pane.getByRole('button', { name: 'List', exact: true }).click();
+    const surahSearch = annotationSidebar.getByPlaceholder('Search surahs');
+    await expect(annotationSidebar.getByText('1. Al-Fatihah')).toBeVisible();
+    const markSnapshot = await page.evaluateHandle(() =>
+      [...CSS.highlights.entries()].filter(([name]) =>
+        name.startsWith('suhuf-')
+      )
+    );
+    expect(
+      await markSnapshot.evaluate((marks) => marks.length)
+    ).toBeGreaterThan(0);
+    await surahSearch.fill('no matching surah');
+    await expect(
+      annotationSidebar.getByText('No matching Surah')
+    ).toBeVisible();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    );
+    expect(
+      await markSnapshot.evaluate((marks) =>
+        marks.every(([name, mark]) => CSS.highlights.get(name) === mark)
+      )
+    ).toBe(true);
+    await markSnapshot.dispose();
+    await pane.getByRole('button', { name: 'Comments' }).click();
     await pane.getByRole('button', { name: 'Comments' }).click();
     await expect(
       pane.getByRole('button', { name: /Open comment on/ }).first()

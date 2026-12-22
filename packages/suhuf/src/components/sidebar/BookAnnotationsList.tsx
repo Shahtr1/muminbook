@@ -1,8 +1,11 @@
-import { Button, Flex, Text } from '@chakra-ui/react';
+import { Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
+import { IoCloseOutline } from 'react-icons/io5';
+import { suhufSidebarHover } from '../../suhufIdentity';
+import { WorkspaceAction } from '../workspace/WorkspaceAction';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   annotationQueryKey,
@@ -145,63 +148,96 @@ export function BookAnnotationsList({
             h="full"
             minW={0}
             direction="column"
+            py={1}
             borderBottomWidth="1px"
             borderColor={border.default}
           >
-            <Button
-              variant="ghost"
-              size="xs"
-              h="auto"
-              flex="1"
+            <Flex
+              position="relative"
+              flex={1}
               minW={0}
-              px="1"
-              textAlign="start"
-              whiteSpace="normal"
-              justifyContent="start"
-              onClick={() => void open(item)}
+              borderRadius="sm"
+              _hover={{ bg: suhufSidebarHover }}
             >
-              <Flex direction="column" minW={0} w="full" gap="1">
-                <Text fontSize="xs" color={text.secondary} truncate>
-                  {item.label}
-                </Text>
-                <Text
-                  fontSize="xs"
-                  fontWeight="medium"
-                  lineClamp={2}
-                  borderInlineStartWidth="3px"
-                  borderColor={item.comment ? '#ea802a' : '#f1c95a'}
-                  ps="1"
-                >
-                  {item.selectedText}
-                </Text>
-                {item.comment && (
-                  <Text fontSize="xs" color={text.secondary} lineClamp={2}>
-                    {item.comment}
+              <chakra.button
+                type="button"
+                aria-label={`${item.label} ${item.selectedText}${item.comment ? ` ${item.comment}` : ''}`}
+                cursor="pointer"
+                display="flex"
+                flexDirection="column"
+                alignItems="stretch"
+                w="full"
+                minW={0}
+                p={1}
+                textAlign="start"
+                borderRadius="sm"
+                onClick={() => void open(item)}
+              >
+                <Flex direction="column" minW={0} w="full" gap="1">
+                  <Text
+                    fontSize="xs"
+                    color={text.secondary}
+                    pe="8"
+                    lineHeight="28px"
+                    truncate
+                  >
+                    {item.label.split(' · ').at(-1)}
                   </Text>
-                )}
-                {item.status === 'changed' && (
-                  <Text fontSize="xs" color="orange.400">
-                    Source changed
+                  <Text
+                    fontSize="13px"
+                    fontWeight="medium"
+                    color={{ base: 'gray.700', _dark: 'whiteAlpha.800' }}
+                    lineClamp={2}
+                    borderInlineStartWidth="3px"
+                    borderColor={item.comment ? '#ea802a' : '#f1c95a'}
+                    ps="1"
+                  >
+                    {item.selectedText}
                   </Text>
-                )}
-              </Flex>
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              alignSelf="end"
-              h="5"
-              aria-label={`Delete annotation: ${item.selectedText}`}
-              disabled={deleting === item._id}
-              onClick={() => void remove(item._id)}
-            >
-              Delete
-            </Button>
+                  {item.comment && (
+                    <Text fontSize="13px" color={text.primary} lineClamp={2}>
+                      {item.comment}
+                    </Text>
+                  )}
+                  {item.status === 'changed' && (
+                    <Text fontSize="xs" color="orange.400">
+                      Source changed
+                    </Text>
+                  )}
+                </Flex>
+              </chakra.button>
+              <WorkspaceAction
+                label={`Delete annotation: ${item.selectedText}`}
+                tooltip="Delete annotation"
+                icon={IoCloseOutline}
+                close
+                css={{
+                  position: 'absolute',
+                  top: '4px',
+                  insetInlineEnd: 0,
+                  w: '28px',
+                  h: '28px',
+                  bg: 'transparent',
+                  _hover: { bg: 'transparent', color: border.error },
+                }}
+                disabled={deleting === item._id}
+                onClick={() => void remove(item._id)}
+              />
+            </Flex>
           </Flex>
         </div>
       );
     },
-    [border.default, deleting, items, open, remove, text.secondary]
+    [
+      border.default,
+      border.error,
+      deleting,
+      items,
+      open,
+      remove,
+      text.primary,
+      text.secondary,
+    ]
   );
 
   if (query.isPending)
@@ -235,7 +271,10 @@ export function BookAnnotationsList({
         rowComponent={Row}
         rowProps={{}}
         rowCount={items.length + (query.hasNextPage ? 1 : 0)}
-        rowHeight={112}
+        rowHeight={(index) =>
+          (mode === 'comments' ? 128 : 88) +
+          (items[index]?.status === 'changed' ? 20 : 0)
+        }
         overscanCount={2}
         onRowsRendered={({ stopIndex }) => {
           if (

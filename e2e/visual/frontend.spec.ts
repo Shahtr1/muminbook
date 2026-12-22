@@ -7330,6 +7330,16 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(bookSidebar).toBeVisible();
       await expect(bookSidebar.getByText('1. Al-Fatihah')).toBeVisible();
+      await expect(bookSidebar.getByText('1. Al-Fatihah')).toHaveCSS(
+        'font-size',
+        mobileHeader ? '10px' : '13px'
+      );
+      expect((await bookSidebar.boundingBox())!.width).toBeCloseTo(
+        mobileHeader ? 160 : 240
+      );
+      expect(
+        (await bookSidebar.getByRole('listitem').first().boundingBox())!.height
+      ).toBeCloseTo(mobileHeader ? 50 : 64);
       await expect(quranPane.getByRole('separator')).toHaveCount(0);
       await expect(bookSidebar).toHaveCSS('border-right-width', '1px');
       await expect(bookSidebar).toHaveCSS(

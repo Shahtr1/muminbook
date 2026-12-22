@@ -135,6 +135,13 @@ export function useBookHighlights(
     const registry = typeof CSS === 'undefined' ? undefined : CSS.highlights;
     const element = root.current;
     if (!element || !source || !registry || !('Highlight' in window)) return;
+    const annotations = (
+      data?.pages.flatMap((page) => page.items ?? []) ?? []
+    ).filter(
+      (annotation) =>
+        annotation.source === source && annotation.status === 'current'
+    );
+    if (!annotations.length) return;
     const style = document.createElement('style');
     style.textContent = `
       ::highlight(suhuf-${id}-highlight) { background-color: rgba(241, 201, 90, .42); }
@@ -142,28 +149,31 @@ export function useBookHighlights(
     `;
     document.head.append(style);
     let frame = 0;
+    let viewport: HTMLElement | null = null;
     const render = () => {
       frame = 0;
       registry.delete(`suhuf-${id}-highlight`);
       registry.delete(`suhuf-${id}-comment`);
       const grouped = new Map<'highlight' | 'comment', Range[]>();
       const visibleMarkers: BookAnnotationMarker[] = [];
-      const viewport = element.querySelector<HTMLElement>(
-        '[aria-label="Book text"]'
-      );
       if (!viewport) return;
       const textRect = viewport.getBoundingClientRect();
       const scrollTop = viewport.scrollTop;
-      for (const annotation of data?.pages.flatMap(
-        (page) => page.items ?? []
-      ) ?? []) {
-        if (annotation.source !== source || annotation.status !== 'current')
-          continue;
-        const parts = [
-          ...element.querySelectorAll(
-            `[data-reading-passage-uuid="${annotation.uuid}"] [data-reading-text]`
-          ),
-        ];
+      const partsByPassage = new Map<number, Element[]>();
+      for (const part of viewport.querySelectorAll(
+        '[data-reading-passage-uuid] [data-reading-text]'
+      )) {
+        const passage = part.closest<HTMLElement>(
+          '[data-reading-passage-uuid]'
+        );
+        const uuid = Number(passage?.dataset.readingPassageUuid);
+        const parts = partsByPassage.get(uuid);
+        if (parts) parts.push(part);
+        else partsByPassage.set(uuid, [part]);
+      }
+      for (const annotation of annotations) {
+        const parts = partsByPassage.get(annotation.uuid);
+        if (!parts) continue;
         const range = highlightRange(
           parts,
           annotation.selectedText,
@@ -192,20 +202,39 @@ export function useBookHighlights(
       }
       // Calculate in scroll-content coordinates, then anchor each control to its
       // rendered line. Scrolling moves the line and control together naturally.
-      setMarkers(
-        positionAnnotationMarkers(visibleMarkers, controlSize, controlGap, {
+      const nextMarkers = positionAnnotationMarkers(
+        visibleMarkers,
+        controlSize,
+        controlGap,
+        {
           left: 0,
           top: 0,
           right: viewport.clientWidth,
           bottom: viewport.scrollHeight,
-        }).map((marker) => {
-          const row = marker.container.getBoundingClientRect();
-          return {
-            ...marker,
-            x: marker.x - (row.left - textRect.left),
-            y: marker.y - (row.top - textRect.top + scrollTop),
-          };
+        }
+      ).map((marker) => {
+        const row = marker.container.getBoundingClientRect();
+        return {
+          ...marker,
+          x: marker.x - (row.left - textRect.left),
+          y: marker.y - (row.top - textRect.top + scrollTop),
+        };
+      });
+      setMarkers((previous) =>
+        previous.length === nextMarkers.length &&
+        previous.every((marker, index) => {
+          const next = nextMarkers[index];
+          return (
+            marker.id === next.id &&
+            marker.comment === next.comment &&
+            marker.label === next.label &&
+            marker.container === next.container &&
+            Math.abs(marker.x - next.x) < 0.1 &&
+            Math.abs(marker.y - next.y) < 0.1
+          );
         })
+          ? previous
+          : nextMarkers
       );
       for (const [color, ranges] of grouped)
         registry.set(`suhuf-${id}-${color}`, new Highlight(...ranges));
@@ -229,26 +258,46 @@ export function useBookHighlights(
       )
         schedule();
     });
-    observer.observe(element, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['style', 'class'],
-    });
     const resizeObserver = new ResizeObserver(schedule);
-    resizeObserver.observe(element);
+    const bindViewport = () => {
+      // Navigation replaces the keyed reader. Sidebar virtualization must not
+      // invalidate ranges while the existing book text is still mounted.
+      if (viewport && element.contains(viewport)) return;
+      const next = element.querySelector<HTMLElement>(
+        '[aria-label="Book text"]'
+      );
+      if (next === viewport) return;
+      observer.disconnect();
+      resizeObserver.disconnect();
+      viewport = next;
+      if (viewport) {
+        observer.observe(viewport, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['style', 'class'],
+        });
+        resizeObserver.observe(viewport);
+      } else {
+        setMarkers((previous) => (previous.length ? [] : previous));
+      }
+      schedule();
+    };
+    const viewportObserver = new MutationObserver(bindViewport);
+    viewportObserver.observe(element, { childList: true, subtree: true });
+    bindViewport();
     window.addEventListener('resize', schedule);
-    schedule();
     return () => {
       observer.disconnect();
+      viewportObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener('resize', schedule);
       cancelAnimationFrame(frame);
       style.remove();
       registry.delete(`suhuf-${id}-highlight`);
       registry.delete(`suhuf-${id}-comment`);
-      setMarkers([]);
+      setMarkers((previous) => (previous.length ? [] : previous));
     };
   }, [controlGap, controlSize, data, id, root, source]);
   return { markers, controlSize, controlGap };

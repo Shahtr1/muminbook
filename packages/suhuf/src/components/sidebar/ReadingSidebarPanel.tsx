@@ -27,6 +27,7 @@ import type { SuhufReadingFileSettings } from '../../types';
 import { workspaceFrame } from '../workspace/workspaceAppearance';
 
 const railInset = '3px';
+const sidebarContentWidth = { base: 160, md: 240 };
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
@@ -85,17 +86,19 @@ export const ReadingSidebarPanel = ({
   );
   const railWidth =
     useSafeBreakpointValue(suhufReadingRailWidth) ?? suhufReadingRailWidth.base;
+  const preferredWidth =
+    useSafeBreakpointValue(sidebarContentWidth) ?? sidebarContentWidth.base;
   const width = paneWidth
     ? Math.max(
         0,
         Math.min(
-          160,
+          preferredWidth,
           Math.floor(
             paneWidth - Math.min(railWidth * 2 + 12, paneWidth / 2 + 6)
           )
         )
       )
-    : 160;
+    : preferredWidth;
 
   const iconActiveColor = icon.active;
   const iconColor = icon.default;
