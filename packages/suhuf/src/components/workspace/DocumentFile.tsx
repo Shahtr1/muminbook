@@ -64,15 +64,15 @@ function LoadedDocument({
           pendingCitation?.file === id ? pendingCitation : undefined
         }
         consumeCitation={takeCitation}
-        onCitationOpen={(address, rect) =>
-          void followCitation(address, rect, direction)
+        onCitationOpen={(address, rect, onRepair) =>
+          void followCitation(address, rect, direction, onRepair)
         }
         status={
           <>
             <DocumentBacklinks fileId={id} content={state.draft.content} />
             <Text role="status" fontSize="xs">
               {state.citationUnavailable
-                ? 'A cited passage has changed or is unavailable. Remove that citation and retry the save.'
+                ? 'A cited passage has changed or is unavailable. Open the citation to choose another destination.'
                 : labels[state.status]}
             </Text>
             {state.status === 'failed' && (

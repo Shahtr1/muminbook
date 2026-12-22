@@ -10,6 +10,7 @@ import {
   createBookAnnotation,
   deleteBookAnnotation,
   getBookAnnotations,
+  updateBookAnnotation,
   type BookAnnotation,
 } from '../suhuf.service';
 
@@ -27,6 +28,8 @@ export type VisibleBookAnnotation = BookAnnotation & {
 
 const createKey = [...annotationQueryKey, 'create'];
 const deleteKey = [...annotationQueryKey, 'delete'];
+const editKey = [...annotationQueryKey, 'edit'];
+type EditComment = { id: string; comment: string };
 let lastPendingId = 0;
 
 export function nextPendingAnnotationId() {
@@ -99,6 +102,38 @@ export function useDeleteBookAnnotation() {
   });
 }
 
+export function useEditBookComment(update = updateBookAnnotation) {
+  const client = useQueryClient();
+  const persist = update === updateBookAnnotation;
+  return useMutation({
+    mutationKey: persist ? editKey : undefined,
+    mutationFn: ({ id, comment }: EditComment) => update(id, { comment }),
+    onSuccess: (saved, { id }) => {
+      if (!persist) return;
+      client.setQueriesData<AnnotationPages>(
+        { queryKey: annotationQueryKey },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: (page.items ?? []).map((item) =>
+                item._id === id
+                  ? {
+                      ...item,
+                      comment: saved.comment,
+                      updatedAt: saved.updatedAt,
+                    }
+                  : item
+              ),
+            })),
+          }
+      );
+      void client.invalidateQueries({ queryKey: annotationQueryKey });
+    },
+  });
+}
+
 export function useVisibleBookAnnotations(
   data?: AnnotationPages,
   source?: string
@@ -111,10 +146,20 @@ export function useVisibleBookAnnotations(
     filters: { mutationKey: deleteKey, status: 'pending' },
     select: (mutation) => mutation.state.variables as string,
   });
+  const pendingEdits = useMutationState({
+    filters: { mutationKey: editKey, status: 'pending' },
+    select: (mutation) => mutation.state.variables as EditComment,
+  });
   return useMemo(() => {
-    const saved = (
-      data?.pages.flatMap((page) => page.items ?? []) ?? []
-    ).filter((item) => !pendingDeletes.includes(item._id));
+    const edits = new Map(pendingEdits.map((edit) => [edit.id, edit.comment]));
+    const saved = (data?.pages.flatMap((page) => page.items ?? []) ?? [])
+      .filter((item) => !pendingDeletes.includes(item._id))
+      .map((item) => {
+        const comment = edits.get(item._id);
+        return comment !== undefined
+          ? { ...item, comment, pending: true }
+          : item;
+      });
     const pending = pendingCreates
       .filter(
         ({ input, id }) =>
@@ -136,5 +181,5 @@ export function useVisibleBookAnnotations(
         pending: true,
       }));
     return [...pending.reverse(), ...saved];
-  }, [data, pendingCreates, pendingDeletes, source]);
+  }, [data, pendingCreates, pendingDeletes, pendingEdits, source]);
 }

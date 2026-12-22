@@ -13,6 +13,8 @@ import {
   type RowComponentProps,
 } from 'react-window';
 import { IoCloseOutline } from 'react-icons/io5';
+import { LuPencil } from 'react-icons/lu';
+import { EditBookComment } from '../workspace/EditBookComment';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -68,6 +70,7 @@ export function BookAnnotationsList({
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<BookAnnotation>();
   const term = search.trim();
   const query = useInfiniteQuery({
     queryKey: [...annotationQueryKey, 'all'],
@@ -238,7 +241,7 @@ export function BookAnnotationsList({
                   <Text
                     fontSize="xs"
                     color={text.secondary}
-                    pe="8"
+                    pe={item.comment ? '16' : '8'}
                     lineHeight="28px"
                     truncate
                   >
@@ -270,6 +273,22 @@ export function BookAnnotationsList({
                   )}
                 </Flex>
               </chakra.button>
+              {item.comment && (
+                <WorkspaceAction
+                  label={`Edit comment: ${item.selectedText}`}
+                  tooltip="Edit comment"
+                  icon={LuPencil}
+                  css={{
+                    position: 'absolute',
+                    top: '4px',
+                    insetInlineEnd: '28px',
+                    w: '28px',
+                    h: '28px',
+                  }}
+                  disabled={item.pending}
+                  onClick={() => setEditing(item)}
+                />
+              )}
               <WorkspaceAction
                 label={`Delete annotation: ${item.selectedText}`}
                 tooltip="Delete annotation"
@@ -362,6 +381,13 @@ export function BookAnnotationsList({
             )
               void fetchNextPage();
           }}
+        />
+      )}
+      {editing && (
+        <EditBookComment
+          id={editing._id}
+          comment={editing.comment}
+          onClose={() => setEditing(undefined)}
         />
       )}
     </Flex>

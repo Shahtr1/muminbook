@@ -731,6 +731,8 @@ for (const theme of ['light', 'dark'] as const) {
     const highlightSave = Promise.withResolvers<void>();
     const commentSave = Promise.withResolvers<void>();
     const commentDelete = Promise.withResolvers<void>();
+    const commentEdit = Promise.withResolvers<void>();
+    let failCommentEdit = true;
     let failCommentSave = true;
     await page.route(
       'http://localhost:4005/suhuf/annotations**',
@@ -758,6 +760,20 @@ for (const theme of ['light', 'dark'] as const) {
           };
           annotations.push(item);
           return route.fulfill({ status: 201, json: item });
+        }
+        if (method === 'PATCH') {
+          const id = new URL(route.request().url()).pathname.split('/').at(-1);
+          const item = annotations.find((annotation) => annotation._id === id)!;
+          await commentEdit.promise;
+          if (failCommentEdit) {
+            failCommentEdit = false;
+            return route.fulfill({
+              status: 500,
+              json: { message: 'Save failed' },
+            });
+          }
+          Object.assign(item, route.request().postDataJSON());
+          return route.fulfill({ json: item });
         }
         if (method === 'DELETE') {
           const id = new URL(route.request().url()).pathname.split('/').at(-1);
@@ -1098,7 +1114,16 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       page.getByRole('dialog', { name: 'Book comment' })
     ).toContainText('Ask my teacher about this wording.');
-    await page.keyboard.press('Escape');
+    await page
+      .getByRole('dialog', { name: 'Book comment' })
+      .getByRole('button', { name: 'Edit comment' })
+      .click();
+    const markerEdit = page.getByRole('dialog', { name: 'Edit comment' });
+    await markerEdit
+      .getByRole('textbox', { name: 'Private comment' })
+      .fill('Discard this draft');
+    await markerEdit.getByRole('button', { name: 'Cancel' }).click();
+    await expect(markerEdit).not.toBeVisible();
     expect(annotations).toHaveLength(2);
     expect(annotations[0]).toMatchObject({
       selectedText,
@@ -1160,6 +1185,37 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByText('Ask my teacher about this wording.')
     ).toBeVisible();
+    await pane.getByRole('button', { name: /Edit comment:/ }).click();
+    const editDialog = page.getByRole('dialog', { name: 'Edit comment' });
+    const draftComment = editDialog.getByRole('textbox', {
+      name: 'Private comment',
+    });
+    await expect(draftComment).toHaveValue(
+      'Ask my teacher about this wording.'
+    );
+    await draftComment.fill('   ');
+    await expect(
+      editDialog.getByRole('button', { name: 'Save comment' })
+    ).toBeDisabled();
+    await draftComment.fill('A revised question for my teacher.');
+    await editDialog.getByRole('button', { name: 'Save comment' }).click();
+    const editSidebar = page.locator('[data-suhuf-pane="left"]');
+    await expect(
+      editSidebar.getByText('A revised question for my teacher.')
+    ).toBeVisible();
+    expect(annotations[1].comment).toBe('Ask my teacher about this wording.');
+    commentEdit.resolve();
+    await expect(
+      editSidebar.getByText('Ask my teacher about this wording.')
+    ).toBeVisible();
+    await expect(draftComment).toHaveValue(
+      'A revised question for my teacher.'
+    );
+    await editDialog.getByRole('button', { name: 'Save comment' }).click();
+    await expect(editDialog).not.toBeVisible();
+    await expect
+      .poll(() => annotations[1].comment)
+      .toBe('A revised question for my teacher.');
     await pane
       .getByRole('region', { name: 'Book sidebar' })
       .getByRole('button', { name: /Arabic Quran/ })
@@ -1411,6 +1467,131 @@ test('reloading an open Document restores its saved cursor and scroll', async ({
     .poll(() => viewport.evaluate((element) => element.scrollTop))
     .toBe(64);
   expect(pageErrors).toEqual([]);
+});
+
+test('repairs a changed quotation edition through the book destination picker', async ({
+  page,
+  hasTouch,
+}) => {
+  const fileId = 'b'.repeat(24);
+  const original = {
+    address: {
+      source: 'indopak',
+      edition: 'retired-edition',
+      kind: 'ayah',
+      passage: '1',
+    },
+    label: 'Original edition · 1:1',
+  };
+  const state = await setup(
+    page,
+    hasTouch ? 'light' : 'dark',
+    {
+      layout: { isSplit: true, isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'user',
+          source: fileId,
+          activeTabId: `file:${fileId}`,
+          tabs: [
+            {
+              id: `file:${fileId}`,
+              fileType: 'user',
+              source: fileId,
+              name: 'Reading notes',
+            },
+          ],
+        },
+        {
+          direction: 'right',
+          active: false,
+          fileType: 'reading',
+          source: 'indopak',
+        },
+      ],
+    },
+    true,
+    {
+      schemaVersion: 1,
+      revision: 0,
+      content: {
+        type: 'doc',
+        content: [
+          {
+            type: 'quotation',
+            attrs: { ...original, original: 'Original wording' },
+            content: [
+              {
+                type: 'paragraph',
+                attrs: { id: '3e497128-bfb2-46fb-9152-12efcb564ab1' },
+                content: [{ type: 'text', text: 'My edited wording' }],
+              },
+            ],
+          },
+        ],
+      },
+    }
+  );
+  await page.route('http://localhost:4005/suhuf/citations**', (route) => {
+    const uuid = Number(
+      new URL(route.request().url()).searchParams.get('uuid')
+    );
+    return route.fulfill({
+      json: {
+        citation: {
+          address: {
+            source: 'indopak',
+            edition: 'current-edition',
+            kind: 'ayah',
+            passage: String(uuid),
+          },
+          label: `Arabic Quran · 1:${uuid}`,
+        },
+        uuid,
+        title: 'Arabic Quran',
+        quotationText: 'Current source wording',
+        files: [],
+      },
+    });
+  });
+  const editor = page.getByRole('textbox', { name: 'Document text' });
+  await editor
+    .getByRole('button', { name: 'Open source: Original edition · 1:1' })
+    .click();
+  const repair = page.getByRole('dialog', { name: 'Repair reference' });
+  await expect(repair).toContainText('The cited source edition has changed.');
+  await repair.getByRole('button', { name: 'Choose book' }).click();
+  const picker = page.getByRole('region', { name: 'Right pane' });
+  await expect(editor).toHaveAttribute('contenteditable', 'false');
+  await picker.getByRole('button', { name: 'Use this passage' }).click();
+  await picker.getByRole('button', { name: 'Add link', exact: true }).click();
+  await expect
+    .poll(() => state.savedDocument().content.content?.[0].attrs?.replacement)
+    .toMatchObject({
+      address: {
+        source: 'indopak',
+        edition: 'current-edition',
+        kind: 'ayah',
+        passage: '1',
+      },
+    });
+  expect(state.savedDocument().content.content?.[0]).toMatchObject({
+    attrs: { ...original, original: 'Original wording' },
+    content: [{ content: [{ text: 'My edited wording' }] }],
+  });
+  await page.reload();
+  await editor
+    .getByRole('button', {
+      name: 'Open replacement source: Arabic Quran · 1:1',
+    })
+    .click();
+  await expect(
+    page
+      .getByTestId('suhuf-bottom-panel-header')
+      .getByRole('tab', { name: 'Arabic Quran' })
+  ).toHaveAttribute('aria-selected', 'true');
 });
 
 test('selected Document text links to a book passage and can be cancelled', async ({
@@ -1808,14 +1989,21 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   await expect(
     page.getByRole('button', { name: 'Links', exact: true })
   ).toHaveCount(0);
-  async function chooseDocument(waitForContent = true) {
-    await editor.press('Control+A');
-    const link = page.getByRole('button', { name: 'Link', exact: true });
-    if (!(await link.isVisible()))
-      await page.getByRole('button', { name: 'More document tools' }).click();
-    await link.click();
-    await page.getByRole('tab', { name: 'Source', exact: true }).click();
-    await page.getByRole('button', { name: 'Document', exact: true }).click();
+  async function chooseDocument(waitForContent = true, repair = false) {
+    if (repair) {
+      await page
+        .getByRole('dialog', { name: 'Repair reference' })
+        .getByRole('button', { name: 'Choose Document' })
+        .click();
+    } else {
+      await editor.press('Control+A');
+      const link = page.getByRole('button', { name: 'Link', exact: true });
+      if (!(await link.isVisible()))
+        await page.getByRole('button', { name: 'More document tools' }).click();
+      await link.click();
+      await page.getByRole('tab', { name: 'Source', exact: true }).click();
+      await page.getByRole('button', { name: 'Document', exact: true }).click();
+    }
     const chooser = page.getByRole('region', {
       name: 'Right pane',
       exact: true,
@@ -2045,12 +2233,21 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   targetText = 'Changed target text';
   await link.click();
   await expect(
-    page.getByText(
-      'This link needs attention. The Document location has changed. Choose the location again.',
-      { exact: true }
-    )
+    page.getByText('The linked Document location has changed.', { exact: true })
   ).toBeVisible();
-  const wholeDocument = await chooseDocument();
+  await page
+    .getByRole('dialog', { name: 'Repair reference' })
+    .getByRole('button', { name: 'Cancel' })
+    .click();
+  expect(
+    documentCitations(state.savedDocument().content)[0].citation.address
+  ).toMatchObject({
+    kind: 'document',
+    fileId: destinationId,
+    location: { blockId: destinationBlock, offset: 70 },
+  });
+  await link.click();
+  const wholeDocument = await chooseDocument(true, true);
   await wholeDocument
     .getByRole('button', { name: 'Add link', exact: true })
     .click();
@@ -2065,6 +2262,18 @@ test('Document links use the read-only opposite pane and restore cancelled selec
   await expect(
     reader.locator('[data-document-line-number][data-active]')
   ).toHaveCount(0);
+  await page.route(`**/resources/${destinationId}/content`, (route) =>
+    route.fulfill({ status: 404, json: { message: 'Document unavailable' } })
+  );
+  await link.click();
+  const unavailable = page.getByRole('dialog', { name: 'Repair reference' });
+  await expect(unavailable).toContainText(
+    'The linked Document is unavailable.'
+  );
+  await unavailable.getByRole('button', { name: 'Cancel' }).click();
+  expect(
+    documentCitations(state.savedDocument().content)[0].citation.address
+  ).toEqual({ kind: 'document', fileId: destinationId });
   await editor.press('Control+A');
   await editor.press('Backspace');
   await expect

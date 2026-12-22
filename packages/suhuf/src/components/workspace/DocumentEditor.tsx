@@ -16,9 +16,16 @@ import {
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
+import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { CitationInsertion, SuhufPosition } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { DocumentToolbar } from './DocumentToolbar';
@@ -31,6 +38,7 @@ import { citationFromControl, citationControlRect } from './documentCitation';
 import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
 import { AyahReferenceForm } from './AyahReferenceForm';
 import type { Surah } from '@muminbook/web/reading/types';
+import { referenceRepairTarget } from './documentReferenceRepair';
 
 const extensions = [...documentContentExtensions, DocumentSearchHighlights];
 
@@ -58,7 +66,11 @@ export function DocumentEditor({
   onTextSelection?: () => void;
   citationRequest?: CitationInsertion;
   consumeCitation?: (request: CitationInsertion) => boolean;
-  onCitationOpen?: (address: DocumentCitationAddress, rect?: DOMRect) => void;
+  onCitationOpen?: (
+    address: DocumentCitationAddress,
+    rect?: DOMRect,
+    onRepair?: (message: string) => void
+  ) => void;
   surahs?: readonly Pick<Surah, 'uuid' | 'totalAyat'>[];
   choosingSource?: boolean;
   onChooseSource?: (
@@ -81,6 +93,10 @@ export function DocumentEditor({
   const editingCursor = useRef<number | undefined>(undefined);
   const editorContent = useRef(content);
   const [editingLink, setEditingLink] = useState(false);
+  const [repair, setRepair] = useState<{
+    message: string;
+    target: NonNullable<ReturnType<typeof referenceRepairTarget>>;
+  }>();
   const linkSelection = useRef<{
     from: number;
     to: number;
@@ -140,21 +156,46 @@ export function DocumentEditor({
     editor?.setEditable(!choosingSource, false);
   }, [choosingSource, editor]);
 
+  const openCitation = useCallback(
+    (
+      address: DocumentCitationAddress,
+      rect?: DOMRect,
+      target?: EventTarget | null,
+      quotationPosition?: number
+    ) => {
+      if (!editor || !onCitationOpen || choosingSource) return;
+      const saved = onChooseSource
+        ? referenceRepairTarget(editor, address, target, quotationPosition)
+        : undefined;
+      onCitationOpen(
+        address,
+        rect,
+        saved
+          ? (message) => {
+              if (!editor.isDestroyed) setRepair({ message, target: saved });
+            }
+          : undefined
+      );
+    },
+    [editor, onCitationOpen, choosingSource, onChooseSource]
+  );
+
   useEffect(() => {
     if (!editor || !onCitationOpen || choosingSource) return;
     const open = (event: Event) => {
-      const { address, rect } = (
+      const { address, rect, position } = (
         event as CustomEvent<{
           address: DocumentCitationAddress;
           rect: DOMRect;
+          position?: number;
         }>
       ).detail;
-      onCitationOpen(address, rect);
+      openCitation(address, rect, undefined, position);
     };
     editor.view.dom.addEventListener('document-quotation-open', open);
     return () =>
       editor.view.dom.removeEventListener('document-quotation-open', open);
-  }, [editor, onCitationOpen, choosingSource]);
+  }, [editor, onCitationOpen, choosingSource, openCitation]);
 
   useEffect(() => {
     if (!editor || content === editorContent.current) return;
@@ -219,6 +260,30 @@ export function DocumentEditor({
   }, [editor, citationRequest, consumeCitation]);
 
   if (!editor) return <Loader role="status" aria-label="Loading Document" />;
+
+  function startRepair(kind: 'book' | 'document') {
+    const target = repair?.target;
+    setRepair(undefined);
+    if (!editor || !target || !onChooseSource) return;
+    const changed = () =>
+      toast.error({
+        message: 'The Document changed. Open the reference again to repair it.',
+      });
+    if (editor.state.doc !== target.doc) {
+      changed();
+      return;
+    }
+    onChooseSource(
+      target.text,
+      (citation) => {
+        if (editor.isDestroyed) return;
+        editor.setEditable(true, false);
+        if (citation && !target.apply(citation)) changed();
+        editor.commands.focus();
+      },
+      kind
+    );
+  }
 
   function chooseSource(kind: 'book' | 'document') {
     const saved = linkSelection.current;
@@ -503,7 +568,11 @@ export function DocumentEditor({
             onClick={(event) => {
               const address = citationFromControl(event.target);
               if (address && !choosingSource)
-                onCitationOpen?.(address, citationControlRect(event.target));
+                openCitation(
+                  address,
+                  citationControlRect(event.target),
+                  event.target
+                );
             }}
             onKeyDown={(event) => {
               if (
@@ -515,11 +584,51 @@ export function DocumentEditor({
               const address = citationFromControl(event.target);
               if (!address || choosingSource) return;
               event.preventDefault();
-              onCitationOpen?.(address, citationControlRect(event.target));
+              openCitation(
+                address,
+                citationControlRect(event.target),
+                event.target
+              );
             }}
           />
         </DocumentCanvas>
       </Box>
+      {repair && (
+        <XModal
+          isOpen
+          title="Repair reference"
+          onClose={() => setRepair(undefined)}
+          footer={
+            <Flex gap="2" wrap="wrap">
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setRepair(undefined)}
+              >
+                Cancel
+              </Button>
+              <Button size="sm" onClick={() => startRepair('book')}>
+                Choose book
+              </Button>
+              {!repair.target.quotation && (
+                <Button size="sm" onClick={() => startRepair('document')}>
+                  Choose Document
+                </Button>
+              )}
+            </Flex>
+          }
+        >
+          <Flex direction="column" gap="2">
+            <Text>{repair.message}</Text>
+            {repair.target.quotation && (
+              <Text fontSize="sm">
+                Choose a related passage. The original quotation and its edition
+                will be preserved.
+              </Text>
+            )}
+          </Flex>
+        </XModal>
+      )}
       {search && (
         <DocumentSearchPanel
           editor={editor}
