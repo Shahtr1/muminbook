@@ -41,6 +41,7 @@
     "test:visual": "playwright test --config=playwright.visual.config.ts",
     "test:performance": "playwright test --config=playwright.performance.config.ts",
     "test:performance:backend": "npm run build:backend && node --import tsx e2e/performance/backend-suhuf.ts",
+    "test:performance:backend:study": "npm run build --workspace=@muminbook/core && npm run build:backend && node --import tsx e2e/performance/backend-suhuf.ts --study",
     "postinstall": "npm run build --workspace=@muminbook/core"
   },
   "devDependencies": {

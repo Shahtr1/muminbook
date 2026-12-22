@@ -2,7 +2,13 @@
 
 Native Documents, English book integration, and window/file ownership are implemented. The Phase 2 Connections reader foundation merged into `develop` in [PR #128](https://github.com/Shahtr1/muminbook/pull/128). The first citation workflow saves a book reference in an open Document and shows the saved Document from the cited passage. Suhuf uses Saheeh International as its sole translation and Ibn Kathir — Abridged as its tafsir.
 
-### Current handoff - Phase 4 annotations (2026-12-22)
+### Current handoff - Phase 5 release verification
+
+`feature/suhuf-phase5-performance` starts at `a0ee11e5`, the `develop` merge of Phase 4. The existing Frontend performance and Backend performance workflows now include the Suhuf study workloads alongside workspace switching, playback, and Quran navigation. The study workloads cover long-book paging and comparison, large Documents, My Files, citations, quotations and reference repair, Connections and history, and annotation paging and changes. Read operation timings in the GitHub job summaries and download raw samples from the performance artifacts. The commands, fixtures, and comparison guidance are in the [Suhuf performance benchmark](../../TESTING.md#suhuf-performance-benchmark).
+
+The desktop tab-scaling benchmark compares 5, 15, and 30 tabs, including opening Documents and making Document-to-Document links. The larger Connections configurations are synthetic and exercise frontend behavior beyond the current server cap. Annotation feedback and save confirmation have separate timings so slow requests can be distinguished from delayed marking. Physical Android WebView verification and the wider Phase 5 release checks remain open. Phase 6 introduces the Example Study workspace.
+
+### Earlier handoff - Phase 4 annotations (2026-12-22)
 
 Work continues on `feature/suhuf-phase4-annotations`, created from latest `develop` at `7bcdfa04`. The `plist` audit exception from the preceding branch was cherry-picked as `47e41427`. Keep Phase 4 work and any earlier-phase regressions on this branch. Do not commit to `develop` directly.
 

@@ -513,6 +513,16 @@ Read the raw samples, median, and slowest result in `test-results/performance/*/
 
 Run `npm run test:performance -- suhuf-playback.spec.ts` to cover the sidebar rail and Max Area separately. The benchmark checks cold selection feedback, when the selected ayah is ready, warm ayah changes, play, pause, and previous and next recitations. It uses fixed recording responses with 350 ms of simulated timing-request latency and runs on desktop and a mobile viewport with 4× CPU throttling. SuperBoard → Performance → Suhuf playback shows the published results from scheduled runs or manual runs on `main`.
 
+### Suhuf study workload
+
+Run `npm run test:performance -- suhuf-study.spec.ts` to exercise the production frontend at desktop size and at a 390 px mobile viewport with 4× CPU throttling. The fixtures include a 6,236-passage book, a 240-line Document, 120 folders, 250 annotations, 41 grouped citation matches, a full 50-entry history, and 150 ms of simulated write latency. The benchmark covers opening and resizing the workspace, loading book pages, jumping to an ayah, comparing Arabic, translation and tafsir sources, searching My Files and the Document, autosave, following and inserting citations, inserting a quotation, grouped Connections, history replay, reference repair, and creating, finding, editing, deleting and reopening annotations. Each timing runs through a checked outcome and the next browser paint. Single-sample operations report their observed time as both the median and slowest result.
+
+Comment and highlight feedback is measured while the mock server holds the save response. A separate confirmation sample begins when the response is released and includes the configured write delay.
+
+Run `npm run test:performance -- suhuf-tab-scale.spec.ts` to compare 5, 15, and 30 tabs on desktop. The fixture uses the supported workspace limit setting for the work panes and seeds the Connections reader with the same number of tabs for rendering. The Connections stress data exceeds the server cap only in the browser benchmark. At each size the benchmark switches books, opens saved and new Documents, checks feedback at the workspace limit, and creates a Document-to-Document link. The five-tab scenario also follows the new link in Connections. Fixtures use the three supported book sources and fill remaining slots with distinct Documents.
+
+The existing **Frontend performance** workflow runs both study benchmarks and adds their results to the job summary and `frontend-performance` artifact. Use `suhuf-study-frontend-summary.json` for profile and tab-count comparisons and the per-test reports for raw samples and request counts. Functional failures fail the workflow. Compare timings with a matching fixture, browser and runner profile before setting a performance budget.
+
 ### Local Suhuf backend benchmark
 
 Run the benchmark from the repository root with a dedicated local MongoDB instance.
@@ -524,6 +534,8 @@ docker stop muminbook-suhuf-benchmark
 ```
 
 The runner builds the backend and starts Express on a temporary loopback port. It seeds a disposable database and signs in with ordinary fixture accounts. At one, two, and four concurrent readers, it checks workspace reads, positions saved and read back, initial and forward Quran pages, and the expected ayah after a jump. It also verifies that a second account cannot read or write another reader's workspace.
+
+With the same disposable MongoDB service, run `npm run test:performance:backend:study` for the expanded study workload. At each reader count it exercises translation and tafsir paging, My Files search, Document reads and revision-checked saves, citation lookup and backlinks, quotation reference repair, annotation paging and writes, full history persistence, and copying, renaming, moving, trashing, restoring and deleting a practice Document. The benchmark runs three iterations per reader to stay within the API's shared request limit and starts a fresh server and database for each workload. The existing **Backend performance** workflow runs it after the original benchmark. Its raw report and `suhuf-study-backend-summary.json` are included in the `suhuf-backend-performance` artifact, and the job summary shows median, p95, request counts and failures.
 
 Read the per-request samples, response sizes, HTTP statuses, and event-loop delay in `test-results/backend-suhuf/report.json`. The terminal summary includes median and p95 response times and counts HTTP 429s separately. The runner drops only the database it created.
 
