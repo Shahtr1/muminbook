@@ -31,7 +31,7 @@ import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToo
 import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
 import { useBookHighlights } from './hooks/useBookHighlights';
-import { BookCommentMarkers } from './BookCommentMarkers';
+import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -290,7 +290,7 @@ export function ConnectionReader({
                 }
               />
             </Flex>
-            <BookCommentMarkers markers={bookMarkers} />
+            <BookAnnotationMarkers {...bookMarkers} />
             {renderMobileTools(
               <Box display={{ base: 'block', md: 'none' }}>
                 <ConnectionReadingToolsToggle

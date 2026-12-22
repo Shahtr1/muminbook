@@ -5,6 +5,7 @@ import {
   Fragment,
   memo,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -200,7 +201,7 @@ const ReadingRow = memo(function ReadingRow({
         height: lineHeight + paragraphGap,
         paddingBlockEnd: paragraphGap,
         paddingInlineStart: leadingLabelWidth,
-        position: leadingLabelWidth ? 'relative' : undefined,
+        position: 'relative',
         boxShadow: rowShadow,
         display: 'flex',
         alignItems: 'center',
@@ -451,28 +452,64 @@ export function VirtualReadingFlow({
     activeText?: { id: string; word?: number };
   }) {
   const flowRef = useRef<HTMLDivElement>(null);
+  const reportSelection = useEffectEvent(() => {
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || !selection.toString().trim())
+      return;
+    if (
+      !selection.rangeCount ||
+      !flowRef.current?.contains(selection.focusNode)
+    )
+      return;
+    const node = selection.getRangeAt(0).startContainer;
+    const element = node instanceof Element ? node : node?.parentElement;
+    if (!element || !flowRef.current?.contains(element)) return;
+    const id = element.closest<HTMLElement>('[data-reading-ayah]')?.dataset
+      .readingAyah;
+    const passage = items.find((item) => item.id === id)?.passage;
+    if (passage) onPassageSelect?.(passage);
+  });
+  const canSelectPassage = Boolean(onPassageSelect);
   useEffect(() => {
-    if (!onPassageSelect) return;
-    const selected = () => {
-      const selection = window.getSelection();
-      if (!selection || selection.isCollapsed || !selection.toString().trim())
-        return;
-      if (
-        !selection.rangeCount ||
-        !flowRef.current?.contains(selection.focusNode)
-      )
-        return;
-      const node = selection.getRangeAt(0).startContainer;
-      const element = node instanceof Element ? node : node?.parentElement;
-      if (!element || !flowRef.current?.contains(element)) return;
-      const id = element.closest<HTMLElement>('[data-reading-ayah]')?.dataset
-        .readingAyah;
-      const passage = items.find((item) => item.id === id)?.passage;
-      if (passage) onPassageSelect(passage);
+    const flow = flowRef.current;
+    if (!canSelectPassage || !flow) return;
+    let selecting = false;
+    let changed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      clearTimeout(timer);
+      if (selecting) return;
+      timer = setTimeout(() => {
+        changed = false;
+        reportSelection();
+      }, 120);
     };
+    const start = () => {
+      selecting = true;
+      changed = false;
+      clearTimeout(timer);
+    };
+    const finish = () => {
+      if (!selecting) return;
+      selecting = false;
+      if (changed) settle();
+    };
+    const selected = () => {
+      changed = true;
+      settle();
+    };
+    flow.addEventListener('pointerdown', start);
+    document.addEventListener('pointerup', finish);
+    document.addEventListener('pointercancel', finish);
     document.addEventListener('selectionchange', selected);
-    return () => document.removeEventListener('selectionchange', selected);
-  }, [items, onPassageSelect]);
+    return () => {
+      clearTimeout(timer);
+      flow.removeEventListener('pointerdown', start);
+      document.removeEventListener('pointerup', finish);
+      document.removeEventListener('pointercancel', finish);
+      document.removeEventListener('selectionchange', selected);
+    };
+  }, [canSelectPassage]);
   const tailRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({
     width: 0,

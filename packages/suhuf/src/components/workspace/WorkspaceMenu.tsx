@@ -86,8 +86,8 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
           cursor="pointer"
           alignItems="center"
           justifyContent="center"
-          w={{ base: 'var(--window-header-control-width, 32px)', md: '24px' }}
-          h={{ base: 'var(--window-header-control-height, 36px)', md: '24px' }}
+          w={{ base: 'var(--window-header-control-width, 32px)', md: '28px' }}
+          h={{ base: 'var(--window-header-control-height, 36px)', md: '28px' }}
           css={{
             '& img': {
               boxSize: { mdDown: 'var(--window-header-icon-size, 22px)' },

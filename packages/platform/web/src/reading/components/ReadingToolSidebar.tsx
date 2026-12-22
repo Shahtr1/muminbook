@@ -3,7 +3,6 @@ import {
   chakra,
   Flex,
   Icon,
-  Kbd,
   type SystemStyleObject,
 } from '@chakra-ui/react';
 
@@ -247,8 +246,7 @@ export const ReadingToolSidebar = ({
               disabled={item.disabled}
               _hover={{ bg: iconHoverGray }}
               _disabled={{ opacity: 0.45 }}
-              display={item.id ? 'flex' : 'grid'}
-              flexDirection={item.id ? 'column' : undefined}
+              display="grid"
               placeItems="center"
               color={item.id === activeTool ? icon.active : iconColor}
               fontSize={rail?.labelFontSize ?? 'xs'}
@@ -272,20 +270,6 @@ export const ReadingToolSidebar = ({
               onClick={item.onClick}
             >
               {item.content}
-              {item.shortcut && (
-                <Kbd
-                  bg="transparent"
-                  border="none"
-                  boxShadow="none"
-                  color={item.id === activeTool ? icon.active : iconColor}
-                  fontSize="8px"
-                  lineHeight="1"
-                  p="0"
-                  minW="0"
-                >
-                  {item.shortcut === 'Shift+H' ? '⇧H' : item.shortcut}
-                </Kbd>
-              )}
             </chakra.button>
           </Tooltip>
         ))}

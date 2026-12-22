@@ -630,6 +630,19 @@ for (const theme of ['light', 'dark'] as const) {
       .locator('[data-reading-ayah="1"] [data-reading-text]')
       .first();
     await expect(words).toBeVisible();
+    for (const [label, shortcut] of [
+      ['Select text', 'V'],
+      ['Add a comment', 'S'],
+      ['Highlight text', 'Shift+H'],
+    ] as const) {
+      const tool = pane.getByRole('button', { name: label });
+      await expect(tool).toHaveText('');
+      await expect(tool).toHaveAttribute('aria-keyshortcuts', shortcut);
+    }
+    if (info.project.name === 'desktop') {
+      await pane.getByRole('button', { name: 'Select text' }).hover();
+      await expect(page.getByRole('tooltip')).toContainText('Select text (V)');
+    }
     const selectedText = (await words.textContent())!.trim();
     const annotations: Record<string, unknown>[] = [];
     await page.route('http://localhost:4005/suhuf/citations**', (route) => {
@@ -657,7 +670,7 @@ for (const theme of ['light', 'dark'] as const) {
       if (method === 'POST') {
         const body = route.request().postDataJSON();
         const item = {
-          _id: 'a'.repeat(24),
+          _id: `${'a'.repeat(23)}${(annotations.length + 1).toString(16)}`,
           ...body,
           uuid: body.passage,
           edition: 'fixture-edition',
@@ -670,11 +683,16 @@ for (const theme of ['light', 'dark'] as const) {
         return route.fulfill({ status: 201, json: item });
       }
       if (method === 'DELETE') {
-        annotations.length = 0;
+        const id = new URL(route.request().url()).pathname.split('/').at(-1);
+        const index = annotations.findIndex((item) => item._id === id);
+        if (index >= 0) annotations.splice(index, 1);
         return route.fulfill({ json: { deleted: true } });
       }
       return route.fulfill({ json: { items: annotations, nextCursor: null } });
     });
+    await expect(
+      pane.getByRole('button', { name: 'Select text' })
+    ).toHaveAttribute('aria-pressed', 'true');
     await words.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
@@ -683,17 +701,80 @@ for (const theme of ['light', 'dark'] as const) {
       selection.addRange(range);
       document.dispatchEvent(new Event('selectionchange'));
     });
-    await page
-      .getByRole('dialog', { name: 'Passage connections' })
-      .getByRole('button', { name: 'Highlight selected words' })
-      .click();
-    const dialog = page.getByRole('dialog', { name: 'Highlight passage' });
-    await dialog
-      .getByRole('textbox', { name: 'Private comment (optional)' })
+    const connections = page.getByRole('dialog', {
+      name: 'Passage connections',
+    });
+    await expect(connections).toBeVisible();
+    await connections.getByRole('button', { name: 'Cancel' }).click();
+    await pane.getByRole('button', { name: 'Highlight text' }).click();
+    const bookText = pane.getByRole('region', { name: 'Book text' });
+    await bookText.focus();
+    await page.keyboard.press('Shift+h');
+    await expect(bookText).toHaveCSS('outline-style', 'none');
+    expect(
+      await words.evaluate((element) => getComputedStyle(element).cursor)
+    ).toContain('%23f1c95a');
+    await words.evaluate(async (element) => {
+      element.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const text = walker.nextNode()!;
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, 1);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    });
+    expect(annotations).toHaveLength(0);
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+    });
+    await expect.poll(() => annotations.length).toBe(1);
+    await expect(connections).not.toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Comment on passage' })
+    ).not.toBeVisible();
+    await page.keyboard.press('s');
+    await expect(
+      pane.getByRole('button', { name: 'Add a comment' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      await words.evaluate((element) => getComputedStyle(element).cursor)
+    ).toContain('%23ea802a');
+    await words.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    const firstComment = page.getByRole('dialog', {
+      name: 'Comment on passage',
+    });
+    await expect(firstComment).toBeVisible();
+    await expect(connections).not.toBeVisible();
+    await firstComment
+      .getByRole('textbox', { name: 'Private comment' })
       .fill('Ask my teacher about this wording.');
-    await dialog.getByRole('button', { name: 'Save highlight' }).click();
-    await expect(dialog).not.toBeVisible();
+    await firstComment.getByRole('button', { name: 'Save comment' }).click();
+    await expect(firstComment).not.toBeVisible();
     await pane.getByRole('button', { name: 'Highlights' }).click();
+    await expect(
+      pane.getByRole('button', { name: /Delete annotation:/ })
+    ).toHaveCount(1);
+    await expect(
+      pane.getByText('Ask my teacher about this wording.')
+    ).toHaveCount(0);
+    await pane.getByRole('button', { name: 'Comments' }).click();
     await expect(
       pane.getByText('Ask my teacher about this wording.')
     ).toBeVisible();
@@ -701,10 +782,75 @@ for (const theme of ['light', 'dark'] as const) {
       body: await pane.screenshot(),
       contentType: 'image/png',
     });
-    await pane.getByRole('button', { name: 'Highlights' }).click();
+    await pane.getByRole('button', { name: 'Comments' }).click();
     await expect(
       pane.getByRole('button', { name: /Open comment on/ }).first()
     ).toBeVisible({ timeout: 5000 });
+    const marker = pane
+      .getByRole('button', { name: /Open comment on/ })
+      .first();
+    await expect(marker.locator('xpath=..')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0.55)'
+    );
+    const markerBox = (await marker.boundingBox())!;
+    const textBox = (await words.boundingBox())!;
+    expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(textBox.y + 6);
+    expect(
+      await marker.evaluate((element) =>
+        Boolean(element.closest('[data-reading-line]'))
+      )
+    ).toBe(true);
+    const initialScroll = await bookText.evaluate(
+      (element) => element.scrollTop
+    );
+    await bookText.evaluate((element) => {
+      element.scrollTop += 20;
+    });
+    await expect
+      .poll(async () => (await words.boundingBox())!.y)
+      .toBeLessThan(textBox.y - 10);
+    await expect
+      .poll(async () => {
+        const currentMarker = (await marker.boundingBox())!;
+        const currentText = (await words.boundingBox())!;
+        return Math.abs(
+          currentMarker.y - currentText.y - (markerBox.y - textBox.y)
+        );
+      })
+      .toBeLessThan(1);
+    await bookText.evaluate((element, top) => {
+      element.scrollTop = top;
+    }, initialScroll);
+    await expect
+      .poll(async () => Math.abs((await words.boundingBox())!.y - textBox.y))
+      .toBeLessThan(1);
+    const deleteComment = pane.getByRole('button', {
+      name: /Delete comment on/,
+    });
+    const deleteHighlight = pane.getByRole('button', {
+      name: /Delete highlight on/,
+    });
+    await expect(deleteComment).toBeVisible();
+    await expect(deleteHighlight).toBeVisible();
+    const deleteBox = (await deleteComment.boundingBox())!;
+    expect(deleteBox.x - markerBox.x - markerBox.width).toBeGreaterThanOrEqual(
+      4
+    );
+    const toolbarIcon = pane
+      .getByRole('button', { name: 'Add a comment' })
+      .locator('svg');
+    const iconWidth = await toolbarIcon.evaluate(
+      (element) => getComputedStyle(element).width
+    );
+    await expect(marker.locator('svg')).toHaveCSS('width', iconWidth);
+    await expect(deleteComment.locator('svg')).toHaveCSS('width', iconWidth);
+    await info.attach('annotation-controls', {
+      body: await pane.screenshot({
+        path: info.outputPath('annotation-controls.png'),
+      }),
+      contentType: 'image/png',
+    });
     await pane
       .getByRole('button', { name: /Open comment on/ })
       .first()
@@ -713,10 +859,16 @@ for (const theme of ['light', 'dark'] as const) {
       page.getByRole('dialog', { name: 'Book comment' })
     ).toContainText('Ask my teacher about this wording.');
     await page.keyboard.press('Escape');
-    await pane.getByRole('button', { name: 'Highlights' }).click();
-    await pane.getByRole('button', { name: 'Highlights' }).click();
-    expect(annotations).toHaveLength(1);
-    expect(annotations[0]).toMatchObject({ selectedText, color: 'yellow' });
+    expect(annotations).toHaveLength(2);
+    expect(annotations[0]).toMatchObject({
+      selectedText,
+      color: 'yellow',
+      comment: '',
+    });
+    expect(annotations[1]).toMatchObject({
+      selectedText,
+      comment: 'Ask my teacher about this wording.',
+    });
     await page.keyboard.press('s');
     await expect(
       pane.getByRole('button', { name: 'Add a comment' })
@@ -733,6 +885,7 @@ for (const theme of ['light', 'dark'] as const) {
       name: 'Comment on passage',
     });
     await expect(commentDialog).toBeVisible();
+    await expect(connections).not.toBeVisible();
     await commentDialog
       .getByRole('textbox', { name: 'Private comment' })
       .focus();
@@ -755,40 +908,36 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       pane.getByRole('button', { name: 'Highlight text' })
     ).toHaveAttribute('aria-pressed', 'true');
-    await words.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const selection = window.getSelection()!;
-      selection.removeAllRanges();
-      selection.addRange(range);
-      document.dispatchEvent(new Event('selectionchange'));
-    });
-    await expect(
-      page.getByRole('dialog', { name: 'Highlight passage' })
-    ).toBeVisible();
-    await page
-      .getByRole('dialog', { name: 'Highlight passage' })
-      .getByRole('button', { name: 'Cancel' })
-      .click();
     await page.keyboard.press('v');
     await expect(
       pane.getByRole('button', { name: 'Select text' })
     ).toHaveAttribute('aria-pressed', 'true');
     await page.reload();
-    const highlightsButton = pane.getByRole('button', { name: 'Highlights' });
-    if ((await highlightsButton.getAttribute('aria-pressed')) !== 'true')
-      await highlightsButton.click();
+    const commentsButton = pane.getByRole('button', { name: 'Comments' });
+    if ((await commentsButton.getAttribute('aria-pressed')) !== 'true')
+      await commentsButton.click();
     await expect(
       pane.getByText('Ask my teacher about this wording.')
     ).toBeVisible();
     await pane
       .getByRole('region', { name: 'Book sidebar' })
       .getByRole('button', { name: /Arabic Quran/ })
+      .first()
       .click();
     await expect(
       pane.locator('[data-reading-passage-uuid="1"]').first()
     ).toBeVisible();
-    await pane.getByRole('button', { name: /Delete annotation:/ }).click();
+    await commentsButton.click();
+    if (info.project.name === 'mobile') await deleteComment.tap();
+    else await deleteComment.click();
+    await expect.poll(() => annotations.length).toBe(1);
+    await expect(
+      pane.getByRole('button', { name: /Open comment on/ })
+    ).toHaveCount(0);
+    if (info.project.name === 'mobile') await deleteHighlight.tap();
+    else await deleteHighlight.click();
+    await expect.poll(() => annotations.length).toBe(0);
+    await pane.getByRole('button', { name: 'Highlights' }).click();
     await expect(pane.getByText('No highlights yet.')).toBeVisible();
     await pane.getByRole('button', { name: 'Highlights' }).click();
     await expect(
@@ -796,6 +945,47 @@ for (const theme of ['light', 'dark'] as const) {
     ).toHaveCount(0);
   });
 }
+
+test('Suhuf window controls stay separate at narrow mobile width', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await setup(page, 'dark');
+  const header = page.locator('[data-window-header]');
+  const names = [
+    'Quran reading settings',
+    'Maximize reading area',
+    'Toggle split',
+    'Toggle sidebar',
+    'Toggle bottom panel',
+    'Toggle history sidebar',
+  ];
+  const controls = await Promise.all(
+    names.map(async (name) => {
+      const button = header.getByRole('button', { name });
+      await expect(button).toBeVisible();
+      const icon = button.locator('svg');
+      const buttonBox = (await button.boundingBox())!;
+      const iconBox = (await icon.boundingBox())!;
+      expect(iconBox.width).toBeLessThanOrEqual(buttonBox.width);
+      return buttonBox;
+    })
+  );
+  for (let index = 1; index < controls.length; index++)
+    expect(controls[index].x).toBeGreaterThanOrEqual(
+      controls[index - 1].x + controls[index - 1].width
+    );
+  const headerBox = (await header.boundingBox())!;
+  expect(controls.at(-1)!.x + controls.at(-1)!.width).toBeLessThanOrEqual(
+    headerBox.x + headerBox.width
+  );
+  await info.attach('suhuf-narrow-window-header', {
+    body: await header.screenshot({
+      path: info.outputPath('suhuf-narrow-window-header.png'),
+    }),
+    contentType: 'image/png',
+  });
+});
 
 test('history uses the Suhuf palette in light mode', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-21T09:25:00.000Z'));

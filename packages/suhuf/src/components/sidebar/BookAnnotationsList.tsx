@@ -39,7 +39,7 @@ export function BookAnnotationsList({
   const items = useMemo(
     () =>
       (query.data?.pages.flatMap((page) => page.items ?? []) ?? []).filter(
-        (item) => (mode === 'comments' ? Boolean(item.comment) : true)
+        (item) => (mode === 'comments' ? Boolean(item.comment) : !item.comment)
       ),
     [mode, query.data]
   );
@@ -169,7 +169,7 @@ export function BookAnnotationsList({
                   fontWeight="medium"
                   lineClamp={2}
                   borderInlineStartWidth="3px"
-                  borderColor={item.comment ? 'brand.500' : '#f1c95a'}
+                  borderColor={item.comment ? '#ea802a' : '#f1c95a'}
                   ps="1"
                 >
                   {item.selectedText}

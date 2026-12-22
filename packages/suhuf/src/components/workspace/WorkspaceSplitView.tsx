@@ -13,6 +13,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -59,7 +60,9 @@ import { eligibleConnectionBooks } from '../../connections';
 import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
 import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { useBookHighlights } from './hooks/useBookHighlights';
-import { BookCommentMarkers } from './BookCommentMarkers';
+import { BookAnnotationMarkers } from './BookAnnotationMarkers';
+import highlightCursor from '../icons/highlight-cursor.svg?url';
+import commentCursor from '../icons/comment-cursor.svg?url';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -91,6 +94,7 @@ function PanelContent({
     clearReaderJump,
     navigateToAyah,
     selectConnectionPassage,
+    setConnectionPopoverOpen,
   } = useSuhufWorkspaceContext();
   const readingSettings = panel.source
     ? readingFiles[readingFileKey(panel.source)]
@@ -102,6 +106,14 @@ function PanelContent({
   const [activeTool, setActiveTool] = useState<
     'text-select' | 'comment' | 'highlight'
   >('text-select');
+  const chooseTool = useCallback(
+    (tool: typeof activeTool) => {
+      window.getSelection()?.removeAllRanges();
+      setConnectionPopoverOpen(false);
+      setActiveTool(tool);
+    },
+    [setConnectionPopoverOpen]
+  );
   useEffect(() => setActiveTool('text-select'), [panel.source]);
   useEffect(() => {
     if (!panel.active || panel.fileType !== 'reading' || onDestinationSelect)
@@ -128,12 +140,12 @@ function PanelContent({
               : undefined;
       if (tool) {
         event.preventDefault();
-        setActiveTool(tool);
+        chooseTool(tool);
       }
     };
     document.addEventListener('keydown', choose);
     return () => document.removeEventListener('keydown', choose);
-  }, [onDestinationSelect, panel.active, panel.fileType]);
+  }, [chooseTool, onDestinationSelect, panel.active, panel.fileType]);
   const bookRoot = useRef<HTMLDivElement>(null);
   const bookMarkers = useBookHighlights(
     panel.fileType === 'reading' && !onDestinationSelect
@@ -203,10 +215,24 @@ function PanelContent({
       : undefined;
     return (
       <Flex flex="1" minH={0} minW={0} position="relative">
-        <Flex ref={bookRoot} flex="1" minH={0} minW={0}>
+        <Flex
+          ref={bookRoot}
+          flex="1"
+          minH={0}
+          minW={0}
+          css={
+            activeTool === 'text-select' || onDestinationSelect
+              ? undefined
+              : {
+                  '& [data-reading-text], & [data-reading-text] *': {
+                    cursor: `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`,
+                  },
+                }
+          }
+        >
           <ReadingViewPanel
             activeTool={activeTool}
-            onToolSelect={setActiveTool}
+            onToolSelect={chooseTool}
             source={source}
             onPassageSelect={
               onDestinationSelect ??
@@ -350,7 +376,7 @@ function PanelContent({
             }}
           />
         </Flex>
-        <BookCommentMarkers markers={bookMarkers} />
+        <BookAnnotationMarkers {...bookMarkers} />
       </Flex>
     );
   }

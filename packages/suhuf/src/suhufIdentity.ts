@@ -67,12 +67,16 @@ export const suhufOverlayStyles = {
 } satisfies NonNullable<WindowAppearance['popover']>;
 
 export const suhufReadingRailWidth = { base: 34, md: 34 };
+export const suhufReadingRailControlSize = { base: 30, md: 24 };
+export const suhufReadingRailControlGap = { base: 4, md: 8 };
 
 export const suhufWindowAppearance = {
   header: {
     styles: {
       // Keep every window action visible with the right history toggle.
       mdDown: {
+        '--window-header-icon-size':
+          'min(22px, var(--window-header-control-width))',
         '--window-header-control-gap':
           'clamp(2px, calc((100vw - 300px) / 30), 4px)',
         '--window-header-control-width':
@@ -108,14 +112,20 @@ export const suhufWindowAppearance = {
       bg: suhufOverlayStyles.bg,
       borderWidth: '1px',
       borderColor: 'border',
-      gap: { base: '4px', md: 2 },
+      gap: {
+        base: `${suhufReadingRailControlGap.base}px`,
+        md: `${suhufReadingRailControlGap.md}px`,
+      },
       overflowY: { mdDown: 'auto' },
       py: { base: 1, md: 2 },
     },
     button: {
       w: { base: 'calc(100% - 4px)', md: '80%' },
-      h: { base: '30px', md: '24px' },
-      minH: { mdDown: '30px' },
+      h: {
+        base: `${suhufReadingRailControlSize.base}px`,
+        md: `${suhufReadingRailControlSize.md}px`,
+      },
+      minH: { mdDown: `${suhufReadingRailControlSize.base}px` },
       flexShrink: { mdDown: 0 },
       '& svg': { boxSize: { base: '13px', md: '15px' } },
       borderRadius: 'sm',
