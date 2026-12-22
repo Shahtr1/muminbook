@@ -1,0 +1,327 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { matchBookAnnotationText } from '@muminbook/core';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
+import { useEffect, useId, useState, type RefObject } from 'react';
+import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
+import { annotationTextNodes } from '../../../bookAnnotationSelection';
+import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
+import { suhufAnnotationBackgrounds } from '../../../suhufColors';
+import type { ConnectionSelection } from '../../../SuhufWorkspaceContext';
+import {
+  suhufReadingRailControlGap,
+  suhufReadingRailControlSize,
+} from '../../../suhufIdentity';
+
+interface AnnotationMarkerPosition {
+  id: string;
+  comment: string;
+  label: string;
+  x: number;
+  y: number;
+}
+
+export interface BookAnnotationMarker extends AnnotationMarkerPosition {
+  container: HTMLElement;
+  pending?: boolean;
+}
+
+export function positionAnnotationMarkers<
+  Marker extends AnnotationMarkerPosition,
+>(
+  markers: Marker[],
+  size: number,
+  gap: number,
+  bounds: { left: number; right: number }
+) {
+  const placed: (Marker & { width: number })[] = [];
+  for (const marker of markers) {
+    const width = marker.comment ? size * 2 + gap : size;
+    if (bounds.right - bounds.left < width) continue;
+    const clampX = (x: number) =>
+      Math.max(bounds.left, Math.min(x, bounds.right - width));
+    const adjacent = placed.filter(
+      (other) => Math.abs(other.y - marker.y) < size
+    );
+    const xPositions = [
+      marker.x,
+      ...adjacent.flatMap((other) => [
+        other.x + other.width + gap,
+        other.x - width - gap,
+      ]),
+    ]
+      .map(clampX)
+      .sort((a, b) => Math.abs(a - marker.x) - Math.abs(b - marker.x));
+    const x = xPositions.find((candidate) =>
+      adjacent.every(
+        (other) =>
+          candidate + width + gap <= other.x ||
+          candidate >= other.x + other.width + gap
+      )
+    );
+    if (x !== undefined) placed.push({ ...marker, x, width });
+  }
+  return placed;
+}
+
+export function highlightRange(
+  parts: Element[],
+  text: string,
+  textOffset?: number
+) {
+  const fragments = parts.map(annotationTextNodes);
+  const joined = fragments
+    .map((nodes) => nodes.map((node) => node.data).join(''))
+    .join(' ');
+  const firstOffset = parts[0]?.closest<HTMLElement>(
+    '[data-reading-text-offset]'
+  )?.dataset.readingTextOffset;
+  if (textOffset !== undefined && firstOffset === undefined) return;
+  const match = matchBookAnnotationText(
+    joined,
+    text,
+    textOffset === undefined ? undefined : textOffset - Number(firstOffset)
+  );
+  if (match.status !== 'matched') return;
+  let position = 0;
+  let start: { node: Text; offset: number } | undefined;
+  let end: { node: Text; offset: number } | undefined;
+  for (const nodes of fragments) {
+    for (const node of nodes) {
+      const next = position + node.length;
+      if (!start && match.offset < next)
+        start = { node, offset: match.offset - position };
+      if (!end && match.end <= next)
+        end = { node, offset: match.end - position };
+      position = next;
+    }
+    position++;
+  }
+  if (!start || !end) return;
+  const range = document.createRange();
+  range.setStart(start.node, start.offset);
+  range.setEnd(end.node, end.offset);
+  return range;
+}
+
+export function useBookHighlights(
+  source: string | undefined,
+  root: RefObject<HTMLElement | null>,
+  draft?: Pick<ConnectionSelection, 'passage' | 'selectedText' | 'textOffset'>
+) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [markers, setMarkers] = useState<BookAnnotationMarker[]>([]);
+  const controlSize =
+    useSafeBreakpointValue(suhufReadingRailControlSize) ??
+    suhufReadingRailControlSize.base;
+  const controlGap =
+    useSafeBreakpointValue(suhufReadingRailControlGap) ??
+    suhufReadingRailControlGap.base;
+  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
+    useInfiniteQuery({
+      queryKey: [...annotationQueryKey, source],
+      queryFn: ({ signal, pageParam }) =>
+        getBookAnnotations(source!, pageParam, signal),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
+      enabled: Boolean(source),
+    });
+  const annotations = useVisibleBookAnnotations(data, source);
+  useEffect(() => {
+    if (source && hasNextPage && !isFetchingNextPage) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, source]);
+
+  useEffect(() => {
+    const registry = typeof CSS === 'undefined' ? undefined : CSS.highlights;
+    const element = root.current;
+    if (!element || !source || !registry || !('Highlight' in window)) return;
+    const current = annotations.filter(
+      (annotation) =>
+        annotation.source === source && annotation.status === 'current'
+    );
+    if (!current.length && !draft) return;
+    const style = document.createElement('style');
+    style.textContent = `
+      ::highlight(suhuf-${id}-highlight) { background-color: ${suhufAnnotationBackgrounds.highlight}; }
+      ::highlight(suhuf-${id}-comment) { background-color: ${suhufAnnotationBackgrounds.comment}; }
+    `;
+    document.head.append(style);
+    let frame = 0;
+    let viewport: HTMLElement | null = null;
+    const render = () => {
+      frame = 0;
+      registry.delete(`suhuf-${id}-highlight`);
+      registry.delete(`suhuf-${id}-comment`);
+      const grouped = new Map<'highlight' | 'comment', Range[]>();
+      const visibleMarkers: BookAnnotationMarker[] = [];
+      if (!viewport) return;
+      const textRect = viewport.getBoundingClientRect();
+      const scrollTop = viewport.scrollTop;
+      const partsByPassage = new Map<number, Element[]>();
+      for (const part of viewport.querySelectorAll(
+        '[data-reading-passage-uuid][data-reading-text-offset] [data-reading-text]'
+      )) {
+        const passage = part.closest<HTMLElement>(
+          '[data-reading-passage-uuid]'
+        );
+        const uuid = Number(passage?.dataset.readingPassageUuid);
+        const parts = partsByPassage.get(uuid);
+        if (parts) parts.push(part);
+        else partsByPassage.set(uuid, [part]);
+      }
+      for (const annotation of current) {
+        const parts = partsByPassage.get(annotation.uuid);
+        if (!parts) continue;
+        // Mounted lines may start partway through the source passage.
+        const range = highlightRange(
+          parts,
+          annotation.selectedText,
+          annotation.textOffset
+        );
+        if (!range) continue;
+        const kind = annotation.comment ? 'comment' : 'highlight';
+        grouped.set(kind, [...(grouped.get(kind) ?? []), range]);
+        const parent = range.startContainer.parentElement;
+        const container = parent?.closest<HTMLElement>('[data-reading-line]');
+        if (!parent || !container || !(range.startContainer instanceof Text))
+          continue;
+        const start = range.cloneRange();
+        const codePoint = range.startContainer.data.codePointAt(
+          range.startOffset
+        );
+        start.setEnd(
+          range.startContainer,
+          range.startOffset +
+            (codePoint !== undefined && codePoint > 0xffff ? 2 : 1)
+        );
+        const rect = start.getBoundingClientRect();
+        const edge =
+          window.getComputedStyle(parent).direction === 'rtl'
+            ? rect.right
+            : rect.left;
+        visibleMarkers.push({
+          id: annotation._id,
+          comment: annotation.comment,
+          label: annotation.label,
+          pending: annotation.pending,
+          container,
+          x: edge - textRect.left - controlSize / 2,
+          y: rect.top - textRect.top + scrollTop - controlSize + 5,
+        });
+      }
+      const draftText = draft?.selectedText?.trim();
+      if (draft?.passage && draftText) {
+        const parts = partsByPassage.get(draft.passage.uuid);
+        const alreadyMarked = current.some(
+          (annotation) =>
+            annotation.comment &&
+            annotation.uuid === draft.passage?.uuid &&
+            annotation.selectedText === draftText &&
+            annotation.textOffset === draft.textOffset
+        );
+        if (parts && !alreadyMarked) {
+          const range = highlightRange(parts, draftText, draft.textOffset);
+          if (range)
+            grouped.set('comment', [...(grouped.get('comment') ?? []), range]);
+        }
+      }
+      // Calculate in scroll-content coordinates, then anchor each control to its
+      // rendered line. Scrolling moves the line and control together naturally.
+      const nextMarkers = positionAnnotationMarkers(
+        visibleMarkers,
+        controlSize,
+        controlGap,
+        {
+          left: 0,
+          right: viewport.clientWidth,
+        }
+      ).map((marker) => {
+        const row = marker.container.getBoundingClientRect();
+        return {
+          ...marker,
+          x: marker.x - (row.left - textRect.left),
+          y: marker.y - (row.top - textRect.top + scrollTop),
+        };
+      });
+      setMarkers((previous) =>
+        previous.length === nextMarkers.length &&
+        previous.every((marker, index) => {
+          const next = nextMarkers[index];
+          return (
+            marker.id === next.id &&
+            marker.comment === next.comment &&
+            marker.label === next.label &&
+            marker.pending === next.pending &&
+            marker.container === next.container &&
+            Math.abs(marker.x - next.x) < 0.1 &&
+            Math.abs(marker.y - next.y) < 0.1
+          );
+        })
+          ? previous
+          : nextMarkers
+      );
+      for (const [color, ranges] of grouped)
+        registry.set(`suhuf-${id}-${color}`, new Highlight(...ranges));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    const isControlNode = (node: Node) => {
+      const target = node instanceof Element ? node : node.parentElement;
+      return Boolean(target?.closest('[data-annotation-controls]'));
+    };
+    const observer = new MutationObserver((records) => {
+      if (
+        records.some((record) => {
+          if (isControlNode(record.target)) return false;
+          if (record.type !== 'childList') return true;
+          return [...record.addedNodes, ...record.removedNodes].some(
+            (node) => !isControlNode(node)
+          );
+        })
+      )
+        schedule();
+    });
+    const resizeObserver = new ResizeObserver(schedule);
+    const bindViewport = () => {
+      // Navigation replaces the keyed reader. Sidebar virtualization must not
+      // invalidate ranges while the existing book text is still mounted.
+      if (viewport && element.contains(viewport)) return;
+      const next = element.querySelector<HTMLElement>(
+        '[aria-label="Book text"]'
+      );
+      if (next === viewport) return;
+      observer.disconnect();
+      resizeObserver.disconnect();
+      viewport = next;
+      if (viewport) {
+        observer.observe(viewport, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ['style', 'class'],
+        });
+        resizeObserver.observe(viewport);
+      } else {
+        setMarkers((previous) => (previous.length ? [] : previous));
+      }
+      schedule();
+    };
+    const viewportObserver = new MutationObserver(bindViewport);
+    viewportObserver.observe(element, { childList: true, subtree: true });
+    bindViewport();
+    window.addEventListener('resize', schedule);
+    return () => {
+      observer.disconnect();
+      viewportObserver.disconnect();
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', schedule);
+      cancelAnimationFrame(frame);
+      style.remove();
+      registry.delete(`suhuf-${id}-highlight`);
+      registry.delete(`suhuf-${id}-comment`);
+      setMarkers((previous) => (previous.length ? [] : previous));
+    };
+  }, [annotations, controlGap, controlSize, draft, id, root, source]);
+  return { markers, controlSize, controlGap };
+}

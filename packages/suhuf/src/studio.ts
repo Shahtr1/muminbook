@@ -21,6 +21,7 @@ import { suhufColors } from './suhufColors';
 import { suhufIdentity } from './suhufIdentity';
 import { DocumentEditorPreview } from './components/workspace/DocumentEditorPreview';
 import { DocumentConflictReviewPreview } from './components/workspace/DocumentConflictReviewPreview';
+import { BookCommentPopoverPreview } from './components/workspace/BookCommentPopover';
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -101,6 +102,15 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf book comment',
+      variants: 'Private comment on selected source wording',
+      description: 'Write a private comment in an anchored Suhuf popover.',
+      usage:
+        '<BookCommentPopover source={source} passage={uuid} selectedText={selectedText} anchorRect={rect} onClose={close} />',
+      Preview: BookCommentPopoverPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf Connections history',

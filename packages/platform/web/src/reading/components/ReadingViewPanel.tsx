@@ -34,6 +34,8 @@ export const ReadingViewPanel = ({
   toolbarOrientation = 'vertical',
   toolbarBackground,
   renderReadingTools,
+  activeTool,
+  onToolSelect,
   surahs,
   quranStructure,
   scrollbarClassName,
@@ -65,6 +67,8 @@ export const ReadingViewPanel = ({
   toolbarOrientation?: 'vertical' | 'horizontal';
   toolbarBackground?: string;
   renderReadingTools?: () => ReactNode;
+  activeTool?: 'text-select' | 'comment' | 'highlight';
+  onToolSelect?: (tool: 'text-select' | 'comment' | 'highlight') => void;
   surahs: readonly Pick<
     Surah,
     '_id' | 'name' | 'transliteration' | 'meaning'
@@ -104,6 +108,10 @@ export const ReadingViewPanel = ({
       renderReadingTools()
     ) : (
       <ReadingToolSidebar
+        activeTool={activeTool}
+        onToolSelect={(tool) =>
+          onToolSelect?.(tool as 'text-select' | 'comment' | 'highlight')
+        }
         orientation={toolbarOrientation}
         background={toolbarBackground}
         passageStore={

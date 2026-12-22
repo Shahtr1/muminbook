@@ -7057,10 +7057,10 @@ for (const mode of ['light', 'dark'] as const) {
           'Toggle split',
         ].map(async (name) => {
           const toggle = page.getByRole('button', { name, exact: true });
-          if (!mobileHeader) await expect(toggle).toHaveCSS('width', '20px');
+          if (!mobileHeader) await expect(toggle).toHaveCSS('width', '28px');
           await expect(toggle).toHaveCSS(
             'height',
-            mobileHeader ? '36px' : '20px'
+            mobileHeader ? '36px' : '28px'
           );
           await expect(toggle).toHaveCSS(
             'background-color',
@@ -7189,11 +7189,11 @@ for (const mode of ['light', 'dark'] as const) {
           settingsBox.width
         );
       } else {
-        await expect(optionsTrigger).toHaveCSS('width', '24px');
+        await expect(optionsTrigger).toHaveCSS('width', '28px');
       }
       await expect(optionsTrigger).toHaveCSS(
         'height',
-        mobileHeader ? '36px' : '24px'
+        mobileHeader ? '36px' : '28px'
       );
       await expect(optionsTrigger.locator('img')).toHaveCSS(
         'width',
@@ -7330,6 +7330,16 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(bookSidebar).toBeVisible();
       await expect(bookSidebar.getByText('1. Al-Fatihah')).toBeVisible();
+      await expect(bookSidebar.getByText('1. Al-Fatihah')).toHaveCSS(
+        'font-size',
+        mobileHeader ? '10px' : '13px'
+      );
+      expect((await bookSidebar.boundingBox())!.width).toBeCloseTo(
+        mobileHeader ? 160 : 240
+      );
+      expect(
+        (await bookSidebar.getByRole('listitem').first().boundingBox())!.height
+      ).toBeCloseTo(mobileHeader ? 50 : 64);
       await expect(quranPane.getByRole('separator')).toHaveCount(0);
       await expect(bookSidebar).toHaveCSS('border-right-width', '1px');
       await expect(bookSidebar).toHaveCSS(

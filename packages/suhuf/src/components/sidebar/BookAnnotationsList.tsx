@@ -1,0 +1,369 @@
+import { chakra, Flex, Highlight, Text } from '@chakra-ui/react';
+import { bookAnnotationText, matchBookAnnotationText } from '@muminbook/core';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  List,
+  useDynamicRowHeight,
+  type RowComponentProps,
+} from 'react-window';
+import { IoCloseOutline } from 'react-icons/io5';
+import { suhufSidebarHover } from '../../suhufIdentity';
+import { WorkspaceAction } from '../workspace/WorkspaceAction';
+import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import {
+  useDeleteBookAnnotation,
+  useVisibleBookAnnotations,
+} from '../../hooks/useBookAnnotationChanges';
+import {
+  annotationQueryKey,
+  getBookAnnotations,
+  getPassageCitation,
+  type BookAnnotation,
+} from '../../suhuf.service';
+
+function passageReference(label: string) {
+  return label.split(' · ').at(-1) ?? label;
+}
+
+function AnnotationMatch({ text, query }: { text: string; query: string }) {
+  if (!query) return text;
+  const index = text.toLowerCase().indexOf(query.toLowerCase());
+  const excerpt = index > 16 ? `…${text.slice(index - 12)}` : text;
+  return (
+    <Highlight
+      query={query}
+      ignoreCase
+      matchAll
+      styles={{
+        color: { base: 'yellow.800', _dark: 'yellow.300' },
+        bg: 'transparent',
+        p: 0,
+      }}
+    >
+      {excerpt}
+    </Highlight>
+  );
+}
+
+export function BookAnnotationsList({
+  mode,
+}: {
+  mode: 'highlights' | 'comments';
+}) {
+  const { text, border } = useSemanticColors();
+  const {
+    openConnections,
+    setConnectionReplacement,
+    panels,
+    surahs,
+    suhuf,
+    navigateToAyah,
+  } = useSuhufWorkspaceContext();
+  const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const term = search.trim();
+  const query = useInfiniteQuery({
+    queryKey: [...annotationQueryKey, 'all'],
+    queryFn: ({ signal, pageParam }) =>
+      getBookAnnotations(undefined, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const annotations = useVisibleBookAnnotations(query.data);
+  const items = useMemo(
+    () =>
+      annotations.filter(
+        (item) =>
+          (mode === 'comments' ? Boolean(item.comment) : !item.comment) &&
+          (!term ||
+            [
+              passageReference(item.label),
+              item.selectedText,
+              item.comment,
+            ].some((value) =>
+              value?.toLowerCase().includes(term.toLowerCase())
+            ))
+      ),
+    [annotations, mode, term]
+  );
+  const { fetchNextPage, hasNextPage, isFetching, isError } = query;
+  useEffect(() => {
+    if (term && hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isError, isFetching, term]);
+  const rowHeight = useDynamicRowHeight({
+    defaultRowHeight: mode === 'comments' ? 104 : 76,
+    key: `${mode}:${items.map((item) => item._id).join(',')}`,
+  });
+
+  const open = useCallback(
+    async (annotation: BookAnnotation) => {
+      setError('');
+      try {
+        const current = await getPassageCitation(
+          annotation.source,
+          annotation.uuid
+        );
+        const address = current.citation.address;
+        const sourceText =
+          'edition' in address && current.quotationText
+            ? bookAnnotationText(current.quotationText, address.kind)
+            : undefined;
+        const end = annotation.offset + annotation.selectedText.length;
+        const matches =
+          sourceText?.slice(annotation.offset, end) === annotation.selectedText;
+        const matchesLegacy =
+          sourceText !== undefined &&
+          current.quotationText?.slice(annotation.offset, end) ===
+            annotation.selectedText &&
+          matchBookAnnotationText(sourceText, annotation.selectedText)
+            .status === 'matched';
+        if (
+          !('edition' in address) ||
+          address.edition !== annotation.edition ||
+          (!matches && !matchesLegacy)
+        ) {
+          setError('This source wording changed. The annotation needs review.');
+          return;
+        }
+      } catch {
+        setError('Could not open this passage. Try again.');
+        return;
+      }
+      const openTab = panels
+        .flatMap((panel) => panel.tabs ?? [])
+        .find(
+          (tab) =>
+            tab.fileType === 'reading' && tab.source === annotation.source
+        );
+      let previous = 0;
+      for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
+        if (annotation.uuid <= previous + surah.totalAyat) {
+          if (openTab) {
+            navigateToAyah(
+              `${suhuf._id}:${openTab.id}`,
+              surah.uuid,
+              annotation.uuid - previous
+            );
+            return;
+          }
+          break;
+        }
+        previous += surah.totalAyat;
+      }
+      const sources = [
+        {
+          kind: 'book' as const,
+          source: annotation.source,
+          name: annotation.label.split(' · ')[0],
+        },
+      ];
+      const position = {
+        id: `ayah-${annotation.uuid}`,
+        uuid: annotation.uuid,
+        word: 0,
+        offset: 0,
+      };
+      if (!openConnections(sources, position))
+        setConnectionReplacement({ sources, position });
+    },
+    [
+      navigateToAyah,
+      openConnections,
+      panels,
+      setConnectionReplacement,
+      suhuf._id,
+      surahs,
+    ]
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      setError('');
+      try {
+        await deleteAnnotation(id);
+      } catch {
+        setError('Could not delete the annotation. Try again.');
+      }
+    },
+    [deleteAnnotation]
+  );
+
+  const Row = useCallback(
+    ({ index, style, ariaAttributes }: RowComponentProps) => {
+      const item = items[index];
+      if (!item)
+        return (
+          <div style={style} {...ariaAttributes}>
+            <Loader role="status" aria-label="Loading more annotations" />
+          </div>
+        );
+      return (
+        <div style={style} {...ariaAttributes}>
+          <Flex
+            minW={0}
+            direction="column"
+            py={1}
+            borderBottomWidth="1px"
+            borderColor={border.default}
+          >
+            <Flex
+              position="relative"
+              minW={0}
+              borderRadius="sm"
+              _hover={{ bg: suhufSidebarHover }}
+            >
+              <chakra.button
+                type="button"
+                disabled={item.pending}
+                aria-label={`${item.label} ${item.selectedText}${item.comment ? ` ${item.comment}` : ''}`}
+                cursor="pointer"
+                display="flex"
+                flexDirection="column"
+                alignItems="stretch"
+                w="full"
+                minW={0}
+                p={1}
+                textAlign="start"
+                borderRadius="sm"
+                onClick={() => void open(item)}
+              >
+                <Flex direction="column" minW={0} w="full" gap="1">
+                  <Text
+                    fontSize="xs"
+                    color={text.secondary}
+                    pe="8"
+                    lineHeight="28px"
+                    truncate
+                  >
+                    <AnnotationMatch
+                      text={passageReference(item.label)}
+                      query={term}
+                    />
+                  </Text>
+                  <Text
+                    fontSize="13px"
+                    fontWeight="medium"
+                    color={{ base: 'gray.700', _dark: 'whiteAlpha.800' }}
+                    lineClamp={2}
+                    borderInlineStartWidth="3px"
+                    borderColor={item.comment ? '#ea802a' : '#f1c95a'}
+                    ps="1"
+                  >
+                    <AnnotationMatch text={item.selectedText} query={term} />
+                  </Text>
+                  {item.comment && (
+                    <Text fontSize="13px" color={text.primary} lineClamp={2}>
+                      <AnnotationMatch text={item.comment} query={term} />
+                    </Text>
+                  )}
+                  {item.status === 'changed' && (
+                    <Text fontSize="xs" color="orange.400">
+                      Source changed
+                    </Text>
+                  )}
+                </Flex>
+              </chakra.button>
+              <WorkspaceAction
+                label={`Delete annotation: ${item.selectedText}`}
+                tooltip="Delete annotation"
+                icon={IoCloseOutline}
+                close
+                css={{
+                  position: 'absolute',
+                  top: '4px',
+                  insetInlineEnd: 0,
+                  w: '28px',
+                  h: '28px',
+                  bg: 'transparent',
+                  _hover: { bg: 'transparent', color: border.error },
+                }}
+                disabled={item.pending}
+                onClick={() => void remove(item._id)}
+              />
+            </Flex>
+          </Flex>
+        </div>
+      );
+    },
+    [
+      border.default,
+      border.error,
+      items,
+      open,
+      remove,
+      term,
+      text.primary,
+      text.secondary,
+    ]
+  );
+
+  return (
+    <Flex direction="column" flex="1" minH={0} minW={0} w="full" gap="2">
+      <XSearch
+        size="xs"
+        placeholder={`Search ${mode}`}
+        inputAriaLabel={`Search ${mode}`}
+        value={search}
+        onChange={setSearch}
+        onClear={() => setSearch('')}
+      />
+      {error && (
+        <Text role="alert" fontSize="xs" color="red.400">
+          {error}
+        </Text>
+      )}
+      {query.isError ? (
+        <SomethingWentWrong
+          role="alert"
+          transparent
+          flex="1"
+          minH={0}
+          retryTarget="annotations"
+          onRetry={() => void query.refetch()}
+        />
+      ) : !items.length && (query.isPending || (term && hasNextPage)) ? (
+        <Flex flex="1" minH={0} align="center" justify="center">
+          <Loader role="status" aria-label="Loading annotations" />
+        </Flex>
+      ) : !items.length && !hasNextPage ? (
+        term ? (
+          <NoMatchingResults
+            flex="1"
+            minH={0}
+            title={`No matching ${mode}`}
+            fontSize="sm"
+          />
+        ) : (
+          <Text fontSize="xs" color={text.secondary}>
+            No {mode} yet.
+          </Text>
+        )
+      ) : (
+        <List
+          style={{ flex: '1 1 0', minHeight: 0, width: '100%' }}
+          rowComponent={Row}
+          rowProps={{}}
+          rowCount={items.length + (query.hasNextPage ? 1 : 0)}
+          rowHeight={rowHeight}
+          overscanCount={2}
+          onRowsRendered={({ stopIndex }) => {
+            if (
+              !term &&
+              hasNextPage &&
+              !isFetching &&
+              stopIndex >= items.length - 8
+            )
+              void fetchNextPage();
+          }}
+        />
+      )}
+    </Flex>
+  );
+}

@@ -56,6 +56,13 @@ async function openReading(
   await page.route('http://localhost:4005/windows/usage', (route) =>
     route.fulfill({ status: 204 })
   );
+  await page.route(
+    (url) => url.origin === apiOrigin && url.pathname === '/suhuf/annotations',
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ json: { items: [], nextCursor: null } })
+        : route.fallback()
+  );
   const config: SuhufConfig = {
     layout: { isSplit: split, splitRatio: [50, 50], connectionTabs: [] },
     panels: [

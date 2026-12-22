@@ -108,7 +108,10 @@ export function ReadingContentLoader({
           minH={0}
           overflowY="scroll"
           overflowX="hidden"
-          css={[viewportStyles, { overflowAnchor: 'none' }]}
+          css={[
+            viewportStyles,
+            { overflowAnchor: 'none', _focus: { outline: 'none' } },
+          ]}
         >
           {isPending && <Loader role="status" aria-label="Loading book text" />}
           {isError && !data && (

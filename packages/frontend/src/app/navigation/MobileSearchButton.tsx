@@ -1,5 +1,5 @@
 import { chakra, type HTMLChakraProps } from '@chakra-ui/react';
-import { Search2Icon } from '@muminbook/web/ui/icons/chakraIcons';
+import { LuSearch } from 'react-icons/lu';
 
 export function MobileSearchButton({
   iconSize = '20px',
@@ -14,7 +14,7 @@ export function MobileSearchButton({
       placeItems="center"
       {...props}
     >
-      <Search2Icon boxSize={iconSize} aria-hidden="true" />
+      <LuSearch size={iconSize} strokeWidth={1.75} aria-hidden="true" />
     </chakra.button>
   );
 }

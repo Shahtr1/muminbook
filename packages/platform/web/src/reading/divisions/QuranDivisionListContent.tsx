@@ -19,6 +19,8 @@ import { useWindowInputAppearance } from '../../ui/theme/hooks/useWindowInputApp
 import { OtherDivisionRow } from './OtherDivisionRow';
 import { NoMatchingResults } from '../../ui/NoMatchingResults';
 import { ScrollFade } from '../../ui/ScrollFade';
+import { divisionRowHeight } from './DivisionRowFrame';
+import { useSafeBreakpointValue } from '../../ui/hooks/useSafeBreakpointValue';
 
 type QuranDivisionListProps = {
   divisions: Record<QuranDivisionType, readonly QuranDivision[]>;
@@ -62,11 +64,12 @@ export const QuranDivisionListContent = ({
     filterType ?? selection?.divisionType ?? QuranDivisionType.Surah;
   const selectedDivisionLabel = QURAN_DIVISION_LABELS[divisionType];
   const items = divisions[divisionType];
-  const rowHeight =
+  const rowHeights =
     divisionType === QuranDivisionType.Surah ||
     divisionType === QuranDivisionType.Juz
-      ? 50
-      : 36;
+      ? divisionRowHeight.twoLine
+      : divisionRowHeight.singleLine;
+  const rowHeight = useSafeBreakpointValue(rowHeights) ?? rowHeights.base;
 
   const [list, setList] = useListCallbackRef(null);
 
@@ -130,7 +133,14 @@ export const QuranDivisionListContent = ({
     if (index >= 0) {
       list.scrollToRow({ index, align: 'smart' });
     }
-  }, [divisionNumber, divisionType, filteredItems, listHeight, list]);
+  }, [
+    divisionNumber,
+    divisionType,
+    filteredItems,
+    listHeight,
+    list,
+    rowHeight,
+  ]);
 
   /* =========================================================
      ROW RENDERER (Virtualized)

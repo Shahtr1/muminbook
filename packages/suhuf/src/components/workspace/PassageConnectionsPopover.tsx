@@ -11,9 +11,17 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useMemo, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   connectionId,
@@ -31,11 +39,17 @@ import {
 import { NewFileIcon } from '../icons/PersonalFileActionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
+import { BookCommentPopover } from './BookCommentPopover';
+import { selectedBookAnnotationText } from '../../bookAnnotationSelection';
 import {
   citationQueryKey,
   getPassageCitation,
   type CitationBacklink,
 } from '../../suhuf.service';
+import {
+  nextPendingAnnotationId,
+  useCreateBookAnnotation,
+} from '../../hooks/useBookAnnotationChanges';
 
 export function quotationFromPassage(
   rawText: string | undefined,
@@ -542,6 +556,110 @@ function SelectionConnections({
   );
 }
 
+function DirectAnnotationSelection({
+  recentHighlight,
+}: {
+  recentHighlight: RefObject<{ key: string; at: number } | undefined>;
+}) {
+  const {
+    connectionSelection: selection,
+    connectionPopoverOpen,
+    setConnectionPopoverOpen,
+  } = useSuhufWorkspaceContext();
+  const { mutateAsync: create } = useCreateBookAnnotation();
+  const { books } = useBooks();
+  const title =
+    books.find((book) => book.uuid === selection?.source)?.label ??
+    selection?.source;
+  const passage = selection?.passage;
+  const reference =
+    passage?.divisions && passage.ayahNumber
+      ? `${passage.divisions.surah}:${passage.ayahNumber}`
+      : String(passage?.uuid ?? '');
+  const label = `${title} · ${reference}`;
+  const toast = useXToast();
+  useEffect(() => {
+    if (!connectionPopoverOpen || !selection?.intent) return;
+    const selectedText = selection.selectedText?.trim();
+    if (!selection.passage || !selectedText) {
+      setConnectionPopoverOpen(false);
+      toast.error('Select words in one passage to add an annotation.');
+      return;
+    }
+    if (selection.intent === 'comment') {
+      const current = selectedBookAnnotationText(selection.passage.uuid);
+      if (
+        current?.text === selectedText &&
+        current.textOffset === selection.textOffset
+      )
+        window.getSelection()?.removeAllRanges();
+      return;
+    }
+    setConnectionPopoverOpen(false);
+    const key = `${selection.source}:${selection.passage.uuid}:${selection.textOffset}:${selectedText}`;
+    const now = Date.now();
+    if (
+      recentHighlight.current?.key === key &&
+      now - recentHighlight.current.at < 1000
+    )
+      return;
+    recentHighlight.current = { key, at: now };
+    const current = selectedBookAnnotationText(selection.passage.uuid);
+    if (
+      current?.text === selectedText &&
+      current.textOffset === selection.textOffset
+    )
+      window.getSelection()?.removeAllRanges();
+    void create({
+      id: nextPendingAnnotationId(),
+      label,
+      input: {
+        source: selection.source,
+        passage: selection.passage.uuid,
+        selectedText,
+        textOffset: selection.textOffset,
+        color: 'yellow',
+        comment: '',
+      },
+    }).catch(() => {
+      if (recentHighlight.current?.at === now)
+        recentHighlight.current = undefined;
+      toast.error('Could not save this highlight. Try again.');
+    });
+  }, [
+    connectionPopoverOpen,
+    create,
+    label,
+    recentHighlight,
+    selection,
+    setConnectionPopoverOpen,
+    toast,
+  ]);
+
+  if (
+    !connectionPopoverOpen ||
+    selection?.intent !== 'comment' ||
+    !selection.passage ||
+    !selection.rect ||
+    !selection.selectedText?.trim()
+  )
+    return null;
+  return (
+    <BookCommentPopover
+      source={selection.source}
+      passage={selection.passage.uuid}
+      selectedText={selection.selectedText.trim()}
+      textOffset={selection.textOffset}
+      anchorRect={selection.rect}
+      label={label}
+      onClose={() => {
+        window.getSelection()?.removeAllRanges();
+        setConnectionPopoverOpen(false);
+      }}
+    />
+  );
+}
+
 export function PassageConnectionsPopover() {
   const {
     connectionSelection,
@@ -555,6 +673,7 @@ export function PassageConnectionsPopover() {
     direction: Direction;
     quotation?: string;
   }>();
+  const recentHighlight = useRef<{ key: string; at: number }>(undefined);
   const openDocuments = panels.flatMap(({ tabs }) =>
     (tabs ?? []).flatMap((tab) =>
       tab.fileType === 'user' && tab.source && tab.name
@@ -571,14 +690,21 @@ export function PassageConnectionsPopover() {
   );
   return (
     <>
-      <SelectionConnections
-        onAddCitation={setChosenPassage}
-        key={
-          connectionSelection
-            ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
-            : 'none'
-        }
-      />
+      {connectionSelection?.intent ? (
+        <DirectAnnotationSelection
+          recentHighlight={recentHighlight}
+          key={`${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.textOffset}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}:${connectionSelection.selectedText}`}
+        />
+      ) : (
+        <SelectionConnections
+          onAddCitation={setChosenPassage}
+          key={
+            connectionSelection
+              ? `${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}`
+              : 'none'
+          }
+        />
+      )}
       {chosenPassage && (
         <CitationDocumentChooser
           label={chosenPassage.citation.label}

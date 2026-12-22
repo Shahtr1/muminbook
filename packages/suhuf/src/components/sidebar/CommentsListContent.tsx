@@ -1,3 +1,5 @@
-export const CommentsListContent = () => {
-  return <>Comments</>;
-};
+import { BookAnnotationsList } from './BookAnnotationsList';
+
+export const CommentsListContent = () => (
+  <BookAnnotationsList mode="comments" />
+);

@@ -24,6 +24,7 @@ export type ReadingFlowItem = { passage?: QuranPassage } & (
       id: string;
       kind: 'text';
       text: string;
+      passageTextOffset?: number;
       opening?: { label: string; color: string };
       centered?: boolean;
       presentation?: 'heading' | 'arabic';
@@ -40,6 +41,7 @@ type TextFragment = {
   firstWord: number;
   lastWord: number;
   text: string;
+  textOffset: number;
   endsItem: boolean;
   inlineMarkers?: PositionedMarker[];
 };
@@ -61,6 +63,7 @@ const wordsByItem = new WeakMap<
   {
     text: string;
     words: string[];
+    offsets: number[];
     inlineMarkers: Map<number, PositionedMarker[]>;
   }
 >();
@@ -71,9 +74,11 @@ function getWords(item: Extract<ReadingFlowItem, { kind: 'text' }>) {
   const markers = item.inlineMarkers ?? [];
   const inlineMarkers = new Map<number, PositionedMarker[]>();
   if (!markers.length) {
+    const words = item.text.split(/[ \t\r\n\f]+/u).filter(Boolean);
     const result = {
       text: item.text,
-      words: item.text.split(/[ \t\r\n\f]+/u).filter(Boolean),
+      words,
+      offsets: wordOffsets(words),
       inlineMarkers,
     };
     wordsByItem.set(item, result);
@@ -105,9 +110,23 @@ function getWords(item: Extract<ReadingFlowItem, { kind: 'text' }>) {
     }
     inlineMarkers.set(last, remaining);
   }
-  const result = { text: item.text, words, inlineMarkers };
+  const result = {
+    text: item.text,
+    words,
+    offsets: wordOffsets(words),
+    inlineMarkers,
+  };
   wordsByItem.set(item, result);
   return result;
+}
+
+function wordOffsets(words: string[]) {
+  let offset = 0;
+  return words.map((word) => {
+    const start = offset;
+    offset += word.length + 1;
+    return start;
+  });
 }
 
 function sameInlineMarkers(
@@ -151,6 +170,7 @@ function matchesLayoutItems(
       old.kind === 'block' ||
       (next.kind === 'text' &&
         old.text === next.text &&
+        old.passageTextOffset === next.passageTextOffset &&
         old.centered === next.centered &&
         old.presentation === next.presentation &&
         old.fontScale === next.fontScale &&
@@ -221,7 +241,7 @@ export function layoutReadingLines(
     const separate = mode === 'paragraphs' || !!item.centered;
     if (separate) finishLine();
 
-    const { words, inlineMarkers } = getWords(item);
+    const { words, offsets, inlineMarkers } = getWords(item);
     const itemSpaceWidth = spaceWidth * (item.fontScale ?? 1);
     const marker = item.marker;
     const source = marker?.source;
@@ -284,6 +304,7 @@ export function layoutReadingLines(
           firstWord: wordIndex,
           lastWord,
           text: word,
+          textOffset: (item.passageTextOffset ?? 0) + offsets[wordIndex],
           endsItem,
           ...(wordMarkers && { inlineMarkers: [...wordMarkers] }),
         });
