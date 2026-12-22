@@ -2,6 +2,10 @@ import { Box, Popover, Portal } from '@chakra-ui/react';
 import { LuInfo } from 'react-icons/lu';
 import { useWorkspaceActionStyles } from '../workspace/hooks/useWorkspaceActionStyles';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 
 export function PanelHeader({ description }: { description?: string }) {
   const styles = useWorkspaceActionStyles();
@@ -17,9 +21,13 @@ export function PanelHeader({ description }: { description?: string }) {
       <Portal>
         <Popover.Positioner>
           <XPopoverContent
+            className={suhufScrollbarClassName}
+            css={suhufScrollbarStyles}
             aria-label="About this book"
             showArrow
             maxW="250px"
+            maxH="min(50dvh, var(--available-height))"
+            overflowY="auto"
             fontSize="xs"
           >
             <Popover.Body>{description}</Popover.Body>

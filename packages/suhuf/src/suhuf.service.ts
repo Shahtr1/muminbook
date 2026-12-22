@@ -11,6 +11,7 @@ export interface CitationBacklink {
   id: string;
   name: string;
   blockId: string;
+  excerpt?: string;
 }
 
 export const citationQueryKey = ['suhuf-citations'] as const;
@@ -25,6 +26,7 @@ export const getPassageCitation = (
     title: string;
     quotationText?: string;
     files: CitationBacklink[];
+    matchesTruncated?: boolean;
   }>(`/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}`, {
     signal,
   });

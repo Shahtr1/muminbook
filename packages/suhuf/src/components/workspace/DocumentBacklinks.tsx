@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  chakra,
   Flex,
   Popover,
   Portal,
@@ -10,12 +9,15 @@ import {
 } from '@chakra-ui/react';
 import { getDocumentBacklinks } from '@muminbook/web/files/resources';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   ConnectionFileIcon,
-  DocumentLinksIcon,
   IncomingDocumentLinkIcon,
   LinkedDocumentTextIcon,
   OutgoingDocumentLinkIcon,
@@ -29,17 +31,13 @@ import {
   type DocumentNode,
 } from '@muminbook/core';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
-import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export function DocumentBacklinks({
   fileId,
   content,
-  iconOnly = false,
 }: {
   fileId: string;
   content: DocumentNode;
-  iconOnly?: boolean;
 }) {
   const { openConnections, setConnectionReplacement } =
     useSuhufWorkspaceContext();
@@ -48,7 +46,6 @@ export function DocumentBacklinks({
     <DocumentBacklinksMenu
       fileId={fileId}
       content={content}
-      iconOnly={iconOnly}
       onFollow={(address) => void followCitation(address)}
       onOpen={(sources, position) => {
         if (!openConnections(sources, position))
@@ -64,18 +61,14 @@ export function DocumentBacklinksMenu({
   onOpen,
   onFollow,
   loadBacklinks = getDocumentBacklinks,
-  iconOnly = false,
 }: {
   fileId: string;
   content?: DocumentNode;
   onOpen: (sources: ConnectionSource[], position: SuhufPosition) => void;
   onFollow?: (address: DocumentAddress) => void;
   loadBacklinks?: typeof getDocumentBacklinks;
-  iconOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const actionStyles = useWorkspaceActionStyles();
-  const { surface } = useSemanticColors();
   const outgoing = new Map<
     string,
     { address: DocumentAddress; label: string; text: string }
@@ -125,27 +118,16 @@ export function DocumentBacklinksMenu({
       onOpenChange={({ open }) => setOpen(open)}
       positioning={{ placement: 'top-start' }}
     >
-      {iconOnly ? (
-        <Popover.Trigger asChild>
-          <chakra.button
-            type="button"
-            aria-label="Links"
-            title="Links"
-            css={[actionStyles, { bg: surface.content }]}
-          >
-            <DocumentLinksIcon size={20} aria-hidden="true" />
-          </chakra.button>
-        </Popover.Trigger>
-      ) : (
-        <Popover.Trigger asChild>
-          <Button size="xs" variant="ghost" alignSelf="start">
-            Links
-          </Button>
-        </Popover.Trigger>
-      )}
+      <Popover.Trigger asChild>
+        <Button size="xs" variant="ghost" alignSelf="start">
+          Links
+        </Button>
+      </Popover.Trigger>
       <Portal>
         <Popover.Positioner>
           <XPopoverContent
+            className={suhufScrollbarClassName}
+            css={suhufScrollbarStyles}
             aria-label="Document links"
             maxH="min(60dvh, 320px)"
             overflowY="auto"

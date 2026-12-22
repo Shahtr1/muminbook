@@ -880,8 +880,14 @@ for (const mode of ['light', 'dark'] as const) {
     const tabBounds = (await tab.boundingBox())!;
     const barBounds = (await center.boundingBox())!;
     expect(barBounds.y + barBounds.height).toBeLessThanOrEqual(tabBounds.y + 3);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(center).toHaveCSS('animation-name', 'none');
     await expect(windows).toHaveScreenshot(
-      `window-tab-audio-signals-${mode}.png`
+      `window-tab-audio-signals-${mode}.png`,
+      {
+        style:
+          '.window-tab-audio-bars > span { animation: none !important; transform: none !important; }',
+      }
     );
 
     await page.emulateMedia({ reducedMotion: 'no-preference' });

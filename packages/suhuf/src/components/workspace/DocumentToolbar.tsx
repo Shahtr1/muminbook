@@ -16,6 +16,10 @@ import * as icons from '../icons/DocumentEditorIcons';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
+import { flushSync } from 'react-dom';
+import type { ReactNode } from 'react';
+import { DocumentFontDropdown } from './DocumentFontDropdown';
+import { DocumentTextColorPicker } from './DocumentTextColorPicker';
 
 type EditorIcon = typeof icons.BoldIcon;
 
@@ -91,13 +95,15 @@ export function DocumentToolbar({
     label: string,
     Icon: EditorIcon,
     actions: (ResponsiveAction | ResponsiveActionGroup)[],
-    expandPriority?: number
+    expandPriority?: number,
+    renderMenu?: (close: () => void) => ReactNode
   ): ResponsiveActionGroup => ({
     id: label,
     label,
     icon: <Icon aria-hidden="true" />,
     actions,
     expandPriority,
+    renderMenu,
   });
   const focused = () => editor.chain().focus();
   const fontSize = Number(
@@ -164,25 +170,39 @@ export function DocumentToolbar({
     action('Redo', icons.RedoIcon, () => focused().redo().run(), {
       disabled: !selection.redo,
     }),
-    group('Font family', icons.FontFamilyIcon, [
-      action(
-        'Default font',
-        icons.FontFamilyIcon,
-        () => setFont({ fontFamily: null }),
-        { pressed: !selection.font.fontFamily }
-      ),
-      ...documentFontFamilies.map((family) =>
+    group(
+      'Font family',
+      icons.FontFamilyIcon,
+      [
         action(
-          family,
+          'Default font',
           icons.FontFamilyIcon,
-          () => setFont({ fontFamily: family }),
-          {
-            pressed: selection.font.fontFamily === family,
-            labelStyle: { fontFamily: family },
-          }
-        )
-      ),
-    ]),
+          () => setFont({ fontFamily: null }),
+          { pressed: !selection.font.fontFamily }
+        ),
+        ...documentFontFamilies.map((family) =>
+          action(
+            family,
+            icons.FontFamilyIcon,
+            () => setFont({ fontFamily: family }),
+            {
+              pressed: selection.font.fontFamily === family,
+              labelStyle: { fontFamily: family },
+            }
+          )
+        ),
+      ],
+      undefined,
+      (close) => (
+        <DocumentFontDropdown
+          value={selection.font.fontFamily}
+          onChange={(family) => {
+            flushSync(close);
+            setFont({ fontFamily: family });
+          }}
+        />
+      )
+    ),
     group('Font size', icons.FontSizeIcon, [
       action(
         'Default size',
@@ -199,27 +219,41 @@ export function DocumentToolbar({
         )
       ),
     ]),
-    group('Text color', icons.TextColorIcon, [
-      action(
-        'Default text color',
-        icons.TextColorIcon,
-        () => setFont({ color: null }),
-        { pressed: !selection.font.color }
-      ),
-      ...documentTextColors.map((choice) =>
+    group(
+      'Text color',
+      icons.TextColorIcon,
+      [
         action(
-          choice.label,
+          'Default text color',
           icons.TextColorIcon,
-          () => setFont({ color: choice.value }),
-          {
-            pressed: selection.font.color === choice.value,
-            labelStyle: {
-              color: colorMode === 'dark' ? choice.dark : choice.light,
-            },
-          }
-        )
-      ),
-    ]),
+          () => setFont({ color: null }),
+          { pressed: !selection.font.color }
+        ),
+        ...documentTextColors.map((choice) =>
+          action(
+            choice.label,
+            icons.TextColorIcon,
+            () => setFont({ color: choice.value }),
+            {
+              pressed: selection.font.color === choice.value,
+              labelStyle: {
+                color: colorMode === 'dark' ? choice.dark : choice.light,
+              },
+            }
+          )
+        ),
+      ],
+      undefined,
+      (close) => (
+        <DocumentTextColorPicker
+          value={selection.font.color}
+          onChange={(color) => {
+            flushSync(close);
+            setFont({ color });
+          }}
+        />
+      )
+    ),
     group(
       'Text size',
       icons.TextSizeIcon,
@@ -386,8 +420,8 @@ export function DocumentToolbar({
               : 1),
           0
         )}
-        buttonSize={touchLayout ? 40 : 30}
-        gap={touchLayout ? 6 : 3}
+        buttonSize={touchLayout ? 28 : 30}
+        gap={touchLayout ? 2 : 3}
         align="start"
         appearance={{
           tooltipPlacement: 'bottom',
@@ -397,7 +431,7 @@ export function DocumentToolbar({
             unstyled: true,
             ...actionStyle,
             css: {
-              '& svg': { boxSize: touchLayout ? '20px' : '18px' },
+              '& svg': { boxSize: '20px' },
               '&[aria-expanded=true]': {
                 bg: icon.hover,
                 color: text.primary,

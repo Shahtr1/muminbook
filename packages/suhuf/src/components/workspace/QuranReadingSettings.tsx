@@ -14,6 +14,10 @@ import {
   type QuranRecordingSetId,
 } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import {
+  suhufScrollbarClassName,
+  suhufScrollbarStyles,
+} from '../scrollbar/SuhufScrollbar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { LuSettings } from 'react-icons/lu';
 import { useRef, useState } from 'react';
@@ -127,7 +131,15 @@ export function QuranReadingSettings({
                 Applies to all your Suhuf workspaces.
               </Popover.Description>
             </Popover.Header>
-            <Popover.Body px="4" py="3" overflowY="auto" display="grid" gap="3">
+            <Popover.Body
+              className={suhufScrollbarClassName}
+              css={suhufScrollbarStyles}
+              px="4"
+              py="3"
+              overflowY="auto"
+              display="grid"
+              gap="3"
+            >
               {recordingSetId && (
                 <QuranReciterSelect
                   value={draft.recordingSetId ?? recordingSetId}
