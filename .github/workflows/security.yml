@@ -36,4 +36,5 @@ jobs:
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-      - run: npm audit --audit-level=high
+      - run: node --test .github/scripts/check-dependency-audit.test.mjs
+      - run: node .github/scripts/check-dependency-audit.mjs
