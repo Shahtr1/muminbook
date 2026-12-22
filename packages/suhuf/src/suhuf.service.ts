@@ -26,6 +26,7 @@ export interface BookAnnotation {
   label: string;
   selectedText: string;
   offset: number;
+  textOffset?: number;
   color: 'yellow';
   comment: string;
   createdAt: string;
@@ -46,6 +47,7 @@ export const createBookAnnotation = (data: {
   source: string;
   passage: number;
   selectedText: string;
+  textOffset?: number;
   color: BookAnnotation['color'];
   comment: string;
 }) => API.post<BookAnnotation>('/suhuf/annotations', data);

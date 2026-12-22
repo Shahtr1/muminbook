@@ -7,13 +7,15 @@ import {
 
 it('anchors selected words across virtual reading fragments', () => {
   const first = document.createElement('span');
-  first.textContent = 'Entirely ';
+  first.textContent = 'Entirely';
   const second = document.createElement('span');
   second.textContent = 'Merciful';
   const parent = document.createElement('div');
   parent.append(first, second);
   const range = highlightRange([first, second], 'Entirely Merciful');
-  expect(range?.toString()).toBe('Entirely Merciful');
+  expect(range?.startContainer).toBe(first.firstChild);
+  expect(range?.endContainer).toBe(second.firstChild);
+  expect(range?.endOffset).toBe(8);
 });
 
 it('keeps adjacent and overlapping annotation controls separate in a narrow reader', () => {
@@ -22,13 +24,14 @@ it('keeps adjacent and overlapping annotation controls separate in a narrow read
     [
       { ...marker, id: 'comment', comment: 'Question' },
       { ...marker, id: 'highlight', comment: '' },
-      { ...marker, id: 'second', comment: '', x: 42 },
+      { ...marker, id: 'second', comment: '', x: 42, y: 52 },
     ],
     30,
     4,
-    { left: 0, top: 0, right: 100, bottom: 100 }
+    { left: 0, right: 100 }
   );
   expect(placed).toHaveLength(3);
+  expect(placed.map((item) => item.y)).toEqual([12, 12, 52]);
   for (const item of placed) {
     expect(item.x).toBeGreaterThanOrEqual(0);
     expect(item.x + item.width).toBeLessThanOrEqual(100);
@@ -50,7 +53,22 @@ it('does not draw a mark on ambiguous or changed wording', () => {
   part.textContent = 'Allah and Allah';
   expect(highlightRange([part], 'Allah')).toBeUndefined();
   expect(highlightRange([part], 'Merciful')).toBeUndefined();
-  const changed = document.createElement('span');
-  changed.textContent = 'New introduction. Entirely Merciful';
-  expect(highlightRange([changed], 'Entirely Merciful', 0)).toBeUndefined();
+});
+
+it('uses the saved position to mark repeated words in a virtualized passage', () => {
+  const line = document.createElement('div');
+  line.dataset.readingTextOffset = '40';
+  line.textContent = 'Allah and Allah';
+  expect(highlightRange([line], 'Allah', 50)?.startOffset).toBe(10);
+  expect(highlightRange([line], 'Allah', 39)).toBeUndefined();
+});
+
+it('matches the source spacing and skips footnote labels when painting a mark', () => {
+  const part = document.createElement('span');
+  part.innerHTML =
+    'The text<button data-reading-ayah-marker>1</button> continues';
+  const range = highlightRange([part], 'text\ncontinues');
+  expect(range?.startOffset).toBe(4);
+  expect(range?.endContainer).toBe(part.lastChild);
+  expect(range?.endOffset).toBe(10);
 });

@@ -66,14 +66,17 @@ import {
 } from './connectionHistory';
 import { getDocument } from '@muminbook/web/files/resources';
 import { getPassageCitation } from './suhuf.service';
+import { selectedBookAnnotationText } from './bookAnnotationSelection';
 
 export interface ConnectionSelection {
   source: string;
   direction: Direction;
-  passage?: Pick<QuranPassage, 'uuid'>;
+  passage?: Pick<QuranPassage, 'uuid'> &
+    Partial<Pick<QuranPassage, 'ayahNumber' | 'divisions'>>;
   rect?: { x: number; y: number; width: number; height: number };
   play?: () => void;
   selectedText?: string;
+  textOffset?: number;
   intent?: 'highlight' | 'comment';
 }
 
@@ -299,19 +302,25 @@ export function SuhufProvider({
   const selectConnectionPassage = useCallback(
     (
       source: string,
-      passage: Pick<QuranPassage, 'uuid'>,
+      passage: NonNullable<ConnectionSelection['passage']>,
       direction: Direction,
       play?: () => void,
       rect?: DOMRect,
       intent?: 'highlight' | 'comment'
     ) => {
+      const annotation = intent
+        ? selectedBookAnnotationText(passage.uuid)
+        : undefined;
       setConnectionSelection({
         source,
         passage,
         direction,
         rect: rect ?? selectionRect(),
         play,
-        selectedText: window.getSelection()?.toString() || undefined,
+        selectedText: intent
+          ? annotation?.text
+          : window.getSelection()?.toString() || undefined,
+        textOffset: annotation?.textOffset,
         intent,
       });
       setConnectionPopoverOpen(true);

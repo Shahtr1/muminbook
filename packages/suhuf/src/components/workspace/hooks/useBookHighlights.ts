@@ -1,7 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { matchBookAnnotationText } from '@muminbook/core';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useEffect, useId, useState, type RefObject } from 'react';
 import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
+import { annotationTextNodes } from '../../../bookAnnotationSelection';
+import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
 import {
   suhufReadingRailControlGap,
   suhufReadingRailControlSize,
@@ -17,6 +20,7 @@ interface AnnotationMarkerPosition {
 
 export interface BookAnnotationMarker extends AnnotationMarkerPosition {
   container: HTMLElement;
+  pending?: boolean;
 }
 
 export function positionAnnotationMarkers<
@@ -25,52 +29,34 @@ export function positionAnnotationMarkers<
   markers: Marker[],
   size: number,
   gap: number,
-  bounds: { left: number; top: number; right: number; bottom: number }
+  bounds: { left: number; right: number }
 ) {
   const placed: (Marker & { width: number })[] = [];
   for (const marker of markers) {
     const width = marker.comment ? size * 2 + gap : size;
-    if (bounds.right - bounds.left < width || bounds.bottom - bounds.top < size)
-      continue;
+    if (bounds.right - bounds.left < width) continue;
     const clampX = (x: number) =>
       Math.max(bounds.left, Math.min(x, bounds.right - width));
-    const clampY = (y: number) =>
-      Math.max(bounds.top, Math.min(y, bounds.bottom - size));
+    const adjacent = placed.filter(
+      (other) => Math.abs(other.y - marker.y) < size
+    );
     const xPositions = [
       marker.x,
-      ...placed.flatMap((other) => [
+      ...adjacent.flatMap((other) => [
         other.x + other.width + gap,
         other.x - width - gap,
       ]),
     ]
       .map(clampX)
       .sort((a, b) => Math.abs(a - marker.x) - Math.abs(b - marker.x));
-    const yPositions = [
-      marker.y,
-      ...placed.flatMap((other) => [
-        other.y - size - gap,
-        other.y + size + gap,
-      ]),
-    ]
-      .map(clampY)
-      .sort((a, b) => Math.abs(a - marker.y) - Math.abs(b - marker.y));
-    let position: { x: number; y: number } | undefined;
-    for (const y of yPositions) {
-      const x = xPositions.find((candidate) =>
-        placed.every(
-          (other) =>
-            candidate + width + gap <= other.x ||
-            candidate >= other.x + other.width + gap ||
-            y + size + gap <= other.y ||
-            y >= other.y + size + gap
-        )
-      );
-      if (x !== undefined) {
-        position = { x, y };
-        break;
-      }
-    }
-    if (position) placed.push({ ...marker, ...position, width });
+    const x = xPositions.find((candidate) =>
+      adjacent.every(
+        (other) =>
+          candidate + width + gap <= other.x ||
+          candidate >= other.x + other.width + gap
+      )
+    );
+    if (x !== undefined) placed.push({ ...marker, x, width });
   }
   return placed;
 }
@@ -78,26 +64,35 @@ export function positionAnnotationMarkers<
 export function highlightRange(
   parts: Element[],
   text: string,
-  expectedOffset?: number
+  textOffset?: number
 ) {
-  const nodes: Text[] = [];
-  for (const part of parts) {
-    const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-  }
-  const joined = nodes.map((node) => node.data).join('');
-  const offset = joined.indexOf(text);
-  if (offset < 0 || joined.indexOf(text, offset + 1) >= 0) return;
-  if (expectedOffset !== undefined && offset !== expectedOffset) return;
+  const fragments = parts.map(annotationTextNodes);
+  const joined = fragments
+    .map((nodes) => nodes.map((node) => node.data).join(''))
+    .join(' ');
+  const firstOffset = parts[0]?.closest<HTMLElement>(
+    '[data-reading-text-offset]'
+  )?.dataset.readingTextOffset;
+  if (textOffset !== undefined && firstOffset === undefined) return;
+  const match = matchBookAnnotationText(
+    joined,
+    text,
+    textOffset === undefined ? undefined : textOffset - Number(firstOffset)
+  );
+  if (match.status !== 'matched') return;
   let position = 0;
   let start: { node: Text; offset: number } | undefined;
   let end: { node: Text; offset: number } | undefined;
-  for (const node of nodes) {
-    const next = position + node.length;
-    if (!start && offset < next) start = { node, offset: offset - position };
-    if (!end && offset + text.length <= next)
-      end = { node, offset: offset + text.length - position };
-    position = next;
+  for (const nodes of fragments) {
+    for (const node of nodes) {
+      const next = position + node.length;
+      if (!start && match.offset < next)
+        start = { node, offset: match.offset - position };
+      if (!end && match.end <= next)
+        end = { node, offset: match.end - position };
+      position = next;
+    }
+    position++;
   }
   if (!start || !end) return;
   const range = document.createRange();
@@ -127,6 +122,7 @@ export function useBookHighlights(
       getNextPageParam: (last) => last.nextCursor ?? undefined,
       enabled: Boolean(source),
     });
+  const annotations = useVisibleBookAnnotations(data, source);
   useEffect(() => {
     if (source && hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, source]);
@@ -135,13 +131,11 @@ export function useBookHighlights(
     const registry = typeof CSS === 'undefined' ? undefined : CSS.highlights;
     const element = root.current;
     if (!element || !source || !registry || !('Highlight' in window)) return;
-    const annotations = (
-      data?.pages.flatMap((page) => page.items ?? []) ?? []
-    ).filter(
+    const current = annotations.filter(
       (annotation) =>
         annotation.source === source && annotation.status === 'current'
     );
-    if (!annotations.length) return;
+    if (!current.length) return;
     const style = document.createElement('style');
     style.textContent = `
       ::highlight(suhuf-${id}-highlight) { background-color: rgba(241, 201, 90, .42); }
@@ -161,7 +155,7 @@ export function useBookHighlights(
       const scrollTop = viewport.scrollTop;
       const partsByPassage = new Map<number, Element[]>();
       for (const part of viewport.querySelectorAll(
-        '[data-reading-passage-uuid] [data-reading-text]'
+        '[data-reading-passage-uuid][data-reading-text-offset] [data-reading-text]'
       )) {
         const passage = part.closest<HTMLElement>(
           '[data-reading-passage-uuid]'
@@ -171,32 +165,43 @@ export function useBookHighlights(
         if (parts) parts.push(part);
         else partsByPassage.set(uuid, [part]);
       }
-      for (const annotation of annotations) {
+      for (const annotation of current) {
         const parts = partsByPassage.get(annotation.uuid);
         if (!parts) continue;
+        // Mounted lines may start partway through the source passage.
         const range = highlightRange(
           parts,
           annotation.selectedText,
-          annotation.offset
+          annotation.textOffset
         );
         if (!range) continue;
         const kind = annotation.comment ? 'comment' : 'highlight';
         grouped.set(kind, [...(grouped.get(kind) ?? []), range]);
-        const rects = Array.from(range.getClientRects())
-          .filter((part) => part.width > 0 && part.height > 0)
-          .sort((a, b) => a.top - b.top || a.left - b.left);
-        const rect = rects[0];
-        const container =
-          range.startContainer.parentElement?.closest<HTMLElement>(
-            '[data-reading-line]'
-          );
-        if (!rect || !container) continue;
+        const parent = range.startContainer.parentElement;
+        const container = parent?.closest<HTMLElement>('[data-reading-line]');
+        if (!parent || !container || !(range.startContainer instanceof Text))
+          continue;
+        const start = range.cloneRange();
+        const codePoint = range.startContainer.data.codePointAt(
+          range.startOffset
+        );
+        start.setEnd(
+          range.startContainer,
+          range.startOffset +
+            (codePoint !== undefined && codePoint > 0xffff ? 2 : 1)
+        );
+        const rect = start.getBoundingClientRect();
+        const edge =
+          window.getComputedStyle(parent).direction === 'rtl'
+            ? rect.right
+            : rect.left;
         visibleMarkers.push({
           id: annotation._id,
           comment: annotation.comment,
           label: annotation.label,
+          pending: annotation.pending,
           container,
-          x: rect.left - textRect.left - controlSize / 2,
+          x: edge - textRect.left - controlSize / 2,
           y: rect.top - textRect.top + scrollTop - controlSize + 5,
         });
       }
@@ -208,9 +213,7 @@ export function useBookHighlights(
         controlGap,
         {
           left: 0,
-          top: 0,
           right: viewport.clientWidth,
-          bottom: viewport.scrollHeight,
         }
       ).map((marker) => {
         const row = marker.container.getBoundingClientRect();
@@ -228,6 +231,7 @@ export function useBookHighlights(
             marker.id === next.id &&
             marker.comment === next.comment &&
             marker.label === next.label &&
+            marker.pending === next.pending &&
             marker.container === next.container &&
             Math.abs(marker.x - next.x) < 0.1 &&
             Math.abs(marker.y - next.y) < 0.1
@@ -299,6 +303,6 @@ export function useBookHighlights(
       registry.delete(`suhuf-${id}-comment`);
       setMarkers((previous) => (previous.length ? [] : previous));
     };
-  }, [controlGap, controlSize, data, id, root, source]);
+  }, [annotations, controlGap, controlSize, id, root, source]);
   return { markers, controlSize, controlGap };
 }

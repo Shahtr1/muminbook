@@ -1,5 +1,6 @@
 import { Text, type SystemStyleObject } from '@chakra-ui/react';
 import { memo, useMemo } from 'react';
+import { tafsirBlocks } from '@muminbook/core';
 import type { AyahContent } from '../../types';
 import type { ReadingFlowItem } from '../reader/readingFlowLayout';
 import {
@@ -7,54 +8,13 @@ import {
   type ReadingFlowViewport,
 } from '../reader/VirtualReadingFlow';
 
-const paragraphTags = new Set(['DIV', 'H1', 'H2', 'H3', 'H4', 'LI', 'P', 'BR']);
-const ignoredTags = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT']);
+export { tafsirBlocks };
 export type TafsirAppearance = {
   fontFamily: string;
   viewport: SystemStyleObject;
   page: SystemStyleObject;
   reference: SystemStyleObject;
 };
-type TafsirBlock = { text: string; presentation?: 'heading' | 'arabic' };
-
-// Template contents stay inert. Render only text, never the upstream elements or attributes.
-export function tafsirBlocks(html: string) {
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const paragraphs: TafsirBlock[] = [];
-  let paragraph = '';
-  let heading = false;
-  const flush = () => {
-    const text = paragraph.trim();
-    if (text)
-      paragraphs.push({
-        text,
-        presentation: heading
-          ? 'heading'
-          : /\p{Script=Arabic}/u.test(text) && !/\p{Script=Latin}/u.test(text)
-            ? 'arabic'
-            : undefined,
-      });
-    paragraph = '';
-  };
-  const visit = (node: Node) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      paragraph += node.textContent ?? '';
-      return;
-    }
-    if (ignoredTags.has(node.nodeName)) return;
-    const boundary = paragraphTags.has(node.nodeName);
-    if (boundary) flush();
-    const previousHeading = heading;
-    if (['H1', 'H2', 'H3', 'H4'].includes(node.nodeName)) heading = true;
-    node.childNodes.forEach(visit);
-    if (boundary) flush();
-    heading = previousHeading;
-  };
-  visit(template.content);
-  flush();
-  return paragraphs;
-}
 
 export function tafsirParagraphs(html: string) {
   return tafsirBlocks(html).map(({ text }) => text);
@@ -84,6 +44,7 @@ export const TafsirContent = memo(function TafsirContent({
             ? `tafsir-gap-${uuid}`
             : `tafsir-${coverage.passageId}`;
         const paragraphs = tafsirBlocks(content.text);
+        let passageTextOffset = 0;
         return [
           {
             id,
@@ -98,16 +59,22 @@ export const TafsirContent = memo(function TafsirContent({
             ),
           },
           ...paragraphs.map(
-            ({ text, presentation }, index): ReadingFlowItem => ({
-              id: `${id}-${index}`,
-              kind: 'text',
-              text,
-              passage,
-              selectable: true,
-              presentation,
-              fontScale: presentation === 'arabic' ? 1.6 : undefined,
-              centered: presentation !== undefined,
-            })
+            ({ text, presentation }, index): ReadingFlowItem => {
+              const offset = passageTextOffset;
+              passageTextOffset +=
+                text.replace(/[ \t\r\n\f]+/gu, ' ').length + 1;
+              return {
+                id: `${id}-${index}`,
+                kind: 'text',
+                text,
+                passageTextOffset: offset,
+                passage,
+                selectable: true,
+                presentation,
+                fontScale: presentation === 'arabic' ? 1.6 : undefined,
+                centered: presentation !== undefined,
+              };
+            }
           ),
         ];
       }),

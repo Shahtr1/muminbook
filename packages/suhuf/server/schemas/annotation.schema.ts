@@ -8,6 +8,7 @@ export const createAnnotationSchema = z.object({
   source,
   passage,
   selectedText: z.string().min(1).max(2000),
+  textOffset: z.number().int().nonnegative().optional(),
   color: z.literal('yellow'),
   comment: z.string().max(4000).default(''),
 });

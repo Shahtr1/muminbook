@@ -293,6 +293,9 @@ const ReadingRow = memo(function ReadingRow({
               <span
                 data-reading-ayah={ayah}
                 data-reading-passage-uuid={item.passage?.uuid}
+                data-reading-text-offset={
+                  ayah ? fragment.textOffset : undefined
+                }
                 data-reading-selected-passage={
                   ayah &&
                   selectedPassageUuid !== undefined &&

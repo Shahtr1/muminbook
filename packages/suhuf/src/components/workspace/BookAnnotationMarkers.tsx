@@ -2,13 +2,12 @@ import { Button, Flex, Popover, Portal, Text } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FaComment } from 'react-icons/fa';
 import { LuX } from 'react-icons/lu';
 import { suhufWindowAppearance } from '../../suhufIdentity';
-import { annotationQueryKey, deleteBookAnnotation } from '../../suhuf.service';
+import { useDeleteBookAnnotation } from '../../hooks/useBookAnnotationChanges';
 import type { BookAnnotationMarker } from './hooks/useBookHighlights';
 
 export function BookAnnotationMarkers({
@@ -22,8 +21,7 @@ export function BookAnnotationMarkers({
 }) {
   const { text, icon, border } = useSemanticColors();
   const [openId, setOpenId] = useState<string>();
-  const [deletingId, setDeletingId] = useState<string>();
-  const queryClient = useQueryClient();
+  const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const controlStyle = {
     size: 'xs',
@@ -40,15 +38,11 @@ export function BookAnnotationMarkers({
     ],
   } as const;
   async function remove(id: string) {
-    setDeletingId(id);
     try {
-      await deleteBookAnnotation(id);
       if (openId === id) setOpenId(undefined);
-      await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
+      await deleteAnnotation(id);
     } catch {
       toast.error('Could not delete this annotation. Try again.');
-    } finally {
-      setDeletingId(undefined);
     }
   }
   return (
@@ -119,7 +113,7 @@ export function BookAnnotationMarkers({
               bg="transparent"
               _hover={{ bg: 'blackAlpha.400' }}
               aria-label={`Delete ${marker.comment ? 'comment' : 'highlight'} on ${marker.label}`}
-              disabled={deletingId === marker.id}
+              disabled={marker.pending}
               onClick={() => void remove(marker.id)}
             >
               <LuX aria-hidden="true" />

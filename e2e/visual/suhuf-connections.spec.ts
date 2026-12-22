@@ -156,6 +156,7 @@ async function setup(
       },
     ],
     '/windows/sada': { open: false },
+    '/suhuf/annotations': { items: [], nextCursor: null },
     '/resources/is-my-files-empty': true,
     '/resources/is-trash-empty': true,
     '/resources': [],
@@ -665,31 +666,50 @@ for (const theme of ['light', 'dark'] as const) {
         },
       });
     });
-    await page.route('http://localhost:4005/suhuf/annotations**', (route) => {
-      const method = route.request().method();
-      if (method === 'POST') {
-        const body = route.request().postDataJSON();
-        const item = {
-          _id: `${'a'.repeat(23)}${(annotations.length + 1).toString(16)}`,
-          ...body,
-          uuid: body.passage,
-          edition: 'fixture-edition',
-          kind: 'ayah',
-          label: 'Arabic Quran · 1:1',
-          offset: 0,
-          status: 'current',
-        };
-        annotations.push(item);
-        return route.fulfill({ status: 201, json: item });
+    const highlightSave = Promise.withResolvers<void>();
+    const commentSave = Promise.withResolvers<void>();
+    const commentDelete = Promise.withResolvers<void>();
+    let failCommentSave = true;
+    await page.route(
+      'http://localhost:4005/suhuf/annotations**',
+      async (route) => {
+        const method = route.request().method();
+        if (method === 'POST') {
+          const body = route.request().postDataJSON();
+          await (body.comment ? commentSave.promise : highlightSave.promise);
+          if (body.comment && failCommentSave) {
+            failCommentSave = false;
+            return route.fulfill({
+              status: 400,
+              json: { message: 'Selection unavailable' },
+            });
+          }
+          const item = {
+            _id: `${'a'.repeat(23)}${(annotations.length + 1).toString(16)}`,
+            ...body,
+            uuid: body.passage,
+            edition: 'fixture-edition',
+            kind: 'ayah',
+            label: 'Arabic Quran · 1:1',
+            offset: 0,
+            status: 'current',
+          };
+          annotations.push(item);
+          return route.fulfill({ status: 201, json: item });
+        }
+        if (method === 'DELETE') {
+          const id = new URL(route.request().url()).pathname.split('/').at(-1);
+          const index = annotations.findIndex((item) => item._id === id);
+          if (index >= 0 && annotations[index].comment)
+            await commentDelete.promise;
+          if (index >= 0) annotations.splice(index, 1);
+          return route.fulfill({ json: { deleted: true } });
+        }
+        return route.fulfill({
+          json: { items: annotations, nextCursor: null },
+        });
       }
-      if (method === 'DELETE') {
-        const id = new URL(route.request().url()).pathname.split('/').at(-1);
-        const index = annotations.findIndex((item) => item._id === id);
-        if (index >= 0) annotations.splice(index, 1);
-        return route.fulfill({ json: { deleted: true } });
-      }
-      return route.fulfill({ json: { items: annotations, nextCursor: null } });
-    });
+    );
     await expect(
       pane.getByRole('button', { name: 'Select text' })
     ).toHaveAttribute('aria-pressed', 'true');
@@ -737,6 +757,11 @@ for (const theme of ['light', 'dark'] as const) {
       document.dispatchEvent(new Event('selectionchange'));
       document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
     });
+    await expect(
+      pane.getByRole('button', { name: /Delete highlight on/ })
+    ).toBeDisabled();
+    expect(annotations).toHaveLength(0);
+    highlightSave.resolve();
     await expect.poll(() => annotations.length).toBe(1);
     await expect(connections).not.toBeVisible();
     await expect(
@@ -767,6 +792,21 @@ for (const theme of ['light', 'dark'] as const) {
       .fill('Ask my teacher about this wording.');
     await firstComment.getByRole('button', { name: 'Save comment' }).click();
     await expect(firstComment).not.toBeVisible();
+    await expect(
+      pane.getByRole('button', { name: /Delete comment on/ })
+    ).toBeDisabled();
+    expect(annotations).toHaveLength(1);
+    commentSave.resolve();
+    await expect(firstComment.getByRole('alert')).toHaveText(
+      'Could not save this comment. Try again.'
+    );
+    await expect(
+      firstComment.getByRole('textbox', { name: 'Private comment' })
+    ).toHaveValue('Ask my teacher about this wording.');
+    await expect(
+      pane.getByRole('button', { name: /Delete comment on/ })
+    ).toHaveCount(0);
+    await firstComment.getByRole('button', { name: 'Save comment' }).click();
     await pane.getByRole('button', { name: 'Highlights' }).click();
     await expect(
       pane.getByRole('button', { name: /Delete annotation:/ })
@@ -782,6 +822,18 @@ for (const theme of ['light', 'dark'] as const) {
       'Ask my teacher about this wording.'
     );
     await expect(commentText).toBeVisible();
+    const commentSearch = annotationSidebar.getByRole('textbox', {
+      name: 'Search comments',
+    });
+    await commentSearch.fill('TEACHER');
+    await expect(annotationSidebar.locator('mark')).toHaveText('teacher');
+    await commentSearch.fill('1:1');
+    await expect(annotationSidebar.locator('mark')).toHaveText('1:1');
+    await commentSearch.fill('no matching annotation');
+    await expect(
+      annotationSidebar.getByText('No matching comments')
+    ).toBeVisible();
+    await commentSearch.clear();
     await expect(
       annotationSidebar.getByText('1:1', { exact: true })
     ).toBeVisible();
@@ -839,6 +891,18 @@ for (const theme of ['light', 'dark'] as const) {
     await pane.getByRole('button', { name: 'List', exact: true }).click();
     const surahSearch = annotationSidebar.getByPlaceholder('Search surahs');
     await expect(annotationSidebar.getByText('1. Al-Fatihah')).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          [...CSS.highlights.entries()]
+            .filter(
+              ([name, ranges]) => name.startsWith('suhuf-') && ranges.size > 0
+            )
+            .map(([name]) => name.split('-').at(-1))
+            .sort()
+        )
+      )
+      .toEqual(['comment', 'highlight']);
     const markSnapshot = await page.evaluateHandle(() =>
       [...CSS.highlights.entries()].filter(([name]) =>
         name.startsWith('suhuf-')
@@ -1012,6 +1076,9 @@ for (const theme of ['light', 'dark'] as const) {
     await commentsButton.click();
     if (info.project.name === 'mobile') await deleteComment.tap();
     else await deleteComment.click();
+    await expect(deleteComment).toHaveCount(0);
+    expect(annotations).toHaveLength(2);
+    commentDelete.resolve();
     await expect.poll(() => annotations.length).toBe(1);
     await expect(
       pane.getByRole('button', { name: /Open comment on/ })
@@ -1027,6 +1094,42 @@ for (const theme of ['light', 'dark'] as const) {
     ).toHaveCount(0);
   });
 }
+
+test('centers the transparent annotation error and retries in the book sidebar', async ({
+  page,
+}) => {
+  await setup(page, 'dark');
+  let unavailable = true;
+  await page.route('http://localhost:4005/suhuf/annotations**', (route) =>
+    new URL(route.request().url()).searchParams.has('source') || !unavailable
+      ? route.fulfill({ json: { items: [], nextCursor: null } })
+      : route.fulfill({
+          status: 503,
+          json: { message: 'Annotations unavailable' },
+        })
+  );
+  const pane = page.getByRole('region', { name: 'Left pane' });
+  await pane.getByRole('button', { name: 'Comments' }).click();
+  const sidebar = pane.getByRole('region', { name: 'Book sidebar' });
+  const error = sidebar.getByRole('alert');
+  const card = error.locator(':scope > div');
+  const retry = sidebar.getByRole('button', {
+    name: 'Retry loading annotations',
+  });
+  await expect(retry).toBeVisible({ timeout: 15_000 });
+  await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const outer = (await error.boundingBox())!;
+  const inner = (await card.boundingBox())!;
+  expect(
+    Math.abs(outer.x + outer.width / 2 - inner.x - inner.width / 2)
+  ).toBeLessThan(2);
+  expect(
+    Math.abs(outer.y + outer.height / 2 - inner.y - inner.height / 2)
+  ).toBeLessThan(2);
+  unavailable = false;
+  await retry.click();
+  await expect(sidebar.getByText('No comments yet.')).toBeVisible();
+});
 
 test('Suhuf window controls stay separate at narrow mobile width', async ({
   page,

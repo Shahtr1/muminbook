@@ -1,4 +1,8 @@
-import type { DocumentCitation } from '@muminbook/core';
+import {
+  bookAnnotationText,
+  matchBookAnnotationText,
+  type DocumentCitation,
+} from '@muminbook/core';
 import {
   BAD_REQUEST,
   CREATED,
@@ -34,14 +38,19 @@ export const createAnnotationHandler = (
     appAssert(resolved?.quotationText, NOT_FOUND, 'The passage is unavailable');
     const address = resolved.citation.address;
     appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
-    const offset = resolved.quotationText.indexOf(input.selectedText);
+    const text = bookAnnotationText(resolved.quotationText, address.kind);
+    const match = matchBookAnnotationText(
+      text,
+      input.selectedText,
+      input.textOffset
+    );
     appAssert(
-      offset >= 0,
+      match.status !== 'missing',
       BAD_REQUEST,
       'Selected words do not match this edition'
     );
     appAssert(
-      resolved.quotationText.indexOf(input.selectedText, offset + 1) < 0,
+      match.status === 'matched',
       BAD_REQUEST,
       'Select more words to identify this occurrence'
     );
@@ -53,8 +62,9 @@ export const createAnnotationHandler = (
       passage: address.passage,
       uuid: input.passage,
       label: resolved.citation.label,
-      selectedText: input.selectedText,
-      offset,
+      selectedText: text.slice(match.offset, match.end),
+      offset: match.offset,
+      textOffset: input.textOffset,
       color: input.color,
       comment: input.comment,
     });

@@ -1,7 +1,12 @@
-import { Button, chakra, Flex, Text } from '@chakra-ui/react';
+import { chakra, Flex, Highlight, Text } from '@chakra-ui/react';
+import { bookAnnotationText, matchBookAnnotationText } from '@muminbook/core';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   List,
   useDynamicRowHeight,
@@ -12,12 +17,39 @@ import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
+  useDeleteBookAnnotation,
+  useVisibleBookAnnotations,
+} from '../../hooks/useBookAnnotationChanges';
+import {
   annotationQueryKey,
-  deleteBookAnnotation,
   getBookAnnotations,
   getPassageCitation,
   type BookAnnotation,
 } from '../../suhuf.service';
+
+function passageReference(label: string) {
+  return label.split(' · ').at(-1) ?? label;
+}
+
+function AnnotationMatch({ text, query }: { text: string; query: string }) {
+  if (!query) return text;
+  const index = text.toLowerCase().indexOf(query.toLowerCase());
+  const excerpt = index > 16 ? `…${text.slice(index - 12)}` : text;
+  return (
+    <Highlight
+      query={query}
+      ignoreCase
+      matchAll
+      styles={{
+        color: { base: 'yellow.800', _dark: 'yellow.300' },
+        bg: 'transparent',
+        p: 0,
+      }}
+    >
+      {excerpt}
+    </Highlight>
+  );
+}
 
 export function BookAnnotationsList({
   mode,
@@ -25,7 +57,6 @@ export function BookAnnotationsList({
   mode: 'highlights' | 'comments';
 }) {
   const { text, border } = useSemanticColors();
-  const queryClient = useQueryClient();
   const {
     openConnections,
     setConnectionReplacement,
@@ -34,8 +65,10 @@ export function BookAnnotationsList({
     suhuf,
     navigateToAyah,
   } = useSuhufWorkspaceContext();
-  const [deleting, setDeleting] = useState<string>();
+  const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const term = search.trim();
   const query = useInfiniteQuery({
     queryKey: [...annotationQueryKey, 'all'],
     queryFn: ({ signal, pageParam }) =>
@@ -43,13 +76,27 @@ export function BookAnnotationsList({
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
+  const annotations = useVisibleBookAnnotations(query.data);
   const items = useMemo(
     () =>
-      (query.data?.pages.flatMap((page) => page.items ?? []) ?? []).filter(
-        (item) => (mode === 'comments' ? Boolean(item.comment) : !item.comment)
+      annotations.filter(
+        (item) =>
+          (mode === 'comments' ? Boolean(item.comment) : !item.comment) &&
+          (!term ||
+            [
+              passageReference(item.label),
+              item.selectedText,
+              item.comment,
+            ].some((value) =>
+              value?.toLowerCase().includes(term.toLowerCase())
+            ))
       ),
-    [mode, query.data]
+    [annotations, mode, term]
   );
+  const { fetchNextPage, hasNextPage, isFetching, isError } = query;
+  useEffect(() => {
+    if (term && hasNextPage && !isFetching && !isError) void fetchNextPage();
+  }, [fetchNextPage, hasNextPage, isError, isFetching, term]);
   const rowHeight = useDynamicRowHeight({
     defaultRowHeight: mode === 'comments' ? 104 : 76,
     key: `${mode}:${items.map((item) => item._id).join(',')}`,
@@ -64,13 +111,23 @@ export function BookAnnotationsList({
           annotation.uuid
         );
         const address = current.citation.address;
+        const sourceText =
+          'edition' in address && current.quotationText
+            ? bookAnnotationText(current.quotationText, address.kind)
+            : undefined;
+        const end = annotation.offset + annotation.selectedText.length;
+        const matches =
+          sourceText?.slice(annotation.offset, end) === annotation.selectedText;
+        const matchesLegacy =
+          sourceText !== undefined &&
+          current.quotationText?.slice(annotation.offset, end) ===
+            annotation.selectedText &&
+          matchBookAnnotationText(sourceText, annotation.selectedText)
+            .status === 'matched';
         if (
           !('edition' in address) ||
           address.edition !== annotation.edition ||
-          current.quotationText?.slice(
-            annotation.offset,
-            annotation.offset + annotation.selectedText.length
-          ) !== annotation.selectedText
+          (!matches && !matchesLegacy)
         ) {
           setError('This source wording changed. The annotation needs review.');
           return;
@@ -128,17 +185,14 @@ export function BookAnnotationsList({
 
   const remove = useCallback(
     async (id: string) => {
-      setDeleting(id);
+      setError('');
       try {
-        await deleteBookAnnotation(id);
-        await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
+        await deleteAnnotation(id);
       } catch {
         setError('Could not delete the annotation. Try again.');
-      } finally {
-        setDeleting(undefined);
       }
     },
-    [queryClient]
+    [deleteAnnotation]
   );
 
   const Row = useCallback(
@@ -147,7 +201,7 @@ export function BookAnnotationsList({
       if (!item)
         return (
           <div style={style} {...ariaAttributes}>
-            <Text fontSize="xs">Loading…</Text>
+            <Loader role="status" aria-label="Loading more annotations" />
           </div>
         );
       return (
@@ -167,6 +221,7 @@ export function BookAnnotationsList({
             >
               <chakra.button
                 type="button"
+                disabled={item.pending}
                 aria-label={`${item.label} ${item.selectedText}${item.comment ? ` ${item.comment}` : ''}`}
                 cursor="pointer"
                 display="flex"
@@ -187,7 +242,10 @@ export function BookAnnotationsList({
                     lineHeight="28px"
                     truncate
                   >
-                    {item.label.split(' · ').at(-1)}
+                    <AnnotationMatch
+                      text={passageReference(item.label)}
+                      query={term}
+                    />
                   </Text>
                   <Text
                     fontSize="13px"
@@ -198,11 +256,11 @@ export function BookAnnotationsList({
                     borderColor={item.comment ? '#ea802a' : '#f1c95a'}
                     ps="1"
                   >
-                    {item.selectedText}
+                    <AnnotationMatch text={item.selectedText} query={term} />
                   </Text>
                   {item.comment && (
                     <Text fontSize="13px" color={text.primary} lineClamp={2}>
-                      {item.comment}
+                      <AnnotationMatch text={item.comment} query={term} />
                     </Text>
                   )}
                   {item.status === 'changed' && (
@@ -226,7 +284,7 @@ export function BookAnnotationsList({
                   bg: 'transparent',
                   _hover: { bg: 'transparent', color: border.error },
                 }}
-                disabled={deleting === item._id}
+                disabled={item.pending}
                 onClick={() => void remove(item._id)}
               />
             </Flex>
@@ -237,57 +295,75 @@ export function BookAnnotationsList({
     [
       border.default,
       border.error,
-      deleting,
       items,
       open,
       remove,
+      term,
       text.primary,
       text.secondary,
     ]
   );
 
-  if (query.isPending)
-    return (
-      <Text fontSize="xs" color={text.secondary}>
-        Loading…
-      </Text>
-    );
-  if (query.isError)
-    return (
-      <Button size="xs" variant="ghost" onClick={() => void query.refetch()}>
-        Retry annotations
-      </Button>
-    );
-  if (!items.length && !query.hasNextPage)
-    return (
-      <Text fontSize="xs" color={text.secondary}>
-        No {mode} yet.
-      </Text>
-    );
-
   return (
-    <Flex direction="column" flex="1" minH={0} minW={0} w="full">
+    <Flex direction="column" flex="1" minH={0} minW={0} w="full" gap="2">
+      <XSearch
+        size="xs"
+        placeholder={`Search ${mode}`}
+        inputAriaLabel={`Search ${mode}`}
+        value={search}
+        onChange={setSearch}
+        onClear={() => setSearch('')}
+      />
       {error && (
         <Text role="alert" fontSize="xs" color="red.400">
           {error}
         </Text>
       )}
-      <List
-        style={{ height: '100%', width: '100%' }}
-        rowComponent={Row}
-        rowProps={{}}
-        rowCount={items.length + (query.hasNextPage ? 1 : 0)}
-        rowHeight={rowHeight}
-        overscanCount={2}
-        onRowsRendered={({ stopIndex }) => {
-          if (
-            query.hasNextPage &&
-            !query.isFetchingNextPage &&
-            stopIndex >= items.length - 8
-          )
-            void query.fetchNextPage();
-        }}
-      />
+      {query.isError ? (
+        <SomethingWentWrong
+          role="alert"
+          transparent
+          flex="1"
+          minH={0}
+          retryTarget="annotations"
+          onRetry={() => void query.refetch()}
+        />
+      ) : !items.length && (query.isPending || (term && hasNextPage)) ? (
+        <Flex flex="1" minH={0} align="center" justify="center">
+          <Loader role="status" aria-label="Loading annotations" />
+        </Flex>
+      ) : !items.length && !hasNextPage ? (
+        term ? (
+          <NoMatchingResults
+            flex="1"
+            minH={0}
+            title={`No matching ${mode}`}
+            fontSize="sm"
+          />
+        ) : (
+          <Text fontSize="xs" color={text.secondary}>
+            No {mode} yet.
+          </Text>
+        )
+      ) : (
+        <List
+          style={{ flex: '1 1 0', minHeight: 0, width: '100%' }}
+          rowComponent={Row}
+          rowProps={{}}
+          rowCount={items.length + (query.hasNextPage ? 1 : 0)}
+          rowHeight={rowHeight}
+          overscanCount={2}
+          onRowsRendered={({ stopIndex }) => {
+            if (
+              !term &&
+              hasNextPage &&
+              !isFetching &&
+              stopIndex >= items.length - 8
+            )
+              void fetchNextPage();
+          }}
+        />
+      )}
     </Flex>
   );
 }

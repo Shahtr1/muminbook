@@ -19,7 +19,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -40,13 +40,16 @@ import { NewFileIcon } from '../icons/PersonalFileActionIcons';
 import { ConnectionPicker, ConnectionPickerOption } from './ConnectionPicker';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
 import { BookCommentPopover } from './BookCommentPopover';
+import { selectedBookAnnotationText } from '../../bookAnnotationSelection';
 import {
-  annotationQueryKey,
   citationQueryKey,
-  createBookAnnotation,
   getPassageCitation,
   type CitationBacklink,
 } from '../../suhuf.service';
+import {
+  nextPendingAnnotationId,
+  useCreateBookAnnotation,
+} from '../../hooks/useBookAnnotationChanges';
 
 export function quotationFromPassage(
   rawText: string | undefined,
@@ -563,17 +566,29 @@ function DirectAnnotationSelection({
     connectionPopoverOpen,
     setConnectionPopoverOpen,
   } = useSuhufWorkspaceContext();
-  const queryClient = useQueryClient();
+  const { mutateAsync: create } = useCreateBookAnnotation();
+  const { books } = useBooks();
+  const title =
+    books.find((book) => book.uuid === selection?.source)?.label ??
+    selection?.source;
+  const passage = selection?.passage;
+  const reference =
+    passage?.divisions && passage.ayahNumber
+      ? `${passage.divisions.surah}:${passage.ayahNumber}`
+      : String(passage?.uuid ?? '');
+  const label = `${title} · ${reference}`;
   const toast = useXToast();
   useEffect(() => {
-    if (!connectionPopoverOpen || selection?.intent !== 'highlight') return;
-    setConnectionPopoverOpen(false);
+    if (!connectionPopoverOpen || !selection?.intent) return;
     const selectedText = selection.selectedText?.trim();
     if (!selection.passage || !selectedText) {
-      toast.error('Select words in one passage to highlight.');
+      setConnectionPopoverOpen(false);
+      toast.error('Select words in one passage to add an annotation.');
       return;
     }
-    const key = `${selection.source}:${selection.passage.uuid}:${selectedText}`;
+    if (selection.intent !== 'highlight') return;
+    setConnectionPopoverOpen(false);
+    const key = `${selection.source}:${selection.passage.uuid}:${selection.textOffset}:${selectedText}`;
     const now = Date.now();
     if (
       recentHighlight.current?.key === key &&
@@ -581,22 +596,32 @@ function DirectAnnotationSelection({
     )
       return;
     recentHighlight.current = { key, at: now };
-    if (window.getSelection()?.toString().trim() === selectedText)
+    const current = selectedBookAnnotationText(selection.passage.uuid);
+    if (
+      current?.text === selectedText &&
+      current.textOffset === selection.textOffset
+    )
       window.getSelection()?.removeAllRanges();
-    void createBookAnnotation({
-      source: selection.source,
-      passage: selection.passage.uuid,
-      selectedText,
-      color: 'yellow',
-      comment: '',
-    })
-      .then(() =>
-        queryClient.invalidateQueries({ queryKey: annotationQueryKey })
-      )
-      .catch(() => toast.error('Could not save this highlight. Try again.'));
+    void create({
+      id: nextPendingAnnotationId(),
+      label,
+      input: {
+        source: selection.source,
+        passage: selection.passage.uuid,
+        selectedText,
+        textOffset: selection.textOffset,
+        color: 'yellow',
+        comment: '',
+      },
+    }).catch(() => {
+      if (recentHighlight.current?.at === now)
+        recentHighlight.current = undefined;
+      toast.error('Could not save this highlight. Try again.');
+    });
   }, [
     connectionPopoverOpen,
-    queryClient,
+    create,
+    label,
     recentHighlight,
     selection,
     setConnectionPopoverOpen,
@@ -616,7 +641,9 @@ function DirectAnnotationSelection({
       source={selection.source}
       passage={selection.passage.uuid}
       selectedText={selection.selectedText.trim()}
+      textOffset={selection.textOffset}
       anchorRect={selection.rect}
+      label={label}
       onClose={() => {
         window.getSelection()?.removeAllRanges();
         setConnectionPopoverOpen(false);
@@ -658,7 +685,7 @@ export function PassageConnectionsPopover() {
       {connectionSelection?.intent ? (
         <DirectAnnotationSelection
           recentHighlight={recentHighlight}
-          key={`${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}:${connectionSelection.selectedText}`}
+          key={`${connectionSelection.source}:${connectionSelection.passage?.uuid}:${connectionSelection.textOffset}:${connectionSelection.rect?.x}:${connectionSelection.rect?.y}:${connectionSelection.selectedText}`}
         />
       ) : (
         <SelectionConnections

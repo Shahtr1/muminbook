@@ -7,61 +7,66 @@ import {
   Textarea,
 } from '@chakra-ui/react';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
-  annotationQueryKey,
-  createBookAnnotation,
-  type BookAnnotation,
-} from '../../suhuf.service';
+  nextPendingAnnotationId,
+  useCreateBookAnnotation,
+} from '../../hooks/useBookAnnotationChanges';
+import { createBookAnnotation, type BookAnnotation } from '../../suhuf.service';
 
 export function BookCommentPopover({
   source,
   passage,
   selectedText,
+  textOffset,
   anchorRect,
+  label = '',
   onClose,
   onSave = createBookAnnotation,
 }: {
   source: string;
   passage: number;
   selectedText: string;
+  textOffset?: number;
   anchorRect: { x: number; y: number; width: number; height: number };
+  label?: string;
   onClose: () => void;
   onSave?: typeof createBookAnnotation;
 }) {
-  const queryClient = useQueryClient();
+  const { mutate: create, isPending: saving } = useCreateBookAnnotation(onSave);
   const [comment, setComment] = useState('');
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  async function save() {
+  function save() {
     if (!comment.trim()) {
       setError('Write a comment before saving.');
       return;
     }
-    setSaving(true);
     setError('');
-    try {
-      await onSave({
-        source,
-        passage,
-        selectedText,
-        color: 'yellow',
-        comment: comment.trim(),
-      });
-      await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
-      onClose();
-    } catch {
-      setError('Could not save this comment. Try again.');
-    } finally {
-      setSaving(false);
-    }
+    window.getSelection()?.removeAllRanges();
+    create(
+      {
+        id: nextPendingAnnotationId(),
+        label,
+        input: {
+          source,
+          passage,
+          selectedText,
+          textOffset,
+          color: 'yellow',
+          comment: comment.trim(),
+        },
+      },
+      {
+        onSuccess: onClose,
+        onError: () => setError('Could not save this comment. Try again.'),
+      }
+    );
   }
 
   return (
     <Popover.Root
-      open
+      open={!saving}
       onOpenChange={({ open }) => {
         if (!open && !saving) onClose();
       }}

@@ -11,6 +11,7 @@ export interface SuhufAnnotation extends mongoose.Document {
   label: string;
   selectedText: string;
   offset: number;
+  textOffset?: number;
   color: 'yellow';
   comment: string;
   createdAt: Date;
@@ -28,6 +29,7 @@ const schema = new Schema<SuhufAnnotation>(
     label: { type: String, required: true },
     selectedText: { type: String, required: true },
     offset: { type: Number, required: true },
+    textOffset: Number,
     color: { type: String, required: true },
     comment: { type: String, default: '' },
   },

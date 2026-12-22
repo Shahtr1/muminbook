@@ -86,6 +86,44 @@ it('rejects wording absent from the resolved edition', async () => {
   expect(next).toHaveBeenCalled();
 });
 
+it.each(['', 'A note about the commentary'])(
+  'saves a wrapped selection from the displayed commentary',
+  async (comment) => {
+    resolvePassage.mockResolvedValueOnce({
+      citation: {
+        address: {
+          ...citation.citation.address,
+          source: 'ibn-kathir',
+          kind: 'commentary',
+        },
+        label: 'Ibn Kathir',
+      },
+      quotationText:
+        '<h2>The opening</h2><p>It is called <em>Umm</em> Al-Kitab &amp; more.</p>',
+    });
+    request.body = {
+      ...request.body,
+      source: 'ibn-kathir',
+      selectedText: 'called Umm\nAl-Kitab & more',
+      comment,
+    };
+    await createAnnotationHandler(resolvePassage)(
+      request as Request,
+      response as Response,
+      next
+    );
+    expect(SuhufAnnotationModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        source: 'ibn-kathir',
+        offset: 'The opening\n\nIt is '.length,
+        selectedText: 'called Umm Al-Kitab & more',
+        comment,
+      })
+    );
+    expect(response.status).toHaveBeenCalledWith(201);
+  }
+);
+
 it('rejects repeated wording because its location would be ambiguous', async () => {
   resolvePassage.mockResolvedValueOnce({
     ...citation,
@@ -99,6 +137,39 @@ it('rejects repeated wording because its location would be ambiguous', async () 
   );
   expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
   expect(next).toHaveBeenCalled();
+});
+
+it('uses the reader position to verify the selected occurrence of repeated wording', async () => {
+  resolvePassage.mockResolvedValueOnce({
+    ...citation,
+    quotationText: 'Allah\n   and Allah',
+  });
+  request.body.selectedText = 'Allah';
+  request.body.textOffset = 'Allah and '.length;
+  await createAnnotationHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      selectedText: 'Allah',
+      offset: 'Allah\n   and '.length,
+      textOffset: 'Allah and '.length,
+    })
+  );
+  expect(response.status).toHaveBeenCalledWith(201);
+});
+
+it('rejects an occurrence position that points to different wording', async () => {
+  request.body.textOffset = 0;
+  await createAnnotationHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledWith(expect.any(Error));
 });
 
 it('lists only owned annotations and marks an older edition for review', async () => {
