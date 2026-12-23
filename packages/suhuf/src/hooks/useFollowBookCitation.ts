@@ -30,9 +30,17 @@ export function useFollowBookCitation() {
   return async (
     address: DocumentCitationAddress,
     rect?: DOMRect,
-    direction?: Direction
+    direction?: Direction,
+    onRepair?: (message: string) => void
   ) => {
     pending.current?.abort();
+    const needsRepair = (message: string) => {
+      if (onRepair) onRepair(message);
+      else
+        toast.error({
+          message: `${message} Open the reference in the Document editor to repair it.`,
+        });
+    };
     if (isDocumentAddress(address)) {
       const request = new AbortController();
       pending.current = request;
@@ -46,10 +54,7 @@ export function useFollowBookCitation() {
           address.location &&
           !documentLocationMatches(document.content, address.location)
         ) {
-          toast.error({
-            message:
-              'This link needs attention. The Document location has changed. Choose the location again.',
-          });
+          needsRepair('The linked Document location has changed.');
           return;
         }
         const sources: ConnectionSource[] = [
@@ -69,16 +74,19 @@ export function useFollowBookCitation() {
         if (!openConnections(sources, position))
           setConnectionReplacement({ sources, position });
       } catch (error) {
-        if (!request.signal.aborted)
-          toast.error({
-            message:
-              error &&
-              typeof error === 'object' &&
-              'status' in error &&
-              (error.status === 403 || error.status === 404)
-                ? 'This link needs attention. The Document is unavailable.'
-                : 'Could not open the linked Document. Try again.',
-          });
+        if (!request.signal.aborted) {
+          if (
+            error &&
+            typeof error === 'object' &&
+            'status' in error &&
+            (error.status === 403 || error.status === 404)
+          )
+            needsRepair('The linked Document is unavailable.');
+          else
+            toast.error({
+              message: 'Could not open the linked Document. Try again.',
+            });
+        }
       }
       return;
     }
@@ -110,10 +118,7 @@ export function useFollowBookCitation() {
         documentCitationKey(current.citation.address) !==
         documentCitationKey(address)
       ) {
-        toast.error({
-          message:
-            'This citation needs attention. The source edition has changed.',
-        });
+        needsRepair('The cited source edition has changed.');
         return;
       }
       const sources: ConnectionSource[] = [
@@ -128,16 +133,19 @@ export function useFollowBookCitation() {
       if (!openConnections(sources, position))
         setConnectionReplacement({ sources, position });
     } catch (error) {
-      if (!request.signal.aborted)
-        toast.error({
-          message:
-            error &&
-            typeof error === 'object' &&
-            'status' in error &&
-            error.status === 404
-              ? 'This citation needs attention. The passage is unavailable.'
-              : 'Could not open the cited passage. Try again.',
-        });
+      if (!request.signal.aborted) {
+        if (
+          error &&
+          typeof error === 'object' &&
+          'status' in error &&
+          (error.status === 403 || error.status === 404)
+        )
+          needsRepair('The cited passage is unavailable.');
+        else
+          toast.error({
+            message: 'Could not open the cited passage. Try again.',
+          });
+      }
     }
   };
 }

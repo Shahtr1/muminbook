@@ -1,0 +1,151 @@
+import {
+  bookAnnotationText,
+  matchBookAnnotationText,
+  type DocumentCitation,
+} from '@muminbook/core';
+import {
+  BAD_REQUEST,
+  CREATED,
+  NOT_FOUND,
+  OK,
+} from '@muminbook/server/constants/http';
+import { getUserId } from '@muminbook/server/requestOwner';
+import appAssert from '@muminbook/server/utils/appAssert';
+import catchErrors from '@muminbook/server/utils/catchErrors';
+import { SuhufAnnotationModel } from '../models/annotation.model.js';
+import {
+  annotationIdSchema,
+  createAnnotationSchema,
+  listAnnotationSchema,
+  updateAnnotationSchema,
+} from '../schemas/annotation.schema.js';
+
+export type ResolveAnnotationPassage = (
+  source: string,
+  uuid: number,
+  includeQuotation: boolean
+) => Promise<
+  { citation: DocumentCitation; quotationText?: string } | undefined
+>;
+
+export const createAnnotationHandler = (
+  resolvePassage: ResolveAnnotationPassage
+) =>
+  catchErrors(async (req, res) => {
+    const owner = await getUserId(req);
+    const input = createAnnotationSchema.parse(req.body);
+    const resolved = await resolvePassage(input.source, input.passage, true);
+    appAssert(resolved?.quotationText, NOT_FOUND, 'The passage is unavailable');
+    const address = resolved.citation.address;
+    appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
+    const text = bookAnnotationText(resolved.quotationText, address.kind);
+    const match = matchBookAnnotationText(
+      text,
+      input.selectedText,
+      input.textOffset
+    );
+    appAssert(
+      match.status !== 'missing',
+      BAD_REQUEST,
+      'Selected words do not match this edition'
+    );
+    appAssert(
+      match.status === 'matched',
+      BAD_REQUEST,
+      'Select more words to identify this occurrence'
+    );
+    const annotation = await SuhufAnnotationModel.create({
+      owner,
+      source: address.source,
+      edition: address.edition,
+      kind: address.kind,
+      passage: address.passage,
+      uuid: input.passage,
+      label: resolved.citation.label,
+      selectedText: text.slice(match.offset, match.end),
+      offset: match.offset,
+      textOffset: input.textOffset,
+      color: input.color,
+      comment: input.comment,
+    });
+    res.set('Cache-Control', 'private, no-store');
+    return res.status(CREATED).json(annotation);
+  });
+
+export const listAnnotationsHandler = (
+  resolvePassage: ResolveAnnotationPassage
+) =>
+  catchErrors(async (req, res) => {
+    const owner = await getUserId(req);
+    const { source, passage, cursor } = listAnnotationSchema.parse(req.query);
+    const annotations = await SuhufAnnotationModel.find({
+      owner: { $eq: owner },
+      ...(source && { source: { $eq: source } }),
+      ...(passage !== undefined && { uuid: { $eq: passage } }),
+      ...(cursor && { _id: { $lt: cursor } }),
+    })
+      .sort({ _id: -1 })
+      .limit(101)
+      .lean();
+    const page = annotations.slice(0, 100);
+    const firstBySource = new Map(page.map((item) => [item.source, item.uuid]));
+    const editions = new Map(
+      await Promise.all(
+        [...firstBySource].map(async ([source, uuid]) => {
+          const current = await resolvePassage(source, uuid, false).catch(
+            () => undefined
+          );
+          const address = current?.citation.address;
+          return [
+            source,
+            address && 'edition' in address ? address.edition : undefined,
+          ] as const;
+        })
+      )
+    );
+    res.set('Cache-Control', 'private, no-store');
+    return res.status(OK).json({
+      items: page.map((annotation) => ({
+        ...annotation,
+        status:
+          annotation.edition === editions.get(annotation.source)
+            ? 'current'
+            : 'changed',
+      })),
+      nextCursor:
+        annotations.length > 100 ? String(page[page.length - 1]._id) : null,
+    });
+  });
+
+export const updateAnnotationHandler = catchErrors(async (req, res) => {
+  const owner = await getUserId(req);
+  const { id } = annotationIdSchema.parse(req.params);
+  const { color, comment } = updateAnnotationSchema.parse(req.body);
+  appAssert(
+    color !== undefined || comment !== undefined,
+    BAD_REQUEST,
+    'No changes supplied'
+  );
+  const fields: { color?: 'yellow'; comment?: string } = {};
+  if (color === 'yellow') fields.color = 'yellow';
+  if (typeof comment === 'string') fields.comment = comment;
+  const annotation = await SuhufAnnotationModel.findOneAndUpdate(
+    { _id: { $eq: id }, owner: { $eq: owner } },
+    { $set: fields },
+    { returnDocument: 'after' }
+  ).lean();
+  appAssert(annotation, NOT_FOUND, 'Annotation not found');
+  res.set('Cache-Control', 'private, no-store');
+  return res.status(OK).json(annotation);
+});
+
+export const deleteAnnotationHandler = catchErrors(async (req, res) => {
+  const owner = await getUserId(req);
+  const { id } = annotationIdSchema.parse(req.params);
+  const result = await SuhufAnnotationModel.deleteOne({
+    _id: { $eq: id },
+    owner: { $eq: owner },
+  });
+  appAssert(result.deletedCount, NOT_FOUND, 'Annotation not found');
+  return res.status(OK).json({ deleted: true });
+});

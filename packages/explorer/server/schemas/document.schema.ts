@@ -139,6 +139,12 @@ const nodes = z.discriminatedUnion('type', [
       original: z.string().min(1).max(80_000),
       address: bookPassageAddressSchema,
       label: z.string().min(1).max(300),
+      replacement: z
+        .strictObject({
+          address: bookPassageAddressSchema,
+          label: z.string().min(1).max(300),
+        })
+        .nullish(),
     }),
     content: children.length(1),
   }),

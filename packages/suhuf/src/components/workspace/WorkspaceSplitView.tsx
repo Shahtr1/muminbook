@@ -13,9 +13,11 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -28,7 +30,10 @@ import { WelcomePanel } from '../panels/WelcomePanel';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../sidebar/ReadingSidebarPanel';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
-import { suhufActiveAccent } from '../../suhufIdentity';
+import {
+  suhufActiveAccent,
+  suhufAnnotationControlStyles,
+} from '../../suhufIdentity';
 import { suhufAyahBackgrounds } from '../../suhufColors';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
@@ -57,6 +62,10 @@ import { useQuery } from '@tanstack/react-query';
 import { eligibleConnectionBooks } from '../../connections';
 import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
 import { DocumentLinkDestination } from './DocumentLinkDestination';
+import { useBookHighlights } from './hooks/useBookHighlights';
+import { BookAnnotationMarkers } from './BookAnnotationMarkers';
+import highlightCursor from '../icons/highlight-cursor.svg?url';
+import commentCursor from '../icons/comment-cursor.svg?url';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -88,6 +97,9 @@ function PanelContent({
     clearReaderJump,
     navigateToAyah,
     selectConnectionPassage,
+    connectionSelection,
+    connectionPopoverOpen,
+    setConnectionPopoverOpen,
   } = useSuhufWorkspaceContext();
   const readingSettings = panel.source
     ? readingFiles[readingFileKey(panel.source)]
@@ -96,6 +108,62 @@ function PanelContent({
     legacyScale: readingSettings?.textScale,
   });
   const [passageStore] = useState(createReadingPassageStore);
+  const [activeTool, setActiveTool] = useState<
+    'text-select' | 'comment' | 'highlight'
+  >('text-select');
+  const chooseTool = useCallback(
+    (tool: typeof activeTool) => {
+      window.getSelection()?.removeAllRanges();
+      setConnectionPopoverOpen(false);
+      setActiveTool(tool);
+    },
+    [setConnectionPopoverOpen]
+  );
+  useEffect(() => setActiveTool('text-select'), [panel.source]);
+  useEffect(() => {
+    if (!panel.active || panel.fileType !== 'reading' || onDestinationSelect)
+      return;
+    const choose = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat)
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"]'
+        )
+      )
+        return;
+      const key = event.key.toLowerCase();
+      const tool =
+        !event.shiftKey && key === 'v'
+          ? 'text-select'
+          : !event.shiftKey && key === 's'
+            ? 'comment'
+            : event.shiftKey && key === 'h'
+              ? 'highlight'
+              : undefined;
+      if (tool) {
+        event.preventDefault();
+        chooseTool(tool);
+      }
+    };
+    document.addEventListener('keydown', choose);
+    return () => document.removeEventListener('keydown', choose);
+  }, [chooseTool, onDestinationSelect, panel.active, panel.fileType]);
+  const bookRoot = useRef<HTMLDivElement>(null);
+  const bookMarkers = useBookHighlights(
+    panel.fileType === 'reading' && !onDestinationSelect
+      ? panel.source
+      : undefined,
+    bookRoot,
+    connectionPopoverOpen &&
+      connectionSelection?.intent === 'comment' &&
+      connectionSelection.source === panel.source &&
+      connectionSelection.direction === panel.direction
+      ? connectionSelection
+      : undefined
+  );
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' && !onDestinationSelect
       ? panel.activeTabId
@@ -157,139 +225,171 @@ function PanelContent({
       ? linkDestinationSurfaces(surface)
       : undefined;
     return (
-      <ReadingViewPanel
-        source={source}
-        onPassageSelect={
-          onDestinationSelect ??
-          ((passage) => {
-            const surahId = surahs.find(
-              (surah) => surah.uuid === passage.divisions.surah
-            )?._id;
-            selectConnectionPassage(
-              source,
-              passage,
-              panel.direction,
-              recitation.select && surahId
-                ? () => {
-                    void recitation.select?.(
-                      {
-                        uuid: passage.uuid,
-                        ayahNumber: passage.ayahNumber,
-                        surahId,
-                      },
-                      false
+      <Flex flex="1" minH={0} minW={0} position="relative">
+        <Flex
+          ref={bookRoot}
+          flex="1"
+          minH={0}
+          minW={0}
+          css={[
+            suhufAnnotationControlStyles,
+            activeTool === 'text-select' || onDestinationSelect
+              ? undefined
+              : {
+                  '& [data-reading-text], & [data-reading-text] *': {
+                    cursor: `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`,
+                  },
+                },
+          ]}
+        >
+          <ReadingViewPanel
+            activeTool={activeTool}
+            onToolSelect={chooseTool}
+            source={source}
+            onPassageSelect={
+              onDestinationSelect ??
+              ((passage) => {
+                const surahId = surahs.find(
+                  (surah) => surah.uuid === passage.divisions.surah
+                )?._id;
+                selectConnectionPassage(
+                  source,
+                  passage,
+                  panel.direction,
+                  recitation.select && surahId
+                    ? () => {
+                        void recitation.select?.(
+                          {
+                            uuid: passage.uuid,
+                            ayahNumber: passage.ayahNumber,
+                            surahId,
+                          },
+                          false
+                        );
+                      }
+                    : undefined,
+                  undefined,
+                  activeTool === 'text-select' ? undefined : activeTool
+                );
+              })
+            }
+            textScale={textScale}
+            onTextScaleChange={
+              onDestinationSelect ? undefined : onTextScaleChange
+            }
+            showToolbars={onDestinationSelect ? true : showReadingToolbars}
+            toolbarOrientation={onDestinationSelect ? 'horizontal' : 'vertical'}
+            toolbarBackground={destinationSurfaces?.section}
+            division={panel.division}
+            surahs={surahs}
+            quranStructure={quranStructure}
+            sidebar={
+              !onDestinationSelect && (
+                <ReadingSidebarPanel
+                  panel={panel}
+                  paneWidth={width}
+                  passageStore={passageStore}
+                  filterType={filterType}
+                  divisionColors={divisionColors}
+                  onSelectDivision={jumpToDivision}
+                />
+              )
+            }
+            scrollbarClassName={suhufScrollbarClassName}
+            initialPosition={
+              jump
+                ? {
+                    id: `ayah-${jump.uuid}`,
+                    uuid: jump.uuid,
+                    offset: 0,
+                  }
+                : navigationRevision === 0
+                  ? position
+                  : undefined
+            }
+            onPositionChange={onDestinationSelect ? undefined : savePosition}
+            navigationRevision={navigationRevision}
+            jumpRevision={jump?.revision ?? jumpRevision}
+            passageStore={passageStore}
+            translationAppearance={sahihReadingAppearance}
+            tafsirAppearance={tafsirReadingAppearance}
+            onFootnoteSelect={
+              source === 'sahih' && !onDestinationSelect
+                ? openFootnote
+                : undefined
+            }
+            renderTranslationFooter={
+              source === 'sahih' && !onDestinationSelect
+                ? (ayat) => (
+                    <SahihFootnotes
+                      ayat={ayat}
+                      passageStore={passageStore}
+                      selection={footnoteSelection}
+                      expanded={footnotesOpen}
+                      onToggle={() => {
+                        setFootnoteSelection(undefined);
+                        updateReadingFile(source, (settings) => ({
+                          footnotesOpen: !(settings.footnotesOpen ?? true),
+                        }));
+                      }}
+                    />
+                  )
+                : undefined
+            }
+            renderPosition={
+              (tabId || onDestinationSelect) && surahs.length
+                ? (passage) => {
+                    const reference = (
+                      <AyahJumpPopover
+                        surah={passage.divisions.surah}
+                        ayah={passage.ayahNumber}
+                        surahs={surahs}
+                        onJump={(surah, ayah) => {
+                          if (!onDestinationSelect) {
+                            navigateToAyah(
+                              `${suhuf._id}:${tabId}`,
+                              surah,
+                              ayah
+                            );
+                            return;
+                          }
+                          const uuid = quranAyahUuid(surahs, surah, ayah);
+                          if (uuid)
+                            setDestinationJump((previous) => ({
+                              uuid,
+                              revision: (previous?.revision ?? 0) + 1,
+                            }));
+                        }}
+                      />
+                    );
+                    return onDestinationSelect ? (
+                      <Flex align="center" gap="1">
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => onDestinationSelect(passage)}
+                        >
+                          Use this passage
+                        </Button>
+                        <Flex w="8" flexShrink={0} justify="center">
+                          {reference}
+                        </Flex>
+                      </Flex>
+                    ) : (
+                      reference
                     );
                   }
                 : undefined
-            );
-          })
-        }
-        textScale={textScale}
-        onTextScaleChange={onDestinationSelect ? undefined : onTextScaleChange}
-        showToolbars={onDestinationSelect ? true : showReadingToolbars}
-        toolbarOrientation={onDestinationSelect ? 'horizontal' : 'vertical'}
-        toolbarBackground={destinationSurfaces?.section}
-        division={panel.division}
-        surahs={surahs}
-        quranStructure={quranStructure}
-        sidebar={
-          !onDestinationSelect && (
-            <ReadingSidebarPanel
-              panel={panel}
-              paneWidth={width}
-              passageStore={passageStore}
-              filterType={filterType}
-              divisionColors={divisionColors}
-              onSelectDivision={jumpToDivision}
-            />
-          )
-        }
-        scrollbarClassName={suhufScrollbarClassName}
-        initialPosition={
-          jump
-            ? {
-                id: `ayah-${jump.uuid}`,
-                uuid: jump.uuid,
-                offset: 0,
-              }
-            : navigationRevision === 0
-              ? position
-              : undefined
-        }
-        onPositionChange={onDestinationSelect ? undefined : savePosition}
-        navigationRevision={navigationRevision}
-        jumpRevision={jump?.revision ?? jumpRevision}
-        passageStore={passageStore}
-        translationAppearance={sahihReadingAppearance}
-        tafsirAppearance={tafsirReadingAppearance}
-        onFootnoteSelect={
-          source === 'sahih' && !onDestinationSelect ? openFootnote : undefined
-        }
-        renderTranslationFooter={
-          source === 'sahih' && !onDestinationSelect
-            ? (ayat) => (
-                <SahihFootnotes
-                  ayat={ayat}
-                  passageStore={passageStore}
-                  selection={footnoteSelection}
-                  expanded={footnotesOpen}
-                  onToggle={() => {
-                    setFootnoteSelection(undefined);
-                    updateReadingFile(source, (settings) => ({
-                      footnotesOpen: !(settings.footnotesOpen ?? true),
-                    }));
-                  }}
-                />
-              )
-            : undefined
-        }
-        renderPosition={
-          (tabId || onDestinationSelect) && surahs.length
-            ? (passage) => {
-                const reference = (
-                  <AyahJumpPopover
-                    surah={passage.divisions.surah}
-                    ayah={passage.ayahNumber}
-                    surahs={surahs}
-                    onJump={(surah, ayah) => {
-                      if (!onDestinationSelect) {
-                        navigateToAyah(`${suhuf._id}:${tabId}`, surah, ayah);
-                        return;
-                      }
-                      const uuid = quranAyahUuid(surahs, surah, ayah);
-                      if (uuid)
-                        setDestinationJump((previous) => ({
-                          uuid,
-                          revision: (previous?.revision ?? 0) + 1,
-                        }));
-                    }}
-                  />
-                );
-                return onDestinationSelect ? (
-                  <Flex align="center" gap="1">
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => onDestinationSelect(passage)}
-                    >
-                      Use this passage
-                    </Button>
-                    <Flex w="8" flexShrink={0} justify="center">
-                      {reference}
-                    </Flex>
-                  </Flex>
-                ) : (
-                  reference
-                );
-              }
-            : undefined
-        }
-        filterType={filterType}
-        divisionColors={divisionColors}
-        quranInteraction={{
-          backgrounds: suhufAyahBackgrounds,
-        }}
-      />
+            }
+            filterType={filterType}
+            divisionColors={divisionColors}
+            quranInteraction={{
+              backgrounds: suhufAyahBackgrounds,
+            }}
+          />
+        </Flex>
+        <BookAnnotationMarkers {...bookMarkers} />
+      </Flex>
     );
   }
   if (panel.fileType === 'user') {

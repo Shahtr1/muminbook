@@ -2,6 +2,11 @@ import system from '@muminbook/web/ui/theme/system';
 
 export const suhufActiveAccent = system.token('colors.brand.500');
 
+export const suhufAnnotationBackgrounds = {
+  highlight: 'rgba(241, 201, 90, .42)',
+  comment: 'rgba(234, 128, 42, .42)',
+};
+
 export const suhufColors = {
   frame: { light: '#e5e5e5', dark: '#181818' },
   content: { light: '#ffffff', dark: '#1f1f1f' },

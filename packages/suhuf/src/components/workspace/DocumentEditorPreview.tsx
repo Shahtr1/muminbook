@@ -72,7 +72,11 @@ const sample: DocumentNode = {
   ],
 };
 
-export function DocumentEditorPreview() {
+export function DocumentEditorPreview({
+  repairExample = false,
+}: {
+  repairExample?: boolean;
+}) {
   const [content, setContent] = useState(sample);
   const [opened, setOpened] = useState(false);
   const [link, setLink] = useState<{
@@ -105,7 +109,15 @@ export function DocumentEditorPreview() {
           onChooseSource={(text, finish, kind) =>
             setLink({ text, finish, kind })
           }
-          onCitationOpen={() => setOpened(true)}
+          onCitationOpen={(address, _rect, repair) => {
+            if (
+              repairExample &&
+              'edition' in address &&
+              address.edition === 'sample'
+            )
+              repair?.('The cited source edition has changed.');
+            else setOpened(true);
+          }}
           status={
             opened && <Text role="status">Opened the sample citation.</Text>
           }
@@ -160,7 +172,7 @@ export function DocumentEditorPreview() {
                 link.finish({
                   address: {
                     source,
-                    edition: 'sample',
+                    edition: repairExample ? 'current-sample' : 'sample',
                     kind: 'ayah',
                     passage: '1',
                   },

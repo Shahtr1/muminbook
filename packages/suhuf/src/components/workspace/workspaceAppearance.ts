@@ -19,8 +19,10 @@ export const workspaceHeaderActions = {
   gap: { base: `${mobileHeaderActionGap}px`, md: 0 },
 } satisfies SystemStyleObject;
 export const workspaceWindowHeaderAction = {
-  w: { base: 'var(--window-header-control-width, 32px)', md: '20px' },
-  h: { base: 'var(--window-header-control-height, 36px)', md: '20px' },
+  w: { base: 'var(--window-header-control-width, 32px)', md: '28px' },
+  h: { base: 'var(--window-header-control-height, 36px)', md: '28px' },
+  minW: 0,
+  flexShrink: 0,
   '& svg': {
     boxSize: { base: 'var(--window-header-icon-size, 22px)', md: '20px' },
   },

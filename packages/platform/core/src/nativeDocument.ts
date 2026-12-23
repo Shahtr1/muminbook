@@ -130,12 +130,19 @@ export function documentCitations(content: DocumentNode): {
   function visit(node: DocumentNode, blockId?: string) {
     if (node.type === 'quotation' && node.attrs) {
       const paragraph = node.content?.[0];
-      if (typeof paragraph?.attrs?.id === 'string')
+      if (typeof paragraph?.attrs?.id === 'string') {
         citations.push({
           citation: node.attrs as unknown as DocumentCitation,
           blockId: paragraph.attrs.id,
           text: documentBlockText(paragraph),
         });
+        if (node.attrs.replacement)
+          citations.push({
+            citation: node.attrs.replacement as DocumentCitation,
+            blockId: paragraph.attrs.id,
+            text: documentBlockText(paragraph),
+          });
+      }
     }
     if (
       (node.type === 'paragraph' || node.type === 'heading') &&
