@@ -150,6 +150,7 @@ export function AppTile({
             <Stack
               as="span"
               gap={2}
+              mt={view === 'large' ? 'auto' : undefined}
               pt={2}
               borderTop="1px solid"
               borderColor={border.subtle}

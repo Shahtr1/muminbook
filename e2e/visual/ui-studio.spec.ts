@@ -468,6 +468,20 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
   page,
 }, testInfo) => {
   await mockSession(page, ['admin']);
+  await page.route('http://localhost:4005/windows', (route) =>
+    route.fulfill({
+      json: [
+        {
+          _id: 'window',
+          type: 'Suhuf',
+          typeId: { _id: 'study', title: 'Study' },
+        },
+      ],
+    })
+  );
+  await page.route('http://localhost:4005/windows/sada', (route) =>
+    route.fulfill({ json: { open: false } })
+  );
   await page.goto(studioPath);
   const sidebar = page.getByRole('complementary', { name: 'Admin navigation' });
   const pane = page.getByRole('region', { name: 'Admin content' });
@@ -476,7 +490,11 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
     name: 'UI Studio categories',
   });
   await expect(heading).toBeVisible();
+  const tabs = page.getByRole('navigation', { name: 'Open windows' });
+  await expect(tabs).toBeVisible();
   const initial = (await sidebar.boundingBox())!;
+  const header = (await page.getByRole('banner').boundingBox())!;
+  const tabBar = (await tabs.boundingBox())!;
   const desktop = testInfo.project.name === 'desktop';
 
   const expectSeparatePanes = async () => {
@@ -515,6 +533,11 @@ test('Admin navigation stays visible while Studio content scrolls', async ({
     )
     .toBeLessThanOrEqual(1);
   expect((await sidebar.boundingBox())?.y).toBe(initial.y);
+  expect(
+    (await pane.boundingBox())!.y + (await pane.boundingBox())!.height
+  ).toBeLessThanOrEqual(tabBar.y + 1);
+  expect(await page.getByRole('banner').boundingBox()).toEqual(header);
+  expect(await tabs.boundingBox()).toEqual(tabBar);
   await expect(
     sidebar.getByRole('link', { name: 'UI Studio' })
   ).toBeInViewport();

@@ -1137,6 +1137,29 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Large tiles' }).click();
       await expect(suhuf).toContainText('Documents and citations');
       await expect(sada).toContainText('Personal playlists');
+      if (testInfo.project.name === 'desktop') {
+        const dividerY = (tile: Locator, feature: string) =>
+          tile
+            .getByText(feature, { exact: true })
+            .evaluate(
+              (label) =>
+                label.parentElement!.parentElement!.getBoundingClientRect().top
+            );
+        // The two descriptions wrap differently at this width.
+        await page.setViewportSize({ width: 1376, height: 900 });
+        expect(
+          Math.abs(
+            (await suhuf.boundingBox())!.height -
+              (await sada.boundingBox())!.height
+          )
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(
+            (await dividerY(suhuf, 'Quran, translation and tafsir')) -
+              (await dividerY(sada, 'Browse reciters and surahs'))
+          )
+        ).toBeLessThanOrEqual(1);
+      }
       expect(
         await suhuf.evaluate(
           (element) =>
@@ -1212,6 +1235,68 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(apps).toHaveAttribute('data-apps-view', 'list');
       await expect(apps.getByRole('button')).toHaveCount(2);
       expect(saveRequests).toBe(4);
+    });
+
+    test('Features sidebar stays fixed while Apps content scrolls', async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({
+        width: info.project.name === 'desktop' ? 1440 : 390,
+        height: 600,
+      });
+      await mockAccount(page, {
+        '/user': {
+          _id: 'reader',
+          firstname: 'Study',
+          lastname: 'Reader',
+          roles: ['user'],
+          appsDashboard: { view: 'list', sort: 'default' },
+        },
+        '/windows': [
+          {
+            _id: 'window',
+            type: 'Suhuf',
+            typeId: { _id: 'study', title: 'Study' },
+          },
+        ],
+        '/windows/sada': { open: false },
+      });
+      await page.goto('/features/apps');
+      const sidebar = page.getByRole('complementary', {
+        name: 'Features navigation',
+      });
+      const pane = page.getByRole('region', { name: 'Features content' });
+      const tabs = page.getByRole('navigation', { name: 'Open windows' });
+      await expect(sidebar.getByText('Apps', { exact: true })).toBeInViewport();
+      await expect(tabs).toBeVisible();
+      const initial = (await sidebar.boundingBox())!;
+      const header = (await page.getByRole('banner').boundingBox())!;
+      const tabBar = (await tabs.boundingBox())!;
+      const content = (await pane.boundingBox())!;
+      expect(initial.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      expect(content.y + content.height).toBeLessThanOrEqual(tabBar.y + 1);
+      await pane.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      await expect(
+        page.getByRole('button', { name: 'Open Sada' })
+      ).toBeInViewport();
+      expect(await sidebar.boundingBox()).toEqual(initial);
+      expect(await page.getByRole('banner').boundingBox()).toEqual(header);
+      expect(await tabs.boundingBox()).toEqual(tabBar);
+      await pane.evaluate((element) => {
+        for (
+          let ancestor = element.parentElement;
+          ancestor;
+          ancestor = ancestor.parentElement
+        )
+          ancestor.scrollTop = ancestor.scrollHeight;
+      });
+      expect(await sidebar.boundingBox()).toEqual(initial);
+      await expect(sidebar.getByText('Apps', { exact: true })).toBeInViewport();
     });
 
     test('sign-in and API error', async ({ page }) => {
