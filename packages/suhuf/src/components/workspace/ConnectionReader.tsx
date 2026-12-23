@@ -185,7 +185,8 @@ export function ConnectionReader({
   const bookRoot = useRef<HTMLDivElement>(null);
   const bookMarkers = useBookHighlights(
     tab.kind === 'book' ? tab.source : undefined,
-    bookRoot
+    bookRoot,
+    { canDelete: false }
   );
   const destination = books.find((book) => book.uuid === tab.source);
   const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {

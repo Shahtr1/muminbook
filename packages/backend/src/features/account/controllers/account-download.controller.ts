@@ -12,6 +12,7 @@ import { getDeactivatedAccount } from './account-lifecycle.controller.js';
 import { getLifecycleAccount } from '../services/account-lifecycle.service.js';
 import type { UserDocument } from '../models/user.model.js';
 import { getSadaWindow } from '../../windows/services/sada-window.service.js';
+import { defaultAppsDashboard } from '@muminbook/core';
 
 async function* asJson(items: AsyncIterable<unknown>) {
   yield '[';
@@ -55,7 +56,8 @@ async function* exportAccountData(user: UserDocument) {
     await annotations.close();
   }
   yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}`;
-  yield `,"sadaWindow":${JSON.stringify(await getSadaWindow(user._id))}}`;
+  yield `,"sadaWindow":${JSON.stringify(await getSadaWindow(user._id))}`;
+  yield `,"appsDashboard":${JSON.stringify({ ...defaultAppsDashboard, ...user.appsDashboard })}}`;
 }
 
 async function sendExport(res: Response, user: UserDocument) {

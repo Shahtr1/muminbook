@@ -5,10 +5,6 @@ import type { NavMenuProps } from '@/app/navigation/NavMenuItem';
 
 export const FeaturesMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
   const navigate = useNavigate();
-  const handleFeatureClick = (item) => {
-    if (item.action) item.action();
-    else if (item.link) navigate(item.link);
-  };
   return (
     <Menu.Root
       lazyMount
@@ -40,7 +36,7 @@ export const FeaturesMenu = ({ children, onOpen, onClose }: NavMenuProps) => {
                   whiteSpace="nowrap"
                   h={10}
                   value={item.id}
-                  onSelect={() => handleFeatureClick(item)}
+                  onSelect={() => navigate(item.link)}
                 >
                   <item.icon dimensions="20px" activeColor="brand.500" />
                   <Text color="brand.500" fontWeight="medium">

@@ -9,15 +9,14 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AUTH } from '@/features/auth/useAuth';
 import { WindowMenu } from '../WindowMenu';
 
-const { logout, openSuhuf } = vi.hoisted(() => ({
+const { logout } = vi.hoisted(() => ({
   logout: vi.fn(),
-  openSuhuf: vi.fn(),
 }));
 vi.mock('@/features/auth/auth.service', () => ({ logout }));
 vi.mock('@/app/navigation/featureData', () => ({
   featureData: () => [
     { id: 'family-tree', label: 'Family Tree', link: '/features/family-tree' },
-    { id: 'suhuf', label: 'Suhuf', action: openSuhuf },
+    { id: 'apps', label: 'Apps', link: '/features/apps' },
   ],
 }));
 
@@ -65,8 +64,10 @@ it('keeps Muminbook Library and feature destinations available in the window hea
   await input.click(screen.getByText('Library'));
   expect(screen.getByTestId('location')).toHaveTextContent('/library');
   await input.click(screen.getByRole('button', { name: 'Features' }));
-  await input.click(await screen.findByRole('menuitem', { name: 'Suhuf' }));
-  await waitFor(() => expect(openSuhuf).toHaveBeenCalledTimes(1));
+  await input.click(await screen.findByRole('menuitem', { name: 'Apps' }));
+  await waitFor(() =>
+    expect(screen.getByTestId('location')).toHaveTextContent('/features/apps')
+  );
 
   await input.click(screen.getByRole('button', { name: 'Me' }));
   expect(

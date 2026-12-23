@@ -1,4 +1,3 @@
-import spacings from '../theme/spacings';
 import {
   Flex,
   Text,
@@ -17,7 +16,7 @@ export const Sidebar = ({
   label,
   closeable = true,
   expandedWidth = '250px',
-  desktopHeight = `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`,
+  desktopHeight = '100%',
   activePath,
 }: {
   items?: SidebarEntry[];
@@ -57,15 +56,25 @@ export const Sidebar = ({
   const width = isSmallScreen ? '100%' : isOpen ? expandedWidth : 'auto';
 
   const activeItemRef = useRef<HTMLDivElement>(null);
+  const itemsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (activeItemRef.current) {
-      activeItemRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
+    const items = itemsRef.current;
+    const active = activeItemRef.current;
+    if (!items || !active) return;
+    // Keep the active item visible by scrolling only the navigation list.
+    const bounds = items.getBoundingClientRect();
+    const row = active.getBoundingClientRect();
+    if (isSmallScreen) {
+      if (row.left < bounds.left) items.scrollLeft += row.left - bounds.left;
+      else if (row.right > bounds.right)
+        items.scrollLeft += row.right - bounds.right;
+    } else {
+      if (row.top < bounds.top) items.scrollTop += row.top - bounds.top;
+      else if (row.bottom > bounds.bottom)
+        items.scrollTop += row.bottom - bounds.bottom;
     }
-  }, [location.pathname]);
+  }, [activePath, location.pathname, isSmallScreen, isOpen, isReady]);
 
   if (!isReady) {
     return null;
@@ -105,6 +114,9 @@ export const Sidebar = ({
       flexDirection={flexDirection}
       h={height}
       w={width}
+      minH={0}
+      minW={0}
+      flexShrink={0}
       backgroundColor={bgColor}
     >
       {label && isOpen && !isSmallScreen && (
@@ -112,7 +124,7 @@ export const Sidebar = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: isOpen ? 1 : 0 }}
           transition={{ duration: 0.3 }}
-          style={{ display: isOpen ? 'block' : 'none' }}
+          style={{ display: isOpen ? 'block' : 'none', flexShrink: 0 }}
         >
           <Text fontWeight="600" fontSize={25} p="20px">
             {label}
@@ -122,9 +134,15 @@ export const Sidebar = ({
       {closeable && !isSmallScreen && toggle()}
 
       <Flex
+        ref={itemsRef}
+        flex="1"
+        minH={0}
+        minW={0}
         flexDir={flexDirection}
         gap={isSmallScreen ? 5 : 3}
-        overflowY="auto"
+        overflowY={isSmallScreen ? 'hidden' : 'auto'}
+        overflowX={isSmallScreen ? 'auto' : 'hidden'}
+        overscrollBehavior="contain"
         css={
           (!isOpen || isSmallScreen) && {
             scrollbarWidth: 'none',

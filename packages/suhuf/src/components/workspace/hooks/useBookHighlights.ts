@@ -31,11 +31,13 @@ export function positionAnnotationMarkers<
   markers: Marker[],
   size: number,
   gap: number,
-  bounds: { left: number; right: number }
+  bounds: { left: number; right: number },
+  canDelete = true
 ) {
   const placed: (Marker & { width: number })[] = [];
   for (const marker of markers) {
-    const width = marker.comment ? size * 2 + gap : size;
+    if (!marker.comment && !canDelete) continue;
+    const width = marker.comment && canDelete ? size * 2 + gap : size;
     if (bounds.right - bounds.left < width) continue;
     const clampX = (x: number) =>
       Math.max(bounds.left, Math.min(x, bounds.right - width));
@@ -106,7 +108,16 @@ export function highlightRange(
 export function useBookHighlights(
   source: string | undefined,
   root: RefObject<HTMLElement | null>,
-  draft?: Pick<ConnectionSelection, 'passage' | 'selectedText' | 'textOffset'>
+  {
+    draft,
+    canDelete = true,
+  }: {
+    draft?: Pick<
+      ConnectionSelection,
+      'passage' | 'selectedText' | 'textOffset'
+    >;
+    canDelete?: boolean;
+  } = {}
 ) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const [markers, setMarkers] = useState<BookAnnotationMarker[]>([]);
@@ -180,6 +191,7 @@ export function useBookHighlights(
         if (!range) continue;
         const kind = annotation.comment ? 'comment' : 'highlight';
         grouped.set(kind, [...(grouped.get(kind) ?? []), range]);
+        if (!canDelete && !annotation.comment) continue;
         const parent = range.startContainer.parentElement;
         const container = parent?.closest<HTMLElement>('[data-reading-line]');
         if (!parent || !container || !(range.startContainer instanceof Text))
@@ -233,7 +245,8 @@ export function useBookHighlights(
         {
           left: 0,
           right: viewport.clientWidth,
-        }
+        },
+        canDelete
       ).map((marker) => {
         const row = marker.container.getBoundingClientRect();
         return {
@@ -322,6 +335,15 @@ export function useBookHighlights(
       registry.delete(`suhuf-${id}-comment`);
       setMarkers((previous) => (previous.length ? [] : previous));
     };
-  }, [annotations, controlGap, controlSize, draft, id, root, source]);
-  return { markers, controlSize, controlGap };
+  }, [
+    annotations,
+    canDelete,
+    controlGap,
+    controlSize,
+    draft,
+    id,
+    root,
+    source,
+  ]);
+  return { markers, controlSize, controlGap, canDelete };
 }

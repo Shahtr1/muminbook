@@ -24,6 +24,7 @@ import ReverifyEmail from '@/features/auth/pages/ReverifyEmail';
 
 import { Features } from '@/app/Features';
 import { FamilyTree } from '@/features/family-tree/FamilyTree';
+import { AppsDashboard } from '@/features/apps/AppsDashboard';
 import AdminGuard from './admin/AdminGuard';
 import {
   Admin,
@@ -150,6 +151,7 @@ export function AppRoutes() {
         <Route path="features" element={<Features />}>
           <Route index element={<Navigate to="family-tree" />} />
           <Route path="family-tree" element={<FamilyTree />}></Route>
+          <Route path="apps" element={<AppsDashboard />} />
         </Route>
 
         <Route element={<AdminGuard />}>

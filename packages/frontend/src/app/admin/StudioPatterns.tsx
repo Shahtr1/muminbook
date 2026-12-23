@@ -6,7 +6,10 @@ import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
-import { Flex, Stack, Text } from '@chakra-ui/react';
+import { Button, Flex, Grid, Stack, Text } from '@chakra-ui/react';
+import { appDashboardViews, type AppsDashboardConfig } from '@muminbook/core';
+import { AppTile } from '@/features/apps/AppTile';
+import { appsCatalog } from '@/features/apps/appsCatalog';
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
@@ -42,6 +45,46 @@ export function DashboardAppTilePreview() {
       {opened && (
         <Text role="status">Opened the sample {sadaIdentity.name} window.</Text>
       )}
+    </Stack>
+  );
+}
+
+export function AppsSelectorTilePreview() {
+  const [view, setView] = useState<AppsDashboardConfig['view']>('large');
+  const [opened, setOpened] = useState<string>();
+  return (
+    <Stack gap={3}>
+      <Flex gap={2}>
+        {appDashboardViews.map((value) => (
+          <Button
+            size="sm"
+            key={value}
+            aria-pressed={view === value}
+            onClick={() => setView(value)}
+            variant={view === value ? 'solid' : 'outline'}
+          >
+            {value}
+          </Button>
+        ))}
+      </Flex>
+      <Grid
+        templateColumns={
+          view === 'list'
+            ? '1fr'
+            : 'repeat(auto-fit, minmax(min(205px, 100%), 1fr))'
+        }
+        gap={3}
+      >
+        {appsCatalog.map((app) => (
+          <AppTile
+            key={app.id}
+            app={app}
+            view={view}
+            onOpen={() => setOpened(app.name)}
+          />
+        ))}
+      </Grid>
+      {opened && <Text role="status">Opened the sample {opened} window.</Text>}
     </Stack>
   );
 }
