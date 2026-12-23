@@ -9,10 +9,12 @@ import { SadaRailWidgetPreview, sadaStudio } from '@muminbook/sada/studio';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { sadaName } from '@muminbook/sada';
 import { MuminbookMark } from '@/app/icons/MuminbookMark';
+import { AppsIcon } from '@/app/icons/AppsIcon';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
   DashboardAppTilePreview,
+  AppsSelectorTilePreview,
   FileTreePreview,
   PrayerShortcutPreview,
 } from './StudioPatterns';
@@ -44,6 +46,7 @@ const contributions = {
       useOriginalColors: true,
       searchTerms: 'logo app loader',
     },
+    { name: 'Apps', app: AppsIcon, searchTerms: 'app selector launcher grid' },
     {
       name: 'Prayer lantern',
       app: PrayerLantern,
@@ -61,6 +64,14 @@ const contributions = {
       usage:
         '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
       Preview: DashboardAppTilePreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Apps selector tile',
+      variants: 'Large · Compact · List',
+      description: 'Launch an app using its own colors and registered icon.',
+      usage: '<AppTile app={app} view={view} onOpen={open} />',
+      Preview: AppsSelectorTilePreview,
     },
     {
       category: 'patterns',

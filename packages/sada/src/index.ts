@@ -2,6 +2,11 @@ export {
   SadaPlaybackProvider,
   SadaPlaybackSession,
 } from './SadaPlaybackProvider';
+export type {
+  SystemPlayback,
+  SystemPlaybackCommand,
+  SystemPlaybackState,
+} from './systemPlayback';
 export { defaultPlaybackSession as sadaPlaybackSessionId } from './playbackSessions';
 export {
   useSadaPlayback,

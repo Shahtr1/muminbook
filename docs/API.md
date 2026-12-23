@@ -353,6 +353,19 @@ Get authenticated user's profile.
 
 ---
 
+### Apps dashboard preferences
+
+#### PATCH /user/apps-dashboard
+
+Save the authenticated account's Apps dashboard view and sorting preferences. Supply either field or both.
+
+- `view` accepts `large`, `compact`, or `list`.
+- `sort` accepts `default`, `name-asc`, or `name-desc`.
+
+The response returns both saved fields with defaults of `large` and `default`. The authenticated `GET /user` response includes previously saved settings under `appsDashboard`.
+
+---
+
 ## 👑 Admin Endpoints
 
 Base path: `/admin` 🔒👑

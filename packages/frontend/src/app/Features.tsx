@@ -11,16 +11,24 @@ export const Features = () => {
   return (
     <Flex
       width="full"
+      h="var(--app-page-content-height)"
+      minH={0}
+      minW={0}
       mx="auto"
-      overflowX="hidden"
+      overflow="hidden"
       flexDirection={isSmallScreen ? 'column' : 'row'}
     >
-      <Sidebar label="Features" items={featureData({ sidebar: true })} />
+      <Box as="aside" aria-label="Features navigation" flexShrink={0} minH={0}>
+        <Sidebar label="Features" items={featureData()} />
+      </Box>
       <Box
-        width="full"
+        role="region"
+        aria-label="Features content"
+        flex="1"
+        minW={0}
+        minH={0}
         p={!isSmallScreen ? 5 : undefined}
         overflowY="auto"
-        height="full"
       >
         <Outlet />
       </Box>

@@ -10,6 +10,7 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import {
   createDeleteWindowHandler,
+  createGetWindowsHandler,
   getWindowsHandler,
 } from '../controllers/window.controller.js';
 import WindowModel from '../models/window.model.js';
@@ -60,6 +61,33 @@ describe('Window Controller', () => {
   });
 
   describe('getWindowsHandler', () => {
+    it('provisions the example before listing owned windows and preserves access on a provisioning failure', async () => {
+      const windows = [
+        { typeId: { _id: mockSuhufId, title: 'Existing study' } },
+      ];
+      const provision = vi
+        .fn()
+        .mockRejectedValue(new Error('Unavailable edition'));
+      vi.mocked(WindowModel.find).mockReturnValue({
+        sort: vi.fn().mockReturnThis(),
+        populate: vi.fn().mockResolvedValue(windows),
+      } as any);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        await createGetWindowsHandler(provision)(
+          mockRequest as Request,
+          mockResponse as Response,
+          mockNext
+        );
+        expect(provision).toHaveBeenCalledWith(mockUserId);
+        expect(provision.mock.invocationCallOrder[0]).toBeLessThan(
+          vi.mocked(WindowModel.find).mock.invocationCallOrder[0]
+        );
+        expect(mockResponse.json).toHaveBeenCalledWith(windows);
+      } finally {
+        warn.mockRestore();
+      }
+    });
     it('should retrieve all windows for authenticated user sorted by updatedAt', async () => {
       const mockWindows = [
         {

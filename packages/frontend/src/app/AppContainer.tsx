@@ -94,7 +94,10 @@ export const AppContainer = ({
       h="100dvh"
       overflow="hidden"
       isolation={waitingForBackend ? 'isolate' : undefined}
-      css={{ '--app-bottom-bar-height': bottomBarHeight }}
+      css={{
+        '--app-bottom-bar-height': bottomBarHeight,
+        '--app-page-content-height': `calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height))`,
+      }}
       backgroundColor={isWindowRoute ? surface.base : 'unset'}
       data-window-backdrop=""
       _motionSafe={{

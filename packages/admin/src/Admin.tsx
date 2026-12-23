@@ -1,4 +1,3 @@
-import spacings from '@muminbook/web/ui/theme/spacings';
 import { Box, Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
@@ -8,7 +7,9 @@ export const Admin = () => {
   return (
     <Flex
       width="full"
-      h={`calc(100dvh - ${spacings.sizes['navbar-height']} - var(--app-bottom-bar-height, 0px))`}
+      h="var(--app-page-content-height)"
+      minH={0}
+      minW={0}
       overflow="hidden"
       direction={{ base: 'column', sm: 'row' }}
     >
@@ -16,6 +17,7 @@ export const Admin = () => {
         as="aside"
         aria-label="Admin navigation"
         flexShrink={0}
+        minH={0}
         pe={{ sm: 4 }}
       >
         <Sidebar

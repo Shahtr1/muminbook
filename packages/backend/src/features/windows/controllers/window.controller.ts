@@ -8,25 +8,40 @@ import {
   type WindowContentHandlers,
 } from '../services/delete-window.service.js';
 
-export const getWindowsHandler = catchErrors(async (req, res) => {
-  const userId = await getUserId(req);
+export const createGetWindowsHandler = (
+  provision?: (userId: PrimaryId) => Promise<void>
+) =>
+  catchErrors(async (req, res) => {
+    const userId = await getUserId(req);
+    if (provision) {
+      try {
+        await provision(userId);
+      } catch (error) {
+        // A missing edition or interrupted provisioning must not prevent access to existing windows.
+        console.warn(
+          'Example Study provisioning will retry',
+          error instanceof Error ? error.name : 'Unknown error'
+        );
+      }
+    }
 
-  const windows = await WindowModel.find({ userId })
-    .sort({ updatedAt: -1 })
-    .populate<{
-      typeId: { _id: PrimaryId; title?: string } | null;
-    }>('typeId', 'title _id');
+    const windows = await WindowModel.find({ userId })
+      .sort({ updatedAt: -1 })
+      .populate<{
+        typeId: { _id: PrimaryId; title?: string } | null;
+      }>('typeId', 'title _id');
 
-  const orphanIds = windows
-    .filter((window) => !window.typeId)
-    .map((window) => window._id);
-  if (orphanIds.length)
-    await WindowModel.deleteMany({
-      userId: { $eq: userId },
-      _id: { $in: orphanIds },
-    });
-  return res.status(OK).json(windows.filter((window) => window.typeId));
-});
+    const orphanIds = windows
+      .filter((window) => !window.typeId)
+      .map((window) => window._id);
+    if (orphanIds.length)
+      await WindowModel.deleteMany({
+        userId: { $eq: userId },
+        _id: { $in: orphanIds },
+      });
+    return res.status(OK).json(windows.filter((window) => window.typeId));
+  });
+export const getWindowsHandler = createGetWindowsHandler();
 
 export const createDeleteWindowHandler = (
   contentHandlers: WindowContentHandlers

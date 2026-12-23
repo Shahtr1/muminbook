@@ -1084,6 +1084,221 @@ for (const mode of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: mode });
     });
 
+    test('Apps dashboard searches, switches views, and saves the account layout', async ({
+      page,
+    }, testInfo) => {
+      const user = {
+        _id: 'reader',
+        firstname: 'Study',
+        lastname: 'Reader',
+        email: 'reader@example.test',
+        roles: ['user'],
+        appsDashboard: undefined as { view: string; sort: string } | undefined,
+      };
+      await mockAccount(page, {
+        '/user': user,
+        '/windows/sada': { open: false },
+        '/books': [],
+      });
+      let failSave = false;
+      let saveRequests = 0;
+      await page.route('http://localhost:4005/user/apps-dashboard', (route) => {
+        saveRequests++;
+        if (failSave) {
+          failSave = false;
+          return route.fulfill({
+            status: 500,
+            json: { message: 'Save failed' },
+          });
+        }
+        user.appsDashboard = {
+          view: 'large',
+          sort: 'default',
+          ...user.appsDashboard,
+          ...route.request().postDataJSON(),
+        };
+        return route.fulfill({ json: user.appsDashboard });
+      });
+      await page.goto('/library/books');
+      await page.getByRole('button', { name: 'Features', exact: true }).click();
+      const menu = page.getByRole('menu', { name: 'Features' });
+      await expect(menu.getByRole('menuitem')).toHaveText([
+        'Family Tree',
+        'Apps',
+      ]);
+      await menu.getByRole('menuitem', { name: 'Apps' }).click();
+      await expect(page).toHaveURL('/features/apps');
+      const apps = page.getByRole('region', { name: 'Available apps' });
+      const suhuf = apps.getByRole('button', { name: 'Open Suhuf' });
+      const sada = apps.getByRole('button', { name: 'Open Sada' });
+      await expect(suhuf).toBeVisible();
+      await expect(sada).toBeVisible();
+      await expect(apps).toHaveAttribute('data-apps-view', 'large');
+      await page.getByRole('button', { name: 'Large tiles' }).click();
+      await expect(suhuf).toContainText('Documents and citations');
+      await expect(sada).toContainText('Personal playlists');
+      if (testInfo.project.name === 'desktop') {
+        const dividerY = (tile: Locator, feature: string) =>
+          tile
+            .getByText(feature, { exact: true })
+            .evaluate(
+              (label) =>
+                label.parentElement!.parentElement!.getBoundingClientRect().top
+            );
+        // The two descriptions wrap differently at this width.
+        await page.setViewportSize({ width: 1376, height: 900 });
+        expect(
+          Math.abs(
+            (await suhuf.boundingBox())!.height -
+              (await sada.boundingBox())!.height
+          )
+        ).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(
+            (await dividerY(suhuf, 'Quran, translation and tafsir')) -
+              (await dividerY(sada, 'Browse reciters and surahs'))
+          )
+        ).toBeLessThanOrEqual(1);
+      }
+      expect(
+        await suhuf.evaluate(
+          (element) =>
+            getComputedStyle(element.firstElementChild!).backgroundImage
+        )
+      ).toContain('gradient');
+      expect(
+        await sada.evaluate(
+          (element) =>
+            getComputedStyle(element.firstElementChild!).backgroundImage
+        )
+      ).toContain('gradient');
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1
+        )
+      ).toBe(true);
+      await testInfo.attach('apps-dashboard-large', {
+        body: await page.screenshot({
+          path: testInfo.outputPath('apps-dashboard-large.png'),
+        }),
+        contentType: 'image/png',
+      });
+      const search = page.getByRole('textbox', { name: 'Search apps' });
+      await search.fill('  PLAYLISTS  ');
+      await expect(sada).toBeVisible();
+      await expect(suhuf).toHaveCount(0);
+      await search.fill('nothing matches');
+      await expect(page.getByText('No apps match your search.')).toBeVisible();
+      await page
+        .getByRole('button', { name: 'Show all apps', exact: true })
+        .click();
+      await expect(apps.getByRole('button')).toHaveCount(2);
+      await page.getByRole('button', { name: 'Compact tiles' }).click();
+      await expect(apps).toHaveAttribute('data-apps-view', 'compact');
+      await expect.poll(() => user.appsDashboard?.view).toBe('compact');
+      await expect(apps.getByRole('button')).toHaveCount(2);
+      expect(
+        await apps.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth + 1
+        )
+      ).toBe(true);
+      await page.getByRole('button', { name: 'List view' }).click();
+      await page
+        .getByRole('combobox', { name: 'Sort apps' })
+        .selectOption('name-asc');
+      await expect
+        .poll(() => user.appsDashboard)
+        .toEqual({ view: 'list', sort: 'name-asc' });
+      await expect(apps.getByRole('button').first()).toHaveAttribute(
+        'aria-label',
+        'Open Sada'
+      );
+      await page.reload();
+      await expect(apps).toHaveAttribute('data-apps-view', 'list');
+      expect(
+        await apps.evaluate(
+          (element) => element.scrollWidth <= element.clientWidth + 1
+        )
+      ).toBe(true);
+      await expect(
+        page.getByRole('combobox', { name: 'Sort apps' })
+      ).toHaveValue('name-asc');
+      await expect(apps.getByRole('button').first()).toHaveAttribute(
+        'aria-label',
+        'Open Sada'
+      );
+      failSave = true;
+      await page.getByRole('button', { name: 'Large tiles' }).click();
+      await expect(
+        page.getByText('Could not save the Apps view. Try again.')
+      ).toBeVisible();
+      await expect(apps).toHaveAttribute('data-apps-view', 'list');
+      await expect(apps.getByRole('button')).toHaveCount(2);
+      expect(saveRequests).toBe(4);
+    });
+
+    test('Features sidebar stays fixed while Apps content scrolls', async ({
+      page,
+    }, info) => {
+      await page.setViewportSize({
+        width: info.project.name === 'desktop' ? 1440 : 390,
+        height: 600,
+      });
+      await mockAccount(page, {
+        '/user': {
+          _id: 'reader',
+          firstname: 'Study',
+          lastname: 'Reader',
+          roles: ['user'],
+          appsDashboard: { view: 'list', sort: 'default' },
+        },
+        '/windows': [
+          {
+            _id: 'window',
+            type: 'Suhuf',
+            typeId: { _id: 'study', title: 'Study' },
+          },
+        ],
+        '/windows/sada': { open: false },
+      });
+      await page.goto('/features/apps');
+      const sidebar = page.getByRole('complementary', {
+        name: 'Features navigation',
+      });
+      const pane = page.getByRole('region', { name: 'Features content' });
+      const tabs = page.getByRole('navigation', { name: 'Open windows' });
+      await expect(sidebar.getByText('Apps', { exact: true })).toBeInViewport();
+      await expect(tabs).toBeVisible();
+      const initial = (await sidebar.boundingBox())!;
+      const header = (await page.getByRole('banner').boundingBox())!;
+      const tabBar = (await tabs.boundingBox())!;
+      const content = (await pane.boundingBox())!;
+      expect(initial.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+      expect(content.y + content.height).toBeLessThanOrEqual(tabBar.y + 1);
+      await pane.evaluate((element) => {
+        element.scrollTop = element.scrollHeight;
+      });
+      await expect
+        .poll(() => pane.evaluate((element) => element.scrollTop))
+        .toBeGreaterThan(0);
+      await expect(
+        page.getByRole('button', { name: 'Open Sada' })
+      ).toBeInViewport();
+      expect(await sidebar.boundingBox()).toEqual(initial);
+      expect(await page.getByRole('banner').boundingBox()).toEqual(header);
+      expect(await tabs.boundingBox()).toEqual(tabBar);
+      await pane.evaluate((element) => {
+        for (
+          let ancestor = element.parentElement;
+          ancestor;
+          ancestor = ancestor.parentElement
+        )
+          ancestor.scrollTop = ancestor.scrollHeight;
+      });
+      expect(await sidebar.boundingBox()).toEqual(initial);
+      await expect(sidebar.getByText('Apps', { exact: true })).toBeInViewport();
+    });
+
     test('sign-in and API error', async ({ page }) => {
       await page.route('http://localhost:4005/auth/login', (route) =>
         route.fulfill({ status: 401, json: { message: 'Invalid credentials' } })
@@ -1281,7 +1496,10 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/library/books');
       await page.getByRole('button', { name: 'Features', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Suhuf' }).click();
+      await page.getByRole('menuitem', { name: 'Apps' }).click();
+      await page
+        .getByRole('button', { name: 'Open Suhuf', exact: true })
+        .click();
 
       const retryToast = page
         .locator('[data-scope="toast"][data-part="root"]')
@@ -1548,8 +1766,7 @@ for (const mode of ['light', 'dark'] as const) {
         const features = page.getByRole('menu', { name: 'Features' });
         await expect(features.getByRole('menuitem')).toHaveText([
           'Family Tree',
-          'Suhuf',
-          'Sada',
+          'Apps',
         ]);
         await expect(features.locator('svg, img')).toHaveCount(0);
         await page.keyboard.press('Escape');
@@ -1610,7 +1827,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(familyTree).toBeVisible();
       await expect(
         page.getByRole('menu', { name: 'Features' }).getByRole('menuitem')
-      ).toHaveText(['Family Tree', 'Suhuf', 'Sada']);
+      ).toHaveText(['Family Tree', 'Apps']);
       await expect(
         page.getByRole('menu', { name: 'Features' }).locator('svg, img')
       ).toHaveCount(0);
@@ -2175,10 +2392,10 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Family Tree',
       });
       const familyTreeIcon = familyTree.locator('svg');
-      const suhufIcon = features
-        .getByRole('menuitem', { name: 'Suhuf' })
-        .locator('img');
-      for (const icon of [familyTreeIcon, suhufIcon]) {
+      const appsIcon = features
+        .getByRole('menuitem', { name: 'Apps' })
+        .locator('svg');
+      for (const icon of [familyTreeIcon, appsIcon]) {
         await expect(icon).toBeVisible();
         await expect(icon).toHaveCSS('width', '20px');
         await expect(icon).toHaveCSS('height', '20px');
@@ -2187,7 +2404,7 @@ for (const mode of ['light', 'dark'] as const) {
           'rgba(0, 0, 0, 0)'
         );
       }
-      await expect(suhufIcon).toHaveAttribute('src', suhufMark);
+      await expect(appsIcon).toHaveCSS('fill', 'rgb(39, 166, 159)');
       await expect(features).toBeInViewport({ ratio: 1 });
       const familyTreeLabel = familyTree.getByText('Family Tree', {
         exact: true,
@@ -7477,17 +7694,21 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/features/family-tree');
       await expect(page.getByText('Idris', { exact: true })).toBeVisible();
-      const suhuf = page.getByRole('button', { name: 'Suhuf', exact: true });
-      const suhufIcon = suhuf.locator('span[aria-hidden="true"]');
+      const sidebar = page.getByRole('complementary', {
+        name: 'Features navigation',
+      });
+      const familyTreeLabel = sidebar.getByText('Family Tree', { exact: true });
+      const appsLabel = sidebar.getByText('Apps', { exact: true });
+      const appsIcon = appsLabel.locator('..').locator('svg');
+      await expect(familyTreeLabel).toBeVisible();
+      await expect(appsLabel).toBeVisible();
 
       if (testInfo.project.name === 'desktop') {
-        const familyTreeLabel = page.getByText('Family Tree', { exact: true });
         const familyTreeIcon = familyTreeLabel.locator('..').locator('svg');
-        const suhufLabel = suhuf.getByText('Suhuf', { exact: true });
-        await expect(suhufIcon).toBeVisible();
-        await expect(suhufIcon).toHaveCSS(
-          'background-color',
-          await suhufLabel.evaluate((label) => getComputedStyle(label).color)
+        await expect(appsIcon).toBeVisible();
+        await expect(appsIcon).toHaveCSS(
+          'fill',
+          await appsLabel.evaluate((label) => getComputedStyle(label).color)
         );
         await expect(familyTreeIcon).toHaveCSS(
           'fill',
@@ -7496,8 +7717,7 @@ for (const mode of ['light', 'dark'] as const) {
           )
         );
       } else {
-        await expect(suhuf).toBeVisible();
-        await expect(suhufIcon).toHaveCount(0);
+        await expect(appsIcon).toHaveCount(0);
       }
       await screenshot(page, `family-tree-${mode}.png`);
       const treeNode = page

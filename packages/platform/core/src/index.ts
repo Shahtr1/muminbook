@@ -10,3 +10,4 @@ export * from './bookCatalog.js';
 export * from './bookAnnotationText.js';
 export * from './nameSearch.js';
 export * from './quranSearch.js';
+export * from './appsDashboard.js';

@@ -1,4 +1,4 @@
-import type { ProductLimits } from '@muminbook/core';
+import type { AppsDashboardConfig, ProductLimits } from '@muminbook/core';
 
 export interface User {
   _id: string;
@@ -12,6 +12,7 @@ export interface User {
   backupEmail?: string;
   backupPending?: boolean;
   productLimits?: ProductLimits;
+  appsDashboard?: Partial<AppsDashboardConfig>;
 }
 
 export const needsSecurityAttention = (user?: User) =>

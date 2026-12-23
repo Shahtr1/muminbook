@@ -1,0 +1,47 @@
+import {
+  Capacitor,
+  registerPlugin,
+  type PluginListenerHandle,
+} from '@capacitor/core';
+import type {
+  SystemPlayback,
+  SystemPlaybackCommand,
+  SystemPlaybackState,
+} from '@muminbook/sada';
+
+interface RecitationMediaPlugin {
+  publish: (options: { state: SystemPlaybackState | null }) => Promise<void>;
+  addListener: (
+    event: 'transport',
+    listener: (command: SystemPlaybackCommand) => void
+  ) => Promise<PluginListenerHandle>;
+}
+
+const media = registerPlugin<RecitationMediaPlugin>('RecitationMedia');
+
+export const androidPlayback: SystemPlayback | undefined =
+  Capacitor.getPlatform() === 'android'
+    ? {
+        publish(state) {
+          void media.publish({ state }).catch(reportMediaError);
+        },
+        subscribe(listener) {
+          let subscribed = true;
+          const handle = media.addListener('transport', (command) => {
+            if (subscribed) listener(command);
+          });
+          void handle.catch(reportMediaError);
+          return () => {
+            subscribed = false;
+            void handle
+              .then((subscription) => subscription.remove())
+              .catch(reportMediaError);
+          };
+        },
+      }
+    : undefined;
+
+function reportMediaError(error: unknown) {
+  if (import.meta.env.DEV)
+    console.warn('[Sada] Android media controls unavailable', error);
+}

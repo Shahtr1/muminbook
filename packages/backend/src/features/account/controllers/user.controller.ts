@@ -6,7 +6,8 @@ import UserRoleModel from '../../auth/models/user-role.model.js';
 import { RoleDocument } from '../../auth/models/role.model.js';
 import { profileSchema } from '../schemas/profile.schema.js';
 import AccountChallengeModel from '../models/account-challenge.model.js';
-import { productLimits } from '@muminbook/core';
+import { defaultAppsDashboard, productLimits } from '@muminbook/core';
+import { appsDashboardSchema } from '../schemas/apps-dashboard.schema.js';
 
 export const getUserHandler = catchErrors(async (req, res) => {
   const user = await UserModel.findById(req.userId);
@@ -51,4 +52,20 @@ export const updateProfileHandler = catchErrors(async (req, res) => {
   );
   appAssert(user, NOT_FOUND, 'User not found');
   res.status(OK).json(user.omitPassword());
+});
+
+export const updateAppsDashboardHandler = catchErrors(async (req, res) => {
+  const { view, sort } = appsDashboardSchema.parse(req.body);
+  const user = await UserModel.findOneAndUpdate(
+    { _id: { $eq: req.userId }, accountStatus: { $in: ['active', null] } },
+    {
+      $set: {
+        ...(view !== undefined && { 'appsDashboard.view': view }),
+        ...(sort !== undefined && { 'appsDashboard.sort': sort }),
+      },
+    },
+    { returnDocument: 'after', timestamps: false }
+  ).lean();
+  appAssert(user, NOT_FOUND, 'User not found');
+  res.status(OK).json({ ...defaultAppsDashboard, ...user.appsDashboard });
 });

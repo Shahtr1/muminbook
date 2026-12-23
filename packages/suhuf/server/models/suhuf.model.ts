@@ -62,6 +62,7 @@ export interface SuhufDocument extends mongoose.Document {
           word?: number;
           offset: number;
         }[];
+        visitedAt?: string;
       }[];
       cursor: number;
     };

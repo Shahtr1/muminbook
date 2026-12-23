@@ -24,6 +24,7 @@ import {
 } from './playback';
 import { defaultPlaybackSession } from './playbackSessions';
 import { PlaybackStore } from './playbackStore';
+import { connectSystemPlayback, type SystemPlayback } from './systemPlayback';
 
 export function SadaPlaybackProvider({
   children,
@@ -31,12 +32,14 @@ export function SadaPlaybackProvider({
   preview = false,
   accountId,
   resolveAudio,
+  systemPlayback,
 }: {
   children: ReactNode;
   initial?: PlaybackState;
   preview?: boolean;
   accountId?: string;
   resolveAudio?: ResolvePlaybackAudio;
+  systemPlayback?: SystemPlayback;
 }) {
   const [playback] = useState(() => {
     const sessions = accountId
@@ -47,6 +50,10 @@ export function SadaPlaybackProvider({
     return new PlaybackStore({ sessions, output: defaultPlaybackSession });
   });
   useSavePlaybackSessions(accountId, playback);
+  useEffect(() => {
+    if (systemPlayback && !preview)
+      return connectSystemPlayback(playback, systemPlayback);
+  }, [playback, preview, systemPlayback]);
 
   return (
     <SadaPlaybackContext.Provider value={playback}>

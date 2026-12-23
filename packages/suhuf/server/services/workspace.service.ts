@@ -1,8 +1,17 @@
 import type { PrimaryId } from '@muminbook/server/constants/ids';
 import FileType from '../fileType.js';
 import SuhufModel from '../models/suhuf.model.js';
+import { ExampleStudyModel } from '../models/example-study.model.js';
 
-export function deleteSuhuf(id: PrimaryId, userId: PrimaryId) {
+export async function deleteSuhuf(id: PrimaryId, userId: PrimaryId) {
+  await ExampleStudyModel.updateOne(
+    {
+      _id: { $eq: userId },
+      workspaceId: { $eq: id },
+      completedAt: { $exists: false },
+    },
+    { $set: { completedAt: new Date() } }
+  );
   return SuhufModel.deleteOne({ _id: id, userId }).exec();
 }
 
