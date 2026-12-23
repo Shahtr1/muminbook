@@ -363,15 +363,15 @@ for (const mode of ['light', 'dark'] as const) {
     } else {
       await header.getByRole('button', { name: 'Features' }).click();
     }
-    const sadaMenuItem = page.getByRole('menuitem', {
-      name: 'Sada',
+    const appsMenuItem = page.getByRole('menuitem', {
+      name: 'Apps',
       exact: true,
     });
-    await expect(sadaMenuItem).toBeVisible();
-    await expect(sadaMenuItem.locator('svg')).toHaveCount(0);
+    await expect(appsMenuItem).toBeVisible();
+    await expect(appsMenuItem.locator('svg')).toHaveCount(0);
     await page.keyboard.press('Escape');
     if (mobile) await page.keyboard.press('Escape');
-    await expect(sadaMenuItem).toBeHidden();
+    await expect(appsMenuItem).toBeHidden();
 
     const browse = sada.getByRole('region', { name: 'Browse recitations' });
     const now = sada.getByRole('region', { name: 'Now Playing' });

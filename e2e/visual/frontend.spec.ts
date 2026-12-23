@@ -1766,8 +1766,7 @@ for (const mode of ['light', 'dark'] as const) {
         const features = page.getByRole('menu', { name: 'Features' });
         await expect(features.getByRole('menuitem')).toHaveText([
           'Family Tree',
-          'Suhuf',
-          'Sada',
+          'Apps',
         ]);
         await expect(features.locator('svg, img')).toHaveCount(0);
         await page.keyboard.press('Escape');
@@ -7695,17 +7694,21 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await page.goto('/features/family-tree');
       await expect(page.getByText('Idris', { exact: true })).toBeVisible();
-      const suhuf = page.getByRole('button', { name: 'Suhuf', exact: true });
-      const suhufIcon = suhuf.locator('span[aria-hidden="true"]');
+      const sidebar = page.getByRole('complementary', {
+        name: 'Features navigation',
+      });
+      const familyTreeLabel = sidebar.getByText('Family Tree', { exact: true });
+      const appsLabel = sidebar.getByText('Apps', { exact: true });
+      const appsIcon = appsLabel.locator('..').locator('svg');
+      await expect(familyTreeLabel).toBeVisible();
+      await expect(appsLabel).toBeVisible();
 
       if (testInfo.project.name === 'desktop') {
-        const familyTreeLabel = page.getByText('Family Tree', { exact: true });
         const familyTreeIcon = familyTreeLabel.locator('..').locator('svg');
-        const suhufLabel = suhuf.getByText('Suhuf', { exact: true });
-        await expect(suhufIcon).toBeVisible();
-        await expect(suhufIcon).toHaveCSS(
-          'background-color',
-          await suhufLabel.evaluate((label) => getComputedStyle(label).color)
+        await expect(appsIcon).toBeVisible();
+        await expect(appsIcon).toHaveCSS(
+          'fill',
+          await appsLabel.evaluate((label) => getComputedStyle(label).color)
         );
         await expect(familyTreeIcon).toHaveCSS(
           'fill',
@@ -7714,8 +7717,7 @@ for (const mode of ['light', 'dark'] as const) {
           )
         );
       } else {
-        await expect(suhuf).toBeVisible();
-        await expect(suhufIcon).toHaveCount(0);
+        await expect(appsIcon).toHaveCount(0);
       }
       await screenshot(page, `family-tree-${mode}.png`);
       const treeNode = page
