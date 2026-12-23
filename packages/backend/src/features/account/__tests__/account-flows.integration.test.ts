@@ -18,7 +18,10 @@ import {
   getSignupInvitation,
 } from '../../auth/services/account-invitation.service.js';
 import { createAccount, loginUser } from '../../auth/services/auth.service.js';
-import { updateProfileHandler } from '../controllers/user.controller.js';
+import {
+  updateAppsDashboardHandler,
+  updateProfileHandler,
+} from '../controllers/user.controller.js';
 import GenderType from '../genderType.js';
 import UserModel from '../models/user.model.js';
 import SessionModel from '../models/session.model.js';
@@ -104,6 +107,45 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
       lastSignInAt: account.lastSignInAt,
     });
   }, 15_000);
+
+  it('saves app views and sorting independently for the signed-in account', async () => {
+    const account = await UserModel.create({
+      ...accountDetails,
+      email: 'apps-view@example.test',
+    });
+    const other = await UserModel.create({
+      ...accountDetails,
+      email: 'apps-other@example.test',
+    });
+    const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    const next = vi.fn();
+    const patch = (body: object) =>
+      updateAppsDashboardHandler(
+        { userId: account._id, body } as Request,
+        response as unknown as Response,
+        next
+      );
+    await patch({ view: 'compact' });
+    expect(response.json).toHaveBeenLastCalledWith({
+      view: 'compact',
+      sort: 'default',
+    });
+    await patch({ sort: 'name-desc' });
+    expect(response.json).toHaveBeenLastCalledWith({
+      view: 'compact',
+      sort: 'name-desc',
+    });
+    await patch({ view: 'wrong' });
+    expect(next).toHaveBeenCalledWith(expect.any(Error));
+    await patch({ view: 'list', owner: other._id });
+    expect(next).toHaveBeenCalledTimes(2);
+    expect(
+      (await UserModel.findById(account._id).lean())?.appsDashboard
+    ).toEqual({ view: 'compact', sort: 'name-desc' });
+    expect(
+      (await UserModel.findById(other._id).lean())?.appsDashboard
+    ).toBeUndefined();
+  });
 
   it('updates the signed-in account profile and preserves account-managed fields', async () => {
     const email = 'profile-update@example.test';

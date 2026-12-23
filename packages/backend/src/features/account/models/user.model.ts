@@ -6,6 +6,11 @@ import type {
   SadaWindowConfig,
   SadaPlaylist,
 } from '../../windows/schemas/sada-window.schema.js';
+import {
+  appDashboardViews,
+  appDashboardSortOrders,
+  type AppsDashboardConfig,
+} from '@muminbook/core';
 
 export interface UserDocument extends mongoose.Document<PrimaryId> {
   firstname: string;
@@ -23,6 +28,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   backupEmail?: string;
   lastSignInAt?: Date;
   sadaWindow?: Partial<SadaWindowConfig> & { playlists?: SadaPlaylist[] };
+  appsDashboard?: Partial<AppsDashboardConfig>;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
@@ -57,6 +63,15 @@ const userSchema = new mongoose.Schema<UserDocument>(
     deletionRequestedAt: { type: Date },
     backupEmail: { type: String },
     lastSignInAt: { type: Date },
+    appsDashboard: {
+      type: new mongoose.Schema(
+        {
+          view: { type: String, enum: [...appDashboardViews] },
+          sort: { type: String, enum: [...appDashboardSortOrders] },
+        },
+        { _id: false }
+      ),
+    },
     sadaWindow: {
       type: new mongoose.Schema(
         {

@@ -11,13 +11,15 @@ export const Features = () => {
   return (
     <Flex
       width="full"
+      minW={0}
       mx="auto"
       overflowX="hidden"
       flexDirection={isSmallScreen ? 'column' : 'row'}
     >
-      <Sidebar label="Features" items={featureData({ sidebar: true })} />
+      <Sidebar label="Features" items={featureData()} />
       <Box
-        width="full"
+        flex="1"
+        minW={0}
         p={!isSmallScreen ? 5 : undefined}
         overflowY="auto"
         height="full"

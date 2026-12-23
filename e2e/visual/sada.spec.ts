@@ -848,11 +848,7 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await page.goto('/dashboard?from=sada#previous', {
     waitUntil: 'domcontentloaded',
   });
-  await page
-    .getByRole('banner')
-    .getByRole('button', { name: 'Features' })
-    .click();
-  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  await page.getByRole('button', { name: 'Sada', exact: true }).click();
   const browse = page.getByRole('region', { name: 'Browse recitations' });
   const row = browse.getByRole('button', { name: /Al-Fatihah.*Alafasy/ });
   const pause = page
@@ -1306,20 +1302,25 @@ for (const mode of ['light', 'dark'] as const) {
       .getByRole('banner')
       .getByRole('button', { name: 'Features' })
       .click();
-    const menuSada = page.getByRole('menuitem', { name: 'Sada', exact: true });
-    await expectSadaMark(menuSada, brand);
-    await capture(menuSada, info, 'features-menu-item');
-    await page.keyboard.press('Escape');
+    const menuApps = page.getByRole('menuitem', { name: 'Apps', exact: true });
+    await menuApps.click();
+    const appsTile = page.getByRole('button', {
+      name: 'Open Sada',
+      exact: true,
+    });
+    const monochrome = dark ? 'rgb(245, 245, 239)' : 'rgb(27, 29, 31)';
+    await appsTile.scrollIntoViewIfNeeded();
+    await expectSadaMark(appsTile, monochrome);
+    await capture(appsTile, info, 'apps-selector-tile');
 
-    if (mobile) await tile.tap();
-    else await tile.press('Enter');
+    if (mobile) await appsTile.tap();
+    else await appsTile.press('Enter');
     await expect(page).toHaveURL('/sada');
     await expect(
       page.getByRole('region', { name: 'Browse recitations' })
     ).toBeVisible();
     const header = page.getByRole('banner');
     const headerMark = header.getByRole('button', { name: 'Go to dashboard' });
-    const monochrome = dark ? 'rgb(245, 245, 239)' : 'rgb(27, 29, 31)';
     await expectSadaMark(headerMark, monochrome);
     await expectSadaMark(
       page
@@ -1331,8 +1332,8 @@ for (const mode of ['light', 'dark'] as const) {
 
     if (!mobile) {
       await header.getByRole('button', { name: 'Features' }).click();
-      await expect(menuSada).toBeInViewport();
-      await expect(menuSada.locator('svg')).toHaveCount(0);
+      await expect(menuApps).toBeInViewport();
+      await expect(menuApps.locator('svg')).toHaveCount(0);
     }
   });
 }
@@ -1370,7 +1371,8 @@ test('all open tabs inherit the foreground window appearance', async ({
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
     .click();
-  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Apps', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Sada', exact: true }).click();
 
   const bar = page.getByRole('navigation', { name: 'Open windows' });
   const sada = bar.getByRole('button', { name: 'Sada', exact: true });
@@ -1437,7 +1439,7 @@ test('all open tabs inherit the foreground window appearance', async ({
   await capture(bar, info, 'foreground-suhuf-tabs');
 
   await page.getByRole('button', { name: 'Minimize window' }).click();
-  await expect(page).toHaveURL('/dashboard?from=tabs');
+  await expect(page).toHaveURL('/features/apps');
   await expect(sada).not.toHaveAttribute('aria-current', 'page');
   for (const glyph of await glyphs.all()) {
     await expect(glyph).toHaveCSS('color', 'rgb(39, 166, 159)');
@@ -1528,7 +1530,8 @@ test('Sada restores one saved workspace from both entry points', async ({
     .getByRole('banner')
     .getByRole('button', { name: 'Features' })
     .click();
-  await page.getByRole('menuitem', { name: 'Sada', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Apps', exact: true }).click();
+  await page.getByRole('button', { name: 'Open Sada', exact: true }).click();
   await expect(page).toHaveURL('/sada?view=now-playing');
   await expect(sadaTab).toHaveCount(1);
   await expect(play).toBeVisible();
@@ -1580,7 +1583,7 @@ test('Sada restores one saved workspace from both entry points', async ({
     .getByRole('dialog')
     .getByRole('button', { name: 'Close', exact: true })
     .click();
-  await expect(page).toHaveURL('/dashboard');
+  await expect(page).toHaveURL('/features/apps');
   await expect.poll(saved).toMatchObject({
     open: false,
     view: 'browse',
@@ -1596,7 +1599,7 @@ test('Sada restores one saved workspace from both entry points', async ({
       )
     )
     .toBeNull();
-  await launchTile.click();
+  await page.getByRole('button', { name: 'Open Sada', exact: true }).click();
   await expect(
     browse.getByPlaceholder('Search by surah or reciter')
   ).toHaveValue('');

@@ -12,6 +12,7 @@ import {
 } from '../controllers/account-lifecycle.controller.js';
 import {
   getUserHandler,
+  updateAppsDashboardHandler,
   updateProfileHandler,
 } from '../controllers/user.controller.js';
 
@@ -20,6 +21,7 @@ const userRoutes = Router();
 // prefix user
 userRoutes.get('/', getUserHandler);
 userRoutes.patch('/profile', updateProfileHandler);
+userRoutes.patch('/apps-dashboard', updateAppsDashboardHandler);
 userRoutes.get('/account/download', downloadAccountHandler);
 userRoutes.post('/account/deactivation/code', requestDeactivationHandler);
 userRoutes.post('/account/deactivation', deactivateHandler);
