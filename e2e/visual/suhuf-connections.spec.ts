@@ -684,6 +684,114 @@ test('annotation controls remain clickable beyond the book text margin', async (
 });
 
 for (const theme of ['light', 'dark'] as const) {
+  test(`shows saved annotations without deletion controls in Connections in ${theme}`, async ({
+    page,
+  }) => {
+    await setup(page, theme, {
+      layout: {
+        isBottomTabOpen: true,
+        bottomPanelSize: 50,
+        bottomTab: 'book:sahih',
+        connectionTabs: [
+          { kind: 'book', source: 'sahih', name: 'Saheeh International' },
+        ],
+      },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'reading',
+          source: 'sahih',
+        },
+      ],
+      positions: {
+        [positionKey(['connections', 'book', 'sahih'])]: {
+          id: 'ayah-1',
+          uuid: 1,
+          offset: 0,
+        },
+      },
+    });
+    let deletes = 0;
+    const annotation = {
+      source: 'sahih',
+      edition: 'fixture-edition',
+      kind: 'ayah',
+      passage: '1',
+      uuid: 1,
+      label: 'Saheeh International · 1:1',
+      color: 'yellow',
+      status: 'current',
+    };
+    await page.route('http://localhost:4005/suhuf/annotations**', (route) => {
+      if (route.request().method() === 'DELETE') deletes++;
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              ...annotation,
+              _id: 'a'.repeat(24),
+              selectedText: 'Translation',
+              textOffset: 0,
+              offset: 0,
+              comment: 'Example question',
+            },
+            {
+              ...annotation,
+              _id: 'b'.repeat(24),
+              selectedText: 'fixture',
+              textOffset: 12,
+              offset: 12,
+              comment: '',
+            },
+          ],
+          nextCursor: null,
+        },
+      });
+    });
+    await page.reload();
+    const main = page.getByRole('region', { name: 'Left pane', exact: true });
+    const connection = page
+      .getByTestId('suhuf-bottom-panel-header')
+      .locator('..')
+      .getByRole('tabpanel', { name: 'Saheeh International' });
+    const comment = connection.getByRole('button', { name: /Open comment on/ });
+    await expect(comment).toBeVisible();
+    await expect(
+      connection.getByRole('button', { name: /Delete (comment|highlight) on/ })
+    ).toHaveCount(0);
+    await expect(connection.locator('[data-annotation-controls]')).toHaveCount(
+      1
+    );
+    await expect
+      .poll(() =>
+        connection.evaluate((element) =>
+          [...CSS.highlights.entries()]
+            .filter(
+              ([name, ranges]) =>
+                name.startsWith('suhuf-') &&
+                [...ranges].some((range) =>
+                  element.contains(range.startContainer)
+                )
+            )
+            .map(([name]) => name.split('-').at(-1))
+            .sort()
+        )
+      )
+      .toEqual(['comment', 'highlight']);
+    await expect(
+      main.getByRole('button', { name: /Delete comment on/ })
+    ).toHaveCount(1);
+    await expect(
+      main.getByRole('button', { name: /Delete highlight on/ })
+    ).toHaveCount(1);
+    await comment.click();
+    await expect(
+      page.getByRole('dialog', { name: 'Book comment' })
+    ).toContainText('Example question');
+    expect(deletes).toBe(0);
+  });
+
   test(`saves a private book highlight and comment and reopens its passage in ${theme}`, async ({
     page,
   }, info) => {

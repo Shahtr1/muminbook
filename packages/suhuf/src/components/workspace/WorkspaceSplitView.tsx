@@ -157,12 +157,15 @@ function PanelContent({
       ? panel.source
       : undefined,
     bookRoot,
-    connectionPopoverOpen &&
-      connectionSelection?.intent === 'comment' &&
-      connectionSelection.source === panel.source &&
-      connectionSelection.direction === panel.direction
-      ? connectionSelection
-      : undefined
+    {
+      draft:
+        connectionPopoverOpen &&
+        connectionSelection?.intent === 'comment' &&
+        connectionSelection.source === panel.source &&
+        connectionSelection.direction === panel.direction
+          ? connectionSelection
+          : undefined,
+    }
   );
   const recitation = useQuranRecitation(
     panel.fileType === 'reading' && !onDestinationSelect

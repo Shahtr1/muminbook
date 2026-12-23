@@ -55,6 +55,22 @@ it('does not draw a mark on ambiguous or changed wording', () => {
   expect(highlightRange([part], 'Merciful')).toBeUndefined();
 });
 
+it('positions only comment controls when deletion is unavailable', () => {
+  const marker = { label: 'Ayah 1', x: 38, y: 12 };
+  expect(
+    positionAnnotationMarkers(
+      [
+        { ...marker, id: 'highlight', comment: '' },
+        { ...marker, id: 'comment', comment: 'Question' },
+      ],
+      30,
+      4,
+      { left: 0, right: 80 },
+      false
+    )
+  ).toEqual([{ ...marker, id: 'comment', comment: 'Question', width: 30 }]);
+});
+
 it('uses the saved position to mark repeated words in a virtualized passage', () => {
   const line = document.createElement('div');
   line.dataset.readingTextOffset = '40';

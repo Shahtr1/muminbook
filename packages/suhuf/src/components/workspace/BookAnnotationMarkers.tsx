@@ -15,10 +15,12 @@ export function BookAnnotationMarkers({
   markers,
   controlSize,
   controlGap,
+  canDelete,
 }: {
   markers: BookAnnotationMarker[];
   controlSize: number;
   controlGap: number;
+  canDelete: boolean;
 }) {
   const { text, icon, border } = useSemanticColors();
   const [openId, setOpenId] = useState<string>();
@@ -121,17 +123,19 @@ export function BookAnnotationMarkers({
                 </Portal>
               </Popover.Root>
             )}
-            <Button
-              {...controlStyle}
-              color="red.400"
-              bg="transparent"
-              _hover={{ bg: 'blackAlpha.400' }}
-              aria-label={`Delete ${marker.comment ? 'comment' : 'highlight'} on ${marker.label}`}
-              disabled={marker.pending}
-              onClick={() => void remove(marker.id)}
-            >
-              <LuX aria-hidden="true" />
-            </Button>
+            {canDelete && (
+              <Button
+                {...controlStyle}
+                color="red.400"
+                bg="transparent"
+                _hover={{ bg: 'blackAlpha.400' }}
+                aria-label={`Delete ${marker.comment ? 'comment' : 'highlight'} on ${marker.label}`}
+                disabled={marker.pending}
+                onClick={() => void remove(marker.id)}
+              >
+                <LuX aria-hidden="true" />
+              </Button>
+            )}
           </Flex>,
           marker.container,
           marker.id
