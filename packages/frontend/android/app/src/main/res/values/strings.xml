@@ -5,4 +5,9 @@
     <string name="package_name">com.muminbook.app</string>
     <string name="custom_url_scheme">com.muminbook.app</string>
     <string name="next_prayer_widget">Next prayer</string>
+    <string name="recitation_channel">Quran recitation</string>
+    <string name="recitation_previous">Previous surah</string>
+    <string name="recitation_next">Next surah</string>
+    <string name="recitation_play">Play</string>
+    <string name="recitation_pause">Pause</string>
 </resources>

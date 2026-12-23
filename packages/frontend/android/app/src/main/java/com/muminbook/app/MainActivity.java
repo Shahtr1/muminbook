@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.muminbook.app.files.DocumentExportPlugin;
 import com.muminbook.app.prayers.PrayerPlugin;
+import com.muminbook.app.recitation.RecitationMediaPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -16,6 +17,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(PrayerPlugin.class);
         registerPlugin(DocumentExportPlugin.class);
+        registerPlugin(RecitationMediaPlugin.class);
         super.onCreate(savedInstanceState);
         var webView = getBridge().getWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
