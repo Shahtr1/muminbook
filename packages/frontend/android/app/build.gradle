@@ -1,5 +1,7 @@
 apply plugin: 'com.android.application'
 
+def localPreviewAssets = layout.buildDirectory.dir("generated/local-preview-assets")
+
 android {
     namespace = "com.muminbook.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -24,9 +26,28 @@ android {
                 manifestPlaceholders = [appDisplayName: "Muminbook Preview"]
             }
         }
+        localPreview {
+            initWith debug
+            matchingFallbacks = ['debug']
+            applicationIdSuffix ".local"
+            manifestPlaceholders = [appDisplayName: "Muminbook Local"]
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+    sourceSets {
+        localPreview {
+            assets.srcDir localPreviewAssets
+        }
+    }
+}
+
+tasks.matching { it.name == "mergeLocalPreviewAssets" }.configureEach {
+    doFirst {
+        if (!localPreviewAssets.get().file("public/index.html").asFile.isFile()) {
+            throw new GradleException("Build the local web assets with npm run build:android:local first.")
         }
     }
 }

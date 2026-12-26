@@ -9,6 +9,7 @@
     "build": "npm run typecheck && vite build",
     "build:mobile": "npm run typecheck && vite build --mode mobile --outDir dist-mobile",
     "sync:android": "npm run build:mobile && cap sync android",
+    "build:android:local": "npm run typecheck && vite build --mode mobile-local --outDir android/app/build/generated/local-preview-assets/public",
     "sync:ios": "npm run build:mobile && cap sync ios",
     "lint": "eslint .",
     "preview": "vite preview",
