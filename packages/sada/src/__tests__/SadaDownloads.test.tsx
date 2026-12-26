@@ -6,14 +6,25 @@ import {
 } from '../components/SadaDownloads';
 import type { SadaDownloads } from '../downloads';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
+import { quranChapters } from '../quranChapters';
 
-function showDownloads(setMobileData?: SadaDownloads['setMobileData']) {
+function showDownloads(
+  setMobileData?: SadaDownloads['setMobileData'],
+  entries: SadaDownloads['entries'] = []
+) {
+  const saved = new Set(
+    entries.flatMap(({ ready }) => ready.map(({ id }) => id))
+  );
   const downloads: SadaDownloads = {
-    entries: [],
+    entries,
     pending: false,
     failed: false,
     retry: vi.fn(),
-    progress: () => ({ ready: false, downloading: false, fraction: 0 }),
+    progress: ({ tracks }) => ({
+      ready: tracks.length > 0 && tracks.every(({ id }) => saved.has(id)),
+      downloading: false,
+      fraction: 0,
+    }),
     mobileData: false,
     setMobileData,
     remove: vi.fn(),
@@ -36,6 +47,65 @@ it('offers the mobile data preference inside Download settings', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Download settings' }));
   fireEvent.click(await screen.findByRole('checkbox', { name }));
   expect(update).toHaveBeenCalledWith(true);
+});
+
+const chapters = quranChapters.map(([surah, title, arabic]) => ({
+  id: `7:${surah}`,
+  surah,
+  title,
+  arabic,
+  reciter: 'Alafasy',
+  recordingSetId: '7',
+  duration: 0,
+}));
+
+it.each([false, true])(
+  'opens a saved reciter and marks the complete edition only when every surah is saved (%s)',
+  (complete) => {
+    showDownloads(undefined, [
+      {
+        id: 'reciter:7',
+        title: 'Alafasy',
+        tracks: chapters,
+        ready: complete ? chapters : chapters.slice(0, 1),
+      },
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+    expect(
+      screen.queryByRole('img', { name: 'Alafasy downloaded' }) !== null
+    ).toBe(complete);
+    expect(
+      screen.queryByRole('img', { name: 'Al-Fatihah downloaded' })
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Alafasy/ }));
+    expect(
+      screen.getByRole('img', { name: 'Al-Fatihah downloaded' })
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to reciters' }));
+    expect(screen.getByRole('button', { name: /^Alafasy/ })).toBeVisible();
+  }
+);
+
+it('opens a playlist without giving an incomplete download a group tick', () => {
+  showDownloads(undefined, [
+    {
+      id: 'playlist:morning',
+      title: 'Morning',
+      tracks: chapters.slice(0, 2),
+      ready: chapters.slice(0, 1),
+    },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Playlists' }));
+  expect(
+    screen.queryByRole('img', { name: 'Morning downloaded' })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /^Morning/ }));
+  expect(
+    screen.getByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('img', { name: 'Al-Baqarah downloaded' })
+  ).not.toBeInTheDocument();
 });
 
 it('omits the gear when the download preference cannot be changed', () => {

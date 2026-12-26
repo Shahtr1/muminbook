@@ -176,6 +176,16 @@ export const WindowNavbar = ({
         display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
       />
 
+      {endActionsRef && (
+        <Flex
+          ref={endActionsRef}
+          align="center"
+          flexShrink={0}
+          me="2"
+          display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
+          _empty={{ display: 'none' }}
+        />
+      )}
       <Flex
         h="100%"
         align={{ base: 'center', md: 'stretch' }}
@@ -191,14 +201,6 @@ export const WindowNavbar = ({
           },
         }}
       >
-        {endActionsRef && (
-          <Flex
-            ref={endActionsRef}
-            align="center"
-            flexShrink={0}
-            _empty={{ display: 'none' }}
-          />
-        )}
         <DarkModeToggle variant="window" height="100%" />
         <chakra.button
           type="button"

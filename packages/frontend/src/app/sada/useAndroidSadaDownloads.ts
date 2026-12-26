@@ -142,11 +142,13 @@ export function useAndroidSadaDownloads(
     pendingOperation.current = true;
     try {
       const next = await changed((previous) =>
-        removeDownloadGroup(previous, group, shared.length > 0)
+        removeDownloadGroup(previous, group)
       );
-      await Promise.all(
-        unreferencedRecordings(next, group.tracks).map(deleteDownload)
-      );
+      // An individual removal makes shared playlists incomplete without changing their saved order or membership.
+      const files = group.id.startsWith('track:')
+        ? group.tracks.map(({ id }) => id)
+        : unreferencedRecordings(next, group.tracks);
+      await Promise.all(files.map(deleteDownload));
     } catch {
       toast.error(new Error('Could not remove the download. Try again.'));
     } finally {

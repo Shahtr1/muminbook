@@ -111,19 +111,11 @@ export function downloadGroupProgress(
 
 export function removeDownloadGroup(
   library: DeviceLibrary,
-  group: SadaDownloadGroup,
-  everywhere: boolean
+  group: SadaDownloadGroup
 ) {
-  const removed = new Set(everywhere ? group.tracks.map(({ id }) => id) : []);
   return {
     ...library,
-    groups: library.groups
-      .filter(({ id }) => id !== group.id)
-      .map((item) => ({
-        ...item,
-        tracks: item.tracks.filter(({ id }) => !removed.has(id)),
-      }))
-      .filter(({ tracks }) => tracks.length > 0),
+    groups: library.groups.filter(({ id }) => id !== group.id),
   };
 }
 

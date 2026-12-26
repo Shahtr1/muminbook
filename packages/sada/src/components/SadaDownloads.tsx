@@ -4,6 +4,9 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useState } from 'react';
 import { recordingSetKey, type Recitation } from '../catalog';
+import { quranChapters } from '../quranChapters';
+import { ReciterBackIcon } from '../icons/ReciterBackIcon';
+import { RecitationList } from './RecitationList';
 import type {
   SadaDownloadEntry,
   SadaDownloadGroup,
@@ -86,13 +89,15 @@ export function SadaDownloadLibrary({
   const dispatch = useSadaPlaybackDispatch();
   const [category, setCategory] =
     useState<SadaWorkspaceConfig['category']>('Surahs');
-  const ready = Array.from(
-    new Map(
-      downloads.entries.flatMap(({ ready }) =>
-        ready.map((track) => [track.id, track] as const)
-      )
-    ).values()
-  ).sort((a, b) => a.surah - b.surah || a.reciter.localeCompare(b.reciter));
+  const [selection, setSelection] = useState<string>();
+  const saved = new Map(
+    downloads.entries.flatMap(({ ready }) =>
+      ready.map((track) => [track.id, track] as const)
+    )
+  );
+  const ready = [...saved.values()].sort(
+    (a, b) => a.surah - b.surah || a.reciter.localeCompare(b.reciter)
+  );
   const owned = new Map(downloads.entries.map((entry) => [entry.id, entry]));
   const reciters = new Map<string, SadaDownloadEntry>();
   for (const entry of downloads.entries) {
@@ -102,33 +107,46 @@ export function SadaDownloadLibrary({
   for (const track of ready) {
     const id = `reciter:${recordingSetKey(track)}`;
     const entry = reciters.get(id);
-    const tracks = [...(entry?.ready ?? []), track];
+    const recordings = [...(entry?.ready ?? []), track];
     reciters.set(id, {
       ...entry,
       id,
       title: track.reciter,
-      tracks: owned.get(id)?.tracks ?? tracks,
-      ready: tracks,
+      tracks: owned.get(id)?.tracks ?? recordings,
+      ready: recordings,
     });
   }
-  const categoryGroups =
+
+  const groups = (
     category === 'Reciters'
       ? [...reciters.values()]
-      : downloads.entries.filter((entry) =>
-          category === 'Playlists'
-            ? entry.id.startsWith('playlist:')
-            : entry.id.startsWith('track:') && entry.ready.length === 0
-        );
-  const groups = categoryGroups.filter(
-    (entry) => downloads.save || entry.ready.length > 0
-  );
-  function play(tracks: readonly Recitation[], index = 0) {
-    dispatch({ type: 'start', queue: tracks, index, origin: 'downloads' });
+      : downloads.entries.filter(({ id }) => id.startsWith('playlist:'))
+  ).filter((group) => group.ready.length || downloads.save);
+  const selected =
+    category === 'Surahs'
+      ? undefined
+      : groups.find(({ id }) => id === selection);
+  const recordings = category === 'Surahs' ? ready : selected?.ready;
+  const positions = new Map(recordings?.map(({ id }, index) => [id, index]));
+  const displayName = category.toLowerCase();
+  function isComplete(group: SadaDownloadEntry) {
+    return group.id.startsWith('reciter:')
+      ? quranChapters.every(([surah]) =>
+          group.ready.some((track) => track.surah === surah)
+        )
+      : downloads.progress(group).ready;
   }
+
   return (
-    <section className="sada-browse" aria-label="Downloads">
+    <section className="sada-browse" aria-label="Saved recitations">
       <div className="sada-browse-header">
-        <SadaCategoryTabs category={category} onChange={setCategory} />
+        <SadaCategoryTabs
+          category={category}
+          onChange={(next) => {
+            setCategory(next);
+            setSelection(undefined);
+          }}
+        />
         {onShowCatalog && (
           <button
             className="sada-playlist-button"
@@ -147,68 +165,53 @@ export function SadaDownloadLibrary({
         />
       ) : downloads.pending ? (
         <Loader role="status" aria-label="Loading downloads" />
-      ) : groups.length || (category === 'Surahs' && ready.length) ? (
-        <div className="sada-library sada-scroll sada-download-library">
-          {category === 'Surahs' &&
-            ready.map((track, index) => (
-              <div className="sada-download-row" key={track.id}>
-                <SadaTrackRow
-                  track={track}
-                  onSelect={() => play(ready, index)}
-                />
+      ) : (
+        <div
+          className="sada-library"
+          data-recordings={Boolean(recordings) || undefined}
+        >
+          {selected && (
+            <div className="sada-reciter-header">
+              <div className="sada-reciter-heading">
                 <SadaAction
-                  label={`Remove ${track.title} from all downloads`}
-                  onClick={() =>
-                    downloads.remove(recordingDownloadGroup(track))
-                  }
+                  label={`Back to ${displayName}`}
+                  onClick={() => setSelection(undefined)}
                 >
-                  <LuTrash2 />
+                  <ReciterBackIcon />
                 </SadaAction>
+                <h2>{selected.title}</h2>
               </div>
-            ))}
-          {groups.map((entry) => (
-            <section
-              key={entry.id}
-              className="sada-download-group"
-              aria-label={entry.title}
-            >
-              <header>
-                <h2>{entry.title}</h2>
-                {owned.has(entry.id) && (
-                  <DownloadAction group={entry} downloads={downloads} />
-                )}
-                {owned.has(entry.id) && (
-                  <SadaAction
-                    label={`Remove ${entry.title}`}
-                    onClick={() => downloads.remove(entry)}
-                  >
-                    <LuTrash2 />
-                  </SadaAction>
-                )}
-              </header>
-              {entry.waiting && (
-                <p className="sada-empty">Waiting for an allowed network…</p>
-              )}
-              {entry.failed && (
-                <p className="sada-empty">
-                  {downloads.save
-                    ? `${entry.ready.length} of ${entry.tracks.length} surahs saved. Tap Download to retry.`
-                    : 'Download incomplete.'}
-                </p>
-              )}
-              {entry.ready.map((track, index) =>
-                entry.id.startsWith('track:') ? (
-                  <SadaTrackRow
-                    key={track.id}
-                    track={track}
-                    onSelect={() => play(entry.ready, index)}
-                  />
-                ) : (
-                  <div className="sada-download-row" key={track.id}>
+            </div>
+          )}
+          {selected?.waiting && (
+            <p className="sada-empty">Waiting for an allowed network...</p>
+          )}
+          {selected?.failed && downloads.save && (
+            <p className="sada-empty">
+              {selected.ready.length} of {selected.tracks.length} surahs saved.
+            </p>
+          )}
+          {recordings ? (
+            recordings.length ? (
+              <RecitationList
+                key={selected?.id ?? 'surahs'}
+                className="sada-library-scroll"
+                label="Saved surahs"
+                tracks={recordings}
+                renderTrack={(track) => (
+                  <div className="sada-download-row">
                     <SadaTrackRow
                       track={track}
-                      onSelect={() => play(entry.ready, index)}
+                      onSelect={() =>
+                        dispatch({
+                          type: 'start',
+                          queue: recordings,
+                          index: positions.get(track.id) ?? 0,
+                          origin: 'downloads',
+                        })
+                      }
                     />
+                    <SavedMark label={`${track.title} downloaded`} />
                     <SadaAction
                       label={`Remove ${track.title} from all downloads`}
                       onClick={() =>
@@ -218,17 +221,57 @@ export function SadaDownloadLibrary({
                       <LuTrash2 />
                     </SadaAction>
                   </div>
-                )
-              )}
-            </section>
-          ))}
+                )}
+              />
+            ) : (
+              <p className="sada-empty">No downloaded surahs yet.</p>
+            )
+          ) : groups.length ? (
+            <div className="sada-library-scroll sada-library-items sada-scroll">
+              {groups.map((group) => (
+                <div className="sada-download-row" key={group.id}>
+                  <button
+                    className="sada-track"
+                    type="button"
+                    onClick={() => setSelection(group.id)}
+                  >
+                    <span className="sada-details">
+                      <strong>{group.title}</strong>
+                      <span>{group.ready.length} saved</span>
+                    </span>
+                  </button>
+                  {isComplete(group) ? (
+                    <SavedMark label={`${group.title} downloaded`} />
+                  ) : (
+                    owned.has(group.id) && (
+                      <DownloadAction group={group} downloads={downloads} />
+                    )
+                  )}
+                  {owned.has(group.id) && (
+                    <SadaAction
+                      label={`Remove ${group.title}`}
+                      onClick={() => downloads.remove(group)}
+                    >
+                      <LuTrash2 />
+                    </SadaAction>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="sada-empty">No downloaded {displayName} yet.</p>
+          )}
         </div>
-      ) : (
-        <p className="sada-empty">
-          No downloaded {category.toLowerCase()} yet.
-        </p>
       )}
     </section>
+  );
+}
+
+function SavedMark({ label }: { label: string }) {
+  return (
+    <span className="sada-saved-mark" role="img" aria-label={label}>
+      <LuCheck className="sada-download-check" aria-hidden="true" />
+    </span>
   );
 }
 

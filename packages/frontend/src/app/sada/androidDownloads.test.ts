@@ -79,13 +79,15 @@ describe('Android Sada downloads', () => {
     const library = { groups: [playlist, individual], mobileData: false };
     expect(
       unreferencedRecordings(
-        removeDownloadGroup(library, playlist, false),
+        removeDownloadGroup(library, playlist),
         playlist.tracks
       )
     ).toEqual([two.id]);
-    const next = removeDownloadGroup(library, individual, true);
-    expect(next.groups[0].tracks).toEqual([two]);
-    expect(unreferencedRecordings(next, individual.tracks)).toEqual([one.id]);
+    const next = removeDownloadGroup(library, individual);
+    expect(next.groups[0].tracks).toEqual([one, two]);
+    expect(
+      downloadGroupProgress(next.groups[0], { [two.id]: saved[two.id] }).ready
+    ).toBe(false);
   });
 
   it('keeps the current local surah and its position, or clears the selection if it is missing', () => {
