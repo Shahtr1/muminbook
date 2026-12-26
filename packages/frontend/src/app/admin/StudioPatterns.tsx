@@ -16,6 +16,7 @@ import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
 import { sadaIdentity } from '@muminbook/sada';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { AndroidQuickActions } from '../platform/AndroidQuickActions';
 
 export function DashboardAppTilePreview() {
   const [opened, setOpened] = useState(false);
@@ -98,18 +99,14 @@ export function PrayerShortcutPreview() {
         layout="tile"
         nextPrayer="4:15 PM"
       />
-      <Flex
-        role="group"
-        aria-label="Android sign-in"
-        maxW="16rem"
-        w="full"
-        justify="center"
-        gap={3}
-      >
-        <PrayerShortcutLink to="#sample-prayers" layout="compact" />
-      </Flex>
+      <Stack maxW="23rem">
+        <AndroidQuickActions preview />
+      </Stack>
       <Text id="sample-prayers" role="status" fontSize="sm">
         {hash === '#sample-prayers' && 'Opened the sample prayer schedule.'}
+      </Text>
+      <Text id="sample-sada" role="status" fontSize="sm">
+        {hash === '#sample-sada' && 'Opened the sample Sada downloads.'}
       </Text>
     </Stack>
   );

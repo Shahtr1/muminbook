@@ -21,6 +21,10 @@ export {
   SadaPlaybackSeek,
 } from './components/SadaPlaybackSeek';
 export { SadaWindow } from './components/SadaWindow';
+export { SadaDownloadSettings } from './components/SadaDownloads';
+export type { Recitation } from './catalog';
+export type { PlaybackState } from './playback';
+export type { SadaDownloads, SadaDownloadGroup } from './downloads';
 export {
   defaultSadaWorkspace,
   type SadaWorkspaceConfig,

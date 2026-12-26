@@ -1,5 +1,7 @@
 import { Box, Stack } from '@chakra-ui/react';
 import { Loader } from '@muminbook/web/ui/Loader';
+import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
+import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
 import { previewRecitations, sampleQueue } from '../previewCatalog';
@@ -12,6 +14,75 @@ import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { sadaName } from '../sadaName';
 import { SadaAyahOverlay } from './SadaNowPlayingAyat';
+import {
+  DownloadAction,
+  recordingDownloadGroup,
+  SadaDownloadLibrary,
+  SadaDownloadSettings,
+} from './SadaDownloads';
+import type { SadaDownloads } from '../downloads';
+
+export function SadaDownloadsPreview() {
+  return (
+    <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
+      <ModalProvider>
+        <DownloadsPreview />
+      </ModalProvider>
+    </WindowAppearanceContext.Provider>
+  );
+}
+
+function DownloadsPreview() {
+  const palette = useSadaPalette();
+  const modal = useModal();
+  const [step, setStep] = useState<'empty' | 'downloading' | 'ready'>('empty');
+  const [mobileData, setMobileData] = useState(false);
+  const group = recordingDownloadGroup(previewRecitations[0]);
+  const downloads: SadaDownloads = {
+    entries:
+      step === 'empty'
+        ? []
+        : [{ ...group, ready: step === 'ready' ? group.tracks : [] }],
+    pending: false,
+    failed: false,
+    retry: () => {},
+    mobileData,
+    setMobileData,
+    progress: () => ({
+      ready: step === 'ready',
+      downloading: step === 'downloading',
+      fraction: step === 'downloading' ? 0.6 : 0,
+    }),
+    save: () => setStep('downloading'),
+    cancel: () => setStep('empty'),
+    remove: async ({ tracks }) => {
+      const confirmed = await modal.confirm({
+        title: 'Remove download?',
+        body: 'Remove the sample recitation from this device?',
+        yesLabel: 'Remove',
+      });
+      if (!confirmed) return [];
+      setStep('empty');
+      return tracks.map(({ id }) => id);
+    },
+  };
+  return (
+    <SadaPlaybackProvider preview>
+      <Box className="sada-ui" style={palette}>
+        <Stack p={3} direction="row" align="center">
+          <SadaDownloadSettings downloads={downloads} />
+          <DownloadAction group={group} downloads={downloads} />
+          {step === 'downloading' && (
+            <button type="button" onClick={() => setStep('ready')}>
+              Finish sample download
+            </button>
+          )}
+        </Stack>
+        <SadaDownloadLibrary downloads={downloads} />
+      </Box>
+    </SadaPlaybackProvider>
+  );
+}
 
 function WindowPreview({
   now,

@@ -4,6 +4,12 @@ import { loadQuranChapterAudio } from '@muminbook/web/reading/api/quranRecitatio
 import type { ReactNode } from 'react';
 import useAuth from '@/features/auth/useAuth';
 import { androidPlayback } from './androidPlayback';
+import { isAndroidApp } from '../platform/platform';
+import {
+  androidSadaPlaybackProfile,
+  androidSavedAudio,
+  loadDownloadStatus,
+} from './androidDownloads';
 
 export function AccountPlaybackProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth({ enabled: false });
@@ -11,9 +17,20 @@ export function AccountPlaybackProvider({ children }: { children: ReactNode }) {
   return (
     <SadaPlaybackProvider
       key={user?._id}
-      accountId={user?._id}
+      accountId={isAndroidApp ? androidSadaPlaybackProfile : user?._id}
       systemPlayback={androidPlayback}
-      resolveAudio={(track) => loadQuranChapterAudio(queryClient, track)}
+      resolveAudio={async (track) => {
+        const saved = isAndroidApp
+          ? androidSavedAudio(
+              (
+                await loadDownloadStatus().catch(
+                  () => ({}) as Awaited<ReturnType<typeof loadDownloadStatus>>
+                )
+              )[track.id]
+            )
+          : undefined;
+        return saved ?? loadQuranChapterAudio(queryClient, track);
+      }}
     >
       {children}
     </SadaPlaybackProvider>

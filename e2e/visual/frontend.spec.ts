@@ -2046,6 +2046,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         });
       });
+      await page.addInitScript(
+        (mode) => localStorage.setItem('muminbook-appearance', mode),
+        mode
+      );
       await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
       const tile = page.getByRole('link', { name: /ADHAN TIME/ });
       const icon = tile.locator('svg');
@@ -2105,48 +2109,101 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('button', { name: 'Prayer settings' })
       ).toBeVisible();
+    });
 
+    test('Android quick access aligns both icons on sign-in and connection fallback', async ({
+      page,
+    }, testInfo) => {
+      await page.addInitScript((mode) => {
+        Object.assign(window, { CapacitorCustomPlatform: { name: 'android' } });
+        localStorage.setItem('muminbook-appearance', mode);
+      }, mode);
+      await page.route('https://fonts.googleapis.com/**', (route) =>
+        route.abort()
+      );
+      await page.route('**/backend-hosting.json', (route) =>
+        route.fulfill({ json: { wakeUpEnabled: false } })
+      );
+      if (testInfo.project.name === 'mobile')
+        await page.setViewportSize({ width: 320, height: 720 });
       await page.goto('/login', { waitUntil: 'domcontentloaded' });
-      const shortcut = page.getByRole('link', {
-        name: 'Adhan time',
-        exact: true,
+      const quickAccess = page.getByRole('navigation', {
+        name: 'Available offline',
       });
-      const shortcutIcon = shortcut.locator('svg');
-      const shortcutLabel = shortcut.getByText('Adhan time', { exact: true });
-      await expect(shortcut).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(shortcutIcon).toHaveCSS('width', '36px');
-      await expect(shortcutLabel).toHaveCSS(
-        'font-size',
-        testInfo.project.name === 'mobile' ? '12px' : '13px'
-      );
-      const shortcutIconBox = (await shortcutIcon.boundingBox())!;
-      const shortcutLabelBox = (await shortcutLabel.boundingBox())!;
-      expect(shortcutIconBox.y + shortcutIconBox.height).toBeLessThan(
-        shortcutLabelBox.y
-      );
-      const shortcutBox = (await shortcut.boundingBox())!;
-      const formBox = (await page
-        .getByPlaceholder('Email address')
-        .boundingBox())!;
-      const gap = await shortcut
-        .locator('..')
-        .evaluate((row) => Number.parseFloat(getComputedStyle(row).columnGap));
-      expect(gap).toBeGreaterThan(0);
-      expect(shortcutBox.width).toBe(96);
-      expect(shortcutBox.width * 2 + gap).toBeLessThan(formBox.width);
+      const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
+      const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
+      const checkIcons = async () => {
+        await expect(
+          page.getByRole('img', { name: 'Muminbook Logo' })
+        ).toBeVisible();
+        const icon = (tile: Locator) => tile.locator('svg');
+        for (const tile of [adhan, sada]) {
+          await expect(tile).toHaveText('');
+          await expect(tile).toHaveCSS('height', '84px');
+          await expect(tile).toHaveCSS('background-image', /linear-gradient/);
+          await expect(icon(tile)).toHaveCSS('width', '40px');
+          await expect(icon(tile)).toHaveCSS('height', '40px');
+          const bounds = (await tile.boundingBox())!;
+          expect(bounds.width).toBeGreaterThan(96);
+          const mark = (await icon(tile).boundingBox())!;
+          expect(mark.x).toBeGreaterThan(bounds.x);
+          expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
+          expect(mark.y + mark.height).toBeLessThan(bounds.y + bounds.height);
+        }
+        const first = (await adhan.boundingBox())!;
+        const second = (await sada.boundingBox())!;
+        expect(Math.abs(first.width - second.width)).toBeLessThan(1);
+        expect(first.height).toBe(second.height);
+        expect(first.y).toBe(second.y);
+        expect(first.x + first.width).toBeLessThan(second.x);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth)
+        ).toBeLessThanOrEqual(page.viewportSize()!.width);
+      };
+      await checkIcons();
+      const signIn = page.getByRole('region', { name: 'Sign in' });
+      await expect(signIn).toHaveCSS('width', '280px');
+      await expect(signIn.getByRole('navigation')).toHaveCount(0);
+      const signInBox = (await signIn.boundingBox())!;
+      const shortcutsBox = (await quickAccess.boundingBox())!;
+      expect(shortcutsBox.y).toBeGreaterThan(signInBox.y + signInBox.height);
+      expect(shortcutsBox.width).toBe(signInBox.width);
+      expect(shortcutsBox.x).toBe(signInBox.x);
       expect(
         Math.abs(
-          shortcutBox.x +
-            shortcutBox.width / 2 -
-            (formBox.x + formBox.width / 2)
+          signInBox.x + signInBox.width / 2 - page.viewportSize()!.width / 2
         )
       ).toBeLessThan(1);
-      const loginPath = testInfo.outputPath(`android-login-adhan-${mode}.png`);
+      await expect(sada).toHaveAttribute('href', '/sada/downloads');
+      await expect(adhan).toHaveAttribute('href', '/prayers');
+      const loginPath = testInfo.outputPath(
+        `android-login-quick-access-${mode}.png`
+      );
       await page.screenshot({ path: loginPath });
-      await testInfo.attach('Android login Adhan shortcut', {
+      await testInfo.attach('Android sign-in quick access', {
         path: loginPath,
         contentType: 'image/png',
       });
+
+      await page.route('http://localhost:4005/user', (route) =>
+        route.fulfill({ status: 503, json: {} })
+      );
+      await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.getByRole('heading', { name: 'Can’t connect right now' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Try again' })
+      ).toBeVisible();
+      await checkIcons();
+      await page.screenshot({
+        path: testInfo.outputPath(`android-fallback-${mode}.png`),
+      });
+
+      await page.goto('/privacy-policy', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.locator('header').getByRole('img', { name: 'Muminbook Logo' })
+      ).toBeVisible();
     });
 
     test('Explorer creates and renames native Documents without extensions', async ({

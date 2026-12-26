@@ -792,6 +792,132 @@ for (const theme of ['light', 'dark'] as const) {
     expect(deletes).toBe(0);
   });
 
+  test(`saves, reopens, and removes a bookmark with aligned reader controls in ${theme}`, async ({
+    page,
+  }, info) => {
+    await setup(page, theme);
+    let saved: Record<string, unknown> | undefined;
+    let sourceBookmarkReads = 0;
+    await page.route('http://localhost:4005/suhuf/annotations**', (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'POST') {
+        expect(url.pathname).toBe('/suhuf/annotations/bookmarks');
+        const { source, passage } = request.postDataJSON();
+        saved = {
+          _id: 'a'.repeat(24),
+          source,
+          passage: String(passage),
+          uuid: passage,
+          edition: 'fixture-edition',
+          kind: 'ayah',
+          label: `Arabic Quran · 1:${passage}`,
+          selectedText: '',
+          comment: '',
+          offset: 0,
+          status: 'current',
+          type: 'bookmark',
+        };
+        return route.fulfill({ status: 201, json: saved });
+      }
+      if (request.method() === 'DELETE') {
+        expect(url.pathname.endsWith('/' + saved?._id)).toBe(true);
+        saved = undefined;
+        return route.fulfill({ json: { deleted: true } });
+      }
+      if (
+        url.searchParams.has('source') &&
+        url.searchParams.get('type') === 'bookmark'
+      )
+        sourceBookmarkReads++;
+      return route.fulfill({
+        json: { items: saved ? [saved] : [], nextCursor: null },
+      });
+    });
+    const pane = page.getByRole('region', { name: 'Left pane' });
+    const bookmark = pane.getByRole('button', { name: 'Bookmark passage' });
+    const remove = pane.getByRole('button', { name: 'Remove bookmark' });
+    const sidebarButton = pane.getByRole('button', {
+      name: 'Bookmarks',
+      exact: true,
+    });
+    const sidebar = pane.getByRole('region', { name: 'Book sidebar' });
+    for (const [highlight, button] of [
+      [
+        pane.getByRole('button', { name: 'Highlights', exact: true }),
+        sidebarButton,
+      ],
+      [
+        pane.getByRole('button', { name: 'Highlight text', exact: true }),
+        bookmark,
+      ],
+    ]) {
+      await expect(button).toBeEnabled();
+      const highlightBounds = await highlight.boundingBox();
+      const bookmarkBounds = await button.boundingBox();
+      expect(bookmarkBounds!.y).toBeGreaterThan(highlightBounds!.y);
+      expect(bookmarkBounds!.width).toBeCloseTo(highlightBounds!.width);
+      expect(bookmarkBounds!.height).toBeCloseTo(highlightBounds!.height);
+      await expect(button.locator('svg')).toHaveCSS(
+        'width',
+        info.project.name === 'mobile' ? '13px' : '15px'
+      );
+    }
+    if (info.project.name === 'desktop') {
+      await pane.getByRole('region', { name: 'Book text' }).focus();
+      await page.keyboard.press('b');
+    } else {
+      await bookmark.tap();
+    }
+    await expect(remove).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      page.getByText('Bookmark added', { exact: true })
+    ).toBeVisible();
+    await expect(remove).toBeEnabled();
+    await page.reload();
+    await expect(remove).toBeEnabled();
+    await sidebarButton.click();
+    const entry = sidebar.getByRole('button', { name: /^Arabic Quran/ });
+    const citation = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/suhuf/citations'
+    );
+    await entry.click();
+    expect((await citation).ok()).toBe(true);
+    await sidebar.getByRole('button', { name: /^Delete bookmark/ }).click();
+    await expect(sidebar).toContainText('No bookmarks yet.');
+    await expect(bookmark).toHaveAttribute('aria-pressed', 'false');
+    expect(saved).toBeUndefined();
+    await sidebarButton.click();
+    await bookmark.click();
+    await remove.click();
+    await expect(
+      page.getByText('Bookmark removed', { exact: true }).last()
+    ).toBeVisible();
+    await expect(bookmark).toBeEnabled();
+    const readsBeforeScroll = sourceBookmarkReads;
+    const viewport = pane.getByRole('region', { name: 'Book text' });
+    await viewport.evaluate((element) => {
+      element.style.maxHeight = '20px';
+    });
+    await expect
+      .poll(() =>
+        viewport.evaluate(
+          (element) => element.scrollHeight - element.clientHeight
+        )
+      )
+      .toBeGreaterThan(0);
+    await viewport.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    await expect
+      .poll(() => viewport.evaluate((element) => element.scrollTop))
+      .toBeGreaterThan(0);
+    await expect(
+      pane.getByRole('button', { name: /^(Bookmark passage|Remove bookmark)$/ })
+    ).toBeEnabled();
+    expect(sourceBookmarkReads).toBe(readsBeforeScroll);
+  });
+
   test(`saves a private book highlight and comment and reopens its passage in ${theme}`, async ({
     page,
   }, info) => {

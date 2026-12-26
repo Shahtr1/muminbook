@@ -76,9 +76,9 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Adhan Time',
-      variants: 'Compact sign-in shortcut · dashboard tile',
+      variants: 'Android shortcut icons · dashboard tile',
       description:
-        'Preview the labeled dashboard tile and transparent shortcuts for sign-in and loading states.',
+        'Preview the dashboard tile and the separate offline shortcuts panel shared by Android sign-in, offline access, and connection waiting screens.',
       usage: '<PrayerShortcutLink layout="tile" nextPrayer={nextPrayer} />',
       Preview: PrayerShortcutPreview,
     },

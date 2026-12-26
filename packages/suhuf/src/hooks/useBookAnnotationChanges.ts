@@ -84,12 +84,12 @@ export function useDeleteBookAnnotation() {
   const client = useQueryClient();
   return useMutation({
     mutationKey: deleteKey,
-    mutationFn: deleteBookAnnotation,
+    mutationFn: (id: string) => deleteBookAnnotation(id),
     onSuccess: (_, id) => {
       client.setQueriesData<AnnotationPages>(
         { queryKey: annotationQueryKey },
         (data) =>
-          data && {
+          data?.pages && {
             ...data,
             pages: data.pages.map((page) => ({
               ...page,
@@ -113,7 +113,7 @@ export function useEditBookComment(update = updateBookAnnotation) {
       client.setQueriesData<AnnotationPages>(
         { queryKey: annotationQueryKey },
         (data) =>
-          data && {
+          data?.pages && {
             ...data,
             pages: data.pages.map((page) => ({
               ...page,

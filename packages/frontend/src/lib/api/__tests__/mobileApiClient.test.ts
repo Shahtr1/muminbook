@@ -7,16 +7,29 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   clear: vi.fn(),
   clearCookies: vi.fn(),
+  android: false,
+  pause: vi.fn(),
+  currentUser: undefined as { _id: string } | undefined,
 }));
 
-vi.mock('@/app/platform/platform', () => ({ isNativeApp: true }));
+vi.mock('@/app/platform/platform', () => ({
+  isNativeApp: true,
+  get isAndroidApp() {
+    return mocks.android;
+  },
+}));
+vi.mock('@/app/sada/androidDownloads', () => ({
+  pauseAndroidDownloads: mocks.pause,
+}));
 vi.mock('@capacitor/core', () => ({
   CapacitorCookies: { clearAllCookies: mocks.clearCookies },
 }));
 vi.mock('@/app/navigation/navigation.service', () => ({
   navigate: mocks.navigate,
 }));
-vi.mock('../queryClient', () => ({ default: { clear: mocks.clear } }));
+vi.mock('../queryClient', () => ({
+  default: { clear: mocks.clear, getQueryData: () => mocks.currentUser },
+}));
 vi.mock('axios', () => ({
   default: {
     create: vi
@@ -52,6 +65,9 @@ beforeEach(() => {
   mocks.retry.mockReset();
   mocks.navigate.mockClear();
   mocks.clear.mockClear();
+  mocks.android = false;
+  mocks.currentUser = undefined;
+  mocks.pause.mockReset().mockResolvedValue(undefined);
   mocks.clearCookies.mockReset().mockResolvedValue(undefined);
   history.replaceState({}, '', '/dashboard');
 });
@@ -96,5 +112,23 @@ describe('native session recovery', () => {
     });
     expect(mocks.clear).toHaveBeenCalledOnce();
     expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the Android downloads library open when a guest has no session', async () => {
+    mocks.android = true;
+    history.replaceState({}, '', '/sada/downloads');
+    mocks.refresh.mockRejectedValue({ response: { status: 401 } });
+    await expect(handle(expired('/user'))).rejects.toEqual({ status: 401 });
+    expect(mocks.clear).not.toHaveBeenCalled();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it('pauses Android downloads before clearing cookies on sign-out', async () => {
+    mocks.android = true;
+    await endNativeSession(async () => {});
+    expect(mocks.pause).toHaveBeenCalledOnce();
+    expect(mocks.pause.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.clearCookies.mock.invocationCallOrder[0]
+    );
   });
 });

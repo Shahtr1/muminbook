@@ -23,6 +23,7 @@ import { DocumentEditorPreview } from './components/workspace/DocumentEditorPrev
 import { DocumentConflictReviewPreview } from './components/workspace/DocumentConflictReviewPreview';
 import { BookCommentPopoverPreview } from './components/workspace/BookCommentPopover';
 import { EditBookCommentPreview } from './components/workspace/EditBookComment';
+import { BookmarksIcon } from './components/icons/BookmarksIcon';
 import * as documentEditorIcons from './components/icons/DocumentEditorIcons';
 import { createElement } from 'react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
@@ -58,6 +59,17 @@ export const suhufStudio = {
       }) as const
   ),
   icons: [
+    {
+      name: 'Suhuf bookmarks',
+      app: BookmarksIcon,
+      searchTerms: 'reader saved passages bookmark list',
+    },
+    {
+      name: 'Suhuf bookmark',
+      app: ({ dimensions }: IconProps) =>
+        createElement(BookmarksIcon, { dimensions, stacked: false }),
+      searchTerms: 'reader toolbar bookmark',
+    },
     ...Object.entries(connectionIcons).map(([name, Icon]) => ({
       name: name.replace(/([a-z])([A-Z])/g, '$1 $2'),
       app: ({ dimensions = '25px' }: IconProps) =>

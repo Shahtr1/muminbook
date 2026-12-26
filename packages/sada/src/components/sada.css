@@ -61,6 +61,10 @@
   min-height: 0;
 }
 
+.sada-window[data-downloads-only] .sada-main {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .sada-viewbar,
 .sada-browse {
   padding-inline: clamp(18px, 6cqw, 86px);
@@ -200,7 +204,7 @@
   padding-inline: 8px;
 }
 
-.sada-library[data-recordings] {
+.sada-library[data-populated] {
   flex: 1;
   border-bottom: 0;
   border-end-start-radius: 0;
@@ -208,11 +212,8 @@
 }
 
 .sada-library-scroll {
+  flex: 1;
   min-height: 0;
-}
-
-.sada-library-items {
-  padding-bottom: 8px;
 }
 
 .sada-library > header,
@@ -232,6 +233,7 @@
 .sada-library[data-browse-category='Playlists'] .sada-library-items {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-content: start;
   gap: 10px;
 }
 
@@ -313,6 +315,63 @@
   text-align: start;
 }
 
+.sada-download-row,
+.sada-download-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sada-download-actions {
+  flex: none;
+  gap: 2px;
+}
+
+.sada-download-row > .sada-track {
+  flex: 1;
+  min-width: 0;
+}
+
+.sada-download-row > .sada-icon-button {
+  margin-inline-end: 8px;
+}
+
+.sada-download-check {
+  color: var(--sada-downloadReady);
+}
+
+.sada-saved-mark {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  font-size: 16px;
+}
+
+.sada-download-progress {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transform: rotate(-90deg);
+}
+
+.sada-download-settings .sada-icon-button {
+  width: var(--window-header-control-width, 36px);
+  height: var(--window-header-control-height, 36px);
+}
+
+.sada-download-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: 8px;
+}
+
+.sada-download-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+
 .sada-track + .sada-track,
 .sada-virtual-row:not([aria-posinset='1']) > .sada-track {
   border-top: 1px solid var(--sada-rowDivider);
@@ -360,6 +419,20 @@
 
 .sada-track .sada-details {
   flex: 1;
+}
+
+.sada-track .sada-details > strong,
+.sada-track-reciter {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sada-track-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 6px;
 }
 
 .sada-details > strong {
@@ -634,11 +707,6 @@
 }
 
 .sada-dock {
-  --sada-progress-fill: linear-gradient(
-    to right,
-    var(--sada-accent) var(--sada-position),
-    var(--sada-dockTrack) 0
-  );
   --playback-slider-thumb-size: 12px;
   --playback-slider-track-size: 4px;
   --playback-slider-track: var(--sada-dockTrack);
@@ -683,7 +751,9 @@
   pointer-events: none;
 }
 
-.sada-window-layout:has(.sada-browse:not([hidden]) [data-recordings])
+.sada-window-layout:has(
+    .sada-browse:not([hidden]) .sada-library[data-populated]
+  )
   .sada-dock {
   margin-top: 0;
 }
@@ -765,6 +835,40 @@
 
 .sada-dock .playback-seek > .playback-slider {
   grid-area: seek;
+}
+
+.sada-window[data-now-playing='false'] .sada-dock {
+  width: min(800px, calc(100% - 32px));
+  grid-template-columns: minmax(0, 1fr);
+
+  .sada-mini-play {
+    display: inline-flex;
+  }
+
+  .sada-primary-controls,
+  .sada-secondary-controls {
+    display: none;
+  }
+
+  &[data-seekable='true']::after {
+    content: '';
+    justify-self: center;
+    width: calc(100% - 12px);
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(
+      to right,
+      var(--sada-accent) var(--sada-position),
+      var(--sada-dockTrack) 0
+    );
+  }
+}
+
+@container sada (max-width: 680px) {
+  .sada-window[data-now-playing='false']
+    .sada-dock[data-seekable='true']::after {
+    flex-shrink: 0;
+  }
 }
 
 .sada-secondary-controls {
@@ -1029,7 +1133,6 @@
     display: none;
   }
 
-  .sada-window[data-now-playing='false'] .sada-primary-controls,
   .sada-window[data-now-playing='false'] .sada-secondary-controls,
   .sada-window[data-now-playing='false'] .sada-dock[data-active-track='false'],
   .sada-window[data-now-playing='true'] .sada-mini {
@@ -1106,19 +1209,14 @@
     font-size: 19px;
   }
 
-  .sada-window[data-now-playing='false']
-    .sada-dock[data-seekable='true']::after {
-    content: '';
-    width: calc(100% - 12px);
-    height: 2px;
-    border-radius: 2px;
-    background: var(--sada-progress-fill);
-  }
-
   .sada-primary-controls {
     display: flex;
     flex-direction: column;
     gap: 7px;
+  }
+
+  .sada-window[data-now-playing='false'] .sada-dock {
+    width: calc(100% - 24px);
   }
 
   .sada-dock .playback-transport {

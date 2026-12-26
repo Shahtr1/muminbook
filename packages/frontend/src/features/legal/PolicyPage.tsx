@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 const policies = [
@@ -35,9 +36,11 @@ export function PolicyPage({
       px={{ base: 4, md: 6 }}
       py={{ base: 6, md: 10 }}
     >
-      <Flex align="center" justify="space-between" gap={3}>
-        <ChakraLink asChild fontWeight="semibold">
-          <Link to="/">Muminbook</Link>
+      <Flex as="header" align="center" justify="space-between" gap={3}>
+        <ChakraLink asChild>
+          <Link to="/">
+            <MuminbookWordmark />
+          </Link>
         </ChakraLink>
         <DarkModeToggle />
       </Flex>

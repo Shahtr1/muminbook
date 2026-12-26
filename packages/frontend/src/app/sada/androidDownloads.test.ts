@@ -1,0 +1,209 @@
+import { describe, expect, it, vi } from 'vitest';
+import type {
+  PlaybackState,
+  Recitation,
+  SadaDownloadGroup,
+} from '@muminbook/sada';
+import {
+  downloadGroupProgress,
+  offlinePlayback,
+  removeDownloadGroup,
+  unreferencedRecordings,
+  startAndroidDownloads,
+  cancelDownload,
+  prepareDownload,
+  planDownloadRemoval,
+  type DownloadStatus,
+} from './androidDownloads';
+
+const bridge = vi.hoisted(() => ({
+  status: vi.fn(),
+  enqueue: vi.fn(),
+  beginBatch: vi.fn(async () => ({ token: 'batch' })),
+  endBatch: vi.fn(),
+  cancelGroup: vi.fn(),
+}));
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { convertFileSrc: (url: string) => url },
+  registerPlugin: () => bridge,
+}));
+
+const one: Recitation = {
+  id: '7:1',
+  surah: 1,
+  recordingSetId: '7',
+  title: 'Al-Fatihah',
+  arabic: '',
+  reciter: 'Alafasy',
+  duration: 30,
+};
+const two = { ...one, id: '7:2', surah: 2, title: 'Al-Baqarah' };
+const saved: DownloadStatus = {
+  [one.id]: { state: 'ready', url: 'file:///saved.mp3' },
+  [two.id]: { state: 'ready', url: 'file:///other.mp3' },
+};
+const playlist: SadaDownloadGroup = {
+  id: 'playlist:test',
+  title: 'Reading',
+  tracks: [one, two],
+};
+const individual: SadaDownloadGroup = {
+  id: 'track:7:1',
+  title: one.title,
+  tracks: [one],
+};
+
+it('removes recordings from an inferred reciter without deleting playlist membership', () => {
+  const reciter = { id: 'reciter:7', title: one.reciter, tracks: [one] };
+  const other = {
+    id: 'track:6:1',
+    title: one.title,
+    tracks: [{ ...one, id: '6:1', recordingSetId: '6' }],
+  };
+  const plan = planDownloadRemoval(
+    { groups: [individual, playlist, other], mobileData: false },
+    reciter
+  );
+  expect(plan.inferredReciter).toBe(true);
+  expect(plan.files).toEqual([one.id]);
+  expect(plan.affectedGroups).toEqual([playlist]);
+  expect(plan.next.groups).toEqual([playlist, other]);
+});
+
+describe('Android Sada downloads', () => {
+  it('marks all groups complete when their recordings are available, including a mixed reciter playlist', () => {
+    const other = { ...one, id: '6:1', recordingSetId: '6' };
+    const states = {
+      ...saved,
+      [other.id]: { state: 'ready', url: 'file:///other-reciter.mp3' },
+    } satisfies DownloadStatus;
+    expect(downloadGroupProgress(individual, states).ready).toBe(true);
+    expect(
+      downloadGroupProgress({ ...playlist, tracks: [one, other] }, states).ready
+    ).toBe(true);
+    expect(
+      downloadGroupProgress({ ...playlist, id: 'reciter:7' }, states).ready
+    ).toBe(true);
+    expect(
+      downloadGroupProgress(playlist, {
+        [one.id]: saved[one.id],
+        [two.id]: { state: 'failed' },
+      })
+    ).toEqual({
+      ready: false,
+      downloading: false,
+      fraction: 0.5,
+    });
+  });
+
+  it('removes only recordings without another saved group', () => {
+    const library = { groups: [playlist, individual], mobileData: false };
+    expect(
+      unreferencedRecordings(
+        removeDownloadGroup(library, playlist),
+        playlist.tracks
+      )
+    ).toEqual([two.id]);
+    const next = removeDownloadGroup(library, individual);
+    expect(next.groups[0].tracks).toEqual([one, two]);
+    expect(
+      downloadGroupProgress(next.groups[0], { [two.id]: saved[two.id] }).ready
+    ).toBe(false);
+  });
+
+  it('keeps the current local surah and its position, or clears the selection if it is missing', () => {
+    const state: PlaybackState = {
+      queue: [one, two],
+      index: 1,
+      position: 10,
+      cued: true,
+      status: 'paused',
+      repeat: 'all',
+      volume: 70,
+      muted: false,
+    };
+    expect(offlinePlayback(state, { [two.id]: saved[two.id] })).toMatchObject({
+      index: 0,
+      position: 10,
+      queue: [{ id: two.id, local: true }],
+    });
+    expect(offlinePlayback(state, { [one.id]: saved[one.id] })).toMatchObject({
+      index: 0,
+      position: 0,
+      queue: [],
+      cued: false,
+      repeat: 'all',
+      volume: 70,
+    });
+  });
+
+  it('enqueues only missing recordings and preserves the selected network policy', async () => {
+    bridge.status.mockResolvedValue({ [one.id]: saved[one.id] });
+    bridge.enqueue.mockResolvedValue(undefined);
+    const resolve = vi.fn(async () => ({
+      audioUrl: 'https://example.com/recitation.mp3',
+      durationMs: 12000,
+    }));
+    await startAndroidDownloads([one, two], false, resolve);
+    expect(bridge.beginBatch).toHaveBeenCalledWith({
+      keys: [one.id, two.id],
+      title: 'Sada downloads',
+      groupId: 'sada',
+    });
+    expect(bridge.endBatch).toHaveBeenCalled();
+    expect(resolve).toHaveBeenCalledExactlyOnceWith(two);
+    expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith({
+      key: two.id,
+      title: two.title,
+      url: 'https://example.com/recitation.mp3',
+      mobileData: false,
+      durationMs: 12000,
+      groupId: 'sada',
+      token: 'batch',
+    });
+  });
+
+  it('keeps the successful surah queued and finishes the batch when another source fails', async () => {
+    bridge.status.mockResolvedValue({});
+    bridge.enqueue.mockClear().mockResolvedValue(undefined);
+    bridge.endBatch.mockClear();
+    const resolve = vi.fn(async (track: Recitation) => {
+      if (track.id === two.id) throw new Error('Recording unavailable');
+      return { audioUrl: 'https://example.com/recitation.mp3' };
+    });
+    await expect(
+      startAndroidDownloads([one, two], false, resolve)
+    ).rejects.toThrow('Some recordings could not start.');
+    expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ key: one.id })
+    );
+    expect(bridge.endBatch).toHaveBeenCalledOnce();
+  });
+
+  it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {
+    bridge.status.mockResolvedValue({});
+    bridge.enqueue.mockClear();
+    const pending = Promise.withResolvers<{ audioUrl: string }>();
+    const resolve = vi.fn(() => pending.promise);
+    const preparation = prepareDownload(playlist.id);
+    const start = startAndroidDownloads(
+      playlist.tracks,
+      false,
+      resolve,
+      undefined,
+      playlist.id,
+      playlist.title,
+      preparation.signal
+    );
+    await vi.waitFor(() => expect(resolve).toHaveBeenCalled());
+    await cancelDownload(playlist);
+    await start;
+    preparation.finish();
+    pending.resolve({ audioUrl: 'https://example.com/recitation.mp3' });
+    expect(bridge.cancelGroup).toHaveBeenCalledWith({
+      groupId: playlist.id,
+      keys: [one.id, two.id],
+    });
+    expect(bridge.enqueue).not.toHaveBeenCalled();
+  });
+});

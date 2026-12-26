@@ -8,7 +8,8 @@ import axios, {
 import { CapacitorCookies } from '@capacitor/core';
 import queryClient from './queryClient';
 import { navigate } from '@/app/navigation/navigation.service';
-import { isNativeApp } from '@/app/platform/platform';
+import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
+import { androidSadaDownloadsPath } from '@/app/sada/sadaPaths';
 import { BackendStartupError, withBackendStartup } from './backendConnection';
 
 const nativeTimeout = 65_000;
@@ -112,8 +113,19 @@ TokenRefreshClient.interceptors.response.use((response) => response.data);
 let nativeRefresh: Promise<unknown> | undefined;
 let nativeLogout: Promise<unknown> | undefined;
 
+async function pauseDeviceDownloads() {
+  try {
+    const { pauseAndroidDownloads } =
+      await import('@/app/sada/androidDownloads');
+    await pauseAndroidDownloads();
+  } catch {
+    // A storage failure must not prevent signing out.
+  }
+}
+
 async function clearNativeSession(logout) {
   try {
+    if (isAndroidApp) await pauseDeviceDownloads();
     await nativeRefresh?.catch(() => {});
     return await logout();
   } finally {
@@ -163,10 +175,15 @@ API.interceptors.response.use(
           failure as { response?: AxiosResponse } | undefined
         )?.response;
         if (failedResponse?.status === 401) {
-          queryClient.clear();
           const redirectUrl = window.location.pathname;
-          if (!['/prayers', '/login'].includes(redirectUrl)) {
-            navigate('/login', { state: { redirectUrl } });
+          if (isAndroidApp && queryClient.getQueryData(['auth'])) {
+            void pauseDeviceDownloads();
+          }
+          if (!(isAndroidApp && redirectUrl === androidSadaDownloadsPath)) {
+            queryClient.clear();
+            if (!['/prayers', '/login'].includes(redirectUrl)) {
+              navigate('/login', { state: { redirectUrl } });
+            }
           }
         }
         throw {

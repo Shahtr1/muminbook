@@ -86,20 +86,33 @@ it('keeps the Android prayer shortcut available while the account loads', () => 
   renderSession();
 
   expect(screen.getByText('Loading account')).toBeVisible();
-  expect(screen.getByRole('link', { name: 'ADHAN TIME' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Adhan time' })).toHaveAttribute(
     'href',
     '/prayers'
   );
+  expect(screen.getByRole('link', { name: 'Sada downloads' })).toHaveAttribute(
+    'href',
+    '/sada/downloads'
+  );
 });
 
-it('shows the existing error screen and prayer shortcut when Android is offline', () => {
+it('offers Adhan and Sada when Android is offline', () => {
   session.platform = 'android';
   session.useAuth.mockReturnValue({ isPaused: true });
+  const online = vi
+    .spyOn(window.navigator, 'onLine', 'get')
+    .mockReturnValue(false);
 
-  renderSession();
-
-  expect(screen.getByText('Account unavailable')).toBeVisible();
-  expect(screen.getByRole('link', { name: 'ADHAN TIME' })).toBeVisible();
+  try {
+    renderSession();
+    expect(screen.getByText('You’re offline')).toBeVisible();
+    expect(screen.getByRole('link', { name: /adhan time/i })).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Sada downloads' })
+    ).toHaveAttribute('href', '/sada/downloads');
+  } finally {
+    online.mockRestore();
+  }
 });
 
 it('keeps an already-open account page if the Render wait expires', () => {
@@ -133,7 +146,11 @@ it.each(['android', 'ios'])('retries the account request on %s', (platform) => {
 
   renderSession();
 
-  expect(screen.getByText('Account unavailable')).toBeVisible();
+  expect(
+    screen.getByText(
+      platform === 'android' ? 'Can’t connect right now' : 'Account unavailable'
+    )
+  ).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(refetch).toHaveBeenCalledOnce();
 });

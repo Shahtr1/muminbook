@@ -19,6 +19,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import {
   quranAyahUuid,
@@ -58,14 +59,23 @@ import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { LinkDestinationControls } from './LinkDestinationControls';
 import { linkDestinationSurfaces } from './linkDestinationAppearance';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { eligibleConnectionBooks } from '../../connections';
-import { citationQueryKey, getPassageCitation } from '../../suhuf.service';
+import {
+  annotationQueryKey,
+  citationQueryKey,
+  createBookBookmark,
+  deleteBookAnnotation,
+  getPassageCitation,
+  getSourceBookmarks,
+} from '../../suhuf.service';
 import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
+import { BookmarksIcon } from '../icons/BookmarksIcon';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 
 const EditorViewPanel = lazy(() =>
   import('../panels/EditorViewPanel').then(({ EditorViewPanel }) => ({
@@ -108,6 +118,88 @@ function PanelContent({
     legacyScale: readingSettings?.textScale,
   });
   const [passageStore] = useState(createReadingPassageStore);
+  const currentPassage = useSyncExternalStore(
+    passageStore.subscribe,
+    passageStore.getPassage
+  );
+  const bookmarkQuery = useQuery({
+    queryKey: [...annotationQueryKey, 'bookmarks', panel.source],
+    queryFn: ({ signal }) => getSourceBookmarks(panel.source!, signal),
+    enabled: Boolean(
+      panel.source && !onDestinationSelect && panel.fileType === 'reading'
+    ),
+  });
+  const queryClient = useQueryClient();
+  const toast = useXToast();
+  const bookmarkLock = useRef(false);
+  const [bookmarkPending, setBookmarkPending] = useState(false);
+  const {
+    data: bookmarkData,
+    refetch: refetchBookmark,
+    isPending,
+  } = bookmarkQuery;
+  const currentBookmark = bookmarkQuery.data?.items.find(
+    (item) => item.type === 'bookmark' && item.uuid === currentPassage?.uuid
+  );
+  const toggleBookmark = useCallback(async () => {
+    if (!panel.source || !currentPassage || isPending || bookmarkLock.current)
+      return;
+    bookmarkLock.current = true;
+    setBookmarkPending(true);
+    try {
+      const data =
+        bookmarkData ?? (await refetchBookmark({ throwOnError: true })).data;
+      const bookmark = data?.items.find(
+        (item) => item.type === 'bookmark' && item.uuid === currentPassage.uuid
+      );
+      if (bookmark) await deleteBookAnnotation(bookmark._id);
+      else await createBookBookmark(panel.source, currentPassage.uuid);
+      toast.success(bookmark ? 'Bookmark removed' : 'Bookmark added');
+      await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
+    } catch {
+      toast.error(new Error('Could not update this bookmark. Try again.'));
+    } finally {
+      bookmarkLock.current = false;
+      setBookmarkPending(false);
+    }
+  }, [
+    bookmarkData,
+    currentPassage,
+    isPending,
+    panel.source,
+    queryClient,
+    refetchBookmark,
+    toast,
+  ]);
+  useEffect(() => {
+    if (!panel.active || panel.fileType !== 'reading' || onDestinationSelect)
+      return;
+    const bookmarkShortcut = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== 'b' ||
+        event.defaultPrevented ||
+        event.shiftKey ||
+        event.isComposing ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.repeat
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="dialog"]'
+        )
+      )
+        return;
+      event.preventDefault();
+      void toggleBookmark();
+    };
+    document.addEventListener('keydown', bookmarkShortcut);
+    return () => document.removeEventListener('keydown', bookmarkShortcut);
+  }, [onDestinationSelect, panel.active, panel.fileType, toggleBookmark]);
   const [activeTool, setActiveTool] = useState<
     'text-select' | 'comment' | 'highlight'
   >('text-select');
@@ -279,6 +371,16 @@ function PanelContent({
             textScale={textScale}
             onTextScaleChange={
               onDestinationSelect ? undefined : onTextScaleChange
+            }
+            bookmarkAction={
+              !onDestinationSelect && panel.source
+                ? {
+                    saved: Boolean(currentBookmark),
+                    disabled: !currentPassage || isPending || bookmarkPending,
+                    content: <BookmarksIcon stacked={false} />,
+                    onClick: () => void toggleBookmark(),
+                  }
+                : undefined
             }
             showToolbars={onDestinationSelect ? true : showReadingToolbars}
             toolbarOrientation={onDestinationSelect ? 'horizontal' : 'vertical'}

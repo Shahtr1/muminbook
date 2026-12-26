@@ -18,7 +18,7 @@ export const SomethingWentWrong = ({
 }: FlexProps & {
   transparent?: boolean;
   onRetry?: () => void;
-  retryTarget?: 'text' | 'page' | 'annotations';
+  retryTarget?: 'text' | 'page' | 'annotations' | 'downloads';
 }) => {
   const { text } = useSemanticColors();
   const handleRefresh = () => {

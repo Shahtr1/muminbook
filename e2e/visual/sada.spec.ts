@@ -26,6 +26,222 @@ async function expectNoOverflow(page: Page) {
   ).toBe(true);
 }
 
+async function expectLibraryEdge(browse: Locator, populated: boolean) {
+  const card = browse.locator('.sada-library');
+  await expect(card).toHaveCSS(
+    'border-bottom-width',
+    populated ? '0px' : '1px'
+  );
+  const distance = await card.evaluate((element) => {
+    const bottom = element.getBoundingClientRect().bottom;
+    return element.parentElement!.getBoundingClientRect().bottom - bottom;
+  });
+  if (populated) {
+    expect(Math.abs(distance)).toBeLessThan(1);
+    await expect(card.locator('.sada-library-scroll')).toHaveCSS(
+      'padding-bottom',
+      '0px'
+    );
+  } else {
+    expect(distance).toBeGreaterThan(10);
+  }
+}
+
+test('Sada uses the same list edge for all populated Browse categories', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  for (const [category, empty] of [
+    ['Surahs', 'No matching recordings.'],
+    ['Reciters', 'No matching reciters.'],
+    ['Playlists', 'No matching playlists.'],
+  ]) {
+    await browse.getByRole('button', { name: category, exact: true }).click();
+    const search = browse.getByPlaceholder(/^Search/);
+    await search.fill('');
+    await expectLibraryEdge(browse, true);
+    if (category !== 'Surahs')
+      await capture(page, info, category.toLowerCase());
+    await search.fill('no-match-for-this-search');
+    await expect(browse.getByText(empty)).toBeVisible();
+    await expectLibraryEdge(browse, false);
+  }
+});
+
+for (const mode of ['light', 'dark'] as const) {
+  test(`Android Sada removes saved recitations and resets playback in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page, { '/user': null });
+    await page.addInitScript((mode) => {
+      localStorage.setItem('muminbook-appearance', mode);
+      let failNextRemoval = mode === 'dark';
+      const tracks = ['Al-Fatihah', 'Al-Baqarah'].map((title, index) => ({
+        id: `7:${index + 1}`,
+        surah: index + 1,
+        title,
+        arabic: '',
+        reciter: 'Alafasy',
+        duration: 90,
+        recordingSetId: '7',
+      }));
+      let library = JSON.stringify({
+        groups: [
+          ...tracks.map((track) => ({
+            id: `track:${track.id}`,
+            title: track.title,
+            tracks: [track],
+          })),
+          { id: 'playlist:sample', title: 'Sample playlist', tracks },
+        ],
+        mobileData: false,
+      });
+      const saved = new Map(
+        tracks.map((track) => [
+          track.id,
+          {
+            state: 'ready',
+            url: `https://download.quranicaudio.com/test/${track.surah}.wav`,
+          },
+        ])
+      );
+      Object.assign(window, {
+        CapacitorCustomPlatform: { name: 'android' },
+        Capacitor: {
+          PluginHeaders: [
+            {
+              name: 'RecitationMedia',
+              methods: [
+                { name: 'publish', rtype: 'promise' },
+                { name: 'addListener', rtype: 'callback' },
+                { name: 'removeListener', rtype: 'promise' },
+              ],
+            },
+            {
+              name: 'RecitationDownloads',
+              methods: [
+                'readLibrary',
+                'writeLibrary',
+                'status',
+                'remove',
+                'addListener',
+                'removeListener',
+              ].map((name) => ({
+                name,
+                rtype: name === 'addListener' ? 'callback' : 'promise',
+              })),
+            },
+          ],
+          nativePromise: async (
+            _plugin: string,
+            method: string,
+            options: {
+              key: string;
+              value: string;
+              state: { title: string } | null;
+            }
+          ) => {
+            switch (method) {
+              case 'publish':
+                document.documentElement.dataset.testNowPlaying =
+                  options.state?.title ?? '';
+                return;
+              case 'readLibrary':
+                return { value: library };
+              case 'writeLibrary':
+                library = options.value;
+                return;
+              case 'status':
+                return Object.fromEntries(saved);
+              case 'remove':
+                if (failNextRemoval) {
+                  failNextRemoval = false;
+                  throw new Error('Fixture removal failed');
+                }
+                saved.delete(options.key);
+                return;
+            }
+          },
+          nativeCallback: async () => 'fixture-listener',
+        },
+      });
+    }, mode);
+    await page.goto('/sada/downloads');
+    const library = page.getByRole('region', { name: 'Saved recitations' });
+    const click = (button: Locator) =>
+      info.project.name === 'mobile' ? button.tap() : button.click();
+    for (const category of ['Reciters', 'Playlists', 'Surahs']) {
+      await click(library.getByRole('button', { name: category, exact: true }));
+      await expectLibraryEdge(library, true);
+    }
+    await click(library.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }));
+    const dock = page.locator('.sada-dock');
+    await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-test-now-playing',
+      'Al-Fatihah'
+    );
+
+    const search = library.getByPlaceholder('Search by surah or reciter');
+    await search.focus();
+    const second = library.getByRole('button', {
+      name: 'Remove Al-Baqarah from all downloads',
+    });
+    const dialog = page.getByRole('dialog', { name: 'Remove download?' });
+    const confirm = dialog.getByRole('button', { name: 'Remove', exact: true });
+    await click(second);
+    await expect(confirm).toHaveCSS('background-color', 'rgb(213, 237, 179)');
+    await expect(dialog).toHaveCSS(
+      'background-color',
+      mode === 'dark' ? 'rgb(27, 29, 31)' : 'rgb(255, 255, 255)'
+    );
+    await capture(page, info, 'sada-remove-download');
+    await click(dialog.getByRole('button', { name: 'Cancel' }));
+    await expect(second).toBeVisible();
+    await click(second);
+    await click(confirm);
+    if (mode === 'dark') {
+      await expect(
+        page.getByText('Could not remove some recordings. Try again.')
+      ).toBeVisible();
+      await click(second);
+      await click(confirm);
+    }
+    await expect(second).toHaveCount(0);
+    await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+    await click(
+      library.getByRole('button', {
+        name: 'Remove Al-Fatihah from all downloads',
+      })
+    );
+    await click(confirm);
+    await expect(dock).toHaveAttribute('data-active-track', 'false');
+    await expect(page.locator('audio')).toHaveCount(0);
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-test-now-playing',
+      ''
+    );
+    const card = library.locator('.sada-library');
+    await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
+    await expectLibraryEdge(library, false);
+    const surahsHeight = await card.evaluate((element) => element.clientHeight);
+    for (const category of ['Reciters', 'Playlists']) {
+      await click(library.getByRole('button', { name: category, exact: true }));
+      await expect(
+        library.getByText(`No downloaded ${category.toLowerCase()} yet.`)
+      ).toBeVisible();
+      await expectLibraryEdge(library, false);
+      expect(await card.evaluate((element) => element.clientHeight)).toBe(
+        surahsHeight
+      );
+    }
+    await capture(page, info, 'sada-empty-downloads');
+  });
+}
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Sada playback popover arrow matches its palette in ${mode} mode`, async ({
     page,
@@ -426,6 +642,26 @@ for (const mode of ['light', 'dark'] as const) {
       sada.getByRole('button', { name: 'Pause', exact: true })
     ).toBeVisible();
     await expect(row).not.toContainText(/Playing|Paused/);
+    const browseDock = sada.locator('footer');
+    await expect(browseDock).toHaveAttribute('data-seekable', 'true');
+    await expect(
+      browseDock.getByRole('slider', { name: 'Playback position' })
+    ).toBeHidden();
+    await expect(
+      browseDock.getByRole('button', { name: 'Show time remaining' })
+    ).toBeHidden();
+    await expect(
+      browseDock.getByRole('button', { name: 'Previous recitation' })
+    ).toBeHidden();
+    await expect(
+      browseDock.getByRole('button', { name: 'Next recitation' })
+    ).toBeHidden();
+    expect(
+      await browseDock.evaluate(
+        (dock) => getComputedStyle(dock, '::after').height
+      )
+    ).toBe('2px');
+    await expectNoOverflow(page);
     if (mobile) {
       const mini = sada.getByRole('button', {
         name: /Open Now Playing, Al-Fatihah/,
@@ -605,16 +841,21 @@ for (const mode of ['light', 'dark'] as const) {
     );
     expect(lastRowBottom).toBeLessThanOrEqual(dockTop + 1);
 
-    const scroll = await recordings.evaluate((element) => element.scrollTop);
+    const scroll = await recordings.evaluate((element) => {
+      element.scrollTop = Math.round(
+        (element.scrollHeight - element.clientHeight) / 2
+      );
+      return element.scrollTop;
+    });
     await sada
       .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
       .click();
     await expect(now).toBeVisible();
     await page.goBack();
     await expect(browse).toBeVisible();
-    expect(await recordings.evaluate((element) => element.scrollTop)).toBe(
-      scroll
-    );
+    await expect
+      .poll(() => recordings.evaluate((element) => element.scrollTop))
+      .toBe(scroll);
 
     await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
     await expect(sada).toHaveCSS(

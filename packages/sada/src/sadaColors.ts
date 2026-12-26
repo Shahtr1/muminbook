@@ -6,6 +6,7 @@
   iconHover: { light: '#e5ecdf', dark: '#303332' },
   iconActive: { light: '#20271e', dark: '#f5f5ef' },
   accent: { light: '#45682c', dark: '#d5edb3' },
+  downloadReady: { light: '#267043', dark: '#7bd5a0' },
   control: { light: '#d5edb3', dark: '#d5edb3' },
   controlText: { light: '#1b2416', dark: '#1b2416' },
   muted: { light: '#4f5b4c', dark: '#aeb3ad' },

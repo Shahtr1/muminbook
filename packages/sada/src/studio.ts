@@ -1,5 +1,6 @@
 import {
   SadaAyahOverlayPreview,
+  SadaDownloadsPreview,
   SadaLoaderPreview,
   SadaPlaybackModesPreview,
   SadaRailWidgetPreview,
@@ -46,6 +47,15 @@ export const sadaStudio = {
   ],
   specimens: [
     {
+      category: 'patterns',
+      name: 'Sada Downloads',
+      variants: 'Available to download, in progress, and saved',
+      description:
+        'Start a sample download, cancel it or finish it, then play the saved recitation or open the removal confirmation. Open the gear to change the mobile data setting.',
+      usage: '<SadaDownloadLibrary downloads={downloads} />',
+      Preview: SadaDownloadsPreview,
+    },
+    {
       category: 'feedback',
       name: `${sadaName} loader`,
       variants: 'Light and dark',
@@ -80,7 +90,7 @@ export const sadaStudio = {
       variants:
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
-        'Use the playback dock to seek or switch recitations. Create a playlist, search for a reciter, and select all matching recordings. The sample selector exposes the retry state.',
+        'Browse Surahs, Reciters, and Playlists in a shared list that fills the available height when it has results. See playback progress in Browse and seek or switch recordings in Now Playing. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

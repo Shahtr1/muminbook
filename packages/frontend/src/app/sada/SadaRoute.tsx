@@ -1,30 +1,78 @@
-import { createSadaCatalog, sadaName, SadaWindow } from '@muminbook/sada';
+import {
+  createSadaCatalog,
+  sadaName,
+  SadaDownloadSettings,
+  SadaWindow,
+  type SadaDownloads,
+} from '@muminbook/sada';
 import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadQuranChapterAudio,
   quranRecitationCatalog,
 } from '@muminbook/web/reading/api/quranRecitations';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+} from 'react-router-dom';
+import type { WindowOutletContext } from '../windows/types';
 import { useSadaWorkspace } from './hooks/useSadaWorkspace';
-import { sadaRoute, sadaWindowPath } from './sadaPaths';
+import {
+  androidSadaDownloadsPath,
+  sadaRoute,
+  sadaWindowPath,
+} from './sadaPaths';
 import { useWindows } from '../windows/hooks/useWindows';
 import { getPreviousNonWindowPath } from '../navigation/updateNavigationPath';
+import { isAndroidApp } from '../platform/platform';
+import { useOnline } from '../platform/useOnline';
+import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
+import { androidSavedAudio, loadDownloadStatus } from './androidDownloads';
 
 export function SadaRoute() {
+  return isAndroidApp ? <AndroidSada /> : <OnlineSada />;
+}
+
+function AndroidSada() {
+  const online = useOnline();
+  const { downloads } = useAndroidSadaDownloads(online);
+  const header = useOutletContext<WindowOutletContext | null>()
+    ?.headerEndActionsSlot;
+  return online ? (
+    <>
+      {header &&
+        createPortal(<SadaDownloadSettings downloads={downloads} />, header)}
+      <OnlineSada downloads={downloads} />
+    </>
+  ) : (
+    <Navigate to={androidSadaDownloadsPath} replace />
+  );
+}
+
+function OnlineSada({ downloads }: { downloads?: SadaDownloads }) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const reciters = useQuery(quranRecitationCatalog);
+  const enableDownloads = Boolean(downloads);
   const catalog = useMemo(
     () =>
-      createSadaCatalog(reciters.data ?? [], (recordingSetId, surah) =>
-        loadQuranChapterAudio(queryClient, { recordingSetId, surah })
-      ),
-    [reciters.data, queryClient]
+      createSadaCatalog(reciters.data ?? [], async (recordingSetId, surah) => {
+        const status = enableDownloads
+          ? await loadDownloadStatus().catch(() => undefined)
+          : undefined;
+        return (
+          androidSavedAudio(status?.[`${recordingSetId}:${surah}`]) ??
+          loadQuranChapterAudio(queryClient, { recordingSetId, surah })
+        );
+      }),
+    [reciters.data, queryClient, enableDownloads]
   );
 
   const navigate = useNavigate();
@@ -140,7 +188,9 @@ export function SadaRoute() {
   }
 
   if (reciters.isError && !reciters.data)
-    return (
+    return isAndroidApp ? (
+      <Navigate to={androidSadaDownloadsPath} replace />
+    ) : (
       <SomethingWentWrong
         retryTarget="page"
         onRetry={() => void reciters.refetch()}
@@ -154,6 +204,7 @@ export function SadaRoute() {
   return (
     <SadaWindow
       catalog={catalog}
+      downloads={downloads}
       nowPlaying={nowPlaying}
       listOpen={listOpen}
       workspace={config}

@@ -35,13 +35,16 @@ import type {
   SadaWorkspaceConfig,
 } from '../sadaWorkspace';
 import { SadaAction } from './SadaAction';
-import { SadaBrowse, TrackRow } from './SadaBrowse';
+import { SadaBrowse } from './SadaBrowse';
+import { SadaTrackRow } from './SadaTrackRow';
 import { RecitationList } from './RecitationList';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
+import { SadaDownloadLibrary } from './SadaDownloads';
+import type { SadaDownloads } from '../downloads';
 
 type PlaylistSelection = {
   id: string;
@@ -58,11 +61,15 @@ export function SadaWindow({
   onSavePlaylist,
   onViewChange,
   onListChange,
+  downloads,
+  downloadsOnly = false,
 }: {
   nowPlaying: boolean;
   listOpen: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
+  downloads?: SadaDownloads;
+  downloadsOnly?: boolean;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
@@ -76,6 +83,10 @@ export function SadaWindow({
   const listTrigger = useRef<HTMLButtonElement>(null);
   const playlistTrigger = useRef<HTMLButtonElement>(null);
   const [playlist, setPlaylist] = useState<PlaylistSelection>();
+  const [downloadsSelected, setDownloadsSelected] = useState(false);
+  const showDownloads = Boolean(
+    downloads && (downloadsOnly || downloadsSelected)
+  );
   const browseTrigger = useRef<HTMLButtonElement>(null);
   const nowPanel = useRef<HTMLElement>(null);
   const viewChanged = useRef(nowPlaying);
@@ -92,44 +103,61 @@ export function SadaWindow({
       aria-label={sadaName}
       className="sada-ui sada-window"
       data-now-playing={nowPlaying}
+      data-downloads-only={downloadsOnly || undefined}
       style={palette}
     >
       <div className="sada-window-layout">
         <div className="sada-main">
-          <div className="sada-viewbar">
-            <div
-              className="sada-toggle"
-              role="group"
-              aria-label={`${sadaName} view`}
-            >
-              <button
-                type="button"
-                aria-pressed={!nowPlaying}
-                onClick={() => onViewChange(false)}
+          {!downloadsOnly && (
+            <div className="sada-viewbar">
+              <div
+                className="sada-toggle"
+                role="group"
+                aria-label={`${sadaName} view`}
               >
-                Browse
-              </button>
-              <button
-                type="button"
-                aria-pressed={nowPlaying}
-                onClick={() => onViewChange(true)}
-              >
-                Now Playing
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={!nowPlaying}
+                  onClick={() => onViewChange(false)}
+                >
+                  Browse
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={nowPlaying}
+                  onClick={() => onViewChange(true)}
+                >
+                  Now Playing
+                </button>
+              </div>
             </div>
-          </div>
-          <SadaBrowse
-            hidden={nowPlaying}
-            catalog={catalog}
-            workspace={workspace}
-            onWorkspaceChange={onWorkspaceChange}
-            onSavePlaylist={onSavePlaylist}
-            onOpenPlaylist={(selection, trigger) => {
-              playlistTrigger.current = trigger;
-              setPlaylist(selection);
-              onListChange(true);
-            }}
-          />
+          )}
+          {!nowPlaying && downloads && showDownloads && (
+            <SadaDownloadLibrary
+              downloads={downloads}
+              onShowCatalog={
+                downloadsOnly ? undefined : () => setDownloadsSelected(false)
+              }
+            />
+          )}
+          {!downloadsOnly && (
+            <SadaBrowse
+              hidden={nowPlaying || showDownloads}
+              downloads={downloads}
+              onOpenDownloads={
+                downloads ? () => setDownloadsSelected(true) : undefined
+              }
+              catalog={catalog}
+              workspace={workspace}
+              onWorkspaceChange={onWorkspaceChange}
+              onSavePlaylist={onSavePlaylist}
+              onOpenPlaylist={(selection, trigger) => {
+                playlistTrigger.current = trigger;
+                setPlaylist(selection);
+                onListChange(true);
+              }}
+            />
+          )}
           <section
             className="sada-now sada-scroll"
             aria-label="Now Playing"
@@ -138,11 +166,14 @@ export function SadaWindow({
             hidden={!nowPlaying}
           >
             <header className="sada-now-header">
-              <SadaAction label="Browse" onClick={() => onViewChange(false)}>
+              <SadaAction
+                label={downloadsOnly ? 'Downloads' : 'Browse'}
+                onClick={() => onViewChange(false)}
+              >
                 <LuChevronDown />
               </SadaAction>
             </header>
-            {nowPlaying && <SadaNowPlayingHero />}
+            {nowPlaying && <SadaNowPlayingHero downloadsOnly={downloadsOnly} />}
           </section>
         </div>
         <SadaDock
@@ -183,7 +214,7 @@ export function SadaWindow({
   );
 }
 
-function SadaNowPlayingHero() {
+function SadaNowPlayingHero({ downloadsOnly }: { downloadsOnly: boolean }) {
   const { track, status } = useSadaPlaybackSelector((state) => ({
     track: state.queue[state.index],
     status: state.status,
@@ -191,7 +222,12 @@ function SadaNowPlayingHero() {
   const feedback = track
     ? playbackFeedback[status]
     : 'Choose a recording in Browse';
-  if (track?.recordingSetId && status !== 'failed') {
+  if (
+    track?.recordingSetId &&
+    status !== 'failed' &&
+    !downloadsOnly &&
+    !track.local
+  ) {
     return (
       <div className="sada-now-text">
         <div className="sada-now-recording">
@@ -371,7 +407,7 @@ function SadaRecitations({
             const index = playsCollection ? positions.get(item.id) : undefined;
             const current = index === currentIndex;
             return (
-              <TrackRow
+              <SadaTrackRow
                 track={item}
                 duration={current ? mediaDuration : undefined}
                 status={current ? status : undefined}

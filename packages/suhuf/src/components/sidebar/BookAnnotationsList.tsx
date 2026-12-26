@@ -5,6 +5,7 @@ import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -56,7 +57,7 @@ function AnnotationMatch({ text, query }: { text: string; query: string }) {
 export function BookAnnotationsList({
   mode,
 }: {
-  mode: 'highlights' | 'comments';
+  mode: 'highlights' | 'comments' | 'bookmarks';
 }) {
   const { text, border } = useSemanticColors();
   const {
@@ -68,14 +69,23 @@ export function BookAnnotationsList({
     navigateToAyah,
   } = useSuhufWorkspaceContext();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
+  const toast = useXToast();
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<BookAnnotation>();
   const term = search.trim();
   const query = useInfiniteQuery({
-    queryKey: [...annotationQueryKey, 'all'],
+    queryKey: [
+      ...annotationQueryKey,
+      mode === 'bookmarks' ? 'all-bookmarks' : 'all',
+    ],
     queryFn: ({ signal, pageParam }) =>
-      getBookAnnotations(undefined, pageParam, signal),
+      getBookAnnotations(
+        undefined,
+        pageParam,
+        signal,
+        mode === 'bookmarks' ? { type: 'bookmark' } : undefined
+      ),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -84,13 +94,13 @@ export function BookAnnotationsList({
     () =>
       annotations.filter(
         (item) =>
-          (mode === 'comments' ? Boolean(item.comment) : !item.comment) &&
+          (mode === 'comments'
+            ? Boolean(item.comment) && item.type !== 'bookmark'
+            : mode === 'bookmarks'
+              ? item.type === 'bookmark'
+              : !item.comment && item.type !== 'bookmark') &&
           (!term ||
-            [
-              passageReference(item.label),
-              item.selectedText,
-              item.comment,
-            ].some((value) =>
+            [item.label, item.selectedText, item.comment].some((value) =>
               value?.toLowerCase().includes(term.toLowerCase())
             ))
       ),
@@ -130,9 +140,15 @@ export function BookAnnotationsList({
         if (
           !('edition' in address) ||
           address.edition !== annotation.edition ||
-          (!matches && !matchesLegacy)
+          (annotation.type === 'bookmark'
+            ? address.passage !== annotation.passage
+            : !matches && !matchesLegacy)
         ) {
-          setError('This source wording changed. The annotation needs review.');
+          setError(
+            annotation.type === 'bookmark'
+              ? 'The saved edition or passage changed. This bookmark needs review.'
+              : 'This source wording changed. The annotation needs review.'
+          );
           return;
         }
       } catch {
@@ -191,11 +207,12 @@ export function BookAnnotationsList({
       setError('');
       try {
         await deleteAnnotation(id);
+        if (mode === 'bookmarks') toast.success('Bookmark removed');
       } catch {
         setError('Could not delete the annotation. Try again.');
       }
     },
-    [deleteAnnotation]
+    [deleteAnnotation, mode, toast]
   );
 
   const Row = useCallback(
@@ -259,7 +276,14 @@ export function BookAnnotationsList({
                     borderColor={item.comment ? '#ea802a' : '#f1c95a'}
                     ps="1"
                   >
-                    <AnnotationMatch text={item.selectedText} query={term} />
+                    <AnnotationMatch
+                      text={
+                        item.type === 'bookmark'
+                          ? item.label.split(' · ')[0]
+                          : item.selectedText
+                      }
+                      query={term}
+                    />
                   </Text>
                   {item.comment && (
                     <Text fontSize="13px" color={text.primary} lineClamp={2}>
@@ -290,8 +314,16 @@ export function BookAnnotationsList({
                 />
               )}
               <WorkspaceAction
-                label={`Delete annotation: ${item.selectedText}`}
-                tooltip="Delete annotation"
+                label={
+                  item.type === 'bookmark'
+                    ? `Delete bookmark: ${item.label}`
+                    : `Delete annotation: ${item.selectedText}`
+                }
+                tooltip={
+                  item.type === 'bookmark'
+                    ? 'Delete bookmark'
+                    : 'Delete annotation'
+                }
                 icon={IoCloseOutline}
                 close
                 css={{
