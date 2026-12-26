@@ -13,7 +13,6 @@ export function BookmarksIcon({ dimensions = '1em' }: IconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      {...props}
     >
       <path d="M9 5.5h8.5a1 1 0 0 1 1 1V20l-5.25-3-5.25 3V6.5a1 1 0 0 1 1-1Z" />
       <path d="M5.5 17.5V4.75a1 1 0 0 1 1-1H15" />
