@@ -4,6 +4,7 @@ import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { useState } from 'react';
+import type { QuranRecitationStyle } from '@muminbook/core';
 import { previewRecitations, sampleQueue } from '../previewCatalog';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { initialPlayback } from '../playback';
@@ -21,6 +22,26 @@ import {
   SadaDownloadSettings,
 } from './SadaDownloads';
 import type { SadaDownloads } from '../downloads';
+import { SadaReciterStyles } from './SadaBrowseTabs';
+import { SadaLibrary } from './SadaLibrary';
+
+export function SadaReciterStylesPreview() {
+  const palette = useSadaPalette();
+  const [style, setStyle] = useState<QuranRecitationStyle>('Murattal');
+  return (
+    <Box className="sada-ui" style={palette}>
+      <SadaLibrary hasItems>
+        <header>
+          <SadaReciterStyles
+            value={style}
+            onChange={setStyle}
+            count={style === 'Murattal' ? 18 : 1}
+          />
+        </header>
+      </SadaLibrary>
+    </Box>
+  );
+}
 
 export function SadaDownloadsPreview() {
   return (

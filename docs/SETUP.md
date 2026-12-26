@@ -319,8 +319,9 @@ repository root.
 npm run quran:sync -w @muminbook/backend -- --recitations
 ```
 
-The command refreshes a missing catalog or one at least seven days old. Sada
-and Suhuf use the same catalog, including Quran Foundation?s beta labels.
+The command refreshes a missing catalog, one at least seven days old, or one
+that still contains excluded recording styles. Sada and Suhuf share the
+Murattal and Mujawwad catalog, including Quran Foundation’s beta labels.
 Chapter audio URLs and timings are fetched and cached at first playback.
 They are revalidated on the next request after a catalog refresh. Audio is
 streamed from Quran Foundation?s CDN.

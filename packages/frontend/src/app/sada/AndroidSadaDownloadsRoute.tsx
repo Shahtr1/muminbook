@@ -20,7 +20,10 @@ import { WindowNavbar } from '../navigation/WindowNavbar';
 import { useOnline } from '../platform/useOnline';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
 import { sadaRoute } from './sadaPaths';
-import { loadAndroidSadaText } from './androidSadaText';
+import {
+  loadAndroidSadaText,
+  useOfflineSadaEditionKey,
+} from './androidSadaText';
 
 export function AndroidSadaDownloadsRoute() {
   return (
@@ -35,6 +38,7 @@ export function AndroidSadaDownloadsRoute() {
 function DownloadsWindow() {
   const online = useOnline();
   const client = useQueryClient();
+  const offlineEditionKey = useOfflineSadaEditionKey();
   const session = useAuth({ enabled: online });
   const user = session.error?.status === 401 ? undefined : session.user;
   const { downloads } = useAndroidSadaDownloads(false, true);
@@ -96,6 +100,8 @@ function DownloadsWindow() {
           <SadaWindow
             downloads={downloads}
             downloadsOnly
+            allowOnlineText={online && Boolean(user)}
+            offlineEditionKey={offlineEditionKey}
             offlineText={(set, surah) =>
               loadAndroidSadaText(client, online && Boolean(user), set, surah)
             }

@@ -9,6 +9,8 @@ import { SadaTrackRow } from '../components/SadaTrackRow';
 import type { SadaDownloads } from '../downloads';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { quranChapters } from '../quranChapters';
+import { SadaWindow } from '../components/SadaWindow';
+import { defaultSadaWorkspace } from '../sadaWorkspace';
 
 function showDownloads(
   setMobileData?: SadaDownloads['setMobileData'],
@@ -60,6 +62,92 @@ const chapters = quranChapters.map(([surah, title, arabic]) => ({
   recordingSetId: '7',
   duration: 0,
 }));
+
+it('toggles between all and downloaded recordings without leaving the Reciters category', () => {
+  render(
+    <DesignProvider>
+      <SadaPlaybackProvider preview>
+        <SadaWindow
+          nowPlaying={false}
+          listOpen={false}
+          catalog={chapters}
+          workspace={{ ...defaultSadaWorkspace, category: 'Reciters' }}
+          onViewChange={vi.fn()}
+          onListChange={vi.fn()}
+          downloads={{
+            entries: [],
+            pending: false,
+            failed: false,
+            retry: vi.fn(),
+            progress: () => ({ ready: false, downloading: false, fraction: 0 }),
+            mobileData: false,
+            remove: vi.fn(),
+          }}
+        />
+      </SadaPlaybackProvider>
+    </DesignProvider>
+  );
+  const toggle = () => screen.getByRole('button', { name: 'Downloaded only' });
+  expect(toggle()).toHaveAttribute('aria-pressed', 'false');
+  expect(toggle().querySelector('[data-crossed-out]')).not.toBeNull();
+  fireEvent.click(toggle());
+  expect(toggle()).toHaveAttribute('aria-pressed', 'true');
+  expect(toggle().querySelector('[data-crossed-out]')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Reciters' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(screen.getByText('No downloaded reciters yet.')).toBeVisible();
+  fireEvent.click(toggle());
+  expect(screen.getByRole('button', { name: 'Reciters' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(screen.getByText('Alafasy')).toBeVisible();
+});
+
+it('groups legacy Android downloads under the two supported styles', () => {
+  const saved = [
+    chapters[0],
+    {
+      ...chapters[0],
+      id: '1:1',
+      recordingSetId: '1',
+      reciter: 'Abdul Basit · Mujawwad · Hafs',
+    },
+    {
+      ...chapters[0],
+      id: '12:1',
+      recordingSetId: '12',
+      reciter: 'Al-Husary · Muallim · Hafs',
+    },
+    {
+      ...chapters[0],
+      id: '168:1',
+      recordingSetId: '168',
+      reciter: 'Al-Minshawi · Kids repeat · Hafs',
+    },
+  ];
+  showDownloads(
+    undefined,
+    saved.map((track) => ({
+      id: `track:${track.id}`,
+      title: track.title,
+      tracks: [track],
+      ready: [track],
+    }))
+  );
+  expect(
+    screen.getAllByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).toHaveLength(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+  expect(screen.getByRole('button', { name: /^Alafasy/ })).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Mujawwad' }));
+  expect(screen.getByRole('button', { name: /^Abdul Basit/ })).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /^Alafasy/ })
+  ).not.toBeInTheDocument();
+});
 
 it('offers a separate cancel action during a download', () => {
   const group = { id: 'reciter:7', title: 'Alafasy', tracks: chapters };

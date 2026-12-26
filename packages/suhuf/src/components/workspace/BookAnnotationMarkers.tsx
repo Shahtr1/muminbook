@@ -15,12 +15,12 @@ export function BookAnnotationMarkers({
   markers,
   controlSize,
   controlGap,
-  canDelete,
+  canModify,
 }: {
   markers: BookAnnotationMarker[];
   controlSize: number;
   controlGap: number;
-  canDelete: boolean;
+  canModify: boolean;
 }) {
   const { text, icon, border } = useSemanticColors();
   const [openId, setOpenId] = useState<string>();
@@ -106,24 +106,26 @@ export function BookAnnotationMarkers({
                       >
                         {marker.comment}
                       </Text>
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        mt="2"
-                        disabled={marker.pending}
-                        onClick={() => {
-                          setOpenId(undefined);
-                          setEditing(marker);
-                        }}
-                      >
-                        Edit comment
-                      </Button>
+                      {canModify && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          mt="2"
+                          disabled={marker.pending}
+                          onClick={() => {
+                            setOpenId(undefined);
+                            setEditing(marker);
+                          }}
+                        >
+                          Edit comment
+                        </Button>
+                      )}
                     </XPopoverContent>
                   </Popover.Positioner>
                 </Portal>
               </Popover.Root>
             )}
-            {canDelete && (
+            {canModify && (
               <Button
                 {...controlStyle}
                 color="red.400"
@@ -141,7 +143,7 @@ export function BookAnnotationMarkers({
           marker.id
         )
       )}
-      {editing && (
+      {canModify && editing && (
         <EditBookComment
           id={editing.id}
           comment={editing.comment}

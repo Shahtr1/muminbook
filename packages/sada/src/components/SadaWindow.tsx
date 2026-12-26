@@ -65,6 +65,8 @@ export function SadaWindow({
   downloads,
   downloadsOnly = false,
   offlineText,
+  allowOnlineText,
+  offlineEditionKey,
 }: {
   nowPlaying: boolean;
   listOpen: boolean;
@@ -73,6 +75,8 @@ export function SadaWindow({
   downloads?: SadaDownloads;
   downloadsOnly?: boolean;
   offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
@@ -87,12 +91,22 @@ export function SadaWindow({
   const playlistTrigger = useRef<HTMLButtonElement>(null);
   const [playlist, setPlaylist] = useState<PlaylistSelection>();
   const [downloadsSelected, setDownloadsSelected] = useState(false);
+  const [downloadCategory, setDownloadCategory] =
+    useState<SadaWorkspaceConfig['category']>('Surahs');
+  const downloadToggle = useRef<HTMLButtonElement>(null);
+  const restoreDownloadToggleFocus = useRef(false);
   const showDownloads = Boolean(
     downloads && (downloadsOnly || downloadsSelected)
   );
   const browseTrigger = useRef<HTMLButtonElement>(null);
   const nowPanel = useRef<HTMLElement>(null);
   const viewChanged = useRef(nowPlaying);
+
+  useLayoutEffect(() => {
+    if (!restoreDownloadToggleFocus.current) return;
+    restoreDownloadToggleFocus.current = false;
+    downloadToggle.current?.focus({ preventScroll: true });
+  }, [showDownloads]);
 
   useLayoutEffect(() => {
     if (viewChanged.current === nowPlaying) return;
@@ -138,8 +152,21 @@ export function SadaWindow({
           {!nowPlaying && downloads && showDownloads && (
             <SadaDownloadLibrary
               downloads={downloads}
+              initialCategory={downloadCategory}
+              downloadToggleRef={downloadToggle}
               onShowCatalog={
-                downloadsOnly ? undefined : () => setDownloadsSelected(false)
+                downloadsOnly
+                  ? undefined
+                  : (category) => {
+                      if (workspace && category !== workspace.category)
+                        onWorkspaceChange?.({
+                          category,
+                          reciter: '',
+                          search: '',
+                        });
+                      restoreDownloadToggleFocus.current = true;
+                      setDownloadsSelected(false);
+                    }
               }
             />
           )}
@@ -148,8 +175,15 @@ export function SadaWindow({
               hidden={nowPlaying || showDownloads}
               downloads={downloads}
               onOpenDownloads={
-                downloads ? () => setDownloadsSelected(true) : undefined
+                downloads
+                  ? (category) => {
+                      setDownloadCategory(category);
+                      restoreDownloadToggleFocus.current = true;
+                      setDownloadsSelected(true);
+                    }
+                  : undefined
               }
+              downloadToggleRef={showDownloads ? undefined : downloadToggle}
               catalog={catalog}
               workspace={workspace}
               onWorkspaceChange={onWorkspaceChange}
@@ -180,6 +214,8 @@ export function SadaWindow({
               <SadaNowPlayingHero
                 downloadsOnly={downloadsOnly}
                 offlineText={offlineText}
+                allowOnlineText={allowOnlineText}
+                offlineEditionKey={offlineEditionKey}
               />
             )}
           </section>
@@ -225,9 +261,13 @@ export function SadaWindow({
 function SadaNowPlayingHero({
   downloadsOnly,
   offlineText,
+  allowOnlineText,
+  offlineEditionKey,
 }: {
   downloadsOnly: boolean;
   offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
 }) {
   const { track, status } = useSadaPlaybackSelector((state) => ({
     track: state.queue[state.index],
@@ -239,7 +279,7 @@ function SadaNowPlayingHero({
   if (
     track?.recordingSetId &&
     status !== 'failed' &&
-    (!(downloadsOnly || track.local) || offlineText)
+    (!downloadsOnly || offlineText)
   ) {
     return (
       <div className="sada-now-text">
@@ -256,6 +296,8 @@ function SadaNowPlayingHero({
           recordingSetId={track.recordingSetId}
           surah={track.surah}
           offlineText={downloadsOnly || track.local ? offlineText : undefined}
+          allowOnlineText={allowOnlineText}
+          offlineEditionKey={offlineEditionKey}
         />
       </div>
     );

@@ -9,6 +9,73 @@ import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 import { sadaSession } from './fixtures/sada-session';
 
+for (const mode of ['light', 'dark'] as const) {
+  test(`Sada reciter style tabs and help fit in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    await sadaSession(page, {
+      '/books/quran-recitations': [
+        {
+          id: '1',
+          name: 'Abdul Basit',
+          style: 'Mujawwad',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '7',
+          name: 'Alafasy',
+          style: 'Murattal',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+        {
+          id: '12',
+          name: 'Al-Husary',
+          style: 'Muallim',
+          qiraat: 'Hafs',
+          beta: false,
+        },
+      ],
+    });
+    await page.addInitScript(
+      (value) => localStorage.setItem('chakra-ui-color-mode', value),
+      mode
+    );
+    await page.goto('/sada');
+    const browse = page.getByRole('region', { name: 'Browse recitations' });
+    await browse.getByRole('button', { name: 'Reciters', exact: true }).click();
+    const tabs = browse.getByRole('group', { name: 'Recitation style' });
+    const mujawwad = tabs.getByRole('button', { name: 'Mujawwad' });
+    const help = browse.getByRole('button', {
+      name: 'About recitation styles',
+    });
+    await expect(mujawwad).toHaveCSS('min-height', '28px');
+    await expect(
+      browse.getByRole('button', { name: /Alafasy · Murattal/ })
+    ).toBeVisible();
+    await mujawwad.click();
+    await expect(
+      browse.getByRole('button', { name: /Abdul Basit · Mujawwad/ })
+    ).toBeVisible();
+    await expect(browse.getByRole('button', { name: /Al-Husary/ })).toHaveCount(
+      0
+    );
+    const tabBounds = (await mujawwad.boundingBox())!;
+    const helpBounds = (await help.boundingBox())!;
+    expect(helpBounds.x - tabBounds.x - tabBounds.width).toBeLessThan(12);
+    await help.click();
+    const details = page.getByRole('dialog', { name: 'Recitation styles' });
+    await expect(details).toHaveCSS('padding-inline-start', '16px');
+    await expect(details.locator('[data-part="arrow-tip"]')).toHaveCSS(
+      'background-color',
+      mode === 'dark' ? 'rgb(27, 29, 31)' : 'rgb(255, 255, 255)'
+    );
+    await capture(page, info, 'sada-recitation-styles');
+    await expectNoOverflow(page);
+  });
+}
+
 async function capture(page: Page | Locator, info: TestInfo, name: string) {
   const path = info.outputPath(`${name}.png`);
   await page.screenshot({ path });
@@ -112,6 +179,13 @@ for (const mode of ['light', 'dark'] as const) {
         Capacitor: {
           PluginHeaders: [
             {
+              name: 'OfflineReading',
+              methods: ['read', 'removePrefix'].map((name) => ({
+                name,
+                rtype: 'promise',
+              })),
+            },
+            {
               name: 'RecitationMedia',
               methods: [
                 { name: 'publish', rtype: 'promise' },
@@ -144,6 +218,40 @@ for (const mode of ['light', 'dark'] as const) {
             }
           ) => {
             switch (method) {
+              case 'read': {
+                const key = options.key;
+                if (key.startsWith('edition:')) {
+                  return {
+                    data: JSON.stringify({
+                      source: key.slice(8),
+                      revision: 'test',
+                      copy: 'test',
+                      starts: [1],
+                      surahs: [{ uuid: 1, totalAyat: 7 }],
+                      checkedAt: Date.now(),
+                    }),
+                  };
+                }
+                if (key === 'timings:7:1:')
+                  return {
+                    data: JSON.stringify([
+                      { ayah: 1, startMs: 0, endMs: 90000 },
+                    ]),
+                  };
+                if (key.startsWith('book:'))
+                  return {
+                    data: JSON.stringify(
+                      Array.from({ length: 7 }, (_, index) => ({
+                        uuid: index + 1,
+                        ayahNumber: index + 1,
+                        content: {
+                          text: `${key.includes('indopak') ? 'Arabic' : 'English'} saved ayah ${index + 1}`,
+                        },
+                      }))
+                    ),
+                  };
+                return {};
+              }
               case 'publish':
                 document.documentElement.dataset.testNowPlaying =
                   options.state?.title ?? '';
@@ -193,6 +301,18 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(audio).toHaveJSProperty('paused', false);
     await page.goBack();
     await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await click(
+      dock.getByRole('button', { name: 'Open Now Playing, Al-Fatihah' })
+    );
+    const nowPlaying = page.getByRole('region', { name: 'Now Playing' });
+    const activeAyah = nowPlaying.getByRole('region', {
+      name: 'Surah 1, ayah 1',
+    });
+    await expect(activeAyah).toContainText('Arabic saved ayah 1');
+    await expect(activeAyah).toContainText('English saved ayah 1');
+    await click(
+      nowPlaying.getByRole('button', { name: 'Downloads', exact: true })
+    );
 
     const search = library.getByPlaceholder('Search by surah or reciter');
     await search.focus();
@@ -244,9 +364,13 @@ for (const mode of ['light', 'dark'] as const) {
         library.getByText(`No downloaded ${category.toLowerCase()} yet.`)
       ).toBeVisible();
       await expectLibraryEdge(library, false);
-      expect(await card.evaluate((element) => element.clientHeight)).toBe(
-        surahsHeight
-      );
+      const height = await card.evaluate((element) => element.clientHeight);
+      if (category === 'Reciters') {
+        await expect(
+          library.getByRole('group', { name: 'Recitation style' })
+        ).toBeVisible();
+        expect(height).toBeGreaterThan(surahsHeight);
+      } else expect(height).toBe(surahsHeight);
     }
     await capture(page, info, 'sada-empty-downloads');
   });

@@ -35,4 +35,4 @@ export {
   suhufTabAppearance,
   suhufWindowAppearance,
 } from './suhufIdentity';
-export { default as suhufLogoSrc } from './components/icons/suhuf-logo.png?no-inline';
+export { default as suhufLogoSrc } from './components/icons/suhuf-welcome-mark.svg?no-inline';

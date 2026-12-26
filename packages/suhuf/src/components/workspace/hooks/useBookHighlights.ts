@@ -347,5 +347,5 @@ export function useBookHighlights(
     root,
     source,
   ]);
-  return { markers, controlSize, controlGap, canDelete };
+  return { markers, controlSize, controlGap, canModify: canDelete };
 }

@@ -4,6 +4,7 @@ import {
   SadaLoaderPreview,
   SadaPlaybackModesPreview,
   SadaRailWidgetPreview,
+  SadaReciterStylesPreview,
   SadaWidgetPreview,
   SadaWindowPreview,
 } from './components/SadaPreviews';
@@ -46,6 +47,16 @@ export const sadaStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Sada recitation styles',
+      variants: 'Murattal and Mujawwad',
+      description:
+        'Filter reciters by reading style and open the information popover.',
+      usage:
+        '<SadaReciterStyles value={style} onChange={setStyle} count={count} />',
+      Preview: SadaReciterStylesPreview,
+    },
     {
       category: 'patterns',
       name: 'Sada Downloads',

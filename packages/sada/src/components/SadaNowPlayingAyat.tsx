@@ -11,13 +11,23 @@ export function SadaNowPlayingAyat({
   recordingSetId,
   surah,
   offlineText,
+  allowOnlineText,
+  offlineEditionKey,
 }: {
   recordingSetId: string;
   surah: number;
   offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
 }) {
   const { current, passages, loading, unavailable, retry } =
-    useSadaNowPlayingAyah(recordingSetId, surah, offlineText);
+    useSadaNowPlayingAyah(
+      recordingSetId,
+      surah,
+      offlineText,
+      allowOnlineText,
+      offlineEditionKey
+    );
   if (unavailable) {
     return (
       <div className="sada-ayat-message">

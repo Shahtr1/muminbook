@@ -35,6 +35,10 @@ import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
 import { androidSavedAudio, loadDownloadStatus } from './androidDownloads';
+import {
+  loadAndroidSadaText,
+  useOfflineSadaEditionKey,
+} from './androidSadaText';
 
 export function SadaRoute() {
   return isAndroidApp ? <AndroidSada /> : <OnlineSada />;
@@ -61,6 +65,7 @@ function OnlineSada({ downloads }: { downloads?: SadaDownloads }) {
   const queryClient = useQueryClient();
   const reciters = useQuery(quranRecitationCatalog);
   const enableDownloads = Boolean(downloads);
+  const offlineEditionKey = useOfflineSadaEditionKey();
   const catalog = useMemo(
     () =>
       createSadaCatalog(reciters.data ?? [], async (recordingSetId, surah) => {
@@ -205,6 +210,13 @@ function OnlineSada({ downloads }: { downloads?: SadaDownloads }) {
     <SadaWindow
       catalog={catalog}
       downloads={downloads}
+      offlineText={
+        enableDownloads
+          ? (set, surah) => loadAndroidSadaText(queryClient, true, set, surah)
+          : undefined
+      }
+      allowOnlineText={enableDownloads}
+      offlineEditionKey={offlineEditionKey}
       nowPlaying={nowPlaying}
       listOpen={listOpen}
       workspace={config}

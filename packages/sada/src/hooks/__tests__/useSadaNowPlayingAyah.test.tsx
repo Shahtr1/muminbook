@@ -30,13 +30,16 @@ vi.mock('@muminbook/web/reading/hooks/useSurahs', () => ({
   surahsOptions: { queryKey: ['surahs'], queryFn: getSurahs },
 }));
 
-function renderPlayback(offlineText?: OfflineSadaText) {
+function renderPlayback(
+  offlineText?: OfflineSadaText,
+  allowOnlineText?: boolean
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return renderHook(
     () => ({
-      ...useSadaNowPlayingAyah('7', 2, offlineText),
+      ...useSadaNowPlayingAyah('7', 2, offlineText, allowOnlineText),
       dispatch: useSadaPlaybackDispatch(),
     }),
     {
@@ -74,6 +77,29 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.restoreAllMocks());
+
+it.each(['incomplete', 'storage error'] as const)(
+  'uses online ayat for a download with %s when signed in',
+  async (condition) => {
+    const load = vi.fn<OfflineSadaText>();
+    if (condition === 'incomplete')
+      load.mockResolvedValue({ timings: [], passages: [] });
+    else load.mockRejectedValue(new Error('Saved text could not load'));
+    const { result } = renderPlayback(load, true);
+    await waitFor(() => expect(result.current.passages).toHaveLength(2));
+    expect(result.current.current).toBe(1);
+    expect(getReading).toHaveBeenCalledTimes(2);
+  }
+);
+
+it('handles missing timings offline without making web requests', async () => {
+  const { result } = renderPlayback(
+    vi.fn<OfflineSadaText>().mockResolvedValue({ timings: [], passages: [] })
+  );
+  await waitFor(() => expect(result.current.unavailable).toBe(true));
+  expect(getRecording).not.toHaveBeenCalled();
+  expect(getReading).not.toHaveBeenCalled();
+});
 
 it('follows downloaded recordings using only local timings and text', async () => {
   const load = vi.fn<OfflineSadaText>().mockResolvedValue({

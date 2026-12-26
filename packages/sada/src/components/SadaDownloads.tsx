@@ -1,12 +1,17 @@
 import { Popover, Portal } from '@chakra-ui/react';
-import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
+import {
+  createNameSearch,
+  getReciterSearchAliases,
+  type QuranRecitationStyle,
+} from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import {
   recordingSearchFields,
   recordingSetKey,
+  reciterStyle,
   type Recitation,
 } from '../catalog';
 import { SadaBrowseSearch } from './SadaBrowseSearch';
@@ -34,10 +39,8 @@ import {
 } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
 import { SadaTrackRow } from './SadaTrackRow';
-import {
-  sadaBrowseCategories,
-  type SadaWorkspaceConfig,
-} from '../sadaWorkspace';
+import type { SadaWorkspaceConfig } from '../sadaWorkspace';
+import { SadaBrowseTabs, SadaReciterStyles } from './SadaBrowseTabs';
 
 export const recordingDownloadGroup = (
   track: Recitation
@@ -113,9 +116,13 @@ export function DownloadAction({
 export function SadaDownloadLibrary({
   downloads,
   onShowCatalog,
+  initialCategory = 'Surahs',
+  downloadToggleRef,
 }: {
   downloads: Downloads;
-  onShowCatalog?: () => void;
+  onShowCatalog?: (category: SadaWorkspaceConfig['category']) => void;
+  initialCategory?: SadaWorkspaceConfig['category'];
+  downloadToggleRef?: Ref<HTMLButtonElement>;
 }) {
   const dispatch = useSadaPlaybackDispatch();
   const updatePlayback = useUpdatePlaybackSessions();
@@ -130,22 +137,29 @@ export function SadaDownloadLibrary({
     duration: state.mediaDuration,
     status: state.status,
   }));
-  const [category, setCategory] =
-    useState<SadaWorkspaceConfig['category']>('Surahs');
+  const [category, setCategory] = useState(initialCategory);
+  const [style, setStyle] = useState<QuranRecitationStyle>('Murattal');
   const [selection, setSelection] = useState<string>();
   const [query, setQuery] = useState('');
   const [detailQuery, setDetailQuery] = useState('');
+  const entries = downloads.entries
+    .map((entry) => ({
+      ...entry,
+      tracks: entry.tracks.filter(reciterStyle),
+      ready: entry.ready.filter(reciterStyle),
+    }))
+    .filter(({ tracks }) => tracks.length);
   const saved = new Map(
-    downloads.entries.flatMap(({ ready }) =>
+    entries.flatMap(({ ready }) =>
       ready.map((track) => [track.id, track] as const)
     )
   );
   const ready = [...saved.values()].sort(
     (a, b) => a.surah - b.surah || a.reciter.localeCompare(b.reciter)
   );
-  const owned = new Map(downloads.entries.map((entry) => [entry.id, entry]));
+  const owned = new Map(entries.map((entry) => [entry.id, entry]));
   const reciters = new Map<string, SadaDownloadEntry>();
-  for (const entry of downloads.entries) {
+  for (const entry of entries) {
     if (entry.id.startsWith('reciter:'))
       reciters.set(entry.id, { ...entry, ready: [] });
   }
@@ -165,7 +179,7 @@ export function SadaDownloadLibrary({
   const groups = (
     category === 'Reciters'
       ? [...reciters.values()]
-      : downloads.entries.filter(({ id }) => id.startsWith('playlist:'))
+      : entries.filter(({ id }) => id.startsWith('playlist:'))
   ).filter(
     (group) => group.ready.length || group.downloading || downloads.save
   );
@@ -184,10 +198,16 @@ export function SadaDownloadLibrary({
           selected?.id.startsWith('reciter:') !== true
         )
     );
-  const visibleGroups = createNameSearch(query).filter(groups, ({ title }) =>
+  const styledGroups =
     category === 'Reciters'
-      ? [title, ...getReciterSearchAliases(title)]
-      : [title]
+      ? groups.filter(({ tracks }) => reciterStyle(tracks[0]) === style)
+      : groups;
+  const visibleGroups = createNameSearch(query).filter(
+    styledGroups,
+    ({ title }) =>
+      category === 'Reciters'
+        ? [title, ...getReciterSearchAliases(title)]
+        : [title]
   );
   const positions = new Map(recordings?.map(({ id }, index) => [id, index]));
   const displayName = category.toLowerCase();
@@ -209,8 +229,11 @@ export function SadaDownloadLibrary({
             onChange={setQuery}
           />
         )}
-        <SadaCategoryTabs
+        <SadaBrowseTabs
           category={category}
+          downloadsOnly
+          onToggleDownloads={onShowCatalog && (() => onShowCatalog(category))}
+          toggleRef={downloadToggleRef}
           onChange={(next) => {
             setCategory(next);
             setSelection(undefined);
@@ -218,15 +241,6 @@ export function SadaDownloadLibrary({
             setDetailQuery('');
           }}
         />
-        {onShowCatalog && (
-          <button
-            className="sada-playlist-button"
-            type="button"
-            onClick={onShowCatalog}
-          >
-            Show all recordings
-          </button>
-        )}
       </div>
       {downloads.failed ? (
         <SomethingWentWrong
@@ -238,6 +252,15 @@ export function SadaDownloadLibrary({
         <Loader role="status" aria-label="Loading downloads" />
       ) : (
         <SadaLibrary hasItems={(visibleRecordings ?? visibleGroups).length > 0}>
+          {category === 'Reciters' && !selected && (
+            <header>
+              <SadaReciterStyles
+                value={style}
+                onChange={setStyle}
+                count={visibleGroups.length}
+              />
+            </header>
+          )}
           {selected && (
             <div className="sada-reciter-header">
               <div className="sada-reciter-heading">
@@ -350,7 +373,7 @@ export function SadaDownloadLibrary({
             </div>
           ) : (
             <p className="sada-empty">
-              {groups.length
+              {styledGroups.length
                 ? `No matching ${displayName}.`
                 : `No downloaded ${displayName} yet.`}
             </p>
@@ -405,30 +428,5 @@ export function SadaDownloadSettings({ downloads }: { downloads?: Downloads }) {
         </Popover.Positioner>
       </Portal>
     </Popover.Root>
-  );
-}
-
-export function SadaCategoryTabs({
-  category,
-  onChange,
-  className = 'sada-toggle sada-download-tabs',
-}: {
-  category: SadaWorkspaceConfig['category'];
-  onChange: (category: SadaWorkspaceConfig['category']) => void;
-  className?: string;
-}) {
-  return (
-    <div className={className} role="group" aria-label="Browse by">
-      {sadaBrowseCategories.map((item) => (
-        <button
-          key={item}
-          type="button"
-          aria-pressed={category === item}
-          onClick={() => onChange(item)}
-        >
-          {item}
-        </button>
-      ))}
-    </div>
   );
 }

@@ -789,6 +789,11 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(
       page.getByRole('dialog', { name: 'Book comment' })
     ).toContainText('Example question');
+    await expect(
+      page
+        .getByRole('dialog', { name: 'Book comment' })
+        .getByRole('button', { name: 'Edit comment', exact: true })
+    ).toHaveCount(0);
     expect(deletes).toBe(0);
   });
 

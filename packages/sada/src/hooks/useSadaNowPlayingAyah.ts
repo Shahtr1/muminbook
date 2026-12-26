@@ -117,20 +117,33 @@ async function readPassages(
 export function useSadaNowPlayingAyah(
   recordingSetId: string,
   surah: number,
-  offlineText?: OfflineSadaText
+  offlineText?: OfflineSadaText,
+  allowOnlineText = false,
+  offlineEditionKey?: string
 ) {
-  const recording = useQuery({
-    ...chapterRecitation(recordingSetId, surah),
-    enabled: !offlineText,
-  });
   const saved = useQuery({
-    queryKey: ['sada-offline-text', recordingSetId, surah],
+    queryKey: [
+      'sada-offline-text',
+      recordingSetId,
+      surah,
+      allowOnlineText,
+      offlineEditionKey,
+    ],
     queryFn: () => offlineText!(recordingSetId, surah),
     enabled: Boolean(offlineText),
     networkMode: 'always',
     retry: false,
   });
-  const timings = offlineText ? saved.data?.timings : recording.data?.timings;
+  const hasSavedText = Boolean(
+    saved.data?.timings.length && saved.data.passages.length
+  );
+  const useOnlineText =
+    !offlineText || (allowOnlineText && !hasSavedText && !saved.isPending);
+  const recording = useQuery({
+    ...chapterRecitation(recordingSetId, surah),
+    enabled: useOnlineText,
+  });
+  const timings = useOnlineText ? recording.data?.timings : saved.data?.timings;
   const current = useSadaPlaybackSelector(({ position, finished }) => {
     if (!timings?.length) return undefined;
     if (finished) return timings.at(-1)?.ayah;
@@ -138,7 +151,7 @@ export function useSadaNowPlayingAyah(
   });
   const surahs = useQuery({
     ...surahsOptions,
-    enabled: !offlineText && Boolean(timings?.length),
+    enabled: useOnlineText && Boolean(timings?.length),
   });
   const chapter = surahs.data && chapterRange(surahs.data, surah);
   const anchor = current ?? timings?.[0]?.ayah;
@@ -163,7 +176,7 @@ export function useSadaNowPlayingAyah(
       return readPassages(chapter, first, limit, signal);
     },
     enabled:
-      !offlineText &&
+      useOnlineText &&
       Boolean(chapter && anchor && anchor <= chapter.count && limit > 0),
     staleTime: 60_000,
     placeholderData: (previous, query) =>
@@ -203,7 +216,7 @@ export function useSadaNowPlayingAyah(
     (timings && !timings.length) ||
     (surahs.data && (!chapter || (anchor && anchor > chapter.count)))
   );
-  if (offlineText) {
+  if (!useOnlineText) {
     return {
       current,
       passages: saved.data?.passages,

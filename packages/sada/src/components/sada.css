@@ -170,6 +170,58 @@
   margin-bottom: 24px;
 }
 
+.sada-browse-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sada-browse-tabs-row > .sada-icon-button {
+  flex-shrink: 0;
+}
+
+.sada-library .sada-reciter-styles {
+  padding: 2px;
+}
+
+.sada-library .sada-reciter-styles button {
+  min-height: 28px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.sada-reciter-style-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sada-ui .sada-reciter-style-info {
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.sada-reciter-style-details dt {
+  font-weight: 650;
+  color: var(--sada-accent);
+}
+
+.sada-reciter-style-details dd {
+  margin-top: 3px;
+  color: var(--sada-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.sada-reciter-style-details dd + dt {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sada-divider);
+}
+
 .sada-browse-header h1 {
   font-size: clamp(30px, 4cqw, 56px);
   line-height: 1.1;
@@ -453,6 +505,10 @@
 
 .sada-now-header {
   display: none;
+}
+
+.sada-window[data-downloads-only] .sada-now-header {
+  display: block;
 }
 
 .sada-now:focus {

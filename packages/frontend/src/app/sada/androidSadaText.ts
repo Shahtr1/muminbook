@@ -15,8 +15,18 @@ import {
   readOfflineEdition,
   readOfflinePassages,
 } from '../suhuf/androidOfflineBooks';
+import { useAndroidOfflineEditions } from '../suhuf/useAndroidOfflineBooks';
 
 const timingsKey = (id: string) => `timings:${id}:`;
+
+export function useOfflineSadaEditionKey() {
+  const { data } = useAndroidOfflineEditions();
+  return data
+    ?.filter(({ source }) => source === 'indopak' || source === 'sahih')
+    .map(({ source, revision }) => `${source}:${revision}`)
+    .sort()
+    .join(',');
+}
 
 export function saveAndroidSadaTimings(
   id: string,
@@ -47,7 +57,7 @@ export async function loadAndroidSadaText(
       chapterRecitation(recordingSetId, surah)
     );
     timings = chapter.timings;
-    await saveAndroidSadaTimings(id, timings);
+    await saveAndroidSadaTimings(id, timings).catch(() => undefined);
   }
   if (!timings?.length || !arabic || !english)
     return { timings: timings ?? [], passages: [] };

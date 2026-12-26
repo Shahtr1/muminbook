@@ -1,5 +1,19 @@
 export type QuranRecordingSetId = string;
 
+export const quranRecitationStyles = ['Murattal', 'Mujawwad'] as const;
+export type QuranRecitationStyle = (typeof quranRecitationStyles)[number];
+
+export function supportedQuranRecitationStyle(
+  style: string | null | undefined,
+  recordingSetId?: QuranRecordingSetId
+): QuranRecitationStyle | undefined {
+  // Quran Foundation IDs for Al-Husary Muallim and Al-Minshawi with kids.
+  if (recordingSetId === '12' || recordingSetId === '168') return;
+  const name = style?.trim().toLowerCase();
+  if (name === 'murattal') return 'Murattal';
+  if (name === 'mujawwad' || name === 'mujawwid') return 'Mujawwad';
+}
+
 export interface QuranRecordingSet {
   id: QuranRecordingSetId;
   name: string;

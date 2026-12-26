@@ -106,7 +106,7 @@ export function useAndroidSadaDownloads(
       const tracks = Array.from(
         new Map(group.tracks.map((track) => [track.id, track])).values()
       ).map(
-        ({ id, surah, title, arabic, reciter, duration, recordingSetId }) => ({
+        ({
           id,
           surah,
           title,
@@ -114,6 +114,16 @@ export function useAndroidSadaDownloads(
           reciter,
           duration,
           recordingSetId,
+          recordingStyle,
+        }) => ({
+          id,
+          surah,
+          title,
+          arabic,
+          reciter,
+          duration,
+          recordingSetId,
+          recordingStyle,
         })
       );
       const next = await changed((previous) => ({

@@ -1,10 +1,15 @@
-import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
-import { useMemo, useRef, useState } from 'react';
+import {
+  createNameSearch,
+  getReciterSearchAliases,
+  type QuranRecitationStyle,
+} from '@muminbook/core';
+import { useMemo, useRef, useState, type Ref } from 'react';
 import { SadaBrowseSearch } from './SadaBrowseSearch';
 import {
   featuredPlaylists,
   recordingSearchFields,
   recordingSetKey,
+  reciterStyle,
   type Recitation,
 } from '../catalog';
 import {
@@ -24,11 +29,8 @@ import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 import { SadaLibrary } from './SadaLibrary';
 import type { SadaDownloads } from '../downloads';
-import {
-  DownloadAction,
-  recordingDownloadGroup,
-  SadaCategoryTabs,
-} from './SadaDownloads';
+import { DownloadAction, recordingDownloadGroup } from './SadaDownloads';
+import { SadaBrowseTabs, SadaReciterStyles } from './SadaBrowseTabs';
 
 import { SadaTrackRow } from './SadaTrackRow';
 
@@ -41,12 +43,14 @@ export function SadaBrowse({
   onOpenPlaylist,
   downloads,
   onOpenDownloads,
+  downloadToggleRef,
 }: {
   hidden: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
   downloads?: SadaDownloads;
-  onOpenDownloads?: () => void;
+  onOpenDownloads?: (category: SadaWorkspaceConfig['category']) => void;
+  downloadToggleRef?: Ref<HTMLButtonElement>;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onOpenPlaylist: (
     playlist: { id: string; title: string; tracks: readonly Recitation[] },
@@ -70,6 +74,7 @@ export function SadaBrowse({
     [catalog]
   );
   const [sample, setSample] = useState(defaultSadaWorkspace);
+  const [style, setStyle] = useState<QuranRecitationStyle>('Murattal');
   const reciterSearch = useRef('');
   const [editor, setEditor] = useState<{
     trigger: HTMLButtonElement;
@@ -82,8 +87,7 @@ export function SadaBrowse({
       : setSample((current) => ({ ...current, ...patch }));
   const search = createNameSearch(query);
   const recitersById = useMemo(
-    () =>
-      new Map(catalog.map((track) => [recordingSetKey(track), track.reciter])),
+    () => new Map(catalog.map((track) => [recordingSetKey(track), track])),
     [catalog]
   );
   const selectedReciter =
@@ -123,10 +127,10 @@ export function SadaBrowse({
     ],
     (list) => [list.title]
   );
-  const visibleReciters = search.filter([...recitersById], ([, name]) => [
-    name,
-    ...getReciterSearchAliases(name),
-  ]);
+  const visibleReciters = search.filter(
+    [...recitersById].filter(([, track]) => reciterStyle(track) === style),
+    ([, track]) => [track.reciter, ...getReciterSearchAliases(track.reciter)]
+  );
   const heading = showReciters
     ? 'Reciters'
     : category === 'Playlists'
@@ -156,11 +160,12 @@ export function SadaBrowse({
       <div className="sada-browse-header">
         {!downloads && <h1>Quran recitations</h1>}
         {!selectedReciter && searchInput}
-        <SadaCategoryTabs
-          className={
-            downloads ? 'sada-toggle sada-download-tabs' : 'sada-toggle'
-          }
+        <SadaBrowseTabs
           category={category}
+          onToggleDownloads={
+            onOpenDownloads && (() => onOpenDownloads(category))
+          }
+          toggleRef={downloadToggleRef}
           onChange={(item) =>
             updateWorkspace({
               category: item,
@@ -171,15 +176,6 @@ export function SadaBrowse({
             })
           }
         />
-        {onOpenDownloads && (
-          <button
-            type="button"
-            className="sada-playlist-button"
-            onClick={onOpenDownloads}
-          >
-            Downloaded only
-          </button>
-        )}
       </div>
       <SadaLibrary category={category} hasItems={count > 0}>
         {selectedReciter && (
@@ -187,32 +183,47 @@ export function SadaBrowse({
             <div className="sada-reciter-heading">
               <SadaAction
                 label="Back to reciters"
-                onClick={() =>
+                onClick={() => {
+                  setStyle(
+                    reciterStyle(recitersById.get(selectedReciter)) ?? style
+                  );
                   updateWorkspace({
                     reciter: '',
                     search: reciterSearch.current,
-                  })
-                }
+                  });
+                }}
               >
                 <ReciterBackIcon />
               </SadaAction>
-              <h2>{recitersById.get(selectedReciter)}</h2>
+              <h2>{recitersById.get(selectedReciter)?.reciter}</h2>
             </div>
             {searchInput}
           </div>
         )}
         <header>
-          <h2>{heading}</h2>
-          {category === 'Playlists' ? (
-            <button
-              type="button"
-              className="sada-playlist-button"
-              onClick={(event) => setEditor({ trigger: event.currentTarget })}
-            >
-              Create playlist
-            </button>
+          {showReciters ? (
+            <SadaReciterStyles
+              value={style}
+              onChange={setStyle}
+              count={count}
+            />
           ) : (
-            <span>{count}</span>
+            <>
+              <h2>{heading}</h2>
+              {category === 'Playlists' ? (
+                <button
+                  type="button"
+                  className="sada-playlist-button"
+                  onClick={(event) =>
+                    setEditor({ trigger: event.currentTarget })
+                  }
+                >
+                  Create playlist
+                </button>
+              ) : (
+                <span>{count}</span>
+              )}
+            </>
           )}
         </header>
         {count === 0 ? (
@@ -305,7 +316,7 @@ export function SadaBrowse({
                     />
                   </div>
                 ))
-              : visibleReciters.map(([id, name]) => {
+              : visibleReciters.map(([id, { reciter: name }]) => {
                   const row = (
                     <button
                       key={id}

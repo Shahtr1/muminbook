@@ -14,15 +14,7 @@ import { defaultProductLimits } from '../../packages/platform/core/src/workspace
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
-const suhufMark =
-  'data:image/png;base64,' +
-  readFileSync(
-    new URL(
-      '../../packages/suhuf/src/components/icons/suhuf-mark.png',
-      import.meta.url
-    ),
-    'base64'
-  );
+const suhufMark = /^url\("data:image\/svg\+xml/;
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:4005/auth/csrf', (route) =>
@@ -1184,6 +1176,24 @@ for (const mode of ['light', 'dark'] as const) {
         contentType: 'image/png',
       });
       const search = page.getByRole('textbox', { name: 'Search apps' });
+      const controls = page.getByRole('group', { name: 'Apps controls' });
+      const originalViewport = page.viewportSize()!;
+      await page.setViewportSize({ ...originalViewport, height: 260 });
+      const features = page.getByRole('region', { name: 'Features content' });
+      await features.evaluate((element) => {
+        element.scrollTop = 160;
+      });
+      await expect
+        .poll(async () => {
+          const bounds = await controls.boundingBox();
+          const viewport = await features.boundingBox();
+          const inset = await features.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).paddingTop)
+          );
+          return Math.abs(bounds!.y - viewport!.y - inset);
+        })
+        .toBeLessThan(1);
+      await page.setViewportSize(originalViewport);
       await search.fill('  PLAYLISTS  ');
       await expect(sada).toBeVisible();
       await expect(suhuf).toHaveCount(0);
@@ -1564,7 +1574,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(open.locator('[data-window-tab-icon] > span')).toHaveCSS(
         'mask-image',
-        `url("${suhufMark}")`
+        suhufMark
       );
       for (const action of [open, rename, remove]) {
         await expect(action).toHaveCSS('cursor', 'pointer');
@@ -1667,7 +1677,7 @@ for (const mode of ['light', 'dark'] as const) {
       const suhufLogo = suhuf.locator(
         '[data-window-tab-icon] > span:not([data-window-tab-loading])'
       );
-      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
+      await expect(suhufLogo).toHaveCSS('mask-image', suhufMark);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -1700,7 +1710,7 @@ for (const mode of ['light', 'dark'] as const) {
         suhufResponse.resolve();
       }
       await expect(suhuf).toBeEnabled();
-      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
+      await expect(suhufLogo).toHaveCSS('mask-image', suhufMark);
       await expect(suhuf).toHaveAttribute('aria-current', 'page');
       await expect(activeTab).toHaveCSS(
         'background-color',
