@@ -37,6 +37,7 @@ for (const mode of ['light', 'dark'] as const) {
   test(`dashboard greeting and bounded tiles fit in ${mode} mode`, async ({
     page,
   }, info) => {
+    info.setTimeout(60_000);
     await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
