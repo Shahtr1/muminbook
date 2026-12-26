@@ -13,25 +13,51 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
 import { SignInIcon } from '../icons/SignInIcon';
 import { WindowNavbar } from '../navigation/WindowNavbar';
 import { useOnline } from '../platform/useOnline';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
-import { sadaRoute } from './sadaPaths';
+import { androidSadaDownloadsPath, sadaRoute } from './sadaPaths';
 import {
   loadAndroidSadaText,
   useOfflineSadaEditionKey,
 } from './androidSadaText';
 
 export function AndroidSadaDownloadsRoute() {
+  const [search] = useSearchParams();
   return (
     <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
       <ModalProvider>
-        <DownloadsWindow />
+        {search.get('entry') === 'widget' ? (
+          <WidgetLaunch />
+        ) : (
+          <DownloadsWindow />
+        )}
       </ModalProvider>
     </WindowAppearanceContext.Provider>
+  );
+}
+
+function WidgetLaunch() {
+  const online = useOnline();
+  const session = useAuth({ enabled: online, refetchOnMount: 'always' });
+  if (
+    online &&
+    (session.isFetching || (session.isPending && !session.isPaused))
+  )
+    return <Loader role="status" aria-label="Loading Sada" height="100dvh" />;
+
+  return (
+    <Navigate
+      to={
+        online && session.user && !session.isError && !session.isPaused
+          ? sadaRoute
+          : androidSadaDownloadsPath
+      }
+      replace
+    />
   );
 }
 

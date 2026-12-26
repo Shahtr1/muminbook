@@ -11,6 +11,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 @CapacitorPlugin(name = "WidgetNavigation")
 public final class WidgetNavigationPlugin extends Plugin {
     public static final String OPEN_SADA = "com.muminbook.app.widget.SADA";
+    public static final String OPEN_SADA_WIDGET = "com.muminbook.app.widget.SADA_WIDGET";
     public static final String OPEN_PRAYERS = "com.muminbook.app.widget.PRAYERS";
     private boolean launchConsumed;
 
@@ -24,6 +25,7 @@ public final class WidgetNavigationPlugin extends Plugin {
         if (intent == null || intent.getAction() == null) return null;
         String destination = switch (intent.getAction()) {
             case OPEN_SADA -> "sada";
+            case OPEN_SADA_WIDGET -> "sada-widget";
             case OPEN_PRAYERS -> "prayers";
             default -> null;
         };

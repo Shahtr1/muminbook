@@ -30,13 +30,18 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OfflineReadingPlugin.class);
         registerPlugin(WidgetNavigationPlugin.class);
         super.onCreate(savedInstanceState);
-        getSystemService(ShortcutManager.class).addDynamicShortcuts(Collections.singletonList(
-            new ShortcutInfo.Builder(this, "sada")
-                .setShortLabel(getString(R.string.sada_widget))
-                .setLongLabel(getString(R.string.sada_widget_open))
-                .setIcon(Icon.createWithResource(this, R.drawable.sada_shortcut))
-                .setIntent(WidgetNavigationPlugin.open(this, WidgetNavigationPlugin.OPEN_SADA))
-                .build()));
+        var context = getApplicationContext();
+        new Thread(() -> {
+            var shortcuts = context.getSystemService(ShortcutManager.class);
+            if (shortcuts == null) return;
+            shortcuts.addDynamicShortcuts(Collections.singletonList(
+                new ShortcutInfo.Builder(context, "sada")
+                    .setShortLabel(context.getString(R.string.sada_widget))
+                    .setLongLabel(context.getString(R.string.sada_widget_open))
+                    .setIcon(Icon.createWithResource(context, R.drawable.sada_shortcut))
+                    .setIntent(WidgetNavigationPlugin.open(context, WidgetNavigationPlugin.OPEN_SADA))
+                    .build()));
+        }, "SadaShortcutRegistration").start();
         var webView = getBridge().getWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

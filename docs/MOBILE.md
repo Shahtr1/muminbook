@@ -81,7 +81,7 @@ After setting a location in **Prayer times & Azan**, add **Muminbook → Next pr
 
 ### Sada widget and download progress
 
-- Add **Sada** from the widget picker for playback controls. Resize it horizontally for previous and next controls. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Sada Downloads directly.
+- Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.
 - Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
 
 | Permission or capability                        | Purpose                                                                                                               |

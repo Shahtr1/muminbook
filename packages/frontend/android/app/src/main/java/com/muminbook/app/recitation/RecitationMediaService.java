@@ -40,6 +40,7 @@ public final class RecitationMediaService extends Service {
     private boolean foreground;
 
     static void publish(Context context, Bundle state) {
+        int previousProgress = SadaWidget.progress(latest);
         boolean updateWidget = latest == null || state == null ? latest != state :
             latest.getInt("id") != state.getInt("id") ||
             !java.util.Objects.equals(latest.getString("status"), state.getString("status")) ||
@@ -47,7 +48,12 @@ public final class RecitationMediaService extends Service {
             !java.util.Objects.equals(latest.getString("artist"), state.getString("artist")) ||
             latest.getBoolean("canGoNext") != state.getBoolean("canGoNext");
         latest = state;
-        if (updateWidget) SadaWidget.refresh(context);
+        if (updateWidget) {
+            SadaWidget.refresh(context);
+        } else {
+            int progress = SadaWidget.progress(state);
+            if (progress != previousProgress) SadaWidget.refreshProgress(context, progress);
+        }
         if (running != null) {
             if (state == null) running.close();
             else running.show(state);

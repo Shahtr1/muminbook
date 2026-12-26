@@ -9,6 +9,74 @@ import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 import { sadaSession } from './fixtures/sada-session';
 
+for (const scenario of [
+  { name: 'signed in and online', online: true, signedIn: true, path: '/sada' },
+  {
+    name: 'guest and online',
+    online: true,
+    signedIn: false,
+    path: '/sada/downloads',
+  },
+  {
+    name: 'signed in and offline',
+    online: false,
+    signedIn: true,
+    path: '/sada/downloads',
+  },
+]) {
+  test(`Android Sada widget opens the right view when ${scenario.name}`, async ({
+    page,
+  }) => {
+    await sadaSession(page, scenario.signedIn ? {} : { '/user': null });
+    await page.addInitScript((online) => {
+      Object.defineProperty(navigator, 'onLine', { get: () => online });
+      const methodsWithListeners = (...methods: string[]) => [
+        ...methods.map((name) => ({ name, rtype: 'promise' })),
+        { name: 'addListener', rtype: 'callback' },
+        { name: 'removeListener', rtype: 'promise' },
+      ];
+      Object.assign(window, {
+        CapacitorCustomPlatform: { name: 'android' },
+        Capacitor: {
+          PluginHeaders: [
+            {
+              name: 'WidgetNavigation',
+              methods: methodsWithListeners('getLaunchDestination'),
+            },
+            {
+              name: 'RecitationDownloads',
+              methods: methodsWithListeners('status', 'readLibrary'),
+            },
+            {
+              name: 'RecitationMedia',
+              methods: methodsWithListeners('publish'),
+            },
+            {
+              name: 'OfflineReading',
+              methods: [{ name: 'read', rtype: 'promise' }],
+            },
+          ],
+          nativePromise: async (_plugin: string, method: string) =>
+            method === 'getLaunchDestination'
+              ? { destination: 'sada-widget' }
+              : {},
+          nativeCallback: async () => 'widget-fixture-listener',
+        },
+      });
+    }, scenario.online);
+    await page.goto('/login');
+    await expect(page).toHaveURL(scenario.path);
+    if (scenario.path === '/sada/downloads')
+      await expect(
+        page.getByRole('banner').getByText('Downloads', { exact: true })
+      ).toBeVisible();
+    else
+      await expect(
+        page.getByRole('region', { name: 'Browse recitations' })
+      ).toBeVisible();
+  });
+}
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Sada reciter style tabs and help fit in ${mode} mode`, async ({
     page,

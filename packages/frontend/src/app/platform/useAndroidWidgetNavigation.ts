@@ -1,7 +1,10 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { useEffect, useEffectEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { androidSadaDownloadsPath } from '../sada/sadaPaths';
+import {
+  androidSadaDownloadsPath,
+  androidSadaWidgetPath,
+} from '../sada/sadaPaths';
 import { isAndroidApp } from './platform';
 
 type WidgetDestination = { destination?: string };
@@ -16,6 +19,7 @@ const plugin = registerPlugin<{
 
 function destinationPath({ destination }: WidgetDestination) {
   if (destination === 'sada') return androidSadaDownloadsPath;
+  if (destination === 'sada-widget') return androidSadaWidgetPath;
   if (destination === 'prayers') return '/prayers';
 }
 
