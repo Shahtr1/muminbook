@@ -196,6 +196,20 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       main.getByText('Al-Baqarah 2:201', { exact: false })
     ).toBeVisible();
+    const quranCard = main.locator('[data-dashboard-card="ayah"]');
+    const footer = quranCard.locator('footer');
+    const citation = (await footer.locator('p').boundingBox())!;
+    const action = (await footer
+      .getByRole('button', { name: 'Read in Suhuf' })
+      .boundingBox())!;
+    const footerBounds = (await footer.boundingBox())!;
+    expect(
+      Math.min(citation.y, action.y) - footerBounds.y
+    ).toBeGreaterThanOrEqual(12);
+    expect(
+      citation.y + citation.height <= action.y ||
+        citation.x + citation.width + 15 <= action.x
+    ).toBe(true);
     await expect(main.getByText('Open Suhuf', { exact: true })).toHaveCount(0);
     await greeting.scrollIntoViewIfNeeded();
     const path = info.outputPath('dashboard.png');

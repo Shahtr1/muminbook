@@ -110,7 +110,7 @@ export function DailyAyahTile({ date }: { date: Date }) {
                 ))}
               </Box>
             </Box>
-            <Box className="dashboard-ayah-footer">
+            <Box as="footer" className="dashboard-ayah-footer">
               <Text>
                 {passage.name} {passage.surah}:{passage.firstAyah}
                 {passage.lastAyah !== passage.firstAyah &&

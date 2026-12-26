@@ -320,7 +320,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 8px;
+  gap: 12px;
 }
 .dashboard-ayah-text {
   flex: 1;
@@ -353,11 +353,17 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 5px 9px;
+  gap: 10px 16px;
   border-top: 1px solid var(--dashboard-edge);
-  padding-top: 5px;
+  padding-top: 12px;
   color: var(--dashboard-accent);
-  font-size: 0.77rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.dashboard-ayah-footer > p {
+  min-width: 0;
+  flex: 1 1 10rem;
+  overflow-wrap: anywhere;
 }
 .dashboard-ayah-navigation {
   display: flex;
