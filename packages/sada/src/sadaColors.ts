@@ -38,9 +38,13 @@ export function sadaColor(role: keyof typeof sadaPalette) {
   return { base: light, _dark: dark };
 }
 
-export function sadaGlassBackground(mode: 'light' | 'dark') {
+export function sadaGlassBackground(mode: 'light' | 'dark', opacity?: number) {
   const { dockReflection, dockTop, dockBase, dockEnd } = sadaPalette;
-  return `radial-gradient(ellipse at 4% -35%, ${dockReflection[mode]}, transparent 60%), linear-gradient(115deg, ${dockTop[mode]}, ${dockBase[mode]} 48%, ${dockEnd[mode]})`;
+  const glass = (color: string) =>
+    opacity === undefined
+      ? color
+      : `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
+  return `radial-gradient(ellipse at 4% -35%, ${glass(dockReflection[mode])}, transparent 60%), linear-gradient(115deg, ${glass(dockTop[mode])}, ${glass(dockBase[mode])} 48%, ${glass(dockEnd[mode])})`;
 }
 
 export const sadaMarkReflection = {

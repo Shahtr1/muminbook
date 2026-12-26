@@ -1,89 +1,56 @@
-import {
-  Box,
-  Flex,
-  GridItem,
-  Text,
-  type GridItemProps,
-} from '@chakra-ui/react';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { Box, Button, Flex } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
+import { dashboardGlass } from './dashboardAppearance';
 
-export const DashboardTile = ({
+export type DashboardTone =
+  'amber' | 'jade' | 'plum' | 'blue' | 'coral' | 'olive';
+
+export function DashboardTile({
+  tone,
   children,
-  colSpan = 1,
-  rowSpan = 1,
-  onOpen,
-}: Pick<GridItemProps, 'children' | 'colSpan' | 'rowSpan'> & {
-  onOpen?: () => void;
-}) => {
-  const { surface, border } = useSemanticColors();
-
+}: {
+  tone: DashboardTone;
+  children: ReactNode;
+}) {
   return (
-    <GridItem colSpan={colSpan} rowSpan={rowSpan}>
-      <Box
-        asChild={Boolean(onOpen)}
-        bg={surface.content}
-        border="1px solid"
-        borderColor={border.subtle}
-        borderRadius="2xl"
-        p={6}
-        h="100%"
-        w="100%"
-        cursor={onOpen ? 'pointer' : undefined}
-        focusVisibleRing="inside"
-        _motionSafe={{ transition: 'all 0.25s ease' }}
-        _hover={{
-          bg: surface.elevated,
-          borderColor: border.default,
-          _motionSafe: { transform: 'translateY(-4px)' },
-        }}
-        display="flex"
-        flexDirection="column"
-        justifyContent="space-between"
-      >
-        {onOpen ? (
-          <button type="button" onClick={onOpen}>
-            {children}
-          </button>
-        ) : (
-          children
-        )}
-      </Box>
-    </GridItem>
+    <Flex
+      className="dashboard-card"
+      data-tone={tone}
+      css={dashboardGlass}
+      direction="column"
+      h="full"
+      minW={0}
+    >
+      {children}
+    </Flex>
   );
-};
+}
 
 export function DashboardAppTile({
   title,
+  tone,
   children,
   onOpen,
 }: {
   title: string;
+  tone: DashboardTone;
   children: ReactNode;
   onOpen: () => void;
 }) {
-  const { text } = useSemanticColors();
   return (
-    <DashboardTile onOpen={onOpen}>
-      <Flex
-        as="span"
-        direction="column"
-        align="center"
-        justify="space-between"
-        gap={4}
-        h="100%"
+    <DashboardTile tone={tone}>
+      <Button
+        className="dashboard-app-link"
+        data-dashboard-drag-surface=""
+        variant="plain"
+        onClick={onOpen}
+        aria-label={title}
+        title={title}
       >
-        <Text
-          as="span"
-          fontSize="10px"
-          letterSpacing="2px"
-          textTransform="uppercase"
-          color={text.secondary}
-        >
-          {title}
-        </Text>
-        {children}
-      </Flex>
+        <Box className="dashboard-app-icon" aria-hidden="true">
+          {children}
+        </Box>
+      </Button>
     </DashboardTile>
   );
 }

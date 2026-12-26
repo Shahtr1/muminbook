@@ -1,0 +1,568 @@
+import {
+  Button,
+  CloseButton,
+  Dialog,
+  Heading,
+  Portal,
+  Text,
+} from '@chakra-ui/react';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { Geolocation } from '@capacitor/geolocation';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { isAndroidApp } from '@/app/platform/platform';
+import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
+import { prayerNames, prayerTimeLabel } from '@/features/prayers/prayers';
+import { usePrayers } from '@/features/prayers/usePrayers';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { DashboardTile } from './DashboardTile';
+import { dashboardGlass } from './dashboardAppearance';
+import {
+  getQiblaBearing,
+  headingDifference,
+  normalizeBearing,
+  type DashboardCoordinates,
+} from './dashboardDirection';
+
+type Card = { name: string; content: ReactNode };
+type CardsRender = (cards: { prayer: Card; qibla: Card }) => ReactNode;
+type HeadingReading = {
+  degrees?: number;
+  calibrate?: boolean;
+  level?: boolean;
+};
+const Compass = registerPlugin<{
+  start(coords: DashboardCoordinates): Promise<{ available: boolean }>;
+  stop(): Promise<void>;
+  addListener(
+    name: 'heading',
+    listener: (value: HeadingReading) => void
+  ): Promise<PluginListenerHandle>;
+}>('MuminbookQiblaCompass');
+
+export function DashboardPrayerCards({
+  date,
+  children,
+}: {
+  date: Date;
+  children: CardsRender;
+}) {
+  return isAndroidApp ? (
+    <AndroidPrayerCards date={date}>{children}</AndroidPrayerCards>
+  ) : (
+    <WebPrayerCards date={date}>{children}</WebPrayerCards>
+  );
+}
+
+function AndroidPrayerCards({
+  date,
+  children,
+}: {
+  date: Date;
+  children: CardsRender;
+}) {
+  const prayers = usePrayers();
+  const next = prayers.state?.nextPrayer;
+  const location = prayers.state?.settings.location;
+  return children({
+    prayer: {
+      name: 'Adhan',
+      content: (
+        <PrayerCard
+          title="Adhan"
+          name={next && prayerNames[next.name]}
+          time={next && prayerTimeLabel(next.time, location?.zone)}
+          minutes={
+            next
+              ? Math.max(0, Math.ceil((next.time - date.getTime()) / 60_000))
+              : undefined
+          }
+        >
+          <Button asChild variant="plain" className="dashboard-pill">
+            <Link to="/prayers">
+              {location ? 'Prayer alarms' : 'Set prayer location'}
+            </Link>
+          </Button>
+        </PrayerCard>
+      ),
+    },
+    qibla: {
+      name: 'Qibla',
+      content: <QiblaCard location={location ?? undefined} />,
+    },
+  });
+}
+
+export function PrayerCard({
+  title,
+  name,
+  time,
+  minutes,
+  children,
+}: {
+  title: string;
+  name?: string | null;
+  time?: string | null;
+  minutes?: number;
+  children: ReactNode;
+}) {
+  return (
+    <DashboardTile tone="amber">
+      <Heading as="h2" className="dashboard-card-title">
+        {title}
+      </Heading>
+      <span className="dashboard-lantern">
+        <PrayerLantern dimensions="100%" />
+      </span>
+      {name && <Text className="dashboard-prayer-name">{name}</Text>}
+      {time && (
+        <Text className="dashboard-prayer-time">
+          {time}
+          {minutes !== undefined && (
+            <span>
+              {' '}
+              · {minutes >= 60 ? `${Math.floor(minutes / 60)}h ` : ''}
+              {minutes % 60}m
+            </span>
+          )}
+        </Text>
+      )}
+      <div className="dashboard-prayer-action">{children}</div>
+    </DashboardTile>
+  );
+}
+
+const prayerLabels = [
+  ...Object.values(prayerNames).slice(0, 1),
+  'Sunrise',
+  ...Object.values(prayerNames).slice(1),
+  'Sunset',
+];
+
+function localDay(date: Date) {
+  return `${date.getDate()}-${date.getMonth() + 1}-${date.getFullYear()}`;
+}
+
+async function getWebPrayers(
+  coords: DashboardCoordinates,
+  date: Date,
+  signal: AbortSignal
+) {
+  const params = new URLSearchParams({
+    latitude: String(coords.latitude),
+    longitude: String(coords.longitude),
+    method: '2',
+    iso8601: 'true',
+  });
+  const response = await fetch(
+    `https://api.aladhan.com/v1/timings/${localDay(date)}?${params}`,
+    { signal }
+  );
+  if (!response.ok) throw new Error('Prayer times are unavailable');
+  const body = await response.json();
+  const times = prayerLabels.map((name) => ({
+    name,
+    time: Date.parse(body?.data?.timings?.[name]),
+  }));
+  if (times.some(({ time }) => !Number.isFinite(time)))
+    throw new Error('Prayer times are incomplete');
+  return times.sort((a, b) => a.time - b.time);
+}
+
+function WebPrayerCards({
+  date,
+  children,
+}: {
+  date: Date;
+  children: CardsRender;
+}) {
+  const [coords, setCoords] = useState<DashboardCoordinates>();
+  const [locationStatus, setLocationStatus] = useState<
+    'idle' | 'pending' | 'error'
+  >('idle');
+  const locate = useCallback(() => {
+    if (!navigator.geolocation) return setLocationStatus('error');
+    setLocationStatus('pending');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords: position }) => {
+        setCoords({
+          latitude: position.latitude,
+          longitude: position.longitude,
+        });
+        setLocationStatus('idle');
+      },
+      () => setLocationStatus('error'),
+      { timeout: 10_000, maximumAge: 300_000 }
+    );
+  }, []);
+  useEffect(() => {
+    let active = true;
+    void navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((permission) => {
+        if (active && permission.state === 'granted') locate();
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [locate]);
+  const today = localDay(date);
+  const tomorrow = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate() + 1
+  );
+  const query = useQuery({
+    queryKey: ['dashboard-prayers', coords, today],
+    enabled: !!coords,
+    staleTime: 30 * 60_000,
+    queryFn: async ({ signal }) => {
+      if (!coords) throw new Error('Location unavailable');
+      return Promise.all([
+        getWebPrayers(coords, date, signal),
+        getWebPrayers(coords, tomorrow, signal),
+      ]);
+    },
+  });
+  const next = query.data
+    ?.flat()
+    .filter(
+      ({ name, time }) =>
+        name !== 'Sunset' && name !== 'Sunrise' && time > date.getTime()
+    )
+    .sort((a, b) => a.time - b.time)[0];
+  const button = (
+    <Button className="dashboard-pill" variant="plain" onClick={locate}>
+      {locationStatus === 'error' ? 'Retry location' : 'Use my location'}
+    </Button>
+  );
+
+  return children({
+    prayer: {
+      name: 'Next Prayer',
+      content: (
+        <PrayerCard
+          title="Next Prayer"
+          name={next?.name}
+          time={next && prayerTimeLabel(next.time)}
+          minutes={next && Math.ceil((next.time - date.getTime()) / 60_000)}
+        >
+          {locationStatus === 'pending' || (coords && query.isPending) ? (
+            <Loader role="status" aria-label="Loading prayer times" />
+          ) : query.isError ? (
+            <SomethingWentWrong
+              transparent
+              onRetry={() => void query.refetch()}
+            />
+          ) : query.data ? (
+            <DashboardDialog label="Prayer times" title="Prayer times">
+              <PrayerSchedule
+                days={query.data}
+                nextTime={next?.time}
+                date={date}
+              />
+            </DashboardDialog>
+          ) : (
+            button
+          )}
+        </PrayerCard>
+      ),
+    },
+    qibla: {
+      name: 'Qibla',
+      content: <QiblaCard location={coords} webLocate={locate} />,
+    },
+  });
+}
+
+type ScheduledPrayer = { name: string; time: number };
+
+function PrayerSchedule({
+  days,
+  nextTime,
+  date,
+}: {
+  days: [ScheduledPrayer[], ScheduledPrayer[]];
+  nextTime?: number;
+  date: Date;
+}) {
+  const [today, tomorrow] = days;
+  const sunset = today.find(({ name }) => name === 'Sunset');
+  const maghrib = today.find(({ name }) => name === 'Maghrib');
+  const sharedSunset = sunset?.time === maghrib?.time;
+  const nextTomorrow = tomorrow.find(({ time }) => time === nextTime);
+  return (
+    <>
+      <Text className="dashboard-schedule-date">
+        {new Intl.DateTimeFormat(undefined, { dateStyle: 'full' }).format(date)}
+      </Text>
+      <dl className="dashboard-schedule">
+        {today
+          .filter(({ name }) => !sharedSunset || name !== 'Sunset')
+          .map(({ name, time }) => (
+            <div key={name} data-next-prayer={time === nextTime || undefined}>
+              <dt>
+                {name}
+                {name === 'Maghrib' && sharedSunset && <small>Sunset</small>}
+              </dt>
+              <dd>
+                {time === nextTime && <small>Next</small>}{' '}
+                {prayerTimeLabel(time)}
+              </dd>
+            </div>
+          ))}
+        {nextTomorrow && (
+          <div data-next-prayer="true">
+            <dt>
+              {nextTomorrow.name}
+              <small>Tomorrow</small>
+            </dt>
+            <dd>
+              <small>Next</small> {prayerTimeLabel(nextTomorrow.time)}
+            </dd>
+          </div>
+        )}
+      </dl>
+    </>
+  );
+}
+
+function DashboardDialog({
+  label,
+  title,
+  children,
+}: {
+  label: string;
+  title: string;
+  children: ReactNode;
+}) {
+  const { surface, border } = useSemanticColors();
+  return (
+    <Dialog.Root
+      placement="center"
+      size="sm"
+      scrollBehavior="inside"
+      lazyMount
+      unmountOnExit
+    >
+      <Dialog.Trigger asChild>
+        <Button className="dashboard-pill" variant="plain">
+          {label}
+        </Button>
+      </Dialog.Trigger>
+      <Portal>
+        <Dialog.Backdrop />
+        <Dialog.Positioner>
+          <Dialog.Content
+            className="dashboard-dialog"
+            bg={surface.content}
+            borderWidth="1px"
+            borderRadius="24px"
+            borderColor={border.subtle}
+            w="calc(100% - 24px)"
+            css={dashboardGlass}
+          >
+            <Dialog.Header className="dashboard-dialog-heading">
+              <Dialog.Title fontSize="xl" fontWeight="semibold">
+                {title}
+              </Dialog.Title>
+            </Dialog.Header>
+            <Dialog.CloseTrigger asChild>
+              <CloseButton />
+            </Dialog.CloseTrigger>
+            <Dialog.Body pb="6">{children}</Dialog.Body>
+          </Dialog.Content>
+        </Dialog.Positioner>
+      </Portal>
+    </Dialog.Root>
+  );
+}
+
+function QiblaCard({
+  location,
+  webLocate,
+}: {
+  location?: DashboardCoordinates & { label?: string };
+  webLocate?: () => void;
+}) {
+  const [device, setDevice] = useState<DashboardCoordinates>();
+  const [locating, setLocating] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [reading, setReading] = useState<HeadingReading>();
+  const latitude = device?.latitude;
+  const longitude = device?.longitude;
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    let active = true;
+    void Geolocation.checkPermissions()
+      .then(async ({ coarseLocation }) => {
+        if (!active || coarseLocation !== 'granted') return;
+        const coords = await currentCompassLocation();
+        if (active) setDevice(coords);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!isAndroidApp || latitude === undefined || longitude === undefined)
+      return;
+    let active = true;
+    let listener: PluginListenerHandle | undefined;
+    void Compass.addListener('heading', (value) => {
+      if (active) setReading(value);
+    })
+      .then(async (handle) => {
+        if (!active) return handle.remove();
+        listener = handle;
+        await Compass.start({ latitude, longitude });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      void listener?.remove();
+      void Compass.stop().catch(() => {});
+    };
+  }, [latitude, longitude]);
+
+  async function locate() {
+    setLocating(true);
+    setFailed(false);
+    try {
+      const permission = await Geolocation.requestPermissions({
+        permissions: ['coarseLocation'],
+      });
+      if (permission.coarseLocation !== 'granted')
+        throw new Error('Location unavailable');
+      setDevice(await currentCompassLocation());
+    } catch {
+      setFailed(true);
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  const position = device ?? location;
+  const bearing = position && getQiblaBearing(position);
+  const heading = device ? reading?.degrees : undefined;
+  const turn =
+    bearing === undefined || heading === undefined
+      ? undefined
+      : headingDifference(bearing, heading);
+  const status =
+    turn === undefined
+      ? undefined
+      : Math.abs(turn) <= 4
+        ? 'Facing Qibla'
+        : `Turn ${turn < 0 ? 'left' : 'right'} ${Math.round(Math.abs(turn))}°`;
+  const bearingLabel =
+    bearing === undefined
+      ? undefined
+      : `${normalizeBearing(Math.round(bearing))}° from true north`;
+  return (
+    <DashboardTile tone="blue">
+      <Heading as="h2" className="dashboard-card-title">
+        Qibla
+      </Heading>
+      <div className="dashboard-qibla-body">
+        <CompassDial bearing={bearing} heading={heading} />
+        <Text className="dashboard-qibla-status">
+          {status ?? bearingLabel ?? 'Find direction'}
+        </Text>
+      </div>
+      <DashboardDialog label="Compass" title="Qibla compass">
+        <div className="dashboard-compass-detail">
+          <CompassDial bearing={bearing} heading={heading} />
+        </div>
+        {status && <Text fontWeight="bold">{status}</Text>}
+        {bearingLabel && (
+          <Text>
+            {bearingLabel}
+            {!device && location?.label && location.label !== 'Device location'
+              ? ` · ${location.label}`
+              : ''}
+          </Text>
+        )}
+        {position && bearing === undefined && (
+          <Text>No unique bearing is available for this location.</Text>
+        )}
+        {device && reading?.calibrate && (
+          <Text>
+            Move your phone in a figure eight to calibrate the compass.
+          </Text>
+        )}
+        {device && reading?.level && (
+          <Text>Hold your phone flatter to read the compass.</Text>
+        )}
+        {bearingLabel &&
+          heading === undefined &&
+          !reading?.calibrate &&
+          !reading?.level && (
+            <Text>
+              Live alignment is unavailable. Use the bearing from true north.
+            </Text>
+          )}
+        {failed && <Text>Could not access your current location.</Text>}
+        {isAndroidApp ? (
+          <Button
+            mt="3"
+            variant="outline"
+            disabled={locating}
+            onClick={() => void locate()}
+          >
+            {locating ? 'Finding location…' : 'Use my location'}
+          </Button>
+        ) : (
+          !position && (
+            <Button mt="3" variant="outline" onClick={webLocate}>
+              Use my location
+            </Button>
+          )
+        )}
+      </DashboardDialog>
+    </DashboardTile>
+  );
+}
+
+async function currentCompassLocation() {
+  const { coords } = await Geolocation.getCurrentPosition({
+    enableHighAccuracy: false,
+    timeout: 15_000,
+    maximumAge: 60_000,
+  });
+  return { latitude: coords.latitude, longitude: coords.longitude };
+}
+
+function CompassDial({
+  bearing,
+  heading,
+}: {
+  bearing?: number;
+  heading?: number;
+}) {
+  return (
+    <div className="dashboard-compass" aria-hidden="true">
+      <div
+        className="dashboard-compass-face"
+        style={{ transform: `rotate(${-(heading ?? 0)}deg)` }}
+      >
+        <span>N</span>
+        <span>E</span>
+        <span>S</span>
+        <span>W</span>
+        {bearing !== undefined && (
+          <div
+            className="dashboard-compass-needle"
+            style={{ transform: `rotate(${bearing}deg)` }}
+          />
+        )}
+        <i />
+      </div>
+    </div>
+  );
+}

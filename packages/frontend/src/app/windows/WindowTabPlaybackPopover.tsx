@@ -1,6 +1,7 @@
 import { Box, chakra, Popover, Portal, Stack, Text } from '@chakra-ui/react';
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   type PointerEvent,
   type ReactElement,
@@ -19,6 +20,7 @@ export interface WindowTabPlaybackAnchor {
   trigger?: ReactNode;
   onPointerEnter?: (event: PointerEvent) => void;
   onPointerLeave?: (event: PointerEvent) => void;
+  onActivate?: (fromPointer: boolean) => void;
 }
 
 export type WindowTabPlaybackMode = 'hover' | 'manual';
@@ -27,6 +29,7 @@ export function WindowTabPlaybackPopover({
   accent,
   appearance,
   disabled,
+  activeWindowId,
   mode,
   onChange,
   playback,
@@ -36,6 +39,7 @@ export function WindowTabPlaybackPopover({
   accent: string;
   appearance?: WindowTabAppearance;
   disabled: boolean;
+  activeWindowId?: string;
   mode?: WindowTabPlaybackMode;
   onChange: (mode?: WindowTabPlaybackMode) => void;
   playback?: WindowTabPlaybackState;
@@ -44,11 +48,15 @@ export function WindowTabPlaybackPopover({
 }) {
   const { icon, surface, text, border } = useSemanticColors();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const suppressHover = useRef(false);
   const open = !disabled && Boolean(playback && mode);
   const accentColor = system.token.var(`colors.${accent}`, accent);
   const clearTimer = () => clearTimeout(timer.current);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  useLayoutEffect(() => {
+    clearTimeout(timer.current);
+  }, [activeWindowId]);
 
   useEffect(() => {
     if (disabled) clearTimeout(timer.current);
@@ -61,12 +69,13 @@ export function WindowTabPlaybackPopover({
   function enterTab(event: PointerEvent) {
     if (event.pointerType !== 'mouse') return;
     clearTimer();
-    if (playback && !disabled && !mode)
+    if (playback && !disabled && !mode && !suppressHover.current)
       timer.current = setTimeout(() => onChange('hover'), 180);
   }
 
   function leave(event: PointerEvent) {
     if (event.pointerType !== 'mouse') return;
+    suppressHover.current = false;
     clearTimer();
     if (mode === 'hover') timer.current = setTimeout(() => onChange(), 220);
   }
@@ -93,6 +102,10 @@ export function WindowTabPlaybackPopover({
           open,
           onPointerEnter: enterTab,
           onPointerLeave: leave,
+          onActivate: (fromPointer) => {
+            if (fromPointer) suppressHover.current = true;
+            clearTimer();
+          },
           trigger: playback && !disabled && (
             <Popover.Trigger asChild>
               <chakra.button

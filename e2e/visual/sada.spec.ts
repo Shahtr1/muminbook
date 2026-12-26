@@ -1734,7 +1734,6 @@ for (const mode of ['light', 'dark'] as const) {
     await sadaSession(page);
     const mobile = info.project.name === 'mobile';
     const dark = mode === 'dark';
-    const brand = 'rgb(39, 166, 159)';
     await page.addInitScript(
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       mode
@@ -1743,7 +1742,10 @@ for (const mode of ['light', 'dark'] as const) {
 
     const tile = page.getByRole('button', { name: 'Sada', exact: true });
     await tile.scrollIntoViewIfNeeded();
-    await expectSadaMark(tile, dark ? 'rgb(106, 226, 217)' : brand);
+    await expectSadaMark(
+      tile,
+      dark ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
+    );
     await capture(tile, info, 'dashboard-tile');
 
     await page

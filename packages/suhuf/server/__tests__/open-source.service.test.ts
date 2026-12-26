@@ -67,6 +67,29 @@ it('returns the existing file workspace before applying new-window limits', asyn
   );
 });
 
+it('saves the selected Quran ayah with the new workspace', async () => {
+  const source = openSourceSchema.parse({
+    kind: 'book',
+    source: 'indopak',
+    ayahUuid: 208,
+    division: { divisionType: QuranDivisionType.Surah, divisionNumber: 2 },
+  });
+  await openSource(userId, source, createWindow, states);
+  const positionKey = Buffer.from(
+    JSON.stringify(['reading', 'indopak', 'surah', 2])
+  ).toString('hex');
+  expect(vi.mocked(createSuhuf).mock.calls[0][0].config?.positions).toEqual({
+    [positionKey]: { id: 'ayah-208', uuid: 208, offset: 0, word: 0 },
+  });
+  expect(
+    openSourceSchema.safeParse({
+      kind: 'book',
+      source: 'indopak',
+      ayahUuid: 208,
+    }).success
+  ).toBe(false);
+});
+
 it.each([undefined, true])(
   'rejects missing, foreign, or trashed files (%s)',
   async (state) => {

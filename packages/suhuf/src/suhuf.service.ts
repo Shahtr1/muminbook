@@ -107,6 +107,7 @@ export const openSuhufSource = (data: {
   source: string;
   name?: string;
   division?: QuranDivisionSelection;
+  ayahUuid?: number;
 }) => API.post<{ suhufId: string; existing: boolean }>('/suhuf/open', data);
 export const getFileWorkspace = (fileId: string, signal?: AbortSignal) =>
   API.get<{ suhufId: string; title: string } | null>(

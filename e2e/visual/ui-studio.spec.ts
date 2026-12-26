@@ -141,9 +141,9 @@ test('UI Studio previews the Android prayer tile', async ({ page }) => {
   await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder('Search the studio').fill('Adhan Time');
   const preview = page.getByRole('link', {
-    name: /ADHAN TIME Next prayer/,
+    name: 'Prayer times',
   });
-  await expect(preview).toContainText('Next prayer at 4:15 PM');
+  await expect(page.getByText('4:15 PM', { exact: false })).toBeVisible();
   const shortcuts = page.getByRole('navigation', { name: 'Available offline' });
   await expect(
     shortcuts.getByRole('link', { name: 'Adhan time', exact: true })
@@ -983,7 +983,10 @@ for (const mode of ['light', 'dark'] as const) {
 
     if (info.project.use.hasTouch) await sada.tap();
     else {
+      await page.clock.install();
       await sada.click();
+      await page.clock.fastForward(250);
+      await expect(controls).toBeHidden();
       await page.mouse.move(0, 0);
     }
     await expect(sada).toHaveAttribute('aria-current', 'page');

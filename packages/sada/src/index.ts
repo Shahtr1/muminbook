@@ -42,6 +42,7 @@ export {
   sadaTabAppearance,
 } from './sadaIdentity';
 export { sadaName } from './sadaName';
+export { sadaGlassBackground } from './sadaColors';
 export {
   createSadaCatalog,
   formatTime as formatSadaPlaybackTime,
