@@ -15,7 +15,6 @@ import { LuPencil } from '../icons/SadaIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import {
   defaultSadaWorkspace,
-  sadaBrowseCategories,
   type SadaPlaylist,
   type SadaWorkspace,
   type SadaWorkspaceConfig,
@@ -24,7 +23,11 @@ import { PlaylistEditor } from './PlaylistEditor';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 import type { SadaDownloads } from '../downloads';
-import { DownloadAction, recordingDownloadGroup } from './SadaDownloads';
+import {
+  DownloadAction,
+  recordingDownloadGroup,
+  SadaCategoryTabs,
+} from './SadaDownloads';
 
 import { SadaTrackRow } from './SadaTrackRow';
 
@@ -157,43 +160,32 @@ export function SadaBrowse({
       hidden={hidden}
     >
       <div className="sada-browse-header">
-        <h1>Quran recitations</h1>
+        {!downloads && <h1>Quran recitations</h1>}
         {!selectedReciter && searchInput}
-        <div
+        <SadaCategoryTabs
           className={
             downloads ? 'sada-toggle sada-download-tabs' : 'sada-toggle'
           }
-          role="group"
-          aria-label="Browse by"
-        >
-          {onOpenDownloads && (
-            <button
-              type="button"
-              aria-pressed={false}
-              onClick={onOpenDownloads}
-            >
-              Downloads
-            </button>
-          )}
-          {sadaBrowseCategories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={category === item}
-              onClick={() =>
-                updateWorkspace({
-                  category: item,
-                  reciter: '',
-                  ...(selectedReciter && {
-                    search: item === 'Reciters' ? reciterSearch.current : '',
-                  }),
-                })
-              }
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+          category={category}
+          onChange={(item) =>
+            updateWorkspace({
+              category: item,
+              reciter: '',
+              ...(selectedReciter && {
+                search: item === 'Reciters' ? reciterSearch.current : '',
+              }),
+            })
+          }
+        />
+        {onOpenDownloads && (
+          <button
+            type="button"
+            className="sada-playlist-button"
+            onClick={onOpenDownloads}
+          >
+            Downloaded only
+          </button>
+        )}
       </div>
       <div
         className="sada-library"

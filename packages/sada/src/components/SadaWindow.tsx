@@ -45,7 +45,6 @@ import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
 import { SadaDownloadLibrary } from './SadaDownloads';
 import type { SadaDownloads } from '../downloads';
-import { sadaBrowseCategories } from '../sadaWorkspace';
 
 type PlaylistSelection = {
   id: string;
@@ -84,9 +83,7 @@ export function SadaWindow({
   const listTrigger = useRef<HTMLButtonElement>(null);
   const playlistTrigger = useRef<HTMLButtonElement>(null);
   const [playlist, setPlaylist] = useState<PlaylistSelection>();
-  const [downloadsSelected, setDownloadsSelected] = useState(
-    Boolean(downloads)
-  );
+  const [downloadsSelected, setDownloadsSelected] = useState(false);
   const showDownloads = Boolean(
     downloads && (downloadsOnly || downloadsSelected)
   );
@@ -138,35 +135,8 @@ export function SadaWindow({
           {!nowPlaying && downloads && showDownloads && (
             <SadaDownloadLibrary
               downloads={downloads}
-              tabs={
-                !downloadsOnly && (
-                  <div
-                    className="sada-toggle sada-download-tabs"
-                    role="group"
-                    aria-label="Browse by"
-                  >
-                    <button type="button" aria-pressed="true">
-                      Downloads
-                    </button>
-                    {sadaBrowseCategories.map((category) => (
-                      <button
-                        key={category}
-                        type="button"
-                        aria-pressed="false"
-                        onClick={() => {
-                          onWorkspaceChange?.({
-                            category,
-                            reciter: '',
-                            search: '',
-                          });
-                          setDownloadsSelected(false);
-                        }}
-                      >
-                        {category}
-                      </button>
-                    ))}
-                  </div>
-                )
+              onShowCatalog={
+                downloadsOnly ? undefined : () => setDownloadsSelected(false)
               }
             />
           )}

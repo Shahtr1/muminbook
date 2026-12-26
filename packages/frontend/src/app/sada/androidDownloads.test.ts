@@ -13,7 +13,12 @@ import {
   type DownloadStatus,
 } from './androidDownloads';
 
-const bridge = vi.hoisted(() => ({ status: vi.fn(), enqueue: vi.fn() }));
+const bridge = vi.hoisted(() => ({
+  status: vi.fn(),
+  enqueue: vi.fn(),
+  beginBatch: vi.fn(),
+  endBatch: vi.fn(),
+}));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { convertFileSrc: (url: string) => url },
   registerPlugin: () => bridge,
@@ -114,6 +119,11 @@ describe('Android Sada downloads', () => {
     bridge.enqueue.mockResolvedValue(undefined);
     const resolve = vi.fn(async () => 'https://example.com/recitation.mp3');
     await startAndroidDownloads([one, two], false, resolve);
+    expect(bridge.beginBatch).toHaveBeenCalledWith({
+      keys: [one.id, two.id],
+      title: 'Sada downloads',
+    });
+    expect(bridge.endBatch).toHaveBeenCalled();
     expect(resolve).toHaveBeenCalledExactlyOnceWith(two);
     expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith({
       key: two.id,
@@ -121,5 +131,22 @@ describe('Android Sada downloads', () => {
       url: 'https://example.com/recitation.mp3',
       mobileData: false,
     });
+  });
+
+  it('keeps the successful surah queued and finishes the batch when another source fails', async () => {
+    bridge.status.mockResolvedValue({});
+    bridge.enqueue.mockClear().mockResolvedValue(undefined);
+    bridge.endBatch.mockClear();
+    const resolve = vi.fn(async (track: Recitation) => {
+      if (track.id === two.id) throw new Error('Recording unavailable');
+      return 'https://example.com/recitation.mp3';
+    });
+    await expect(
+      startAndroidDownloads([one, two], false, resolve)
+    ).rejects.toThrow('Some recordings could not start.');
+    expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ key: one.id })
+    );
+    expect(bridge.endBatch).toHaveBeenCalledOnce();
   });
 });

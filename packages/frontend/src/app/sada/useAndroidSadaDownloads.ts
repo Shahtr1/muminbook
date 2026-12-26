@@ -48,10 +48,11 @@ export function useAndroidSadaDownloads(
     enabled,
     retry: false,
     refetchInterval: (query) =>
-      preparing.length > 0 ||
-      Object.values(query.state.data ?? {}).some(
-        (item) => item?.state === 'active' || item?.state === 'waiting'
-      )
+      !query.state.error &&
+      (preparing.length > 0 ||
+        Object.values(query.state.data ?? {}).some(
+          (item) => item?.state === 'active' || item?.state === 'waiting'
+        ))
         ? 1000
         : false,
   });
@@ -106,7 +107,8 @@ export function useAndroidSadaDownloads(
         tracks,
         next.mobileData,
         (track) => loadQuranChapterAudio(client, track),
-        generation
+        generation,
+        group.title
       );
     } catch (error) {
       toast.error(
@@ -167,7 +169,9 @@ export function useAndroidSadaDownloads(
       };
     }),
     pending: libraryQuery.isPending || statusQuery.isPending,
-    failed: libraryQuery.isError || statusQuery.isError,
+    failed:
+      (libraryQuery.isError && !libraryQuery.data) ||
+      (statusQuery.isError && !statusQuery.data),
     retry: () => {
       void libraryQuery.refetch();
       void statusQuery.refetch();

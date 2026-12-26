@@ -354,21 +354,22 @@
   border-bottom: 1px solid var(--sada-divider);
 }
 
-.sada-download-tabs,
-.sada-download-network {
-  margin: 8px 12px;
+.sada-download-settings .sada-icon-button {
+  width: var(--window-header-control-width, 36px);
+  height: var(--window-header-control-height, 36px);
 }
 
 .sada-download-tabs {
   max-width: 100%;
   overflow-x: auto;
-  margin-inline: 0;
+  margin-block: 8px;
 }
 
 .sada-download-network {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 12px;
 }
 
 .sada-track + .sada-track,

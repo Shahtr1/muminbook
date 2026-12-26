@@ -51,7 +51,7 @@ export const sadaStudio = {
       name: 'Sada Downloads',
       variants: 'Available to download, in progress, and saved',
       description:
-        'Start a sample download, finish it, and play or remove the saved recitation.',
+        'Start a sample download, finish it, and play or remove the saved recitation. Open the gear to change the mobile data setting.',
       usage: '<SadaDownloadLibrary downloads={downloads} />',
       Preview: SadaDownloadsPreview,
     },

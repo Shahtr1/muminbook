@@ -16,6 +16,7 @@ import { MobileSearchButton } from './MobileSearchButton';
 
 export const WindowNavbar = ({
   contentRef,
+  endActionsRef,
   onClose,
   onMinimize,
   isWindowBusy,
@@ -190,6 +191,14 @@ export const WindowNavbar = ({
           },
         }}
       >
+        {endActionsRef && (
+          <Flex
+            ref={endActionsRef}
+            align="center"
+            flexShrink={0}
+            _empty={{ display: 'none' }}
+          />
+        )}
         <DarkModeToggle variant="window" height="100%" />
         <chakra.button
           type="button"

@@ -16,6 +16,7 @@ import {
   DownloadAction,
   recordingDownloadGroup,
   SadaDownloadLibrary,
+  SadaDownloadSettings,
 } from './SadaDownloads';
 import type { SadaDownloads } from '../downloads';
 
@@ -46,6 +47,7 @@ export function SadaDownloadsPreview() {
     <SadaPlaybackProvider preview>
       <Box className="sada-ui" style={palette}>
         <Stack p={3} direction="row" align="center">
+          <SadaDownloadSettings downloads={downloads} />
           <DownloadAction group={group} downloads={downloads} />
           {step === 'downloading' && (
             <button type="button" onClick={() => setStep('ready')}>

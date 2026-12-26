@@ -1,6 +1,11 @@
 package com.muminbook.app.recitation;
 
+import android.Manifest;
 import android.app.DownloadManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.database.Cursor;
@@ -8,26 +13,48 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.net.Uri;
 import android.os.Environment;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import org.json.JSONException;
 
-@CapacitorPlugin(name = "RecitationDownloads")
+@CapacitorPlugin(name = "RecitationDownloads", permissions = {
+    @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+})
 public class RecitationDownloadsPlugin extends Plugin {
     private static final String DIRECTORY = "sada";
+    private static final String CHANNEL = "sada_downloads";
+    private static final int NOTIFICATION_ID = 4061;
     private DownloadManager manager;
     private SharedPreferences recordings;
     private SQLiteOpenHelper library;
+    private final ScheduledExecutorService notificationWorker = Executors.newSingleThreadScheduledExecutor();
+    private List<String> batchKeys = Collections.emptyList();
+    private String batchTitle = "";
+    private boolean preparingBatch;
 
     @Override
     public void load() {
         manager = getContext().getSystemService(DownloadManager.class);
+        notifications().createNotificationChannel(new NotificationChannel(
+            CHANNEL, "Sada downloads", NotificationManager.IMPORTANCE_LOW
+        ));
+        notificationWorker.scheduleWithFixedDelay(this::publishBatchProgress, 0, 1, TimeUnit.SECONDS);
         recordings = getContext().getSharedPreferences("sada-downloads", Context.MODE_PRIVATE);
         library = new SQLiteOpenHelper(getContext(), "sada.db", null, 1) {
             @Override
@@ -107,7 +134,7 @@ public class RecitationDownloadsPlugin extends Plugin {
             DownloadManager.Request request = new DownloadManager.Request(source)
                 .setTitle(call.getString("title", "Quran recitation"))
                 .setMimeType("audio/mpeg")
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN)
                 .setDestinationInExternalFilesDir(getContext(), Environment.DIRECTORY_MUSIC,
                     DIRECTORY + "/" + file.getName());
             if (!Boolean.TRUE.equals(call.getBoolean("mobileData", false))) {
@@ -122,6 +149,103 @@ public class RecitationDownloadsPlugin extends Plugin {
             call.resolve();
         } catch (RuntimeException error) {
             call.reject("Could not start the recitation download", error);
+        }
+    }
+
+    @PluginMethod
+    public synchronized void beginBatch(PluginCall call) {
+        var input = call.getArray("keys");
+        var keys = new LinkedHashSet<String>();
+        if (input == null || input.length() == 0) {
+            call.reject("Missing recitation downloads");
+            return;
+        }
+        try {
+            for (int index = 0; index < input.length(); index++) {
+                String key = input.getString(index);
+                if (!validKey(key)) {
+                    call.reject("Invalid recitation download");
+                    return;
+                }
+                keys.add(key);
+            }
+        } catch (JSONException error) {
+            call.reject("Invalid recitation downloads", error);
+            return;
+        }
+        // Keep in-flight transfers in the aggregate when another group is added.
+        boolean hasPreviousBatch = !batchKeys.isEmpty();
+        keys.addAll(batchKeys);
+        batchKeys = new ArrayList<>(keys);
+        batchTitle = hasPreviousBatch ? "Sada downloads" : call.getString("title", "Sada downloads");
+        preparingBatch = true;
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") == com.getcapacitor.PermissionState.PROMPT) {
+            requestPermissionForAlias("notifications", call, "notificationPermission");
+        } else {
+            call.resolve();
+        }
+    }
+
+    @PermissionCallback
+    private void notificationPermission(PluginCall call) {
+        call.resolve();
+    }
+
+    @PluginMethod
+    public synchronized void endBatch(PluginCall call) {
+        preparingBatch = false;
+        call.resolve();
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        notificationWorker.shutdownNow();
+    }
+
+    private NotificationManager notifications() {
+        return getContext().getSystemService(NotificationManager.class);
+    }
+
+    private synchronized void publishBatchProgress() {
+        if (batchKeys.isEmpty()) return;
+        try {
+            Map<String, JSObject> states = snapshot();
+            int ready = 0;
+            int failed = 0;
+            int active = 0;
+            int waiting = 0;
+            int total = batchKeys.size();
+            for (String key : batchKeys) {
+                JSObject entry = states.get(key);
+                String state = entry == null ? "failed" : entry.getString("state");
+                if ("ready".equals(state)) ready++;
+                else if ("waiting".equals(state)) waiting++;
+                else if ("active".equals(state)) active++;
+                else if (!preparingBatch) failed++;
+            }
+            boolean running = preparingBatch || active + waiting > 0;
+            String message = ready + " of " + total + " surahs saved";
+            if (failed > 0) message += " · " + failed + " failed";
+            else if (waiting > 0 && active == 0 && !preparingBatch) message += " · Waiting for network";
+            if (notifications().areNotificationsEnabled()) {
+                Notification.Builder notification = new Notification.Builder(getContext(), CHANNEL)
+                    .setSmallIcon(!running && failed == 0 ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download)
+                    .setContentTitle(batchTitle)
+                    .setContentText(message)
+                    .setStyle(new Notification.BigTextStyle().bigText(message))
+                    .setOnlyAlertOnce(true)
+                    .setOngoing(running)
+                    .setAutoCancel(!running);
+                var launch = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
+                if (launch != null) notification.setContentIntent(PendingIntent.getActivity(
+                    getContext(), 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
+                ));
+                if (running) notification.setProgress(total, ready, false);
+                notifications().notify(NOTIFICATION_ID, notification.build());
+            }
+            if (!running) batchKeys = Collections.emptyList();
+        } catch (RuntimeException error) {
+            // Android may temporarily make the download service or storage unavailable.
         }
     }
 
@@ -147,11 +271,19 @@ public class RecitationDownloadsPlugin extends Plugin {
     private Map<String, JSObject> snapshot(Map<Long, String> keys) {
         Map<String, JSObject> states = new HashMap<>();
         if (keys.isEmpty()) return states;
-        long[] ids = new long[keys.size()];
-        int index = 0;
-        for (long id : keys.keySet()) ids[index++] = id;
+        List<Long> ids = new ArrayList<>(keys.keySet());
+        // Bound each query so libraries with thousands of recordings remain readable.
+        for (int start = 0; start < ids.size(); start += 100) {
+            long[] page = ids.subList(start, Math.min(start + 100, ids.size())).stream()
+                .mapToLong(Long::longValue).toArray();
+            readStatuses(keys, states, page);
+        }
+        return states;
+    }
+
+    private void readStatuses(Map<Long, String> keys, Map<String, JSObject> states, long[] ids) {
         try (Cursor rows = manager.query(new DownloadManager.Query().setFilterById(ids))) {
-            if (rows == null) return states;
+            if (rows == null) throw new IllegalStateException("Download status unavailable");
             while (rows.moveToNext()) {
                 String key = keys.get(rows.getLong(rows.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)));
                 if (key == null) continue;
@@ -172,7 +304,6 @@ public class RecitationDownloadsPlugin extends Plugin {
                 states.put(key, entry);
             }
         }
-        return states;
     }
 
     @PluginMethod
@@ -193,6 +324,9 @@ public class RecitationDownloadsPlugin extends Plugin {
     @PluginMethod
     public synchronized void pause(PluginCall call) {
         try {
+            batchKeys = Collections.emptyList();
+            preparingBatch = false;
+            notifications().cancel(NOTIFICATION_ID);
             snapshot().forEach((key, entry) -> {
                 String state = entry.getString("state");
                 if ("active".equals(state) || "waiting".equals(state)) removeRecording(key);

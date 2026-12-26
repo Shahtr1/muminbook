@@ -1,6 +1,7 @@
 import {
   createSadaCatalog,
   sadaName,
+  SadaDownloadSettings,
   SadaWindow,
   type SadaDownloads,
 } from '@muminbook/sada';
@@ -8,13 +9,20 @@ import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   loadQuranChapterAudio,
   quranRecitationCatalog,
 } from '@muminbook/web/reading/api/quranRecitations';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Navigate,
+  useLocation,
+  useNavigate,
+  useOutletContext,
+} from 'react-router-dom';
+import type { WindowOutletContext } from '../windows/types';
 import { useSadaWorkspace } from './hooks/useSadaWorkspace';
 import {
   androidSadaDownloadsPath,
@@ -35,8 +43,14 @@ export function SadaRoute() {
 function AndroidSada() {
   const online = useOnline();
   const { downloads } = useAndroidSadaDownloads(online);
+  const header = useOutletContext<WindowOutletContext | null>()
+    ?.headerEndActionsSlot;
   return online ? (
-    <OnlineSada downloads={downloads} />
+    <>
+      {header &&
+        createPortal(<SadaDownloadSettings downloads={downloads} />, header)}
+      <OnlineSada downloads={downloads} />
+    </>
   ) : (
     <Navigate to={androidSadaDownloadsPath} replace />
   );

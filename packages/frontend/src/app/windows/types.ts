@@ -35,6 +35,7 @@ export interface WindowAppIdentity {
 export interface WindowHeaderProps {
   title: string;
   contentRef: Ref<HTMLDivElement>;
+  endActionsRef?: Ref<HTMLDivElement>;
   onMinimize: () => void;
   onClose: () => void;
   isWindowBusy?: boolean;
@@ -42,6 +43,7 @@ export interface WindowHeaderProps {
 
 export interface WindowOutletContext {
   headerSlot: HTMLDivElement | null;
+  headerEndActionsSlot?: HTMLDivElement | null;
   tabBarActionsSlot: HTMLDivElement | null;
   setWindowChromeHidden: (hidden: boolean) => void;
 }

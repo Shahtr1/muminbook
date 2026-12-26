@@ -13,5 +13,6 @@ export {
   LuPencil,
   LuCheck,
   LuDownload,
+  LuSettings,
   LuTrash2,
 } from 'react-icons/lu';

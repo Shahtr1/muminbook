@@ -28,6 +28,8 @@ const native = registerPlugin<{
     mobileData: boolean;
   }): Promise<void>;
   pause(): Promise<void>;
+  beginBatch(options: { keys: string[]; title: string }): Promise<void>;
+  endBatch(): Promise<void>;
   remove(options: { key: string }): Promise<void>;
 }>('RecitationDownloads');
 
@@ -178,34 +180,41 @@ export async function startAndroidDownloads(
   tracks: readonly Recitation[],
   mobileData: boolean,
   resolve: (track: Recitation) => Promise<string>,
-  generation = downloadSession()
+  generation = downloadSession(),
+  title = 'Sada downloads'
 ) {
   const status = await loadDownloadStatus();
   const missing = tracks.filter(({ id }) => {
     const state = status[id]?.state;
     return state === undefined || state === 'failed';
   });
+  if (!missing.length || generation !== accountGeneration) return;
+  await native.beginBatch({ keys: tracks.map(({ id }) => id), title });
   let cursor = 0;
   let failed = false;
-  await Promise.all(
-    Array.from({ length: Math.min(4, missing.length) }, async () => {
-      while (cursor < missing.length && generation === accountGeneration) {
-        const track = missing[cursor++];
-        try {
-          const url = await resolve(track);
-          if (generation !== accountGeneration) return;
-          await native.enqueue({
-            key: track.id,
-            url,
-            title: track.title,
-            mobileData,
-          });
-        } catch {
-          failed = true;
+  try {
+    await Promise.all(
+      Array.from({ length: Math.min(4, missing.length) }, async () => {
+        while (cursor < missing.length && generation === accountGeneration) {
+          const track = missing[cursor++];
+          try {
+            const url = await resolve(track);
+            if (generation !== accountGeneration) return;
+            await native.enqueue({
+              key: track.id,
+              url,
+              title: track.title,
+              mobileData,
+            });
+          } catch {
+            failed = true;
+          }
         }
-      }
-    })
-  );
+      })
+    );
+  } finally {
+    if (generation === accountGeneration) await native.endBatch();
+  }
   if (failed && generation === accountGeneration)
     throw new Error('Some recordings could not start. Try again in Downloads.');
 }
