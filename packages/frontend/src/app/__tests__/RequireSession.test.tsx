@@ -86,11 +86,11 @@ it('keeps the Android prayer shortcut available while the account loads', () => 
   renderSession();
 
   expect(screen.getByText('Loading account')).toBeVisible();
-  expect(screen.getByRole('link', { name: 'ADHAN TIME' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Adhan time' })).toHaveAttribute(
     'href',
     '/prayers'
   );
-  expect(screen.getByRole('link', { name: 'Sada Downloads' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Sada downloads' })).toHaveAttribute(
     'href',
     '/sada/downloads'
   );
@@ -108,7 +108,7 @@ it('offers Adhan and Sada when Android is offline', () => {
     expect(screen.getByText('You’re offline')).toBeVisible();
     expect(screen.getByRole('link', { name: /adhan time/i })).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'Sada Downloads' })
+      screen.getByRole('link', { name: 'Sada downloads' })
     ).toHaveAttribute('href', '/sada/downloads');
   } finally {
     online.mockRestore();

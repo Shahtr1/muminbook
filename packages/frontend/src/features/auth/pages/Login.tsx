@@ -20,8 +20,8 @@ import { XDivider } from '@muminbook/web/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
-import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
-import { AndroidSadaShortcut } from '@/app/sada/AndroidSadaShortcut';
+import { AndroidQuickActions } from '@/app/platform/AndroidQuickActions';
+import { AndroidMuminbookWordmark } from '@/app/platform/AndroidMuminbookWordmark';
 import { AndroidOfflineHome } from '@/app/platform/AndroidOfflineHome';
 import { useOnline } from '@/app/platform/useOnline';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
@@ -79,7 +79,8 @@ const Login = () => {
         justify={{ base: 'center', md: 'space-between' }}
         flexDir={{ base: 'column', md: 'row' }}
         mx="auto"
-        px={20}
+        px={isAndroidApp ? 4 : 20}
+        py={isAndroidApp ? 12 : undefined}
         gap={{
           base: 2,
           sm: 5,
@@ -88,14 +89,20 @@ const Login = () => {
         }}
       >
         <Stack gap={2} alignItems={{ base: 'center', md: 'unset' }}>
-          <Image
-            fit="fill"
-            w={{ base: 150, md: 200 }}
-            src={muminbookWordmark}
-            alt="Muminbook Logo"
-            onClick={() => navigate('/')}
-            cursor="pointer"
-          />
+          {isAndroidApp ? (
+            <Link to="/">
+              <AndroidMuminbookWordmark />
+            </Link>
+          ) : (
+            <Image
+              fit="fill"
+              w={{ base: 150, md: 200 }}
+              src={muminbookWordmark}
+              alt="Muminbook Logo"
+              onClick={() => navigate('/')}
+              cursor="pointer"
+            />
+          )}
           <Text
             fontSize={{
               base: 'xs',
@@ -113,8 +120,9 @@ const Login = () => {
           bg={surface.elevated}
           boxShadow="md"
           p={3}
-          minW={280}
-          maxW={280}
+          minW={isAndroidApp ? 0 : 280}
+          maxW={isAndroidApp ? '23rem' : 280}
+          w={isAndroidApp ? 'full' : undefined}
           gap={3}
         >
           <Stack gap={2}>
@@ -189,12 +197,7 @@ const Login = () => {
           >
             <Link to="/register">Create new account</Link>
           </Button>
-          {isAndroidApp && (
-            <Flex justify="center" gap={3}>
-              <PrayerShortcutLink layout="compact" />
-              <AndroidSadaShortcut compact />
-            </Flex>
-          )}
+          {isAndroidApp && <AndroidQuickActions />}
         </Stack>
       </Flex>
     </>

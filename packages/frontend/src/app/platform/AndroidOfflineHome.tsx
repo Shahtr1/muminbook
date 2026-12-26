@@ -1,6 +1,7 @@
-import { Button, Flex, Heading, Text } from '@chakra-ui/react';
-import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
-import { AndroidSadaShortcut } from '../sada/AndroidSadaShortcut';
+import { Button, Flex, Heading, Stack } from '@chakra-ui/react';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { AndroidQuickActions } from './AndroidQuickActions';
+import { AndroidMuminbookWordmark } from './AndroidMuminbookWordmark';
 import { DarkModeToggle } from './DarkModeToggle';
 
 export function AndroidOfflineHome({
@@ -12,32 +13,49 @@ export function AndroidOfflineHome({
   pending?: boolean;
   onRetry: () => void;
 }) {
+  const { border, surface } = useSemanticColors();
   return (
-    <Flex
-      as="main"
-      direction="column"
-      align="center"
-      justify="center"
-      minH="100dvh"
-      px={5}
-      gap={5}
-    >
-      <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
-      <Heading size="lg">
-        {online ? 'Can’t connect right now' : 'You’re offline'}
-      </Heading>
-      <Text textAlign="center" color="fg.muted" maxW="32rem">
-        Check prayer times or listen to your downloads on this phone.
-      </Text>
-      <Flex gap={3} align="stretch" justify="center" wrap="wrap">
-        <PrayerShortcutLink layout="compact" />
-        <AndroidSadaShortcut compact />
+    <Stack as="main" align="center" minH="100dvh" px={4} gap={6}>
+      <Flex
+        as="header"
+        w="full"
+        maxW="28rem"
+        minH="56px"
+        align="center"
+        justify="space-between"
+      >
+        <AndroidMuminbookWordmark />
+        <DarkModeToggle />
       </Flex>
-      {online && (
-        <Button variant="outline" loading={pending} onClick={onRetry}>
-          Try again
-        </Button>
-      )}
-    </Flex>
+      <Stack w="full" maxW="28rem" gap={3}>
+        <Flex
+          align="center"
+          justify="space-between"
+          wrap="wrap"
+          gap={2}
+          px={3}
+          py={2}
+          rounded="lg"
+          bg={surface.subtle}
+          borderWidth="1px"
+          borderColor={border.subtle}
+        >
+          <Heading as="h1" size="sm">
+            {online ? 'Can’t connect right now' : 'You’re offline'}
+          </Heading>
+          {online && (
+            <Button
+              size="sm"
+              variant="outline"
+              loading={pending}
+              onClick={onRetry}
+            >
+              Try again
+            </Button>
+          )}
+        </Flex>
+        <AndroidQuickActions />
+      </Stack>
+    </Stack>
   );
 }

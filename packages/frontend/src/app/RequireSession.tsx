@@ -2,13 +2,12 @@ import type { ReactNode } from 'react';
 import { Button, Flex } from '@chakra-ui/react';
 import { Navigate, useLocation } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
-import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { isAndroidApp, isNativeApp } from './platform/platform';
 import { useOnline } from './platform/useOnline';
 import { AndroidOfflineHome } from './platform/AndroidOfflineHome';
-import { AndroidSadaShortcut } from './sada/AndroidSadaShortcut';
+import { AndroidQuickActions } from './platform/AndroidQuickActions';
 import { androidSadaDownloadsPath, sadaRoute } from './sada/sadaPaths';
 import { BackendWaitMessage } from './BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
@@ -60,9 +59,15 @@ export function RequireSession({ children }: { children: ReactNode }) {
         ) : (
           <SomethingWentWrong height="160px" />
         )}
-        <Flex gap={3} align="stretch" justify="center" wrap="wrap">
-          <PrayerShortcut />
-          {isAndroidApp && <AndroidSadaShortcut />}
+        <Flex
+          gap={3}
+          align="stretch"
+          justify="center"
+          wrap="wrap"
+          w={isAndroidApp ? 'full' : undefined}
+          maxW={isAndroidApp ? '28rem' : undefined}
+        >
+          {isAndroidApp && <AndroidQuickActions />}
         </Flex>
         {isError && (
           <Button loading={isFetching} onClick={() => refetch()}>

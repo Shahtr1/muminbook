@@ -368,10 +368,13 @@ test('Android prayer times open while the API is starting', async ({
   await probe.promise;
   await page.clock.fastForward(3200);
   await expect(page.getByText('Still connecting to Muminbook…')).toBeVisible();
+  const quickAccess = page.getByRole('navigation', { name: 'Quick access' });
   await expect(
-    page.getByRole('link', { name: 'ADHAN TIME', exact: true })
-  ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-  await page.getByRole('link', { name: 'ADHAN TIME', exact: true }).click();
+    quickAccess.getByRole('link', { name: 'Sada downloads' })
+  ).toBeVisible();
+  await quickAccess
+    .getByRole('link', { name: 'Adhan time', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/prayers$/);
   await expect(
     page.getByRole('button', { name: 'Prayer settings' })
