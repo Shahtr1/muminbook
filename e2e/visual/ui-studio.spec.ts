@@ -226,18 +226,17 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       demo.getByRole('button', { name: 'Replay slow load' })
     ).toBeVisible();
-    const marks = demo.locator('img[src^="data:image/png"]');
-    await expect(marks).toHaveCount(3);
     for (const name of ['Muminbook', 'Android', 'Suhuf']) {
-      await expect(demo.getByText(name, { exact: true })).toBeVisible();
-    }
-    await expect
-      .poll(() =>
-        marks.evaluateAll((icons) =>
-          icons.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)
+      const label = demo.getByText(name, { exact: true });
+      await expect(label).toBeVisible();
+      const mark = label.locator('..').locator('img');
+      await expect(mark).toBeVisible();
+      await expect
+        .poll(() =>
+          mark.evaluate((image: HTMLImageElement) => image.naturalWidth)
         )
-      )
-      .toBe(true);
+        .toBeGreaterThan(0);
+    }
     await page.evaluate(() => document.fonts.ready);
     await demo.screenshot({
       path: testInfo.outputPath('comparison-pending.png'),
