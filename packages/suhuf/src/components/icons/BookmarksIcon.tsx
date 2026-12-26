@@ -9,7 +9,7 @@ export function BookmarksIcon({
     <svg
       width={dimensions}
       height={dimensions}
-      viewBox="0 0 24 24"
+      viewBox="0 0 16 16"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -19,11 +19,11 @@ export function BookmarksIcon({
     >
       {stacked ? (
         <>
-          <path d="M9 5.5h8.5a1 1 0 0 1 1 1V20l-5.25-3-5.25 3V6.5a1 1 0 0 1 1-1Z" />
-          <path d="M5.5 17.5V4.75a1 1 0 0 1 1-1H15" />
+          <path d="M6.5 3.5h6a.8.8 0 0 1 .8.8v9.3l-3.8-2.2-3.8 2.2V4.3a.8.8 0 0 1 .8-.8Z" />
+          <path d="M3 12.5V2.7a.8.8 0 0 1 .8-.8h7.3" />
         </>
       ) : (
-        <path d="M7 3.75h10a1 1 0 0 1 1 1V21l-6-3.5L6 21V4.75a1 1 0 0 1 1-1Z" />
+        <path d="M4 1.5h8a1 1 0 0 1 1 1v11.8l-5-2.9-5 2.9V2.5a1 1 0 0 1 1-1Z" />
       )}
     </svg>
   );
