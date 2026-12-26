@@ -24,7 +24,11 @@ const bridge = vi.hoisted(() => ({
   cancelGroup: vi.fn(),
 }));
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { convertFileSrc: (url: string) => url },
+  Capacitor: {
+    convertFileSrc: (url: string) => url,
+    getPlatform: () => 'android',
+    isNativePlatform: () => true,
+  },
   registerPlugin: () => bridge,
 }));
 

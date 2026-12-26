@@ -241,7 +241,13 @@ jobs:
       - run: npm ci
       - run: npm run build:backend
       - name: Build Render backend image
-        run: docker build --file packages/backend/Dockerfile .
+        run: |
+          build_args=()
+          if ! docker build --file packages/backend/Dockerfile --target node-base .; then
+            echo "::warning::Docker Hub base image pull failed. Trying Amazon ECR Public."
+            build_args+=(--build-arg NODE_IMAGE_REPOSITORY=public.ecr.aws/docker/library/node)
+          fi
+          docker build --file packages/backend/Dockerfile "${build_args[@]}" .
 
       - uses: actions/upload-artifact@v7
         with:
