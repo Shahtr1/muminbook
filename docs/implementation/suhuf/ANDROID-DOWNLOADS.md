@@ -2,7 +2,7 @@
 
 ## Workspace
 
-Every Android installation has one permanent Suhuf window named **Offline Library**. Open it from Suhuf or from the Android offline entry points. Use the existing Suhuf icon. Put Suhuf on the left and Sada on the right, with Adhan time centered underneath. The window opens whether the phone is online or offline and whether someone is signed in or using the app as a guest.
+Every Android installation has one permanent Suhuf window named **Offline Library**. Open it from **Available offline** or from a downloaded book’s action in the Library. Use the existing Suhuf icon. Put Suhuf on the left and Sada on the right, with Adhan time centered underneath. The window opens whether the phone is online or offline and whether someone is signed in or using the app as a guest.
 
 The window has one reader pane with book tabs. Omit split controls, workspace creation and deletion, Connections, history, and the personal file sidebar. The reader’s left rail has the surah list and bookmarks. The right rail keeps text size and passage navigation and omits the pointer, comment, and highlight tools. Show ayah playback only when online.
 

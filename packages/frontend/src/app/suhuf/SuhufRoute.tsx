@@ -1,8 +1,5 @@
 import { createPortal } from 'react-dom';
-import { Link, useOutletContext, useParams } from 'react-router-dom';
-import { Flex, IconButton } from '@chakra-ui/react';
-import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { LuDownload } from 'react-icons/lu';
+import { useOutletContext, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { QuranRecordingSetId } from '@muminbook/core';
 import {
@@ -31,8 +28,6 @@ import { useOpenLibrarySource } from './hooks/useOpenLibrarySource';
 import { suhufPlaybackSessionId } from './suhufPlaybackSessionId';
 import { QuranPlaybackReference } from './QuranPlaybackReference';
 import type { WindowOutletContext } from '../windows/types';
-import { isAndroidApp } from '../platform/platform';
-import { androidSuhufDownloadsPath } from './androidSuhufPaths';
 
 export function SuhufRoute({
   onSuhufRenamed,
@@ -149,31 +144,7 @@ function SuhufWindow({
         widget: <SuhufRailPlayback />,
       }}
       renderHeader={(controls) =>
-        headerSlot
-          ? createPortal(
-              isAndroidApp ? (
-                <Flex align="center">
-                  <Tooltip content="Offline Library">
-                    <IconButton
-                      asChild
-                      aria-label="Offline Library"
-                      data-window-header-control=""
-                      size="xs"
-                      variant="ghost"
-                    >
-                      <Link to={androidSuhufDownloadsPath}>
-                        <LuDownload />
-                      </Link>
-                    </IconButton>
-                  </Tooltip>
-                  {controls}
-                </Flex>
-              ) : (
-                controls
-              ),
-              headerSlot
-            )
-          : null
+        headerSlot ? createPortal(controls, headerSlot) : null
       }
       renderTabBarActions={
         tabBarActionsSlot
