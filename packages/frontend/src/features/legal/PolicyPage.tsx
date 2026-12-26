@@ -37,7 +37,7 @@ export function PolicyPage({
       py={{ base: 6, md: 10 }}
     >
       <Flex as="header" align="center" justify="space-between" gap={3}>
-        <ChakraLink asChild>
+        <ChakraLink asChild textDecoration="none">
           <Link to="/">
             <MuminbookWordmark />
           </Link>

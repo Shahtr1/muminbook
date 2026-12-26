@@ -1,33 +1,15 @@
-import { Flex, Text } from '@chakra-ui/react';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { Image, type ImageProps } from '@chakra-ui/react';
+import logo from './logo-with-image.png?inline';
 
-export function MuminbookWordmark() {
-  const { brand } = useSemanticColors();
+export function MuminbookWordmark(props: Omit<ImageProps, 'src' | 'alt'>) {
   return (
-    <Flex
-      as="span"
-      role="img"
-      aria-label="Muminbook Logo"
-      align="center"
-      gap={1.5}
-      color={brand.primary}
-      fontSize="xl"
-      fontWeight="medium"
-      lineHeight="1"
-    >
-      <Flex
-        as="span"
-        boxSize="30px"
-        align="center"
-        justify="center"
-        rounded="sm"
-        bg={brand.solid}
-        color="white"
-        letterSpacing="tight"
-      >
-        mb
-      </Flex>
-      <Text as="span">muminbook</Text>
-    </Flex>
+    <Image
+      w="150px"
+      h="auto"
+      fit="contain"
+      {...props}
+      src={logo}
+      alt="Muminbook Logo"
+    />
   );
 }

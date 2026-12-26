@@ -22,6 +22,51 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+async function expectFullMuminbookLogo(page: Page) {
+  const logo = page.getByRole('img', { name: 'Muminbook Logo', exact: true });
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveJSProperty('naturalWidth', 262);
+  await expect(logo).toHaveJSProperty('naturalHeight', 61);
+  return logo;
+}
+
+test('the complete Muminbook logo appears on every policy page', async ({
+  page,
+}) => {
+  for (const path of ['/terms', '/privacy-policy', '/cookies']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expectFullMuminbookLogo(page);
+  }
+});
+
+test('the complete Muminbook logo appears on account entry pages', async ({
+  page,
+}) => {
+  for (const path of ['/register', '/password/forgot', '/password/reset']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expectFullMuminbookLogo(page);
+  }
+});
+
+test('the complete Muminbook logo fits the signed-in navigation', async ({
+  page,
+}) => {
+  await mockAccount(page, {});
+  if (page.viewportSize()!.width < 768)
+    await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  const header = page.getByRole('banner');
+  const logo = await expectFullMuminbookLogo(page);
+  const logoBounds = await logo.boundingBox();
+  const themeBounds = await header
+    .getByRole('button', { name: 'Toggle Dark Mode' })
+    .boundingBox();
+  expect(logoBounds!.width).toBeGreaterThanOrEqual(60);
+  expect(themeBounds!.x + themeBounds!.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width
+  );
+});
+
 async function mockAccount(page: Page, fixtures: Record<string, unknown>) {
   const responses: Record<string, unknown> = {
     '/books/quran-recitations': [

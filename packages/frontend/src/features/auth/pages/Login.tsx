@@ -1,8 +1,7 @@
-import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import {
   Button,
   Flex,
-  Image,
   Input,
   Link as ChakraLink,
   Stack,
@@ -88,11 +87,8 @@ const Login = () => {
           gap={2}
           alignItems={isAndroidApp ? 'center' : { base: 'center', md: 'unset' }}
         >
-          <Image
-            fit="fill"
+          <MuminbookWordmark
             w={{ base: 150, md: 200 }}
-            src={muminbookWordmark}
-            alt="Muminbook Logo"
             onClick={() => navigate('/')}
             cursor="pointer"
           />

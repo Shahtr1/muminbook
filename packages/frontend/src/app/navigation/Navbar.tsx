@@ -1,6 +1,5 @@
-import { Flex, Image, useBreakpointValue } from '@chakra-ui/react';
-import { MuminbookMark } from '@/app/icons/MuminbookMark';
-import muminbookWordmark from '@/app/icons/logo-with-image.png?inline';
+import { Flex, useBreakpointValue } from '@chakra-ui/react';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { NavItem } from '@/app/navigation/NavItem';
 import { useQueryClient } from '@tanstack/react-query';
@@ -49,23 +48,18 @@ export const Navbar = () => {
         width="full"
         maxW="x-max-width"
         px={{ base: 2, sm: 5 }}
+        css={{
+          '--muminbook-nav-action-width': {
+            base: 'clamp(32px, calc((100vw - 136px) / 6), 45px)',
+            sm: 'clamp(45px, calc((100vw - 180px) / 6), 65px)',
+          },
+        }}
       >
-        <Flex align="center" height="100%" gap={2} flex={1}>
-          <MuminbookMark
-            fit="fill"
-            w={45}
+        <Flex align="center" height="100%" gap={2} flex={1} minW={0}>
+          <MuminbookWordmark
+            w={{ base: '110px', md: '150px' }}
             cursor="pointer"
-            display={{ base: isFocused ? 'none' : 'block', md: 'none' }}
-            onClick={() => navigate('/')}
-          />
-
-          <Image
-            fit="fill"
-            w={150}
-            src={muminbookWordmark}
-            alt="Muminbook Logo"
-            cursor="pointer"
-            display={{ base: 'none', md: 'block' }}
+            display={{ base: isFocused ? 'none' : 'block', md: 'block' }}
             onClick={() => navigate('/')}
           />
           <Flex
@@ -97,7 +91,7 @@ export const Navbar = () => {
         >
           <MobileSearchButton
             iconSize="25px"
-            w={{ base: '45px', sm: '65px' }}
+            w="var(--muminbook-nav-action-width)"
             color={defaultColor}
             _hover={{ color: activeColor }}
             onClick={() => setIsFocused(true)}

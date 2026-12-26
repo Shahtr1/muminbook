@@ -2,7 +2,6 @@ import {
   Alert,
   Button,
   Flex,
-  Image,
   Link as ChakraLink,
   Stack,
   Text,
@@ -11,6 +10,7 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { verifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
@@ -34,12 +34,9 @@ const VerifyEmail = () => {
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
       <Flex minH="100dvh" align="center" justify="center">
         <Stack gap={8} align="center">
-          <Image
-            fit="fill"
+          <MuminbookWordmark
             cursor="pointer"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-text.png"
-            alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
           {(isSuccess || isError || !hasValidCode) && (

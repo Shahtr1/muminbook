@@ -1,7 +1,6 @@
 import {
   Alert,
   Flex,
-  Image,
   Link as ChakraLink,
   Stack,
   Text,
@@ -10,6 +9,7 @@ import {
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ResetPasswordForm } from '../ResetPasswordForm';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
 export const ResetPassword = () => {
@@ -28,12 +28,9 @@ export const ResetPassword = () => {
 
       <Flex minH="100dvh" align="center" justify="center">
         <Stack gap={8} align="center">
-          <Image
-            fit="fill"
+          <MuminbookWordmark
             cursor="pointer"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-text.png"
-            alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
           {!linkIsValid && (
