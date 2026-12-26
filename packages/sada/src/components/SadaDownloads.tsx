@@ -12,9 +12,18 @@ import type {
   SadaDownloadGroup,
   SadaDownloads as Downloads,
 } from '../downloads';
-import { useSadaPlaybackDispatch } from '../hooks/useSadaPlayback';
+import {
+  useSadaPlaybackDispatch,
+  useSadaPlaybackSelector,
+} from '../hooks/useSadaPlayback';
 import { useSadaPalette } from '../hooks/useSadaPalette';
-import { LuCheck, LuDownload, LuSettings, LuTrash2 } from '../icons/SadaIcons';
+import {
+  LuCheck,
+  LuDownload,
+  LuSettings,
+  LuTrash2,
+  LuX,
+} from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
 import { SadaTrackRow } from './SadaTrackRow';
 import {
@@ -37,8 +46,9 @@ export function DownloadAction({
   group: SadaDownloadGroup;
   downloads?: Downloads;
 }) {
-  if (!downloads?.save || !group.tracks.length) return null;
+  if (!downloads || !group.tracks.length) return null;
   const { ready, downloading, fraction } = downloads.progress(group);
+  if (!downloads.save && !(downloading && downloads.cancel)) return null;
   const saved = downloads.entries.find(({ id }) => id === group.id);
   const linked =
     saved?.tracks.length === group.tracks.length &&
@@ -52,7 +62,7 @@ export function DownloadAction({
           ? `${group.title} downloaded`
           : `Keep ${group.title} in Downloads`
         : `Download ${group.title}`;
-  return (
+  const action = (
     <SadaAction
       label={label}
       aria-busy={downloading || undefined}
@@ -77,6 +87,19 @@ export function DownloadAction({
       )}
     </SadaAction>
   );
+  return downloading && downloads.cancel ? (
+    <div className="sada-download-actions">
+      {action}
+      <SadaAction
+        label={`Cancel download for ${group.title}`}
+        onClick={() => downloads.cancel?.(group)}
+      >
+        <LuX />
+      </SadaAction>
+    </div>
+  ) : (
+    action
+  );
 }
 
 export function SadaDownloadLibrary({
@@ -87,6 +110,11 @@ export function SadaDownloadLibrary({
   onShowCatalog?: () => void;
 }) {
   const dispatch = useSadaPlaybackDispatch();
+  const playback = useSadaPlaybackSelector((state) => ({
+    track: state.queue[state.index],
+    duration: state.mediaDuration,
+    status: state.status,
+  }));
   const [category, setCategory] =
     useState<SadaWorkspaceConfig['category']>('Surahs');
   const [selection, setSelection] = useState<string>();
@@ -121,7 +149,9 @@ export function SadaDownloadLibrary({
     category === 'Reciters'
       ? [...reciters.values()]
       : downloads.entries.filter(({ id }) => id.startsWith('playlist:'))
-  ).filter((group) => group.ready.length || downloads.save);
+  ).filter(
+    (group) => group.ready.length || group.downloading || downloads.save
+  );
   const selected =
     category === 'Surahs'
       ? undefined
@@ -180,6 +210,7 @@ export function SadaDownloadLibrary({
                   <ReciterBackIcon />
                 </SadaAction>
                 <h2>{selected.title}</h2>
+                <DownloadAction group={selected} downloads={downloads} />
               </div>
             </div>
           )}
@@ -202,6 +233,16 @@ export function SadaDownloadLibrary({
                   <div className="sada-download-row">
                     <SadaTrackRow
                       track={track}
+                      duration={
+                        playback.track?.id === track.id
+                          ? playback.duration
+                          : undefined
+                      }
+                      status={
+                        playback.track?.id === track.id
+                          ? playback.status
+                          : undefined
+                      }
                       onSelect={() =>
                         dispatch({
                           type: 'start',

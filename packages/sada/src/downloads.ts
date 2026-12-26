@@ -26,5 +26,6 @@ export interface SadaDownloads {
     fraction: number;
   };
   save?: (group: SadaDownloadGroup) => void;
+  cancel?: (group: SadaDownloadGroup) => void;
   remove: (group: SadaDownloadGroup) => void;
 }

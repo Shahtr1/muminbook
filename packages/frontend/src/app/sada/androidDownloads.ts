@@ -1,4 +1,8 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import {
+  Capacitor,
+  registerPlugin,
+  type PluginListenerHandle,
+} from '@capacitor/core';
 import type {
   PlaybackState,
   Recitation,
@@ -9,6 +13,7 @@ export interface RecordingDownload {
   state: 'ready' | 'active' | 'waiting' | 'failed';
   url?: string;
   progress?: number;
+  duration?: number;
 }
 
 export type DownloadStatus = Record<string, RecordingDownload | undefined>;
@@ -26,10 +31,22 @@ const native = registerPlugin<{
     url: string;
     title: string;
     mobileData: boolean;
-  }): Promise<void>;
+    durationMs?: number;
+    groupId: string;
+    token: string;
+  }): Promise<{ cancelled?: boolean } | undefined>;
   pause(): Promise<void>;
-  beginBatch(options: { keys: string[]; title: string }): Promise<void>;
-  endBatch(): Promise<void>;
+  beginBatch(options: {
+    keys: string[];
+    title: string;
+    groupId: string;
+  }): Promise<{ token?: string }>;
+  endBatch(options: { groupId: string; token: string }): Promise<void>;
+  cancelGroup(options: { groupId: string; keys: string[] }): Promise<void>;
+  addListener(
+    event: 'downloadsCancelled',
+    callback: () => void
+  ): Promise<PluginListenerHandle>;
   remove(options: { key: string }): Promise<void>;
 }>('RecitationDownloads');
 
@@ -48,6 +65,34 @@ export const androidSadaPlaybackProfile = 'android-device';
 
 let libraryWrite: Promise<unknown> = Promise.resolve();
 let accountGeneration = 0;
+const preparations = new Map<string, AbortController>();
+
+export function prepareDownload(groupId: string) {
+  const controller = new AbortController();
+  preparations.get(groupId)?.abort();
+  preparations.set(groupId, controller);
+  return {
+    signal: controller.signal,
+    finish() {
+      if (preparations.get(groupId) === controller)
+        preparations.delete(groupId);
+    },
+  };
+}
+
+export async function cancelDownload(group: SadaDownloadGroup) {
+  preparations.get(group.id)?.abort();
+  await native.cancelGroup({
+    groupId: group.id,
+    keys: group.tracks.map(({ id }) => id),
+  });
+}
+
+export const onAndroidDownloadsCancelled = (callback: () => void) =>
+  native.addListener('downloadsCancelled', () => {
+    preparations.forEach((controller) => controller.abort());
+    callback();
+  });
 
 export async function loadDeviceLibrary(): Promise<DeviceLibrary> {
   const { value } = await native.readLibrary();
@@ -81,7 +126,12 @@ export function localRecitation(
 ): Recitation | undefined {
   const url = androidSavedAudio(status[track.id]);
   return url
-    ? { ...track, local: true, loadAudio: async () => url }
+    ? {
+        ...track,
+        duration: status[track.id]?.duration ?? track.duration,
+        local: true,
+        loadAudio: async () => url,
+      }
     : undefined;
 }
 
@@ -163,41 +213,70 @@ export function offlinePlayback(
 
 export function pauseAndroidDownloads() {
   accountGeneration++;
+  preparations.forEach((controller) => controller.abort());
   return native.pause();
 }
 
 export const downloadSession = () => accountGeneration;
 
+function resolveUntilCancelled<T>(request: Promise<T>, signal?: AbortSignal) {
+  if (!signal) return request;
+  return new Promise<T | undefined>((resolve, reject) => {
+    const cancel = () => resolve(undefined);
+    if (signal.aborted) cancel();
+    else signal.addEventListener('abort', cancel, { once: true });
+    void request
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', cancel));
+  });
+}
+
 export async function startAndroidDownloads(
   tracks: readonly Recitation[],
   mobileData: boolean,
-  resolve: (track: Recitation) => Promise<string>,
+  resolve: (
+    track: Recitation
+  ) => Promise<{ audioUrl: string; durationMs?: number | null }>,
   generation = downloadSession(),
-  title = 'Sada downloads'
+  groupId = 'sada',
+  title = 'Sada downloads',
+  signal?: AbortSignal
 ) {
+  const stopped = () => signal?.aborted || generation !== accountGeneration;
   const status = await loadDownloadStatus();
   const missing = tracks.filter(({ id }) => {
     const state = status[id]?.state;
     return state === undefined || state === 'failed';
   });
-  if (!missing.length || generation !== accountGeneration) return;
-  await native.beginBatch({ keys: tracks.map(({ id }) => id), title });
+  if (stopped() || tracks.every(({ id }) => status[id]?.state === 'ready'))
+    return;
+  const { token } = await native.beginBatch({
+    keys: tracks.map(({ id }) => id),
+    title,
+    groupId,
+  });
+  if (!token) return;
   let cursor = 0;
   let failed = false;
+  let cancelled = false;
   try {
     await Promise.all(
       Array.from({ length: Math.min(4, missing.length) }, async () => {
-        while (cursor < missing.length && generation === accountGeneration) {
+        while (cursor < missing.length && !cancelled && !stopped()) {
           const track = missing[cursor++];
           try {
-            const url = await resolve(track);
-            if (generation !== accountGeneration) return;
-            await native.enqueue({
+            const audio = await resolveUntilCancelled(resolve(track), signal);
+            if (!audio || stopped()) return;
+            const result = await native.enqueue({
               key: track.id,
-              url,
+              url: audio.audioUrl,
               title: track.title,
               mobileData,
+              durationMs: audio.durationMs ?? undefined,
+              groupId,
+              token,
             });
+            if (result?.cancelled) cancelled = true;
           } catch {
             failed = true;
           }
@@ -205,8 +284,8 @@ export async function startAndroidDownloads(
       })
     );
   } finally {
-    if (generation === accountGeneration) await native.endBatch();
+    await native.endBatch({ groupId, token });
   }
-  if (failed && generation === accountGeneration)
+  if (failed && !cancelled && !stopped())
     throw new Error('Some recordings could not start. Try again in Downloads.');
 }

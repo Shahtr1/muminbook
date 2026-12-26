@@ -23,6 +23,7 @@ export const quranRecitationCatalog = queryOptions({
 
 interface ChapterRecitation {
   audioUrl: string;
+  durationMs?: number | null;
   timings: {
     ayah: number;
     startMs: number;

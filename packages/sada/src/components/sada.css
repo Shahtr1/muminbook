@@ -317,10 +317,16 @@
   text-align: start;
 }
 
-.sada-download-row {
+.sada-download-row,
+.sada-download-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.sada-download-actions {
+  flex: none;
+  gap: 2px;
 }
 
 .sada-download-row > .sada-track {
@@ -415,6 +421,20 @@
 
 .sada-track .sada-details {
   flex: 1;
+}
+
+.sada-track .sada-details > strong,
+.sada-track-reciter {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sada-track-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 6px;
 }
 
 .sada-details > strong {

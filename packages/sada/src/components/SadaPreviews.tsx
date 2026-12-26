@@ -41,6 +41,7 @@ export function SadaDownloadsPreview() {
       fraction: step === 'downloading' ? 0.6 : 0,
     }),
     save: () => setStep('downloading'),
+    cancel: () => setStep('empty'),
     remove: () => setStep('empty'),
   };
   return (

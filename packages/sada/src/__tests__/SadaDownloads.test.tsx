@@ -1,9 +1,11 @@
 import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
+  DownloadAction,
   SadaDownloadLibrary,
   SadaDownloadSettings,
 } from '../components/SadaDownloads';
+import { SadaTrackRow } from '../components/SadaTrackRow';
 import type { SadaDownloads } from '../downloads';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { quranChapters } from '../quranChapters';
@@ -58,6 +60,48 @@ const chapters = quranChapters.map(([surah, title, arabic]) => ({
   recordingSetId: '7',
   duration: 0,
 }));
+
+it('offers a separate cancel action during a download', () => {
+  const group = { id: 'reciter:7', title: 'Alafasy', tracks: chapters };
+  const cancel = vi.fn();
+  render(
+    <DesignProvider>
+      <DownloadAction
+        group={group}
+        downloads={{
+          entries: [],
+          pending: false,
+          failed: false,
+          retry: vi.fn(),
+          progress: () => ({ ready: false, downloading: true, fraction: 0.5 }),
+          mobileData: false,
+          save: vi.fn(),
+          remove: vi.fn(),
+          cancel,
+        }}
+      />
+    </DesignProvider>
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Cancel download for Alafasy' })
+  );
+  expect(cancel).toHaveBeenCalledWith(group);
+});
+
+it('puts the full reciter name and the duration in the same metadata line', () => {
+  const track = {
+    ...chapters[0],
+    reciter: 'Abdul Basit Abdul Samad · Murattal · Hafs',
+    duration: 41,
+  };
+  render(
+    <DesignProvider>
+      <SadaTrackRow track={track} onSelect={vi.fn()} />
+    </DesignProvider>
+  );
+  const name = screen.getByText(track.reciter);
+  expect(name.parentElement).toBe(screen.getByText('0:41').parentElement);
+});
 
 it.each([false, true])(
   'opens a saved reciter and marks the complete edition only when every surah is saved (%s)',

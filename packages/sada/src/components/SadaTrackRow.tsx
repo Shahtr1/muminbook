@@ -40,12 +40,16 @@ export function SadaTrackRow({
           String(track.surah).padStart(3, '0')
         )}
       </span>
-      <RecitationDetails track={track} />
+      <RecitationDetails
+        track={track}
+        trailing={
+          <span className="sada-duration">
+            {duration > 0 ? formatTime(duration) : ''}
+          </span>
+        }
+      />
       {status === 'failed' && (
         <span className="sada-track-status">{playbackFeedback.failed}</span>
-      )}
-      {duration > 0 && (
-        <span className="sada-duration">{formatTime(duration)}</span>
       )}
     </button>
   );

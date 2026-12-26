@@ -6,12 +6,13 @@ import type {
 } from '@muminbook/sada';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { loadQuranChapterAudio } from '@muminbook/web/reading/api/quranRecitations';
-import { useRef, useState } from 'react';
+import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
+import { useEffect, useRef, useState } from 'react';
 import { isAndroidApp } from '../platform/platform';
 import {
   androidDownloadLibraryKey,
   androidDownloadStatusKey,
+  cancelDownload,
   deleteDownload,
   downloadSession,
   downloadGroupProgress,
@@ -19,6 +20,8 @@ import {
   loadDeviceLibrary,
   loadDownloadStatus,
   localRecitation,
+  onAndroidDownloadsCancelled,
+  prepareDownload,
   removeDownloadGroup,
   startAndroidDownloads,
   updateDeviceLibrary,
@@ -59,6 +62,17 @@ export function useAndroidSadaDownloads(
   const library = libraryQuery.data ?? emptyLibrary;
   const status = statusQuery.data ?? {};
   const pendingOperation = useRef(false);
+  useEffect(() => {
+    if (!enabled) return;
+    const listener = onAndroidDownloadsCancelled(() => {
+      setPreparing([]);
+      void client.invalidateQueries({ queryKey: androidDownloadStatusKey });
+    });
+    void listener.catch(() => {});
+    return () => {
+      void listener.then((handle) => handle.remove()).catch(() => {});
+    };
+  }, [client, enabled]);
   const changed = async (
     update: (previous: DeviceLibrary) => DeviceLibrary
   ) => {
@@ -76,6 +90,7 @@ export function useAndroidSadaDownloads(
       return;
     pendingOperation.current = true;
     const generation = downloadSession();
+    const preparation = prepareDownload(group.id);
     setPreparing(group.tracks.map(({ id }) => id));
     try {
       // Only persist catalog metadata, never a loader or a temporary URL.
@@ -106,20 +121,38 @@ export function useAndroidSadaDownloads(
       await startAndroidDownloads(
         tracks,
         next.mobileData,
-        (track) => loadQuranChapterAudio(client, track),
+        (track) =>
+          client.fetchQuery(
+            chapterRecitation(track.recordingSetId ?? '', track.surah)
+          ),
         generation,
-        group.title
+        group.id,
+        group.title,
+        preparation.signal
       );
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? error
-          : new Error('Could not download the recitation.')
-      );
+      if (!preparation.signal.aborted)
+        toast.error(
+          error instanceof Error
+            ? error
+            : new Error('Could not download the recitation.')
+        );
     } finally {
+      preparation.finish();
       await refreshStatus();
       setPreparing([]);
       pendingOperation.current = false;
+    }
+  }
+
+  async function cancel(group: SadaDownloadGroup) {
+    try {
+      await cancelDownload(group);
+      const keys = new Set(group.tracks.map(({ id }) => id));
+      setPreparing((current) => current.filter((id) => !keys.has(id)));
+      await refreshStatus();
+    } catch {
+      toast.error(new Error('Could not cancel the download. Try again.'));
     }
   }
 
@@ -194,6 +227,9 @@ export function useAndroidSadaDownloads(
       : undefined,
     remove: (group) => {
       void remove(group);
+    },
+    cancel: (group) => {
+      void cancel(group);
     },
   };
   return { downloads: enabled ? downloads : undefined, status };

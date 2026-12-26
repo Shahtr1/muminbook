@@ -10,14 +10,17 @@ import {
   removeDownloadGroup,
   unreferencedRecordings,
   startAndroidDownloads,
+  cancelDownload,
+  prepareDownload,
   type DownloadStatus,
 } from './androidDownloads';
 
 const bridge = vi.hoisted(() => ({
   status: vi.fn(),
   enqueue: vi.fn(),
-  beginBatch: vi.fn(),
+  beginBatch: vi.fn(async () => ({ token: 'batch' })),
   endBatch: vi.fn(),
+  cancelGroup: vi.fn(),
 }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { convertFileSrc: (url: string) => url },
@@ -119,11 +122,15 @@ describe('Android Sada downloads', () => {
   it('enqueues only missing recordings and preserves the selected network policy', async () => {
     bridge.status.mockResolvedValue({ [one.id]: saved[one.id] });
     bridge.enqueue.mockResolvedValue(undefined);
-    const resolve = vi.fn(async () => 'https://example.com/recitation.mp3');
+    const resolve = vi.fn(async () => ({
+      audioUrl: 'https://example.com/recitation.mp3',
+      durationMs: 12000,
+    }));
     await startAndroidDownloads([one, two], false, resolve);
     expect(bridge.beginBatch).toHaveBeenCalledWith({
       keys: [one.id, two.id],
       title: 'Sada downloads',
+      groupId: 'sada',
     });
     expect(bridge.endBatch).toHaveBeenCalled();
     expect(resolve).toHaveBeenCalledExactlyOnceWith(two);
@@ -132,6 +139,9 @@ describe('Android Sada downloads', () => {
       title: two.title,
       url: 'https://example.com/recitation.mp3',
       mobileData: false,
+      durationMs: 12000,
+      groupId: 'sada',
+      token: 'batch',
     });
   });
 
@@ -141,7 +151,7 @@ describe('Android Sada downloads', () => {
     bridge.endBatch.mockClear();
     const resolve = vi.fn(async (track: Recitation) => {
       if (track.id === two.id) throw new Error('Recording unavailable');
-      return 'https://example.com/recitation.mp3';
+      return { audioUrl: 'https://example.com/recitation.mp3' };
     });
     await expect(
       startAndroidDownloads([one, two], false, resolve)
@@ -150,5 +160,32 @@ describe('Android Sada downloads', () => {
       expect.objectContaining({ key: one.id })
     );
     expect(bridge.endBatch).toHaveBeenCalledOnce();
+  });
+
+  it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {
+    bridge.status.mockResolvedValue({});
+    bridge.enqueue.mockClear();
+    const pending = Promise.withResolvers<{ audioUrl: string }>();
+    const resolve = vi.fn(() => pending.promise);
+    const preparation = prepareDownload(playlist.id);
+    const start = startAndroidDownloads(
+      playlist.tracks,
+      false,
+      resolve,
+      undefined,
+      playlist.id,
+      playlist.title,
+      preparation.signal
+    );
+    await vi.waitFor(() => expect(resolve).toHaveBeenCalled());
+    await cancelDownload(playlist);
+    await start;
+    preparation.finish();
+    pending.resolve({ audioUrl: 'https://example.com/recitation.mp3' });
+    expect(bridge.cancelGroup).toHaveBeenCalledWith({
+      groupId: playlist.id,
+      keys: [one.id, two.id],
+    });
+    expect(bridge.enqueue).not.toHaveBeenCalled();
   });
 });
