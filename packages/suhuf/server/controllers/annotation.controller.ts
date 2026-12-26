@@ -106,7 +106,7 @@ export const createBookmarkHandler = (
           type: 'bookmark',
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
     ).lean();
     res.set('Cache-Control', 'private, no-store');
     return res.status(CREATED).json(bookmark);
@@ -117,9 +117,12 @@ export const listAnnotationsHandler = (
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
-    const { source, passage, cursor } = listAnnotationSchema.parse(req.query);
+    const { source, passage, cursor, type } = listAnnotationSchema.parse(
+      req.query
+    );
     const annotations = await SuhufAnnotationModel.find({
       owner: { $eq: owner },
+      ...(type && { type: { $eq: type } }),
       ...(source && { source: { $eq: source } }),
       ...(passage !== undefined && { uuid: { $eq: passage } }),
       ...(cursor && { _id: { $lt: cursor } }),

@@ -101,6 +101,7 @@ export const ReadingViewPanel = ({
   transparentErrors?: boolean;
   bookmarkAction?: {
     saved: boolean;
+    disabled?: boolean;
     content: ReactNode;
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   };

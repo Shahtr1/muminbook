@@ -147,7 +147,9 @@ export function useBookHighlights(
     if (!element || !source || !registry || !('Highlight' in window)) return;
     const current = annotations.filter(
       (annotation) =>
-        annotation.source === source && annotation.status === 'current'
+        annotation.source === source &&
+        annotation.status === 'current' &&
+        annotation.type !== 'bookmark'
     );
     if (!current.length && !draft) return;
     const style = document.createElement('style');

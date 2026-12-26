@@ -125,6 +125,7 @@ export const ReadingToolSidebar = ({
   compactButtons?: boolean;
   bookmarkAction?: {
     saved: boolean;
+    disabled?: boolean;
     content: ReactNode;
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   };
@@ -183,16 +184,17 @@ export const ReadingToolSidebar = ({
     ),
     onClick: () => onToolSelect?.(id),
   }));
-  if (leadingActions?.length) tools.unshift(...leadingActions);
   if (bookmarkAction && !readOnly) {
-    tools.splice(3, 0, {
+    tools.push({
       label: bookmarkAction.saved ? 'Remove bookmark' : 'Bookmark passage',
       shortcut: 'B',
       content: bookmarkAction.content,
       onClick: bookmarkAction.onClick,
       pressed: bookmarkAction.saved,
+      disabled: bookmarkAction.disabled,
     });
   }
+  if (leadingActions?.length) tools.unshift(...leadingActions);
   if (textScale !== undefined && onTextScaleChange) {
     tools.push(
       {

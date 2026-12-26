@@ -82,6 +82,37 @@ it('saves a private bookmark for the resolved passage without copying source tex
   expect(response.status).toHaveBeenCalledWith(201);
 });
 
+it('rejects a bookmark when the passage cannot be resolved', async () => {
+  request.body = { source: 'sahih', passage: 1 };
+  await createBookmarkHandler(async () => undefined)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.findOneAndUpdate).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalled();
+});
+
+it('filters bookmarks by owner, source, and passage before pagination', async () => {
+  const lean = vi.fn().mockResolvedValue([]);
+  const limit = vi.fn(() => ({ lean }));
+  const sort = vi.fn(() => ({ limit }));
+  vi.mocked(SuhufAnnotationModel.find).mockReturnValue({ sort } as never);
+  request.query = { source: 'sahih', passage: '1', type: 'bookmark' };
+  await listAnnotationsHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.find).toHaveBeenCalledWith({
+    owner: { $eq: owner },
+    source: { $eq: 'sahih' },
+    uuid: { $eq: 1 },
+    type: { $eq: 'bookmark' },
+  });
+  expect(response.json).toHaveBeenCalledWith({ items: [], nextCursor: null });
+});
+
 it('saves only verified words with the current source edition and owner', async () => {
   vi.mocked(SuhufAnnotationModel.create).mockResolvedValue({
     _id: 'saved',

@@ -66,8 +66,8 @@ import {
   citationQueryKey,
   createBookBookmark,
   deleteBookAnnotation,
-  getBookAnnotations,
   getPassageCitation,
+  getSourceBookmarks,
 } from '../../suhuf.service';
 import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { useBookHighlights } from './hooks/useBookHighlights';
@@ -123,42 +123,63 @@ function PanelContent({
     passageStore.getPassage
   );
   const bookmarkQuery = useQuery({
-    queryKey: [
-      ...annotationQueryKey,
-      'bookmarks',
-      panel.source,
-      currentPassage?.uuid,
-    ],
-    queryFn: ({ signal }) =>
-      getBookAnnotations(panel.source, undefined, signal, currentPassage?.uuid),
+    queryKey: [...annotationQueryKey, 'bookmarks', panel.source],
+    queryFn: ({ signal }) => getSourceBookmarks(panel.source!, signal),
     enabled: Boolean(
-      panel.source &&
-      currentPassage &&
-      panel.active &&
-      panel.fileType === 'reading'
+      panel.source && !onDestinationSelect && panel.fileType === 'reading'
     ),
   });
   const queryClient = useQueryClient();
   const toast = useXToast();
+  const bookmarkLock = useRef(false);
+  const [bookmarkPending, setBookmarkPending] = useState(false);
+  const {
+    data: bookmarkData,
+    refetch: refetchBookmark,
+    isPending,
+  } = bookmarkQuery;
   const currentBookmark = bookmarkQuery.data?.items.find(
     (item) => item.type === 'bookmark' && item.uuid === currentPassage?.uuid
   );
   const toggleBookmark = useCallback(async () => {
-    if (!panel.source || !currentPassage) return;
+    if (!panel.source || !currentPassage || isPending || bookmarkLock.current)
+      return;
+    bookmarkLock.current = true;
+    setBookmarkPending(true);
     try {
-      if (currentBookmark) await deleteBookAnnotation(currentBookmark._id);
+      const data =
+        bookmarkData ?? (await refetchBookmark({ throwOnError: true })).data;
+      const bookmark = data?.items.find(
+        (item) => item.type === 'bookmark' && item.uuid === currentPassage.uuid
+      );
+      if (bookmark) await deleteBookAnnotation(bookmark._id);
       else await createBookBookmark(panel.source, currentPassage.uuid);
+      toast.success(bookmark ? 'Bookmark removed' : 'Bookmark added');
       await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
     } catch {
-      toast.error('Could not update this bookmark. Try again.');
+      toast.error(new Error('Could not update this bookmark. Try again.'));
+    } finally {
+      bookmarkLock.current = false;
+      setBookmarkPending(false);
     }
-  }, [currentBookmark, currentPassage, panel.source, queryClient, toast]);
+  }, [
+    bookmarkData,
+    currentPassage,
+    isPending,
+    panel.source,
+    queryClient,
+    refetchBookmark,
+    toast,
+  ]);
   useEffect(() => {
     if (!panel.active || panel.fileType !== 'reading' || onDestinationSelect)
       return;
     const bookmarkShortcut = (event: KeyboardEvent) => {
       if (
         event.key.toLowerCase() !== 'b' ||
+        event.defaultPrevented ||
+        event.shiftKey ||
+        event.isComposing ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -355,7 +376,8 @@ function PanelContent({
               !onDestinationSelect && panel.source
                 ? {
                     saved: Boolean(currentBookmark),
-                    content: <BookmarksIcon dimensions={16} stacked={false} />,
+                    disabled: !currentPassage || isPending || bookmarkPending,
+                    content: <BookmarksIcon stacked={false} />,
                     onClick: () => void toggleBookmark(),
                   }
                 : undefined

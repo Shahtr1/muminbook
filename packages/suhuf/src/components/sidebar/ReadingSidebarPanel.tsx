@@ -1,8 +1,7 @@
 import { chakra, Flex, Icon } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { FaComments, FaList } from 'react-icons/fa';
-import { BsHighlights } from 'react-icons/bs';
+import { FaComments, FaHighlighter, FaList } from 'react-icons/fa';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import { useId, useSyncExternalStore } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -12,6 +11,7 @@ import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type { SuhufPanel } from '../../types';
 import { CommentsListContent } from './CommentsListContent';
 import { HighlightsListContent } from './HighlightsListContent';
+import { BookAnnotationsList } from './BookAnnotationsList';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
@@ -32,7 +32,6 @@ const sidebarContentWidth = { base: 160, md: 240 };
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
-  { label: 'Bookmarks', id: 'bookmarks', icon: BookmarksIcon },
   {
     label: 'Comments',
     id: 'comments',
@@ -41,8 +40,9 @@ const sidebarTabs = [
   {
     label: 'Highlights',
     id: 'highlights',
-    icon: BsHighlights,
+    icon: FaHighlighter,
   },
+  { label: 'Bookmarks', id: 'bookmarks', icon: BookmarksIcon },
 ] as const;
 
 export const ReadingSidebarPanel = ({
@@ -151,7 +151,7 @@ export const ReadingSidebarPanel = ({
       case 'highlights':
         return <HighlightsListContent />;
       case 'bookmarks':
-        return <HighlightsListContent mode="bookmarks" />;
+        return <BookAnnotationsList key="bookmarks" mode="bookmarks" />;
       default:
         return null;
     }
@@ -199,18 +199,15 @@ export const ReadingSidebarPanel = ({
               bg={
                 activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
               }
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
+              display="grid"
+              placeItems="center"
+              color={
+                activeTab === item.id && isOpen ? iconActiveColor : iconColor
+              }
               css={suhufWindowAppearance.readerRail.button}
               onClick={() => toggleTab(item.id)}
             >
-              <Icon
-                color={
-                  activeTab === item.id && isOpen ? iconActiveColor : iconColor
-                }
-                asChild
-              >
+              <Icon boxSize={3} asChild>
                 <item.icon />
               </Icon>
             </chakra.button>

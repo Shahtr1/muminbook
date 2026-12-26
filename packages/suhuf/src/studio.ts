@@ -64,6 +64,12 @@ export const suhufStudio = {
       app: BookmarksIcon,
       searchTerms: 'reader saved passages bookmark list',
     },
+    {
+      name: 'Suhuf bookmark',
+      app: ({ dimensions }: IconProps) =>
+        createElement(BookmarksIcon, { dimensions, stacked: false }),
+      searchTerms: 'reader toolbar bookmark',
+    },
     ...Object.entries(connectionIcons).map(([name, Icon]) => ({
       name: name.replace(/([a-z])([A-Z])/g, '$1 $2'),
       app: ({ dimensions = '25px' }: IconProps) =>
