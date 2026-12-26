@@ -40,7 +40,14 @@ public final class RecitationMediaService extends Service {
     private boolean foreground;
 
     static void publish(Context context, Bundle state) {
+        boolean updateWidget = latest == null || state == null ? latest != state :
+            latest.getInt("id") != state.getInt("id") ||
+            !java.util.Objects.equals(latest.getString("status"), state.getString("status")) ||
+            !java.util.Objects.equals(latest.getString("title"), state.getString("title")) ||
+            !java.util.Objects.equals(latest.getString("artist"), state.getString("artist")) ||
+            latest.getBoolean("canGoNext") != state.getBoolean("canGoNext");
         latest = state;
+        if (updateWidget) SadaWidget.refresh(context);
         if (running != null) {
             if (state == null) running.close();
             else running.show(state);
@@ -48,6 +55,25 @@ public final class RecitationMediaService extends Service {
             context.startForegroundService(new Intent(context, RecitationMediaService.class)
                 .putExtra("initial", state));
             starting = true;
+        }
+    }
+
+    static Bundle widgetState() { return latest; }
+
+    static void widgetControl(Context context, String action) {
+        if (action == null) return;
+        if (latest == null) {
+            SadaWidget.refresh(context);
+            return;
+        }
+        String command = switch (action) {
+            case "toggle" -> isActive(latest) ? "pause" : "play";
+            case "previous", "next" -> action;
+            default -> null;
+        };
+        if (command != null) {
+            context.sendBroadcast(new Intent(TRANSPORT).setPackage(context.getPackageName())
+                .putExtra("id", latest.getInt("id")).putExtra("action", command));
         }
     }
 

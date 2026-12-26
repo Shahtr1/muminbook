@@ -277,6 +277,11 @@ for (const mode of ['light', 'dark'] as const) {
       });
     }, mode);
     await page.goto('/sada/downloads');
+    const header = page.getByRole('banner');
+    await expect(header.getByText('Downloads', { exact: true })).toBeVisible();
+    await expect(
+      header.getByRole('button', { name: 'Close window' })
+    ).toBeVisible();
     const library = page.getByRole('region', { name: 'Saved recitations' });
     const click = (button: Locator) =>
       info.project.name === 'mobile' ? button.tap() : button.click();

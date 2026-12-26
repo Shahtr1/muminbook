@@ -59,7 +59,7 @@ function DownloadsWindow() {
         }}
       >
         <WindowNavbar
-          title={sadaIdentity.name}
+          title="Sada Downloads"
           contentRef={null}
           onClose={() => void navigate(user ? '/' : '/login')}
           local={{
@@ -82,7 +82,7 @@ function DownloadsWindow() {
             identity: (
               <Flex align="center" gap={2}>
                 <sadaIdentity.icon dimensions={22} />
-                <Text fontWeight="semibold">{sadaIdentity.name}</Text>
+                <Text fontWeight="semibold">Downloads</Text>
               </Flex>
             ),
           }}

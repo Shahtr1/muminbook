@@ -39,7 +39,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
 
   async function download(source: OfflineBookSource) {
     try {
-      await saveOfflineEdition(source);
+      await saveOfflineEdition(source, true);
       await client.invalidateQueries({ queryKey: offlineEditionsKey });
     } catch {
       toast({ title: 'Could not download this edition', status: 'error' });

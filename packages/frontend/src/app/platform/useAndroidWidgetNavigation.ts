@@ -1,0 +1,50 @@
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { useEffect, useEffectEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { androidSadaDownloadsPath } from '../sada/sadaPaths';
+import { isAndroidApp } from './platform';
+
+type WidgetDestination = { destination?: string };
+
+const plugin = registerPlugin<{
+  getLaunchDestination(): Promise<WidgetDestination>;
+  addListener(
+    name: 'open',
+    callback: (event: WidgetDestination) => void
+  ): Promise<PluginListenerHandle>;
+}>('WidgetNavigation');
+
+function destinationPath({ destination }: WidgetDestination) {
+  if (destination === 'sada') return androidSadaDownloadsPath;
+  if (destination === 'prayers') return '/prayers';
+}
+
+export async function prepareAndroidWidgetNavigation() {
+  const destination = await plugin.getLaunchDestination().catch(() => ({}));
+  const path = destinationPath(destination);
+  if (path) window.history.replaceState(window.history.state, '', path);
+}
+
+export function useAndroidWidgetNavigation() {
+  const navigate = useNavigate();
+  const open = useEffectEvent((event: WidgetDestination) => {
+    const path = destinationPath(event);
+    if (path) void navigate(path);
+  });
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    let listening = true;
+    const listener = Promise.resolve().then(() =>
+      listening
+        ? plugin.addListener('open', (event) => {
+            if (listening) open(event);
+          })
+        : undefined
+    );
+    void listener.catch(() => undefined);
+    return () => {
+      listening = false;
+      void listener.then((handle) => handle?.remove()).catch(() => undefined);
+    };
+  }, []);
+}

@@ -4,6 +4,7 @@ import {
   MaximizeReadingAction,
   OfflineBookReader,
   OfflineLibrary,
+  offlineSuhufTitle,
   suhufIdentity,
   suhufWindowAppearance,
 } from '@muminbook/suhuf';
@@ -33,7 +34,6 @@ import {
   saveOfflineEdition,
 } from './androidOfflineBooks';
 import {
-  closeOfflineTab,
   offlineWorkspaceQuery,
   writeOfflineWorkspace,
   type OfflineWorkspace,
@@ -86,10 +86,6 @@ function DownloadsWindow() {
   const edition = editions.data?.find(
     ({ source }) => source === selected?.value
   );
-  const removableTab =
-    selected && !protectedBooks.some((source) => source === selected.value)
-      ? selected.value
-      : undefined;
   const preparingBooks = protectedBooks.some((source) => {
     const transfer = downloads[source];
     return transfer && 'progress' in transfer;
@@ -132,7 +128,7 @@ function DownloadsWindow() {
     audio.current?.pause();
     if (closing)
       toast({
-        title: 'Offline Library stays available. Window minimized.',
+        title: 'Suhuf stays available offline. Window minimized.',
         status: 'info',
       });
     void navigate(
@@ -143,7 +139,7 @@ function DownloadsWindow() {
   async function retryBooks() {
     setSaving(true);
     const results = await Promise.allSettled(
-      protectedBooks.map((source) => saveOfflineEdition(source))
+      protectedBooks.map((source) => saveOfflineEdition(source, true))
     );
     await client.invalidateQueries({ queryKey: offlineEditionsKey });
     setSaving(false);
@@ -178,7 +174,7 @@ function DownloadsWindow() {
     <Flex h="100dvh" direction="column" minW={0} overflow="hidden">
       {!maximized && (
         <WindowNavbar
-          title="Offline Library"
+          title={offlineSuhufTitle}
           contentRef={null}
           onClose={() => minimize(true)}
           onMinimize={() => minimize(false)}
@@ -208,7 +204,7 @@ function DownloadsWindow() {
             identity: (
               <Flex align="center" gap={2}>
                 <suhufIdentity.icon dimensions={22} />
-                <Text fontWeight="semibold">Offline Library</Text>
+                <Text fontWeight="semibold">{offlineSuhufTitle}</Text>
               </Flex>
             ),
           }}
@@ -217,7 +213,7 @@ function DownloadsWindow() {
       <audio ref={audio} />
       <Flex flex={1} minH={0} minW={0} direction="column">
         {workspace.isPending || editions.isPending ? (
-          <Loader role="status" aria-label="Loading Offline Library" />
+          <Loader role="status" aria-label="Loading Offline Suhuf" />
         ) : workspace.isError || editions.isError ? (
           <SomethingWentWrong
             onRetry={() => {
@@ -231,12 +227,6 @@ function DownloadsWindow() {
             tabs={tabs}
             selected={selected?.value ?? ''}
             onOpen={openBook}
-            onClose={
-              removableTab
-                ? () =>
-                    update((current) => closeOfflineTab(current, removableTab))
-                : undefined
-            }
             onRestore={
               maximized
                 ? () => {

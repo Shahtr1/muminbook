@@ -15,9 +15,9 @@ export function PrivacyPolicy() {
           to reopen your workspaces.
         </Text>
         <Text>
-          On Android, Suhuf’s Offline Library stores downloaded books, tabs,
-          bookmarks, reading positions, and reader settings on your device. The
-          same local workspace is available before and after signing in.
+          On Android, Offline Suhuf stores downloaded books, tabs, bookmarks,
+          reading positions, and reader settings on your device. The same local
+          workspace is available before and after signing in.
         </Text>
       </PolicySection>
       <PolicySection title="App usage analytics">

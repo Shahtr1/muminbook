@@ -22,17 +22,6 @@ export function OfflineLibraryPreview() {
           if (book && !tabs.includes(book)) setTabs([...tabs, book]);
           setSelected(source);
         }}
-        onClose={
-          selected === 'ibn-kathir'
-            ? () => {
-                const remaining = tabs.filter(
-                  ({ value }) => value !== selected
-                );
-                setTabs(remaining);
-                setSelected(remaining[0]?.value ?? '');
-              }
-            : undefined
-        }
         empty={<Text p={4}>Open a saved book to start reading.</Text>}
       >
         <Text p={4}>

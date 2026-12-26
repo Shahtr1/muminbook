@@ -6,6 +6,7 @@ import type {
   Surah,
 } from '@muminbook/web/reading/types';
 import API from '@muminbook/web/transport';
+import { androidDownloadNotification } from '../platform/androidDownloadNotifications';
 import {
   readAndroidReadingData,
   removeAndroidReadingData,
@@ -76,19 +77,39 @@ export async function listOfflineEditions() {
   );
 }
 
-export function saveOfflineEdition(source: OfflineBookSource) {
+export function saveOfflineEdition(
+  source: OfflineBookSource,
+  requested = false
+) {
   const pending = transfers.get(source);
   if (pending) return pending;
   setTransfer(source, { progress: 0 });
-  const next = downloadEdition(source, (fraction) =>
-    setTransfer(source, { progress: Math.min(0.99, fraction) })
+  const notification = androidDownloadNotification(
+    `book:${source}`,
+    offlineBookNames[source]
+  );
+  let started = false;
+  const next = downloadEdition(
+    source,
+    async () => {
+      started = true;
+      if (requested) await notification.requestPermission();
+      notification.progress();
+    },
+    (fraction) => {
+      const progress = Math.min(0.99, fraction);
+      setTransfer(source, { progress });
+      notification.progress(progress);
+    }
   )
     .then(
       (edition) => {
+        if (started) notification.finish(true);
         setTransfer(source);
         return edition;
       },
       (error: unknown) => {
+        if (started) notification.finish(false);
         setTransfer(source, { failed: true });
         throw error;
       }
@@ -100,6 +121,7 @@ export function saveOfflineEdition(source: OfflineBookSource) {
 
 async function downloadEdition(
   source: OfflineBookSource,
+  start: () => Promise<void>,
   onProgress?: (progress: number) => void
 ) {
   const previous = await readOfflineEdition(source);
@@ -118,6 +140,7 @@ async function downloadEdition(
     return checked;
   }
 
+  await start();
   const copy = encodeURIComponent(revision);
   const prefix = pageKey({ source, copy });
   const surahs = await API.get<Surah[]>('/books/offline/surahs');

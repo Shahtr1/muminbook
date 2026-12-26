@@ -1,5 +1,8 @@
 package com.muminbook.app;
 
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import androidx.activity.OnBackPressedCallback;
@@ -8,10 +11,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.muminbook.app.files.DocumentExportPlugin;
+import com.muminbook.app.files.DownloadNotificationsPlugin;
 import com.muminbook.app.prayers.PrayerPlugin;
 import com.muminbook.app.reading.OfflineReadingPlugin;
 import com.muminbook.app.recitation.RecitationMediaPlugin;
 import com.muminbook.app.recitation.RecitationDownloadsPlugin;
+import java.util.Collections;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -19,10 +24,19 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(PrayerPlugin.class);
         registerPlugin(DocumentExportPlugin.class);
+        registerPlugin(DownloadNotificationsPlugin.class);
         registerPlugin(RecitationMediaPlugin.class);
         registerPlugin(RecitationDownloadsPlugin.class);
         registerPlugin(OfflineReadingPlugin.class);
+        registerPlugin(WidgetNavigationPlugin.class);
         super.onCreate(savedInstanceState);
+        getSystemService(ShortcutManager.class).addDynamicShortcuts(Collections.singletonList(
+            new ShortcutInfo.Builder(this, "sada")
+                .setShortLabel(getString(R.string.sada_widget))
+                .setLongLabel(getString(R.string.sada_widget_open))
+                .setIcon(Icon.createWithResource(this, R.drawable.sada_shortcut))
+                .setIntent(WidgetNavigationPlugin.open(this, WidgetNavigationPlugin.OPEN_SADA))
+                .build()));
         var webView = getBridge().getWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

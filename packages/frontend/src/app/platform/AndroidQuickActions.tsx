@@ -11,7 +11,7 @@ import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
 
 const shortcuts = [
   {
-    label: 'Suhuf Offline Library',
+    label: 'Offline Suhuf',
     to: androidSuhufDownloadsPath,
     sample: '#sample-suhuf',
     icon: suhufIdentity.tabIcon,

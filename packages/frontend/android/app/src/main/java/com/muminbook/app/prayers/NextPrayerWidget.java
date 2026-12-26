@@ -10,8 +10,8 @@ import android.content.Intent;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.widget.RemoteViews;
-import com.muminbook.app.MainActivity;
 import com.muminbook.app.R;
+import com.muminbook.app.WidgetNavigationPlugin;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
@@ -69,7 +69,7 @@ public final class NextPrayerWidget extends AppWidgetProvider {
 
     private static RemoteViews views(Context context, String name, String value, String description) {
         var view = new RemoteViews(context.getPackageName(), R.layout.next_prayer_widget);
-        var open = PendingIntent.getActivity(context, OPEN_REQUEST, new Intent(context, MainActivity.class),
+        var open = PendingIntent.getActivity(context, OPEN_REQUEST, WidgetNavigationPlugin.open(context, WidgetNavigationPlugin.OPEN_PRAYERS),
             PendingIntent.FLAG_IMMUTABLE);
         view.setImageViewBitmap(R.id.next_prayer_widget, PrayerDotDisplay.render(name, value));
         view.setContentDescription(R.id.next_prayer_widget, description);

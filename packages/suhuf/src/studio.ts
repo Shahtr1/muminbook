@@ -118,12 +118,11 @@ export const suhufStudio = {
   specimens: [
     {
       category: 'patterns',
-      name: 'Suhuf Offline Library',
+      name: 'Offline Suhuf',
       variants: 'One reader pane with saved book tabs',
-      description:
-        'Choose a saved book, switch editions, or close a reading tab.',
+      description: 'Choose a saved book and switch between editions.',
       usage:
-        '<OfflineLibrary books={books} tabs={tabs} selected={selected} onOpen={open} onClose={close} />',
+        '<OfflineLibrary books={books} tabs={tabs} selected={selected} onOpen={open} />',
       Preview: OfflineLibraryPreview,
     },
     {

@@ -3,6 +3,7 @@ export { MaximizeReadingAction } from './components/workspace/MaximizedReadingCo
 export {
   OfflineBookReader,
   OfflineLibrary,
+  offlineSuhufTitle,
   type OfflineBookSettings,
 } from './components/workspace/OfflineLibrary';
 export { useSuhufPlaybackAppearance } from './hooks/useSuhufPlaybackAppearance';

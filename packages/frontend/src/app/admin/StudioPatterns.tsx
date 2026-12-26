@@ -109,7 +109,7 @@ export function PrayerShortcutPreview() {
         {hash === '#sample-sada' && 'Opened the sample Sada downloads.'}
       </Text>
       <Text id="sample-suhuf" role="status" fontSize="sm">
-        {hash === '#sample-suhuf' && 'Opened the sample Suhuf Offline Library.'}
+        {hash === '#sample-suhuf' && 'Opened the sample Offline Suhuf.'}
       </Text>
     </Stack>
   );

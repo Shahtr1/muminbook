@@ -12,7 +12,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { LuPlay, LuX } from 'react-icons/lu';
+import { LuPlay } from 'react-icons/lu';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import {
   suhufScrollbarClassName,
@@ -21,8 +21,7 @@ import {
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
-import { WorkspaceAction } from './WorkspaceAction';
-import { workspaceFrame, workspaceHeaderActions } from './workspaceAppearance';
+import { workspaceFrame } from './workspaceAppearance';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
@@ -33,6 +32,8 @@ import { ReadingToolbarsToggle } from './ReadingToolbarsToggle';
 
 type ReaderProps = ComponentProps<typeof ReadingViewPanel>;
 type ReadingPosition = NonNullable<ReaderProps['initialPosition']>;
+
+export const offlineSuhufTitle = 'Offline';
 
 export type OfflineBookSettings = {
   position?: ReadingPosition;
@@ -46,7 +47,6 @@ export function OfflineLibrary({
   tabs,
   selected,
   onOpen,
-  onClose,
   onRestore,
   showToolbars = true,
   onToggleToolbars,
@@ -57,7 +57,6 @@ export function OfflineLibrary({
   tabs: readonly { value: string; label: string }[];
   selected: string;
   onOpen: (value: string) => void;
-  onClose?: () => void;
   onRestore?: () => void;
   showToolbars?: boolean;
   onToggleToolbars?: () => void;
@@ -73,7 +72,7 @@ export function OfflineLibrary({
     <>
       {onRestore && (
         <MaximizedReadingControls
-          title="Offline Library"
+          title={offlineSuhufTitle}
           onRestore={onRestore}
           toolbarsControl={
             onToggleToolbars && (
@@ -109,16 +108,6 @@ export function OfflineLibrary({
             overflowLabel="More book tabs"
             onSelect={onOpen}
           />
-          {selected && onClose && (
-            <Flex css={workspaceHeaderActions}>
-              <WorkspaceAction
-                label="Close book"
-                icon={LuX}
-                onClick={onClose}
-                close
-              />
-            </Flex>
-          )}
         </Flex>
         {selected ? (
           <Tabs.Content

@@ -8,6 +8,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
@@ -21,7 +22,8 @@ public class DocumentExportPlugin extends Plugin {
     public void saveText(PluginCall call) {
         var name = call.getString("name", "Document.txt");
         startActivityForResult(call, new Intent(Intent.ACTION_CREATE_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("text/plain")
+            .addCategory(Intent.CATEGORY_OPENABLE).setType(
+                "application/json".equals(call.getString("mimeType")) ? "application/json" : "text/plain")
             .putExtra(Intent.EXTRA_TITLE, name), "saveTextResult");
     }
 
@@ -30,13 +32,13 @@ public class DocumentExportPlugin extends Plugin {
         if (call == null) return;
         var uri = result.getData() == null ? null : result.getData().getData();
         if (result.getResultCode() != Activity.RESULT_OK || uri == null) {
-            call.resolve();
+            call.resolve(new JSObject().put("saved", false));
             return;
         }
         try (var stream = getContext().getContentResolver().openOutputStream(uri)) {
             if (stream == null) throw new IOException("Output unavailable");
             stream.write(call.getString("content", "").getBytes(StandardCharsets.UTF_8));
-            call.resolve();
+            call.resolve(new JSObject().put("saved", true));
         } catch (IOException | SecurityException failure) {
             call.reject("Could not save the text file.");
         }

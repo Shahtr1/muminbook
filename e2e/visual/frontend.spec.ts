@@ -2143,7 +2143,7 @@ for (const mode of ['light', 'dark'] as const) {
       const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
       const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
       const suhuf = quickAccess.getByRole('link', {
-        name: 'Suhuf Offline Library',
+        name: 'Offline Suhuf',
       });
       const checkIcons = async () => {
         await expect(quickAccess).toHaveCSS(

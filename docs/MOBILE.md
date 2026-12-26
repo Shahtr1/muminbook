@@ -69,7 +69,7 @@ npm run sync:ios --workspace=@muminbook/frontend
 ## Offline behavior
 
 - Android users can open **Prayer times & Azan** from the sign-in screen, the account loading and error screens, or the **Next Prayer** tile on the Dashboard. A bundled city or a previously saved device location works without network or sign-in. Refresh the saved device location after travelling. Choosing a city uses that city's timezone, while a saved device location uses the current device timezone.
-- Account management, saved Suhuf, Quran reading, and Dashboard feeds require connectivity.
+- Account management, online Suhuf workspaces, and Dashboard feeds require connectivity. Downloaded editions remain available in Offline Suhuf.
 - The website continues to use its existing prayer display. The mobile Prayers screen uses local calculation, with ISNA as the starting method to match the existing Dashboard method. Users can change the calculation method and Asr convention. Extreme latitudes can produce dates for which the calculation library has no valid times.
 - The mobile app follows the device's light or dark theme initially. The header toggle saves a manual choice. **Use device theme** in Prayer settings restores automatic switching.
 
@@ -78,6 +78,11 @@ npm run sync:ios --workspace=@muminbook/frontend
 ### Next prayer widget
 
 After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next prayer's name above its local time, both centered in white dot lettering. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
+
+### Sada widget and download progress
+
+- Add **Sada** from the widget picker for playback controls. Resize it horizontally for previous and next controls. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Sada Downloads directly.
+- Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

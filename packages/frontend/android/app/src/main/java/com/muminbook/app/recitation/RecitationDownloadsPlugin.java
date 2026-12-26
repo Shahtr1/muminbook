@@ -3,7 +3,6 @@ package com.muminbook.app.recitation;
 import android.Manifest;
 import android.app.DownloadManager;
 import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -23,6 +22,7 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
+import com.muminbook.app.files.DownloadNotifications;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -43,7 +43,6 @@ import org.json.JSONException;
 })
 public class RecitationDownloadsPlugin extends Plugin {
     private static final String DIRECTORY = "sada";
-    private static final String CHANNEL = "sada_downloads";
     static final int NOTIFICATION_ID = 4061;
     private static final String DOWNLOAD_PREFS = "sada-downloads";
     private static WeakReference<RecitationDownloadsPlugin> current = new WeakReference<>(null);
@@ -67,9 +66,6 @@ public class RecitationDownloadsPlugin extends Plugin {
     @Override
     public void load() {
         manager = getContext().getSystemService(DownloadManager.class);
-        notifications().createNotificationChannel(new NotificationChannel(
-            CHANNEL, "Sada downloads", NotificationManager.IMPORTANCE_LOW
-        ));
         notificationWorker.scheduleWithFixedDelay(this::publishBatchProgress, 0, 1, TimeUnit.SECONDS);
         recordings = getContext().getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE);
         current = new WeakReference<>(this);
@@ -264,28 +260,15 @@ public class RecitationDownloadsPlugin extends Plugin {
             String message = ready + " of " + total + " surahs saved";
             if (failed > 0) message += " · " + failed + " failed";
             else if (waiting > 0 && active == 0 && !preparingBatch) message += " · Waiting for network";
-            if (notifications().areNotificationsEnabled()) {
-                Notification.Builder notification = new Notification.Builder(getContext(), CHANNEL)
-                    .setSmallIcon(!running && failed == 0 ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_sys_download)
-                    .setContentTitle(batchTitle)
-                    .setContentText(message)
-                    .setStyle(new Notification.BigTextStyle().bigText(message))
-                    .setOnlyAlertOnce(true)
-                    .setOngoing(running)
-                    .setAutoCancel(!running);
-                var launch = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
-                if (launch != null) notification.setContentIntent(PendingIntent.getActivity(
-                    getContext(), 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
-                ));
-                if (running) {
-                    var cancel = new Intent(getContext(), RecitationDownloadCancelReceiver.class);
-                    notification.setProgress(total, ready, false).addAction(new Notification.Action.Builder(
-                        null, "Cancel all", PendingIntent.getBroadcast(getContext(), NOTIFICATION_ID,
-                            cancel, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)
-                    ).build());
-                }
-                notifications().notify(NOTIFICATION_ID, notification.build());
-            }
+            var launch = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
+            var open = launch == null ? null : PendingIntent.getActivity(getContext(), 0, launch, PendingIntent.FLAG_IMMUTABLE);
+            var cancel = new Intent(getContext(), RecitationDownloadCancelReceiver.class);
+            var cancelAction = running ? new Notification.Action.Builder(
+                null, "Cancel all", PendingIntent.getBroadcast(getContext(), NOTIFICATION_ID,
+                    cancel, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)
+            ).build() : null;
+            DownloadNotifications.show(getContext(), null, NOTIFICATION_ID, batchTitle, message,
+                total, ready, running, !running && failed == 0, open, cancelAction);
             if (!running) batches.clear();
         } catch (RuntimeException error) {
             // Android may temporarily make the download service or storage unavailable.

@@ -99,6 +99,13 @@ export const WindowNavbar = ({
           },
         },
         appearance?.styles,
+        local && {
+          mdDown: {
+            '--window-header-control-width': 'clamp(34px, 10vw, 44px)',
+            '--window-header-control-height': '44px',
+            '--window-header-control-gap': '2px',
+          },
+        },
       ]}
       bgColor={bgColor}
       align="center"
@@ -208,6 +215,7 @@ export const WindowNavbar = ({
         gap={{ base: 'var(--window-header-control-gap)', md: 0 }}
         data-window-header-actions=""
         flex={local ? 1 : undefined}
+        minW={local ? 'max-content' : undefined}
         justify={local ? 'flex-end' : undefined}
         flexShrink={0}
         display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
@@ -216,6 +224,7 @@ export const WindowNavbar = ({
             w: { mdDown: 'var(--window-header-control-width)' },
             minW: { mdDown: 0 },
             h: { mdDown: 'var(--window-header-control-height)' },
+            flexShrink: local ? 0 : undefined,
           },
         }}
       >

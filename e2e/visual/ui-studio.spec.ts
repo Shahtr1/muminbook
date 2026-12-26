@@ -3,14 +3,12 @@ import { expect, test, type Page } from '@playwright/test';
 const studioPath = '/admin/ui-studio';
 const title = 'Muminbook UI Studio';
 
-test('Suhuf Offline Library reopens saved books through the tab popover', async ({
+test('Offline Suhuf opens downloaded books through the tab popover', async ({
   page,
 }) => {
   await mockSession(page, ['admin']);
   await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
-  await page
-    .getByPlaceholder('Search the studio')
-    .fill('Suhuf Offline Library');
+  await page.getByPlaceholder('Search the studio').fill('Offline Suhuf');
   const tabs = page.getByRole('tablist', { name: 'Book tabs' });
   const close = page.getByRole('button', { name: 'Close book', exact: true });
   await expect(
@@ -27,12 +25,7 @@ test('Suhuf Offline Library reopens saved books through the tab popover', async 
   await expect(
     tabs.getByRole('tab', { name: 'Ibn Kathir — Abridged', selected: true })
   ).toBeVisible();
-  await close.click();
   await expect(close).toHaveCount(0);
-  await page.getByRole('button', { name: 'More book tabs' }).click();
-  await expect(
-    page.getByRole('button', { name: 'Ibn Kathir — Abridged', exact: true })
-  ).toBeVisible();
 });
 
 test('data table preview can sort, search and turn pagination off', async ({
