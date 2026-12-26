@@ -1,6 +1,70 @@
 import { expect, test } from '@playwright/test';
 import { booksCatalog } from '../../packages/backend/src/features/books/seed/booksCatalog';
 
+test('Android Library shows book covers and fills the favourite star', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { CapacitorCustomPlatform: { name: 'android' } });
+  });
+  const responses: Record<string, unknown> = {
+    '/user': { _id: 'reader', name: 'Reader' },
+    '/windows': [],
+    '/books': booksCatalog.map((book) => ({ ...book, _id: book.uuid })),
+    '/books/favourites': [],
+    '/auth/csrf': { csrfToken: 'library-test-token' },
+  };
+  await page.route('http://localhost:4005/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/books/favourites' && route.request().method() === 'PATCH') {
+      const { source, saved } = route.request().postDataJSON();
+      responses[path] = saved ? [source] : [];
+    }
+    return Object.hasOwn(responses, path)
+      ? route.fulfill({ json: responses[path] })
+      : route.fallback();
+  });
+  await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
+  const cards = page.getByTestId('explorer-reading-book');
+  const covers = cards.locator('img');
+  await expect(covers).toHaveCount(booksCatalog.length);
+  await expect
+    .poll(() =>
+      covers.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            image instanceof HTMLImageElement &&
+            image.complete &&
+            image.naturalWidth > 0
+        )
+      )
+    )
+    .toBe(true);
+  const card = cards.first();
+  const actions = card.getByRole('group', { name: /Actions for/ });
+  await expect(actions.locator('..')).toHaveCSS('position', 'absolute');
+  const description = card.getByRole('region', { name: /description/ });
+  await expect(description).toHaveCSS('overflow-y', 'auto');
+  const favourite = card.getByRole('button', {
+    name: 'Favourite',
+    exact: true,
+  });
+  const star = favourite.locator('svg');
+  await expect(star).toHaveCSS('fill', 'none');
+  await expect(star).toHaveCSS('width', '17px');
+  const color = await star.evaluate((icon) => getComputedStyle(icon).color);
+  await favourite.click();
+  const saved = card.getByRole('button', {
+    name: 'Remove favourite',
+    exact: true,
+  });
+  await expect(saved).toHaveAttribute('aria-pressed', 'true');
+  await expect(saved.locator('svg')).toHaveCSS('fill', color);
+  await expect(saved.locator('[data-action-checked]')).toHaveCount(0);
+  await saved.click();
+  await expect(star).toHaveCSS('fill', 'none');
+});
+
 test('Books and My Files controls fit and search their own views', async ({
   page,
 }, info) => {

@@ -11,7 +11,7 @@ import { LibraryScrollCue } from './LibraryScrollCue';
 import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 import { useBookFavourites } from '../hooks/useBookFavourites';
 import { ResponsiveActionBar } from '@muminbook/web/ui/ResponsiveActionBar';
-import { StarIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import { FavouriteStar } from '../components/icons/FavouriteStar';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 
 export const BookCatalog = ({
@@ -103,75 +103,87 @@ export const BookCatalog = ({
         width="100%"
         alignContent="flex-start"
       >
-        {visibleBooks.map((item) => (
-          <Box
-            key={item._id}
-            w="100%"
-            maxW="680px"
-            mx="auto"
-            pl={{ base: 0, lg: '100px' }}
-            display="flex"
-            justifyContent="center"
-          >
-            <Book
-              data-testid="explorer-reading-book"
-              coverColor={item.coverColor}
-              captionTitle={item.label}
-              uuid={item.uuid}
-              onOpen={
-                onOpenBook ? () => onOpenBook(item.uuid, item.label) : undefined
-              }
-              description={item.description}
-              imageSrc={
-                !bookDownloads && item.image
-                  ? (resolveCover?.(item.image) ?? getBookCover(item.image))
-                  : undefined
-              }
-              ribbon={
-                Boolean(
-                  item.createdAt && isWithinLastDays(item.createdAt, 5)
-                ) && 'New'
-              }
-              pageText={item.pageText}
-              author={item.author}
-              actions={
-                accountId && (
-                  <ResponsiveActionBar
-                    label={`Actions for ${item.label}`}
-                    overflowLabel={`More actions for ${item.label}`}
-                    maxVisible={2}
-                    align="start"
-                    actions={[
-                      {
-                        id: 'favourite',
-                        label: favourites.data?.includes(item.uuid)
-                          ? 'Remove favourite'
-                          : 'Favourite',
-                        icon: (
-                          <StarIcon
-                            color={
-                              favourites.data?.includes(item.uuid)
-                                ? 'brand.500'
-                                : undefined
-                            }
+        {visibleBooks.map((item) => {
+          const saved = Boolean(favourites.data?.includes(item.uuid));
+          const downloadActions = bookDownloads?.actions(item) ?? [];
+          const buttonSize = 32;
+          const gap = 2;
+          const slots = Math.min(3, 1 + downloadActions.length);
+          return (
+            <Box
+              key={item._id}
+              w="100%"
+              maxW="680px"
+              mx="auto"
+              pl={{ base: 0, lg: '100px' }}
+              display="flex"
+              justifyContent="center"
+            >
+              <Book
+                data-testid="explorer-reading-book"
+                coverColor={item.coverColor}
+                captionTitle={item.label}
+                uuid={item.uuid}
+                onOpen={
+                  onOpenBook
+                    ? () => onOpenBook(item.uuid, item.label)
+                    : undefined
+                }
+                description={item.description}
+                imageSrc={
+                  item.image
+                    ? (resolveCover?.(item.image) ?? getBookCover(item.image))
+                    : undefined
+                }
+                ribbon={
+                  Boolean(
+                    item.createdAt && isWithinLastDays(item.createdAt, 5)
+                  ) && 'New'
+                }
+                pageText={item.pageText}
+                author={item.author}
+                actions={
+                  accountId
+                    ? {
+                        width: slots * buttonSize + (slots - 1) * gap,
+                        content: (
+                          <ResponsiveActionBar
+                            label={`Actions for ${item.label}`}
+                            overflowLabel={`More actions for ${item.label}`}
+                            maxVisible={2}
+                            buttonSize={buttonSize}
+                            gap={gap}
+                            appearance={{
+                              iconButton: {
+                                css: { '& > svg': { boxSize: '17px' } },
+                              },
+                            }}
+                            actions={[
+                              {
+                                id: 'favourite',
+                                label: saved ? 'Remove favourite' : 'Favourite',
+                                icon: <FavouriteStar filled={saved} />,
+                                pressed: saved,
+                                showPressedIndicator: false,
+                                disabled:
+                                  favourites.changing || !favourites.isSuccess,
+                                onSelect: () =>
+                                  favourites.change({
+                                    source: item.uuid,
+                                    saved: !saved,
+                                  }),
+                              },
+                              ...downloadActions,
+                            ]}
                           />
                         ),
-                        pressed: Boolean(favourites.data?.includes(item.uuid)),
-                        disabled: favourites.changing || !favourites.isSuccess,
-                        onSelect: () =>
-                          favourites.change({
-                            source: item.uuid,
-                            saved: !favourites.data?.includes(item.uuid),
-                          }),
-                      },
-                      ...(bookDownloads?.actions(item) ?? []),
-                    ]}
-                  />
-                )
-              }
-            />
-          </Box>
-        ))}
+                      }
+                    : undefined
+                }
+              />
+            </Box>
+          );
+        })}
       </Grid>
       <LibraryScrollCue itemCount={visibleBooks.length} />
     </Box>

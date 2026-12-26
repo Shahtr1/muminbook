@@ -12,7 +12,7 @@ import {
   useLocation,
   useSearchParams,
 } from 'react-router-dom';
-import { StarIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import { FavouriteStar } from './icons/FavouriteStar';
 import { LuDownload } from 'react-icons/lu';
 import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 
@@ -59,7 +59,12 @@ export const ExplorerHeader = () => {
     {
       value: 'favourites',
       label: 'Favourites',
-      icon: <StarIcon boxSize={{ base: '16px', md: '14px' }} />,
+      icon: (
+        <FavouriteStar
+          boxSize={{ base: '16px', md: '14px' }}
+          filled={filter === 'favourites'}
+        />
+      ),
     },
     ...(bookDownloads
       ? [
