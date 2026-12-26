@@ -119,10 +119,12 @@ test('UI Studio previews the Android prayer tile', async ({ page }) => {
     name: /ADHAN TIME Next prayer/,
   });
   await expect(preview).toContainText('Next prayer at 4:15 PM');
+  const shortcuts = page.getByRole('navigation', { name: 'Available offline' });
   await expect(
-    page
-      .getByRole('group', { name: 'Android sign-in' })
-      .getByRole('link', { name: 'Adhan time', exact: true })
+    shortcuts.getByRole('link', { name: 'Adhan time', exact: true })
+  ).toBeVisible();
+  await expect(
+    shortcuts.getByRole('link', { name: 'Sada downloads', exact: true })
   ).toBeVisible();
   await preview.click();
   await expect(

@@ -43,12 +43,6 @@ export function AndroidQuickActions({
       gap={1.5}
       w="full"
       minW={0}
-      px={3}
-      py={2.5}
-      bg={surface.content}
-      borderWidth="1px"
-      borderColor={border.subtle}
-      rounded="lg"
     >
       <Text
         as="h2"

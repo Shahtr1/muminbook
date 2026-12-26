@@ -2133,6 +2133,11 @@ for (const mode of ['light', 'dark'] as const) {
       const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
       const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
       const checkIcons = async () => {
+        await expect(quickAccess).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(quickAccess).toHaveCSS('border-top-width', '0px');
         await expect(
           page.getByRole('img', { name: 'Muminbook Logo' })
         ).toBeVisible();
@@ -6313,7 +6318,10 @@ for (const mode of ['light', 'dark'] as const) {
       const readingTools = left.getByRole('navigation', {
         name: 'Reading tools',
       });
-      await expect(readingTools.getByRole('button')).toHaveCount(5);
+      await expect(readingTools.getByRole('button')).toHaveCount(6);
+      await expect(
+        readingTools.getByRole('button', { name: 'Bookmark passage' })
+      ).toBeVisible();
       await expect(
         readingTools.getByRole('button', { name: 'Select text' })
       ).toBeVisible();
