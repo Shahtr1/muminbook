@@ -709,11 +709,6 @@
 }
 
 .sada-dock {
-  --sada-progress-fill: linear-gradient(
-    to right,
-    var(--sada-accent) var(--sada-position),
-    var(--sada-dockTrack) 0
-  );
   --playback-slider-thumb-size: 12px;
   --playback-slider-track-size: 4px;
   --playback-slider-track: var(--sada-dockTrack);
@@ -840,6 +835,51 @@
 
 .sada-dock .playback-seek > .playback-slider {
   grid-area: seek;
+}
+
+.sada-window[data-now-playing='false'] .sada-dock {
+  width: min(800px, calc(100% - 32px));
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  .sada-mini {
+    grid-column: 1 / -1;
+  }
+
+  .sada-mini-play {
+    display: inline-flex;
+  }
+
+  .sada-primary-controls {
+    display: grid;
+    grid-area: 2 / 1;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .playback-transport {
+    display: contents;
+  }
+
+  .playback-transport > :first-child {
+    grid-area: 1 / 1;
+  }
+
+  .playback-transport > :last-child {
+    grid-area: 1 / 3;
+  }
+
+  .playback-transport > .playback-primary {
+    display: none;
+  }
+
+  .playback-seek {
+    grid-area: 1 / 2;
+    min-width: 0;
+  }
+
+  .sada-secondary-controls {
+    grid-area: 2 / 2;
+  }
 }
 
 .sada-secondary-controls {
@@ -1104,7 +1144,6 @@
     display: none;
   }
 
-  .sada-window[data-now-playing='false'] .sada-primary-controls,
   .sada-window[data-now-playing='false'] .sada-secondary-controls,
   .sada-window[data-now-playing='false'] .sada-dock[data-active-track='false'],
   .sada-window[data-now-playing='true'] .sada-mini {
@@ -1181,54 +1220,21 @@
     font-size: 19px;
   }
 
-  .sada-window[data-now-playing='false']
-    .sada-dock[data-seekable='true']::after {
-    content: '';
-    width: calc(100% - 12px);
-    height: 2px;
-    border-radius: 2px;
-    background: var(--sada-progress-fill);
-  }
-
   .sada-primary-controls {
     display: flex;
     flex-direction: column;
     gap: 7px;
   }
 
-  .sada-window[data-now-playing='false']
-    .sada-dock[data-compact-controls][data-active-track='true']
+  .sada-window[data-now-playing='false'] .sada-dock {
+    width: calc(100% - 24px);
+
     .sada-primary-controls {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .sada-window[data-now-playing='false']
-    .sada-dock[data-compact-controls]::after {
-    display: none;
-  }
-
-  .sada-window[data-now-playing='false'] .sada-dock[data-compact-controls] {
-    .playback-transport {
-      display: contents;
+      column-gap: 4px;
     }
 
-    .playback-transport > :first-child {
-      grid-area: 1 / 1;
-    }
-
-    .playback-transport > :last-child {
-      grid-area: 1 / 3;
-    }
-
-    .playback-transport > .playback-primary {
+    .sada-secondary-controls {
       display: none;
-    }
-
-    .playback-seek {
-      grid-area: 1 / 2;
-      min-width: 0;
     }
   }
 

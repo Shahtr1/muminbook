@@ -426,6 +426,32 @@ for (const mode of ['light', 'dark'] as const) {
       sada.getByRole('button', { name: 'Pause', exact: true })
     ).toBeVisible();
     await expect(row).not.toContainText(/Playing|Paused/);
+    const browseDock = sada.locator('footer');
+    const browsePlay = browseDock.getByRole('button', {
+      name: 'Pause',
+      exact: true,
+    });
+    const browseSeek = browseDock.getByRole('slider', {
+      name: 'Playback position',
+    });
+    await expect(browseSeek).toBeVisible();
+    await expect(
+      browseDock.getByRole('button', { name: 'Show time remaining' })
+    ).toBeVisible();
+    await expect(
+      browseDock.getByRole('button', { name: 'Previous recitation' })
+    ).toBeVisible();
+    await expect(
+      browseDock.getByRole('button', { name: 'Next recitation' })
+    ).toBeVisible();
+    expect((await browsePlay.boundingBox())!.y).toBeLessThan(
+      (await browseSeek.boundingBox())!.y
+    );
+    if (!mobile)
+      await expect(
+        browseDock.getByRole('button', { name: 'Recitation list' })
+      ).toBeVisible();
+    await expectNoOverflow(page);
     if (mobile) {
       const mini = sada.getByRole('button', {
         name: /Open Now Playing, Al-Fatihah/,
@@ -605,16 +631,21 @@ for (const mode of ['light', 'dark'] as const) {
     );
     expect(lastRowBottom).toBeLessThanOrEqual(dockTop + 1);
 
-    const scroll = await recordings.evaluate((element) => element.scrollTop);
+    const scroll = await recordings.evaluate((element) => {
+      element.scrollTop = Math.round(
+        (element.scrollHeight - element.clientHeight) / 2
+      );
+      return element.scrollTop;
+    });
     await sada
       .getByRole('button', { name: /Open Now Playing, Al-Fatihah/ })
       .click();
     await expect(now).toBeVisible();
     await page.goBack();
     await expect(browse).toBeVisible();
-    expect(await recordings.evaluate((element) => element.scrollTop)).toBe(
-      scroll
-    );
+    await expect
+      .poll(() => recordings.evaluate((element) => element.scrollTop))
+      .toBe(scroll);
 
     await page.getByRole('button', { name: 'Toggle Dark Mode' }).click();
     await expect(sada).toHaveCSS(

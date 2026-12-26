@@ -90,7 +90,7 @@ export const sadaStudio = {
       variants:
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
-        'Use the playback dock to seek or switch recitations. Create a playlist, search for a reciter, and select all matching recordings. The sample selector exposes the retry state.',
+        'Seek or switch recitations from the compact dock in Browse. Create a playlist, search for a reciter, and select all matching recordings. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

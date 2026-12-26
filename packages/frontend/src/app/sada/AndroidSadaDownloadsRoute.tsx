@@ -25,7 +25,6 @@ import {
   offlinePlayback,
 } from './androidDownloads';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
-import { useAndroidSadaDockAppearance } from './useAndroidSadaDockAppearance';
 import { sadaRoute } from './sadaPaths';
 
 export function AndroidSadaDownloadsRoute() {
@@ -43,7 +42,6 @@ function DownloadsWindow() {
   const session = useAuth({ enabled: online });
   const user = session.error?.status === 401 ? undefined : session.user;
   const { downloads, status } = useAndroidSadaDownloads(false, true);
-  const dockAppearance = useAndroidSadaDockAppearance();
   const [nowPlaying, setNowPlaying] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const navigate = useNavigate();
@@ -112,7 +110,6 @@ function DownloadsWindow() {
           >
             <SadaWindow
               downloads={downloads}
-              dockAppearance={dockAppearance}
               downloadsOnly
               catalog={downloads.entries.flatMap(({ ready }) => ready)}
               nowPlaying={nowPlaying}

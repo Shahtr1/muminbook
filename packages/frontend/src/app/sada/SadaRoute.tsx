@@ -8,13 +8,7 @@ import {
 import { maxWindowTabs, windowTabLimitMessage } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -41,7 +35,6 @@ import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
 import { androidSavedAudio, loadDownloadStatus } from './androidDownloads';
-import { useAndroidSadaDockAppearance } from './useAndroidSadaDockAppearance';
 
 export function SadaRoute() {
   return isAndroidApp ? <AndroidSada /> : <OnlineSada />;
@@ -50,27 +43,20 @@ export function SadaRoute() {
 function AndroidSada() {
   const online = useOnline();
   const { downloads } = useAndroidSadaDownloads(online);
-  const dockAppearance = useAndroidSadaDockAppearance();
   const header = useOutletContext<WindowOutletContext | null>()
     ?.headerEndActionsSlot;
   return online ? (
     <>
       {header &&
         createPortal(<SadaDownloadSettings downloads={downloads} />, header)}
-      <OnlineSada downloads={downloads} dockAppearance={dockAppearance} />
+      <OnlineSada downloads={downloads} />
     </>
   ) : (
     <Navigate to={androidSadaDownloadsPath} replace />
   );
 }
 
-function OnlineSada({
-  downloads,
-  dockAppearance,
-}: {
-  downloads?: SadaDownloads;
-  dockAppearance?: CSSProperties;
-}) {
+function OnlineSada({ downloads }: { downloads?: SadaDownloads }) {
   const location = useLocation();
   const queryClient = useQueryClient();
   const reciters = useQuery(quranRecitationCatalog);
@@ -219,7 +205,6 @@ function OnlineSada({
     <SadaWindow
       catalog={catalog}
       downloads={downloads}
-      dockAppearance={dockAppearance}
       nowPlaying={nowPlaying}
       listOpen={listOpen}
       workspace={config}
