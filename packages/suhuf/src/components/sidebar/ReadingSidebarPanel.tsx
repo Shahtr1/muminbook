@@ -3,6 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaList } from 'react-icons/fa';
 import { BsHighlights } from 'react-icons/bs';
+import { BookmarksIcon } from '../icons/BookmarksIcon';
 import { useId, useSyncExternalStore } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
@@ -31,6 +32,7 @@ const sidebarContentWidth = { base: 160, md: 240 };
 
 const sidebarTabs = [
   { label: 'List', id: 'list', icon: FaList },
+  { label: 'Bookmarks', id: 'bookmarks', icon: BookmarksIcon },
   {
     label: 'Comments',
     id: 'comments',
@@ -148,6 +150,8 @@ export const ReadingSidebarPanel = ({
         return <CommentsListContent />;
       case 'highlights':
         return <HighlightsListContent />;
+      case 'bookmarks':
+        return <HighlightsListContent mode="bookmarks" />;
       default:
         return null;
     }

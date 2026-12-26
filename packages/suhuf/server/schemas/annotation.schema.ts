@@ -13,6 +13,8 @@ export const createAnnotationSchema = z.object({
   comment: z.string().max(4000).default(''),
 });
 
+export const createBookmarkSchema = z.object({ source, passage });
+
 export const listAnnotationSchema = z.object({
   source: source.optional(),
   passage: z.coerce.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),

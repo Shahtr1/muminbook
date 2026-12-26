@@ -32,15 +32,17 @@ export interface BookAnnotation {
   createdAt: string;
   updatedAt: string;
   status: 'current' | 'changed';
+  type?: 'annotation' | 'bookmark';
 }
 
 export const getBookAnnotations = (
   source?: string,
   cursor?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  passage?: number
 ) =>
   API.get<{ items: BookAnnotation[]; nextCursor: string | null }>(
-    `/suhuf/annotations?${source ? `source=${encodeURIComponent(source)}&` : ''}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}`,
+    `/suhuf/annotations?${source ? `source=${encodeURIComponent(source)}&` : ''}${passage !== undefined ? `passage=${passage}&` : ''}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}`,
     { signal }
   );
 export const createBookAnnotation = (data: {
@@ -57,6 +59,8 @@ export const updateBookAnnotation = (
 ) => API.patch<BookAnnotation>(`/suhuf/annotations/${id}`, data);
 export const deleteBookAnnotation = (id: string) =>
   API.delete(`/suhuf/annotations/${id}`);
+export const createBookBookmark = (source: string, passage: number) =>
+  API.post<BookAnnotation>('/suhuf/annotations/bookmarks', { source, passage });
 export const getPassageCitation = (
   source: string,
   uuid: number,

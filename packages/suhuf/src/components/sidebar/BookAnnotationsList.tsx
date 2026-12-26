@@ -56,7 +56,7 @@ function AnnotationMatch({ text, query }: { text: string; query: string }) {
 export function BookAnnotationsList({
   mode,
 }: {
-  mode: 'highlights' | 'comments';
+  mode: 'highlights' | 'comments' | 'bookmarks';
 }) {
   const { text, border } = useSemanticColors();
   const {
@@ -84,7 +84,11 @@ export function BookAnnotationsList({
     () =>
       annotations.filter(
         (item) =>
-          (mode === 'comments' ? Boolean(item.comment) : !item.comment) &&
+          (mode === 'comments'
+            ? Boolean(item.comment) && item.type !== 'bookmark'
+            : mode === 'bookmarks'
+              ? item.type === 'bookmark'
+              : !item.comment && item.type !== 'bookmark') &&
           (!term ||
             [
               passageReference(item.label),
@@ -109,6 +113,54 @@ export function BookAnnotationsList({
     async (annotation: BookAnnotation) => {
       setError('');
       try {
+        if (annotation.type === 'bookmark') {
+          const openTab = panels
+            .flatMap((panel) => panel.tabs ?? [])
+            .find(
+              (tab) =>
+                tab.fileType === 'reading' && tab.source === annotation.source
+            );
+          let previous = 0;
+          for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
+            if (annotation.uuid <= previous + surah.totalAyat) {
+              if (openTab) {
+                navigateToAyah(
+                  `${suhuf._id}:${openTab.id}`,
+                  surah.uuid,
+                  annotation.uuid - previous
+                );
+                return;
+              }
+              break;
+            }
+            previous += surah.totalAyat;
+          }
+          const sources = [
+            {
+              kind: 'book' as const,
+              source: annotation.source,
+              name: annotation.label.split(' Â· ')[0],
+            },
+          ];
+          if (
+            !openConnections(sources, {
+              id: `ayah-${annotation.uuid}`,
+              uuid: annotation.uuid,
+              word: 0,
+              offset: 0,
+            })
+          )
+            setConnectionReplacement({
+              sources,
+              position: {
+                id: `ayah-${annotation.uuid}`,
+                uuid: annotation.uuid,
+                word: 0,
+                offset: 0,
+              },
+            });
+          return;
+        }
         const current = await getPassageCitation(
           annotation.source,
           annotation.uuid
@@ -259,7 +311,14 @@ export function BookAnnotationsList({
                     borderColor={item.comment ? '#ea802a' : '#f1c95a'}
                     ps="1"
                   >
-                    <AnnotationMatch text={item.selectedText} query={term} />
+                    <AnnotationMatch
+                      text={
+                        item.type === 'bookmark'
+                          ? 'Bookmarked passage'
+                          : item.selectedText
+                      }
+                      query={term}
+                    />
                   </Text>
                   {item.comment && (
                     <Text fontSize="13px" color={text.primary} lineClamp={2}>

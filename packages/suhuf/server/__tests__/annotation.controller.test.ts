@@ -5,6 +5,7 @@ import { getUserId } from '@muminbook/server/requestOwner';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import {
   createAnnotationHandler,
+  createBookmarkHandler,
   deleteAnnotationHandler,
   listAnnotationsHandler,
   updateAnnotationHandler,
@@ -51,6 +52,34 @@ beforeEach(() => {
     json: vi.fn().mockReturnThis(),
   };
   next = vi.fn();
+});
+
+it('saves a private bookmark for the resolved passage without copying source text', async () => {
+  const lean = vi.fn().mockResolvedValue({ _id: 'bookmark', type: 'bookmark' });
+  vi.mocked(SuhufAnnotationModel.findOneAndUpdate).mockReturnValue({
+    lean,
+  } as never);
+  request.body = { source: 'sahih', passage: 1 };
+  await createBookmarkHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.findOneAndUpdate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      owner: { $eq: owner },
+      source: { $eq: 'sahih' },
+      uuid: { $eq: 1 },
+    }),
+    expect.objectContaining({
+      $setOnInsert: expect.objectContaining({
+        type: 'bookmark',
+        selectedText: '',
+      }),
+    }),
+    expect.objectContaining({ upsert: true })
+  );
+  expect(response.status).toHaveBeenCalledWith(201);
 });
 
 it('saves only verified words with the current source edition and owner', async () => {

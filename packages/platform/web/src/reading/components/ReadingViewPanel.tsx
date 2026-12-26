@@ -1,4 +1,9 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type MouseEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type {
   QuranDivisionColors,
@@ -59,6 +64,7 @@ export const ReadingViewPanel = ({
   selectedPassageUuid,
   readOnly = false,
   transparentErrors = false,
+  bookmarkAction,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -93,6 +99,11 @@ export const ReadingViewPanel = ({
   selectedPassageUuid?: number;
   readOnly?: boolean;
   transparentErrors?: boolean;
+  bookmarkAction?: {
+    saved: boolean;
+    content: ReactNode;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  };
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
@@ -122,6 +133,7 @@ export const ReadingViewPanel = ({
         renderPosition={renderPosition}
         textScale={textScale}
         onTextScaleChange={onTextScaleChange}
+        bookmarkAction={bookmarkAction}
       />
     ));
 
