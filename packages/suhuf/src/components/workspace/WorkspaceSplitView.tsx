@@ -355,7 +355,7 @@ function PanelContent({
               !onDestinationSelect && panel.source
                 ? {
                     saved: Boolean(currentBookmark),
-                    content: <BookmarksIcon dimensions={12} />,
+                    content: <BookmarksIcon dimensions={12} stacked={false} />,
                     onClick: () => void toggleBookmark(),
                   }
                 : undefined
