@@ -368,7 +368,9 @@ test('Android prayer times open while the API is starting', async ({
   await probe.promise;
   await page.clock.fastForward(3200);
   await expect(page.getByText('Still connecting to Muminbook…')).toBeVisible();
-  const quickAccess = page.getByRole('navigation', { name: 'Quick access' });
+  const quickAccess = page.getByRole('navigation', {
+    name: 'Available offline',
+  });
   await expect(
     quickAccess.getByRole('link', { name: 'Sada downloads' })
   ).toBeVisible();

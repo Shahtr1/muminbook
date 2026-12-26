@@ -1,7 +1,7 @@
 import { Flex, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 
-export function AndroidMuminbookWordmark() {
+export function MuminbookWordmark() {
   const { brand } = useSemanticColors();
   return (
     <Flex

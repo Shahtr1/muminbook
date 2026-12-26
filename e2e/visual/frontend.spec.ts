@@ -2128,7 +2128,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize({ width: 320, height: 720 });
       await page.goto('/login', { waitUntil: 'domcontentloaded' });
       const quickAccess = page.getByRole('navigation', {
-        name: 'Quick access',
+        name: 'Available offline',
       });
       const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
       const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
@@ -2139,11 +2139,12 @@ for (const mode of ['light', 'dark'] as const) {
         const icon = (tile: Locator) => tile.locator('svg');
         for (const tile of [adhan, sada]) {
           await expect(tile).toHaveText('');
-          await expect(tile).toHaveCSS('width', '48px');
-          await expect(tile).toHaveCSS('height', '48px');
-          await expect(icon(tile)).toHaveCSS('width', '32px');
-          await expect(icon(tile)).toHaveCSS('height', '32px');
+          await expect(tile).toHaveCSS('height', '84px');
+          await expect(tile).toHaveCSS('background-image', /linear-gradient/);
+          await expect(icon(tile)).toHaveCSS('width', '40px');
+          await expect(icon(tile)).toHaveCSS('height', '40px');
           const bounds = (await tile.boundingBox())!;
+          expect(bounds.width).toBeGreaterThan(96);
           const mark = (await icon(tile).boundingBox())!;
           expect(mark.x).toBeGreaterThan(bounds.x);
           expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
@@ -2160,6 +2161,19 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeLessThanOrEqual(page.viewportSize()!.width);
       };
       await checkIcons();
+      const signIn = page.getByRole('region', { name: 'Sign in' });
+      await expect(signIn).toHaveCSS('width', '280px');
+      await expect(signIn.getByRole('navigation')).toHaveCount(0);
+      const signInBox = (await signIn.boundingBox())!;
+      const shortcutsBox = (await quickAccess.boundingBox())!;
+      expect(shortcutsBox.y).toBeGreaterThan(signInBox.y + signInBox.height);
+      expect(shortcutsBox.width).toBe(signInBox.width);
+      expect(shortcutsBox.x).toBe(signInBox.x);
+      expect(
+        Math.abs(
+          signInBox.x + signInBox.width / 2 - page.viewportSize()!.width / 2
+        )
+      ).toBeLessThan(1);
       await expect(sada).toHaveAttribute('href', '/sada/downloads');
       await expect(adhan).toHaveAttribute('href', '/prayers');
       const loginPath = testInfo.outputPath(
@@ -2185,6 +2199,11 @@ for (const mode of ['light', 'dark'] as const) {
       await page.screenshot({
         path: testInfo.outputPath(`android-fallback-${mode}.png`),
       });
+
+      await page.goto('/privacy-policy', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.locator('header').getByRole('img', { name: 'Muminbook Logo' })
+      ).toBeVisible();
     });
 
     test('Explorer creates and renames native Documents without extensions', async ({
