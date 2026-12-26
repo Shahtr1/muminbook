@@ -4,8 +4,22 @@ import {
   desktopColumns,
   packDashboardLayout,
   removeEmptyDashboardTracks,
+  settleDashboardLayout,
   wideRows,
 } from '../dashboardLayout';
+
+it('gives the dragged tile the occupied slot and finds a new slot for the other tile', () => {
+  const tiles = [
+    { i: 'prayer', x: 0, y: 0, w: 2, h: 2 },
+    { i: 'files', x: 2, y: 0, w: 1, h: 1 },
+    { i: 'suhuf', x: 2, y: 0, w: 1, h: 1 },
+  ];
+  expect(settleDashboardLayout(tiles, desktopColumns, 'suhuf')).toEqual([
+    tiles[2],
+    tiles[0],
+    { ...tiles[1], y: 1 },
+  ]);
+});
 
 it('closes entirely blank tracks without repacking around a small gap', () => {
   const tiles = [
@@ -39,5 +53,5 @@ it('repositions smaller tiles when the later Quran tile needs more room', () => 
       for (let row = y; row < y + h; row += 1) cells.add(`${column}:${row}`);
     }
   }
-  expect(cells.size).toBe(27);
+  expect(cells.size).toBe(39);
 });

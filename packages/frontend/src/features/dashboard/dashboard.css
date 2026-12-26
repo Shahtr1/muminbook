@@ -105,23 +105,30 @@
 .dashboard-grid {
   min-width: 0;
 }
-.dashboard-grid .react-grid-item {
+.dashboard-grid-tiles {
+  display: grid;
+  min-width: 0;
+}
+.dashboard-grid-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
   cursor: grab;
 }
-.dashboard-grid .react-grid-item.react-draggable-dragging {
+.dashboard-grid-tile[data-dragging] {
   cursor: grabbing;
   z-index: 4;
+  user-select: none;
 }
-.dashboard-grid .react-grid-item.react-grid-placeholder {
-  background: #678d51;
-  border: 2px dashed #31523a;
+.dashboard-drop-preview {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 2px dashed currentColor;
   border-radius: 26px;
-  opacity: 0.55;
-}
-.dashboard-grid [data-moving] {
+  opacity: 0.45;
+  pointer-events: none;
   z-index: 2;
 }
-.dashboard-grid [data-moving] .dashboard-card {
+.dashboard-grid-tile[data-moving] .dashboard-card {
   outline: 3px dashed var(--dashboard-accent);
   outline-offset: -5px;
 }
@@ -143,7 +150,7 @@
   pointer-events: auto;
 }
 @media (hover: hover) {
-  .dashboard-grid .react-grid-item:hover .dashboard-move {
+  .dashboard-grid-tile:hover .dashboard-move {
     opacity: 1;
     pointer-events: auto;
   }
@@ -382,33 +389,24 @@
   display: grid;
   place-items: center;
   width: 58px;
+  max-width: 100%;
   height: 58px;
   flex-shrink: 0;
   color: var(--dashboard-accent);
 }
 .dashboard-card:has(.dashboard-app-link) {
   padding: 5px;
-  width: min(100%, 104px);
 }
 .dashboard-app-icon > :is(svg, img) {
   width: 100%;
   height: 100%;
 }
 .dashboard-grid [data-dashboard-card]:has(.dashboard-app-link) .dashboard-move {
-  right: max(4px, calc(100% - 100px));
+  right: 4px;
   top: 4px;
   width: 26px;
   min-width: 26px;
   height: 26px;
-}
-.dashboard-grid [data-dashboard-align-quran] {
-  --dashboard-quran-inset: max(0px, calc((100% - 54px) / 4 - 104px));
-}
-.dashboard-grid [data-dashboard-align-quran] .dashboard-card {
-  width: calc(100% - var(--dashboard-quran-inset));
-}
-.dashboard-grid [data-dashboard-align-quran] .dashboard-move {
-  right: calc(8px + var(--dashboard-quran-inset));
 }
 .dashboard-card .dashboard-sada-mark {
   color: var(--dashboard-accent);
@@ -444,10 +442,10 @@
 .dashboard-qibla-body {
   display: flex;
   flex: 1;
-  min-height: max(48px, min(7.6vw, 78px));
+  min-height: max(60px, min(7.9vw, 86px));
   align-items: center;
-  gap: clamp(10px, 1.6vw, 18px);
-  padding-block: 4px;
+  gap: clamp(12px, 1.8vw, 22px);
+  padding-block: 7px;
 }
 .dashboard-qibla-status {
   color: var(--dashboard-ink);
@@ -457,31 +455,76 @@
   max-width: 16ch;
 }
 .dashboard-compass {
-  width: clamp(47px, 7.6vw, 86px);
+  --compass-rim-light: #f4faff;
+  --compass-rim-dark: #557087;
+  --compass-shadow: #233a54;
+  --compass-face-top: #f6fbff;
+  --compass-face-bottom: #cfdeee;
+  position: relative;
+  width: clamp(57px, 8.3vw, 94px);
   aspect-ratio: 1;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  transform: perspective(300px) rotateX(20deg);
+  transform: perspective(320px) rotateX(23deg);
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, currentColor 55%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 54%, transparent);
   color: var(--dashboard-accent, #659fc4);
   box-shadow:
-    0 4px 0 #19354d99,
-    0 8px 12px #132f421f,
-    inset 0 0 6px #132f424f;
-  background: repeating-conic-gradient(
-    from 0deg,
-    currentColor 0 1deg,
-    transparent 1deg 15deg
+    0 4px 0 -1px var(--compass-rim-dark),
+    0 6px 0 -2px var(--compass-shadow),
+    0 11px 14px -7px var(--compass-shadow),
+    inset 0 1px 1px var(--compass-rim-light);
+  background: conic-gradient(
+    from 20deg,
+    var(--compass-rim-light),
+    var(--compass-rim-dark),
+    var(--compass-rim-light) 58%,
+    var(--compass-rim-dark) 82%,
+    var(--compass-rim-light)
   );
+}
+.dark .dashboard-compass {
+  --compass-rim-light: #7898ab;
+  --compass-rim-dark: #273846;
+  --compass-shadow: #0b141d;
+  --compass-face-top: #253747;
+  --compass-face-bottom: #101c29;
 }
 .dashboard-compass-face {
   position: relative;
-  width: 88%;
+  width: 89%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: var(--dashboard-fill, #e5f0f8);
+  background: linear-gradient(
+    158deg,
+    var(--compass-face-top),
+    var(--compass-face-bottom)
+  );
+  box-shadow:
+    inset 0 2px 5px color-mix(in srgb, var(--compass-shadow) 62%, transparent),
+    0 0 0 1px var(--compass-rim-dark);
+}
+.dashboard-compass-face::before {
+  content: '';
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    currentColor 0 1.2deg,
+    transparent 1.2deg 15deg
+  );
+  mask-image: radial-gradient(closest-side, transparent 88%, #000 90%);
+  opacity: 0.68;
+  pointer-events: none;
+}
+.dashboard-compass::after {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 19% 0%, #ffffff3a, transparent 54%);
+  pointer-events: none;
 }
 .dashboard-compass-face span {
   position: absolute;
@@ -489,37 +532,61 @@
   font-weight: 800;
 }
 .dashboard-compass-face span:nth-child(1) {
-  inset: 0 auto auto 50%;
+  inset: 10% auto auto 50%;
   transform: translateX(-50%);
 }
 .dashboard-compass-face span:nth-child(2) {
-  inset: 50% 2% auto auto;
+  inset: 50% 10% auto auto;
   transform: translateY(-50%);
 }
 .dashboard-compass-face span:nth-child(3) {
-  inset: auto auto 0 50%;
+  inset: auto auto 10% 50%;
   transform: translateX(-50%);
 }
 .dashboard-compass-face span:nth-child(4) {
-  inset: 50% auto auto 2%;
+  inset: 50% auto auto 10%;
   transform: translateY(-50%);
 }
 .dashboard-compass-face i {
   position: absolute;
-  inset: 47%;
+  inset: 45.75%;
   border-radius: 50%;
-  background: currentColor;
+  background: radial-gradient(
+    at 36% 28%,
+    var(--compass-rim-light),
+    var(--compass-rim-dark)
+  );
+  box-shadow: 0 1px 2px var(--compass-shadow);
 }
 .dashboard-compass-needle {
   position: absolute;
-  inset: 15% 34%;
+  inset: 20% 34%;
+  filter: drop-shadow(
+    0 2px 1px color-mix(in srgb, var(--compass-shadow) 64%, transparent)
+  );
 }
 .dashboard-compass-needle::before {
   content: '';
   position: absolute;
   inset: 0;
-  clip-path: polygon(50% 0, 91% 54%, 50% 44%, 9% 54%);
-  background: currentColor;
+  clip-path: polygon(50% 0, 92% 55%, 50% 48%, 8% 55%);
+  background: linear-gradient(
+    90deg,
+    var(--compass-rim-dark) 50%,
+    currentColor 50%
+  );
+}
+.dashboard-compass-needle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(24% 53%, 50% 49%, 76% 53%, 50% 88%);
+  background: linear-gradient(
+    90deg,
+    var(--compass-rim-dark) 50%,
+    var(--compass-rim-light) 50%
+  );
+  opacity: 0.65;
 }
 .dashboard-compass-detail {
   display: grid;
@@ -550,17 +617,11 @@
     font-size: clamp(37px, 11.7vw, 62px);
   }
   .dashboard-card,
-  .dashboard-grid .react-grid-item.react-grid-placeholder {
+  .dashboard-drop-preview {
     border-radius: 21px;
   }
   .dashboard-prayer-action .dashboard-pill {
     padding-inline: 9px;
     font-size: 0.72rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-grid .react-grid-item {
-    transition: none;
   }
 }

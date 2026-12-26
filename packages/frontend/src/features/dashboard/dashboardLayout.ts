@@ -1,10 +1,16 @@
-import {
-  bottom,
-  cloneLayout,
-  moveElement,
-  type Layout,
-  type LayoutItem,
-} from 'react-grid-layout/core';
+export interface LayoutItem {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type Layout = readonly LayoutItem[];
+
+function bottom(layout: Layout) {
+  return Math.max(0, ...layout.map(({ y, h }) => y + h));
+}
 
 export const gridGap = 18;
 export const compactRowHeight = 43;
@@ -20,8 +26,8 @@ export const dashboardCards = [
   'family',
 ] as const;
 export type DashboardCard = (typeof dashboardCards)[number];
-export type DashboardColumns = 2 | 4 | 6;
-export const desktopColumns = 6;
+export type DashboardColumns = 2 | 4 | 9;
+export const desktopColumns = 9;
 
 const compact: Layout = [
   { i: 'prayer', x: 0, y: 0, w: 2, h: 4 },
@@ -34,13 +40,13 @@ const compact: Layout = [
 ];
 
 const wide: Layout = [
-  { i: 'prayer', x: 0, y: 0, w: 2, h: 2 },
-  { i: 'qibla', x: 0, y: 2, w: 2, h: 2 },
-  { i: 'ayah', x: 2, y: 0, w: 4, h: 3 },
-  { i: 'sada', x: 2, y: 3, w: 2, h: 2 },
-  { i: 'suhuf', x: 4, y: 3, w: 1, h: 1 },
-  { i: 'files', x: 4, y: 4, w: 1, h: 1 },
-  { i: 'family', x: 5, y: 3, w: 1, h: 1 },
+  { i: 'prayer', x: 0, y: 0, w: 3, h: 2 },
+  { i: 'qibla', x: 0, y: 2, w: 3, h: 2 },
+  { i: 'ayah', x: 3, y: 0, w: 6, h: 3 },
+  { i: 'sada', x: 3, y: 3, w: 3, h: 2 },
+  { i: 'suhuf', x: 6, y: 3, w: 1, h: 1 },
+  { i: 'files', x: 7, y: 3, w: 1, h: 1 },
+  { i: 'family', x: 8, y: 3, w: 1, h: 1 },
 ];
 
 const narrow = packInOrder(
@@ -51,7 +57,7 @@ const narrow = packInOrder(
 export const defaultLayouts: Record<DashboardColumns, Layout> = {
   2: narrow,
   4: compact,
-  6: wide,
+  9: wide,
 };
 
 export const dragControls =
@@ -63,7 +69,7 @@ export function dashboardLayoutKey(account: string, cols: number) {
 
 export function clearDashboardLayout(account: string) {
   try {
-    for (const cols of [2, 4, 6, 8])
+    for (const cols of [2, 4, 6, 7, 8, 9])
       localStorage.removeItem(dashboardLayoutKey(account, cols));
     for (const cols of [2, 4, 6, 8])
       localStorage.removeItem(`muminbook:dashboard:3:${account}:${cols}`);
@@ -173,6 +179,37 @@ export function removeEmptyDashboardTracks(layout: Layout): Layout {
   }));
 }
 
+export function settleDashboardLayout(
+  layout: Layout,
+  cols: DashboardColumns,
+  movedId?: string
+): Layout {
+  const items = readingOrder(layout, cols);
+  const moved = items.find(({ i }) => i === movedId);
+  const placed: LayoutItem[] = moved ? [moved] : [];
+  const displaced: LayoutItem[] = [];
+  for (const item of items) {
+    if (item === moved) continue;
+    (fitsAt(placed, item, item.x, item.y) ? placed : displaced).push(item);
+  }
+
+  for (const item of displaced) {
+    const limit = Math.max(bottom(layout), bottom(placed));
+    let best: { x: number; y: number; distance: number } | undefined;
+    // Prefer the leftmost column when two positions are equally close.
+    for (let x = 0; x + item.w <= cols; x += 1) {
+      for (let y = 0; y + item.h <= limit; y += 1) {
+        const distance = Math.abs(x - item.x) + Math.abs(y - item.y);
+        if ((!best || distance < best.distance) && fitsAt(placed, item, x, y))
+          best = { x, y, distance };
+      }
+    }
+    const { x, y } = best ?? { x: 0, y: limit };
+    placed.push({ ...item, x, y });
+  }
+  return removeEmptyDashboardTracks(placed);
+}
+
 export function shiftDashboardCard(
   layout: Layout,
   id: string,
@@ -204,18 +241,19 @@ export function moveDashboardCard(
   y: number,
   cols: DashboardColumns
 ) {
-  const draft = cloneLayout(layout);
-  const item = draft.find(({ i }) => i === id);
-  if (!item) return layout;
-  return moveElement(
-    draft,
-    item,
-    Math.max(0, Math.min(cols - item.w, x)),
-    Math.max(0, Math.min(bottom(layout), y)),
-    true,
-    false,
-    null,
-    cols
+  const limit = bottom(layout);
+  return settleDashboardLayout(
+    layout.map((item) =>
+      item.i === id
+        ? {
+            ...item,
+            x: Math.max(0, Math.min(cols - item.w, x)),
+            y: Math.max(0, Math.min(limit - item.h, y)),
+          }
+        : item
+    ),
+    cols,
+    id
   );
 }
 
@@ -246,11 +284,7 @@ export function restoreDashboardLayout(
       return { ...item, x: saved.x as number, y: saved.y as number };
     });
     if (previousColumns !== undefined) return packDashboardLayout(layout, cols);
-    return layout.every((item, index) =>
-      fitsAt(layout.slice(0, index), item, item.x, item.y)
-    )
-      ? removeEmptyDashboardTracks(layout)
-      : defaults;
+    return settleDashboardLayout(layout, cols);
   } catch {
     return defaults;
   }

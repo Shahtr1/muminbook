@@ -2,6 +2,7 @@ import { Box, Button, Image, VisuallyHidden } from '@chakra-ui/react';
 import { sadaIdentity, SadaWidget } from '@muminbook/sada';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -115,7 +116,10 @@ export function Dashboard() {
 }
 
 export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
-  const { brand } = useSemanticColors();
+  const logoColor = useColorModeValue(
+    sadaIdentity.accent.light,
+    sadaIdentity.accent.dark
+  );
   return (
     <DashboardTile tone="jade">
       <Button
@@ -125,7 +129,7 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
         title={sadaIdentity.name}
         onClick={onOpen}
       >
-        <sadaIdentity.icon dimensions="70px" activeColor={brand.primary} />
+        <sadaIdentity.icon dimensions="70px" activeColor={logoColor} />
       </Button>
       <SadaWidget
         variant="vertical"

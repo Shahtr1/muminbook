@@ -1,53 +1,114 @@
 import { Box, IconButton, VisuallyHidden } from '@chakra-ui/react';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  GridLayout,
-  noCompactor,
-  useContainerWidth,
-  type Layout,
-} from 'react-grid-layout';
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  useDraggable,
+  useSensor,
+  useSensors,
+  type DragMoveEvent,
+} from '@dnd-kit/core';
+import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
+import {
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { LuGrip } from 'react-icons/lu';
 import {
+  compactRowHeight,
   dashboardCards,
   dashboardLayoutKey,
-  compactRowHeight,
   desktopColumns,
   dragControls,
   gridGap,
   loadDashboardLayout,
-  removeEmptyDashboardTracks,
+  moveDashboardCard,
   shiftDashboardCard,
   wideRowHeight,
-  wideRows,
   type DashboardCard,
   type DashboardColumns,
+  type Layout,
+  type LayoutItem,
 } from './dashboardLayout';
-import { useDashboardTouchDrag } from './hooks/useDashboardTouchDrag';
-import 'react-grid-layout/css/styles.css';
+
+type DashboardCards = Record<
+  DashboardCard,
+  { name: string; content: ReactNode }
+>;
 
 export function DashboardGrid({
   cards,
   account,
 }: {
-  cards: Record<DashboardCard, { name: string; content: ReactNode }>;
+  cards: DashboardCards;
   account: string;
 }) {
-  const { width, containerRef, mounted } = useContainerWidth({
-    measureBeforeMount: true,
-  });
-  const columns = width >= 780 ? desktopColumns : width >= 318 ? 4 : 2;
+  const [containerRef, width] = useParentWidth();
+  const cols = width >= 780 ? desktopColumns : width >= 318 ? 4 : 2;
   return (
     <Box ref={containerRef} className="dashboard-grid-container">
-      {mounted && (
+      {width > 0 && (
         <Grid
-          key={`${account}:${columns}`}
+          key={`${account}:${cols}`}
           cards={cards}
           width={width}
-          cols={columns}
+          cols={cols}
           account={account}
         />
       )}
     </Box>
+  );
+}
+
+function gridArea({ x, y, w, h }: LayoutItem) {
+  return `${y + 1} / ${x + 1} / span ${h} / span ${w}`;
+}
+
+function canGrab(target: EventTarget | null) {
+  return target instanceof Element && !target.closest(dragControls);
+}
+
+function DraggableTile({
+  item,
+  keyboardMoving,
+  onClickCapture,
+  children,
+}: {
+  item: LayoutItem;
+  keyboardMoving: boolean;
+  onClickCapture: (event: MouseEvent<HTMLDivElement>) => void;
+  children: ReactNode;
+}) {
+  const { listeners, setNodeRef, isDragging, transform } = useDraggable({
+    id: item.i,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      className="dashboard-grid-tile"
+      data-dashboard-card={item.i}
+      data-moving={keyboardMoving || isDragging || undefined}
+      data-dragging={isDragging || undefined}
+      style={{
+        gridArea: gridArea(item),
+        transform: transform
+          ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+          : undefined,
+      }}
+      onMouseDown={(event) => {
+        if (canGrab(event.target)) listeners?.onMouseDown?.(event);
+      }}
+      onTouchStart={(event) => {
+        if (canGrab(event.target)) listeners?.onTouchStart?.(event);
+      }}
+      onDragStart={(event) => event.preventDefault()}
+      onClickCapture={onClickCapture}
+    >
+      {children}
+    </div>
   );
 }
 
@@ -57,7 +118,7 @@ function Grid({
   cols,
   account,
 }: {
-  cards: Record<DashboardCard, { name: string; content: ReactNode }>;
+  cards: DashboardCards;
   width: number;
   cols: DashboardColumns;
   account: string;
@@ -67,27 +128,16 @@ function Grid({
   const [layout, setLayout] = useState(() =>
     loadDashboardLayout(account, cols)
   );
-  const [touch, setTouch] = useState<{ layout: Layout; id?: string }>();
+  const [preview, setPreview] = useState<LayoutItem>();
   const [move, setMove] = useState<{ id: string; original: Layout }>();
   const [announcement, setAnnouncement] = useState('');
-  const containerRef = useRef<HTMLDivElement>(null);
   const justDragged = useRef<{ id: string; at: number }>(null);
-  const visible = touch?.layout ?? layout;
-  const ayah = visible.find(({ i }) => i === 'ayah');
-  const sada = visible.find(({ i }) => i === 'sada');
-  const alignQuran =
-    cols === desktopColumns &&
-    ayah &&
-    sada &&
-    ayah.x === sada.x &&
-    ayah.y + ayah.h === sada.y &&
-    visible.some(
-      ({ x, y, w, h }) =>
-        h === 1 &&
-        x + w === ayah.x + ayah.w &&
-        y >= sada.y &&
-        y < sada.y + sada.h
-    );
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 300, tolerance: 8 },
+    })
+  );
 
   function save(next: Layout) {
     setLayout(next);
@@ -98,14 +148,13 @@ function Grid({
     }
   }
 
-  useDashboardTouchDrag(
-    containerRef,
-    layout,
-    cols,
-    rowHeight,
-    (next, id) => setTouch(next && { layout: next, id }),
-    (next) => save(removeEmptyDashboardTracks(next))
-  );
+  function getDropLayout({ active, delta }: DragMoveEvent) {
+    const item = layout.find(({ i }) => i === active.id);
+    if (!item) return layout;
+    const x = item.x + Math.round(delta.x / ((width + gridGap) / cols));
+    const y = item.y + Math.round(delta.y / (rowHeight + gridGap));
+    return moveDashboardCard(layout, item.i, x, y, cols);
+  }
 
   function moveWithKeyboard(event: KeyboardEvent, id: DashboardCard) {
     if (move?.id !== id) return;
@@ -116,12 +165,7 @@ function Grid({
       setAnnouncement(`Move canceled for ${cards[id].name}.`);
       return;
     }
-    const steps = {
-      ArrowUp: -1,
-      ArrowDown: 1,
-      ArrowLeft: -1,
-      ArrowRight: 1,
-    };
+    const steps = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -1, ArrowRight: 1 };
     const step = steps[event.key as keyof typeof steps];
     if (!step) return;
     event.preventDefault();
@@ -135,77 +179,111 @@ function Grid({
   }
 
   return (
-    <div ref={containerRef} className="dashboard-grid">
+    <div className="dashboard-grid">
       <VisuallyHidden role="status">{announcement}</VisuallyHidden>
-      <GridLayout
-        width={width}
-        layout={visible}
-        compactor={noCompactor}
-        gridConfig={{
-          cols,
-          margin: [gridGap, gridGap],
-          containerPadding: [0, 0],
-          rowHeight,
-          ...(cols === desktopColumns && { maxRows: wideRows }),
+      <DndContext
+        sensors={sensors}
+        accessibility={{
+          announcements: {
+            onDragStart: ({ active }) =>
+              `Picked up ${cards[active.id as DashboardCard].name}.`,
+            onDragOver: () => undefined,
+            onDragEnd: ({ active }) =>
+              `${cards[active.id as DashboardCard].name} placed.`,
+            onDragCancel: ({ active }) =>
+              `Move canceled for ${cards[active.id as DashboardCard].name}.`,
+          },
         }}
-        dragConfig={{ cancel: dragControls, allowMobileScroll: true }}
-        resizeConfig={{ enabled: false }}
-        onDragStop={(next, previous) => {
-          if (previous)
-            justDragged.current = { id: previous.i, at: performance.now() };
-          save(removeEmptyDashboardTracks(next));
+        onDragMove={(event) => {
+          const target = getDropLayout(event).find(
+            ({ i }) => i === event.active.id
+          );
+          setPreview((current) =>
+            current &&
+            target &&
+            current.x === target.x &&
+            current.y === target.y
+              ? current
+              : target
+          );
         }}
+        onDragEnd={(event) => {
+          justDragged.current = {
+            id: String(event.active.id),
+            at: performance.now(),
+          };
+          save(getDropLayout(event));
+          setPreview(undefined);
+        }}
+        onDragCancel={() => setPreview(undefined)}
       >
-        {dashboardCards.map((id) => (
-          <div
-            key={id}
-            data-dashboard-card={id}
-            data-dashboard-align-quran={
-              id === 'ayah' && alignQuran ? '' : undefined
-            }
-            data-moving={move?.id === id || touch?.id === id || undefined}
-            onClickCapture={(event) => {
-              const drag = justDragged.current;
-              if (
-                event.detail &&
-                drag?.id === id &&
-                performance.now() - drag.at < 250
-              ) {
-                event.preventDefault();
-                event.stopPropagation();
-              }
-            }}
-          >
-            {cards[id].content}
-            <IconButton
-              variant="ghost"
-              className="dashboard-move"
-              data-dashboard-drag-surface=""
-              position="absolute"
-              top="8px"
-              right="8px"
-              zIndex={2}
-              type="button"
-              aria-label={`Move ${cards[id].name}`}
-              aria-pressed={move?.id === id}
-              onKeyDown={(event) => moveWithKeyboard(event, id)}
-              onClick={() => {
-                if (move?.id === id) {
-                  setMove(undefined);
-                  setAnnouncement(`${cards[id].name} placed.`);
-                } else {
-                  setMove({ id, original: layout });
-                  setAnnouncement(
-                    `Use the arrow keys to move ${cards[id].name}. Press Enter to place it or Escape to cancel.`
-                  );
-                }
-              }}
-            >
-              <LuGrip aria-hidden="true" />
-            </IconButton>
-          </div>
-        ))}
-      </GridLayout>
+        <div
+          className="dashboard-grid-tiles"
+          style={{
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+            gridAutoRows: rowHeight,
+            gap: gridGap,
+          }}
+        >
+          {preview && (
+            <div
+              className="dashboard-drop-preview"
+              aria-hidden="true"
+              style={{ gridArea: gridArea(preview) }}
+            />
+          )}
+          {dashboardCards.map((id) => {
+            const item = layout.find(({ i }) => i === id);
+            if (!item) return null;
+            return (
+              <DraggableTile
+                key={id}
+                item={item}
+                keyboardMoving={move?.id === id}
+                onClickCapture={(event) => {
+                  const drag = justDragged.current;
+                  if (
+                    event.detail &&
+                    drag?.id === id &&
+                    performance.now() - drag.at < 250
+                  ) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }}
+              >
+                {cards[id].content}
+                <IconButton
+                  variant="ghost"
+                  className="dashboard-move"
+                  data-dashboard-drag-surface=""
+                  position="absolute"
+                  top="8px"
+                  right="8px"
+                  zIndex={2}
+                  type="button"
+                  aria-label={`Move ${cards[id].name}`}
+                  aria-pressed={move?.id === id}
+                  onKeyDown={(event) => moveWithKeyboard(event, id)}
+                  onClick={() => {
+                    if (move?.id === id) {
+                      setMove(undefined);
+                      setAnnouncement(`${cards[id].name} placed.`);
+                    } else {
+                      setMove({ id, original: layout });
+                      setAnnouncement(
+                        `Use the arrow keys to move ${cards[id].name}. Press Enter to place it or Escape to cancel.`
+                      );
+                    }
+                  }}
+                >
+                  <LuGrip aria-hidden="true" />
+                </IconButton>
+              </DraggableTile>
+            );
+          })}
+        </div>
+      </DndContext>
     </div>
   );
 }

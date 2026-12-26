@@ -96,11 +96,18 @@ for (const mode of ['light', 'dark'] as const) {
       .getByRole('button', { name: 'Compass' })
       .boundingBox();
     const qiblaTitle = await qibla.getByRole('heading').boundingBox();
+    const dial = qibla.locator('.dashboard-compass');
+    const dialBounds = (await dial.boundingBox())!;
+    await expect(dial).toHaveCSS('transform', /matrix3d/);
     expect(grip!.y - card!.y).toBeLessThan(12);
     expect(card!.x + card!.width - (grip!.x + grip!.width)).toBeLessThan(12);
     expect(compass!.y - (qiblaTitle!.y + qiblaTitle!.height)).toBeGreaterThan(
       55
     );
+    expect(dialBounds.y - qiblaTitle!.y - qiblaTitle!.height).toBeGreaterThan(
+      5
+    );
+    expect(compass!.y - dialBounds.y - dialBounds.height).toBeGreaterThan(5);
     await expect(moveQibla).toHaveCSS('opacity', '0');
     if (!info.project.use.hasTouch) {
       await qibla.hover();
@@ -158,8 +165,11 @@ for (const mode of ['light', 'dark'] as const) {
       expect(prayerTile!.x).toBeLessThan(quranTile.x);
       expect(quranTile.x).toBe(sadaTile!.x);
       expect(suhufTile!.y).toBe(familyTile!.y);
-      expect(filesTile!.y).toBe(sadaTile!.y + sadaTile!.height + 18);
-      expect(filesTile!.y + filesTile!.height - prayerTile!.y).toBe(
+      expect(filesTile!.y).toBe(suhufTile!.y);
+      expect(suhufTile!.x - sadaTile!.x - sadaTile!.width).toBe(18);
+      expect(filesTile!.x - suhufTile!.x - suhufTile!.width).toBe(18);
+      expect(familyTile!.x - filesTile!.x - filesTile!.width).toBe(18);
+      expect(sadaTile!.y + sadaTile!.height - prayerTile!.y).toBe(
         5 * 104 + 4 * 18
       );
     }
@@ -174,7 +184,7 @@ for (const mode of ['light', 'dark'] as const) {
         .locator('[data-sada-mark]')
     ).toHaveCSS(
       'color',
-      mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
+      mode === 'dark' ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)'
     );
     const duration = (await player
       .locator('.playback-duration')
@@ -204,41 +214,45 @@ test('keyboard moves a dashboard tile and keeps its location across reload', asy
   await move.focus();
   await expect(move).toHaveCSS('opacity', '1');
   const before = await card.evaluate(
-    (el) => (el as HTMLElement).style.transform
+    (el) => (el as HTMLElement).style.gridArea
   );
   await move.press('Enter');
   await move.press('ArrowUp');
   await move.press('Enter');
   await expect
-    .poll(() => card.evaluate((el) => (el as HTMLElement).style.transform))
+    .poll(() => card.evaluate((el) => (el as HTMLElement).style.gridArea))
     .not.toBe(before);
-  const after = await card.evaluate(
-    (el) => (el as HTMLElement).style.transform
-  );
+  const after = await card.evaluate((el) => (el as HTMLElement).style.gridArea);
   await page.reload();
   await expect
-    .poll(() => card.evaluate((el) => (el as HTMLElement).style.transform))
+    .poll(() => card.evaluate((el) => (el as HTMLElement).style.gridArea))
     .toBe(after);
   await page.getByRole('button', { name: 'Reset dashboard layout' }).click();
   await expect
-    .poll(() => card.evaluate((el) => (el as HTMLElement).style.transform))
+    .poll(() => card.evaluate((el) => (el as HTMLElement).style.gridArea))
     .toBe(before);
 });
 
-test('dashboard drag starts on the card surface', async ({
+test('dashboard drag moves a shortcut into an occupied slot without overlapping', async ({
   page,
   context,
 }, info) => {
   await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
   await page.goto('/dashboard');
-  const card = page.locator('[data-dashboard-card="qibla"]');
+  const card = page.locator('[data-dashboard-card="suhuf"]');
+  const target = page.locator('[data-dashboard-card="files"]');
   await card.scrollIntoViewIfNeeded();
   const before = await card.evaluate(
-    (el) => (el as HTMLElement).style.transform
+    (el) => (el as HTMLElement).style.gridArea
   );
   const box = (await card.boundingBox())!;
-  const x = box.x + 10;
-  const y = box.y + 12;
+  const destination = (await target.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const drop = {
+    x: destination.x + destination.width / 2,
+    y: destination.y + destination.height / 2,
+  };
   if (info.project.name === 'mobile') {
     const touch = await context.newCDPSession(page);
     await touch.send('Input.dispatchTouchEvent', {
@@ -248,7 +262,7 @@ test('dashboard drag starts on the card surface', async ({
     await expect(card).toHaveAttribute('data-moving', 'true');
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ x: x - box.width, y }],
+      touchPoints: [drop],
     });
     await touch.send('Input.dispatchTouchEvent', {
       type: 'touchEnd',
@@ -257,12 +271,34 @@ test('dashboard drag starts on the card surface', async ({
   } else {
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y - 242, { steps: 8 });
+    await page.mouse.move(drop.x, drop.y, { steps: 8 });
     await page.mouse.up();
   }
   await expect
-    .poll(() => card.evaluate((el) => (el as HTMLElement).style.transform))
+    .poll(() => card.evaluate((el) => (el as HTMLElement).style.gridArea))
     .not.toBe(before);
+  const overlaps = () =>
+    page.locator('[data-dashboard-card]').evaluateAll((tiles) => {
+      const bounds = tiles.map((tile) => tile.getBoundingClientRect());
+      return bounds.some((a, index) =>
+        bounds
+          .slice(index + 1)
+          .some(
+            (b) =>
+              a.left < b.right &&
+              a.right > b.left &&
+              a.top < b.bottom &&
+              a.bottom > b.top
+          )
+      );
+    });
+  await expect.poll(overlaps).toBe(false);
+  const after = await card.evaluate((el) => (el as HTMLElement).style.gridArea);
+  await page.reload();
+  await expect
+    .poll(() => card.evaluate((el) => (el as HTMLElement).style.gridArea))
+    .toBe(after);
+  await expect.poll(overlaps).toBe(false);
 });
 
 test('daily Quran loading and retry occupy the card content area', async ({
@@ -354,6 +390,13 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   const path = info.outputPath('prayer-times.png');
   await dialog.screenshot({ path });
   await info.attach('Prayer times', { path, contentType: 'image/png' });
+  await page.keyboard.press('Escape');
+  const qibla = page.locator('[data-dashboard-card="qibla"]');
+  await expect(qibla.getByText('119° from true north')).toBeVisible();
+  await expect(qibla.locator('.dashboard-compass-needle')).toBeVisible();
+  const compassPath = info.outputPath('qibla.png');
+  await qibla.screenshot({ path: compassPath });
+  await info.attach('Qibla', { path: compassPath, contentType: 'image/png' });
 });
 
 test('the Android dashboard Adhan tile opens the existing prayer alarms', async ({
@@ -361,6 +404,10 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
 }) => {
   await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
   await page.addInitScript(() => {
+    let heading: ((reading: { degrees: number }) => void) | undefined;
+    window.addEventListener('fixture-heading', (event) =>
+      heading?.({ degrees: (event as CustomEvent<number>).detail })
+    );
     const methods = (...names: string[]) => [
       ...names.map((name) => ({ name, rtype: 'promise' })),
       { name: 'addListener', rtype: 'callback' },
@@ -376,9 +423,38 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
           },
           { name: 'RecitationDownloads', methods: methods('status') },
           { name: 'RecitationMedia', methods: methods('publish') },
+          {
+            name: 'Geolocation',
+            methods: methods(
+              'checkPermissions',
+              'requestPermissions',
+              'getCurrentPosition'
+            ),
+          },
+          { name: 'MuminbookQiblaCompass', methods: methods('start', 'stop') },
         ],
-        nativeCallback: () => 'test-listener',
+        nativeCallback: (
+          plugin: string,
+          _method: string,
+          _options: unknown,
+          callback: typeof heading
+        ) => {
+          if (plugin === 'MuminbookQiblaCompass') heading = callback;
+          return 'test-listener';
+        },
         nativePromise: async (plugin: string, method: string) => {
+          if (plugin === 'Geolocation') {
+            if (method === 'checkPermissions')
+              return { coarseLocation: 'prompt' };
+            if (method === 'requestPermissions')
+              return { coarseLocation: 'granted' };
+            if (method === 'getCurrentPosition')
+              return { coords: { latitude: 51.5, longitude: -0.1 } };
+          }
+          if (plugin === 'MuminbookQiblaCompass' && method === 'start') {
+            heading?.({ degrees: 100 });
+            return { available: true };
+          }
           if (plugin !== 'MuminbookPrayers' || method !== 'getState') return {};
           return {
             settings: {
@@ -412,6 +488,16 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
     main.getByRole('heading', { name: 'Next Prayer', exact: true })
   ).toHaveCount(0);
   await expect(main.getByText('119° from true north')).toBeVisible();
+  await main.getByRole('button', { name: 'Compass', exact: true }).click();
+  const compass = page.getByRole('dialog', { name: 'Qibla compass' });
+  await compass.getByRole('button', { name: 'Use my location' }).click();
+  await expect(compass.getByText('Turn right 19°')).toBeVisible();
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('fixture-heading', { detail: 119 }))
+  );
+  await expect(compass.getByText('Facing Qibla')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(compass).toBeHidden();
   await main.getByRole('link', { name: 'Prayer alarms' }).click();
   await expect(page).toHaveURL('/prayers');
   await expect(

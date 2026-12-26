@@ -492,37 +492,26 @@ function QiblaCard({
           <Text>No unique bearing is available for this location.</Text>
         )}
         {device && reading?.calibrate && (
-          <Text>
-            Move your phone in a figure eight to calibrate the compass.
-          </Text>
+          <Text>Move your phone in a figure eight to calibrate.</Text>
         )}
         {device && reading?.level && (
           <Text>Hold your phone flatter to read the compass.</Text>
         )}
-        {bearingLabel &&
+        {device &&
+          bearingLabel &&
           heading === undefined &&
           !reading?.calibrate &&
-          !reading?.level && (
-            <Text>
-              Live alignment is unavailable. Use the bearing from true north.
-            </Text>
-          )}
+          !reading?.level && <Text>Live compass unavailable.</Text>}
         {failed && <Text>Could not access your current location.</Text>}
-        {isAndroidApp ? (
+        {(isAndroidApp ? !device : !position) && (
           <Button
             mt="3"
             variant="outline"
             disabled={locating}
-            onClick={() => void locate()}
+            onClick={isAndroidApp ? () => void locate() : webLocate}
           >
             {locating ? 'Finding location…' : 'Use my location'}
           </Button>
-        ) : (
-          !position && (
-            <Button mt="3" variant="outline" onClick={webLocate}>
-              Use my location
-            </Button>
-          )
         )}
       </DashboardDialog>
     </DashboardTile>

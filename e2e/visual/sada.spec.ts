@@ -1744,7 +1744,7 @@ for (const mode of ['light', 'dark'] as const) {
     await tile.scrollIntoViewIfNeeded();
     await expectSadaMark(
       tile,
-      dark ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
+      dark ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)'
     );
     await capture(tile, info, 'dashboard-tile');
 
