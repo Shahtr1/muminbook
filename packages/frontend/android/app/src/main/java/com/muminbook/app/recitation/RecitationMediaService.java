@@ -142,6 +142,8 @@ public final class RecitationMediaService extends Service {
             .setSmallIcon(R.drawable.mb_launcher_foreground)
             .setContentTitle(state.getString("title"))
             .setContentText(state.getString("artist"))
+            .setColor(getColor(R.color.recitation_media_surface))
+            .setColorized(true)
             .setContentIntent(openApp)
             .setDeleteIntent(control(DISMISS, id, 4))
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -153,6 +155,11 @@ public final class RecitationMediaService extends Service {
                 active ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
                 active ? R.string.recitation_pause : R.string.recitation_play,
                 active ? "pause" : "play", id, 2));
+        long duration = state.getLong("duration");
+        if (duration > 0) {
+            builder.setSubText(playbackTime(Math.min(duration, state.getLong("position"))) + " / " +
+                playbackTime(duration));
+        }
         if (canGoNext) builder.addAction(action(
             android.R.drawable.ic_media_next, R.string.recitation_next, "next", id, 3));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -161,6 +168,14 @@ public final class RecitationMediaService extends Service {
         return builder.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken())
             .setShowActionsInCompactView(canGoNext ? new int[]{0, 1, 2} : new int[]{0, 1}))
             .build();
+    }
+
+    private String playbackTime(long millis) {
+        long seconds = Math.max(0, millis / 1000);
+        long minutes = seconds / 60;
+        return minutes < 60
+            ? String.format(java.util.Locale.getDefault(), "%d:%02d", minutes, seconds % 60)
+            : String.format(java.util.Locale.getDefault(), "%d:%02d:%02d", minutes / 60, minutes % 60, seconds % 60);
     }
 
     private Notification.Action action(int icon, int label, String action, int id, int requestCode) {

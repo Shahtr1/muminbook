@@ -22,7 +22,7 @@ import {
   localRecitation,
   onAndroidDownloadsCancelled,
   prepareDownload,
-  removeDownloadGroup,
+  planDownloadRemoval,
   startAndroidDownloads,
   updateDeviceLibrary,
   unreferencedRecordings,
@@ -158,29 +158,29 @@ export function useAndroidSadaDownloads(
 
   async function remove(group: SadaDownloadGroup) {
     if (pendingOperation.current) return;
-    const others = library.groups.filter(({ id }) => id !== group.id);
-    const shared = group.id.startsWith('track:')
-      ? others.filter(({ tracks }) =>
-          tracks.some(({ id }) => group.tracks.some((track) => track.id === id))
-        )
-      : [];
+    const { inferredReciter, affectedGroups } = planDownloadRemoval(
+      library,
+      group
+    );
+    const affected = affectedGroups.map(({ title }) => title).join(', ');
     const confirm = await modal.confirm({
       title: 'Remove download?',
-      body: shared.length
-        ? `This recording will also be removed from ${shared.map(({ title }) => title).join(', ')}.`
-        : 'Recordings saved separately or in another downloaded group will stay on this phone.',
+      body: inferredReciter
+        ? `Remove all saved surahs by ${group.title} from this phone?${affected ? ` These downloads will become incomplete: ${affected}.` : ''}`
+        : affected
+          ? `This recording will also be removed from ${affected}.`
+          : 'Recordings saved separately or in another downloaded group will stay on this phone.',
       yesLabel: 'Remove',
     });
     if (!confirm || pendingOperation.current) return;
     pendingOperation.current = true;
     try {
-      const next = await changed((previous) =>
-        removeDownloadGroup(previous, group)
-      );
-      // An individual removal makes shared playlists incomplete without changing their saved order or membership.
-      const files = group.id.startsWith('track:')
-        ? group.tracks.map(({ id }) => id)
-        : unreferencedRecordings(next, group.tracks);
+      let files: string[] = [];
+      await changed((previous) => {
+        const removal = planDownloadRemoval(previous, group);
+        files = removal.files;
+        return removal.next;
+      });
       await Promise.all(files.map(deleteDownload));
     } catch {
       toast.error(new Error('Could not remove the download. Try again.'));

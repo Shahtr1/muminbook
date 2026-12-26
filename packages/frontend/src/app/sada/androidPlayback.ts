@@ -22,6 +22,7 @@ const media = registerPlugin<RecitationMediaPlugin>('RecitationMedia');
 export const androidPlayback: SystemPlayback | undefined =
   Capacitor.getPlatform() === 'android'
     ? {
+        positionIntervalSeconds: 5,
         publish(state) {
           void media.publish({ state }).catch(reportMediaError);
         },

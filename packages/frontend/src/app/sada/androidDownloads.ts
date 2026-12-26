@@ -181,6 +181,36 @@ export function unreferencedRecordings(
   );
 }
 
+export function planDownloadRemoval(
+  library: DeviceLibrary,
+  group: SadaDownloadGroup
+) {
+  const owned = library.groups.some(({ id }) => id === group.id);
+  const inferredReciter = group.id.startsWith('reciter:') && !owned;
+  const removeRecordings = inferredReciter || group.id.startsWith('track:');
+  const keys = new Set(group.tracks.map(({ id }) => id));
+  const next = removeDownloadGroup(library, group);
+  if (removeRecordings) {
+    next.groups = next.groups.filter(
+      (entry) =>
+        !entry.id.startsWith('track:') ||
+        !entry.tracks.every(({ id }) => keys.has(id))
+    );
+  }
+  return {
+    next,
+    inferredReciter,
+    files: removeRecordings
+      ? [...keys]
+      : unreferencedRecordings(next, group.tracks),
+    affectedGroups: removeRecordings
+      ? next.groups.filter(({ tracks }) =>
+          tracks.some(({ id }) => keys.has(id))
+        )
+      : [],
+  };
+}
+
 export function offlinePlayback(
   state: PlaybackState,
   status: DownloadStatus

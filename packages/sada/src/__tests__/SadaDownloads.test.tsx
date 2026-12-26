@@ -152,6 +152,54 @@ it('opens a playlist without giving an incomplete download a group tick', () => 
   ).not.toBeInTheDocument();
 });
 
+it('offers removal for a reciter with recordings saved individually', () => {
+  const track = chapters[0];
+  showDownloads(undefined, [
+    {
+      id: `track:${track.id}`,
+      title: track.title,
+      tracks: [track],
+      ready: [track],
+    },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+  expect(screen.getByRole('button', { name: 'Remove Alafasy' })).toBeVisible();
+  expect(
+    screen.queryByRole('img', { name: 'Alafasy downloaded' })
+  ).not.toBeInTheDocument();
+});
+
+it('searches saved reciters and their surahs, then restores the reciter search on return', () => {
+  showDownloads(undefined, [
+    {
+      id: 'reciter:7',
+      title: 'Alafasy',
+      tracks: chapters.slice(0, 2),
+      ready: chapters.slice(0, 2),
+    },
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+  fireEvent.change(screen.getByPlaceholderText('Search reciters'), {
+    target: { value: 'missing' },
+  });
+  expect(screen.getByText('No matching reciters.')).toBeVisible();
+  fireEvent.change(screen.getByPlaceholderText('Search reciters'), {
+    target: { value: 'Alafasy' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^Alafasy/ }));
+  fireEvent.change(screen.getByPlaceholderText('Search by surah'), {
+    target: { value: 'Baqarah' },
+  });
+  expect(
+    screen.getByRole('img', { name: 'Al-Baqarah downloaded' })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Back to reciters' }));
+  expect(screen.getByPlaceholderText('Search reciters')).toHaveValue('Alafasy');
+});
+
 it('omits the gear when the download preference cannot be changed', () => {
   showDownloads();
   expect(

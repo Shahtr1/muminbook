@@ -1,9 +1,15 @@
 import { Popover, Portal } from '@chakra-ui/react';
+import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useState } from 'react';
-import { recordingSetKey, type Recitation } from '../catalog';
+import {
+  recordingSearchFields,
+  recordingSetKey,
+  type Recitation,
+} from '../catalog';
+import { SadaBrowseSearch } from './SadaBrowseSearch';
 import { quranChapters } from '../quranChapters';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import { RecitationList } from './RecitationList';
@@ -118,6 +124,8 @@ export function SadaDownloadLibrary({
   const [category, setCategory] =
     useState<SadaWorkspaceConfig['category']>('Surahs');
   const [selection, setSelection] = useState<string>();
+  const [query, setQuery] = useState('');
+  const [detailQuery, setDetailQuery] = useState('');
   const saved = new Map(
     downloads.entries.flatMap(({ ready }) =>
       ready.map((track) => [track.id, track] as const)
@@ -157,6 +165,21 @@ export function SadaDownloadLibrary({
       ? undefined
       : groups.find(({ id }) => id === selection);
   const recordings = category === 'Surahs' ? ready : selected?.ready;
+  const visibleRecordings =
+    recordings &&
+    createNameSearch(selected ? detailQuery : query).filter(
+      recordings,
+      (track) =>
+        recordingSearchFields(
+          track,
+          selected?.id.startsWith('reciter:') !== true
+        )
+    );
+  const visibleGroups = createNameSearch(query).filter(groups, ({ title }) =>
+    category === 'Reciters'
+      ? [title, ...getReciterSearchAliases(title)]
+      : [title]
+  );
   const positions = new Map(recordings?.map(({ id }, index) => [id, index]));
   const displayName = category.toLowerCase();
   function isComplete(group: SadaDownloadEntry) {
@@ -170,11 +193,20 @@ export function SadaDownloadLibrary({
   return (
     <section className="sada-browse" aria-label="Saved recitations">
       <div className="sada-browse-header">
+        {!selected && (
+          <SadaBrowseSearch
+            category={category}
+            value={query}
+            onChange={setQuery}
+          />
+        )}
         <SadaCategoryTabs
           category={category}
           onChange={(next) => {
             setCategory(next);
             setSelection(undefined);
+            setQuery('');
+            setDetailQuery('');
           }}
         />
         {onShowCatalog && (
@@ -212,6 +244,12 @@ export function SadaDownloadLibrary({
                 <h2>{selected.title}</h2>
                 <DownloadAction group={selected} downloads={downloads} />
               </div>
+              <SadaBrowseSearch
+                category={category}
+                insideGroup
+                value={detailQuery}
+                onChange={setDetailQuery}
+              />
             </div>
           )}
           {selected?.waiting && (
@@ -222,13 +260,13 @@ export function SadaDownloadLibrary({
               {selected.ready.length} of {selected.tracks.length} surahs saved.
             </p>
           )}
-          {recordings ? (
-            recordings.length ? (
+          {recordings && visibleRecordings ? (
+            visibleRecordings.length ? (
               <RecitationList
-                key={selected?.id ?? 'surahs'}
+                key={`${selected?.id ?? 'surahs'}:${selected ? detailQuery : query}`}
                 className="sada-library-scroll"
                 label="Saved surahs"
-                tracks={recordings}
+                tracks={visibleRecordings}
                 renderTrack={(track) => (
                   <div className="sada-download-row">
                     <SadaTrackRow
@@ -265,16 +303,23 @@ export function SadaDownloadLibrary({
                 )}
               />
             ) : (
-              <p className="sada-empty">No downloaded surahs yet.</p>
+              <p className="sada-empty">
+                {recordings.length
+                  ? 'No matching surahs.'
+                  : 'No downloaded surahs yet.'}
+              </p>
             )
-          ) : groups.length ? (
+          ) : visibleGroups.length ? (
             <div className="sada-library-scroll sada-library-items sada-scroll">
-              {groups.map((group) => (
+              {visibleGroups.map((group) => (
                 <div className="sada-download-row" key={group.id}>
                   <button
                     className="sada-track"
                     type="button"
-                    onClick={() => setSelection(group.id)}
+                    onClick={() => {
+                      setDetailQuery('');
+                      setSelection(group.id);
+                    }}
                   >
                     <span className="sada-details">
                       <strong>{group.title}</strong>
@@ -288,7 +333,7 @@ export function SadaDownloadLibrary({
                       <DownloadAction group={group} downloads={downloads} />
                     )
                   )}
-                  {owned.has(group.id) && (
+                  {(owned.has(group.id) || group.ready.length > 0) && (
                     <SadaAction
                       label={`Remove ${group.title}`}
                       onClick={() => downloads.remove(group)}
@@ -300,7 +345,11 @@ export function SadaDownloadLibrary({
               ))}
             </div>
           ) : (
-            <p className="sada-empty">No downloaded {displayName} yet.</p>
+            <p className="sada-empty">
+              {groups.length
+                ? `No matching ${displayName}.`
+                : `No downloaded ${displayName} yet.`}
+            </p>
           )}
         </div>
       )}

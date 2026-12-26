@@ -63,6 +63,7 @@ export function SadaWindow({
   onListChange,
   downloads,
   downloadsOnly = false,
+  dockAppearance,
 }: {
   nowPlaying: boolean;
   listOpen: boolean;
@@ -70,6 +71,7 @@ export function SadaWindow({
   workspace?: SadaWorkspace;
   downloads?: SadaDownloads;
   downloadsOnly?: boolean;
+  dockAppearance?: CSSProperties;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
@@ -178,6 +180,8 @@ export function SadaWindow({
         </div>
         <SadaDock
           listOpen={listOpen}
+          appearance={dockAppearance}
+          compactControls={Boolean(downloads)}
           onListChange={(open) => {
             if (open) {
               playlistTrigger.current = null;
@@ -265,12 +269,16 @@ function SadaDock({
   onViewChange,
   browseTrigger,
   listTrigger,
+  appearance,
+  compactControls,
 }: {
   listOpen: boolean;
   onListChange: (open: boolean) => void;
   onViewChange: (nowPlaying: boolean) => void;
   browseTrigger: RefObject<HTMLButtonElement | null>;
   listTrigger: RefObject<HTMLButtonElement | null>;
+  appearance?: CSSProperties;
+  compactControls: boolean;
 }) {
   const { track, controls } = useSadaPlayback();
   const progress = controls.seek
@@ -281,7 +289,10 @@ function SadaDock({
       className="sada-dock"
       data-active-track={Boolean(track)}
       data-seekable={Boolean(controls.seek)}
-      style={{ '--sada-position': `${progress}%` } as CSSProperties}
+      data-compact-controls={compactControls || undefined}
+      style={
+        { ...appearance, '--sada-position': `${progress}%` } as CSSProperties
+      }
     >
       <div className="sada-mini">
         <button

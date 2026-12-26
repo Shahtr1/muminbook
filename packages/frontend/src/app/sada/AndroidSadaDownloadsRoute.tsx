@@ -1,4 +1,4 @@
-import { Button, Flex, IconButton, Text } from '@chakra-ui/react';
+import { Button, chakra, Flex, Text } from '@chakra-ui/react';
 import {
   sadaIdentity,
   sadaWindowAppearance,
@@ -6,13 +6,17 @@ import {
   SadaWindow,
 } from '@muminbook/sada';
 import { Loader } from '@muminbook/web/ui/Loader';
+import { suhufWindowAppearance } from '@muminbook/suhuf';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { windowTabActionStyles } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { useState } from 'react';
-import { IoCloseOutline } from 'react-icons/io5';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
-import { DarkModeToggle } from '../platform/DarkModeToggle';
+import { SignInIcon } from '../icons/SignInIcon';
+import { WindowNavbar } from '../navigation/WindowNavbar';
 import { useOnline } from '../platform/useOnline';
 import { androidPlayback } from './androidPlayback';
 import {
@@ -21,6 +25,7 @@ import {
   offlinePlayback,
 } from './androidDownloads';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
+import { useAndroidSadaDockAppearance } from './useAndroidSadaDockAppearance';
 import { sadaRoute } from './sadaPaths';
 
 export function AndroidSadaDownloadsRoute() {
@@ -38,35 +43,53 @@ function DownloadsWindow() {
   const session = useAuth({ enabled: online });
   const user = session.error?.status === 401 ? undefined : session.user;
   const { downloads, status } = useAndroidSadaDownloads(false, true);
+  const dockAppearance = useAndroidSadaDockAppearance();
   const [nowPlaying, setNowPlaying] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const navigate = useNavigate();
+  const { icon } = useSemanticColors();
   if (!downloads) return null;
   return (
     <Flex h="100dvh" direction="column" minW={0} overflow="hidden">
-      <Flex
-        as="header"
-        align="center"
-        gap={2}
-        css={sadaWindowAppearance.header.styles}
+      <WindowAppearanceContext.Provider
+        value={{
+          ...suhufWindowAppearance,
+          header: {
+            ...suhufWindowAppearance.header,
+            appearanceToggleColor: icon.active,
+          },
+        }}
       >
-        {!user && (
-          <Button size="sm" variant="ghost" asChild>
-            <Link to="/login" state={{ redirectUrl: sadaRoute }}>
-              Log in
-            </Link>
-          </Button>
-        )}
-        <Flex flex="1" align="center" justify="center" gap={2}>
-          <sadaIdentity.icon dimensions={22} />
-          <Text fontWeight="semibold">{sadaIdentity.name}</Text>
-        </Flex>
-        <DarkModeToggle variant="window" height="36px" />
-        <IconButton aria-label="Close window" variant="ghost" size="sm" asChild>
-          <Link to={user ? '/' : '/login'}>
-            <IoCloseOutline />
-          </Link>
-        </IconButton>
-      </Flex>
+        <WindowNavbar
+          title={sadaIdentity.name}
+          contentRef={null}
+          onClose={() => void navigate(user ? '/' : '/login')}
+          local={{
+            leading: !user && (
+              <Tooltip content="Log in" variant="inverted">
+                <chakra.a
+                  asChild
+                  aria-label="Log in"
+                  data-window-header-control=""
+                  color={icon.active}
+                  css={windowTabActionStyles}
+                  _hover={{ bg: icon.hover }}
+                >
+                  <Link to="/login" state={{ redirectUrl: sadaRoute }}>
+                    <SignInIcon size={18} />
+                  </Link>
+                </chakra.a>
+              </Tooltip>
+            ),
+            identity: (
+              <Flex align="center" gap={2}>
+                <sadaIdentity.icon dimensions={22} />
+                <Text fontWeight="semibold">{sadaIdentity.name}</Text>
+              </Flex>
+            ),
+          }}
+        />
+      </WindowAppearanceContext.Provider>
       {user && online && (
         <Button size="sm" variant="ghost" alignSelf="center" asChild>
           <Link to={sadaRoute}>Open Sada online</Link>
@@ -89,6 +112,7 @@ function DownloadsWindow() {
           >
             <SadaWindow
               downloads={downloads}
+              dockAppearance={dockAppearance}
               downloadsOnly
               catalog={downloads.entries.flatMap(({ ready }) => ready)}
               nowPlaying={nowPlaying}

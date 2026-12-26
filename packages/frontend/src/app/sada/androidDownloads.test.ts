@@ -12,6 +12,7 @@ import {
   startAndroidDownloads,
   cancelDownload,
   prepareDownload,
+  planDownloadRemoval,
   type DownloadStatus,
 } from './androidDownloads';
 
@@ -51,6 +52,23 @@ const individual: SadaDownloadGroup = {
   title: one.title,
   tracks: [one],
 };
+
+it('removes recordings from an inferred reciter without deleting playlist membership', () => {
+  const reciter = { id: 'reciter:7', title: one.reciter, tracks: [one] };
+  const other = {
+    id: 'track:6:1',
+    title: one.title,
+    tracks: [{ ...one, id: '6:1', recordingSetId: '6' }],
+  };
+  const plan = planDownloadRemoval(
+    { groups: [individual, playlist, other], mobileData: false },
+    reciter
+  );
+  expect(plan.inferredReciter).toBe(true);
+  expect(plan.files).toEqual([one.id]);
+  expect(plan.affectedGroups).toEqual([playlist]);
+  expect(plan.next.groups).toEqual([playlist, other]);
+});
 
 describe('Android Sada downloads', () => {
   it('marks all groups complete when their recordings are available, including a mixed reciter playlist', () => {

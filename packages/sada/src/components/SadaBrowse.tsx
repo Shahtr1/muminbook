@@ -1,6 +1,6 @@
 import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
 import { useMemo, useRef, useState } from 'react';
-import { XSearch } from '@muminbook/web/ui/XSearch';
+import { SadaBrowseSearch } from './SadaBrowseSearch';
 import {
   featuredPlaylists,
   recordingSearchFields,
@@ -138,18 +138,11 @@ export function SadaBrowse({
         ? visibleReciters.length
         : listed.length;
   const searchInput = (
-    <XSearch
-      placeholder={
-        selectedReciter
-          ? 'Search by surah'
-          : showReciters
-            ? 'Search reciters'
-            : category === 'Playlists'
-              ? 'Search playlists'
-              : 'Search by surah or reciter'
-      }
+    <SadaBrowseSearch
+      category={category}
+      insideGroup={Boolean(selectedReciter)}
       value={query}
-      onChange={(value) => updateWorkspace({ search: value.slice(0, 200) })}
+      onChange={(value) => updateWorkspace({ search: value })}
     />
   );
 
