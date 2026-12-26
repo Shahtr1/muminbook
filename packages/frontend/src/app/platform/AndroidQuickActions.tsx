@@ -14,7 +14,7 @@ const shortcuts = [
     label: 'Suhuf Offline Library',
     to: androidSuhufDownloadsPath,
     sample: '#sample-suhuf',
-    icon: suhufIdentity.icon,
+    icon: suhufIdentity.tabIcon,
     accent: suhufIdentity.accent,
     area: 'suhuf',
   },
@@ -42,10 +42,10 @@ export function AndroidQuickActions({
 }) {
   const { border, brand, surface, text } = useSemanticColors();
   const { colorMode } = useColorMode();
-  const [brandAccent, raised, base] = useToken('colors', [
-    brand.primary,
+  const [raised, base, ...tints] = useToken('colors', [
     surface.elevated,
     surface.content,
+    ...shortcuts.map(({ accent }) => accent?.[colorMode] ?? brand.primary),
   ]);
   return (
     <Stack
@@ -73,8 +73,8 @@ export function AndroidQuickActions({
         maxW="20rem"
         mx="auto"
       >
-        {shortcuts.map(({ label, to, sample, icon: Icon, accent, area }) => {
-          const tint = accent?.[colorMode] ?? brandAccent;
+        {shortcuts.map(({ label, to, sample, icon: Icon, area }, index) => {
+          const tint = tints[index];
           return (
             <Tooltip key={to} content={label}>
               <IconButton

@@ -2144,7 +2144,8 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(
           page.getByRole('img', { name: 'Muminbook Logo' })
         ).toBeVisible();
-        const icon = (tile: Locator) => tile.locator('svg');
+        const icon = (tile: Locator) =>
+          tile.locator(':scope > [aria-hidden="true"]');
         for (const tile of [suhuf, sada, adhan]) {
           await expect(tile).toHaveText('');
           await expect(tile).toHaveCSS('height', '84px');
@@ -2168,6 +2169,12 @@ for (const mode of ['light', 'dark'] as const) {
         expect(third.y).toBeGreaterThan(first.y + first.height);
         const rowCenter = (first.x + second.x + second.width) / 2;
         expect(Math.abs(third.x + third.width / 2 - rowCenter)).toBeLessThan(1);
+        await expect(icon(suhuf)).toHaveCSS(
+          'color',
+          await icon(adhan).evaluate(
+            (element) => getComputedStyle(element).color
+          )
+        );
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth)
         ).toBeLessThanOrEqual(page.viewportSize()!.width);

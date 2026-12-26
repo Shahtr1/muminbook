@@ -391,6 +391,13 @@ export function BookAnnotationsList({
             title={`No matching ${mode}`}
             fontSize="sm"
           />
+        ) : mode === 'bookmarks' ? (
+          <NoMatchingResults
+            flex="1"
+            minH={0}
+            title="No bookmarks yet."
+            fontSize="xs"
+          />
         ) : (
           <Text fontSize="xs" color={text.secondary}>
             No {mode} yet.

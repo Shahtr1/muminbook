@@ -6,6 +6,7 @@ import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/Quran
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { Surah } from '@muminbook/web/reading/types';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import {
   useState,
   useSyncExternalStore,
@@ -362,9 +363,12 @@ export function OfflineBookReader({
                   </Button>
                 ))
               ) : (
-                <Text fontSize="sm" p={1}>
-                  No bookmarks
-                </Text>
+                <NoMatchingResults
+                  flex="1"
+                  minH={0}
+                  title="No bookmarks yet."
+                  fontSize="xs"
+                />
               )}
             </Stack>
           )}
