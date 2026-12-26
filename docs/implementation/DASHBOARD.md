@@ -13,6 +13,10 @@ Rebuild `/dashboard` as a colorful, customizable home for prayer, Quran reading 
 
 On Android, put **Prayer Day** first as a wide tile and shift the remaining tiles down. It uses the existing Prayers settings and shows a city-setup action when needed. On web, make Prayer Day available in the picker once the existing web prayer provider can deliver a configured, date-aware schedule through the authenticated app. Prayer Day retains its desktop feature size when users add it. Qibla and Hijri Date also require a working authenticated integration before they can appear. If Hijri Date is unavailable, the other starter tiles fill the space.
 
+### Adhan on Android
+
+The expanded **Prayer Day** tile shows the current reminder mode for each prayer and offers **Prayer times & Azan** to open the existing Android settings. Users can enable Adhan per prayer and choose separate sounds for Fajr and the other prayers. Reuse the native scheduling and playback service so a configured reminder can play when the dashboard is closed, subject to Android's required permissions. The dashboard remains signed in, and Android also retains its existing standalone prayer shortcut and offline reminders. Use Android's existing “Azan” label for the linked screen. [Android prayer behavior](../MOBILE.md#offline-behavior)
+
 Start desktop design with a centered four-column composition. Quran Today occupies two columns and visually anchors the left, with Study Desk and Find a Passage on the right and Hijri Date in the next available slot. On tablet, use two columns and let large tiles span both. At phone widths, use one column as the baseline and allow paired compact tiles only where both keep readable content and usable touch targets. Keep the same logical reading order. Use this layout for accounts without saved preferences and as the target of Reset to defaults. A deliberately empty saved dashboard stays empty across reloads.
 
 ## Widget catalog
