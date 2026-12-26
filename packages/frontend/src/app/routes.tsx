@@ -82,7 +82,7 @@ export function AppRoutes() {
     }
   }, [pathname]);
 
-  return (
+  const routes = (
     <Routes>
       {isAndroidApp && (
         <Route
@@ -117,22 +117,20 @@ export function AppRoutes() {
           >
             <ModalProvider>
               <RequireSession>
-                <WindowAudioActivityProvider>
-                  <AccountPlaybackProvider>
-                    <ExplorerIntegration basePath={`/${explorerRoute}`}>
-                      <AppContainer
-                        windowApps={windowApps}
-                        animateWindow={animateWindow}
-                        preparingPath={preparingPath}
-                        nonWindowAnalyticsApp={
-                          matchPath(`/${explorerRoute}/*`, location.pathname)
-                            ? 'explorer'
-                            : undefined
-                        }
-                      />
-                    </ExplorerIntegration>
-                  </AccountPlaybackProvider>
-                </WindowAudioActivityProvider>
+                <SignedInPlayback>
+                  <ExplorerIntegration basePath={`/${explorerRoute}`}>
+                    <AppContainer
+                      windowApps={windowApps}
+                      animateWindow={animateWindow}
+                      preparingPath={preparingPath}
+                      nonWindowAnalyticsApp={
+                        matchPath(`/${explorerRoute}/*`, location.pathname)
+                          ? 'explorer'
+                          : undefined
+                      }
+                    />
+                  </ExplorerIntegration>
+                </SignedInPlayback>
               </RequireSession>
             </ModalProvider>
           </WindowAppearanceContext.Provider>
@@ -220,5 +218,22 @@ export function AppRoutes() {
       <Route path="cookies" element={<Cookies />} />
       <Route path="privacy-policy" element={<PrivacyPolicy />} />
     </Routes>
+  );
+  return isAndroidApp ? (
+    <WindowAudioActivityProvider>
+      <AccountPlaybackProvider>{routes}</AccountPlaybackProvider>
+    </WindowAudioActivityProvider>
+  ) : (
+    routes
+  );
+}
+
+function SignedInPlayback({ children }: { children: React.ReactNode }) {
+  return isAndroidApp ? (
+    children
+  ) : (
+    <WindowAudioActivityProvider>
+      <AccountPlaybackProvider>{children}</AccountPlaybackProvider>
+    </WindowAudioActivityProvider>
   );
 }

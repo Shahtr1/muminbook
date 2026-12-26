@@ -183,6 +183,16 @@ for (const mode of ['light', 'dark'] as const) {
       'data-test-now-playing',
       'Al-Fatihah'
     );
+    const audio = page.locator('audio');
+    await audio.evaluate((element) => {
+      element.dataset.testPlayback = 'original';
+    });
+    await click(page.getByRole('link', { name: 'Log in' }));
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(audio).toHaveAttribute('data-test-playback', 'original');
+    await expect(audio).toHaveJSProperty('paused', false);
+    await page.goBack();
+    await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
 
     const search = library.getByPlaceholder('Search by surah or reciter');
     await search.focus();

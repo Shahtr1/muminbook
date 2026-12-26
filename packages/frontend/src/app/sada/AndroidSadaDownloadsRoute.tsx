@@ -2,7 +2,6 @@ import { Button, chakra, Flex, Text } from '@chakra-ui/react';
 import {
   sadaIdentity,
   sadaWindowAppearance,
-  SadaPlaybackProvider,
   SadaWindow,
 } from '@muminbook/sada';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -19,12 +18,6 @@ import useAuth from '@/features/auth/useAuth';
 import { SignInIcon } from '../icons/SignInIcon';
 import { WindowNavbar } from '../navigation/WindowNavbar';
 import { useOnline } from '../platform/useOnline';
-import { androidPlayback } from './androidPlayback';
-import {
-  androidSadaPlaybackProfile,
-  androidSavedAudio,
-  offlinePlayback,
-} from './androidDownloads';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
 import { sadaRoute } from './sadaPaths';
 import { loadAndroidSadaText } from './androidSadaText';
@@ -44,7 +37,7 @@ function DownloadsWindow() {
   const client = useQueryClient();
   const session = useAuth({ enabled: online });
   const user = session.error?.status === 401 ? undefined : session.user;
-  const { downloads, status } = useAndroidSadaDownloads(false, true);
+  const { downloads } = useAndroidSadaDownloads(false, true);
   const [nowPlaying, setNowPlaying] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const navigate = useNavigate();
@@ -100,30 +93,18 @@ function DownloadsWindow() {
         {downloads.pending ? (
           <Loader role="status" aria-label="Loading Sada" />
         ) : (
-          <SadaPlaybackProvider
-            accountId={androidSadaPlaybackProfile}
-            systemPlayback={androidPlayback}
-            resolveAudio={async (track) => {
-              const url = androidSavedAudio(status[track.id]);
-              if (!url)
-                throw new Error('This recitation is no longer downloaded');
-              return url;
-            }}
-            preparePlayback={(state) => offlinePlayback(state, status)}
-          >
-            <SadaWindow
-              downloads={downloads}
-              downloadsOnly
-              offlineText={(set, surah) =>
-                loadAndroidSadaText(client, online && Boolean(user), set, surah)
-              }
-              catalog={downloads.entries.flatMap(({ ready }) => ready)}
-              nowPlaying={nowPlaying}
-              listOpen={listOpen}
-              onViewChange={setNowPlaying}
-              onListChange={setListOpen}
-            />
-          </SadaPlaybackProvider>
+          <SadaWindow
+            downloads={downloads}
+            downloadsOnly
+            offlineText={(set, surah) =>
+              loadAndroidSadaText(client, online && Boolean(user), set, surah)
+            }
+            catalog={downloads.entries.flatMap(({ ready }) => ready)}
+            nowPlaying={nowPlaying}
+            listOpen={listOpen}
+            onViewChange={setNowPlaying}
+            onListChange={setListOpen}
+          />
         )}
       </Flex>
     </Flex>
