@@ -7,7 +7,9 @@ import {
 } from 'react-grid-layout/core';
 
 export const gridGap = 18;
-export const rowHeight = 43;
+export const compactRowHeight = 43;
+export const wideRowHeight = 104;
+export const wideRows = 5;
 export const dashboardCards = [
   'prayer',
   'qibla',
@@ -18,26 +20,27 @@ export const dashboardCards = [
   'family',
 ] as const;
 export type DashboardCard = (typeof dashboardCards)[number];
-export type DashboardColumns = 2 | 8 | 12;
+export type DashboardColumns = 2 | 4 | 6;
+export const desktopColumns = 6;
 
 const compact: Layout = [
-  { i: 'prayer', x: 0, y: 0, w: 4, h: 4 },
-  { i: 'qibla', x: 4, y: 0, w: 4, h: 4 },
-  { i: 'ayah', x: 0, y: 4, w: 8, h: 7 },
-  { i: 'sada', x: 0, y: 11, w: 4, h: 4 },
-  { i: 'suhuf', x: 4, y: 11, w: 2, h: 2 },
-  { i: 'files', x: 6, y: 11, w: 2, h: 2 },
-  { i: 'family', x: 4, y: 13, w: 2, h: 2 },
+  { i: 'prayer', x: 0, y: 0, w: 2, h: 4 },
+  { i: 'qibla', x: 2, y: 0, w: 2, h: 4 },
+  { i: 'ayah', x: 0, y: 4, w: 4, h: 7 },
+  { i: 'sada', x: 0, y: 11, w: 2, h: 4 },
+  { i: 'suhuf', x: 2, y: 11, w: 1, h: 2 },
+  { i: 'files', x: 3, y: 11, w: 1, h: 2 },
+  { i: 'family', x: 2, y: 13, w: 1, h: 2 },
 ];
 
 const wide: Layout = [
-  { i: 'prayer', x: 0, y: 0, w: 3, h: 4 },
-  { i: 'qibla', x: 0, y: 4, w: 3, h: 4 },
-  { i: 'ayah', x: 3, y: 0, w: 9, h: 8 },
-  { i: 'sada', x: 0, y: 8, w: 3, h: 4 },
-  { i: 'suhuf', x: 3, y: 8, w: 3, h: 2 },
-  { i: 'files', x: 6, y: 8, w: 3, h: 2 },
-  { i: 'family', x: 9, y: 8, w: 3, h: 2 },
+  { i: 'prayer', x: 0, y: 0, w: 2, h: 2 },
+  { i: 'qibla', x: 0, y: 2, w: 2, h: 2 },
+  { i: 'ayah', x: 2, y: 0, w: 4, h: 3 },
+  { i: 'sada', x: 2, y: 3, w: 2, h: 2 },
+  { i: 'suhuf', x: 4, y: 3, w: 1, h: 1 },
+  { i: 'files', x: 4, y: 4, w: 1, h: 1 },
+  { i: 'family', x: 5, y: 3, w: 1, h: 1 },
 ];
 
 const narrow = packInOrder(
@@ -47,21 +50,25 @@ const narrow = packInOrder(
 
 export const defaultLayouts: Record<DashboardColumns, Layout> = {
   2: narrow,
-  8: compact,
-  12: wide,
+  4: compact,
+  6: wide,
 };
 
 export const dragControls =
   'button:not([data-dashboard-drag-surface]), a, input, select, textarea, [role="slider"], [data-dashboard-scroll]';
 
 export function dashboardLayoutKey(account: string, cols: number) {
-  return `muminbook:dashboard:2:${account}:${cols}`;
+  return `muminbook:dashboard:4:${account}:${cols}`;
 }
 
 export function clearDashboardLayout(account: string) {
   try {
-    for (const cols of [2, 6, 8, 12])
+    for (const cols of [2, 4, 6, 8])
       localStorage.removeItem(dashboardLayoutKey(account, cols));
+    for (const cols of [2, 4, 6, 8])
+      localStorage.removeItem(`muminbook:dashboard:3:${account}:${cols}`);
+    for (const cols of [2, 6, 8, 12])
+      localStorage.removeItem(`muminbook:dashboard:2:${account}:${cols}`);
     for (const cols of [2, 4, 12])
       localStorage.removeItem(`muminbook:dashboard:1:${account}:${cols}`);
   } catch {
@@ -69,20 +76,62 @@ export function clearDashboardLayout(account: string) {
   }
 }
 
+export function loadDashboardLayout(account: string, cols: DashboardColumns) {
+  try {
+    const saved = localStorage.getItem(dashboardLayoutKey(account, cols));
+    if (saved) return restoreDashboardLayout(saved, cols);
+    const previousColumns = cols === desktopColumns ? 12 : cols === 4 ? 8 : 2;
+    return restoreDashboardLayout(
+      localStorage.getItem(
+        `muminbook:dashboard:2:${account}:${previousColumns}`
+      ) ??
+        localStorage.getItem(
+          `muminbook:dashboard:1:${account}:${cols === 4 ? 4 : previousColumns}`
+        ),
+      cols,
+      previousColumns
+    );
+  } catch {
+    return defaultLayouts[cols];
+  }
+}
+
+function fitsAt(items: Layout, item: LayoutItem, x: number, y: number) {
+  return !items.some(
+    (other) =>
+      x < other.x + other.w &&
+      x + item.w > other.x &&
+      y < other.y + other.h &&
+      y + item.h > other.y
+  );
+}
+
+function packDesktop(items: Layout, cols: number): Layout {
+  const placed: LayoutItem[] = [];
+  function place(index: number): boolean {
+    if (index === items.length) return true;
+    const item = items[index];
+    for (let x = 0; x + item.w <= cols; x += 1) {
+      for (let y = 0; y + item.h <= wideRows; y += 1) {
+        if (!fitsAt(placed, item, x, y)) continue;
+        placed.push({ ...item, x, y });
+        if (place(index + 1)) return true;
+        placed.pop();
+      }
+    }
+    return false;
+  }
+  // Retry earlier positions when a small tile would leave no slot for a later tall one.
+  return place(0) ? placed : wide;
+}
+
 function packInOrder(items: Layout, cols: number) {
+  if (cols === desktopColumns) return packDesktop(items, cols);
   const packed: LayoutItem[] = [];
   for (const item of items) {
-    const fits = (x: number, y: number) =>
-      !packed.some(
-        (other) =>
-          x < other.x + other.w &&
-          x + item.w > other.x &&
-          y < other.y + other.h &&
-          y + item.h > other.y
-      );
     let x = 0;
     let y = 0;
-    while (!fits(x, y)) {
+    while (!fitsAt(packed, item, x, y)) {
       x += 1;
       if (x + item.w > cols) {
         x = 0;
@@ -94,11 +143,34 @@ function packInOrder(items: Layout, cols: number) {
   return packed;
 }
 
-const readingOrder = (layout: Layout) =>
-  [...layout].sort((a, b) => a.y - b.y || a.x - b.x);
+const readingOrder = (layout: Layout, cols: DashboardColumns) =>
+  [...layout].sort((a, b) =>
+    cols === desktopColumns ? a.x - b.x || a.y - b.y : a.y - b.y || a.x - b.x
+  );
 
 export function packDashboardLayout(layout: Layout, cols: DashboardColumns) {
-  return packInOrder(readingOrder(layout), cols);
+  return packInOrder(readingOrder(layout, cols), cols);
+}
+
+export function removeEmptyDashboardTracks(layout: Layout): Layout {
+  const occupied = (position: 'x' | 'y', span: 'w' | 'h') =>
+    [
+      ...new Set(
+        layout.flatMap((item) =>
+          Array.from(
+            { length: item[span] },
+            (_, index) => item[position] + index
+          )
+        )
+      ),
+    ].sort((a, b) => a - b);
+  const columns = occupied('x', 'w');
+  const rows = occupied('y', 'h');
+  return layout.map((item) => ({
+    ...item,
+    x: columns.indexOf(item.x),
+    y: rows.indexOf(item.y),
+  }));
 }
 
 export function shiftDashboardCard(
@@ -107,7 +179,7 @@ export function shiftDashboardCard(
   offset: number,
   cols: DashboardColumns
 ) {
-  const items = readingOrder(layout);
+  const items = readingOrder(layout, cols);
   const index = items.findIndex(({ i }) => i === id);
   if (index < 0 || offset === 0) return layout;
   const item = items[index];
@@ -119,8 +191,8 @@ export function shiftDashboardCard(
     const reordered = items.filter((entry) => entry.i !== id);
     reordered.splice(destination, 0, item);
     const packed = packInOrder(reordered, cols);
-    const moved = packed[destination];
-    if (moved.x !== item.x || moved.y !== item.y) return packed;
+    const moved = packed.find((entry) => entry.i === id);
+    if (moved && (moved.x !== item.x || moved.y !== item.y)) return packed;
   }
   return layout;
 }
@@ -149,7 +221,8 @@ export function moveDashboardCard(
 
 export function restoreDashboardLayout(
   value: string | null,
-  cols: DashboardColumns
+  cols: DashboardColumns,
+  previousColumns?: number
 ): Layout {
   const defaults = defaultLayouts[cols];
   try {
@@ -164,13 +237,20 @@ export function restoreDashboardLayout(
         !Number.isInteger(saved.y) ||
         saved.x < 0 ||
         saved.y < 0 ||
-        saved.x >= cols ||
+        (previousColumns === undefined
+          ? saved.x + item.w > cols
+          : saved.x >= previousColumns) ||
         saved.y + item.h > 120
       )
         throw new Error('Invalid dashboard position');
       return { ...item, x: saved.x as number, y: saved.y as number };
     });
-    return packDashboardLayout(layout, cols);
+    if (previousColumns !== undefined) return packDashboardLayout(layout, cols);
+    return layout.every((item, index) =>
+      fitsAt(layout.slice(0, index), item, item.x, item.y)
+    )
+      ? removeEmptyDashboardTracks(layout)
+      : defaults;
   } catch {
     return defaults;
   }

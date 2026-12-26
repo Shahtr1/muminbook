@@ -2,8 +2,7 @@ import { Box, Button, Flex } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import { dashboardGlass } from './dashboardAppearance';
 
-export type DashboardTone =
-  'amber' | 'jade' | 'plum' | 'blue' | 'coral' | 'olive';
+export type DashboardTone = 'amber' | 'jade' | 'blue' | 'coral' | 'olive';
 
 export function DashboardTile({
   tone,

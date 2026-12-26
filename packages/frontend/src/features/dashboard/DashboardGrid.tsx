@@ -10,13 +10,15 @@ import { LuGrip } from 'react-icons/lu';
 import {
   dashboardCards,
   dashboardLayoutKey,
-  defaultLayouts,
+  compactRowHeight,
+  desktopColumns,
   dragControls,
   gridGap,
-  packDashboardLayout,
-  restoreDashboardLayout,
-  rowHeight,
+  loadDashboardLayout,
+  removeEmptyDashboardTracks,
   shiftDashboardCard,
+  wideRowHeight,
+  wideRows,
   type DashboardCard,
   type DashboardColumns,
 } from './dashboardLayout';
@@ -33,7 +35,7 @@ export function DashboardGrid({
   const { width, containerRef, mounted } = useContainerWidth({
     measureBeforeMount: true,
   });
-  const columns = width >= 780 ? 12 : width >= 318 ? 8 : 2;
+  const columns = width >= 780 ? desktopColumns : width >= 318 ? 4 : 2;
   return (
     <Box ref={containerRef} className="dashboard-grid-container">
       {mounted && (
@@ -61,25 +63,31 @@ function Grid({
   account: string;
 }) {
   const key = dashboardLayoutKey(account, cols);
-  const [layout, setLayout] = useState(() => {
-    try {
-      return restoreDashboardLayout(
-        localStorage.getItem(key) ??
-          (cols === 8
-            ? localStorage.getItem(dashboardLayoutKey(account, 6))
-            : null) ??
-          localStorage.getItem(`muminbook:dashboard:1:${account}:${cols}`),
-        cols
-      );
-    } catch {
-      return defaultLayouts[cols];
-    }
-  });
+  const rowHeight = cols === desktopColumns ? wideRowHeight : compactRowHeight;
+  const [layout, setLayout] = useState(() =>
+    loadDashboardLayout(account, cols)
+  );
   const [touch, setTouch] = useState<{ layout: Layout; id?: string }>();
   const [move, setMove] = useState<{ id: string; original: Layout }>();
   const [announcement, setAnnouncement] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const justDragged = useRef<{ id: string; at: number }>(null);
+  const visible = touch?.layout ?? layout;
+  const ayah = visible.find(({ i }) => i === 'ayah');
+  const sada = visible.find(({ i }) => i === 'sada');
+  const alignQuran =
+    cols === desktopColumns &&
+    ayah &&
+    sada &&
+    ayah.x === sada.x &&
+    ayah.y + ayah.h === sada.y &&
+    visible.some(
+      ({ x, y, w, h }) =>
+        h === 1 &&
+        x + w === ayah.x + ayah.w &&
+        y >= sada.y &&
+        y < sada.y + sada.h
+    );
 
   function save(next: Layout) {
     setLayout(next);
@@ -94,8 +102,9 @@ function Grid({
     containerRef,
     layout,
     cols,
+    rowHeight,
     (next, id) => setTouch(next && { layout: next, id }),
-    (next) => save(packDashboardLayout(next, cols))
+    (next) => save(removeEmptyDashboardTracks(next))
   );
 
   function moveWithKeyboard(event: KeyboardEvent, id: DashboardCard) {
@@ -130,26 +139,30 @@ function Grid({
       <VisuallyHidden role="status">{announcement}</VisuallyHidden>
       <GridLayout
         width={width}
-        layout={touch?.layout ?? layout}
+        layout={visible}
         compactor={noCompactor}
         gridConfig={{
           cols,
           margin: [gridGap, gridGap],
           containerPadding: [0, 0],
           rowHeight,
+          ...(cols === desktopColumns && { maxRows: wideRows }),
         }}
         dragConfig={{ cancel: dragControls, allowMobileScroll: true }}
         resizeConfig={{ enabled: false }}
         onDragStop={(next, previous) => {
           if (previous)
             justDragged.current = { id: previous.i, at: performance.now() };
-          save(packDashboardLayout(next, cols));
+          save(removeEmptyDashboardTracks(next));
         }}
       >
         {dashboardCards.map((id) => (
           <div
             key={id}
             data-dashboard-card={id}
+            data-dashboard-align-quran={
+              id === 'ayah' && alignQuran ? '' : undefined
+            }
             data-moving={move?.id === id || touch?.id === id || undefined}
             onClickCapture={(event) => {
               const drag = justDragged.current;

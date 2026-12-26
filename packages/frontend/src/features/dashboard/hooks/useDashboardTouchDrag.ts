@@ -4,7 +4,6 @@ import {
   dragControls,
   gridGap,
   moveDashboardCard,
-  rowHeight,
   type DashboardColumns,
 } from '../dashboardLayout';
 
@@ -12,6 +11,7 @@ export function useDashboardTouchDrag(
   container: RefObject<HTMLDivElement | null>,
   layout: Layout,
   cols: DashboardColumns,
+  rowHeight: number,
   preview: (layout?: Layout, id?: string) => void,
   save: (layout: Layout) => void
 ) {
@@ -122,5 +122,5 @@ export function useDashboardTouchDrag(
       window.removeEventListener('touchend', end);
       window.removeEventListener('touchcancel', clear);
     };
-  }, [cols, container]);
+  }, [cols, container, rowHeight]);
 }

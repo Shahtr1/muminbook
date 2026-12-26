@@ -112,6 +112,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(files).toBeVisible();
     await expect(files).toHaveText('');
     const shortcut = (await files.boundingBox())!;
+    expect(shortcut.width).toBeLessThanOrEqual(104);
     const icon = (await files.locator('.dashboard-app-icon').boundingBox())!;
     expect(icon.height).toBeGreaterThanOrEqual(56);
     await expect(files.locator('svg linearGradient').first()).toHaveCount(1);
@@ -135,16 +136,46 @@ for (const mode of ['light', 'dark'] as const) {
       );
       expect(suhufTile!.height).toBe(neighbor.height);
     }
-    expect(filesTile!.y).toBe(suhufTile!.y);
-    expect(familyTile!.y).toBe(
-      info.project.use.hasTouch
-        ? suhufTile!.y + suhufTile!.height + 18
-        : suhufTile!.y
-    );
+    if (info.project.use.hasTouch) {
+      expect(filesTile!.y).toBe(suhufTile!.y);
+      expect(familyTile!.y).toBe(suhufTile!.y + suhufTile!.height + 18);
+    } else {
+      const quranTile = (await main
+        .locator('[data-dashboard-card="ayah"] .dashboard-card')
+        .boundingBox())!;
+      const lastShortcut = (await main
+        .locator('[data-dashboard-card="family"] .dashboard-card')
+        .boundingBox())!;
+      expect(quranTile.width).toBeGreaterThan(sadaTile!.width);
+      expect(
+        Math.abs(
+          quranTile.x + quranTile.width - lastShortcut.x - lastShortcut.width
+        )
+      ).toBeLessThanOrEqual(1);
+      expect(quranTile.height).toBe(sadaTile!.height + 104 + 18);
+      expect(prayerTile!.x).toBe(card!.x);
+      expect(card!.y).toBe(prayerTile!.y + prayerTile!.height + 18);
+      expect(prayerTile!.x).toBeLessThan(quranTile.x);
+      expect(quranTile.x).toBe(sadaTile!.x);
+      expect(suhufTile!.y).toBe(familyTile!.y);
+      expect(filesTile!.y).toBe(sadaTile!.y + sadaTile!.height + 18);
+      expect(filesTile!.y + filesTile!.height - prayerTile!.y).toBe(
+        5 * 104 + 4 * 18
+      );
+    }
     const player = main.getByRole('region', {
       name: 'vertical playback widget',
     });
     await expect(player.getByText('Al-Baqarah', { exact: true })).toBeVisible();
+    await expect(player).toHaveCSS('--sada-control', '#d5edb3');
+    await expect(
+      main
+        .getByRole('button', { name: 'Sada', exact: true })
+        .locator('[data-sada-mark]')
+    ).toHaveCSS(
+      'color',
+      mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(39, 166, 159)'
+    );
     const duration = (await player
       .locator('.playback-duration')
       .boundingBox())!;
@@ -254,7 +285,9 @@ test('daily Quran loading and retry occupy the card content area', async ({
     name: 'Loading daily Quran passage',
   });
   await expect(loader).toBeVisible();
-  expect((await loader.boundingBox())!.height).toBeGreaterThan(130);
+  const content = (await tile.locator('.dashboard-ayah-body').boundingBox())!;
+  expect((await loader.boundingBox())!.height).toBe(content.height);
+  expect(content.height).toBeGreaterThan(95);
   gate.resolve();
   const retry = tile.getByRole('button', { name: 'Retry loading text' });
   await expect(retry).toBeVisible();

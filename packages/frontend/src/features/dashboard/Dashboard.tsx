@@ -117,7 +117,7 @@ export function Dashboard() {
 export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
   const { brand } = useSemanticColors();
   return (
-    <DashboardTile tone="plum">
+    <DashboardTile tone="jade">
       <Button
         className="dashboard-sada-mark"
         variant="plain"
@@ -130,19 +130,7 @@ export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
       <SadaWidget
         variant="vertical"
         showIdle
-        appearance={{
-          className: 'dashboard-sada-widget',
-          palette: {
-            accent: 'var(--dashboard-accent)',
-            muted: 'var(--dashboard-ink)',
-            icon: 'var(--dashboard-ink)',
-            iconActive: 'var(--dashboard-accent)',
-            content: 'transparent',
-            control: 'var(--dashboard-accent)',
-            controlText: 'var(--dashboard-fill)',
-            focus: 'var(--dashboard-accent)',
-          },
-        }}
+        appearance={{ className: 'dashboard-sada-widget' }}
       />
     </DashboardTile>
   );
