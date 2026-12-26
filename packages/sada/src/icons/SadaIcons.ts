@@ -11,4 +11,7 @@ export {
   LuArrowUpRight,
   LuGripVertical,
   LuPencil,
+  LuCheck,
+  LuDownload,
+  LuTrash2,
 } from 'react-icons/lu';

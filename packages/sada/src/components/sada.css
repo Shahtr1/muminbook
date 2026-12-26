@@ -61,6 +61,10 @@
   min-height: 0;
 }
 
+.sada-window[data-downloads-only] .sada-main {
+  grid-template-rows: minmax(0, 1fr);
+}
+
 .sada-viewbar,
 .sada-browse {
   padding-inline: clamp(18px, 6cqw, 86px);
@@ -311,6 +315,60 @@
   padding: 8px 12px;
   border-radius: 9px;
   text-align: start;
+}
+
+.sada-download-row,
+.sada-download-group > header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sada-download-row > .sada-track,
+.sada-download-group > header > h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+.sada-download-row > .sada-icon-button {
+  margin-inline-end: 8px;
+}
+
+.sada-download-check {
+  color: var(--sada-downloadReady);
+}
+
+.sada-download-progress {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transform: rotate(-90deg);
+}
+
+.sada-download-library {
+  overflow-y: auto;
+}
+
+.sada-download-group {
+  padding: 0 8px 8px;
+  border-bottom: 1px solid var(--sada-divider);
+}
+
+.sada-download-tabs,
+.sada-download-network {
+  margin: 8px 12px;
+}
+
+.sada-download-tabs {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-inline: 0;
+}
+
+.sada-download-network {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .sada-track + .sada-track,

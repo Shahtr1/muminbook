@@ -10,6 +10,7 @@ import com.getcapacitor.BridgeActivity;
 import com.muminbook.app.files.DocumentExportPlugin;
 import com.muminbook.app.prayers.PrayerPlugin;
 import com.muminbook.app.recitation.RecitationMediaPlugin;
+import com.muminbook.app.recitation.RecitationDownloadsPlugin;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -18,6 +19,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PrayerPlugin.class);
         registerPlugin(DocumentExportPlugin.class);
         registerPlugin(RecitationMediaPlugin.class);
+        registerPlugin(RecitationDownloadsPlugin.class);
         super.onCreate(savedInstanceState);
         var webView = getBridge().getWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

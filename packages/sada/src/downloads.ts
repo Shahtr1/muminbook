@@ -1,0 +1,30 @@
+import type { Recitation } from './catalog';
+
+export interface SadaDownloadGroup {
+  id: string;
+  title: string;
+  tracks: readonly Recitation[];
+}
+
+export interface SadaDownloadEntry extends SadaDownloadGroup {
+  ready: readonly Recitation[];
+  downloading?: boolean;
+  waiting?: boolean;
+  failed?: boolean;
+}
+
+export interface SadaDownloads {
+  entries: readonly SadaDownloadEntry[];
+  pending: boolean;
+  failed: boolean;
+  retry: () => void;
+  mobileData: boolean;
+  setMobileData?: (value: boolean) => void;
+  progress: (group: SadaDownloadGroup) => {
+    ready: boolean;
+    downloading: boolean;
+    fraction: number;
+  };
+  save?: (group: SadaDownloadGroup) => void;
+  remove: (group: SadaDownloadGroup) => void;
+}

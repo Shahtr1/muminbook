@@ -12,6 +12,52 @@ import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import { sadaName } from '../sadaName';
 import { SadaAyahOverlay } from './SadaNowPlayingAyat';
+import {
+  DownloadAction,
+  recordingDownloadGroup,
+  SadaDownloadLibrary,
+} from './SadaDownloads';
+import type { SadaDownloads } from '../downloads';
+
+export function SadaDownloadsPreview() {
+  const palette = useSadaPalette();
+  const [step, setStep] = useState<'empty' | 'downloading' | 'ready'>('empty');
+  const [mobileData, setMobileData] = useState(false);
+  const group = recordingDownloadGroup(previewRecitations[0]);
+  const downloads: SadaDownloads = {
+    entries:
+      step === 'empty'
+        ? []
+        : [{ ...group, ready: step === 'ready' ? group.tracks : [] }],
+    pending: false,
+    failed: false,
+    retry: () => {},
+    mobileData,
+    setMobileData,
+    progress: () => ({
+      ready: step === 'ready',
+      downloading: step === 'downloading',
+      fraction: step === 'downloading' ? 0.6 : 0,
+    }),
+    save: () => setStep('downloading'),
+    remove: () => setStep('empty'),
+  };
+  return (
+    <SadaPlaybackProvider preview>
+      <Box className="sada-ui" style={palette}>
+        <Stack p={3} direction="row" align="center">
+          <DownloadAction group={group} downloads={downloads} />
+          {step === 'downloading' && (
+            <button type="button" onClick={() => setStep('ready')}>
+              Finish sample download
+            </button>
+          )}
+        </Stack>
+        <SadaDownloadLibrary downloads={downloads} />
+      </Box>
+    </SadaPlaybackProvider>
+  );
+}
 
 function WindowPreview({
   now,

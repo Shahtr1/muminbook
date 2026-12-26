@@ -1,5 +1,6 @@
 import {
   SadaAyahOverlayPreview,
+  SadaDownloadsPreview,
   SadaLoaderPreview,
   SadaPlaybackModesPreview,
   SadaRailWidgetPreview,
@@ -45,6 +46,15 @@ export const sadaStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Sada Downloads',
+      variants: 'Available to download, in progress, and saved',
+      description:
+        'Start a sample download, finish it, and play or remove the saved recitation.',
+      usage: '<SadaDownloadLibrary downloads={downloads} />',
+      Preview: SadaDownloadsPreview,
+    },
     {
       category: 'feedback',
       name: `${sadaName} loader`,

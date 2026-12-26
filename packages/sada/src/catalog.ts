@@ -18,6 +18,7 @@ export interface Recitation {
   duration: number;
   loadAudio?: () => Promise<string>;
   recordingSetId?: string;
+  local?: boolean;
 }
 
 export function recordingSearchFields(

@@ -5,7 +5,11 @@ import useAuth from '@/features/auth/useAuth';
 import { PrayerShortcut } from '@/features/prayers/PrayerShortcut';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { isNativeApp } from './platform/platform';
+import { isAndroidApp, isNativeApp } from './platform/platform';
+import { useOnline } from './platform/useOnline';
+import { AndroidOfflineHome } from './platform/AndroidOfflineHome';
+import { AndroidSadaShortcut } from './sada/AndroidSadaShortcut';
+import { androidSadaDownloadsPath, sadaRoute } from './sada/sadaPaths';
 import { BackendWaitMessage } from './BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 
@@ -13,11 +17,28 @@ export function RequireSession({ children }: { children: ReactNode }) {
   const { user, isLoading, isError, isPaused, error, refetch, isFetching } =
     useAuth();
   const { pathname } = useLocation();
+  const online = useOnline();
   const loginRedirect = (
     <Navigate to="/login" replace state={{ redirectUrl: pathname }} />
   );
 
+  if (
+    isAndroidApp &&
+    pathname === sadaRoute &&
+    (!online || (isError && !user) || (isPaused && !user))
+  ) {
+    return <Navigate to={androidSadaDownloadsPath} replace />;
+  }
   if (isNativeApp && isError && error?.status === 401) return loginRedirect;
+  if (isAndroidApp && (!online || (isError && !user) || (isPaused && !user))) {
+    return (
+      <AndroidOfflineHome
+        online={online}
+        pending={isFetching}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
   if (user && error instanceof BackendStartupError) return children;
 
   const sessionPaused = isPaused && !user;
@@ -39,7 +60,10 @@ export function RequireSession({ children }: { children: ReactNode }) {
         ) : (
           <SomethingWentWrong height="160px" />
         )}
-        <PrayerShortcut />
+        <Flex gap={3} align="stretch" justify="center" wrap="wrap">
+          <PrayerShortcut />
+          {isAndroidApp && <AndroidSadaShortcut />}
+        </Flex>
         {isError && (
           <Button loading={isFetching} onClick={() => refetch()}>
             Try again

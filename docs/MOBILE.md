@@ -34,6 +34,8 @@ npm run sync:android --workspace=@muminbook/frontend
 
 Open `packages/frontend/android` in Android Studio and select a device. For a CLI debug build, run `./gradlew assembleDebug` from that folder or `gradlew.bat assembleDebug` in Windows. The APK lands in `app/build/outputs/apk/debug/`. The development package ID is `com.muminbook.app`. Confirm the final identifier and configure signing before publishing.
 
+Add `-PpreviewInstall` to `assembleDebug` to install **Muminbook Preview** beside an existing release. Its package is `com.muminbook.app.preview`, and it has its own sign-in, settings, and downloads.
+
 ### Android releases
 
 The **Publish Android APK** workflow packages the production app, runs Android checks, signs the APK, and publishes it to [GitHub Releases](https://github.com/Shahtr1/muminbook/releases). The download is named `muminbook-android.apk`. Merge the workflow into `develop`, the repository's default branch, and then into `main`, the release branch.

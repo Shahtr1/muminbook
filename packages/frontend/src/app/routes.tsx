@@ -58,7 +58,8 @@ import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
 import { AccountPlaybackProvider } from './sada/AccountPlaybackProvider';
 import { SadaRoute } from './sada/SadaRoute';
-import { sadaRoute } from './sada/sadaPaths';
+import { androidSadaDownloadsPath, sadaRoute } from './sada/sadaPaths';
+import { AndroidSadaDownloadsRoute } from './sada/AndroidSadaDownloadsRoute';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
@@ -81,6 +82,12 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {isAndroidApp && (
+        <Route
+          path={androidSadaDownloadsPath}
+          element={<AndroidSadaDownloadsRoute />}
+        />
+      )}
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />

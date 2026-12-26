@@ -21,6 +21,9 @@ import { login } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
 import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
+import { AndroidSadaShortcut } from '@/app/sada/AndroidSadaShortcut';
+import { AndroidOfflineHome } from '@/app/platform/AndroidOfflineHome';
+import { useOnline } from '@/app/platform/useOnline';
 import { BackendWaitMessage } from '@/app/BackendWaitMessage';
 import { warmBackend } from '@/lib/api/backendConnection';
 import { muminbookMotto } from '@/app/brand';
@@ -31,6 +34,7 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { surface } = useSemanticColors();
+  const online = useOnline();
 
   const redirectUrl = location.state?.redirectUrl || '/';
 
@@ -61,6 +65,9 @@ const Login = () => {
     if (!isPending && email && password.length >= 6)
       signIn({ email, password });
   };
+
+  if (isAndroidApp && !online)
+    return <AndroidOfflineHome online={false} onRetry={() => {}} />;
 
   return (
     <>
@@ -185,6 +192,7 @@ const Login = () => {
           {isAndroidApp && (
             <Flex justify="center" gap={3}>
               <PrayerShortcutLink layout="compact" />
+              <AndroidSadaShortcut compact />
             </Flex>
           )}
         </Stack>

@@ -1,9 +1,7 @@
 import { createNameSearch, getReciterSearchAliases } from '@muminbook/core';
 import { useMemo, useRef, useState } from 'react';
-import { Spinner } from '@chakra-ui/react';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import {
-  formatTime,
   featuredPlaylists,
   recordingSearchFields,
   recordingSetKey,
@@ -13,10 +11,8 @@ import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
 } from '../hooks/useSadaPlayback';
-import { RecitationDetails } from './RecitationDetails';
-import { LuAudioLines, LuPencil } from '../icons/SadaIcons';
+import { LuPencil } from '../icons/SadaIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
-import { playbackFeedback, type PlaybackStatus } from '../playback';
 import {
   defaultSadaWorkspace,
   sadaBrowseCategories,
@@ -27,53 +23,10 @@ import {
 import { PlaylistEditor } from './PlaylistEditor';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
+import type { SadaDownloads } from '../downloads';
+import { DownloadAction, recordingDownloadGroup } from './SadaDownloads';
 
-export function TrackRow({
-  track,
-  onSelect,
-  status,
-  duration = track.duration,
-}: {
-  track: Recitation;
-  onSelect: () => void;
-  status?: PlaybackStatus;
-  duration?: number;
-}) {
-  const buffering = status === 'buffering';
-  return (
-    <button
-      type="button"
-      className="sada-track"
-      aria-current={status ? 'true' : undefined}
-      aria-busy={buffering || undefined}
-      onClick={onSelect}
-    >
-      <span className="sada-track-number" aria-hidden="true">
-        {buffering ? (
-          <Spinner
-            as="span"
-            data-sada-track-loading=""
-            boxSize="18px"
-            borderWidth="2px"
-            color="currentColor"
-            _motionReduce={{ animation: 'none' }}
-          />
-        ) : status ? (
-          <LuAudioLines />
-        ) : (
-          String(track.surah).padStart(3, '0')
-        )}
-      </span>
-      <RecitationDetails track={track} />
-      {status === 'failed' && (
-        <span className="sada-track-status">{playbackFeedback.failed}</span>
-      )}
-      {duration > 0 && (
-        <span className="sada-duration">{formatTime(duration)}</span>
-      )}
-    </button>
-  );
-}
+import { SadaTrackRow } from './SadaTrackRow';
 
 export function SadaBrowse({
   hidden,
@@ -82,10 +35,14 @@ export function SadaBrowse({
   onWorkspaceChange,
   onSavePlaylist,
   onOpenPlaylist,
+  downloads,
+  onOpenDownloads,
 }: {
   hidden: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
+  downloads?: SadaDownloads;
+  onOpenDownloads?: () => void;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onOpenPlaylist: (
     playlist: { id: string; title: string; tracks: readonly Recitation[] },
@@ -202,7 +159,22 @@ export function SadaBrowse({
       <div className="sada-browse-header">
         <h1>Quran recitations</h1>
         {!selectedReciter && searchInput}
-        <div className="sada-toggle" role="group" aria-label="Browse by">
+        <div
+          className={
+            downloads ? 'sada-toggle sada-download-tabs' : 'sada-toggle'
+          }
+          role="group"
+          aria-label="Browse by"
+        >
+          {onOpenDownloads && (
+            <button
+              type="button"
+              aria-pressed={false}
+              onClick={onOpenDownloads}
+            >
+              Downloads
+            </button>
+          )}
           {sadaBrowseCategories.map((item) => (
             <button
               key={item}
@@ -271,8 +243,8 @@ export function SadaBrowse({
             tracks={listed}
             renderTrack={(item) => {
               const active = track?.id === item.id;
-              return (
-                <TrackRow
+              const row = (
+                <SadaTrackRow
                   track={item}
                   duration={active ? mediaDuration : undefined}
                   status={active ? status : undefined}
@@ -293,6 +265,17 @@ export function SadaBrowse({
                     });
                   }}
                 />
+              );
+              return downloads ? (
+                <div className="sada-download-row">
+                  {row}
+                  <DownloadAction
+                    group={recordingDownloadGroup(item)}
+                    downloads={downloads}
+                  />
+                </div>
+              ) : (
+                row
               );
             }}
           />
@@ -330,23 +313,50 @@ export function SadaBrowse({
                         <LuPencil />
                       </SadaAction>
                     )}
+                    <DownloadAction
+                      group={{
+                        id: `playlist:${list.id}`,
+                        title: list.title,
+                        tracks: list.tracks,
+                      }}
+                      downloads={downloads}
+                    />
                   </div>
                 ))
-              : visibleReciters.map(([id, name]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className="sada-track"
-                    onClick={() => {
-                      reciterSearch.current = query;
-                      updateWorkspace({ reciter: id, search: '' });
-                    }}
-                  >
-                    <span className="sada-details">
-                      <strong>{name}</strong>
-                    </span>
-                  </button>
-                ))}
+              : visibleReciters.map(([id, name]) => {
+                  const row = (
+                    <button
+                      key={id}
+                      type="button"
+                      className="sada-track"
+                      onClick={() => {
+                        reciterSearch.current = query;
+                        updateWorkspace({ reciter: id, search: '' });
+                      }}
+                    >
+                      <span className="sada-details">
+                        <strong>{name}</strong>
+                      </span>
+                    </button>
+                  );
+                  return downloads ? (
+                    <div className="sada-download-row" key={id}>
+                      {row}
+                      <DownloadAction
+                        group={{
+                          id: `reciter:${id}`,
+                          title: name,
+                          tracks: catalog.filter(
+                            (item) => recordingSetKey(item) === id
+                          ),
+                        }}
+                        downloads={downloads}
+                      />
+                    </div>
+                  ) : (
+                    row
+                  );
+                })}
           </div>
         )}
       </div>
