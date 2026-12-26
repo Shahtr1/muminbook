@@ -104,12 +104,17 @@ test('Books and My Files controls fit and search their own views', async ({
   const trash = nav.getByRole('link', { name: 'Trash' });
   const folderIcon = files.locator('svg path');
   const favourites = page.getByRole('button', { name: 'Favourites' });
+  const filterStar = favourites.locator('svg');
   const search = page.getByTestId('explorer-search-input');
   await expect(booksTab).toHaveAttribute('aria-current', 'page');
   await expect(search).toHaveAttribute('placeholder', 'Search books');
   await expect(folderIcon).toHaveCSS('fill', 'rgba(255, 255, 255, 0.7)');
   await expect(search).toHaveCSS('height', '24px');
   await expect(favourites).toHaveCSS('height', '24px');
+  await expect(filterStar).toHaveCSS(
+    'color',
+    await favourites.evaluate((element) => getComputedStyle(element).color)
+  );
   await expect(favourites.locator('svg')).toHaveCSS(
     'width',
     mobile ? '16px' : '14px'

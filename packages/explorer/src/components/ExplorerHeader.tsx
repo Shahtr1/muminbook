@@ -62,6 +62,7 @@ export const ExplorerHeader = () => {
       icon: (
         <FavouriteStar
           boxSize={{ base: '16px', md: '14px' }}
+          color="inherit"
           filled={filter === 'favourites'}
         />
       ),
