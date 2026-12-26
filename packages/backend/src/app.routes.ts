@@ -37,6 +37,7 @@ import {
 } from './features/auth/services/account-invitation.service.js';
 import familyTreeRoutes from './features/family-tree/routes/family-tree.route.js';
 import booksRoutes from './features/books/routes/books.route.js';
+import { offlineBookRoutes } from './features/books/routes/offline-book.route.js';
 import {
   resolveBookCitation,
   verifyBookCitation,
@@ -168,5 +169,6 @@ export function registerRoutes(app: Express) {
   );
 
   // Released clients continue to use the former catalog and division paths.
+  app.use('/books/offline', offlineBookRoutes(authenticate()));
   app.use('/books', authenticate(), booksRoutes);
 }

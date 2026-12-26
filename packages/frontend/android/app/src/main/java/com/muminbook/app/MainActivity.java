@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.muminbook.app.files.DocumentExportPlugin;
 import com.muminbook.app.prayers.PrayerPlugin;
+import com.muminbook.app.reading.OfflineReadingPlugin;
 import com.muminbook.app.recitation.RecitationMediaPlugin;
 import com.muminbook.app.recitation.RecitationDownloadsPlugin;
 
@@ -20,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DocumentExportPlugin.class);
         registerPlugin(RecitationMediaPlugin.class);
         registerPlugin(RecitationDownloadsPlugin.class);
+        registerPlugin(OfflineReadingPlugin.class);
         super.onCreate(savedInstanceState);
         var webView = getBridge().getWebView();
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

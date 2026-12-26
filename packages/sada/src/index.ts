@@ -46,3 +46,4 @@ export {
   createSadaCatalog,
   formatTime as formatSadaPlaybackTime,
 } from './catalog';
+export type { OfflineSadaText } from './hooks/useSadaNowPlayingAyah';

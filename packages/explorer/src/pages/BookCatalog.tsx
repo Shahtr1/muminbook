@@ -9,6 +9,10 @@ import { useEffect } from 'react';
 import { getBookCover, preloadBookCovers } from './bookCovers';
 import { LibraryScrollCue } from './LibraryScrollCue';
 import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
+import { useBookFavourites } from '../hooks/useBookFavourites';
+import { ResponsiveActionBar } from '@muminbook/web/ui/ResponsiveActionBar';
+import { StarIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 
 export const BookCatalog = ({
   resolveCover,
@@ -17,24 +21,63 @@ export const BookCatalog = ({
 }) => {
   const [searchParams] = useSearchParams();
   const searchQuery = searchParams.get('q')?.trim() ?? '';
+  const filter = searchParams.get('filter');
   const { books, isPending, isError } = useBooks();
-  const { onOpenBook } = useExplorerOpenActions();
+  const { onOpenBook, accountId, bookDownloads } = useExplorerOpenActions();
+  const favourites = useBookFavourites();
+  const downloads = filter === 'downloads' && bookDownloads;
   useEffect(() => {
     if (!resolveCover) preloadBookCovers();
   }, [resolveCover]);
-  if (isPending) return <Loader data-testid="explorer-loading" />;
-  if (isError) return <SomethingWentWrong data-testid="explorer-error" />;
+  if (
+    !downloads &&
+    (isPending ||
+      (filter === 'favourites' && accountId && favourites.isPending))
+  )
+    return <Loader data-testid="explorer-loading" />;
+  if (
+    !downloads &&
+    (isError || (filter === 'favourites' && favourites.isError))
+  )
+    return <SomethingWentWrong data-testid="explorer-error" />;
+
+  const items: (Pick<
+    BookCatalogEntry,
+    '_id' | 'uuid' | 'label' | 'author' | 'description'
+  > &
+    Partial<BookCatalogEntry>)[] = downloads
+    ? downloads.books.map(
+        ({ source, label }) =>
+          books.find(({ uuid }) => uuid === source) ?? {
+            _id: source,
+            uuid: source,
+            label,
+            author: '',
+            description: '',
+          }
+      )
+    : filter === 'favourites'
+      ? books.filter(({ uuid }) => favourites.data?.includes(uuid))
+      : books;
 
   const visibleBooks = searchQuery
     ? createNameSearch(searchQuery).filter(
-        books,
+        items,
         ({ label, author, description }) => [label, author, description]
       )
-    : books;
+    : items;
 
-  if (searchQuery && visibleBooks.length === 0) {
+  if (visibleBooks.length === 0 && (searchQuery || filter)) {
     return (
-      <NoMatchingResults description="Try another book title or author." />
+      <NoMatchingResults
+        description={
+          searchQuery
+            ? 'Try another book title or author.'
+            : downloads
+              ? 'No books are saved on this device.'
+              : 'No favourite books yet.'
+        }
+      />
     );
   }
 
@@ -79,10 +122,53 @@ export const BookCatalog = ({
                 onOpenBook ? () => onOpenBook(item.uuid, item.label) : undefined
               }
               description={item.description}
-              imageSrc={resolveCover?.(item.image) ?? getBookCover(item.image)}
-              ribbon={isWithinLastDays(item.createdAt, 5) && 'New'}
+              imageSrc={
+                !bookDownloads && item.image
+                  ? (resolveCover?.(item.image) ?? getBookCover(item.image))
+                  : undefined
+              }
+              ribbon={
+                Boolean(
+                  item.createdAt && isWithinLastDays(item.createdAt, 5)
+                ) && 'New'
+              }
               pageText={item.pageText}
               author={item.author}
+              actions={
+                accountId && (
+                  <ResponsiveActionBar
+                    label={`Actions for ${item.label}`}
+                    overflowLabel={`More actions for ${item.label}`}
+                    maxVisible={2}
+                    align="start"
+                    actions={[
+                      {
+                        id: 'favourite',
+                        label: favourites.data?.includes(item.uuid)
+                          ? 'Remove favourite'
+                          : 'Favourite',
+                        icon: (
+                          <StarIcon
+                            color={
+                              favourites.data?.includes(item.uuid)
+                                ? 'brand.500'
+                                : undefined
+                            }
+                          />
+                        ),
+                        pressed: Boolean(favourites.data?.includes(item.uuid)),
+                        disabled: favourites.changing || !favourites.isSuccess,
+                        onSelect: () =>
+                          favourites.change({
+                            source: item.uuid,
+                            saved: !favourites.data?.includes(item.uuid),
+                          }),
+                      },
+                      ...(bookDownloads?.actions(item) ?? []),
+                    ]}
+                  />
+                )
+              }
             />
           </Box>
         ))}

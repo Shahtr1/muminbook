@@ -2111,7 +2111,7 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBeVisible();
     });
 
-    test('Android quick access aligns both icons on sign-in and connection fallback', async ({
+    test('Android quick access puts the book and recitation icons above Adhan', async ({
       page,
     }, testInfo) => {
       await page.addInitScript((mode) => {
@@ -2132,6 +2132,9 @@ for (const mode of ['light', 'dark'] as const) {
       });
       const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
       const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
+      const suhuf = quickAccess.getByRole('link', {
+        name: 'Suhuf Offline Library',
+      });
       const checkIcons = async () => {
         await expect(quickAccess).toHaveCSS(
           'background-color',
@@ -2142,7 +2145,7 @@ for (const mode of ['light', 'dark'] as const) {
           page.getByRole('img', { name: 'Muminbook Logo' })
         ).toBeVisible();
         const icon = (tile: Locator) => tile.locator('svg');
-        for (const tile of [adhan, sada]) {
+        for (const tile of [suhuf, sada, adhan]) {
           await expect(tile).toHaveText('');
           await expect(tile).toHaveCSS('height', '84px');
           await expect(tile).toHaveCSS('background-image', /linear-gradient/);
@@ -2155,12 +2158,16 @@ for (const mode of ['light', 'dark'] as const) {
           expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
           expect(mark.y + mark.height).toBeLessThan(bounds.y + bounds.height);
         }
-        const first = (await adhan.boundingBox())!;
+        const first = (await suhuf.boundingBox())!;
         const second = (await sada.boundingBox())!;
+        const third = (await adhan.boundingBox())!;
         expect(Math.abs(first.width - second.width)).toBeLessThan(1);
         expect(first.height).toBe(second.height);
         expect(first.y).toBe(second.y);
         expect(first.x + first.width).toBeLessThan(second.x);
+        expect(third.y).toBeGreaterThan(first.y + first.height);
+        const rowCenter = (first.x + second.x + second.width) / 2;
+        expect(Math.abs(third.x + third.width / 2 - rowCenter)).toBeLessThan(1);
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth)
         ).toBeLessThanOrEqual(page.viewportSize()!.width);

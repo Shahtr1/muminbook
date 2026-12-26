@@ -5,7 +5,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SadaPlaybackProvider } from '../../SadaPlaybackProvider';
 import { initialPlayback } from '../../playback';
 import { useSadaPlaybackDispatch } from '../useSadaPlayback';
-import { useSadaNowPlayingAyah } from '../useSadaNowPlayingAyah';
+import {
+  useSadaNowPlayingAyah,
+  type OfflineSadaText,
+} from '../useSadaNowPlayingAyah';
 
 const { getReading, getRecording, getSurahs } = vi.hoisted(() => ({
   getReading: vi.fn(),
@@ -27,13 +30,13 @@ vi.mock('@muminbook/web/reading/hooks/useSurahs', () => ({
   surahsOptions: { queryKey: ['surahs'], queryFn: getSurahs },
 }));
 
-function renderPlayback() {
+function renderPlayback(offlineText?: OfflineSadaText) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   return renderHook(
     () => ({
-      ...useSadaNowPlayingAyah('7', 2),
+      ...useSadaNowPlayingAyah('7', 2, offlineText),
       dispatch: useSadaPlaybackDispatch(),
     }),
     {
@@ -71,6 +74,28 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.restoreAllMocks());
+
+it('follows downloaded recordings using only local timings and text', async () => {
+  const load = vi.fn<OfflineSadaText>().mockResolvedValue({
+    timings: [
+      { ayah: 1, startMs: 0, endMs: 1000 },
+      { ayah: 2, startMs: 1000, endMs: 3000 },
+    ],
+    passages: [
+      { number: 1, arabic: 'first ayah', translation: 'first translation' },
+      { number: 2, arabic: 'second ayah', translation: 'second translation' },
+    ],
+  });
+  const { result } = renderPlayback(load);
+  await waitFor(() => expect(result.current.current).toBe(1));
+  act(() => result.current.dispatch({ type: 'mediaTime', value: 1.5 }));
+  expect(result.current.current).toBe(2);
+  expect(result.current.passages?.[1]?.translation).toBe('second translation');
+  expect(load).toHaveBeenCalledWith('7', 2);
+  expect(getRecording).not.toHaveBeenCalled();
+  expect(getSurahs).not.toHaveBeenCalled();
+  expect(getReading).not.toHaveBeenCalled();
+});
 
 it('pairs Quran and Saheeh by canonical ayah and follows seeks within the cached page', async () => {
   const { result } = renderPlayback();

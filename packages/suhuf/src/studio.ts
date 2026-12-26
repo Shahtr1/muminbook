@@ -12,6 +12,7 @@ import { SuhufPopoverPreview } from './components/workspace/SuhufPopoverPreview'
 import { MaximizedReadingControlsPreview } from './components/workspace/MaximizedReadingControlsPreview';
 import { QuranReadingPreview } from './components/workspace/QuranReadingPreview';
 import { SahihReadingPreview } from './components/workspace/SahihReadingPreview';
+import { OfflineLibraryPreview } from './components/workspace/OfflineLibraryPreview';
 import { TafsirReadingPreview } from './components/workspace/TafsirReadingPreview';
 import {
   SuhufSidebarRailPreview,
@@ -115,6 +116,16 @@ export const suhufStudio = {
     },
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Suhuf Offline Library',
+      variants: 'One reader pane with saved book tabs',
+      description:
+        'Choose a saved book, switch editions, or close a reading tab.',
+      usage:
+        '<OfflineLibrary books={books} tabs={tabs} selected={selected} onOpen={open} onClose={close} />',
+      Preview: OfflineLibraryPreview,
+    },
     {
       category: 'patterns',
       name: 'Suhuf book comment',

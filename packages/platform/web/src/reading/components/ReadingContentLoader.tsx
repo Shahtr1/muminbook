@@ -23,6 +23,7 @@ export function ReadingContentLoader({
   render,
   renderFooter,
   transparentErrors = false,
+  pageReader,
 }: {
   source: string;
   divisionType: string;
@@ -35,6 +36,7 @@ export function ReadingContentLoader({
   render: (items: AyahContent[], viewport: ReadingFlowViewport) => ReactNode;
   renderFooter?: (items: AyahContent[]) => ReactNode;
   transparentErrors?: boolean;
+  pageReader?: Parameters<typeof readingPagesOptions>[0]['pageReader'];
 } & Pick<
   ReadingFlowViewport,
   | 'initialPosition'
@@ -65,6 +67,7 @@ export function ReadingContentLoader({
       category,
       context,
       resumeUuid: restoredPosition?.uuid,
+      pageReader,
     })
   );
 

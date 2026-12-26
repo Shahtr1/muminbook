@@ -1,6 +1,6 @@
 import type { ListRootProps } from '@chakra-ui/react';
 import { useColorMode } from '../../../ui/theme/ColorMode';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { Box, Flex, List, Text } from '@chakra-ui/react';
 import { ProgressiveImage } from '../../../ui/ProgressiveImage';
@@ -25,6 +25,7 @@ const Book = ({
   pagesCount = 5,
   width = '100%',
   onOpen,
+  actions,
   ...rest
 }: ListRootProps & {
   coverColor?: string;
@@ -40,6 +41,7 @@ const Book = ({
   pagesCount?: number;
   width?: string;
   onOpen?: () => void;
+  actions?: ReactNode;
 }) => {
   const { colorMode } = useColorMode();
   const isDark = colorMode === 'dark';
@@ -210,6 +212,7 @@ const Book = ({
               {description}
             </Text>
           </Box>
+          {actions}
         </Box>
       </Flex>
     </List.Root>

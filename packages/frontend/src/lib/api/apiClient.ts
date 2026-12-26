@@ -10,6 +10,7 @@ import queryClient from './queryClient';
 import { navigate } from '@/app/navigation/navigation.service';
 import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
 import { androidSadaDownloadsPath } from '@/app/sada/sadaPaths';
+import { androidSuhufDownloadsPath } from '@/app/suhuf/androidSuhufPaths';
 import { BackendStartupError, withBackendStartup } from './backendConnection';
 
 const nativeTimeout = 65_000;
@@ -179,7 +180,12 @@ API.interceptors.response.use(
           if (isAndroidApp && queryClient.getQueryData(['auth'])) {
             void pauseDeviceDownloads();
           }
-          if (!(isAndroidApp && redirectUrl === androidSadaDownloadsPath)) {
+          const offlineWindow =
+            isAndroidApp &&
+            [androidSadaDownloadsPath, androidSuhufDownloadsPath].includes(
+              redirectUrl
+            );
+          if (!offlineWindow) {
             queryClient.clear();
             if (!['/prayers', '/login'].includes(redirectUrl)) {
               navigate('/login', { state: { redirectUrl } });

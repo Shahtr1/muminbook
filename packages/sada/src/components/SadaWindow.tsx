@@ -43,6 +43,7 @@ import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
+import type { OfflineSadaText } from '../hooks/useSadaNowPlayingAyah';
 import { SadaDownloadLibrary } from './SadaDownloads';
 import type { SadaDownloads } from '../downloads';
 
@@ -63,6 +64,7 @@ export function SadaWindow({
   onListChange,
   downloads,
   downloadsOnly = false,
+  offlineText,
 }: {
   nowPlaying: boolean;
   listOpen: boolean;
@@ -70,6 +72,7 @@ export function SadaWindow({
   workspace?: SadaWorkspace;
   downloads?: SadaDownloads;
   downloadsOnly?: boolean;
+  offlineText?: OfflineSadaText;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
@@ -173,7 +176,12 @@ export function SadaWindow({
                 <LuChevronDown />
               </SadaAction>
             </header>
-            {nowPlaying && <SadaNowPlayingHero downloadsOnly={downloadsOnly} />}
+            {nowPlaying && (
+              <SadaNowPlayingHero
+                downloadsOnly={downloadsOnly}
+                offlineText={offlineText}
+              />
+            )}
           </section>
         </div>
         <SadaDock
@@ -214,7 +222,13 @@ export function SadaWindow({
   );
 }
 
-function SadaNowPlayingHero({ downloadsOnly }: { downloadsOnly: boolean }) {
+function SadaNowPlayingHero({
+  downloadsOnly,
+  offlineText,
+}: {
+  downloadsOnly: boolean;
+  offlineText?: OfflineSadaText;
+}) {
   const { track, status } = useSadaPlaybackSelector((state) => ({
     track: state.queue[state.index],
     status: state.status,
@@ -225,8 +239,7 @@ function SadaNowPlayingHero({ downloadsOnly }: { downloadsOnly: boolean }) {
   if (
     track?.recordingSetId &&
     status !== 'failed' &&
-    !downloadsOnly &&
-    !track.local
+    (!(downloadsOnly || track.local) || offlineText)
   ) {
     return (
       <div className="sada-now-text">
@@ -242,6 +255,7 @@ function SadaNowPlayingHero({ downloadsOnly }: { downloadsOnly: boolean }) {
           key={track.id}
           recordingSetId={track.recordingSetId}
           surah={track.surah}
+          offlineText={downloadsOnly || track.local ? offlineText : undefined}
         />
       </div>
     );

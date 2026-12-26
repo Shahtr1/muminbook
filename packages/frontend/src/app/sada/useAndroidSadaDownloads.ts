@@ -7,6 +7,7 @@ import type {
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
+import { saveAndroidSadaTimings } from './androidSadaText';
 import { useEffect, useState } from 'react';
 import { isAndroidApp } from '../platform/platform';
 import {
@@ -129,10 +130,13 @@ export function useAndroidSadaDownloads(
       await startAndroidDownloads(
         tracks,
         next.mobileData,
-        (track) =>
-          client.fetchQuery(
+        async (track) => {
+          const recording = await client.fetchQuery(
             chapterRecitation(track.recordingSetId ?? '', track.surah)
-          ),
+          );
+          await saveAndroidSadaTimings(track.id, recording.timings);
+          return recording;
+        },
         generation,
         group.id,
         group.title,

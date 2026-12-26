@@ -8,6 +8,7 @@ import type {
   Recitation,
   SadaDownloadGroup,
 } from '@muminbook/sada';
+import { removeAndroidSadaTimings } from './androidSadaText';
 
 export interface RecordingDownload {
   state: 'ready' | 'active' | 'waiting' | 'failed';
@@ -112,7 +113,10 @@ export function updateDeviceLibrary(
 }
 
 export const loadDownloadStatus = () => native.status();
-export const deleteDownload = (key: string) => native.remove({ key });
+export async function deleteDownload(key: string) {
+  await native.remove({ key });
+  await removeAndroidSadaTimings(key).catch(() => undefined);
+}
 
 export function androidSavedAudio(recording: RecordingDownload | undefined) {
   return recording?.state === 'ready' && recording.url

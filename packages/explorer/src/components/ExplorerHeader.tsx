@@ -6,8 +6,15 @@ import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Box, Flex } from '@chakra-ui/react';
 import { useState } from 'react';
-import { Link, matchPath, useLocation } from 'react-router-dom';
+import {
+  Link,
+  matchPath,
+  useLocation,
+  useSearchParams,
+} from 'react-router-dom';
 import { StarIcon } from '@muminbook/web/ui/icons/chakraIcons';
+import { LuDownload } from 'react-icons/lu';
+import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
 
 const libraryViews = [
   {
@@ -45,7 +52,25 @@ export const ExplorerHeader = () => {
   const { explorerPath } = useExplorerRoutes();
   const { pathname } = useLocation();
   const { state, surface } = useSemanticColors();
-  const [favouritesSelected, setFavouritesSelected] = useState(false);
+  const { bookDownloads } = useExplorerOpenActions();
+  const [params, setParams] = useSearchParams();
+  const filter = params.get('filter');
+  const filters = [
+    {
+      value: 'favourites',
+      label: 'Favourites',
+      icon: <StarIcon boxSize={{ base: '16px', md: '14px' }} />,
+    },
+    ...(bookDownloads
+      ? [
+          {
+            value: 'downloads',
+            label: 'Downloads',
+            icon: <LuDownload size={16} />,
+          },
+        ]
+      : []),
+  ];
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
@@ -107,32 +132,43 @@ export const ExplorerHeader = () => {
         minW={0}
         w={{ base: searchOpen ? 'full' : 'auto', md: 'auto' }}
       >
-        <Flex
-          as="button"
-          flexShrink={0}
-          align="center"
-          gap={{ base: 1, md: 2 }}
-          px={{ base: 1.5, md: 3 }}
-          h={libraryControlHeight}
-          display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
-          fontSize={{ base: 'text12', md: 'sm' }}
-          fontWeight="medium"
-          aria-label="Favourites"
-          aria-pressed={favouritesSelected}
-          color={favouritesSelected ? 'brand.500' : state.default}
-          _hover={{ color: favouritesSelected ? 'brand.500' : state.active }}
-          _focusVisible={{
-            color: favouritesSelected ? 'brand.500' : state.active,
-          }}
-          _active={{ color: 'brand.500' }}
-          onClick={() => setFavouritesSelected((selected) => !selected)}
-          cursor="pointer"
-        >
-          <StarIcon boxSize={{ base: '16px', md: '14px' }} />
-          <Box as="span" display={{ base: 'none', md: 'inline' }}>
-            Favourites
-          </Box>
-        </Flex>
+        {filters.map(({ value, label, icon }) => {
+          const selected = filter === value;
+          return (
+            <Flex
+              key={value}
+              as="button"
+              flexShrink={0}
+              align="center"
+              gap={{ base: 1, md: 2 }}
+              px={{ base: 1.5, md: 3 }}
+              h={libraryControlHeight}
+              display={{ base: searchOpen ? 'none' : 'flex', md: 'flex' }}
+              fontSize={{ base: 'text12', md: 'sm' }}
+              fontWeight="medium"
+              aria-label={label}
+              aria-pressed={selected}
+              color={selected ? 'brand.500' : state.default}
+              _hover={{ color: selected ? 'brand.500' : state.active }}
+              _focusVisible={{
+                color: selected ? 'brand.500' : state.active,
+              }}
+              _active={{ color: 'brand.500' }}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                if (selected) next.delete('filter');
+                else next.set('filter', value);
+                setParams(next);
+              }}
+              cursor="pointer"
+            >
+              {icon}
+              <Box as="span" display={{ base: 'none', md: 'inline' }}>
+                {label}
+              </Box>
+            </Flex>
+          );
+        })}
         <ExplorerSearch
           height={libraryControlHeight}
           placeholder="Search books"

@@ -13,6 +13,7 @@ import { getLifecycleAccount } from '../services/account-lifecycle.service.js';
 import type { UserDocument } from '../models/user.model.js';
 import { getSadaWindow } from '../../windows/services/sada-window.service.js';
 import { defaultAppsDashboard } from '@muminbook/core';
+import { listFavouriteBooks } from '../../books/services/book-favourites.service.js';
 
 async function* asJson(items: AsyncIterable<unknown>) {
   yield '[';
@@ -57,6 +58,7 @@ async function* exportAccountData(user: UserDocument) {
   }
   yield `,"quranReadingPreferences":${JSON.stringify(await getQuranReadingPreferences(user._id))}`;
   yield `,"sadaWindow":${JSON.stringify(await getSadaWindow(user._id))}`;
+  yield `,"favouriteBooks":${JSON.stringify(await listFavouriteBooks(user._id))}`;
   yield `,"appsDashboard":${JSON.stringify({ ...defaultAppsDashboard, ...user.appsDashboard })}}`;
 }
 

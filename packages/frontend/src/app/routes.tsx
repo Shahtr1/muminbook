@@ -60,6 +60,8 @@ import { AccountPlaybackProvider } from './sada/AccountPlaybackProvider';
 import { SadaRoute } from './sada/SadaRoute';
 import { androidSadaDownloadsPath, sadaRoute } from './sada/sadaPaths';
 import { AndroidSadaDownloadsRoute } from './sada/AndroidSadaDownloadsRoute';
+import { AndroidSuhufDownloadsRoute } from './suhuf/AndroidSuhufDownloadsRoute';
+import { androidSuhufDownloadsPath } from './suhuf/androidSuhufPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
@@ -82,6 +84,12 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {isAndroidApp && (
+        <Route
+          path={androidSuhufDownloadsPath}
+          element={<AndroidSuhufDownloadsRoute />}
+        />
+      )}
       {isAndroidApp && (
         <Route
           path={androidSadaDownloadsPath}

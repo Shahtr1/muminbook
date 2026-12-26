@@ -13,6 +13,7 @@ import { windowTabActionStyles } from '@muminbook/web/ui/theme/WindowTabAppearan
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
 import { SignInIcon } from '../icons/SignInIcon';
@@ -26,6 +27,7 @@ import {
 } from './androidDownloads';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
 import { sadaRoute } from './sadaPaths';
+import { loadAndroidSadaText } from './androidSadaText';
 
 export function AndroidSadaDownloadsRoute() {
   return (
@@ -39,6 +41,7 @@ export function AndroidSadaDownloadsRoute() {
 
 function DownloadsWindow() {
   const online = useOnline();
+  const client = useQueryClient();
   const session = useAuth({ enabled: online });
   const user = session.error?.status === 401 ? undefined : session.user;
   const { downloads, status } = useAndroidSadaDownloads(false, true);
@@ -111,6 +114,9 @@ function DownloadsWindow() {
             <SadaWindow
               downloads={downloads}
               downloadsOnly
+              offlineText={(set, surah) =>
+                loadAndroidSadaText(client, online && Boolean(user), set, surah)
+              }
               catalog={downloads.entries.flatMap(({ ready }) => ready)}
               nowPlaying={nowPlaying}
               listOpen={listOpen}

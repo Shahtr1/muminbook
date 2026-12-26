@@ -1,4 +1,8 @@
-import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
+import {
+  InfiniteQueryObserver,
+  onlineManager,
+  QueryClient,
+} from '@tanstack/react-query';
 import { QuranDivisionType } from '@muminbook/core';
 import { expect, it, vi } from 'vitest';
 import type { AyahContent, ReadingPage } from '../../types';
@@ -34,6 +38,34 @@ const lastPage: ReadingPage = {
   hasNext: false,
   hasPrevious: true,
 };
+
+it('can open and page through a local edition without connectivity', async () => {
+  const read = vi
+    .fn<typeof getReading>()
+    .mockResolvedValueOnce(firstPage)
+    .mockResolvedValueOnce(lastPage);
+  const client = new QueryClient();
+  const online = onlineManager.isOnline();
+  onlineManager.setOnline(false);
+  try {
+    const observer = new InfiniteQueryObserver(
+      client,
+      readingPagesOptions({
+        ...getReadingPanelParams('indopak')!,
+        pageReader: { key: 'local-edition', read },
+      })
+    );
+    expect((await observer.refetch()).data?.pages).toEqual([firstPage]);
+    expect((await observer.fetchNextPage()).data?.pages).toEqual([
+      firstPage,
+      lastPage,
+    ]);
+    expect(read).toHaveBeenCalledTimes(2);
+  } finally {
+    client.clear();
+    onlineManager.setOnline(online);
+  }
+});
 
 it('loads a tafsir range once and pages from the end of its coverage', async () => {
   const section = entry(1, 'Commentary');

@@ -1,18 +1,22 @@
 import { Grid, IconButton, Stack, Text, useToken } from '@chakra-ui/react';
 import { sadaIdentity } from '@muminbook/sada';
+import { suhufIdentity } from '@muminbook/suhuf';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Link } from 'react-router-dom';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { androidSadaDownloadsPath } from '../sada/sadaPaths';
+import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
 
 const shortcuts = [
   {
-    label: 'Adhan time',
-    to: '/prayers',
-    sample: '#sample-prayers',
-    icon: PrayerLantern,
+    label: 'Suhuf Offline Library',
+    to: androidSuhufDownloadsPath,
+    sample: '#sample-suhuf',
+    icon: suhufIdentity.icon,
+    accent: suhufIdentity.accent,
+    area: 'suhuf',
   },
   {
     label: 'Sada downloads',
@@ -20,6 +24,14 @@ const shortcuts = [
     sample: '#sample-sada',
     icon: sadaIdentity.icon,
     accent: sadaIdentity.accent,
+    area: 'sada',
+  },
+  {
+    label: 'Adhan time',
+    to: '/prayers',
+    sample: '#sample-prayers',
+    icon: PrayerLantern,
+    area: 'adhan',
   },
 ];
 
@@ -54,21 +66,21 @@ export function AndroidQuickActions({
         Available offline
       </Text>
       <Grid
-        autoFlow="column"
-        autoColumns="minmax(6rem, 1fr)"
+        templateAreas={'"suhuf suhuf sada sada" ". adhan adhan ."'}
+        templateColumns="repeat(4, minmax(0, 1fr))"
         gap={2.5}
         w="full"
         maxW="20rem"
         mx="auto"
-        overflowX="auto"
       >
-        {shortcuts.map(({ label, to, sample, icon: Icon, accent }) => {
+        {shortcuts.map(({ label, to, sample, icon: Icon, accent, area }) => {
           const tint = accent?.[colorMode] ?? brandAccent;
           return (
             <Tooltip key={to} content={label}>
               <IconButton
                 asChild
                 aria-label={label}
+                gridArea={area}
                 variant="outline"
                 w="full"
                 h="84px"

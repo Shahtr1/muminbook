@@ -114,14 +114,17 @@ describe('native session recovery', () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it('keeps the Android downloads library open when a guest has no session', async () => {
-    mocks.android = true;
-    history.replaceState({}, '', '/sada/downloads');
-    mocks.refresh.mockRejectedValue({ response: { status: 401 } });
-    await expect(handle(expired('/user'))).rejects.toEqual({ status: 401 });
-    expect(mocks.clear).not.toHaveBeenCalled();
-    expect(mocks.navigate).not.toHaveBeenCalled();
-  });
+  it.each(['/sada/downloads', '/android/suhuf/downloads'])(
+    'keeps %s open when a guest has no session',
+    async (path) => {
+      mocks.android = true;
+      history.replaceState({}, '', path);
+      mocks.refresh.mockRejectedValue({ response: { status: 401 } });
+      await expect(handle(expired('/user'))).rejects.toEqual({ status: 401 });
+      expect(mocks.clear).not.toHaveBeenCalled();
+      expect(mocks.navigate).not.toHaveBeenCalled();
+    }
+  );
 
   it('pauses Android downloads before clearing cookies on sign-out', async () => {
     mocks.android = true;

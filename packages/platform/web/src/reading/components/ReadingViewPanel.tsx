@@ -65,6 +65,7 @@ export const ReadingViewPanel = ({
   readOnly = false,
   transparentErrors = false,
   bookmarkAction,
+  pageReader,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -99,6 +100,7 @@ export const ReadingViewPanel = ({
   selectedPassageUuid?: number;
   readOnly?: boolean;
   transparentErrors?: boolean;
+  pageReader?: ComponentProps<typeof ReadingContentLoader>['pageReader'];
   bookmarkAction?: {
     saved: boolean;
     disabled?: boolean;
@@ -151,6 +153,7 @@ export const ReadingViewPanel = ({
       <ReadingContentLoader
         key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
+        pageReader={pageReader}
         transparentErrors={transparentErrors}
         className={scrollbarClassName}
         viewportStyles={

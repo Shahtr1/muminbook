@@ -1,4 +1,9 @@
 export { Suhuf } from './Suhuf';
+export {
+  OfflineBookReader,
+  OfflineLibrary,
+  type OfflineBookSettings,
+} from './components/workspace/OfflineLibrary';
 export { useSuhufPlaybackAppearance } from './hooks/useSuhufPlaybackAppearance';
 export { useSuhufRecitationSource } from './hooks/useSuhufRecitationSource';
 export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
