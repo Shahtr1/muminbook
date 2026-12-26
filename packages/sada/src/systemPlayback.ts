@@ -20,6 +20,7 @@ export type SystemPlaybackCommand = {
 export interface SystemPlayback {
   publish: (state: SystemPlaybackState | null) => void;
   subscribe: (listener: (command: SystemPlaybackCommand) => void) => () => void;
+  positionIntervalSeconds?: number;
 }
 
 let lastId = 0;
@@ -31,6 +32,7 @@ export function connectSystemPlayback(
   let previous: ReturnType<PlaybackStore['getSession']> | undefined;
   let session: string | undefined;
   let id = 0;
+  let lastPosition = 0;
 
   const publish = () => {
     const nextSession = store.getOutput();
@@ -41,8 +43,12 @@ export function connectSystemPlayback(
       session !== nextSession ||
       track !== lastTrack ||
       state.mediaRevision !== previous?.mediaRevision;
+    const refreshPosition =
+      output.positionIntervalSeconds !== undefined &&
+      Math.abs(state.position - lastPosition) >= output.positionIntervalSeconds;
     const changed =
       changedTrack ||
+      refreshPosition ||
       state.status !== previous?.status ||
       state.mediaDuration !== previous?.mediaDuration ||
       state.seekRequest !== previous?.seekRequest ||
@@ -58,6 +64,7 @@ export function connectSystemPlayback(
       return;
     }
     if (changedTrack || !id) id = ++lastId;
+    lastPosition = state.position;
     output.publish({
       id,
       title: track.title,

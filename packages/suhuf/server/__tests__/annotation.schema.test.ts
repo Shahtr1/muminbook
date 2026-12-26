@@ -1,9 +1,30 @@
 import { expect, it } from 'vitest';
 import {
   createAnnotationSchema,
+  createBookmarkSchema,
   listAnnotationSchema,
   updateAnnotationSchema,
 } from '../schemas/annotation.schema.js';
+import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
+
+it.each([0, 6237, 1.5, '1', { $gt: 0 }])(
+  'rejects an invalid bookmark passage %j',
+  (passage) => {
+    expect(
+      createBookmarkSchema.safeParse({ source: 'indopak', passage }).success
+    ).toBe(false);
+  }
+);
+
+it('accepts bookmark sidebar settings and rejects object filters', () => {
+  const readingFiles = { ab: { sidebar: 'bookmarks', sidebarOpen: true } };
+  expect(suhufConfigSchema.parse({ readingFiles }).readingFiles).toEqual(
+    readingFiles
+  );
+  expect(
+    listAnnotationSchema.safeParse({ type: { $ne: 'bookmark' } }).success
+  ).toBe(false);
+});
 
 const valid = {
   source: 'sahih',

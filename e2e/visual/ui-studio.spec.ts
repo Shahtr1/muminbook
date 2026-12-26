@@ -3,6 +3,31 @@ import { expect, test, type Page } from '@playwright/test';
 const studioPath = '/admin/ui-studio';
 const title = 'Muminbook UI Studio';
 
+test('Offline Suhuf opens downloaded books through the tab popover', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Offline Suhuf');
+  const tabs = page.getByRole('tablist', { name: 'Book tabs' });
+  const close = page.getByRole('button', { name: 'Close book', exact: true });
+  await expect(
+    tabs.getByRole('tab', { name: 'Arabic Quran', selected: true })
+  ).toBeVisible();
+  await expect(close).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Open a saved book' })
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'More book tabs' }).click();
+  await page
+    .getByRole('button', { name: 'Ibn Kathir — Abridged', exact: true })
+    .click();
+  await expect(
+    tabs.getByRole('tab', { name: 'Ibn Kathir — Abridged', selected: true })
+  ).toBeVisible();
+  await expect(close).toHaveCount(0);
+});
+
 test('data table preview can sort, search and turn pagination off', async ({
   page,
 }) => {
@@ -119,10 +144,12 @@ test('UI Studio previews the Android prayer tile', async ({ page }) => {
     name: /ADHAN TIME Next prayer/,
   });
   await expect(preview).toContainText('Next prayer at 4:15 PM');
+  const shortcuts = page.getByRole('navigation', { name: 'Available offline' });
   await expect(
-    page
-      .getByRole('group', { name: 'Android sign-in' })
-      .getByRole('link', { name: 'Adhan time', exact: true })
+    shortcuts.getByRole('link', { name: 'Adhan time', exact: true })
+  ).toBeVisible();
+  await expect(
+    shortcuts.getByRole('link', { name: 'Sada downloads', exact: true })
   ).toBeVisible();
   await preview.click();
   await expect(

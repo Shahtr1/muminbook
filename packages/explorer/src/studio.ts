@@ -3,9 +3,26 @@ import { ExplorerCreatePreview } from './components/toolbar/ExplorerCreatePrevie
 import { BookPreview } from './pages/BookPreview';
 import { BookWorkspacesDialogPreview } from './components/BookWorkspacesDialogPreview';
 import { LibraryShowcasePreview } from './pages/LibraryShowcasePreview';
+import { HStack } from '@chakra-ui/react';
+import { createElement } from 'react';
+import { FavouriteStar } from './components/icons/FavouriteStar';
 
 export const explorerStudio = {
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Library favourite star',
+      variants: 'Outline and filled',
+      description: 'The star fills when a book is saved as a favourite.',
+      usage: '<FavouriteStar filled={saved} />',
+      Preview: () =>
+        createElement(
+          HStack,
+          { gap: 4 },
+          createElement(FavouriteStar, { filled: false }),
+          createElement(FavouriteStar, { filled: true })
+        ),
+    },
     {
       category: 'patterns',
       name: 'Shared workspace chooser',

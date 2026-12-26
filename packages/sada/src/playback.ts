@@ -52,6 +52,7 @@ export type PlaybackAction =
     }
   | { type: 'select' | 'seek' | 'volume'; value: number }
   | { type: 'repeat'; value: RepeatMode }
+  | { type: 'removeRecordings'; ids: ReadonlySet<string> }
   | { type: 'shuffle'; queue?: readonly Recitation[] }
   | { type: 'mediaTime' | 'mediaDuration'; value: number }
   | { type: 'ended' | 'failed' | 'waiting' | 'pause' | 'reset' }
@@ -96,6 +97,23 @@ export function playbackReducer(
   switch (action.type) {
     case 'reset':
       return initialPlayback;
+    case 'removeRecordings': {
+      const keep = ({ id }: Recitation) => !action.ids.has(id);
+      if (!track || !state.queue.some((item) => !keep(item))) return state;
+      if (!keep(track))
+        return {
+          ...initialPlayback,
+          muted: state.muted,
+          volume: state.volume,
+        };
+      const queue = state.queue.filter(keep);
+      return {
+        ...state,
+        queue,
+        index: queue.indexOf(track),
+        originalQueue: state.originalQueue?.filter(keep),
+      };
+    }
     case 'start':
       if (
         action.paused &&

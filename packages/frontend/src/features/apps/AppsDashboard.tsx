@@ -63,6 +63,12 @@ export function AppsDashboard() {
           </Text>
         </Stack>
         <Flex
+          role="group"
+          aria-label="Apps controls"
+          position="sticky"
+          top={0}
+          zIndex="sticky"
+          bg={surface.page}
           wrap="wrap"
           align="center"
           gap={3}

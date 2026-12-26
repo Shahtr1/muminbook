@@ -1,7 +1,10 @@
+ARG NODE_IMAGE_REPOSITORY=docker.io/library/node
+FROM ${NODE_IMAGE_REPOSITORY}:26.15.0-alpine AS node-base
+
 # -------------------------
 # Stage 1: Builder
 # -------------------------
-FROM public.ecr.aws/docker/library/node:26.15.0-alpine AS builder
+FROM node-base AS builder
 
 WORKDIR /app
 
@@ -23,7 +26,7 @@ RUN npm run build --workspace=@muminbook/backend
 # -------------------------
 # Stage 2: Production Runner
 # -------------------------
-FROM public.ecr.aws/docker/library/node:26.15.0-alpine
+FROM node-base
 
 WORKDIR /app
 ENV NODE_ENV=production

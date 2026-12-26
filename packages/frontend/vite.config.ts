@@ -14,9 +14,20 @@ export default defineConfig(({ command, isPreview, mode }) => {
       );
     }
   }
+  if (mode === 'mobile-local') {
+    const { VITE_API_URL } = loadEnv(mode, process.cwd());
+    if (VITE_API_URL !== 'http://127.0.0.1:4004') {
+      throw new Error(
+        'Set VITE_API_URL to http://127.0.0.1:4004 for the Android USB preview.'
+      );
+    }
+  }
 
   return {
-    plugins: [react(), mode !== 'mobile' && webSearch()],
+    plugins: [
+      react(),
+      mode !== 'mobile' && mode !== 'mobile-local' && webSearch(),
+    ],
     // Preserve the existing bundle targets across the Vite major upgrade.
     build: {
       target: ['es2020', 'chrome87', 'edge88', 'firefox78', 'safari14'],

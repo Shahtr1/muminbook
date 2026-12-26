@@ -69,6 +69,7 @@ async function fetchJson(url: string, timeout: number) {
 }
 
 function wakeUpEnabled() {
+  if (import.meta.env.MODE === 'mobile-local') return Promise.resolve(false);
   const productionClient =
     import.meta.env.PROD &&
     (isNativeApp || window.location.origin === productionOrigin);

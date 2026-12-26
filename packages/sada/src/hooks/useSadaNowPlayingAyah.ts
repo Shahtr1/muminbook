@@ -4,6 +4,7 @@ import { getReading } from '@muminbook/web/reading/api/reading.service';
 import {
   chapterRecitation,
   getRecitedAyah,
+  type ChapterRecitation,
 } from '@muminbook/web/reading/api/quranRecitations';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import type { Surah } from '@muminbook/web/reading/types';
@@ -14,6 +15,11 @@ export interface SadaAyah {
   arabic: string;
   translation: string;
 }
+
+export type OfflineSadaText = (
+  recordingSetId: string,
+  surah: number
+) => Promise<{ timings: ChapterRecitation['timings']; passages: SadaAyah[] }>;
 
 const pageSize = 12;
 const sources = [
@@ -108,9 +114,36 @@ async function readPassages(
   });
 }
 
-export function useSadaNowPlayingAyah(recordingSetId: string, surah: number) {
-  const recording = useQuery(chapterRecitation(recordingSetId, surah));
-  const timings = recording.data?.timings;
+export function useSadaNowPlayingAyah(
+  recordingSetId: string,
+  surah: number,
+  offlineText?: OfflineSadaText,
+  allowOnlineText = false,
+  offlineEditionKey?: string
+) {
+  const saved = useQuery({
+    queryKey: [
+      'sada-offline-text',
+      recordingSetId,
+      surah,
+      allowOnlineText,
+      offlineEditionKey,
+    ],
+    queryFn: () => offlineText!(recordingSetId, surah),
+    enabled: Boolean(offlineText),
+    networkMode: 'always',
+    retry: false,
+  });
+  const hasSavedText = Boolean(
+    saved.data?.timings.length && saved.data.passages.length
+  );
+  const useOnlineText =
+    !offlineText || (allowOnlineText && !hasSavedText && !saved.isPending);
+  const recording = useQuery({
+    ...chapterRecitation(recordingSetId, surah),
+    enabled: useOnlineText,
+  });
+  const timings = useOnlineText ? recording.data?.timings : saved.data?.timings;
   const current = useSadaPlaybackSelector(({ position, finished }) => {
     if (!timings?.length) return undefined;
     if (finished) return timings.at(-1)?.ayah;
@@ -118,7 +151,7 @@ export function useSadaNowPlayingAyah(recordingSetId: string, surah: number) {
   });
   const surahs = useQuery({
     ...surahsOptions,
-    enabled: Boolean(timings?.length),
+    enabled: useOnlineText && Boolean(timings?.length),
   });
   const chapter = surahs.data && chapterRange(surahs.data, surah);
   const anchor = current ?? timings?.[0]?.ayah;
@@ -142,7 +175,9 @@ export function useSadaNowPlayingAyah(recordingSetId: string, surah: number) {
       if (!chapter) throw new Error('Unknown recitation chapter');
       return readPassages(chapter, first, limit, signal);
     },
-    enabled: Boolean(chapter && anchor && anchor <= chapter.count && limit > 0),
+    enabled:
+      useOnlineText &&
+      Boolean(chapter && anchor && anchor <= chapter.count && limit > 0),
     staleTime: 60_000,
     placeholderData: (previous, query) =>
       query?.queryKey[1] === surah &&
@@ -181,6 +216,17 @@ export function useSadaNowPlayingAyah(recordingSetId: string, surah: number) {
     (timings && !timings.length) ||
     (surahs.data && (!chapter || (anchor && anchor > chapter.count)))
   );
+  if (!useOnlineText) {
+    return {
+      current,
+      passages: saved.data?.passages,
+      loading: saved.isPending,
+      unavailable: Boolean(
+        saved.data && (!timings?.length || !saved.data.passages.length)
+      ),
+      retry: saved.isError ? () => void saved.refetch() : undefined,
+    };
+  }
   return {
     current,
     passages: passages.data,

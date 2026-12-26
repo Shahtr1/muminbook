@@ -1,6 +1,6 @@
 import type { ListRootProps } from '@chakra-ui/react';
 import { useColorMode } from '../../../ui/theme/ColorMode';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { Box, Flex, List, Text } from '@chakra-ui/react';
 import { ProgressiveImage } from '../../../ui/ProgressiveImage';
@@ -25,6 +25,7 @@ const Book = ({
   pagesCount = 5,
   width = '100%',
   onOpen,
+  actions,
   ...rest
 }: ListRootProps & {
   coverColor?: string;
@@ -40,6 +41,7 @@ const Book = ({
   pagesCount?: number;
   width?: string;
   onOpen?: () => void;
+  actions?: { content: ReactNode; width: number };
 }) => {
   const { colorMode } = useColorMode();
   const isDark = colorMode === 'dark';
@@ -130,6 +132,7 @@ const Book = ({
 
         <Box
           className="book-caption"
+          position="relative"
           textAlign="start"
           pt={1}
           flex={1}
@@ -150,6 +153,9 @@ const Book = ({
             textOverflow="ellipsis"
             title={captionTitle}
             flexShrink={0}
+            minH={actions ? '32px' : undefined}
+            alignContent={actions ? 'center' : undefined}
+            me={actions ? `${actions.width + 6}px` : undefined}
             color={brand.dark}
           >
             {onOpen ? (
@@ -166,6 +172,16 @@ const Book = ({
               captionTitle
             )}
           </Text>
+          {actions && (
+            <Flex
+              position="absolute"
+              top={1}
+              insetInlineEnd={0}
+              w={`${actions.width}px`}
+            >
+              {actions.content}
+            </Flex>
+          )}
 
           <Box
             width="100%"

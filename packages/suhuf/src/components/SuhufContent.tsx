@@ -9,7 +9,10 @@ import { WorkspaceLayout } from './workspace/WorkspaceLayout';
 import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 import { useLayoutEffect, useState } from 'react';
-import { MaximizedReadingControls } from './workspace/MaximizedReadingControls';
+import {
+  MaximizeReadingAction,
+  MaximizedReadingControls,
+} from './workspace/MaximizedReadingControls';
 import { ReadingToolbarsToggle } from './workspace/ReadingToolbarsToggle';
 import { WorkspaceLayoutToggle } from './workspace/WorkspaceLayoutToggle';
 import {
@@ -18,9 +21,6 @@ import {
 } from '../SuhufRecitationContext';
 import { useQuranReadingPreferences } from '../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './workspace/QuranReadingSettings';
-import { WorkspaceAction } from './workspace/WorkspaceAction';
-import { workspaceWindowHeaderAction } from './workspace/workspaceAppearance';
-import { LuMaximize } from 'react-icons/lu';
 import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
 import { hasRecitableQuranTab } from '../recitationSource';
 import { SourceLinkInterruptionGuard } from './workspace/SourceLinkInterruptionGuard';
@@ -108,13 +108,7 @@ export const SuhufContent = ({
             return result;
           }}
         />
-        <WorkspaceAction
-          label="Maximize reading area"
-          icon={LuMaximize}
-          windowHeaderControl
-          css={workspaceWindowHeaderAction}
-          onClick={() => setFocusMode('reader')}
-        />
+        <MaximizeReadingAction onClick={() => setFocusMode('reader')} />
         <Flex
           gap={headerGap}
           align="center"

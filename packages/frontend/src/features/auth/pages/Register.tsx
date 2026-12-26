@@ -6,7 +6,6 @@ import {
   Button,
   Flex,
   HStack,
-  Image,
   Input,
   Link as ChakraLink,
   RadioCard,
@@ -17,6 +16,7 @@ import {
 import { PasswordInput } from '@muminbook/web/ui/forms/PasswordInput';
 
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { XDate } from '@muminbook/web/ui/forms/XDate';
 import { XRadioCard } from '@muminbook/web/ui/forms/XRadioCard';
 import { XAlert } from '@muminbook/web/ui/XAlert';
@@ -116,12 +116,9 @@ const Register = () => {
         py={{ base: 4, md: 6 }}
       >
         <Stack gap={8} align="center">
-          <Image
-            fit="fill"
+          <MuminbookWordmark
             cursor="pointer"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-text.png"
-            alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
 

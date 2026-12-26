@@ -32,15 +32,17 @@ export interface BookAnnotation {
   createdAt: string;
   updatedAt: string;
   status: 'current' | 'changed';
+  type?: 'annotation' | 'bookmark';
 }
 
 export const getBookAnnotations = (
   source?: string,
   cursor?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  filters?: { passage?: number; type: 'bookmark' }
 ) =>
   API.get<{ items: BookAnnotation[]; nextCursor: string | null }>(
-    `/suhuf/annotations?${source ? `source=${encodeURIComponent(source)}&` : ''}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}`,
+    `/suhuf/annotations?${source ? `source=${encodeURIComponent(source)}&` : ''}${cursor ? `cursor=${encodeURIComponent(cursor)}` : ''}${filters ? `&type=${filters.type}${filters.passage !== undefined ? `&passage=${filters.passage}` : ''}` : ''}`,
     { signal }
   );
 export const createBookAnnotation = (data: {
@@ -57,6 +59,21 @@ export const updateBookAnnotation = (
 ) => API.patch<BookAnnotation>(`/suhuf/annotations/${id}`, data);
 export const deleteBookAnnotation = (id: string) =>
   API.delete(`/suhuf/annotations/${id}`);
+export const createBookBookmark = (source: string, passage: number) =>
+  API.post<BookAnnotation>('/suhuf/annotations/bookmarks', { source, passage });
+
+export async function getSourceBookmarks(source: string, signal?: AbortSignal) {
+  const items: BookAnnotation[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await getBookAnnotations(source, cursor, signal, {
+      type: 'bookmark',
+    });
+    items.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return { items };
+}
 export const getPassageCitation = (
   source: string,
   uuid: number,

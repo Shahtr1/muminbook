@@ -1,6 +1,9 @@
 import { Alert, Button, Stack, Text } from '@chakra-ui/react';
 import { useMutation } from '@tanstack/react-query';
 import API from '@/lib/api/apiClient';
+import { androidDownloadNotification } from '@/app/platform/androidDownloadNotifications';
+import { androidDocuments } from '@/app/platform/androidDocuments';
+import { isAndroidApp } from '@/app/platform/platform';
 
 export function ProfileDownloads({
   deactivated = false,
@@ -8,12 +11,39 @@ export function ProfileDownloads({
   deactivated?: boolean;
 }) {
   const download = useMutation({
-    mutationFn: () =>
-      API.get<Blob>(
-        deactivated ? '/auth/deactivated/download' : '/user/account/download',
-        { responseType: 'blob' }
-      ),
+    mutationFn: async () => {
+      const path = deactivated
+        ? '/auth/deactivated/download'
+        : '/user/account/download';
+      if (!isAndroidApp) return API.get<Blob>(path, { responseType: 'blob' });
+
+      const notification = androidDownloadNotification(
+        'account-data',
+        'Account data'
+      );
+      await notification.requestPermission();
+      notification.progress();
+      try {
+        const data = await API.get<Blob>(path, {
+          responseType: 'blob',
+          onDownloadProgress: ({ progress }) => notification.progress(progress),
+        });
+        const { saved } = await androidDocuments.saveText({
+          name: 'muminbook-data.json',
+          mimeType: 'application/json',
+          content: await data.text(),
+        });
+        notification.finish(
+          saved,
+          saved ? 'Download complete' : 'Download canceled'
+        );
+      } catch (error) {
+        notification.finish(false);
+        throw error;
+      }
+    },
     onSuccess: (data) => {
+      if (!data) return;
       const href = URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = href;

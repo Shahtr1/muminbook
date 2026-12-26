@@ -45,6 +45,8 @@ The preceding Phase 3 handoff used `feature/suhuf-phase3-connections`, rebased o
 
 ## Purpose
 
+The planned [Android Downloads workspace](ANDROID-DOWNLOADS.md) is a separate single-pane reader with books and reading state stored on the phone. Its implementation is on hold while Sada is completed.
+
 Complete the study workflow for books and personal files through a common source and connection standard. A reader should be able to read, select a passage, write a private note in My Files, connect sources, and revisit those connections later. Students, teachers, and scholars can build on the same workflow as their research grows. The Arabic Qur'an (Indo-Pak) and Saheeh International English translation are the existing book integrations and acceptance fixtures. Add Ibn Kathir — Abridged as the first tafsir integration.
 
 The experience should feel familiar to a person using a word processor or reading an article. Users can write and format text visually without learning Markdown syntax. The interface should reveal advanced tools as the user needs them.

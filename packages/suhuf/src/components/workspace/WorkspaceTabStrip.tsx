@@ -69,6 +69,7 @@ function WorkspaceTab({
 
 export function WorkspaceTabStrip({
   tabs,
+  additionalTabs,
   selected,
   label,
   overflowLabel,
@@ -76,6 +77,7 @@ export function WorkspaceTabStrip({
   onTabClick,
 }: {
   tabs: readonly { value: string; label: string; icon?: ReactNode }[];
+  additionalTabs?: readonly { value: string; label: string }[];
   selected: string;
   label: string;
   overflowLabel: string;
@@ -105,6 +107,7 @@ export function WorkspaceTabStrip({
       <WorkspaceTabOverflow
         list={list}
         tabs={tabs}
+        additionalTabs={additionalTabs}
         selected={selected}
         label={overflowLabel}
         onSelect={onSelect}

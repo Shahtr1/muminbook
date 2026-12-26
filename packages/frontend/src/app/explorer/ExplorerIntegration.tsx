@@ -6,6 +6,8 @@ import {
 } from '@muminbook/explorer';
 import { getBookWorkspaces, suhufIdentity } from '@muminbook/suhuf';
 import { useOpenLibrarySource } from '../suhuf/hooks/useOpenLibrarySource';
+import useAuth from '@/features/auth/useAuth';
+import { useAndroidBookDownloads } from './useAndroidBookDownloads';
 
 type Chooser = {
   source: string;
@@ -25,6 +27,8 @@ export function ExplorerIntegration({
 }) {
   const open = useOpenLibrarySource();
   const location = useLocation();
+  const { user } = useAuth();
+  const bookDownloads = useAndroidBookDownloads();
   const [chooser, setChooser] = useState<Chooser>();
   const request = useRef(0);
   const controller = useRef<AbortController | undefined>(undefined);
@@ -73,6 +77,8 @@ export function ExplorerIntegration({
   return (
     <ExplorerRoutesProvider
       basePath={basePath}
+      accountId={user?._id}
+      bookDownloads={bookDownloads}
       onOpenBook={(source, name) => {
         if (!chooser?.opening) void load(source, name);
       }}

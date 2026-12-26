@@ -160,11 +160,13 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       },
     }));
     await getChapterRecitation('7', 114, read);
-    const response = (entries: { id: number; name: string; beta: boolean }[]) =>
+    const response = (
+      entries: { id: number; name: string; beta: boolean; style?: string }[]
+    ) =>
       Response.json({
         reciters: entries.map((entry) => ({
           ...entry,
-          style: { name: 'Murattal' },
+          style: { name: entry.style ?? 'Murattal' },
           qirat: { name: 'Hafs' },
         })),
       });
@@ -176,6 +178,14 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
         response([
           { id: 7, name: 'Mishary Rashid Alafasy', beta: false },
           { id: 158, name: 'Abdullah Ali Jabir', beta: true },
+          {
+            id: 168,
+            name: 'Al-Minshawi with kids',
+            beta: false,
+            style: 'Kids repeat',
+          },
+          { id: 12, name: 'Al-Husary', beta: false, style: 'Muallim' },
+          { id: 1, name: 'Abdul Basit', beta: false, style: 'Mujawwad' },
         ])
       )
       .mockResolvedValueOnce(token())
@@ -196,8 +206,15 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       );
       await refreshRecitationsIfDue();
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
-        sets: [{ id: '7' }, { id: '158', beta: true }],
+        sets: [
+          { id: '7' },
+          { id: '158', beta: true },
+          { id: '1', style: 'Mujawwad' },
+        ],
       });
+      await expect(
+        getChapterRecitation('168', 114, read)
+      ).rejects.toMatchObject({ statusCode: 404 });
       await expect(
         getChapterRecitation('174', 114, read)
       ).rejects.toMatchObject({ statusCode: 404 });
@@ -209,7 +226,7 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       );
       await expect(refreshRecitationsIfDue()).rejects.toThrow();
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
-        sets: [{ id: '7' }, { id: '158' }],
+        sets: [{ id: '7' }, { id: '158' }, { id: '1' }],
       });
       expect(fetch).toHaveBeenCalledTimes(4);
       await refreshRecitationsIfDue();

@@ -51,6 +51,7 @@ export function readingPagesOptions({
   category,
   context,
   resumeUuid,
+  pageReader,
 }: {
   source: string;
   divisionType: string;
@@ -58,12 +59,14 @@ export function readingPagesOptions({
   category: string;
   context?: 'true';
   resumeUuid?: number;
+  pageReader?: { key: string; read: typeof getReading };
 }) {
   const isTafsir = category === 'tafsir';
   const initialLimit = isTafsir ? 8 : 40;
   const forwardLimit = isTafsir ? 16 : 80;
 
   return infiniteQueryOptions({
+    ...(pageReader ? { networkMode: 'always' as const } : {}),
     queryKey: [
       'reading-pages',
       source,
@@ -74,12 +77,13 @@ export function readingPagesOptions({
       forwardLimit,
       context,
       resumeUuid,
+      ...(pageReader ? [pageReader.key] : []),
     ],
     initialPageParam: (resumeUuid
       ? { atUuid: resumeUuid }
       : { divisionType, divisionNumber }) as ReadingParams,
     queryFn: async ({ pageParam, signal }) => {
-      const page = await getReading(
+      const page = await (pageReader?.read ?? getReading)(
         source,
         {
           ...pageParam,

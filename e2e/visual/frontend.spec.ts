@@ -14,19 +14,56 @@ import { defaultProductLimits } from '../../packages/platform/core/src/workspace
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
-const suhufMark =
-  'data:image/png;base64,' +
-  readFileSync(
-    new URL(
-      '../../packages/suhuf/src/components/icons/suhuf-mark.png',
-      import.meta.url
-    ),
-    'base64'
-  );
+const suhufMark = /^url\("data:image\/svg\+xml/;
 
 test.beforeEach(async ({ page }) => {
   await page.route('http://localhost:4005/auth/csrf', (route) =>
     route.fulfill({ json: { csrfToken: 'visual-test-token' } })
+  );
+});
+
+async function expectFullMuminbookLogo(page: Page) {
+  const logo = page.getByRole('img', { name: 'Muminbook Logo', exact: true });
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveJSProperty('naturalWidth', 262);
+  await expect(logo).toHaveJSProperty('naturalHeight', 61);
+  return logo;
+}
+
+test('the complete Muminbook logo appears on every policy page', async ({
+  page,
+}) => {
+  for (const path of ['/terms', '/privacy-policy', '/cookies']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expectFullMuminbookLogo(page);
+  }
+});
+
+test('the complete Muminbook logo appears on account entry pages', async ({
+  page,
+}) => {
+  for (const path of ['/register', '/password/forgot', '/password/reset']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expectFullMuminbookLogo(page);
+  }
+});
+
+test('the complete Muminbook logo fits the signed-in navigation', async ({
+  page,
+}) => {
+  await mockAccount(page, {});
+  if (page.viewportSize()!.width < 768)
+    await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+  const header = page.getByRole('banner');
+  const logo = await expectFullMuminbookLogo(page);
+  const logoBounds = await logo.boundingBox();
+  const themeBounds = await header
+    .getByRole('button', { name: 'Toggle Dark Mode' })
+    .boundingBox();
+  expect(logoBounds!.width).toBeGreaterThanOrEqual(60);
+  expect(themeBounds!.x + themeBounds!.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width
   );
 });
 
@@ -1184,6 +1221,24 @@ for (const mode of ['light', 'dark'] as const) {
         contentType: 'image/png',
       });
       const search = page.getByRole('textbox', { name: 'Search apps' });
+      const controls = page.getByRole('group', { name: 'Apps controls' });
+      const originalViewport = page.viewportSize()!;
+      await page.setViewportSize({ ...originalViewport, height: 260 });
+      const features = page.getByRole('region', { name: 'Features content' });
+      await features.evaluate((element) => {
+        element.scrollTop = 160;
+      });
+      await expect
+        .poll(async () => {
+          const bounds = await controls.boundingBox();
+          const viewport = await features.boundingBox();
+          const inset = await features.evaluate((element) =>
+            Number.parseFloat(getComputedStyle(element).paddingTop)
+          );
+          return Math.abs(bounds!.y - viewport!.y - inset);
+        })
+        .toBeLessThan(1);
+      await page.setViewportSize(originalViewport);
       await search.fill('  PLAYLISTS  ');
       await expect(sada).toBeVisible();
       await expect(suhuf).toHaveCount(0);
@@ -1564,7 +1619,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await expect(open.locator('[data-window-tab-icon] > span')).toHaveCSS(
         'mask-image',
-        `url("${suhufMark}")`
+        suhufMark
       );
       for (const action of [open, rename, remove]) {
         await expect(action).toHaveCSS('cursor', 'pointer');
@@ -1667,7 +1722,7 @@ for (const mode of ['light', 'dark'] as const) {
       const suhufLogo = suhuf.locator(
         '[data-window-tab-icon] > span:not([data-window-tab-loading])'
       );
-      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
+      await expect(suhufLogo).toHaveCSS('mask-image', suhufMark);
       await expect(bar).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       const regularTabColor = await suhufTab.evaluate(
         (element) => getComputedStyle(element).backgroundColor
@@ -1700,7 +1755,7 @@ for (const mode of ['light', 'dark'] as const) {
         suhufResponse.resolve();
       }
       await expect(suhuf).toBeEnabled();
-      await expect(suhufLogo).toHaveCSS('mask-image', `url("${suhufMark}")`);
+      await expect(suhufLogo).toHaveCSS('mask-image', suhufMark);
       await expect(suhuf).toHaveAttribute('aria-current', 'page');
       await expect(activeTab).toHaveCSS(
         'background-color',
@@ -2046,6 +2101,10 @@ for (const mode of ['light', 'dark'] as const) {
           },
         });
       });
+      await page.addInitScript(
+        (mode) => localStorage.setItem('muminbook-appearance', mode),
+        mode
+      );
       await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
       const tile = page.getByRole('link', { name: /ADHAN TIME/ });
       const icon = tile.locator('svg');
@@ -2105,48 +2164,120 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         page.getByRole('button', { name: 'Prayer settings' })
       ).toBeVisible();
+    });
 
+    test('Android quick access puts the book and recitation icons above Adhan', async ({
+      page,
+    }, testInfo) => {
+      await page.addInitScript((mode) => {
+        Object.assign(window, { CapacitorCustomPlatform: { name: 'android' } });
+        localStorage.setItem('muminbook-appearance', mode);
+      }, mode);
+      await page.route('https://fonts.googleapis.com/**', (route) =>
+        route.abort()
+      );
+      await page.route('**/backend-hosting.json', (route) =>
+        route.fulfill({ json: { wakeUpEnabled: false } })
+      );
+      if (testInfo.project.name === 'mobile')
+        await page.setViewportSize({ width: 320, height: 720 });
       await page.goto('/login', { waitUntil: 'domcontentloaded' });
-      const shortcut = page.getByRole('link', {
-        name: 'Adhan time',
-        exact: true,
+      const quickAccess = page.getByRole('navigation', {
+        name: 'Available offline',
       });
-      const shortcutIcon = shortcut.locator('svg');
-      const shortcutLabel = shortcut.getByText('Adhan time', { exact: true });
-      await expect(shortcut).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await expect(shortcutIcon).toHaveCSS('width', '36px');
-      await expect(shortcutLabel).toHaveCSS(
-        'font-size',
-        testInfo.project.name === 'mobile' ? '12px' : '13px'
-      );
-      const shortcutIconBox = (await shortcutIcon.boundingBox())!;
-      const shortcutLabelBox = (await shortcutLabel.boundingBox())!;
-      expect(shortcutIconBox.y + shortcutIconBox.height).toBeLessThan(
-        shortcutLabelBox.y
-      );
-      const shortcutBox = (await shortcut.boundingBox())!;
-      const formBox = (await page
-        .getByPlaceholder('Email address')
-        .boundingBox())!;
-      const gap = await shortcut
-        .locator('..')
-        .evaluate((row) => Number.parseFloat(getComputedStyle(row).columnGap));
-      expect(gap).toBeGreaterThan(0);
-      expect(shortcutBox.width).toBe(96);
-      expect(shortcutBox.width * 2 + gap).toBeLessThan(formBox.width);
+      const adhan = quickAccess.getByRole('link', { name: 'Adhan time' });
+      const sada = quickAccess.getByRole('link', { name: 'Sada downloads' });
+      const suhuf = quickAccess.getByRole('link', {
+        name: 'Offline Suhuf',
+      });
+      const checkIcons = async () => {
+        await expect(quickAccess).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)'
+        );
+        await expect(quickAccess).toHaveCSS('border-top-width', '0px');
+        await expect(
+          page.getByRole('img', { name: 'Muminbook Logo' })
+        ).toBeVisible();
+        const icon = (tile: Locator) =>
+          tile.locator(':scope > [aria-hidden="true"]');
+        for (const tile of [suhuf, sada, adhan]) {
+          await expect(tile).toHaveText('');
+          await expect(tile).toHaveCSS('height', '84px');
+          await expect(tile).toHaveCSS('background-image', /linear-gradient/);
+          await expect(icon(tile)).toHaveCSS('width', '40px');
+          await expect(icon(tile)).toHaveCSS('height', '40px');
+          const bounds = (await tile.boundingBox())!;
+          expect(bounds.width).toBeGreaterThan(96);
+          const mark = (await icon(tile).boundingBox())!;
+          expect(mark.x).toBeGreaterThan(bounds.x);
+          expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
+          expect(mark.y + mark.height).toBeLessThan(bounds.y + bounds.height);
+        }
+        const first = (await suhuf.boundingBox())!;
+        const second = (await sada.boundingBox())!;
+        const third = (await adhan.boundingBox())!;
+        expect(Math.abs(first.width - second.width)).toBeLessThan(1);
+        expect(first.height).toBe(second.height);
+        expect(first.y).toBe(second.y);
+        expect(first.x + first.width).toBeLessThan(second.x);
+        expect(third.y).toBeGreaterThan(first.y + first.height);
+        const rowCenter = (first.x + second.x + second.width) / 2;
+        expect(Math.abs(third.x + third.width / 2 - rowCenter)).toBeLessThan(1);
+        await expect(icon(suhuf)).toHaveCSS(
+          'color',
+          await icon(adhan).evaluate(
+            (element) => getComputedStyle(element).color
+          )
+        );
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth)
+        ).toBeLessThanOrEqual(page.viewportSize()!.width);
+      };
+      await checkIcons();
+      const signIn = page.getByRole('region', { name: 'Sign in' });
+      await expect(signIn).toHaveCSS('width', '280px');
+      await expect(signIn.getByRole('navigation')).toHaveCount(0);
+      const signInBox = (await signIn.boundingBox())!;
+      const shortcutsBox = (await quickAccess.boundingBox())!;
+      expect(shortcutsBox.y).toBeGreaterThan(signInBox.y + signInBox.height);
+      expect(shortcutsBox.width).toBe(signInBox.width);
+      expect(shortcutsBox.x).toBe(signInBox.x);
       expect(
         Math.abs(
-          shortcutBox.x +
-            shortcutBox.width / 2 -
-            (formBox.x + formBox.width / 2)
+          signInBox.x + signInBox.width / 2 - page.viewportSize()!.width / 2
         )
       ).toBeLessThan(1);
-      const loginPath = testInfo.outputPath(`android-login-adhan-${mode}.png`);
+      await expect(sada).toHaveAttribute('href', '/sada/downloads');
+      await expect(adhan).toHaveAttribute('href', '/prayers');
+      const loginPath = testInfo.outputPath(
+        `android-login-quick-access-${mode}.png`
+      );
       await page.screenshot({ path: loginPath });
-      await testInfo.attach('Android login Adhan shortcut', {
+      await testInfo.attach('Android sign-in quick access', {
         path: loginPath,
         contentType: 'image/png',
       });
+
+      await page.route('http://localhost:4005/user', (route) =>
+        route.fulfill({ status: 503, json: {} })
+      );
+      await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.getByRole('heading', { name: 'Can’t connect right now' })
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Try again' })
+      ).toBeVisible();
+      await checkIcons();
+      await page.screenshot({
+        path: testInfo.outputPath(`android-fallback-${mode}.png`),
+      });
+
+      await page.goto('/privacy-policy', { waitUntil: 'domcontentloaded' });
+      await expect(
+        page.locator('header').getByRole('img', { name: 'Muminbook Logo' })
+      ).toBeVisible();
     });
 
     test('Explorer creates and renames native Documents without extensions', async ({
@@ -6256,7 +6387,10 @@ for (const mode of ['light', 'dark'] as const) {
       const readingTools = left.getByRole('navigation', {
         name: 'Reading tools',
       });
-      await expect(readingTools.getByRole('button')).toHaveCount(5);
+      await expect(readingTools.getByRole('button')).toHaveCount(6);
+      await expect(
+        readingTools.getByRole('button', { name: 'Bookmark passage' })
+      ).toBeVisible();
       await expect(
         readingTools.getByRole('button', { name: 'Select text' })
       ).toBeVisible();

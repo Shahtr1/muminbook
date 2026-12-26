@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sada_widget_card"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center_vertical" android:orientation="vertical"
+    android:paddingHorizontal="12dp" android:paddingVertical="6dp"
+    android:background="@drawable/widget_surface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp"
+            android:layout_weight="1" android:layout_height="wrap_content"
+            android:gravity="center_vertical" android:orientation="vertical" android:paddingEnd="4dp">
+            <ImageView android:layout_width="32dp" android:layout_height="14dp"
+                android:src="@drawable/sada_widget_mark" android:importantForAccessibility="no"
+                android:scaleType="fitStart" />
+            <TextView android:id="@+id/sada_widget_title" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="#FAFAF8" android:textStyle="bold"
+                android:includeFontPadding="false" android:textSize="15sp"
+                android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/sada_widget_reciter" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textColor="#CCD7CA" android:textSize="11sp"
+                android:includeFontPadding="false" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <ImageView android:id="@+id/sada_widget_previous" style="@style/SadaWidgetAction"
+            android:src="@drawable/sada_widget_previous_icon" android:contentDescription="@string/recitation_previous" />
+        <ImageView android:id="@+id/sada_widget_play" style="@style/SadaWidgetAction"
+            android:background="@drawable/sada_widget_play" />
+        <ImageView android:id="@+id/sada_widget_next" style="@style/SadaWidgetAction"
+            android:src="@drawable/sada_widget_next_icon" android:contentDescription="@string/recitation_next" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/sada_widget_progress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="5dp"
+        android:indeterminate="false" android:progressDrawable="@drawable/sada_widget_progress" />
+</LinearLayout>

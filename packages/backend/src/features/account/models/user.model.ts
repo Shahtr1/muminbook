@@ -29,6 +29,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   lastSignInAt?: Date;
   sadaWindow?: Partial<SadaWindowConfig> & { playlists?: SadaPlaylist[] };
   appsDashboard?: Partial<AppsDashboardConfig>;
+  favouriteBooks?: string[];
   createdAt: Date;
   updatedAt: Date;
   comparePassword(val: string): Promise<boolean>;
@@ -63,6 +64,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
     deletionRequestedAt: { type: Date },
     backupEmail: { type: String },
     lastSignInAt: { type: Date },
+    favouriteBooks: { type: [String], default: undefined, select: false },
     appsDashboard: {
       type: new mongoose.Schema(
         {
@@ -117,6 +119,7 @@ userSchema.methods.omitPassword = function () {
   delete user.statusBeforeSuspension;
   delete user.deletionRequestedAt;
   delete user.sadaWindow;
+  delete user.favouriteBooks;
   return user;
 };
 

@@ -12,13 +12,14 @@ const queue = sampleQueue.slice(0, 2).map((track) => ({
   loadAudio: async () => 'https://example.test/recitation.mp3',
 }));
 
-function setup() {
+function setup(positionIntervalSeconds?: number) {
   const store = new PlaybackStore({ sessions: new Map(), output: 'sada' });
   const publish = vi.fn();
   let command: (value: SystemPlaybackCommand) => void = () => {};
   const unsubscribe = vi.fn();
   const disconnect = connectSystemPlayback(store, {
     publish,
+    positionIntervalSeconds,
     subscribe(listener) {
       command = listener;
       return unsubscribe;
@@ -32,6 +33,21 @@ function setup() {
     unsubscribe,
   };
 }
+
+it('refreshes elapsed time for an Android adapter without publishing every tick', () => {
+  const { store, publish, disconnect } = setup(5);
+  const session = 'sada';
+  store.dispatch({ session, action: { type: 'start', queue, index: 0 } });
+  store.dispatch({ session, action: { type: 'mediaDuration', value: 120 } });
+  const size = publish.mock.calls.length;
+  store.dispatch({ session, action: { type: 'mediaTime', value: 2 } });
+  expect(publish).toHaveBeenCalledTimes(size);
+  store.dispatch({ session, action: { type: 'mediaTime', value: 5 } });
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({ position: 5, duration: 120 })
+  );
+  disconnect();
+});
 
 it('publishes the audible session and sends system controls to Sada or Suhuf', () => {
   const { store, publish, command, disconnect, unsubscribe } = setup();
