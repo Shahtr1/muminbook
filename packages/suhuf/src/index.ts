@@ -1,4 +1,5 @@
 export { Suhuf } from './Suhuf';
+export { MaximizeReadingAction } from './components/workspace/MaximizedReadingControls';
 export {
   OfflineBookReader,
   OfflineLibrary,

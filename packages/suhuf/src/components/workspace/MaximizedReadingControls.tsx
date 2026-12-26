@@ -2,7 +2,7 @@ import { Flex, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
 import { useState, type ReactNode } from 'react';
-import { LuMinimize } from 'react-icons/lu';
+import { LuMaximize, LuMinimize } from 'react-icons/lu';
 import { useSuhufPlaybackAppearance } from '../../hooks/useSuhufPlaybackAppearance';
 import {
   usePendingSuhufAyah,
@@ -10,6 +10,19 @@ import {
 } from '../../SuhufRecitationContext';
 import { CollapsibleWorkspaceBar } from './CollapsibleWorkspaceBar';
 import { WorkspaceAction } from './WorkspaceAction';
+import { workspaceWindowHeaderAction } from './workspaceAppearance';
+
+export function MaximizeReadingAction({ onClick }: { onClick: () => void }) {
+  return (
+    <WorkspaceAction
+      label="Maximize reading area"
+      icon={LuMaximize}
+      windowHeaderControl
+      css={workspaceWindowHeaderAction}
+      onClick={onClick}
+    />
+  );
+}
 
 export function MaximizedReadingControls({
   title,
@@ -20,7 +33,7 @@ export function MaximizedReadingControls({
 }: {
   title: string;
   playback?: SuhufRecitationPlayer['transport'];
-  splitControl: ReactNode;
+  splitControl?: ReactNode;
   toolbarsControl?: ReactNode;
   onRestore: () => void;
 }) {

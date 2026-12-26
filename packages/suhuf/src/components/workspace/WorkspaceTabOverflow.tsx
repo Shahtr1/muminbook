@@ -17,12 +17,14 @@ const triggerSpace = triggerWidth + triggerGap;
 export function WorkspaceTabOverflow({
   list,
   tabs,
+  additionalTabs,
   selected,
   label,
   onSelect,
 }: {
   list: RefObject<HTMLDivElement | null>;
   tabs: readonly { value: string; label: string }[];
+  additionalTabs?: readonly { value: string; label: string }[];
   selected: string;
   label: string;
   onSelect: (value: string) => void;
@@ -32,6 +34,7 @@ export function WorkspaceTabOverflow({
   const [hiddenTabs, setHiddenTabs] = useState<string[]>([]);
   const trigger = useRef<HTMLButtonElement>(null);
   const styles = useWorkspaceActionStyles();
+  const hasAdditionalTabs = Boolean(additionalTabs?.length);
   useLayoutEffect(() => {
     const element = list.current;
     if (!element) return;
@@ -56,6 +59,7 @@ export function WorkspaceTabOverflow({
         return Math.min(fullWidth, openWidth, workspaceTabMaxWidth);
       });
       const needsMenu =
+        hasAdditionalTabs ||
         widths.reduce((total, width) => total + width, 0) > openWidth + 0.5;
       const selectedIndex = tabs.findIndex(({ value }) => value === selected);
       let remaining =
@@ -87,7 +91,7 @@ export function WorkspaceTabOverflow({
     observer.observe(element);
     for (const tab of element.children) observer.observe(tab);
     return () => observer.disconnect();
-  }, [list, tabs, selected]);
+  }, [hasAdditionalTabs, list, tabs, selected]);
 
   return (
     <Popover.Root
@@ -127,30 +131,31 @@ export function WorkspaceTabOverflow({
               minH={0}
               p="1"
             >
-              {tabs
-                .filter((tab) => hiddenTabs.includes(tab.value))
-                .map((tab) => (
-                  <chakra.button
-                    key={tab.value}
-                    type="button"
-                    display="block"
-                    w="100%"
-                    px="2.5"
-                    py="1.5"
-                    textAlign="left"
-                    borderRadius="sm"
-                    overflowWrap="anywhere"
-                    cursor="pointer"
-                    focusVisibleRing="inside"
-                    _hover={suhufWindowAppearance.menu.item._highlighted}
-                    onClick={() => {
-                      onSelect(tab.value);
-                      setOpen(false);
-                    }}
-                  >
-                    {tab.label}
-                  </chakra.button>
-                ))}
+              {[
+                ...tabs.filter((tab) => hiddenTabs.includes(tab.value)),
+                ...(additionalTabs ?? []),
+              ].map((tab) => (
+                <chakra.button
+                  key={tab.value}
+                  type="button"
+                  display="block"
+                  w="100%"
+                  px="2.5"
+                  py="1.5"
+                  textAlign="left"
+                  borderRadius="sm"
+                  overflowWrap="anywhere"
+                  cursor="pointer"
+                  focusVisibleRing="inside"
+                  _hover={suhufWindowAppearance.menu.item._highlighted}
+                  onClick={() => {
+                    onSelect(tab.value);
+                    setOpen(false);
+                  }}
+                >
+                  {tab.label}
+                </chakra.button>
+              ))}
             </Box>
           </XPopoverContent>
         </Popover.Positioner>

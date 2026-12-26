@@ -6,6 +6,8 @@ Every Android installation has one permanent Suhuf window named **Offline Librar
 
 The window has one reader pane with book tabs. Omit split controls, workspace creation and deletion, Connections, history, and the personal file sidebar. The reader’s left rail has the surah list and bookmarks. The right rail keeps text size and passage navigation and omits the pointer, comment, and highlight tools. Show ayah playback only when online.
 
+Use the same mobile reader rails and maximize controls as regular Suhuf. Place the bookmark action above the text-size controls. Use the shared tab popover for tabs that overflow and downloaded books whose tabs can be reopened.
+
 Use the same sign-in entry as Sada. Show it to guests and hide it when signed in. Keep theme and window controls on the right. If someone closes the window, minimize it and say “Offline Library stays available. Window minimized.”
 
 ## Library
@@ -23,6 +25,7 @@ Place **Downloads** immediately after **Favourites**, before book search, on And
 - Require sign-in to download additional Library books. Guests can read books already on the phone. A downloaded edition stays readable if the catalog is unavailable or a newer edition is published. Offer an explicit update for optional books and keep the current copy until the replacement is complete.
 - Persist the library, tabs, active tab, reading positions, bookmarks, and applicable reader settings in Android’s local database. There is one state per installation. Guests and signed-in users see and edit the same state, and the latest change wins in either direction across sign-in and sign-out. Regular Suhuf and the web keep their existing account workspaces.
 - Allow as many downloaded books and open book tabs as the device can hold. Keep one tab per edition. Opening an edition already in the workspace selects its tab. Reopening a closed tab goes to its last saved position. Closing a tab keeps the book, bookmarks, and settings. When no tabs are open, offer **Open Quran** and, when online, **Browse Library**.
+- Keep both default book tabs open whenever their editions are available. Show the tab close control for other downloaded books.
 - Deleting a download removes its local copy, closes its tab, and clears all of that edition’s local data, including bookmarks, position, and reader settings. Confirm that scope before removal. An account’s saved Favourite stays in place.
 - Sada reads the Arabic and English ayat from the same on-device copies. An ayah timestamp belongs to a recording and surah. Save available timestamps with new recitation downloads and fetch missing timestamps for existing downloads when they are played online while signed in.
 

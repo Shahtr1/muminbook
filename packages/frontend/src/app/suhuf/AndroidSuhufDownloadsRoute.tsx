@@ -1,6 +1,7 @@
 import { Button, chakra, Flex, Stack, Text } from '@chakra-ui/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  MaximizeReadingAction,
   OfflineBookReader,
   OfflineLibrary,
   suhufIdentity,
@@ -68,20 +69,27 @@ function DownloadsWindow() {
   const [search, setSearch] = useSearchParams();
   const requested = search.get('book');
   const [saving, setSaving] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+  const [showToolbars, setShowToolbars] = useState(true);
   const audio = useRef<HTMLAudioElement>(null);
   const state = workspace.data;
   const books = (editions.data ?? []).map(({ source }) => ({
     value: source,
     label: offlineBookNames[source],
   }));
-  const tabs =
-    state?.tabs.flatMap((tab) => books.filter(({ value }) => value === tab)) ??
-    [];
+  const order = new Set([...protectedBooks, ...(state?.tabs ?? [])]);
+  const tabs = Array.from(order).flatMap((tab) =>
+    books.filter(({ value }) => value === tab)
+  );
   const selected =
     tabs.find(({ value }) => value === state?.selected) ?? tabs[0];
   const edition = editions.data?.find(
     ({ source }) => source === selected?.value
   );
+  const removableTab =
+    selected && !protectedBooks.some((source) => source === selected.value)
+      ? selected.value
+      : undefined;
   const preparingBooks = protectedBooks.some((source) => {
     const transfer = downloads[source];
     return transfer && 'progress' in transfer;
@@ -168,39 +176,44 @@ function DownloadsWindow() {
 
   return (
     <Flex h="100dvh" direction="column" minW={0} overflow="hidden">
-      <WindowNavbar
-        title="Offline Library"
-        contentRef={null}
-        onClose={() => minimize(true)}
-        onMinimize={() => minimize(false)}
-        local={{
-          leading: !user && (
-            <Tooltip content="Log in" variant="inverted">
-              <chakra.a
-                asChild
-                aria-label="Log in"
-                data-window-header-control=""
-                color={icon.active}
-                css={windowTabActionStyles}
-                _hover={{ bg: icon.hover }}
-              >
-                <Link
-                  to="/login"
-                  state={{ redirectUrl: androidSuhufDownloadsPath }}
+      {!maximized && (
+        <WindowNavbar
+          title="Offline Library"
+          contentRef={null}
+          onClose={() => minimize(true)}
+          onMinimize={() => minimize(false)}
+          local={{
+            actions: edition && (
+              <MaximizeReadingAction onClick={() => setMaximized(true)} />
+            ),
+            leading: !user && (
+              <Tooltip content="Log in" variant="inverted">
+                <chakra.a
+                  asChild
+                  aria-label="Log in"
+                  data-window-header-control=""
+                  color={icon.active}
+                  css={windowTabActionStyles}
+                  _hover={{ bg: icon.hover }}
                 >
-                  <SignInIcon size={18} />
-                </Link>
-              </chakra.a>
-            </Tooltip>
-          ),
-          identity: (
-            <Flex align="center" gap={2}>
-              <suhufIdentity.icon dimensions={22} />
-              <Text fontWeight="semibold">Offline Library</Text>
-            </Flex>
-          ),
-        }}
-      />
+                  <Link
+                    to="/login"
+                    state={{ redirectUrl: androidSuhufDownloadsPath }}
+                  >
+                    <SignInIcon size={18} />
+                  </Link>
+                </chakra.a>
+              </Tooltip>
+            ),
+            identity: (
+              <Flex align="center" gap={2}>
+                <suhufIdentity.icon dimensions={22} />
+                <Text fontWeight="semibold">Offline Library</Text>
+              </Flex>
+            ),
+          }}
+        />
+      )}
       <audio ref={audio} />
       <Flex flex={1} minH={0} minW={0} direction="column">
         {workspace.isPending || editions.isPending ? (
@@ -218,10 +231,22 @@ function DownloadsWindow() {
             tabs={tabs}
             selected={selected?.value ?? ''}
             onOpen={openBook}
-            onClose={() => {
-              if (selected)
-                update((current) => closeOfflineTab(current, selected.value));
-            }}
+            onClose={
+              removableTab
+                ? () =>
+                    update((current) => closeOfflineTab(current, removableTab))
+                : undefined
+            }
+            onRestore={
+              maximized
+                ? () => {
+                    setShowToolbars(true);
+                    setMaximized(false);
+                  }
+                : undefined
+            }
+            showToolbars={showToolbars}
+            onToggleToolbars={() => setShowToolbars((visible) => !visible)}
             empty={
               !books.length && preparingBooks ? (
                 <Loader
@@ -270,6 +295,7 @@ function DownloadsWindow() {
               <OfflineBookReader
                 key={`${edition.source}:${edition.copy}`}
                 source={edition.source}
+                title={offlineBookNames[edition.source]}
                 surahs={edition.surahs}
                 reader={{
                   key: `offline:${edition.copy}`,
@@ -277,6 +303,7 @@ function DownloadsWindow() {
                     readOfflinePassages(edition, params),
                 }}
                 settings={state?.settings[edition.source] ?? {}}
+                showToolbars={showToolbars}
                 onChange={(patch) =>
                   update((current) => ({
                     ...current,

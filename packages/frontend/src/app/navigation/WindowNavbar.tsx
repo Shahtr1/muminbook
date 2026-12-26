@@ -25,7 +25,7 @@ export const WindowNavbar = ({
 }: Omit<WindowHeaderProps, 'onMinimize'> & {
   onMinimize?: () => void;
   onSampleAction?: (label: string) => void;
-  local?: { leading?: ReactNode; identity: ReactNode };
+  local?: { leading?: ReactNode; identity: ReactNode; actions?: ReactNode };
 }) => {
   const { surface, icon, invert, border } = useSemanticColors();
   const appearance = useContext(WindowAppearanceContext)?.header;
@@ -219,6 +219,7 @@ export const WindowNavbar = ({
           },
         }}
       >
+        {local?.actions}
         <DarkModeToggle variant="window" height="100%" />
         {onMinimize && (
           <chakra.button

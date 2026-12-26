@@ -24,6 +24,7 @@ test('Books and My Files controls fit and search their own views', async ({
     '/resources/is-trash-empty': true,
     '/resources/trash': [],
     '/books': booksCatalog.map((book) => ({ ...book, _id: book.uuid })),
+    '/books/favourites': ['indopak', 'sahih-bukhari'],
   };
   await page.route('http://localhost:4005/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -99,6 +100,7 @@ test('Books and My Files controls fit and search their own views', async ({
 
   await favourites.click();
   await expect(favourites).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards).toHaveCount(2);
   expect(await favourites.evaluate((el) => getComputedStyle(el).color)).toBe(
     await booksTab.evaluate((el) => getComputedStyle(el).color)
   );

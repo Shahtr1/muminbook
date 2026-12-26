@@ -1,4 +1,4 @@
-import { Button, Flex, Stack, Tabs, Text } from '@chakra-ui/react';
+import { Flex, Tabs } from '@chakra-ui/react';
 import { QuranDivisionType, READING_TEXT_SCALE } from '@muminbook/core';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
@@ -6,16 +6,13 @@ import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/Quran
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { Surah } from '@muminbook/web/reading/types';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import {
   useState,
   useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { FaList } from 'react-icons/fa';
-import { LuPlay, LuPlus, LuX } from 'react-icons/lu';
-import { suhufWindowAppearance } from '../../suhufIdentity';
+import { LuPlay, LuX } from 'react-icons/lu';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import {
   suhufScrollbarClassName,
@@ -29,6 +26,10 @@ import { workspaceFrame, workspaceHeaderActions } from './workspaceAppearance';
 import { WorkspaceTabStrip } from './WorkspaceTabStrip';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
+import { ReadingSidebar } from '../sidebar/ReadingSidebarPanel';
+import { BookAnnotationListView } from '../sidebar/BookAnnotationsList';
+import { MaximizedReadingControls } from './MaximizedReadingControls';
+import { ReadingToolbarsToggle } from './ReadingToolbarsToggle';
 
 type ReaderProps = ComponentProps<typeof ReadingViewPanel>;
 type ReadingPosition = NonNullable<ReaderProps['initialPosition']>;
@@ -46,6 +47,9 @@ export function OfflineLibrary({
   selected,
   onOpen,
   onClose,
+  onRestore,
+  showToolbars = true,
+  onToggleToolbars,
   children,
   empty,
 }: {
@@ -53,111 +57,113 @@ export function OfflineLibrary({
   tabs: readonly { value: string; label: string }[];
   selected: string;
   onOpen: (value: string) => void;
-  onClose: () => void;
+  onClose?: () => void;
+  onRestore?: () => void;
+  showToolbars?: boolean;
+  onToggleToolbars?: () => void;
   children: ReactNode;
   empty: ReactNode;
 }) {
-  const [choosing, setChoosing] = useState(false);
   const { surface } = useSemanticColors();
   const tabBar = useWorkspaceTabBar({ divider: false });
+  const available = books.filter(
+    ({ value }) => !tabs.some((tab) => tab.value === value)
+  );
   return (
-    <Tabs.Root
-      value={selected}
-      onValueChange={({ value }) => onOpen(value)}
-      variant="plain"
-      size="sm"
-      _horizontal={{ display: 'flex' }}
-      flexDirection="column"
-      flex="1"
-      minW={0}
-      minH={0}
-      m={1}
-      css={{ ...workspaceFrame, ...suhufScrollbarStyles }}
-      borderColor={surface.gutter}
-      bg={surface.content}
-    >
-      <Flex data-pane-tab-control="" css={tabBar} flexShrink={0} minW={0}>
-        <WorkspaceTabStrip
-          tabs={tabs}
-          selected={selected}
-          label="Book tabs"
-          overflowLabel="More book tabs"
-          onSelect={onOpen}
+    <>
+      {onRestore && (
+        <MaximizedReadingControls
+          title="Offline Library"
+          onRestore={onRestore}
+          toolbarsControl={
+            onToggleToolbars && (
+              <ReadingToolbarsToggle
+                visible={showToolbars}
+                onToggle={onToggleToolbars}
+              />
+            )
+          }
         />
-        <Flex css={workspaceHeaderActions}>
-          <WorkspaceAction
-            label="Open a saved book"
-            icon={LuPlus}
-            onClick={() => setChoosing(!choosing)}
-            aria-expanded={choosing}
+      )}
+      <Tabs.Root
+        value={selected}
+        onValueChange={({ value }) => onOpen(value)}
+        variant="plain"
+        size="sm"
+        _horizontal={{ display: 'flex' }}
+        flexDirection="column"
+        flex="1"
+        minW={0}
+        minH={0}
+        m={1}
+        css={{ ...workspaceFrame, ...suhufScrollbarStyles }}
+        borderColor={surface.gutter}
+        bg={surface.content}
+      >
+        <Flex data-pane-tab-control="" css={tabBar} flexShrink={0} minW={0}>
+          <WorkspaceTabStrip
+            tabs={tabs}
+            additionalTabs={available}
+            selected={selected}
+            label="Book tabs"
+            overflowLabel="More book tabs"
+            onSelect={onOpen}
           />
-          {selected && (
-            <WorkspaceAction
-              label="Close book"
-              icon={LuX}
-              onClick={onClose}
-              close
-            />
+          {selected && onClose && (
+            <Flex css={workspaceHeaderActions}>
+              <WorkspaceAction
+                label="Close book"
+                icon={LuX}
+                onClick={onClose}
+                close
+              />
+            </Flex>
           )}
         </Flex>
-      </Flex>
-      {choosing && (
-        <Flex p={2} gap={1} wrap="wrap" bg={surface.base}>
-          {books.map(({ value, label }) => (
-            <Button
-              key={value}
-              size="xs"
-              variant="outline"
-              onClick={() => {
-                onOpen(value);
-                setChoosing(false);
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-          {books.length === 0 && <Text fontSize="sm">No saved books</Text>}
-        </Flex>
-      )}
-      {selected ? (
-        <Tabs.Content
-          value={selected}
-          flex="1"
-          minW={0}
-          minH={0}
-          p={0}
-          _horizontal={{ pt: 0 }}
-          overflow="hidden"
-          display="flex"
-          flexDirection="column"
-        >
-          {children}
-        </Tabs.Content>
-      ) : (
-        empty
-      )}
-    </Tabs.Root>
+        {selected ? (
+          <Tabs.Content
+            value={selected}
+            flex="1"
+            minW={0}
+            minH={0}
+            p={0}
+            _horizontal={{ pt: 0 }}
+            overflow="hidden"
+            display="flex"
+            flexDirection="column"
+          >
+            {children}
+          </Tabs.Content>
+        ) : (
+          empty
+        )}
+      </Tabs.Root>
+    </>
   );
 }
 
 export function OfflineBookReader({
   source,
+  title,
   surahs,
   reader,
   settings,
   onChange,
   onPlay,
+  showToolbars = true,
 }: {
   source: string;
+  title: string;
   surahs: Surah[];
   reader: NonNullable<ReaderProps['pageReader']>;
   settings: OfflineBookSettings;
   onChange: (patch: Partial<OfflineBookSettings>) => void;
   onPlay?: (surah: number, ayah: number) => void;
+  showToolbars?: boolean;
 }) {
   const [store] = useState(createReadingPassageStore);
   const passage = useSyncExternalStore(store.subscribe, store.getPassage);
-  const [section, setSection] = useState<'surahs' | 'bookmarks'>();
+  const [section, setSection] = useState<'list' | 'bookmarks'>();
   const [footnote, setFootnote] = useState<FootnoteSelection>();
   const [target, setTarget] = useState<{
     position?: ReadingPosition;
@@ -168,7 +174,6 @@ export function OfflineBookReader({
     surah: 1,
     revision: 0,
   });
-  const { border, surface, icon } = useSemanticColors();
   const bookmarks = settings.bookmarks ?? [];
   const isBookmarked = bookmarks.some(({ uuid }) => uuid === passage?.uuid);
   const textScale = settings.textScale ?? READING_TEXT_SCALE.default;
@@ -209,6 +214,7 @@ export function OfflineBookReader({
       source={source}
       surahs={surahs}
       readOnly
+      showToolbars={showToolbars}
       pageReader={reader}
       passageStore={store}
       scrollbarClassName={suhufScrollbarClassName}
@@ -247,7 +253,7 @@ export function OfflineBookReader({
       textScale={textScale}
       renderReadingTools={() => (
         <ReadingToolSidebar
-          readOnly
+          showEditingTools={false}
           passageStore={store}
           textScale={textScale}
           bookmarkAction={bookmarkAction}
@@ -285,94 +291,62 @@ export function OfflineBookReader({
         />
       )}
       sidebar={
-        <Flex
-          m="3px"
-          ms={0}
-          ps="3px"
-          position="relative"
-          zIndex={3}
-          flexShrink={0}
+        <ReadingSidebar
+          sections={['list', 'bookmarks']}
+          activeTab={section}
+          panelLabel={section === 'list' ? 'Surahs' : 'Saved bookmarks'}
+          onSelect={(tab) => {
+            if (tab === 'list' || tab === 'bookmarks')
+              setSection(section === tab ? undefined : tab);
+          }}
         >
-          <Flex
-            align="center"
-            direction="column"
-            css={suhufWindowAppearance.readerRail.surface}
-          >
-            <WorkspaceAction
-              label="Surahs"
-              icon={FaList}
-              aria-pressed={section === 'surahs'}
-              css={suhufWindowAppearance.readerRail.button}
-              onClick={() =>
-                setSection(section === 'surahs' ? undefined : 'surahs')
-              }
-            />
-            <WorkspaceAction
-              label="Bookmarks"
-              icon={<BookmarksIcon />}
-              aria-pressed={section === 'bookmarks'}
-              css={suhufWindowAppearance.readerRail.button}
-              onClick={() =>
-                setSection(section === 'bookmarks' ? undefined : 'bookmarks')
-              }
-            />
-          </Flex>
-          {section && (
-            <Stack
-              as="section"
-              aria-label={section === 'surahs' ? 'Surahs' : 'Saved bookmarks'}
-              position="absolute"
-              insetInlineStart="100%"
-              h="full"
-              w={{ base: '160px', md: '240px' }}
-              bg={surface.base}
-              borderWidth="1px"
-              borderColor={border.default}
-              overflowY="auto"
-              color={icon.default}
-              p={1}
+          {section === 'list' ? (
+            <QuranDivisionListContent
+              divisions={{
+                surah: surahs,
+                juz: [],
+                manzil: [],
+                hizb: [],
+                ruku: [],
+              }}
+              filterType={QuranDivisionType.Surah}
+              selection={{
+                divisionType: QuranDivisionType.Surah,
+                divisionNumber: passage?.divisions.surah ?? target.surah,
+              }}
+              onSelect={({ divisionNumber }) => jump(divisionNumber)}
               className={suhufScrollbarClassName}
-            >
-              {section === 'surahs' ? (
-                <QuranDivisionListContent
-                  divisions={{
-                    surah: surahs,
-                    juz: [],
-                    manzil: [],
-                    hizb: [],
-                    ruku: [],
-                  }}
-                  filterType={QuranDivisionType.Surah}
-                  selection={{
-                    divisionType: QuranDivisionType.Surah,
-                    divisionNumber: passage?.divisions.surah ?? target.surah,
-                  }}
-                  onSelect={({ divisionNumber }) => jump(divisionNumber)}
-                  className={suhufScrollbarClassName}
-                />
-              ) : bookmarks.length ? (
-                bookmarks.map(({ uuid, label }) => (
-                  <Button
-                    key={uuid}
-                    size="xs"
-                    variant="ghost"
-                    justifyContent="start"
-                    onClick={() => jump(1, uuid)}
-                  >
-                    {label}
-                  </Button>
-                ))
-              ) : (
-                <NoMatchingResults
-                  flex="1"
-                  minH={0}
-                  title="No bookmarks yet."
-                  fontSize="xs"
-                />
-              )}
-            </Stack>
+            />
+          ) : (
+            <BookAnnotationListView
+              mode="bookmarks"
+              annotations={bookmarks.map(({ uuid, label }) => {
+                let ayah = uuid;
+                const surah = surahs.find(({ totalAyat }) => {
+                  if (ayah <= totalAyat) return true;
+                  ayah -= totalAyat;
+                  return false;
+                });
+                return {
+                  _id: String(uuid),
+                  type: 'bookmark' as const,
+                  label: `${title} · ${surah ? `${surah.uuid}:${ayah}` : label}`,
+                  selectedText: '',
+                  uuid,
+                  surah: surah?.uuid ?? 1,
+                };
+              })}
+              open={({ uuid, surah }) => jump(surah, uuid)}
+              remove={(id) =>
+                onChange({
+                  bookmarks: bookmarks.filter(
+                    ({ uuid }) => String(uuid) !== id
+                  ),
+                })
+              }
+            />
           )}
-        </Flex>
+        </ReadingSidebar>
       }
     />
   );

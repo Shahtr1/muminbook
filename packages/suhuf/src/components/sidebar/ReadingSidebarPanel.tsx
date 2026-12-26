@@ -3,7 +3,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaHighlighter, FaList } from 'react-icons/fa';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
-import { useId, useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
@@ -60,8 +60,6 @@ export const ReadingSidebarPanel = ({
   divisionColors?: QuranDivisionColors;
   onSelectDivision: (division: QuranDivisionSelection) => void;
 }) => {
-  const { border, icon, surface } = useSemanticColors();
-
   const {
     readingFiles,
     updateReadingFile,
@@ -74,7 +72,6 @@ export const ReadingSidebarPanel = ({
   } = useSuhufWorkspaceContext();
 
   const { direction } = panel;
-  const contentId = useId();
   const readingState = panel.source
     ? readingFiles[readingFileKey(panel.source)]
     : undefined;
@@ -102,14 +99,10 @@ export const ReadingSidebarPanel = ({
       )
     : preferredWidth;
 
-  const iconActiveColor = icon.active;
-  const iconColor = icon.default;
-  const iconHoverGray = icon.hover;
   const sidebarHover = useColorModeValue(
     suhufColors.sidebarHover.light,
     suhufColors.sidebarHover.dark
   );
-  const bgColor = surface.base;
 
   function toggleTab(tabKey: NonNullable<SuhufReadingFileSettings['sidebar']>) {
     if (!panel.source) return;
@@ -158,6 +151,40 @@ export const ReadingSidebarPanel = ({
   };
 
   return (
+    <ReadingSidebar
+      activeTab={isOpen ? activeTab : undefined}
+      width={width}
+      onSelect={toggleTab}
+    >
+      {renderListContent()}
+    </ReadingSidebar>
+  );
+};
+
+type ReadingSidebarTab = (typeof sidebarTabs)[number]['id'];
+
+export function ReadingSidebar({
+  activeTab,
+  width,
+  onSelect,
+  children,
+  sections,
+  panelLabel = 'Book sidebar',
+}: {
+  activeTab?: ReadingSidebarTab;
+  width?: number;
+  onSelect: (tab: ReadingSidebarTab) => void;
+  children: ReactNode;
+  sections?: readonly ReadingSidebarTab[];
+  panelLabel?: string;
+}) {
+  const contentId = useId();
+  const { border, icon, surface } = useSemanticColors();
+  const sidebarHover = useColorModeValue(
+    suhufColors.sidebarHover.light,
+    suhufColors.sidebarHover.dark
+  );
+  return (
     <Flex
       m={railInset}
       ms={0}
@@ -176,57 +203,59 @@ export const ReadingSidebarPanel = ({
         borderEndStartRadius={`calc(${workspaceFrame.borderRadius} - ${railInset} - 1px)`}
         css={suhufWindowAppearance.readerRail.surface}
       >
-        {sidebarTabs.map((item) => (
-          <Tooltip
-            key={item.id}
-            variant="inverted"
-            content={item.label}
-            positioning={{
-              placement: 'right',
-            }}
-          >
-            <chakra.button
-              type="button"
-              aria-label={item.label}
-              aria-pressed={activeTab === item.id && isOpen}
-              aria-controls={isOpen ? contentId : undefined}
-              _hover={{
-                bg:
-                  activeTab === item.id && isOpen
-                    ? iconHoverGray
-                    : sidebarHover,
+        {sidebarTabs
+          .filter(({ id }) => !sections || sections.includes(id))
+          .map((item) => (
+            <Tooltip
+              key={item.id}
+              variant="inverted"
+              content={item.label}
+              positioning={{
+                placement: 'right',
               }}
-              bg={
-                activeTab === item.id && isOpen ? iconHoverGray : 'transparent'
-              }
-              display="grid"
-              placeItems="center"
-              color={
-                activeTab === item.id && isOpen ? iconActiveColor : iconColor
-              }
-              css={suhufWindowAppearance.readerRail.button}
-              onClick={() => toggleTab(item.id)}
             >
-              <Icon boxSize={3} asChild>
-                <item.icon />
-              </Icon>
-            </chakra.button>
-          </Tooltip>
-        ))}
+              <chakra.button
+                type="button"
+                aria-label={item.label}
+                aria-pressed={activeTab === item.id}
+                aria-controls={activeTab ? contentId : undefined}
+                _hover={{
+                  bg: activeTab === item.id ? icon.hover : sidebarHover,
+                }}
+                bg={activeTab === item.id ? icon.hover : 'transparent'}
+                display="grid"
+                placeItems="center"
+                color={activeTab === item.id ? icon.active : icon.default}
+                css={suhufWindowAppearance.readerRail.button}
+                onClick={() => onSelect(item.id)}
+              >
+                <Icon boxSize={3} asChild>
+                  <item.icon />
+                </Icon>
+              </chakra.button>
+            </Tooltip>
+          ))}
       </Flex>
 
-      {isOpen && (
+      {activeTab && (
         <Flex
           as="section"
           id={contentId}
-          aria-label="Book sidebar"
+          aria-label={panelLabel}
           position="absolute"
           top={0}
           insetInlineStart="100%"
           h="100%"
-          w={`${width}px`}
+          w={
+            width === undefined
+              ? {
+                  base: `${sidebarContentWidth.base}px`,
+                  md: `${sidebarContentWidth.md}px`,
+                }
+              : `${width}px`
+          }
           minW={0}
-          bg={bgColor}
+          bg={surface.base}
           borderBlockWidth="1px"
           borderInlineEndWidth="1px"
           borderColor={border.default}
@@ -240,10 +269,10 @@ export const ReadingSidebarPanel = ({
             direction="column"
             overflowY={activeTab === 'list' ? 'auto' : 'hidden'}
           >
-            {renderListContent()}
+            {children}
           </Flex>
         </Flex>
       )}
     </Flex>
   );
-};
+}

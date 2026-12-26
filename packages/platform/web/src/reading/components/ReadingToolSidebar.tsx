@@ -103,6 +103,7 @@ export const ReadingToolSidebar = ({
   onTextScaleChange,
   orientation = 'vertical',
   readOnly = orientation === 'horizontal',
+  showEditingTools = !readOnly,
   background,
   leadingActions,
   compactButtons = false,
@@ -116,6 +117,7 @@ export const ReadingToolSidebar = ({
   onTextScaleChange?: (change: number) => void;
   orientation?: 'vertical' | 'horizontal';
   readOnly?: boolean;
+  showEditingTools?: boolean;
   background?: string;
   leadingActions?: {
     label: string;
@@ -151,7 +153,7 @@ export const ReadingToolSidebar = ({
     shortcut?: string;
     pressed?: boolean;
   }[] = (
-    readOnly
+    !showEditingTools
       ? []
       : [
           {

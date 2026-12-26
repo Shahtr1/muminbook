@@ -7,7 +7,13 @@ import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   List,
   useDynamicRowHeight,
@@ -22,6 +28,7 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import {
   useDeleteBookAnnotation,
   useVisibleBookAnnotations,
+  type VisibleBookAnnotation,
 } from '../../hooks/useBookAnnotationChanges';
 import {
   annotationQueryKey,
@@ -59,7 +66,6 @@ export function BookAnnotationsList({
 }: {
   mode: 'highlights' | 'comments' | 'bookmarks';
 }) {
-  const { text, border } = useSemanticColors();
   const {
     openConnections,
     setConnectionReplacement,
@@ -71,9 +77,7 @@ export function BookAnnotationsList({
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const [error, setError] = useState('');
-  const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<BookAnnotation>();
-  const term = search.trim();
   const query = useInfiniteQuery({
     queryKey: [
       ...annotationQueryKey,
@@ -92,28 +96,15 @@ export function BookAnnotationsList({
   const annotations = useVisibleBookAnnotations(query.data);
   const items = useMemo(
     () =>
-      annotations.filter(
-        (item) =>
-          (mode === 'comments'
-            ? Boolean(item.comment) && item.type !== 'bookmark'
-            : mode === 'bookmarks'
-              ? item.type === 'bookmark'
-              : !item.comment && item.type !== 'bookmark') &&
-          (!term ||
-            [item.label, item.selectedText, item.comment].some((value) =>
-              value?.toLowerCase().includes(term.toLowerCase())
-            ))
+      annotations.filter((item) =>
+        mode === 'comments'
+          ? Boolean(item.comment) && item.type !== 'bookmark'
+          : mode === 'bookmarks'
+            ? item.type === 'bookmark'
+            : !item.comment && item.type !== 'bookmark'
       ),
-    [annotations, mode, term]
+    [annotations, mode]
   );
-  const { fetchNextPage, hasNextPage, isFetching, isError } = query;
-  useEffect(() => {
-    if (term && hasNextPage && !isFetching && !isError) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isError, isFetching, term]);
-  const rowHeight = useDynamicRowHeight({
-    defaultRowHeight: mode === 'comments' ? 104 : 76,
-    key: `${mode}:${items.map((item) => item._id).join(',')}`,
-  });
 
   const open = useCallback(
     async (annotation: BookAnnotation) => {
@@ -215,6 +206,80 @@ export function BookAnnotationsList({
     [deleteAnnotation, mode, toast]
   );
 
+  return (
+    <BookAnnotationListView
+      mode={mode}
+      annotations={items}
+      open={open}
+      remove={remove}
+      error={error}
+      query={query}
+      edit={(id) => setEditing(items.find((item) => item._id === id))}
+    >
+      {editing && (
+        <EditBookComment
+          id={editing._id}
+          comment={editing.comment}
+          onClose={() => setEditing(undefined)}
+        />
+      )}
+    </BookAnnotationListView>
+  );
+}
+
+type AnnotationRow = Pick<
+  BookAnnotation,
+  '_id' | 'label' | 'selectedText' | 'type'
+> &
+  Partial<Pick<VisibleBookAnnotation, 'comment' | 'pending' | 'status'>>;
+
+export function BookAnnotationListView<T extends AnnotationRow>({
+  mode,
+  annotations,
+  open,
+  remove,
+  edit,
+  error,
+  query,
+  children,
+}: {
+  mode: 'highlights' | 'comments' | 'bookmarks';
+  annotations: readonly T[];
+  open: (item: T) => void | Promise<void>;
+  remove: (id: string) => void | Promise<void>;
+  edit?: (id: string) => void;
+  error?: string;
+  query?: {
+    isError: boolean;
+    isPending: boolean;
+    hasNextPage: boolean;
+    isFetching: boolean;
+    fetchNextPage: () => Promise<unknown>;
+    refetch: () => Promise<unknown>;
+  };
+  children?: ReactNode;
+}) {
+  const { text, border } = useSemanticColors();
+  const [search, setSearch] = useState('');
+  const term = search.trim();
+  const items = useMemo(() => {
+    const lowerTerm = term.toLowerCase();
+    return annotations.filter(
+      (item) =>
+        !lowerTerm ||
+        [item.label, item.selectedText, item.comment].some((value) =>
+          value?.toLowerCase().includes(lowerTerm)
+        )
+    );
+  }, [annotations, term]);
+  const { fetchNextPage, hasNextPage, isFetching, isError } = query ?? {};
+  useEffect(() => {
+    if (term && hasNextPage && !isFetching && !isError) void fetchNextPage?.();
+  }, [fetchNextPage, hasNextPage, isError, isFetching, term]);
+  const rowHeight = useDynamicRowHeight({
+    defaultRowHeight: mode === 'comments' ? 104 : 76,
+    key: `${mode}:${items.map((item) => item._id).join(',')}`,
+  });
   const Row = useCallback(
     ({ index, style, ariaAttributes }: RowComponentProps) => {
       const item = items[index];
@@ -310,7 +375,7 @@ export function BookAnnotationsList({
                     h: '28px',
                   }}
                   disabled={item.pending}
-                  onClick={() => setEditing(item)}
+                  onClick={() => edit?.(item._id)}
                 />
               )}
               <WorkspaceAction
@@ -346,6 +411,7 @@ export function BookAnnotationsList({
     [
       border.default,
       border.error,
+      edit,
       items,
       open,
       remove,
@@ -370,7 +436,7 @@ export function BookAnnotationsList({
           {error}
         </Text>
       )}
-      {query.isError ? (
+      {query?.isError ? (
         <SomethingWentWrong
           role="alert"
           transparent
@@ -379,7 +445,7 @@ export function BookAnnotationsList({
           retryTarget="annotations"
           onRetry={() => void query.refetch()}
         />
-      ) : !items.length && (query.isPending || (term && hasNextPage)) ? (
+      ) : !items.length && (query?.isPending || (term && hasNextPage)) ? (
         <Flex flex="1" minH={0} align="center" justify="center">
           <Loader role="status" aria-label="Loading annotations" />
         </Flex>
@@ -408,7 +474,7 @@ export function BookAnnotationsList({
           style={{ flex: '1 1 0', minHeight: 0, width: '100%' }}
           rowComponent={Row}
           rowProps={{}}
-          rowCount={items.length + (query.hasNextPage ? 1 : 0)}
+          rowCount={items.length + (hasNextPage ? 1 : 0)}
           rowHeight={rowHeight}
           overscanCount={2}
           onRowsRendered={({ stopIndex }) => {
@@ -418,17 +484,11 @@ export function BookAnnotationsList({
               !isFetching &&
               stopIndex >= items.length - 8
             )
-              void fetchNextPage();
+              void fetchNextPage?.();
           }}
         />
       )}
-      {editing && (
-        <EditBookComment
-          id={editing._id}
-          comment={editing.comment}
-          onClose={() => setEditing(undefined)}
-        />
-      )}
+      {children}
     </Flex>
   );
 }
