@@ -26,6 +26,50 @@ async function expectNoOverflow(page: Page) {
   ).toBe(true);
 }
 
+async function expectLibraryEdge(browse: Locator, populated: boolean) {
+  const card = browse.locator('.sada-library');
+  await expect(card).toHaveCSS(
+    'border-bottom-width',
+    populated ? '0px' : '1px'
+  );
+  const distance = await card.evaluate((element) => {
+    const bottom = element.getBoundingClientRect().bottom;
+    return element.parentElement!.getBoundingClientRect().bottom - bottom;
+  });
+  if (populated) {
+    expect(Math.abs(distance)).toBeLessThan(1);
+    await expect(card.locator('.sada-library-scroll')).toHaveCSS(
+      'padding-bottom',
+      '0px'
+    );
+  } else {
+    expect(distance).toBeGreaterThan(10);
+  }
+}
+
+test('Sada uses the same list edge for all populated Browse categories', async ({
+  page,
+}, info) => {
+  await sadaSession(page);
+  await page.goto('/sada', { waitUntil: 'domcontentloaded' });
+  const browse = page.getByRole('region', { name: 'Browse recitations' });
+  for (const [category, empty] of [
+    ['Surahs', 'No matching recordings.'],
+    ['Reciters', 'No matching reciters.'],
+    ['Playlists', 'No matching playlists.'],
+  ]) {
+    await browse.getByRole('button', { name: category, exact: true }).click();
+    const search = browse.getByPlaceholder(/^Search/);
+    await search.fill('');
+    await expectLibraryEdge(browse, true);
+    if (category !== 'Surahs')
+      await capture(page, info, category.toLowerCase());
+    await search.fill('no-match-for-this-search');
+    await expect(browse.getByText(empty)).toBeVisible();
+    await expectLibraryEdge(browse, false);
+  }
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Android Sada removes saved recitations and resets playback in ${mode} mode`, async ({
     page,
@@ -44,11 +88,14 @@ for (const mode of ['light', 'dark'] as const) {
         recordingSetId: '7',
       }));
       let library = JSON.stringify({
-        groups: tracks.map((track) => ({
-          id: `track:${track.id}`,
-          title: track.title,
-          tracks: [track],
-        })),
+        groups: [
+          ...tracks.map((track) => ({
+            id: `track:${track.id}`,
+            title: track.title,
+            tracks: [track],
+          })),
+          { id: 'playlist:sample', title: 'Sample playlist', tracks },
+        ],
         mobileData: false,
       });
       const saved = new Map(
@@ -125,6 +172,10 @@ for (const mode of ['light', 'dark'] as const) {
     const library = page.getByRole('region', { name: 'Saved recitations' });
     const click = (button: Locator) =>
       info.project.name === 'mobile' ? button.tap() : button.click();
+    for (const category of ['Reciters', 'Playlists', 'Surahs']) {
+      await click(library.getByRole('button', { name: category, exact: true }));
+      await expectLibraryEdge(library, true);
+    }
     await click(library.getByRole('button', { name: /Al-Fatihah.*Alafasy/ }));
     const dock = page.locator('.sada-dock');
     await expect(dock.getByRole('button', { name: 'Pause' })).toBeVisible();
@@ -175,12 +226,14 @@ for (const mode of ['light', 'dark'] as const) {
     );
     const card = library.locator('.sada-library');
     await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
+    await expectLibraryEdge(library, false);
     const surahsHeight = await card.evaluate((element) => element.clientHeight);
     for (const category of ['Reciters', 'Playlists']) {
       await click(library.getByRole('button', { name: category, exact: true }));
       await expect(
         library.getByText(`No downloaded ${category.toLowerCase()} yet.`)
       ).toBeVisible();
+      await expectLibraryEdge(library, false);
       expect(await card.evaluate((element) => element.clientHeight)).toBe(
         surahsHeight
       );

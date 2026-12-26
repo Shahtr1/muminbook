@@ -13,6 +13,7 @@ import { SadaBrowseSearch } from './SadaBrowseSearch';
 import { quranChapters } from '../quranChapters';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import { RecitationList } from './RecitationList';
+import { SadaLibrary } from './SadaLibrary';
 import type {
   SadaDownloadEntry,
   SadaDownloadGroup,
@@ -236,10 +237,7 @@ export function SadaDownloadLibrary({
       ) : downloads.pending ? (
         <Loader role="status" aria-label="Loading downloads" />
       ) : (
-        <div
-          className="sada-library"
-          data-recordings={Boolean(visibleRecordings?.length) || undefined}
-        >
+        <SadaLibrary hasItems={(visibleRecordings ?? visibleGroups).length > 0}>
           {selected && (
             <div className="sada-reciter-header">
               <div className="sada-reciter-heading">
@@ -357,7 +355,7 @@ export function SadaDownloadLibrary({
                 : `No downloaded ${displayName} yet.`}
             </p>
           )}
-        </div>
+        </SadaLibrary>
       )}
     </section>
   );

@@ -22,6 +22,7 @@ import {
 import { PlaylistEditor } from './PlaylistEditor';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
+import { SadaLibrary } from './SadaLibrary';
 import type { SadaDownloads } from '../downloads';
 import {
   DownloadAction,
@@ -180,11 +181,7 @@ export function SadaBrowse({
           </button>
         )}
       </div>
-      <div
-        className="sada-library"
-        data-browse-category={category}
-        data-recordings={showRecordings || undefined}
-      >
+      <SadaLibrary category={category} hasItems={count > 0}>
         {selectedReciter && (
           <div className="sada-reciter-header">
             <div className="sada-reciter-heading">
@@ -344,7 +341,7 @@ export function SadaBrowse({
                 })}
           </div>
         )}
-      </div>
+      </SadaLibrary>
       {editor && (
         <PlaylistEditor
           catalog={catalog}

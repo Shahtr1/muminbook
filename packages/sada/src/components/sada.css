@@ -204,7 +204,7 @@
   padding-inline: 8px;
 }
 
-.sada-library[data-recordings] {
+.sada-library[data-populated] {
   flex: 1;
   border-bottom: 0;
   border-end-start-radius: 0;
@@ -212,11 +212,8 @@
 }
 
 .sada-library-scroll {
+  flex: 1;
   min-height: 0;
-}
-
-.sada-library-items {
-  padding-bottom: 8px;
 }
 
 .sada-library > header,
@@ -236,6 +233,7 @@
 .sada-library[data-browse-category='Playlists'] .sada-library-items {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-content: start;
   gap: 10px;
 }
 
@@ -753,7 +751,9 @@
   pointer-events: none;
 }
 
-.sada-window-layout:has(.sada-browse:not([hidden]) [data-recordings])
+.sada-window-layout:has(
+    .sada-browse:not([hidden]) .sada-library[data-populated]
+  )
   .sada-dock {
   margin-top: 0;
 }
