@@ -51,7 +51,7 @@ export const sadaStudio = {
       name: 'Sada Downloads',
       variants: 'Available to download, in progress, and saved',
       description:
-        'Start a sample download, cancel it or finish it, and play or remove the saved recitation. Open the gear to change the mobile data setting.',
+        'Start a sample download, cancel it or finish it, then play the saved recitation or open the removal confirmation. Open the gear to change the mobile data setting.',
       usage: '<SadaDownloadLibrary downloads={downloads} />',
       Preview: SadaDownloadsPreview,
     },
@@ -90,7 +90,7 @@ export const sadaStudio = {
       variants:
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
-        'Seek or switch recitations from the compact dock in Browse. Create a playlist, search for a reciter, and select all matching recordings. The sample selector exposes the retry state.',
+        'See playback progress in Browse and seek or switch recordings in Now Playing. Create a playlist, search for a reciter, and select all matching recordings. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

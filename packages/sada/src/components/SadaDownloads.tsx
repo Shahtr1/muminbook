@@ -21,6 +21,7 @@ import type {
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
+  useUpdatePlaybackSessions,
 } from '../hooks/useSadaPlayback';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
@@ -116,6 +117,13 @@ export function SadaDownloadLibrary({
   onShowCatalog?: () => void;
 }) {
   const dispatch = useSadaPlaybackDispatch();
+  const updatePlayback = useUpdatePlaybackSessions();
+  async function remove(group: SadaDownloadGroup) {
+    const removed = await downloads.remove(group);
+    if (!removed.length) return;
+    const ids = new Set(removed);
+    updatePlayback(() => ({ type: 'removeRecordings', ids }));
+  }
   const playback = useSadaPlaybackSelector((state) => ({
     track: state.queue[state.index],
     duration: state.mediaDuration,
@@ -230,7 +238,7 @@ export function SadaDownloadLibrary({
       ) : (
         <div
           className="sada-library"
-          data-recordings={Boolean(recordings) || undefined}
+          data-recordings={Boolean(visibleRecordings?.length) || undefined}
         >
           {selected && (
             <div className="sada-reciter-header">
@@ -293,9 +301,7 @@ export function SadaDownloadLibrary({
                     <SavedMark label={`${track.title} downloaded`} />
                     <SadaAction
                       label={`Remove ${track.title} from all downloads`}
-                      onClick={() =>
-                        downloads.remove(recordingDownloadGroup(track))
-                      }
+                      onClick={() => void remove(recordingDownloadGroup(track))}
                     >
                       <LuTrash2 />
                     </SadaAction>
@@ -336,7 +342,7 @@ export function SadaDownloadLibrary({
                   {(owned.has(group.id) || group.ready.length > 0) && (
                     <SadaAction
                       label={`Remove ${group.title}`}
-                      onClick={() => downloads.remove(group)}
+                      onClick={() => void remove(group)}
                     >
                       <LuTrash2 />
                     </SadaAction>

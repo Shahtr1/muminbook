@@ -273,8 +273,16 @@ function SadaDock({
   listTrigger: RefObject<HTMLButtonElement | null>;
 }) {
   const { track, controls } = useSadaPlayback();
+  const progress = controls.seek
+    ? Math.min(100, (controls.seek.position / controls.seek.duration) * 100)
+    : 0;
   return (
-    <footer className="sada-dock" data-active-track={Boolean(track)}>
+    <footer
+      className="sada-dock"
+      data-active-track={Boolean(track)}
+      data-seekable={Boolean(controls.seek)}
+      style={{ '--sada-position': `${progress}%` } as CSSProperties}
+    >
       <div className="sada-mini">
         <button
           type="button"

@@ -7,7 +7,7 @@ import type {
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { isAndroidApp } from '../platform/platform';
 import {
   androidDownloadLibraryKey,
@@ -28,6 +28,17 @@ import {
   unreferencedRecordings,
   type DeviceLibrary,
 } from './androidDownloads';
+
+let pendingOperation: Promise<unknown> | undefined;
+
+function runOperation<T>(run: () => Promise<T>) {
+  const previous = pendingOperation ?? Promise.resolve();
+  const operation = previous.then(run, run);
+  pendingOperation = operation;
+  return operation.finally(() => {
+    if (pendingOperation === operation) pendingOperation = undefined;
+  });
+}
 
 export function useAndroidSadaDownloads(
   canDownload: boolean,
@@ -61,7 +72,6 @@ export function useAndroidSadaDownloads(
   });
   const library = libraryQuery.data ?? emptyLibrary;
   const status = statusQuery.data ?? {};
-  const pendingOperation = useRef(false);
   useEffect(() => {
     if (!enabled) return;
     const listener = onAndroidDownloadsCancelled(() => {
@@ -86,9 +96,7 @@ export function useAndroidSadaDownloads(
     downloadGroupProgress(group, status, preparing);
 
   async function save(group: SadaDownloadGroup) {
-    if (!canDownload || pendingOperation.current || !group.tracks.length)
-      return;
-    pendingOperation.current = true;
+    if (!canDownload || !group.tracks.length) return;
     const generation = downloadSession();
     const preparation = prepareDownload(group.id);
     setPreparing(group.tracks.map(({ id }) => id));
@@ -141,7 +149,6 @@ export function useAndroidSadaDownloads(
       preparation.finish();
       await refreshStatus();
       setPreparing([]);
-      pendingOperation.current = false;
     }
   }
 
@@ -157,7 +164,6 @@ export function useAndroidSadaDownloads(
   }
 
   async function remove(group: SadaDownloadGroup) {
-    if (pendingOperation.current) return;
     const { inferredReciter, affectedGroups } = planDownloadRemoval(
       library,
       group
@@ -172,22 +178,30 @@ export function useAndroidSadaDownloads(
           : 'Recordings saved separately or in another downloaded group will stay on this phone.',
       yesLabel: 'Remove',
     });
-    if (!confirm || pendingOperation.current) return;
-    pendingOperation.current = true;
-    try {
-      let files: string[] = [];
-      await changed((previous) => {
-        const removal = planDownloadRemoval(previous, group);
-        files = removal.files;
-        return removal.next;
-      });
-      await Promise.all(files.map(deleteDownload));
-    } catch {
-      toast.error(new Error('Could not remove the download. Try again.'));
-    } finally {
-      await refreshStatus();
-      pendingOperation.current = false;
-    }
+    if (!confirm) return [];
+    return runOperation(async () => {
+      let removed: string[] = [];
+      try {
+        const { files } = planDownloadRemoval(await loadDeviceLibrary(), group);
+        const results = await Promise.allSettled(files.map(deleteDownload));
+        removed = files.filter(
+          (_, index) => results[index].status === 'fulfilled'
+        );
+        if (removed.length === files.length)
+          await changed(
+            (previous) => planDownloadRemoval(previous, group).next
+          );
+        else
+          toast.error(
+            new Error('Could not remove some recordings. Try again.')
+          );
+      } catch {
+        toast.error(new Error('Could not remove the download. Try again.'));
+      } finally {
+        await refreshStatus();
+      }
+      return removed;
+    });
   }
 
   const downloads: SadaDownloads = {
@@ -222,12 +236,10 @@ export function useAndroidSadaDownloads(
     progress,
     save: canDownload
       ? (group) => {
-          void save(group);
+          if (!pendingOperation) void runOperation(() => save(group));
         }
       : undefined,
-    remove: (group) => {
-      void remove(group);
-    },
+    remove,
     cancel: (group) => {
       void cancel(group);
     },

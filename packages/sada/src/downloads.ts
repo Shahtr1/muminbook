@@ -27,5 +27,5 @@ export interface SadaDownloads {
   };
   save?: (group: SadaDownloadGroup) => void;
   cancel?: (group: SadaDownloadGroup) => void;
-  remove: (group: SadaDownloadGroup) => void;
+  remove: (group: SadaDownloadGroup) => Promise<readonly string[]>;
 }

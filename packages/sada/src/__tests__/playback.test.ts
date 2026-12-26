@@ -7,6 +7,53 @@ import {
 } from '../playbackSessions';
 import { initialPlayback, playbackReducer, shuffledQueue } from '../playback';
 
+it('prunes removed recordings without interrupting the current recording', () => {
+  const [first, current] = sampleQueue;
+  const playing = {
+    ...initialPlayback,
+    status: 'playing' as const,
+    queue: [first, current],
+    originalQueue: [current, first],
+    index: 1,
+    position: 36,
+    mediaRevision: 1,
+  };
+  expect(
+    playbackReducer(playing, {
+      type: 'removeRecordings',
+      ids: new Set([first.id]),
+    })
+  ).toEqual({
+    ...playing,
+    queue: [current],
+    originalQueue: [current],
+    index: 0,
+  });
+  expect(
+    playbackReducer(playing, {
+      type: 'removeRecordings',
+      ids: new Set(['unrelated']),
+    })
+  ).toBe(playing);
+});
+
+it('clears active playback when its recording is removed, even with other recordings queued', () => {
+  expect(
+    playbackReducer(
+      {
+        ...initialPlayback,
+        queue: sampleQueue,
+        position: 36,
+        status: 'playing',
+        volume: 42,
+        origin: 'downloads',
+        mediaDuration: 90,
+      },
+      { type: 'removeRecordings', ids: new Set([sampleQueue[0].id]) }
+    )
+  ).toEqual({ ...initialPlayback, volume: 42 });
+});
+
 it('includes a stream URL for each surah in Quran order for every reciter', async () => {
   const sets = [
     { id: '7', name: 'Alafasy', style: null, qiraat: null, beta: false },

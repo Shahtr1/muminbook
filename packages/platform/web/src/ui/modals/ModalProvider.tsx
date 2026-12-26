@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ModalHost, type ConfirmationConfig } from './ModalHost';
 import { ModalContext, type ConfirmationOptions } from './ModalContext';
 
@@ -7,23 +7,25 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
     null
   );
 
-  const closeModal = () => setModalConfig(null);
+  const pending = useRef<((confirmed: boolean) => void) | null>(null);
 
-  const confirm = (options: ConfirmationOptions) =>
-    new Promise<boolean>((resolve) => {
-      if (modalConfig) return; // prevent stacking
+  const confirm = (options: ConfirmationOptions) => {
+    if (pending.current) return Promise.resolve(false);
+    return new Promise<boolean>((resolve) => {
+      const settle = (confirmed: boolean) => {
+        if (pending.current !== resolve) return;
+        pending.current = null;
+        setModalConfig(null);
+        resolve(confirmed);
+      };
+      pending.current = resolve;
       setModalConfig({
         ...options,
-        onConfirm: () => {
-          resolve(true);
-          closeModal();
-        },
-        onCancel: () => {
-          resolve(false);
-          closeModal();
-        },
+        onConfirm: () => settle(true),
+        onCancel: () => settle(false),
       });
     });
+  };
 
   return (
     <ModalContext.Provider value={{ confirm }}>
