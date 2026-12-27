@@ -15,10 +15,13 @@ final class QiblaDotDial {
 
     private QiblaDotDial() {}
 
-    static Bitmap render(double bearing, double heading) {
+    static Bitmap render(double bearing, double heading, boolean live) {
         var bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         var canvas = new Canvas(bitmap);
         var paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean hasHeading = Double.isFinite(heading);
+        canvas.save();
+        if (hasHeading) canvas.rotate((float)-heading, CENTER, CENTER);
         paint.setColor(DIM);
         for (int mark = 0; mark < 48; mark++) {
             double angle = Math.PI * mark / 24;
@@ -30,8 +33,13 @@ final class QiblaDotDial {
         PrayerDotDisplay.drawLine(canvas, paint, "E", 3, CENTER + 79, CENTER, 24);
         PrayerDotDisplay.drawLine(canvas, paint, "S", 3, CENTER, CENTER + 79, 24);
         PrayerDotDisplay.drawLine(canvas, paint, "W", 3, CENTER - 79, CENTER, 24);
-        if (Double.isFinite(heading)) drawNeedle(canvas, paint, heading);
-        if (Double.isFinite(bearing)) drawKaaba(canvas, paint, bearing);
+        canvas.restore();
+        if (hasHeading || (!live && Double.isFinite(bearing))) {
+            drawNeedle(canvas, paint, hasHeading ? 0 : bearing);
+        }
+        if (Double.isFinite(bearing)) {
+            drawKaaba(canvas, paint, hasHeading ? QiblaHeading.relativeAngle(bearing, heading) : bearing);
+        }
         return bitmap;
     }
 

@@ -85,7 +85,7 @@ public final class QiblaWidget extends AppWidgetProvider {
             double bearing = direction(location.latitude(), location.longitude());
             if (Double.isFinite(bearing)) {
                 int degrees = (int)Math.floorMod(Math.round(bearing), 360L);
-                return view(context, bearing, bearing, context.getString(R.string.qibla_widget_bearing, degrees), false);
+                return view(context, bearing, Double.NaN, context.getString(R.string.qibla_widget_bearing, degrees), false);
             }
         } catch (JSONException | RuntimeException failure) {
             Log.w("MuminbookPrayers", "Could not update the Qibla widget", failure);
@@ -101,7 +101,7 @@ public final class QiblaWidget extends AppWidgetProvider {
             ? PendingIntent.getForegroundService(context, LIVE_REQUEST,
                 new Intent(context, QiblaWidgetService.class), PendingIntent.FLAG_IMMUTABLE)
             : open;
-        view.setImageViewBitmap(R.id.qibla_widget, QiblaDotDial.render(bearing, heading));
+        view.setImageViewBitmap(R.id.qibla_widget, QiblaDotDial.render(bearing, heading, running));
         view.setContentDescription(R.id.qibla_widget, description);
         view.setOnClickPendingIntent(R.id.qibla_widget, open);
         view.setImageViewResource(R.id.qibla_widget_control, running ? R.drawable.qibla_widget_stop : R.drawable.qibla_widget_start);

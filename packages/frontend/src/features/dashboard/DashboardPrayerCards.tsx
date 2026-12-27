@@ -7,12 +7,12 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { useQuery } from '@tanstack/react-query';
 import {
   useCallback,
   useEffect,
+  useId,
   useState,
   type ReactElement,
   type ReactNode,
@@ -28,6 +28,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { DashboardTile } from './DashboardTile';
 import { CompassDial } from './CompassDial';
 import { useOpenAndroidQibla } from './hooks/useOpenAndroidQibla';
+import { useAndroidCompassHeading } from './hooks/useAndroidCompassHeading';
 import { dashboardGlass } from './dashboardAppearance';
 import {
   getQiblaDirection,
@@ -38,19 +39,6 @@ import {
 
 type Card = { name: string; content: ReactNode };
 type CardsRender = (cards: { prayer: Card; qibla: Card }) => ReactNode;
-type HeadingReading = {
-  degrees?: number;
-  calibrate?: boolean;
-  level?: boolean;
-};
-const Compass = registerPlugin<{
-  start(coords: DashboardCoordinates): Promise<{ available: boolean }>;
-  stop(): Promise<void>;
-  addListener(
-    name: 'heading',
-    listener: (value: HeadingReading) => void
-  ): Promise<PluginListenerHandle>;
-}>('MuminbookQiblaCompass');
 const bearingFormat = new Intl.NumberFormat(undefined, {
   maximumFractionDigits: 2,
 });
@@ -423,9 +411,14 @@ export function QiblaCompass({
   const [device, setDevice] = useState<DashboardCoordinates>();
   const [locating, setLocating] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [reading, setReading] = useState<HeadingReading>();
-  const latitude = device?.latitude;
-  const longitude = device?.longitude;
+  const [useSavedLocation, setUseSavedLocation] = useState(false);
+  const [showCalibration, setShowCalibration] = useState(false);
+  const calibrationId = useId();
+  const livePosition = useDeviceHeading
+    ? (device ?? (useSavedLocation ? location : undefined))
+    : undefined;
+  const compass = useAndroidCompassHeading(livePosition);
+  const reading = compass && 'reading' in compass ? compass.reading : undefined;
   useEffect(() => {
     if (!useDeviceHeading) return;
     let active = true;
@@ -440,27 +433,6 @@ export function QiblaCompass({
       active = false;
     };
   }, [useDeviceHeading]);
-  useEffect(() => {
-    if (!useDeviceHeading || latitude === undefined || longitude === undefined)
-      return;
-    let active = true;
-    let listener: PluginListenerHandle | undefined;
-    void Compass.addListener('heading', (value) => {
-      if (active) setReading(value);
-    })
-      .then(async (handle) => {
-        if (!active) return handle.remove();
-        listener = handle;
-        await Compass.start({ latitude, longitude });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      void listener?.remove();
-      void Compass.stop().catch(() => {});
-    };
-  }, [useDeviceHeading, latitude, longitude]);
-
   async function locate() {
     setLocating(true);
     setFailed(false);
@@ -481,7 +453,7 @@ export function QiblaCompass({
   const position = device ?? location;
   const direction = position && getQiblaDirection(position);
   const bearing = direction?.bearing;
-  const heading = device ? reading?.degrees : undefined;
+  const heading = reading?.degrees;
   const turn =
     bearing === undefined || heading === undefined
       ? undefined
@@ -490,8 +462,22 @@ export function QiblaCompass({
     turn === undefined
       ? undefined
       : Math.abs(turn) <= 4
-        ? 'Facing Qibla'
+        ? (reading?.accuracy ?? 0) > 8
+          ? 'Near Qibla'
+          : 'Facing Qibla'
         : `Turn ${turn < 0 ? 'left' : 'right'} ${Math.round(Math.abs(turn))}°`;
+  let compassHint: string | undefined;
+  if (livePosition && bearing !== undefined && heading === undefined) {
+    if (reading?.interference)
+      compassHint =
+        'Magnetic interference detected. Move away from magnets and metal.';
+    else if (reading?.calibrate)
+      compassHint =
+        'Low compass accuracy. Move your phone in a figure eight to calibrate.';
+    else if (reading?.level)
+      compassHint = 'Hold your phone flat with the screen facing up.';
+    else if (compass) compassHint = 'Live compass unavailable.';
+  }
   const bearingLabel =
     bearing === undefined
       ? undefined
@@ -508,7 +494,11 @@ export function QiblaCompass({
       gap="2"
       textAlign="center"
     >
-      <CompassDial bearing={bearing} heading={heading} />
+      <CompassDial
+        bearing={bearing}
+        heading={heading}
+        live={useDeviceHeading}
+      />
       {status && (
         <Text fontSize="lg" fontWeight="bold">
           {status}
@@ -542,26 +532,81 @@ export function QiblaCompass({
             : `About ${distanceFormat.format(distanceKm)} km to the Kaaba`}
         </Text>
       )}
-      {device && reading?.calibrate && (
-        <Text>Move your phone in a figure eight to calibrate.</Text>
+      {useDeviceHeading && bearing !== undefined && heading === undefined && (
+        <Text fontSize="sm">North-up bearing</Text>
       )}
-      {device && reading?.level && (
-        <Text>Hold your phone flatter to read the compass.</Text>
+      {compassHint && <Text role="status">{compassHint}</Text>}
+      {heading !== undefined && reading?.accuracy !== undefined && (
+        <Text fontSize="sm">
+          Estimated heading accuracy ±{Math.max(1, Math.ceil(reading.accuracy))}
+          °
+        </Text>
       )}
-      {device &&
-        bearingLabel &&
-        heading === undefined &&
-        !reading?.calibrate &&
-        !reading?.level && <Text>Live compass unavailable.</Text>}
       {failed && <Text>Could not access your current location.</Text>}
-      {(isAndroidApp ? !device : !position) && (
-        <Button
-          mt="3"
-          variant="outline"
-          disabled={locating}
-          onClick={isAndroidApp ? () => void locate() : webLocate}
-        >
-          {locating ? 'Finding location…' : 'Use my location'}
+      {useDeviceHeading && (
+        <Stack align="center" width="full" gap="2" mt="2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={locating}
+            onClick={() => void locate()}
+          >
+            {locating
+              ? 'Finding location…'
+              : device
+                ? 'Refresh location'
+                : 'Use my location'}
+          </Button>
+          {!device && location && !useSavedLocation && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => setUseSavedLocation(true)}
+            >
+              Use saved prayer location
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-controls={calibrationId}
+            aria-expanded={showCalibration}
+            onClick={() => setShowCalibration(!showCalibration)}
+          >
+            Calibrate compass
+          </Button>
+          <Stack
+            id={calibrationId}
+            hidden={!showCalibration}
+            gap="2"
+            fontSize="sm"
+          >
+            <Text>
+              Remove any magnetic case and move away from metal and electronics.
+            </Text>
+            <Text>
+              Move your phone slowly in a figure eight a few times. Then hold it
+              flat, screen up, and check the reading.
+            </Text>
+            {!livePosition && (
+              <Text>Choose a location above to check the live compass.</Text>
+            )}
+            {heading !== undefined && <Text>Compass heading available.</Text>}
+            <Button asChild size="sm" variant="ghost" alignSelf="center">
+              <a
+                href="https://qiblafinder.withgoogle.com/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open Google Qibla Finder
+              </a>
+            </Button>
+          </Stack>
+        </Stack>
+      )}
+      {!isAndroidApp && !position && (
+        <Button mt="3" variant="outline" onClick={webLocate}>
+          Use my location
         </Button>
       )}
       {children}

@@ -51,10 +51,18 @@ public class QiblaCompassPlugin extends Plugin {
         if (requested) headings.resume();
     }
 
-    private void sendHeading(QiblaHeadingSensor.Reading reading) {
+    private void sendHeading(QiblaHeading.Reading reading) {
         if (!requested) return;
-        if (reading.calibrate()) notifyListeners("heading", new JSObject().put("calibrate", true));
-        else if (reading.level()) notifyListeners("heading", new JSObject().put("level", true));
-        else notifyListeners("heading", new JSObject().put("degrees", reading.degrees()));
+        var result = new JSObject();
+        switch (reading.status()) {
+            case INTERFERENCE -> result.put("interference", true);
+            case CALIBRATE -> result.put("calibrate", true);
+            case HOLD_FLAT -> result.put("level", true);
+            case READY -> {
+                result.put("degrees", reading.degrees());
+                if (Double.isFinite(reading.accuracy())) result.put("accuracy", reading.accuracy());
+            }
+        }
+        notifyListeners("heading", result);
     }
 }

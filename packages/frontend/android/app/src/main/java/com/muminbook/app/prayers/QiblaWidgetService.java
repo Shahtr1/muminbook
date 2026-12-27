@@ -76,10 +76,14 @@ public final class QiblaWidgetService extends Service {
         return START_NOT_STICKY;
     }
 
-    private void publish(QiblaHeadingSensor.Reading reading) {
+    private void publish(QiblaHeading.Reading reading) {
         if (frame == null) return;
-        int hint = reading.calibrate() ? R.string.qibla_widget_calibrate
-            : reading.level() ? R.string.qibla_widget_hold_flat : 0;
+        int hint = switch (reading.status()) {
+            case INTERFERENCE -> R.string.qibla_widget_interference;
+            case CALIBRATE -> R.string.qibla_widget_calibrate;
+            case HOLD_FLAT -> R.string.qibla_widget_hold_flat;
+            case READY -> 0;
+        };
         double heading = Double.isFinite(reading.degrees()) ? Math.rint(reading.degrees()) : Double.NaN;
         var next = new Frame(frame.bearing(), heading, hint);
         if (!next.equals(frame)) {
