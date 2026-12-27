@@ -1,4 +1,5 @@
 import { Flex, useBreakpointValue } from '@chakra-ui/react';
+import { MuminbookMark } from '@/app/icons/MuminbookMark';
 import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { NavItem } from '@/app/navigation/NavItem';
@@ -56,10 +57,16 @@ export const Navbar = () => {
         }}
       >
         <Flex align="center" height="100%" gap={2} flex={1} minW={0}>
-          <MuminbookWordmark
-            w={{ base: '110px', md: '150px' }}
+          <MuminbookMark
+            w="45px"
+            fit="fill"
             cursor="pointer"
-            display={{ base: isFocused ? 'none' : 'block', md: 'block' }}
+            display={{ base: isFocused ? 'none' : 'block', md: 'none' }}
+            onClick={() => navigate('/')}
+          />
+          <MuminbookWordmark
+            cursor="pointer"
+            display={{ base: 'none', md: 'block' }}
             onClick={() => navigate('/')}
           />
           <Flex

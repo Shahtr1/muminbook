@@ -48,20 +48,28 @@ test('the complete Muminbook logo appears on account entry pages', async ({
   }
 });
 
-test('the complete Muminbook logo fits the signed-in navigation', async ({
+test('the signed-in navigation shows the compact mark on mobile', async ({
   page,
 }) => {
   await mockAccount(page, {});
-  if (page.viewportSize()!.width < 768)
-    await page.setViewportSize({ width: 320, height: 844 });
+  const compact = page.viewportSize()!.width < 768;
+  if (compact) await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const header = page.getByRole('banner');
-  const logo = await expectFullMuminbookLogo(header);
-  const logoBounds = await logo.boundingBox();
+  if (compact) {
+    const logo = header.getByRole('img', {
+      name: 'Muminbook Logo',
+      exact: true,
+    });
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveJSProperty('naturalWidth', 72);
+    await expect(logo).toHaveCSS('width', '45px');
+  } else {
+    await expectFullMuminbookLogo(header);
+  }
   const themeBounds = await header
     .getByRole('button', { name: 'Toggle Dark Mode' })
     .boundingBox();
-  expect(logoBounds!.width).toBeGreaterThanOrEqual(60);
   expect(themeBounds!.x + themeBounds!.width).toBeLessThanOrEqual(
     page.viewportSize()!.width
   );
