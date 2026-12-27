@@ -3,7 +3,7 @@ import { Text } from '@chakra-ui/react';
 
 export const BannerNode = ({ data }) => {
   return (
-    <TreeNode>
+    <TreeNode handles={data.handles}>
       <Text
         fontSize="8px"
         fontWeight="bold"

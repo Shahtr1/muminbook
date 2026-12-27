@@ -4,7 +4,10 @@ import {
   CommonTextNode,
   TreeNode,
 } from '@/features/family-tree/nodes/TreeNode';
-import type { FamilyTreeMember } from '@/features/family-tree/types';
+import type {
+  FamilyTreeHandle,
+  FamilyTreeMember,
+} from '@/features/family-tree/types';
 
 export function CaliphMedallion({ uuid }: { uuid: string }) {
   const rim = useColorModeValue('yellow.500', 'yellow.300');
@@ -47,10 +50,10 @@ export function CaliphNode({
   data: Pick<
     FamilyTreeMember,
     'uuid' | 'biblicalName' | 'islamicName' | 'arabicName'
-  >;
+  > & { handles: FamilyTreeHandle[] };
 }) {
   return (
-    <TreeNode>
+    <TreeNode handles={data.handles}>
       <Flex flexDirection="column">
         <CaliphMedallion uuid={data.uuid} />
         <CommonTextNode data={data} />

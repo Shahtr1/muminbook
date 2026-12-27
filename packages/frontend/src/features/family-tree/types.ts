@@ -8,3 +8,8 @@ export interface FamilyTreeMember {
   parents?: string[];
   label?: string | null;
 }
+
+export type FamilyTreeHandle = {
+  id: 'top' | 'bottom' | 'left' | 'right';
+  type: 'source' | 'target';
+};

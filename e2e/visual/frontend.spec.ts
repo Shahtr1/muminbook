@@ -7694,7 +7694,7 @@ for (const mode of ['light', 'dark'] as const) {
         .locator('.react-flow__node')
         .filter({ hasText: 'Idris' });
       await expect(treeNode).toHaveClass(/\bdraggable\b/);
-      await expect(treeNode.locator('.react-flow__handle')).toHaveCount(8);
+      await expect(treeNode.locator('.react-flow__handle')).toHaveCount(1);
       await expect(
         treeNode.locator('.react-flow__handle.connectable')
       ).toHaveCount(0);

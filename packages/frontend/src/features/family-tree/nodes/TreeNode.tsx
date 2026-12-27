@@ -1,43 +1,26 @@
 import { Handle, Position } from '@xyflow/react';
-import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import type { ReactNode } from 'react';
-import { Flex, Text } from '@chakra-ui/react';
+import type { FamilyTreeHandle, FamilyTreeMember } from '../types';
 
 export const CommonTextNode = ({
   data,
-  width = '100%',
-  color = useColorModeValue('node', 'whiteAlpha.900'),
+  onCard = false,
+}: {
+  data: Pick<FamilyTreeMember, 'biblicalName' | 'islamicName' | 'arabicName'>;
+  onCard?: boolean;
 }) => {
   return (
-    <Flex
-      w={width}
-      flexDirection="column"
-      fontSize="5px"
-      justify="center"
-      align="center"
-    >
-      {data.biblicalName !== data.islamicName && (
-        <Text textAlign="center" color={color}>
-          {data.biblicalName}
-        </Text>
+    <div className="family-tree-node-label" data-on-card={onCard || undefined}>
+      {data.biblicalName && data.biblicalName !== data.islamicName && (
+        <p>{data.biblicalName}</p>
       )}
-      <Text textAlign="center" color={color} fontSize="1.4em" fontWeight="bold">
-        {data.islamicName}
-      </Text>
+      <p className="family-tree-islamic-name">{data.islamicName}</p>
       {data.arabicName && (
-        <Text
-          lang="ar"
-          dir="rtl"
-          fontFamily="ArabicFont, serif"
-          textAlign="center"
-          color={color}
-          fontSize="13px"
-          lineHeight="1.2"
-        >
+        <p lang="ar" dir="rtl">
           {data.arabicName}
-        </Text>
+        </p>
       )}
-    </Flex>
+    </div>
   );
 };
 
@@ -48,29 +31,33 @@ const handlePositions = {
   right: Position.Right,
 };
 
-export function TreeNode({ children }: { children: ReactNode }) {
+export function TreeNode({
+  children,
+  handles,
+}: {
+  children: ReactNode;
+  handles: FamilyTreeHandle[];
+}) {
   return (
     <>
       {children}
-      {(['target', 'source'] as const).flatMap((type) =>
-        Object.entries(handlePositions).map(([id, position]) => (
-          <Handle
-            key={type + id}
-            id={id}
-            type={type}
-            position={position}
-            isConnectable={false}
-            isConnectableStart={false}
-            isConnectableEnd={false}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              width: 0,
-              height: 0,
-            }}
-          />
-        ))
-      )}
+      {handles.map(({ id, type }) => (
+        <Handle
+          key={type + id}
+          id={id}
+          type={type}
+          position={handlePositions[id]}
+          isConnectable={false}
+          isConnectableStart={false}
+          isConnectableEnd={false}
+          style={{
+            background: 'transparent',
+            border: 'none',
+            width: 0,
+            height: 0,
+          }}
+        />
+      ))}
     </>
   );
 }

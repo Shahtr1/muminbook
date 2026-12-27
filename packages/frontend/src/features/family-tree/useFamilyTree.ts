@@ -7,6 +7,7 @@ const useFamilyTree = (opts = {}) => {
   const { data: familyTree = [], ...rest } = useQuery({
     queryKey: [FAMILY_TREE],
     queryFn: getFamilyTree,
+    staleTime: 60_000,
     ...opts,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
