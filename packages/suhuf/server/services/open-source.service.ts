@@ -35,12 +35,34 @@ export async function openSource(
   const fileType = fileId ? FileType.User : FileType.Reading;
   const id = `${fileId ? 'file' : 'book'}:${fileId ?? source.source}`;
   const division = source.kind === 'book' ? source.division : undefined;
+  const ayahUuid = source.kind === 'book' ? source.ayahUuid : undefined;
+  const positionKey =
+    division && ayahUuid !== undefined
+      ? Buffer.from(
+          JSON.stringify([
+            fileType,
+            source.source,
+            division.divisionType,
+            division.divisionNumber,
+          ])
+        ).toString('hex')
+      : undefined;
   try {
     const { suhuf } = await createSuhuf(
       {
         userId,
         title: source.name ?? 'Untitled Suhuf',
         config: {
+          ...(positionKey && {
+            positions: {
+              [positionKey]: {
+                id: `ayah-${ayahUuid}`,
+                uuid: ayahUuid,
+                word: 0,
+                offset: 0,
+              },
+            },
+          }),
           panels: [
             {
               direction: Direction.Left,

@@ -97,20 +97,20 @@ export const recipes = {
         },
         solid: {
           bg: {
-            base: 'brand.500',
-            _dark: 'brand.400',
+            base: 'var(--dialog-action-bg, {colors.brand.500})',
+            _dark: 'var(--dialog-action-bg, {colors.brand.400})',
           },
-          color: 'white',
+          color: 'var(--dialog-action-color, {colors.white})',
           _hover: {
             bg: {
-              base: 'brand.600',
-              _dark: 'brand.300',
+              base: 'var(--dialog-action-hover, {colors.brand.600})',
+              _dark: 'var(--dialog-action-hover, {colors.brand.300})',
             },
           },
           _active: {
             bg: {
-              base: 'brand.700',
-              _dark: 'brand.200',
+              base: 'var(--dialog-action-active, {colors.brand.700})',
+              _dark: 'var(--dialog-action-active, {colors.brand.200})',
             },
           },
         },

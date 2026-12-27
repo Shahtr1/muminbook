@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { supportedQuranRecitationStyle } from '@muminbook/core';
 import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { log } from '../../../utils/log.js';
@@ -23,6 +24,16 @@ const reciters = z.object({
 
 const readCatalog = () => QuranRecitationCatalogModel.findById(source).lean();
 
+function supportedRecording({
+  id,
+  style,
+}: {
+  id: string;
+  style: string | null;
+}) {
+  return Boolean(supportedQuranRecitationStyle(style, id));
+}
+
 export async function requireRecitationCatalog() {
   const catalog = await readCatalog();
   appAssert(
@@ -30,7 +41,10 @@ export async function requireRecitationCatalog() {
     SERVICE_UNAVAILABLE,
     'The Quran recitation catalog is unavailable.'
   );
-  return { sets: catalog.sets, syncedAt: catalog.syncedAt };
+  return {
+    sets: catalog.sets.filter(supportedRecording),
+    syncedAt: catalog.syncedAt,
+  };
 }
 
 async function fetchCatalog() {
@@ -48,13 +62,18 @@ async function fetchCatalog() {
   const { reciters: entries } = reciters.parse(await client.chapterReciters());
   if (new Set(entries.map(({ id }) => id)).size !== entries.length)
     throw new Error('Quran Foundation returned duplicate chapter reciters.');
-  return entries.map(({ id, name, style, qirat, beta }) => ({
-    id: String(id),
-    name,
-    style: style.name,
-    qiraat: qirat.name,
-    beta,
-  }));
+  const sets = entries
+    .map(({ id, name, style, qirat, beta }) => ({
+      id: String(id),
+      name,
+      style: style.name,
+      qiraat: qirat.name,
+      beta,
+    }))
+    .filter(supportedRecording);
+  if (!sets.length)
+    throw new Error('Quran Foundation returned no supported chapter reciters.');
+  return sets;
 }
 
 export async function refreshRecitationsIfDue() {
@@ -62,7 +81,8 @@ export async function refreshRecitationsIfDue() {
   const previous = await readCatalog();
   if (
     previous?.syncedAt &&
-    now.getTime() - previous.syncedAt.getTime() < week
+    now.getTime() - previous.syncedAt.getTime() < week &&
+    previous.sets?.every(supportedRecording)
   ) {
     log.info('The chapter recitation catalog is current.');
     return;

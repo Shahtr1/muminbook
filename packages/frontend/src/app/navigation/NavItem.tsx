@@ -46,8 +46,7 @@ export const NavItem = ({
       align="center"
       h="100%"
       w={{
-        base: '45px',
-        sm: '65px',
+        base: 'var(--muminbook-nav-action-width, 45px)',
         md: '80px',
       }}
       borderBottom="2px solid"

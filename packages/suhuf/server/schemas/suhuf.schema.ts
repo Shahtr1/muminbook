@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { nameSchema } from '@muminbook/server/schemas/name.schema';
-import { QuranDivisionType } from '@muminbook/core';
+import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 
 export const createSuhufSchema = z.object({
   title: z.string().min(1).max(100).optional(),
@@ -22,6 +22,7 @@ export const openSourceSchema = z.discriminatedUnion('kind', [
         'sahih-muslim',
       ]),
       name: z.string().trim().min(1).max(100).optional(),
+      ayahUuid: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
       division: z
         .discriminatedUnion('divisionType', [
           z.strictObject({
@@ -38,7 +39,16 @@ export const openSourceSchema = z.discriminatedUnion('kind', [
     .refine(({ source, division }) => !division || source === 'indopak', {
       path: ['division'],
       message: 'Choose the Arabic Quran to open a Quran division.',
-    }),
+    })
+    .refine(
+      ({ division, ayahUuid }) =>
+        ayahUuid === undefined ||
+        division?.divisionType === QuranDivisionType.Surah,
+      {
+        path: ['ayahUuid'],
+        message: 'Choose a surah to open at an ayah.',
+      }
+    ),
   z.strictObject({
     kind: z.literal('file'),
     source: z

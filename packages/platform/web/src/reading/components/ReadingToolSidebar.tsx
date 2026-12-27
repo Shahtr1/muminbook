@@ -103,9 +103,11 @@ export const ReadingToolSidebar = ({
   onTextScaleChange,
   orientation = 'vertical',
   readOnly = orientation === 'horizontal',
+  showEditingTools = !readOnly,
   background,
   leadingActions,
   compactButtons = false,
+  bookmarkAction,
 }: {
   onToolSelect?: (id: string) => void;
   activeTool?: 'text-select' | 'comment' | 'highlight';
@@ -115,6 +117,7 @@ export const ReadingToolSidebar = ({
   onTextScaleChange?: (change: number) => void;
   orientation?: 'vertical' | 'horizontal';
   readOnly?: boolean;
+  showEditingTools?: boolean;
   background?: string;
   leadingActions?: {
     label: string;
@@ -122,6 +125,12 @@ export const ReadingToolSidebar = ({
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   }[];
   compactButtons?: boolean;
+  bookmarkAction?: {
+    saved: boolean;
+    disabled?: boolean;
+    content: ReactNode;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  };
 }) => {
   const { border, surface, icon } = useSemanticColors();
   const rail = useContext(WindowAppearanceContext)?.readerRail;
@@ -142,8 +151,9 @@ export const ReadingToolSidebar = ({
     disabled?: boolean;
     id?: string;
     shortcut?: string;
+    pressed?: boolean;
   }[] = (
-    readOnly
+    !showEditingTools
       ? []
       : [
           {
@@ -176,6 +186,16 @@ export const ReadingToolSidebar = ({
     ),
     onClick: () => onToolSelect?.(id),
   }));
+  if (bookmarkAction && !readOnly) {
+    tools.push({
+      label: bookmarkAction.saved ? 'Remove bookmark' : 'Bookmark passage',
+      shortcut: 'B',
+      content: bookmarkAction.content,
+      onClick: bookmarkAction.onClick,
+      pressed: bookmarkAction.saved,
+      disabled: bookmarkAction.disabled,
+    });
+  }
   if (leadingActions?.length) tools.unshift(...leadingActions);
   if (textScale !== undefined && onTextScaleChange) {
     tools.push(
@@ -242,13 +262,15 @@ export const ReadingToolSidebar = ({
               type="button"
               aria-label={item.label}
               aria-keyshortcuts={item.shortcut}
-              aria-pressed={item.id ? activeTool === item.id : undefined}
+              aria-pressed={item.id ? activeTool === item.id : item.pressed}
               disabled={item.disabled}
               _hover={{ bg: iconHoverGray }}
               _disabled={{ opacity: 0.45 }}
               display="grid"
               placeItems="center"
-              color={item.id === activeTool ? icon.active : iconColor}
+              color={
+                item.id === activeTool || item.pressed ? icon.active : iconColor
+              }
               fontSize={rail?.labelFontSize ?? 'xs'}
               fontWeight="semibold"
               css={[

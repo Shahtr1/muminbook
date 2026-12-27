@@ -221,7 +221,8 @@ export const WindowTabBar = ({
                     color={text.primary}
                     _hover={{ bg: icon.hover }}
                     _disabled={{ cursor: 'default' }}
-                    onClick={() => {
+                    onClick={(event) => {
+                      playback?.onActivate?.(event.detail > 0);
                       setPlaybackPanel(undefined);
                       onOpen(tab);
                     }}
@@ -296,6 +297,7 @@ export const WindowTabBar = ({
             {(playback) => (
               <WindowTabPlaybackPopover
                 accent={accent}
+                activeWindowId={activeWindowId}
                 appearance={appearance}
                 // Close the playback layer as the confirmation opens so the
                 // dialog cannot be dismissed with the playback layer.

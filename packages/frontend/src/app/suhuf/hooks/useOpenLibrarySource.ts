@@ -36,7 +36,8 @@ export function useOpenLibrarySource() {
     source: string,
     name: string,
     existingSuhufId?: string,
-    division?: QuranDivisionSelection
+    division?: QuranDivisionSelection,
+    ayahUuid?: number
   ): Promise<boolean> => {
     if (pending.current) return false;
     const accountId = client.getQueryData<User>([AUTH])?._id;
@@ -58,6 +59,7 @@ export function useOpenLibrarySource() {
             source,
             name: name.slice(0, 100),
             ...(division && { division }),
+            ...(ayahUuid !== undefined && { ayahUuid }),
           });
       if (!canContinue()) return false;
       let destinationTitle = '';

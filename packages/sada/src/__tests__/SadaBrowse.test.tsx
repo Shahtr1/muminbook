@@ -38,6 +38,63 @@ function createPlaylist() {
   return within(screen.getByRole('dialog', { name: 'Create playlist' }));
 }
 
+it('filters reciters by style, opens the help popover, and returns to the same style', async () => {
+  const sample = previewRecitations[0];
+  renderBrowse({
+    catalog: [
+      {
+        ...sample,
+        id: '1:1',
+        reciter: 'Abdul Basit · Mujawwad',
+        recordingSetId: '1',
+        recordingStyle: 'Mujawwad',
+      },
+      {
+        ...sample,
+        id: '2:1',
+        reciter: 'Abdul Basit · Murattal',
+        recordingSetId: '2',
+        recordingStyle: 'Murattal',
+      },
+      {
+        ...sample,
+        id: '168:1',
+        reciter: 'Al-Minshawi with kids',
+        recordingSetId: '168',
+        recordingStyle: 'Kids repeat',
+      },
+    ],
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+  expect(screen.getByRole('button', { name: 'Murattal' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  expect(
+    screen.getByRole('button', { name: 'Abdul Basit · Murattal' })
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: 'Al-Minshawi with kids' })
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Mujawwad' }));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'About recitation styles' })
+  );
+  expect(await screen.findByText(/Measured, steady recitation/)).toBeVisible();
+  expect(screen.getByText(/Expressive recitation/)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'About recitation styles' })
+  );
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Abdul Basit · Mujawwad' })
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Back to reciters' }));
+  expect(screen.getByRole('button', { name: 'Mujawwad' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
 it('clears the playlist filter after saving and opens the edited order', async () => {
   const onOpenPlaylist = vi.fn();
   renderBrowse({ onOpenPlaylist });

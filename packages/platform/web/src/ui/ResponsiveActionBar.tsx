@@ -26,6 +26,7 @@ export type ResponsiveAction = ActionIdentity & {
   onSelect: () => void;
   danger?: boolean;
   pressed?: boolean;
+  showPressedIndicator?: boolean;
   disabled?: boolean;
   hint?: string;
   labelStyle?: TextProps;
@@ -147,16 +148,17 @@ function ActionMenuRow({
       ) : (
         action.label
       )}
-      {action.pressed !== undefined && (
-        <Icon
-          as={LuCheck}
-          aria-hidden="true"
-          data-action-checked={action.pressed ? '' : undefined}
-          marginInlineStart="auto"
-          flexShrink={0}
-          visibility={action.pressed ? 'visible' : 'hidden'}
-        />
-      )}
+      {action.pressed !== undefined &&
+        action.showPressedIndicator !== false && (
+          <Icon
+            as={LuCheck}
+            aria-hidden="true"
+            data-action-checked={action.pressed ? '' : undefined}
+            marginInlineStart="auto"
+            flexShrink={0}
+            visibility={action.pressed ? 'visible' : 'hidden'}
+          />
+        )}
     </Button>
   );
 }
@@ -299,7 +301,8 @@ export function ResponsiveActionBar({
       onClick={action?.onSelect}
     >
       {icon}
-      {(disclosure || action?.pressed) && (
+      {(disclosure ||
+        (action?.pressed && action.showPressedIndicator !== false)) && (
         <Icon
           as={disclosure ? LuChevronDown : LuCheck}
           aria-hidden="true"

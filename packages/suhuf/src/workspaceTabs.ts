@@ -157,7 +157,8 @@ export function legacyReadingFiles(config?: SuhufConfig) {
         if (
           sidebar === 'list' ||
           sidebar === 'comments' ||
-          sidebar === 'highlights'
+          sidebar === 'highlights' ||
+          sidebar === 'bookmarks'
         ) {
           settings.sidebar = sidebar;
           settings.sidebarOpen = sidebarOpen ?? false;

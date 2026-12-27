@@ -35,13 +35,17 @@ import type {
   SadaWorkspaceConfig,
 } from '../sadaWorkspace';
 import { SadaAction } from './SadaAction';
-import { SadaBrowse, TrackRow } from './SadaBrowse';
+import { SadaBrowse } from './SadaBrowse';
+import { SadaTrackRow } from './SadaTrackRow';
 import { RecitationList } from './RecitationList';
 import { SadaPlaybackModes, SadaVolumeControl } from './SadaPlaybackModes';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
+import type { OfflineSadaText } from '../hooks/useSadaNowPlayingAyah';
+import { SadaDownloadLibrary } from './SadaDownloads';
+import type { SadaDownloads } from '../downloads';
 
 type PlaylistSelection = {
   id: string;
@@ -58,11 +62,21 @@ export function SadaWindow({
   onSavePlaylist,
   onViewChange,
   onListChange,
+  downloads,
+  downloadsOnly = false,
+  offlineText,
+  allowOnlineText,
+  offlineEditionKey,
 }: {
   nowPlaying: boolean;
   listOpen: boolean;
   catalog?: readonly Recitation[];
   workspace?: SadaWorkspace;
+  downloads?: SadaDownloads;
+  downloadsOnly?: boolean;
+  offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
   onWorkspaceChange?: (patch: Partial<SadaWorkspaceConfig>) => void;
   onSavePlaylist?: (
     playlist: SadaPlaylist,
@@ -76,9 +90,23 @@ export function SadaWindow({
   const listTrigger = useRef<HTMLButtonElement>(null);
   const playlistTrigger = useRef<HTMLButtonElement>(null);
   const [playlist, setPlaylist] = useState<PlaylistSelection>();
+  const [downloadsSelected, setDownloadsSelected] = useState(false);
+  const [downloadCategory, setDownloadCategory] =
+    useState<SadaWorkspaceConfig['category']>('Surahs');
+  const downloadToggle = useRef<HTMLButtonElement>(null);
+  const restoreDownloadToggleFocus = useRef(false);
+  const showDownloads = Boolean(
+    downloads && (downloadsOnly || downloadsSelected)
+  );
   const browseTrigger = useRef<HTMLButtonElement>(null);
   const nowPanel = useRef<HTMLElement>(null);
   const viewChanged = useRef(nowPlaying);
+
+  useLayoutEffect(() => {
+    if (!restoreDownloadToggleFocus.current) return;
+    restoreDownloadToggleFocus.current = false;
+    downloadToggle.current?.focus({ preventScroll: true });
+  }, [showDownloads]);
 
   useLayoutEffect(() => {
     if (viewChanged.current === nowPlaying) return;
@@ -92,44 +120,81 @@ export function SadaWindow({
       aria-label={sadaName}
       className="sada-ui sada-window"
       data-now-playing={nowPlaying}
+      data-downloads-only={downloadsOnly || undefined}
       style={palette}
     >
       <div className="sada-window-layout">
         <div className="sada-main">
-          <div className="sada-viewbar">
-            <div
-              className="sada-toggle"
-              role="group"
-              aria-label={`${sadaName} view`}
-            >
-              <button
-                type="button"
-                aria-pressed={!nowPlaying}
-                onClick={() => onViewChange(false)}
+          {!downloadsOnly && (
+            <div className="sada-viewbar">
+              <div
+                className="sada-toggle"
+                role="group"
+                aria-label={`${sadaName} view`}
               >
-                Browse
-              </button>
-              <button
-                type="button"
-                aria-pressed={nowPlaying}
-                onClick={() => onViewChange(true)}
-              >
-                Now Playing
-              </button>
+                <button
+                  type="button"
+                  aria-pressed={!nowPlaying}
+                  onClick={() => onViewChange(false)}
+                >
+                  Browse
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={nowPlaying}
+                  onClick={() => onViewChange(true)}
+                >
+                  Now Playing
+                </button>
+              </div>
             </div>
-          </div>
-          <SadaBrowse
-            hidden={nowPlaying}
-            catalog={catalog}
-            workspace={workspace}
-            onWorkspaceChange={onWorkspaceChange}
-            onSavePlaylist={onSavePlaylist}
-            onOpenPlaylist={(selection, trigger) => {
-              playlistTrigger.current = trigger;
-              setPlaylist(selection);
-              onListChange(true);
-            }}
-          />
+          )}
+          {!nowPlaying && downloads && showDownloads && (
+            <SadaDownloadLibrary
+              downloads={downloads}
+              initialCategory={downloadCategory}
+              downloadToggleRef={downloadToggle}
+              onShowCatalog={
+                downloadsOnly
+                  ? undefined
+                  : (category) => {
+                      if (workspace && category !== workspace.category)
+                        onWorkspaceChange?.({
+                          category,
+                          reciter: '',
+                          search: '',
+                        });
+                      restoreDownloadToggleFocus.current = true;
+                      setDownloadsSelected(false);
+                    }
+              }
+            />
+          )}
+          {!downloadsOnly && (
+            <SadaBrowse
+              hidden={nowPlaying || showDownloads}
+              downloads={downloads}
+              onOpenDownloads={
+                downloads
+                  ? (category) => {
+                      setDownloadCategory(category);
+                      restoreDownloadToggleFocus.current = true;
+                      setDownloadsSelected(true);
+                    }
+                  : undefined
+              }
+              downloadToggleRef={showDownloads ? undefined : downloadToggle}
+              catalog={catalog}
+              workspace={workspace}
+              onWorkspaceChange={onWorkspaceChange}
+              onSavePlaylist={onSavePlaylist}
+              onOpenPlaylist={(selection, trigger) => {
+                playlistTrigger.current = trigger;
+                setPlaylist(selection);
+                onListChange(true);
+              }}
+            />
+          )}
           <section
             className="sada-now sada-scroll"
             aria-label="Now Playing"
@@ -138,11 +203,21 @@ export function SadaWindow({
             hidden={!nowPlaying}
           >
             <header className="sada-now-header">
-              <SadaAction label="Browse" onClick={() => onViewChange(false)}>
+              <SadaAction
+                label={downloadsOnly ? 'Downloads' : 'Browse'}
+                onClick={() => onViewChange(false)}
+              >
                 <LuChevronDown />
               </SadaAction>
             </header>
-            {nowPlaying && <SadaNowPlayingHero />}
+            {nowPlaying && (
+              <SadaNowPlayingHero
+                downloadsOnly={downloadsOnly}
+                offlineText={offlineText}
+                allowOnlineText={allowOnlineText}
+                offlineEditionKey={offlineEditionKey}
+              />
+            )}
           </section>
         </div>
         <SadaDock
@@ -183,7 +258,17 @@ export function SadaWindow({
   );
 }
 
-function SadaNowPlayingHero() {
+function SadaNowPlayingHero({
+  downloadsOnly,
+  offlineText,
+  allowOnlineText,
+  offlineEditionKey,
+}: {
+  downloadsOnly: boolean;
+  offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
+}) {
   const { track, status } = useSadaPlaybackSelector((state) => ({
     track: state.queue[state.index],
     status: state.status,
@@ -191,7 +276,11 @@ function SadaNowPlayingHero() {
   const feedback = track
     ? playbackFeedback[status]
     : 'Choose a recording in Browse';
-  if (track?.recordingSetId && status !== 'failed') {
+  if (
+    track?.recordingSetId &&
+    status !== 'failed' &&
+    (!downloadsOnly || offlineText)
+  ) {
     return (
       <div className="sada-now-text">
         <div className="sada-now-recording">
@@ -206,6 +295,9 @@ function SadaNowPlayingHero() {
           key={track.id}
           recordingSetId={track.recordingSetId}
           surah={track.surah}
+          offlineText={downloadsOnly || track.local ? offlineText : undefined}
+          allowOnlineText={allowOnlineText}
+          offlineEditionKey={offlineEditionKey}
         />
       </div>
     );
@@ -371,7 +463,7 @@ function SadaRecitations({
             const index = playsCollection ? positions.get(item.id) : undefined;
             const current = index === currentIndex;
             return (
-              <TrackRow
+              <SadaTrackRow
                 track={item}
                 duration={current ? mediaDuration : undefined}
                 status={current ? status : undefined}

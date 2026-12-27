@@ -5,7 +5,7 @@ import type { Recitation } from '../catalog';
 const rowHeight = 57;
 
 interface RecitationRowProps {
-  tracks: Recitation[];
+  tracks: readonly Recitation[];
   renderTrack: (track: Recitation, index: number) => ReactNode;
 }
 

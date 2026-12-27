@@ -1,4 +1,11 @@
 export { Suhuf } from './Suhuf';
+export { MaximizeReadingAction } from './components/workspace/MaximizedReadingControls';
+export {
+  OfflineBookReader,
+  OfflineLibrary,
+  offlineSuhufTitle,
+  type OfflineBookSettings,
+} from './components/workspace/OfflineLibrary';
 export { useSuhufPlaybackAppearance } from './hooks/useSuhufPlaybackAppearance';
 export { useSuhufRecitationSource } from './hooks/useSuhufRecitationSource';
 export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
@@ -29,4 +36,4 @@ export {
   suhufTabAppearance,
   suhufWindowAppearance,
 } from './suhufIdentity';
-export { default as suhufLogoSrc } from './components/icons/suhuf-logo.png?no-inline';
+export { default as suhufLogoSrc } from './components/icons/suhuf-welcome-mark.svg?no-inline';

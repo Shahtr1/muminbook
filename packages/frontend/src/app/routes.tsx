@@ -58,7 +58,10 @@ import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
 import { AccountPlaybackProvider } from './sada/AccountPlaybackProvider';
 import { SadaRoute } from './sada/SadaRoute';
-import { sadaRoute } from './sada/sadaPaths';
+import { androidSadaDownloadsPath, sadaRoute } from './sada/sadaPaths';
+import { AndroidSadaDownloadsRoute } from './sada/AndroidSadaDownloadsRoute';
+import { AndroidSuhufDownloadsRoute } from './suhuf/AndroidSuhufDownloadsRoute';
+import { androidSuhufDownloadsPath } from './suhuf/androidSuhufPaths';
 
 const UiStudio = lazy(() => import('./admin/UiStudioRoute'));
 const explorerRoute = 'library';
@@ -79,8 +82,20 @@ export function AppRoutes() {
     }
   }, [pathname]);
 
-  return (
+  const routes = (
     <Routes>
+      {isAndroidApp && (
+        <Route
+          path={androidSuhufDownloadsPath}
+          element={<AndroidSuhufDownloadsRoute />}
+        />
+      )}
+      {isAndroidApp && (
+        <Route
+          path={androidSadaDownloadsPath}
+          element={<AndroidSadaDownloadsRoute />}
+        />
+      )}
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
@@ -102,22 +117,20 @@ export function AppRoutes() {
           >
             <ModalProvider>
               <RequireSession>
-                <WindowAudioActivityProvider>
-                  <AccountPlaybackProvider>
-                    <ExplorerIntegration basePath={`/${explorerRoute}`}>
-                      <AppContainer
-                        windowApps={windowApps}
-                        animateWindow={animateWindow}
-                        preparingPath={preparingPath}
-                        nonWindowAnalyticsApp={
-                          matchPath(`/${explorerRoute}/*`, location.pathname)
-                            ? 'explorer'
-                            : undefined
-                        }
-                      />
-                    </ExplorerIntegration>
-                  </AccountPlaybackProvider>
-                </WindowAudioActivityProvider>
+                <SignedInPlayback>
+                  <ExplorerIntegration basePath={`/${explorerRoute}`}>
+                    <AppContainer
+                      windowApps={windowApps}
+                      animateWindow={animateWindow}
+                      preparingPath={preparingPath}
+                      nonWindowAnalyticsApp={
+                        matchPath(`/${explorerRoute}/*`, location.pathname)
+                          ? 'explorer'
+                          : undefined
+                      }
+                    />
+                  </ExplorerIntegration>
+                </SignedInPlayback>
               </RequireSession>
             </ModalProvider>
           </WindowAppearanceContext.Provider>
@@ -205,5 +218,22 @@ export function AppRoutes() {
       <Route path="cookies" element={<Cookies />} />
       <Route path="privacy-policy" element={<PrivacyPolicy />} />
     </Routes>
+  );
+  return isAndroidApp ? (
+    <WindowAudioActivityProvider>
+      <AccountPlaybackProvider>{routes}</AccountPlaybackProvider>
+    </WindowAudioActivityProvider>
+  ) : (
+    routes
+  );
+}
+
+function SignedInPlayback({ children }: { children: React.ReactNode }) {
+  return isAndroidApp ? (
+    children
+  ) : (
+    <WindowAudioActivityProvider>
+      <AccountPlaybackProvider>{children}</AccountPlaybackProvider>
+    </WindowAudioActivityProvider>
   );
 }

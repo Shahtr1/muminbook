@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import {
   useSadaNowPlayingAyah,
   type SadaAyah,
+  type OfflineSadaText,
 } from '../hooks/useSadaNowPlayingAyah';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
@@ -9,12 +10,24 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 export function SadaNowPlayingAyat({
   recordingSetId,
   surah,
+  offlineText,
+  allowOnlineText,
+  offlineEditionKey,
 }: {
   recordingSetId: string;
   surah: number;
+  offlineText?: OfflineSadaText;
+  allowOnlineText?: boolean;
+  offlineEditionKey?: string;
 }) {
   const { current, passages, loading, unavailable, retry } =
-    useSadaNowPlayingAyah(recordingSetId, surah);
+    useSadaNowPlayingAyah(
+      recordingSetId,
+      surah,
+      offlineText,
+      allowOnlineText,
+      offlineEditionKey
+    );
   if (unavailable) {
     return (
       <div className="sada-ayat-message">

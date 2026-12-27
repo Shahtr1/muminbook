@@ -33,6 +33,7 @@ export function SadaPlaybackProvider({
   accountId,
   resolveAudio,
   systemPlayback,
+  preparePlayback,
 }: {
   children: ReactNode;
   initial?: PlaybackState;
@@ -40,6 +41,7 @@ export function SadaPlaybackProvider({
   accountId?: string;
   resolveAudio?: ResolvePlaybackAudio;
   systemPlayback?: SystemPlayback;
+  preparePlayback?: (state: PlaybackState) => PlaybackState;
 }) {
   const [playback] = useState(() => {
     const sessions = accountId
@@ -47,6 +49,9 @@ export function SadaPlaybackProvider({
       : new Map<string, PlaybackState>();
     if (!sessions.has(defaultPlaybackSession))
       sessions.set(defaultPlaybackSession, initial);
+    if (preparePlayback)
+      for (const [key, state] of sessions)
+        sessions.set(key, preparePlayback(state));
     return new PlaybackStore({ sessions, output: defaultPlaybackSession });
   });
   useSavePlaybackSessions(accountId, playback);

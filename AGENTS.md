@@ -114,9 +114,9 @@ Reuse shared components whenever feasible. Check the owning workspace and the pl
 
 Reuse existing color roles for shared backgrounds, text, borders, icons, and interaction states. Use `useSemanticColors()` when a React component needs a role that responds to light, dark, or window mode. Use Chakra recipes for shared component variants. When replacing an existing color, preserve its appearance across the applicable modes unless the task calls for a visual change. See [Using `useSemanticColors`](docs/SEMANTIC-COLORS.md).
 
-# Image-free interfaces
+# Images and faces
 
-Keep the entire Muminbook website image-free, including public and signed-in pages, all window apps, and embedded widgets. Use typography, CSS surfaces, and functional UI icons in place of photos, illustrations, cover art, thumbnails, and background images. Use text or CSS placeholders for all logos.
+Do not show people's faces anywhere in Muminbook, including public and signed-in pages, window apps, and embedded widgets. This applies to photographs, illustrations, avatars, cover art, thumbnails, and any other visual that depicts a person's face. Other imagery, including book covers and logos without people's faces, is allowed.
 
 Reuse each window app's registered UI icon in its tabs, menus, and loader.
 
@@ -176,7 +176,7 @@ Use the owning app's form field styles throughout its screens, dialogs, and popo
 
 Collapse the shared window navigation according to the space left beside the active app's header controls. Reserve room for search adornments at full width and hide the shortcut hint in the compact layout.
 
-Use each app's logo placeholder consistently across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
+Use each app's registered logo consistently across windows and menus. Foreground app styling applies to the surrounding controls and action symbols.
 
 When the foreground window closes or minimizes, return to the last regular Muminbook page, including its query string and hash. Use the dashboard if no regular page was visited. Keep minimized windows in the tab bar and honor reduced-motion preferences in shell transitions.
 

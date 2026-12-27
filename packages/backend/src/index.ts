@@ -11,6 +11,7 @@ import initDefaultRBAC from './features/auth/seed/initDefaultRBAC.js';
 import initFamilyTree from './features/family-tree/seed/initFamilyTree.js';
 import initBooks from './features/books/seed/initBooks.js';
 import initQuranCatalogs from './features/books/seed/initQuranCatalogs.js';
+import { initQuranDashboard } from './features/books/seed/initQuranDashboard.js';
 import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
 
 const initServer = async () => {
@@ -21,6 +22,7 @@ const initServer = async () => {
 
   await initBooks();
   await initQuranCatalogs();
+  await initQuranDashboard();
 
   app.listen(Number(PORT), '0.0.0.0', async (error) => {
     if (error) throw error;

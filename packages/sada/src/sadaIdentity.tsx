@@ -134,6 +134,12 @@ export const sadaWindowAppearance = {
   dialog: {
     ...overlay,
     '--dialog-background': sadaColor('content'),
+    '--dialog-action-bg': sadaColor('control'),
+    '--dialog-action-color': sadaColor('controlText'),
+    '--dialog-action-hover':
+      'color-mix(in srgb, var(--dialog-action-bg), var(--dialog-action-color) 8%)',
+    '--dialog-action-active':
+      'color-mix(in srgb, var(--dialog-action-bg), var(--dialog-action-color) 16%)',
     borderRadius: 'lg',
     bgImage: {
       base: `linear-gradient(145deg, ${sadaPalette.markTop.light}, ${sadaPalette.content.light} 65%)`,

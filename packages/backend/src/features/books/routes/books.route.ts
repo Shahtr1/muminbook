@@ -1,4 +1,9 @@
 import { Router } from 'express';
+import { getQuranDashboardHandler } from '../controllers/quran-dashboard.controller.js';
+import {
+  listFavouriteBooksHandler,
+  setFavouriteBookHandler,
+} from '../controllers/book-favourites.controller.js';
 import {
   getChapterRecitationHandler,
   getRecitationCatalogHandler,
@@ -16,7 +21,10 @@ import {
 const booksRoutes = Router();
 
 booksRoutes.get('/', getBooksHandler);
+booksRoutes.get('/favourites', listFavouriteBooksHandler);
+booksRoutes.patch('/favourites', setFavouriteBookHandler);
 booksRoutes.get('/quran-structure', getQuranStructureHandler);
+booksRoutes.get('/quran-dashboard', getQuranDashboardHandler);
 booksRoutes.get('/surahs', getSurahHandler);
 booksRoutes.get('/juz', getJuzHandler);
 booksRoutes.get('/quran-recitations', getRecitationCatalogHandler);

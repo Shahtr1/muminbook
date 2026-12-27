@@ -5,7 +5,6 @@ import {
   Alert,
   Button,
   Flex,
-  Image,
   Input,
   Link as ChakraLink,
   Stack,
@@ -13,6 +12,7 @@ import {
   Field,
 } from '@chakra-ui/react';
 import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
+import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { XAlert } from '@muminbook/web/ui/XAlert';
 import { reverifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -55,12 +55,9 @@ const ReverifyEmail = () => {
       <DarkModeToggle position="absolute" inset="10px 20px auto auto" />
       <Flex minH="100dvh" align="center" justify="center">
         <Stack gap={8} align="center">
-          <Image
-            fit="fill"
+          <MuminbookWordmark
             cursor="pointer"
             w={{ base: 150, md: 200 }}
-            src="/images/logos/logo-text.png"
-            alt="Muminbook Logo"
             onClick={() => navigate('/')}
           />
           <Stack

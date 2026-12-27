@@ -18,6 +18,7 @@ import {
   createAnnotationSchema,
   listAnnotationSchema,
   updateAnnotationSchema,
+  createBookmarkSchema,
 } from '../schemas/annotation.schema.js';
 
 export type ResolveAnnotationPassage = (
@@ -72,14 +73,56 @@ export const createAnnotationHandler = (
     return res.status(CREATED).json(annotation);
   });
 
+export const createBookmarkHandler = (
+  resolvePassage: ResolveAnnotationPassage
+) =>
+  catchErrors(async (req, res) => {
+    const owner = await getUserId(req);
+    const input = createBookmarkSchema.parse(req.body);
+    const resolved = await resolvePassage(input.source, input.passage, false);
+    appAssert(resolved, NOT_FOUND, 'The passage is unavailable');
+    const address = resolved.citation.address;
+    appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
+    const bookmark = await SuhufAnnotationModel.findOneAndUpdate(
+      {
+        owner: { $eq: owner },
+        source: { $eq: address.source },
+        uuid: { $eq: input.passage },
+        type: { $eq: 'bookmark' },
+      },
+      {
+        $setOnInsert: {
+          owner,
+          source: address.source,
+          edition: address.edition,
+          kind: address.kind,
+          passage: address.passage,
+          uuid: input.passage,
+          label: resolved.citation.label,
+          selectedText: '',
+          offset: 0,
+          color: 'yellow',
+          comment: '',
+          type: 'bookmark',
+        },
+      },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
+    ).lean();
+    res.set('Cache-Control', 'private, no-store');
+    return res.status(CREATED).json(bookmark);
+  });
+
 export const listAnnotationsHandler = (
   resolvePassage: ResolveAnnotationPassage
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
-    const { source, passage, cursor } = listAnnotationSchema.parse(req.query);
+    const { source, passage, cursor, type } = listAnnotationSchema.parse(
+      req.query
+    );
     const annotations = await SuhufAnnotationModel.find({
       owner: { $eq: owner },
+      ...(type && { type: { $eq: type } }),
       ...(source && { source: { $eq: source } }),
       ...(passage !== undefined && { uuid: { $eq: passage } }),
       ...(cursor && { _id: { $lt: cursor } }),

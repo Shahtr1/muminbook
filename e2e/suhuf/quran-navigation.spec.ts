@@ -12,7 +12,10 @@ test('restores independent surah and juz selections in split panes', async ({
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/suhuf'
   );
-  await page.getByText('Suhuf', { exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Suhuf', exact: true })
+    .click();
   const created = await creation;
   expect(created.ok()).toBe(true);
 

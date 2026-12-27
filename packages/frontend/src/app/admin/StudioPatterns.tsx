@@ -11,40 +11,46 @@ import { appDashboardViews, type AppsDashboardConfig } from '@muminbook/core';
 import { AppTile } from '@/features/apps/AppTile';
 import { appsCatalog } from '@/features/apps/appsCatalog';
 import { useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
+import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
-import { sadaIdentity } from '@muminbook/sada';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { DashboardGreeting } from '@/features/dashboard/DashboardGreeting';
+import { PrayerCard } from '@/features/dashboard/DashboardPrayerCards';
+import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
+import { suhufIdentity } from '@muminbook/suhuf';
+import { AndroidQuickActions } from '../platform/AndroidQuickActions';
 
 export function DashboardAppTilePreview() {
   const [opened, setOpened] = useState(false);
-  const light = useSemanticColors('light').brand.primary;
-  const dark = useSemanticColors('dark').brand.primary;
   return (
     <Stack gap={3}>
       <Flex wrap="wrap" gap={4}>
-        {(['light', 'dark'] as const).map((mode) => (
-          <Stack key={mode} w="min(100%, 220px)">
-            <Text fontSize="sm">
-              {mode === 'light' ? 'Light mode' : 'Dark mode'}
-            </Text>
-            <DashboardAppTile
-              title={sadaIdentity.name}
-              onOpen={() => setOpened(true)}
-            >
-              <sadaIdentity.icon
-                dimensions="100px"
-                mode={mode}
-                activeColor={mode === 'light' ? light : dark}
-              />
-            </DashboardAppTile>
-          </Stack>
-        ))}
+        <Stack w="min(100%, 160px)" h="104px">
+          <DashboardAppTile
+            title={suhufIdentity.name}
+            tone="olive"
+            onOpen={() => setOpened(true)}
+          >
+            <suhufIdentity.icon dimensions="100%" />
+          </DashboardAppTile>
+        </Stack>
       </Flex>
-      {opened && (
-        <Text role="status">Opened the sample {sadaIdentity.name} window.</Text>
-      )}
+      {opened && <Text role="status">Opened the sample Suhuf window.</Text>}
+    </Stack>
+  );
+}
+
+export function DashboardGreetingPreview() {
+  return (
+    <DashboardGreeting name="Abdullah" date={new Date(2026, 11, 26, 13, 30)} />
+  );
+}
+
+export function DashboardSadaPreview() {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Stack w="min(100%, 420px)">
+      <DashboardSadaTile onOpen={() => setOpened(true)} />
+      {opened && <Text role="status">Opened the sample Sada window.</Text>}
     </Stack>
   );
 }
@@ -93,23 +99,22 @@ export function PrayerShortcutPreview() {
   const { hash } = useLocation();
   return (
     <Stack gap={3}>
-      <PrayerShortcutLink
-        to="#sample-prayers"
-        layout="tile"
-        nextPrayer="4:15 PM"
-      />
-      <Flex
-        role="group"
-        aria-label="Android sign-in"
-        maxW="16rem"
-        w="full"
-        justify="center"
-        gap={3}
-      >
-        <PrayerShortcutLink to="#sample-prayers" layout="compact" />
-      </Flex>
+      <PrayerCard title="Adhan" name="Asr" time="4:15 PM" minutes={28}>
+        <Button asChild variant="plain" className="dashboard-pill">
+          <Link to="#sample-prayers">Prayer times</Link>
+        </Button>
+      </PrayerCard>
+      <Stack maxW="23rem">
+        <AndroidQuickActions preview />
+      </Stack>
       <Text id="sample-prayers" role="status" fontSize="sm">
         {hash === '#sample-prayers' && 'Opened the sample prayer schedule.'}
+      </Text>
+      <Text id="sample-sada" role="status" fontSize="sm">
+        {hash === '#sample-sada' && 'Opened the sample Sada downloads.'}
+      </Text>
+      <Text id="sample-suhuf" role="status" fontSize="sm">
+        {hash === '#sample-suhuf' && 'Opened the sample Offline Suhuf.'}
       </Text>
     </Stack>
   );

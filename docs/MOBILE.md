@@ -34,6 +34,10 @@ npm run sync:android --workspace=@muminbook/frontend
 
 Open `packages/frontend/android` in Android Studio and select a device. For a CLI debug build, run `./gradlew assembleDebug` from that folder or `gradlew.bat assembleDebug` in Windows. The APK lands in `app/build/outputs/apk/debug/`. The development package ID is `com.muminbook.app`. Confirm the final identifier and configure signing before publishing.
 
+Add `-PpreviewInstall` to `assembleDebug` to install **Muminbook Preview** beside an existing release. Its package is `com.muminbook.app.preview`, and it has its own sign-in, settings, and downloads.
+
+To test against the backend on your computer, complete the normal Android sync first, run the development API on port 4004, and connect the phone with USB debugging. Set `VITE_API_URL=http://127.0.0.1:4004` in the build shell, then run `npm run build:android:local --workspace=@muminbook/frontend`. From the Android project, run `gradlew assembleLocalPreview` and install the APK from `app/build/outputs/apk/localPreview/`. Run `adb reverse tcp:4004 tcp:4004` whenever you reconnect the phone. **Muminbook Local** installs separately, uses its own web assets, and only this build permits HTTP to the phone’s loopback address.
+
 ### Android releases
 
 The **Publish Android APK** workflow packages the production app, runs Android checks, signs the APK, and publishes it to [GitHub Releases](https://github.com/Shahtr1/muminbook/releases). The download is named `muminbook-android.apk`. Merge the workflow into `develop`, the repository's default branch, and then into `main`, the release branch.
@@ -65,7 +69,7 @@ npm run sync:ios --workspace=@muminbook/frontend
 ## Offline behavior
 
 - Android users can open **Prayer times & Azan** from the sign-in screen, the account loading and error screens, or the **Next Prayer** tile on the Dashboard. A bundled city or a previously saved device location works without network or sign-in. Refresh the saved device location after travelling. Choosing a city uses that city's timezone, while a saved device location uses the current device timezone.
-- Account management, saved Suhuf, Quran reading, and Dashboard feeds require connectivity.
+- Account management, online Suhuf workspaces, and Dashboard feeds require connectivity. Downloaded editions remain available in Offline Suhuf.
 - The website continues to use its existing prayer display. The mobile Prayers screen uses local calculation, with ISNA as the starting method to match the existing Dashboard method. Users can change the calculation method and Asr convention. Extreme latitudes can produce dates for which the calculation library has no valid times.
 - The mobile app follows the device's light or dark theme initially. The header toggle saves a manual choice. **Use device theme** in Prayer settings restores automatic switching.
 
@@ -74,6 +78,11 @@ npm run sync:ios --workspace=@muminbook/frontend
 ### Next prayer widget
 
 After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next prayer's name above its local time, both centered in white dot lettering. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
+
+### Sada widget and download progress
+
+- Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.
+- Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

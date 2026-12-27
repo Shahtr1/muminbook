@@ -13,6 +13,11 @@ import FileType from '../fileType.js';
 import SuhufModel from '../models/suhuf.model.js';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import {
+  createBookmarkHandler,
+  deleteAnnotationHandler,
+  listAnnotationsHandler,
+} from '../controllers/annotation.controller.js';
+import {
   configSuhufHandler,
   getSuhufHandler,
 } from '../controllers/suhuf.controller.js';
@@ -335,6 +340,65 @@ describe.skipIf(!mongoUri)('book retirement with pane tabs', () => {
       activeTabId: retained.id,
       tabs: [file, retained],
     });
+  });
+
+  it('persists one bookmark per owner and passage and protects it from other accounts', async () => {
+    await SuhufAnnotationModel.init();
+    const reader = new mongoose.Types.ObjectId();
+    const other = new mongoose.Types.ObjectId();
+    const resolvePassage = async () => ({
+      citation: {
+        address: {
+          source: 'indopak',
+          edition: 'fixture:1',
+          kind: 'ayah',
+          passage: '1',
+        },
+        label: 'Quran 1:1',
+      },
+    });
+    function context(owner: mongoose.Types.ObjectId, fields: Partial<Request>) {
+      const request = fields as Request;
+      const json = vi.fn();
+      const response = {
+        status: vi.fn().mockReturnThis(),
+        set: vi.fn(),
+        json,
+      } as unknown as Response;
+      const next = vi.fn();
+      withRequestOwner(async () => owner)(request, response, vi.fn());
+      return { request, response, next, json };
+    }
+    const save = async (owner: mongoose.Types.ObjectId) => {
+      const { request, response, next, json } = context(owner, {
+        body: { source: 'indopak', passage: 1 },
+      });
+      await createBookmarkHandler(resolvePassage)(request, response, next);
+      expect(next).not.toHaveBeenCalled();
+      return String(json.mock.lastCall?.[0]._id);
+    };
+    const id = await save(reader);
+    expect(await save(reader)).toBe(id);
+    const list = context(other, { query: { type: 'bookmark' } });
+    await listAnnotationsHandler(resolvePassage)(
+      list.request,
+      list.response,
+      list.next
+    );
+    expect(list.json).toHaveBeenCalledWith({ items: [], nextCursor: null });
+    expect(await save(other)).not.toBe(id);
+
+    for (const owner of [other, reader]) {
+      const remove = context(owner, { params: { id } });
+      await deleteAnnotationHandler(
+        remove.request,
+        remove.response,
+        remove.next
+      );
+      if (owner === other) expect(remove.next).toHaveBeenCalled();
+      else expect(remove.json).toHaveBeenCalledWith({ deleted: true });
+    }
+    expect(await SuhufAnnotationModel.findById(id)).toBeNull();
   });
 
   it('merges reading preferences per account and removes them on account deletion', async () => {

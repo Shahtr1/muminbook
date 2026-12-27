@@ -1,6 +1,6 @@
 import { Box } from '@chakra-ui/react';
 import type { IconProps } from '@muminbook/web/ui/icons/SVG';
-import suhufMark from './suhuf-mark.png?inline';
+import suhufMark from './suhuf-welcome-mark.svg?inline';
 
 export function SuhufNavigationIcon({
   activeColor = 'currentColor',

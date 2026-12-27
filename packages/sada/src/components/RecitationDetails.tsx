@@ -1,4 +1,5 @@
 import type { Recitation } from '../catalog';
+import type { ReactNode } from 'react';
 
 export function RecitationMark({ track }: { track?: Recitation }) {
   return (
@@ -22,11 +23,25 @@ export function RecitationMark({ track }: { track?: Recitation }) {
   );
 }
 
-export function RecitationDetails({ track }: { track?: Recitation }) {
+export function RecitationDetails({
+  track,
+  trailing,
+}: {
+  track?: Recitation;
+  trailing?: ReactNode;
+}) {
   return (
     <span className="sada-details">
       <strong>{track?.title ?? 'No recitation selected'}</strong>
-      {track && <span>{track.reciter}</span>}
+      {track &&
+        (trailing ? (
+          <span className="sada-track-meta">
+            <span className="sada-track-reciter">{track.reciter}</span>
+            {trailing}
+          </span>
+        ) : (
+          <span>{track.reciter}</span>
+        ))}
     </span>
   );
 }

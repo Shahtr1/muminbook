@@ -11,8 +11,13 @@ export function PrivacyPolicy() {
           account status and when it changed, session information, and the last
           successful sign-in. We use these to provide accounts, verify email
           addresses, recover access, and support users. We also store the
-          content and links you save and the settings needed to reopen your
-          workspaces.
+          content, book favourites, and links you save and the settings needed
+          to reopen your workspaces.
+        </Text>
+        <Text>
+          On Android, Offline Suhuf stores downloaded books, tabs, bookmarks,
+          reading positions, and reader settings on your device. The same local
+          workspace is available before and after signing in.
         </Text>
       </PolicySection>
       <PolicySection title="App usage analytics">

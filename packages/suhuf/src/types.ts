@@ -113,7 +113,7 @@ export interface ConnectionHistory {
 export interface SuhufReadingFileSettings {
   textScale?: number;
   footnotesOpen?: boolean;
-  sidebar?: 'list' | 'comments' | 'highlights';
+  sidebar?: 'list' | 'comments' | 'highlights' | 'bookmarks';
   sidebarOpen?: boolean;
   division?: QuranDivisionSelection;
   divisionFilter?: QuranDivisionType;

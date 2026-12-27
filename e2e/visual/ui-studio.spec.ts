@@ -3,6 +3,31 @@ import { expect, test, type Page } from '@playwright/test';
 const studioPath = '/admin/ui-studio';
 const title = 'Muminbook UI Studio';
 
+test('Offline Suhuf opens downloaded books through the tab popover', async ({
+  page,
+}) => {
+  await mockSession(page, ['admin']);
+  await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
+  await page.getByPlaceholder('Search the studio').fill('Offline Suhuf');
+  const tabs = page.getByRole('tablist', { name: 'Book tabs' });
+  const close = page.getByRole('button', { name: 'Close book', exact: true });
+  await expect(
+    tabs.getByRole('tab', { name: 'Arabic Quran', selected: true })
+  ).toBeVisible();
+  await expect(close).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Open a saved book' })
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'More book tabs' }).click();
+  await page
+    .getByRole('button', { name: 'Ibn Kathir — Abridged', exact: true })
+    .click();
+  await expect(
+    tabs.getByRole('tab', { name: 'Ibn Kathir — Abridged', selected: true })
+  ).toBeVisible();
+  await expect(close).toHaveCount(0);
+});
+
 test('data table preview can sort, search and turn pagination off', async ({
   page,
 }) => {
@@ -116,13 +141,15 @@ test('UI Studio previews the Android prayer tile', async ({ page }) => {
   await page.goto(studioPath, { waitUntil: 'domcontentloaded' });
   await page.getByPlaceholder('Search the studio').fill('Adhan Time');
   const preview = page.getByRole('link', {
-    name: /ADHAN TIME Next prayer/,
+    name: 'Prayer times',
   });
-  await expect(preview).toContainText('Next prayer at 4:15 PM');
+  await expect(page.getByText('4:15 PM', { exact: false })).toBeVisible();
+  const shortcuts = page.getByRole('navigation', { name: 'Available offline' });
   await expect(
-    page
-      .getByRole('group', { name: 'Android sign-in' })
-      .getByRole('link', { name: 'Adhan time', exact: true })
+    shortcuts.getByRole('link', { name: 'Adhan time', exact: true })
+  ).toBeVisible();
+  await expect(
+    shortcuts.getByRole('link', { name: 'Sada downloads', exact: true })
   ).toBeVisible();
   await preview.click();
   await expect(
@@ -199,18 +226,17 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       demo.getByRole('button', { name: 'Replay slow load' })
     ).toBeVisible();
-    const marks = demo.locator('img[src^="data:image/png"]');
-    await expect(marks).toHaveCount(3);
     for (const name of ['Muminbook', 'Android', 'Suhuf']) {
-      await expect(demo.getByText(name, { exact: true })).toBeVisible();
-    }
-    await expect
-      .poll(() =>
-        marks.evaluateAll((icons) =>
-          icons.every((icon) => (icon as HTMLImageElement).naturalWidth > 0)
+      const label = demo.getByText(name, { exact: true });
+      await expect(label).toBeVisible();
+      const mark = label.locator('..').locator('img');
+      await expect(mark).toBeVisible();
+      await expect
+        .poll(() =>
+          mark.evaluate((image: HTMLImageElement) => image.naturalWidth)
         )
-      )
-      .toBe(true);
+        .toBeGreaterThan(0);
+    }
     await page.evaluate(() => document.fonts.ready);
     await demo.screenshot({
       path: testInfo.outputPath('comparison-pending.png'),
@@ -957,7 +983,10 @@ for (const mode of ['light', 'dark'] as const) {
 
     if (info.project.use.hasTouch) await sada.tap();
     else {
+      await page.clock.install();
       await sada.click();
+      await page.clock.fastForward(250);
+      await expect(controls).toBeHidden();
       await page.mouse.move(0, 0);
     }
     await expect(sada).toHaveAttribute('aria-current', 'page');

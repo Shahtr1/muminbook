@@ -1,6 +1,70 @@
 import { expect, test } from '@playwright/test';
 import { booksCatalog } from '../../packages/backend/src/features/books/seed/booksCatalog';
 
+test('Android Library shows book covers and fills the favourite star', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { CapacitorCustomPlatform: { name: 'android' } });
+  });
+  const responses: Record<string, unknown> = {
+    '/user': { _id: 'reader', name: 'Reader' },
+    '/windows': [],
+    '/books': booksCatalog.map((book) => ({ ...book, _id: book.uuid })),
+    '/books/favourites': [],
+    '/auth/csrf': { csrfToken: 'library-test-token' },
+  };
+  await page.route('http://localhost:4005/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/books/favourites' && route.request().method() === 'PATCH') {
+      const { source, saved } = route.request().postDataJSON();
+      responses[path] = saved ? [source] : [];
+    }
+    return Object.hasOwn(responses, path)
+      ? route.fulfill({ json: responses[path] })
+      : route.fallback();
+  });
+  await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
+  const cards = page.getByTestId('explorer-reading-book');
+  const covers = cards.locator('img');
+  await expect(covers).toHaveCount(booksCatalog.length);
+  await expect
+    .poll(() =>
+      covers.evaluateAll((images) =>
+        images.every(
+          (image) =>
+            image instanceof HTMLImageElement &&
+            image.complete &&
+            image.naturalWidth > 0
+        )
+      )
+    )
+    .toBe(true);
+  const card = cards.first();
+  const actions = card.getByRole('group', { name: /Actions for/ });
+  await expect(actions.locator('..')).toHaveCSS('position', 'absolute');
+  const description = card.getByRole('region', { name: /description/ });
+  await expect(description).toHaveCSS('overflow-y', 'auto');
+  const favourite = card.getByRole('button', {
+    name: 'Favourite',
+    exact: true,
+  });
+  const star = favourite.locator('svg');
+  await expect(star).toHaveCSS('fill', 'none');
+  await expect(star).toHaveCSS('width', '17px');
+  const color = await star.evaluate((icon) => getComputedStyle(icon).color);
+  await favourite.click();
+  const saved = card.getByRole('button', {
+    name: 'Remove favourite',
+    exact: true,
+  });
+  await expect(saved).toHaveAttribute('aria-pressed', 'true');
+  await expect(saved.locator('svg')).toHaveCSS('fill', color);
+  await expect(saved.locator('[data-action-checked]')).toHaveCount(0);
+  await saved.click();
+  await expect(star).toHaveCSS('fill', 'none');
+});
+
 test('Books and My Files controls fit and search their own views', async ({
   page,
 }, info) => {
@@ -24,6 +88,7 @@ test('Books and My Files controls fit and search their own views', async ({
     '/resources/is-trash-empty': true,
     '/resources/trash': [],
     '/books': booksCatalog.map((book) => ({ ...book, _id: book.uuid })),
+    '/books/favourites': ['indopak', 'sahih-bukhari'],
   };
   await page.route('http://localhost:4005/**', (route) => {
     const path = new URL(route.request().url()).pathname;
@@ -39,12 +104,17 @@ test('Books and My Files controls fit and search their own views', async ({
   const trash = nav.getByRole('link', { name: 'Trash' });
   const folderIcon = files.locator('svg path');
   const favourites = page.getByRole('button', { name: 'Favourites' });
+  const filterStar = favourites.locator('svg');
   const search = page.getByTestId('explorer-search-input');
   await expect(booksTab).toHaveAttribute('aria-current', 'page');
   await expect(search).toHaveAttribute('placeholder', 'Search books');
   await expect(folderIcon).toHaveCSS('fill', 'rgba(255, 255, 255, 0.7)');
   await expect(search).toHaveCSS('height', '24px');
   await expect(favourites).toHaveCSS('height', '24px');
+  await expect(filterStar).toHaveCSS(
+    'color',
+    await favourites.evaluate((element) => getComputedStyle(element).color)
+  );
   await expect(favourites.locator('svg')).toHaveCSS(
     'width',
     mobile ? '16px' : '14px'
@@ -99,6 +169,7 @@ test('Books and My Files controls fit and search their own views', async ({
 
   await favourites.click();
   await expect(favourites).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards).toHaveCount(2);
   expect(await favourites.evaluate((el) => getComputedStyle(el).color)).toBe(
     await booksTab.evaluate((el) => getComputedStyle(el).color)
   );

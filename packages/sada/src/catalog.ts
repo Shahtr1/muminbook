@@ -1,6 +1,7 @@
 import {
   getReciterSearchAliases,
   getSurahSearchAliases,
+  supportedQuranRecitationStyle,
 } from '@muminbook/core';
 import {
   quranChapterRecordingId,
@@ -18,6 +19,8 @@ export interface Recitation {
   duration: number;
   loadAudio?: () => Promise<string>;
   recordingSetId?: string;
+  recordingStyle?: string | null;
+  local?: boolean;
 }
 
 export function recordingSearchFields(
@@ -44,17 +47,30 @@ export function createSadaCatalog(
   sets: readonly QuranRecordingSet[],
   resolveAudio: (recordingSetId: string, surah: number) => Promise<string>
 ): Recitation[] {
+  const supported = sets.filter(({ id, style }) =>
+    supportedQuranRecitationStyle(style ?? 'Murattal', id)
+  );
   return quranChapters.flatMap(([surah, title, arabic]) =>
-    sets.map((set) => ({
+    supported.map((set) => ({
       id: quranChapterRecordingId(set.id, surah),
       surah,
       title,
       arabic,
       reciter: quranRecordingSetLabel(set),
       recordingSetId: set.id,
+      recordingStyle: set.style,
       duration: 0,
       loadAudio: () => resolveAudio(set.id, surah),
     }))
+  );
+}
+
+export function reciterStyle(track: Recitation | undefined) {
+  // Previously saved downloads only carry the formatted reciter label.
+  const style = track?.recordingStyle ?? track?.reciter.split(' · ')[1];
+  return supportedQuranRecitationStyle(
+    style ?? 'Murattal',
+    track?.recordingSetId
   );
 }
 

@@ -1,568 +1,141 @@
-import {
-  Badge,
-  Box,
-  Flex,
-  Grid,
-  Image,
-  Spinner,
-  Text,
-  useBreakpointValue,
-  Separator,
-} from '@chakra-ui/react';
-import { ProgressRing } from '@muminbook/web/ui/ProgressRing';
+import { Box, Button, Image, VisuallyHidden } from '@chakra-ui/react';
+import { sadaIdentity, SadaWidget } from '@muminbook/sada';
+import { suhufIdentity } from '@muminbook/suhuf';
+import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
-import dayjs from 'dayjs';
-import duration from 'dayjs/plugin/duration';
-import { Folder } from '@muminbook/explorer';
-import { useIsMyFilesEmpty } from '@muminbook/explorer';
 import { useNavigate } from 'react-router-dom';
-import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
-import { suhufLogoSrc } from '@muminbook/suhuf';
-import { sadaIdentity } from '@muminbook/sada';
 import { useOpenSada } from '@/app/sada/hooks/useOpenSada';
-import { isAndroidApp } from '@/app/platform/platform';
-import { PrayerShortcutLink } from '@/features/prayers/PrayerShortcut';
-import { usePrayers } from '@/features/prayers/usePrayers';
-import { prayerTimeLabel } from '@/features/prayers/prayers';
-
+import { useOpenSuhuf } from '@/app/suhuf/hooks/useOpenSuhuf';
+import useAuth from '@/features/auth/useAuth';
+import { DashboardGreeting } from './DashboardGreeting';
+import { DashboardGrid } from './DashboardGrid';
 import { DashboardAppTile, DashboardTile } from './DashboardTile';
+import { clearDashboardLayout } from './dashboardLayout';
+import { DailyAyahTile } from './DailyAyahTile';
+import { DashboardPrayerCards } from './DashboardPrayerCards';
+import './dashboard.css';
 
-dayjs.extend(duration);
-
-/* ===============================
-   Hooks
-================================ */
-
-const useClock = () => {
-  const [now, setNow] = useState(dayjs());
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(dayjs());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  return now;
-};
-
-const useLocation = () => {
-  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
-    null
-  );
-
-  useEffect(() => {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-      },
-      (err) => {
-        console.warn('Location denied');
-      }
-    );
-  }, []);
-
-  return coords;
-};
-
-const usePrayerData = (lat, lng) => {
-  const [data, setData] = useState<{ timings: Record<string, string> } | null>(
-    null
-  );
-
-  useEffect(() => {
-    if (!lat || !lng) return;
-
-    fetch(
-      `https://api.aladhan.com/v1/timings?latitude=${lat}&longitude=${lng}&method=2`
-    )
-      .then((res) => res.json())
-      .then((res) => setData(res.data));
-  }, [lat, lng]);
-
-  return data;
-};
-
-const useHijri = (dateString) => {
-  const [hijri, setHijri] = useState<{
-    day: string;
-    month: { en: string };
-    year: string;
-  } | null>(null);
-
-  useEffect(() => {
-    fetch(
-      `https://api.aladhan.com/v1/gToH?date=${dayjs(dateString).format('DD-MM-YYYY')}`
-    )
-      .then((res) => res.json())
-      .then((res) => setHijri(res.data.hijri));
-  }, [dateString]);
-
-  return hijri;
-};
-
-const useQibla = (lat, lng) => {
-  const [direction, setDirection] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!lat || !lng) return;
-
-    fetch(`https://api.aladhan.com/v1/qibla/${lat}/${lng}`)
-      .then((res) => res.json())
-      .then((res) => setDirection(res.data.direction));
-  }, [lat, lng]);
-
-  return direction;
-};
-
-const useDailyAyah = () => {
-  const [ayah, setAyah] = useState<{
-    text: string;
-    surah: { englishName: string };
-    numberInSurah: number;
-  } | null>(null);
-
-  useEffect(() => {
-    fetch('https://api.alquran.cloud/v1/ayah/random/en.asad')
-      .then((res) => res.json())
-      .then((res) => setAyah(res.data));
-  }, []);
-
-  return ayah;
-};
-
-/* ===============================
-   Helpers
-================================ */
-
-const getNextPrayer = (timings, now) => {
-  const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-
-  for (let name of order) {
-    const time = timings[name];
-    const prayerTime = dayjs(`${now.format('YYYY-MM-DD')} ${time}`);
-    if (prayerTime.isAfter(now)) {
-      return { name, time: prayerTime };
-    }
-  }
-  return null;
-};
-
-const getRemaining = (target, now) => {
-  const diff = target.diff(now);
-  const d = dayjs.duration(diff);
-  return `${d.hours()}h ${d.minutes()}m remaining`;
-};
-
-const ClockTile = ({ prayerData, hijri, text }) => {
-  const now = useClock();
-
-  const nextPrayer = prayerData ? getNextPrayer(prayerData.timings, now) : null;
-
-  return (
-    <>
-      <Text fontSize="6xl" fontWeight="700" fontFamily="mono">
-        {now.format('HH:mm')}
-      </Text>
-
-      <Text fontSize="sm" color={text.secondary} as="span">
-        {now.format('ddd, MMM D')} •{' '}
-        {hijri ? `${hijri.day} ${hijri.month.en}` : <Spinner size="xs" />}
-      </Text>
-
-      <Text fontSize="sm">
-        {nextPrayer ? getRemaining(nextPrayer.time, now) : ''}
-      </Text>
-    </>
-  );
-};
-
-const NextPrayerTile = ({ prayerData, text }) => {
-  const now = useClock();
-
-  const nextPrayer = prayerData ? getNextPrayer(prayerData.timings, now) : null;
-
-  return (
-    <>
-      <Text fontSize="3xl" fontWeight="700" color={text.primary}>
-        {nextPrayer ? nextPrayer.name : <Spinner size="sm" />}
-      </Text>
-
-      <Text fontSize="sm" color={text.secondary}>
-        {nextPrayer ? getRemaining(nextPrayer.time, now) : ''}
-      </Text>
-    </>
-  );
-};
-
-const AndroidPrayerTile = () => {
-  const { state } = usePrayers();
-  const next = state?.nextPrayer;
-  return (
-    <PrayerShortcutLink
-      layout="tile"
-      nextPrayer={
-        next
-          ? prayerTimeLabel(next.time, state?.settings.location?.zone)
-          : undefined
-      }
-    />
-  );
-};
-
-/* ===============================
-   Dashboard
-   This is a mock dashboard for now, only the live data is correct, but needs more testing, user specific data is mocked
-================================ */
-
-export const Dashboard = () => {
-  const { surface, text, border, brand } = useSemanticColors();
-  const openSuhuf = useOpenSuhuf();
+export function Dashboard() {
+  const { surface } = useSemanticColors();
+  const { user } = useAuth({ enabled: false });
   const openSada = useOpenSada();
-
-  const { emptyMyFiles, isPending: isMyFilesEmptyPending } =
-    useIsMyFilesEmpty();
-
-  const dimensions = useBreakpointValue({
-    base: '100px',
-    sm: '150px',
-  });
-
+  const openSuhuf = useOpenSuhuf();
   const navigate = useNavigate();
-
-  const coords = useLocation();
-  const prayerData = usePrayerData(coords?.lat, coords?.lng);
-  const hijri = useHijri(dayjs().format('YYYY-MM-DD'));
-  const qibla = useQibla(coords?.lat, coords?.lng);
-  const ayah = useDailyAyah();
-
-  const prayersCompleted = 3;
-  const hijriTile = (
-    <DashboardTile>
-      <Text
-        fontSize="10px"
-        letterSpacing="2px"
-        textTransform="uppercase"
-        color={text.secondary}
-      >
-        Hijri Date
-      </Text>
-
-      <Text fontSize="lg" fontWeight="600" color={text.primary} as="span">
-        {hijri ? (
-          `${hijri.day} ${hijri.month.en} ${hijri.year} AH`
-        ) : (
-          <Spinner size="sm" />
-        )}
-      </Text>
-
-      <Separator my={2} borderColor={border.subtle} />
-    </DashboardTile>
-  );
+  const [date, setDate] = useState(() => new Date());
+  const [resetCount, setResetCount] = useState(0);
+  const account = user?._id ?? 'local';
+  useEffect(() => {
+    const refresh = () => setDate(new Date());
+    const timer = window.setInterval(refresh, 15_000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   return (
-    <Box
-      h="100%"
-      w="100%"
-      bg={surface.page}
-      overflow="auto"
-      p={{ base: 4, md: 6 }}
-    >
-      <Grid
-        h={isAndroidApp ? 'auto' : { base: 'auto', lg: '100%' }}
-        templateColumns={{
-          base: isAndroidApp ? 'repeat(2, minmax(0, 1fr))' : '1fr',
-          md: isAndroidApp ? 'repeat(2, minmax(0, 1fr))' : 'repeat(2, 1fr)',
-          lg: isAndroidApp ? 'repeat(4, minmax(0, 1fr))' : 'repeat(4, 1fr)',
-        }}
-        templateRows={
-          isAndroidApp
-            ? undefined
-            : { base: 'auto', md: 'repeat(6, 1fr)', lg: 'repeat(4, 1fr)' }
-        }
-        gap={{ base: 4, md: 5 }}
-      >
-        {/* Clock */}
-        <DashboardTile
-          colSpan={isAndroidApp ? { base: 2, lg: 4 } : 2}
-          rowSpan={isAndroidApp ? 1 : 2}
-        >
-          <Box>
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-            >
-              Current Time
-            </Text>
-
-            <ClockTile prayerData={prayerData} hijri={hijri} text={text} />
-          </Box>
-
-          <Flex justify="space-between" fontSize="xs" color={text.secondary}>
-            <Text>Sunrise {prayerData?.timings?.Sunrise || '--:--'}</Text>
-            <Text>Sunset {prayerData?.timings?.Sunset || '--:--'}</Text>
-          </Flex>
-        </DashboardTile>
-
-        {isAndroidApp ? <AndroidPrayerTile /> : hijriTile}
-
-        {/* Family Tree */}
-        <DashboardTile>
-          <Flex
-            direction="column"
-            align="center"
-            justify="space-between"
-            h="100%"
-            onClick={() => navigate('/features/family-tree')}
-            cursor="pointer"
-          >
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-              mb={4}
-            >
-              family tree
-            </Text>
-
-            <Image
-              fit="fill"
-              src={`/images/logos/family-tree.svg`}
-              alt="Logo"
-              boxSize="30px"
-              w={{ base: '100px', sm: '140px' }}
-              h={{ base: '100px', sm: '140px' }}
-            />
-          </Flex>
-        </DashboardTile>
-
-        {isAndroidApp && hijriTile}
-
-        <DashboardAppTile title="Suhuf" onOpen={openSuhuf}>
-          {isMyFilesEmptyPending ? (
-            <Spinner size="sm" />
-          ) : (
-            <Image
-              fit="fill"
-              src={suhufLogoSrc}
-              alt=""
-              boxSize="30px"
-              w={{ base: '100px', sm: '140px' }}
-              h={{ base: '100px', sm: '140px' }}
+    <Box as="main" bg={surface.page} className="dashboard-page">
+      <Box className="dashboard-shell">
+        <DashboardGreeting
+          name={user?.firstname?.trim()}
+          date={date}
+          onReset={() => {
+            clearDashboardLayout(account);
+            setResetCount((count) => count + 1);
+          }}
+        />
+        <VisuallyHidden role="status" key={resetCount}>
+          {resetCount > 0 && 'Dashboard layout reset.'}
+        </VisuallyHidden>
+        <DashboardPrayerCards date={date}>
+          {({ prayer, qibla }) => (
+            <DashboardGrid
+              key={resetCount}
+              account={account}
+              cards={{
+                prayer,
+                qibla,
+                ayah: {
+                  name: 'Quran and duas',
+                  content: <DailyAyahTile date={date} />,
+                },
+                sada: {
+                  name: sadaIdentity.name,
+                  content: <DashboardSadaTile onOpen={openSada} />,
+                },
+                suhuf: {
+                  name: suhufIdentity.name,
+                  content: (
+                    <DashboardAppTile
+                      title={suhufIdentity.name}
+                      tone="olive"
+                      onOpen={openSuhuf}
+                    >
+                      <suhufIdentity.icon dimensions="100%" />
+                    </DashboardAppTile>
+                  ),
+                },
+                files: {
+                  name: 'My Files',
+                  content: (
+                    <DashboardAppTile
+                      title="My Files"
+                      tone="blue"
+                      onOpen={() => void navigate('/library/my-files')}
+                    >
+                      <FolderSVG dimensions="100%" />
+                    </DashboardAppTile>
+                  ),
+                },
+                family: {
+                  name: 'Family Tree',
+                  content: (
+                    <DashboardAppTile
+                      title="Family Tree"
+                      tone="coral"
+                      onOpen={() => void navigate('/features/family-tree')}
+                    >
+                      <Image
+                        src="/images/logos/family-tree.svg"
+                        alt=""
+                        objectFit="contain"
+                      />
+                    </DashboardAppTile>
+                  ),
+                },
+              }}
             />
           )}
-        </DashboardAppTile>
-        <DashboardAppTile title={sadaIdentity.name} onOpen={openSada}>
-          <sadaIdentity.icon
-            dimensions={dimensions}
-            activeColor={brand.primary}
-          />
-        </DashboardAppTile>
-        <DashboardTile rowSpan={1}>
-          <Flex
-            direction="column"
-            align="center"
-            justify="space-between"
-            h="100%"
-          >
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-              mb={4}
-            >
-              My files
-            </Text>
-
-            {isMyFilesEmptyPending ? (
-              <Spinner size="sm" />
-            ) : (
-              <Folder
-                dimensions={dimensions}
-                resource={{
-                  name: 'My Files',
-                  empty: emptyMyFiles,
-                }}
-                isMainEntry
-                bgColor="unset"
-                shadow="none"
-                showLabel={false}
-              />
-            )}
-          </Flex>
-        </DashboardTile>
-
-        {!isAndroidApp && (
-          <DashboardTile colSpan={2}>
-            <Box>
-              <Text
-                fontSize="10px"
-                letterSpacing="2px"
-                textTransform="uppercase"
-                color={text.secondary}
-              >
-                Next Prayer
-              </Text>
-              <NextPrayerTile prayerData={prayerData} text={text} />
-            </Box>
-
-            <Separator borderColor={border.subtle} />
-            <Flex justify="space-between" fontSize="xs" color={text.secondary}>
-              <Text>Isha {prayerData?.timings?.Isha || '--:--'}</Text>
-              <Text>Maghrib {prayerData?.timings?.Maghrib || '--:--'}</Text>
-            </Flex>
-          </DashboardTile>
-        )}
-
-        {/* Prayer Progress (Mock) */}
-        <DashboardTile rowSpan={1}>
-          <Flex direction="column" align="center" justify="center" h="100%">
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-              mb={4}
-            >
-              Prayers Today
-            </Text>
-
-            <ProgressRing
-              value={(prayersCompleted / 5) * 100}
-              size="120px"
-              thickness="6px"
-              color={brand.primary}
-              trackColor={border.subtle}
-            >
-              <Text fontWeight="bold">{prayersCompleted} / 5</Text>
-            </ProgressRing>
-          </Flex>
-        </DashboardTile>
-
-        {/* Qibla */}
-        <DashboardTile>
-          <Text
-            fontSize="10px"
-            letterSpacing="2px"
-            textTransform="uppercase"
-            color={text.secondary}
-          >
-            Qibla
-          </Text>
-
-          <Flex align="center" justify="center" flex={1}>
-            <Box
-              w="80px"
-              h="80px"
-              borderRadius="full"
-              border="2px solid"
-              borderColor={border.default}
-              display="flex"
-              alignItems="center"
-              justifyContent="center"
-              fontWeight="bold"
-              fontSize="lg"
-              color={text.primary}
-            >
-              {qibla ? `${Math.round(qibla)}°` : <Spinner size="sm" />}
-            </Box>
-          </Flex>
-        </DashboardTile>
-
-        {/* Daily Ayah */}
-        <DashboardTile colSpan={2} rowSpan={2}>
-          <Box>
-            <Text
-              fontSize="10px"
-              letterSpacing="2px"
-              textTransform="uppercase"
-              color={text.secondary}
-            >
-              Daily Ayah
-            </Text>
-
-            <Text
-              fontSize="lg"
-              fontWeight="500"
-              mt={3}
-              color={text.primary}
-              as="span"
-            >
-              {ayah ? `“${ayah.text}”` : <Spinner size="sm" />}
-            </Text>
-          </Box>
-
-          <Text fontSize="xs" color={text.secondary}>
-            {ayah
-              ? `Surah ${ayah.surah.englishName} ${ayah.numberInSurah}`
-              : ''}
-          </Text>
-        </DashboardTile>
-
-        {/* Quran Progress (Mock) */}
-        <DashboardTile>
-          <Text
-            fontSize="10px"
-            letterSpacing="2px"
-            textTransform="uppercase"
-            color={text.secondary}
-          >
-            Quran Progress
-          </Text>
-
-          <Flex direction="column" align="center" justify="center" flex={1}>
-            <ProgressRing
-              value={42}
-              size="110px"
-              thickness="8px"
-              color={brand.primary}
-              trackColor={border.subtle}
-            >
-              <Text fontSize="xl" fontWeight="bold" color={text.primary}>
-                42 %
-              </Text>
-            </ProgressRing>
-
-            <Text mt={3} fontSize="xs" color={text.secondary}>
-              12 / 30 Juz completed
-            </Text>
-          </Flex>
-        </DashboardTile>
-
-        {/* Open Suhuf (Mock) */}
-        <DashboardTile colSpan={2}>
-          <Text
-            fontSize="10px"
-            letterSpacing="2px"
-            textTransform="uppercase"
-            color={text.secondary}
-          >
-            Open Suhuf
-          </Text>
-
-          <Flex mt={3} gap={2} wrap="wrap">
-            <Badge bg={brand.primary} color="white">
-              Untitled • Edited 5m ago
-            </Badge>
-
-            <Badge bg={border.subtle} color={text.primary}>
-              Reflection • 3 notes
-            </Badge>
-
-            <Badge bg={surface.elevated} color={text.primary}>
-              Ramadan Notes • Active
-            </Badge>
-          </Flex>
-        </DashboardTile>
-      </Grid>
+        </DashboardPrayerCards>
+      </Box>
     </Box>
   );
-};
+}
+
+export function DashboardSadaTile({ onOpen }: { onOpen: () => void }) {
+  const logoColor = useColorModeValue(
+    sadaIdentity.accent.light,
+    sadaIdentity.accent.dark
+  );
+  return (
+    <DashboardTile tone="jade">
+      <Button
+        className="dashboard-sada-mark"
+        variant="plain"
+        aria-label={sadaIdentity.name}
+        title={sadaIdentity.name}
+        onClick={onOpen}
+      >
+        <sadaIdentity.icon dimensions="70px" activeColor={logoColor} />
+      </Button>
+      <SadaWidget
+        variant="vertical"
+        showIdle
+        appearance={{ className: 'dashboard-sada-widget' }}
+      />
+    </DashboardTile>
+  );
+}

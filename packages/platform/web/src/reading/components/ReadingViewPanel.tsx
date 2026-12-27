@@ -1,4 +1,9 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type MouseEvent,
+} from 'react';
 import { createPortal } from 'react-dom';
 import type {
   QuranDivisionColors,
@@ -59,6 +64,8 @@ export const ReadingViewPanel = ({
   selectedPassageUuid,
   readOnly = false,
   transparentErrors = false,
+  bookmarkAction,
+  pageReader,
 }: {
   source?: string;
   division?: QuranDivisionSelection;
@@ -93,6 +100,13 @@ export const ReadingViewPanel = ({
   selectedPassageUuid?: number;
   readOnly?: boolean;
   transparentErrors?: boolean;
+  pageReader?: ComponentProps<typeof ReadingContentLoader>['pageReader'];
+  bookmarkAction?: {
+    saved: boolean;
+    disabled?: boolean;
+    content: ReactNode;
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void;
+  };
 } & Pick<ReadingFlowViewport, 'initialPosition' | 'onPositionChange'>) => {
   const { surface } = useSemanticColors();
   // The keyed loader owns page data. The footer sits below the entire reader row.
@@ -122,6 +136,7 @@ export const ReadingViewPanel = ({
         renderPosition={renderPosition}
         textScale={textScale}
         onTextScaleChange={onTextScaleChange}
+        bookmarkAction={bookmarkAction}
       />
     ));
 
@@ -138,6 +153,7 @@ export const ReadingViewPanel = ({
       <ReadingContentLoader
         key={`${source}:${divisionType}:${divisionNumber}:${navigationRevision}:${jumpRevision}`}
         {...params}
+        pageReader={pageReader}
         transparentErrors={transparentErrors}
         className={scrollbarClassName}
         viewportStyles={

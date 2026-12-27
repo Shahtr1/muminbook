@@ -14,6 +14,8 @@ import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
   DashboardAppTilePreview,
+  DashboardGreetingPreview,
+  DashboardSadaPreview,
   AppsSelectorTilePreview,
   FileTreePreview,
   PrayerShortcutPreview,
@@ -59,11 +61,27 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Dashboard app tile',
-      variants: `Muminbook brand ${sadaName} mark in light and dark mode`,
-      description: 'Open a window from the dashboard using the tile.',
+      variants: 'Icon-only app shortcut',
+      description: 'Open a window from a colored dashboard tile.',
       usage:
-        '<DashboardAppTile title={app.name} onOpen={open}><app.icon activeColor={brand.primary} /></DashboardAppTile>',
+        '<DashboardAppTile title={app.name} tone="olive" onOpen={open}><app.icon /></DashboardAppTile>',
       Preview: DashboardAppTilePreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Dashboard greeting',
+      variants: 'Arabic and English',
+      description: 'The profile greeting and both calendar dates.',
+      usage: '<DashboardGreeting name={name} date={date} />',
+      Preview: DashboardGreetingPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Dashboard Sada player',
+      variants: 'Recitation controls',
+      description: 'Control Quran recitation from the dashboard.',
+      usage: '<DashboardSadaTile onOpen={openSada} />',
+      Preview: DashboardSadaPreview,
     },
     {
       category: 'patterns',
@@ -76,10 +94,11 @@ const contributions = {
     {
       category: 'patterns',
       name: 'Adhan Time',
-      variants: 'Compact sign-in shortcut · dashboard tile',
+      variants: 'Android shortcut icons · dashboard tile',
       description:
-        'Preview the labeled dashboard tile and transparent shortcuts for sign-in and loading states.',
-      usage: '<PrayerShortcutLink layout="tile" nextPrayer={nextPrayer} />',
+        'Preview the dashboard tile and the glass shortcut tiles shared by Android sign-in, offline access, and connection waiting screens.',
+      usage:
+        '<PrayerCard title="Adhan" name={prayer} time={time}>{prayerLink}</PrayerCard>',
       Preview: PrayerShortcutPreview,
     },
     {
