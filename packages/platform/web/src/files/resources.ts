@@ -57,14 +57,26 @@ export const searchPersonalResources = (query: string, signal?: AbortSignal) =>
     { signal }
   );
 
-export const copyResource = (data: { id: string; destinationPath: string }) =>
+export const copyResource = ({
+  id,
+  destinationPath,
+}: {
+  id: string;
+  destinationPath: string;
+}) =>
   API.post<{
     message: string;
     copiedResource?: ResourceSummary;
-  }>(`/resources/${encodeURIComponent(data.id)}/copy`, data);
+  }>(`/resources/${encodeURIComponent(id)}/copy`, { destinationPath });
 
-export const moveResource = (data: { id: string; destinationPath: string }) =>
-  API.patch(`/resources/${encodeURIComponent(data.id)}/move`, data);
+export const moveResource = ({
+  id,
+  destinationPath,
+}: {
+  id: string;
+  destinationPath: string;
+}) =>
+  API.patch(`/resources/${encodeURIComponent(id)}/move`, { destinationPath });
 
 export const moveToTrash = (id: string) =>
   API.patch(`/resources/${encodeURIComponent(id)}/trash`);

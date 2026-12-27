@@ -753,36 +753,42 @@ describe('Resource Controller', () => {
   });
 
   describe('moveResourceHandler', () => {
-    it('should move a resource to a new destination', async () => {
-      const destinationPath = '/documents/projects';
-      mockRequest.params = { id: mockResourceId.toString() };
-      mockRequest.body = { destinationPath };
+    it.each([false, true])(
+      'moves to a new destination with legacy body ID support (%s)',
+      async (legacy) => {
+        const destinationPath = '/documents/projects';
+        mockRequest.params = { id: mockResourceId.toString() };
+        mockRequest.body = {
+          destinationPath,
+          ...(legacy && { id: mockResourceId.toString() }),
+        };
 
-      const mockMovedResource = {
-        _id: mockResourceId,
-        name: 'file.txt',
-        path: destinationPath,
-      };
+        const mockMovedResource = {
+          _id: mockResourceId,
+          name: 'file.txt',
+          path: destinationPath,
+        };
 
-      vi.mocked(resourceService.moveResource).mockResolvedValue(
-        mockMovedResource as any
-      );
+        vi.mocked(resourceService.moveResource).mockResolvedValue(
+          mockMovedResource as any
+        );
 
-      await moveResourceHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext
-      );
+        await moveResourceHandler(
+          mockRequest as Request,
+          mockResponse as Response,
+          mockNext
+        );
 
-      expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
-      expect(resourceService.moveResource).toHaveBeenCalledWith(
-        mockResourceId,
-        destinationPath,
-        mockUserId
-      );
-      expect(mockResponse.status).toHaveBeenCalledWith(OK);
-      expect(mockResponse.json).toHaveBeenCalledWith(mockMovedResource);
-    });
+        expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
+        expect(resourceService.moveResource).toHaveBeenCalledWith(
+          mockResourceId,
+          destinationPath,
+          mockUserId
+        );
+        expect(mockResponse.status).toHaveBeenCalledWith(OK);
+        expect(mockResponse.json).toHaveBeenCalledWith(mockMovedResource);
+      }
+    );
 
     it('should move a resource to root path', async () => {
       const destinationPath = '/';
@@ -815,37 +821,43 @@ describe('Resource Controller', () => {
   });
 
   describe('copyResourceHandler', () => {
-    it('should copy a resource to a new destination', async () => {
-      const destinationPath = '/documents/backup';
-      mockRequest.params = { id: mockResourceId.toString() };
-      mockRequest.body = { destinationPath };
+    it.each([false, true])(
+      'copies to a new destination with legacy body ID support (%s)',
+      async (legacy) => {
+        const destinationPath = '/documents/backup';
+        mockRequest.params = { id: mockResourceId.toString() };
+        mockRequest.body = {
+          destinationPath,
+          ...(legacy && { id: mockResourceId.toString() }),
+        };
 
-      const mockCopiedResourceId = new mongoose.Types.ObjectId();
-      const mockCopiedResource = {
-        _id: mockCopiedResourceId,
-        name: 'file (copy).txt',
-        path: destinationPath,
-      };
+        const mockCopiedResourceId = new mongoose.Types.ObjectId();
+        const mockCopiedResource = {
+          _id: mockCopiedResourceId,
+          name: 'file (copy).txt',
+          path: destinationPath,
+        };
 
-      vi.mocked(resourceService.copyResource).mockResolvedValue(
-        mockCopiedResource as any
-      );
+        vi.mocked(resourceService.copyResource).mockResolvedValue(
+          mockCopiedResource as any
+        );
 
-      await copyResourceHandler(
-        mockRequest as Request,
-        mockResponse as Response,
-        mockNext
-      );
+        await copyResourceHandler(
+          mockRequest as Request,
+          mockResponse as Response,
+          mockNext
+        );
 
-      expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
-      expect(resourceService.copyResource).toHaveBeenCalledWith(
-        mockResourceId,
-        destinationPath,
-        mockUserId
-      );
-      expect(mockResponse.status).toHaveBeenCalledWith(OK);
-      expect(mockResponse.json).toHaveBeenCalledWith(mockCopiedResource);
-    });
+        expect(getUserIdUtil.getUserId).toHaveBeenCalledWith(mockRequest);
+        expect(resourceService.copyResource).toHaveBeenCalledWith(
+          mockResourceId,
+          destinationPath,
+          mockUserId
+        );
+        expect(mockResponse.status).toHaveBeenCalledWith(OK);
+        expect(mockResponse.json).toHaveBeenCalledWith(mockCopiedResource);
+      }
+    );
 
     it('should pass validation error to next() for empty destination path', async () => {
       mockRequest.params = { id: mockResourceId.toString() };

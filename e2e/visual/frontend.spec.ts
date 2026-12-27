@@ -4219,7 +4219,6 @@ for (const mode of ['light', 'dark'] as const) {
               action === 'copy' ? 'POST' : 'PATCH'
             );
             expect(route.request().postDataJSON()).toEqual({
-              id: 'reflection',
               destinationPath: 'my-files/Lessons',
             });
             if (action === 'copy') {

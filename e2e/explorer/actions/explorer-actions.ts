@@ -72,11 +72,21 @@ async function submitCreate(page: Page) {
     waitForMutationResponse(page, 'POST', '/resources'),
     confirmBtn.click(),
   ]);
+  await expect(page.getByTestId('explorer-add')).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  );
+}
+
+async function openCreateMenu(page: Page) {
+  const trigger = page.getByTestId('explorer-add');
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
 }
 
 const create = {
   async folder(page: Page, name: string) {
-    await page.getByTestId('explorer-add').click();
+    await openCreateMenu(page);
     await page.getByTestId('add-folder-option').click();
     await page.getByTestId('add-input').fill(name);
 
@@ -84,7 +94,7 @@ const create = {
   },
 
   async file(page: Page, baseName: string) {
-    await page.getByTestId('explorer-add').click();
+    await openCreateMenu(page);
     await page.getByTestId('add-file-option').click();
     await page.getByTestId('add-input').fill(baseName);
 
@@ -146,9 +156,12 @@ async function submitResourceAction(
     waitForMutationResponse(item.page(), method, path),
     submitButton.click(),
   ]);
-  expect(response.ok(), `${method} ${path} returned ${response.status()}`).toBe(
-    true
-  );
+  expect(
+    response.ok(),
+    response.ok()
+      ? undefined
+      : `${method} ${path} returned ${response.status()}: ${await response.text()}`
+  ).toBe(true);
   await expect(submitButton).toBeHidden();
 }
 

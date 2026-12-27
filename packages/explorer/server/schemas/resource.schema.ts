@@ -59,6 +59,8 @@ export const resourceSchema = z
   );
 
 export const dstPathSchema = z.strictObject({
+  // Released clients include the resource ID in both the URL and body.
+  id: resourceIdSchema.optional(),
   destinationPath: encodedFolderPath.min(1, 'Destination path is required'),
 });
 
