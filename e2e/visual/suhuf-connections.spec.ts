@@ -1135,6 +1135,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(firstComment).toBeVisible();
     await firstComment
       .getByRole('textbox', { name: 'Private comment' })
+      .fill('\u200b');
+    await expect(
+      firstComment.getByRole('button', { name: 'Save comment' })
+    ).toBeDisabled();
+    await expect(firstComment.getByRole('alert')).toHaveText(
+      'Comment must contain visible text.'
+    );
+    await firstComment
+      .getByRole('textbox', { name: 'Private comment' })
       .fill('Ask my teacher about this wording.');
     await expect.poll(commentMarks).toBe(1);
     await firstComment.getByRole('button', { name: 'Save comment' }).click();

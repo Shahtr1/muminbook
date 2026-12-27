@@ -2,9 +2,11 @@ import { z } from 'zod';
 import { nameSchema } from '@muminbook/server/schemas/name.schema';
 import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
 
-export const createSuhufSchema = z.object({
-  title: z.string().min(1).max(100).optional(),
+export const createSuhufSchema = z.strictObject({
+  title: nameSchema.optional(),
 });
+
+export const workspaceIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
 
 export const titleSchema = z.object({
   title: nameSchema,

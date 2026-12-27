@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { validateUserText } from '@muminbook/core';
 import GenderType from '../../account/genderType.js';
 
 export const emailSchema = z.string().email().min(1).max(255);
@@ -11,10 +12,29 @@ export const genderSchema = z.enum(GenderType, {
   message: "Gender must be 'Male' or 'Female'",
 });
 
+export const accountNameSchema = (label: string) =>
+  z
+    .string()
+    .superRefine((value, context) => {
+      const message = validateUserText(value, { label, maxLength: 50 });
+      if (message) context.addIssue({ code: 'custom', message });
+    })
+    .transform((value) => value.trim())
+    .pipe(z.string().min(2, `${label} must be at least 2 characters long.`));
+
 export const loginSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
-  userAgent: z.string().optional(),
+  userAgent: z
+    .string()
+    .transform(
+      (value) =>
+        value
+          .slice(0, 512)
+          .replace(/[\p{Cc}\p{Cf}]/gu, '')
+          .trim() || undefined
+    )
+    .optional(),
 });
 
 export const registerSchema = loginSchema
@@ -29,15 +49,8 @@ export const registerSchema = loginSchema
       .min(6, { message: 'Password must be at least 6 characters long' })
       .max(255, { message: 'Password cannot exceed 255 characters' }),
 
-    firstname: z
-      .string()
-      .min(2, { message: 'First name must be at least 2 characters long' })
-      .max(50, { message: 'First name cannot exceed 50 characters' }),
-
-    lastname: z
-      .string()
-      .min(2, { message: 'Last name must be at least 2 characters long' })
-      .max(50, { message: 'Last name cannot exceed 50 characters' }),
+    firstname: accountNameSchema('First name'),
+    lastname: accountNameSchema('Last name'),
 
     dateOfBirth: z
       .number()

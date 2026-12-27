@@ -1,18 +1,13 @@
-import {
-  Button,
-  Flex,
-  Popover,
-  Portal,
-  Text,
-  Textarea,
-} from '@chakra-ui/react';
+import { Button, Flex, Popover, Portal } from '@chakra-ui/react';
+import { validateBookComment } from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   nextPendingAnnotationId,
   useCreateBookAnnotation,
 } from '../../hooks/useBookAnnotationChanges';
 import { createBookAnnotation, type BookAnnotation } from '../../suhuf.service';
+import { BookCommentField } from './BookCommentField';
 
 export function BookCommentPopover({
   source,
@@ -36,12 +31,14 @@ export function BookCommentPopover({
   const { mutate: create, isPending: saving } = useCreateBookAnnotation(onSave);
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
+  const submission = useRef<{ comment: string; id: string }>(undefined);
+  const invalid = Boolean(validateBookComment(comment));
 
   function save() {
-    if (!comment.trim()) {
-      setError('Write a comment before saving.');
-      return;
-    }
+    if (invalid || saving) return;
+    const normalized = comment.trim();
+    if (submission.current?.comment !== normalized)
+      submission.current = { comment: normalized, id: crypto.randomUUID() };
     setError('');
     window.getSelection()?.removeAllRanges();
     create(
@@ -54,12 +51,26 @@ export function BookCommentPopover({
           selectedText,
           textOffset,
           color: 'yellow',
-          comment: comment.trim(),
+          comment: normalized,
+          requestId: submission.current.id,
         },
       },
       {
         onSuccess: onClose,
-        onError: () => setError('Could not save this comment. Try again.'),
+        onError: (failure) => {
+          if (
+            failure &&
+            typeof failure === 'object' &&
+            'status' in failure &&
+            (failure.status === 409 || failure.status === 429)
+          ) {
+            setError(
+              failure.message || 'Could not save this comment. Try again.'
+            );
+            return;
+          }
+          setError('Could not save this comment. Try again.');
+        },
       }
     );
   }
@@ -85,18 +96,15 @@ export function BookCommentPopover({
             showArrow
           >
             <Flex direction="column" gap="2">
-              <Textarea
-                aria-label="Private comment"
-                placeholder="Write a private comment"
-                maxLength={4000}
+              <BookCommentField
                 value={comment}
-                onChange={(event) => setComment(event.target.value)}
+                disabled={saving}
+                saveError={error}
+                onChange={(value) => {
+                  setComment(value);
+                  setError('');
+                }}
               />
-              {error && (
-                <Text role="alert" color="red.400" fontSize="sm">
-                  {error}
-                </Text>
-              )}
               <Flex justify="end" gap="2">
                 <Button
                   size="xs"
@@ -106,7 +114,7 @@ export function BookCommentPopover({
                 >
                   Cancel
                 </Button>
-                <Button size="xs" disabled={saving} onClick={() => void save()}>
+                <Button size="xs" disabled={saving || invalid} onClick={save}>
                   Save comment
                 </Button>
               </Flex>

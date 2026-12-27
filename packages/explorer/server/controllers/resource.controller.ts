@@ -19,7 +19,11 @@ import {
   searchPersonalResources,
 } from '../services/index.js';
 import mongoose from 'mongoose';
-import { getUserId } from '@muminbook/server/requestOwner';
+import {
+  getUserId,
+  type AccountStorageWrite,
+} from '@muminbook/server/requestOwner';
+import { checkResourceCapacity } from '../services/resource-capacity.service.js';
 import { isMyFilesEmpty } from '../services/isMyFilesEmpty-resource.service.js';
 import {
   getOverview,
@@ -29,7 +33,9 @@ import {
 import { isTrashEmpty } from '../services/trash/isTrashEmpty-resource.service.js';
 import {
   dstPathSchema,
+  folderQueryPath,
   renameResourceSchema,
+  resourceIdSchema,
   resourceSchema,
   resourceSearchSchema,
 } from '../schemas/resource.schema.js';
@@ -38,7 +44,7 @@ import type { OnFilesDeleted } from '../services/delete-resource.service.js';
 export const getResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const folderPath = req.query.path as string | undefined;
+  const folderPath = folderQueryPath.parse(req.query.path);
 
   const children = await getResourceChildren(folderPath, userId);
 
@@ -64,20 +70,28 @@ export const getFileDetailsHandler = catchErrors(async (req, res) => {
     .json(await getFileDetails(new mongoose.Types.ObjectId(id), userId));
 });
 
-export const createResourceHandler = catchErrors(async (req, res) => {
-  const userId = await getUserId(req);
+export const createResourceWriteHandler = (
+  withStorageWrite?: AccountStorageWrite
+) =>
+  catchErrors(async (req, res) => {
+    const userId = await getUserId(req);
 
-  const parsed = resourceSchema.parse(req.body);
+    const parsed = resourceSchema.parse(req.body);
 
-  const resourceInput = {
-    ...parsed,
-    type: parsed.type as ResourceType,
-  } as CreateResourceParams;
+    const resourceInput = {
+      ...parsed,
+      type: parsed.type as ResourceType,
+    } as CreateResourceParams;
 
-  const response = await createResource(resourceInput, userId);
+    const response = withStorageWrite
+      ? await withStorageWrite(userId, () =>
+          createResource(resourceInput, userId, checkResourceCapacity(userId))
+        )
+      : await createResource(resourceInput, userId);
 
-  return res.status(CREATED).json(response);
-});
+    return res.status(CREATED).json(response);
+  });
+export const createResourceHandler = createResourceWriteHandler();
 
 export const createDeleteResourceHandler = (onFilesDeleted?: OnFilesDeleted) =>
   catchErrors(async (req, res) => {
@@ -94,7 +108,7 @@ export const createDeleteResourceHandler = (onFilesDeleted?: OnFilesDeleted) =>
   });
 
 export const moveToTrashResourceHandler = catchErrors(async (req, res) => {
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
@@ -108,7 +122,7 @@ export const moveToTrashResourceHandler = catchErrors(async (req, res) => {
 export const restoreResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const resourceId = new mongoose.Types.ObjectId(id);
   const { message } = await restoreResource(resourceId, userId);
@@ -143,7 +157,7 @@ export const createEmptyTrashHandler = (onFilesDeleted?: OnFilesDeleted) =>
 export const renameResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const resourceId = new mongoose.Types.ObjectId(id);
 
@@ -156,7 +170,7 @@ export const renameResourceHandler = catchErrors(async (req, res) => {
 export const moveResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
 
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const resourceId = new mongoose.Types.ObjectId(id);
   const { destinationPath } = dstPathSchema.parse(req.body);
@@ -165,18 +179,31 @@ export const moveResourceHandler = catchErrors(async (req, res) => {
   return res.status(OK).json(result);
 });
 
-export const copyResourceHandler = catchErrors(async (req, res) => {
-  const userId = await getUserId(req);
+export const createCopyResourceHandler = (
+  withStorageWrite?: AccountStorageWrite
+) =>
+  catchErrors(async (req, res) => {
+    const userId = await getUserId(req);
 
-  const id = req.params.id as string;
+    const id = resourceIdSchema.parse(req.params.id);
 
-  const resourceId = new mongoose.Types.ObjectId(id);
-  const { destinationPath } = dstPathSchema.parse(req.body);
+    const resourceId = new mongoose.Types.ObjectId(id);
+    const { destinationPath } = dstPathSchema.parse(req.body);
 
-  const result = await copyResource(resourceId, destinationPath, userId);
+    const result = withStorageWrite
+      ? await withStorageWrite(userId, () =>
+          copyResource(
+            resourceId,
+            destinationPath,
+            userId,
+            checkResourceCapacity(userId)
+          )
+        )
+      : await copyResource(resourceId, destinationPath, userId);
 
-  return res.status(OK).json(result);
-});
+    return res.status(OK).json(result);
+  });
+export const copyResourceHandler = createCopyResourceHandler();
 
 export const isMyFilesEmptyHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
@@ -196,7 +223,7 @@ export const getOverviewHandler = catchErrors(async (req, res) => {
 
 export const togglePinResourceHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const result = await togglePinResource(userId, id);
   return res.status(OK).json(result);
@@ -204,7 +231,7 @@ export const togglePinResourceHandler = catchErrors(async (req, res) => {
 
 export const updateAccessedAtHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
-  const id = req.params.id as string;
+  const id = resourceIdSchema.parse(req.params.id);
 
   const result = await updateAccessedAt(userId, id);
 

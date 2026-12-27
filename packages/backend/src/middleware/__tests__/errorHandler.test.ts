@@ -683,6 +683,33 @@ describe('Error Handler Middleware', () => {
   });
 
   describe('Console Logging', () => {
+    it('keeps annotation content out of unexpected error logs', () => {
+      (mockRequest as any).path = '/suhuf/annotations';
+      (mockRequest as any).method = 'POST';
+      errorHandler(
+        new Error('A private draft'),
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(consoleErrorSpy).toHaveBeenCalledExactlyOnceWith(
+        'POST request failed in /suhuf: Error'
+      );
+    });
+
+    it('responds to an oversized request without logging the request body', () => {
+      const error = Object.assign(new Error('A private draft'), {
+        type: 'entity.too.large',
+      });
+      errorHandler(
+        error,
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(statusMock).toHaveBeenCalledWith(413);
+      expect(consoleErrorSpy).not.toHaveBeenCalled();
+    });
     it('should always log errors to console', () => {
       const error = new Error('Test error');
       (mockRequest as any).path = '/test';

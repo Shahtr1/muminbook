@@ -22,7 +22,11 @@ it('searches owned live folders and documents by normalized name across My Files
   const find = vi.spyOn(ResourceModel, 'find').mockReturnValue({
     select: vi
       .fn()
-      .mockReturnValue({ sort: vi.fn().mockReturnValue({ lean }) }),
+      .mockReturnValue({
+        sort: vi
+          .fn()
+          .mockReturnValue({ limit: vi.fn().mockReturnValue({ lean }) }),
+      }),
   } as never);
   const aggregate = vi
     .spyOn(ResourceModel, 'aggregate')

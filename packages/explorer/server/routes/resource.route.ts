@@ -1,12 +1,13 @@
 import { Router } from 'express';
+import type { AccountStorageWrite } from '@muminbook/server/requestOwner';
 import {
   getDocumentHandler,
   getDocumentBacklinksHandler,
   createSaveDocumentHandler,
 } from '../controllers/document.controller.js';
 import {
-  copyResourceHandler,
-  createResourceHandler,
+  createCopyResourceHandler,
+  createResourceWriteHandler,
   createDeleteResourceHandler,
   createEmptyTrashHandler,
   getFileDetailsHandler,
@@ -30,14 +31,15 @@ import type { VerifyBookPassage } from '../services/document.service.js';
 
 export function createResourceRouter(
   onFilesDeleted: OnFilesDeleted,
-  verifyPassage?: VerifyBookPassage
+  verifyPassage: VerifyBookPassage | undefined,
+  withStorageWrite: AccountStorageWrite
 ) {
   const resourceRoutes = Router();
 
   // prefix resources
   resourceRoutes.get('/', getResourceHandler);
   resourceRoutes.get('/search', searchPersonalResourcesHandler);
-  resourceRoutes.post('/', createResourceHandler);
+  resourceRoutes.post('/', createResourceWriteHandler(withStorageWrite));
 
   resourceRoutes.get('/trash', getTrashedResourcesHandler);
   resourceRoutes.delete('/trash', createEmptyTrashHandler(onFilesDeleted));
@@ -48,7 +50,7 @@ export function createResourceRouter(
   resourceRoutes.patch('/restore', restoreAllResourceHandler);
   resourceRoutes.patch('/:id/rename', renameResourceHandler);
   resourceRoutes.patch('/:id/move', moveResourceHandler);
-  resourceRoutes.post('/:id/copy', copyResourceHandler);
+  resourceRoutes.post('/:id/copy', createCopyResourceHandler(withStorageWrite));
   resourceRoutes.get('/is-my-files-empty', isMyFilesEmptyHandler);
   resourceRoutes.get('/overview', getOverviewHandler);
   resourceRoutes.patch('/:id/toggle-pin', togglePinResourceHandler);
@@ -58,7 +60,7 @@ export function createResourceRouter(
   resourceRoutes.get('/:id/backlinks', getDocumentBacklinksHandler);
   resourceRoutes.patch(
     '/:id/content',
-    createSaveDocumentHandler(verifyPassage)
+    createSaveDocumentHandler(verifyPassage, withStorageWrite)
   );
   resourceRoutes.get('/:id', getFileDetailsHandler);
 

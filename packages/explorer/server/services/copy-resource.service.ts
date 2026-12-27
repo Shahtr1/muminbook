@@ -14,6 +14,14 @@ import {
   findDescendantsByPath,
 } from './common-resource.service.js';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
+import {
+  checkResourcePath,
+  decodeResourcePath,
+} from '../schemas/resource.schema.js';
+import {
+  resourceContentBytes,
+  type CheckResourceCapacity,
+} from './resource-capacity.service.js';
 
 function removeTrailingSlash(path: string) {
   let end = path.length;
@@ -24,16 +32,17 @@ function removeTrailingSlash(path: string) {
 export const copyResource = async (
   resourceId: PrimaryId,
   destinationPath: string,
-  userId: PrimaryId
+  userId: PrimaryId,
+  checkCapacity?: CheckResourceCapacity
 ) => {
-  destinationPath = decodeURIComponent(destinationPath);
+  destinationPath = decodeResourcePath(destinationPath);
   const resource = await ResourceModel.findOne({ _id: resourceId, userId });
   appAssert(resource, NOT_FOUND, 'Resource not found');
 
   assertNotRootFolder(resource, 'Cannot copy root folder');
 
   const destinationFolder = await ResourceModel.findOne({
-    path: destinationPath,
+    path: { $eq: destinationPath },
     type: ResourceType.Folder,
     userId,
     deleted: false,
@@ -74,7 +83,9 @@ export const copyResource = async (
     destinationPath,
     userId
   );
-  const baseNewPath = normalizeSlashes(`${destinationPath}/${copyName}`);
+  const baseNewPath = checkResourcePath(
+    normalizeSlashes(`${destinationPath}/${copyName}`)
+  );
 
   const ops: any[] = [];
 
@@ -99,6 +110,15 @@ export const copyResource = async (
     ops.push(...descendantOps);
   }
 
+  if (checkCapacity)
+    await checkCapacity(
+      ops.length,
+      ops.reduce(
+        (bytes, { insertOne }) =>
+          bytes + resourceContentBytes(insertOne.document),
+        0
+      )
+    );
   await ResourceModel.bulkWrite(ops);
   return {
     message: 'Copied successfully',

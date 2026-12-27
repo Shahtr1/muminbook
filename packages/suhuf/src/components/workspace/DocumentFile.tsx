@@ -73,7 +73,7 @@ function LoadedDocument({
             <Text role="status" fontSize="xs">
               {state.citationUnavailable
                 ? 'A cited passage has changed or is unavailable. Open the citation to choose another destination.'
-                : labels[state.status]}
+                : (state.saveError ?? labels[state.status])}
             </Text>
             {state.status === 'failed' && (
               <Button

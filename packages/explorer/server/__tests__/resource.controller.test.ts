@@ -72,6 +72,19 @@ describe('Resource Controller', () => {
   });
 
   describe('getResourceHandler', () => {
+    it.each([{ $eq: 'my-files' }, 'my-files/../private', 'x'.repeat(2049)])(
+      'rejects an invalid path without calling the resource service',
+      async (path) => {
+        mockRequest.query = { path };
+        await getResourceHandler(
+          mockRequest as Request,
+          mockResponse as Response,
+          mockNext
+        );
+        expect(resourceService.getResourceChildren).not.toHaveBeenCalled();
+        expect(mockNext).toHaveBeenCalled();
+      }
+    );
     it('should get resource children for a given path', async () => {
       const mockPath = '/folder1/folder2';
       const mockChildren = [

@@ -15,7 +15,11 @@ import SuhufModel from '../models/suhuf.model.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import { renameSuhuf } from '../services/rename-suhuf.service.js';
 import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
-import { createSuhufSchema, titleSchema } from '../schemas/suhuf.schema.js';
+import {
+  createSuhufSchema,
+  titleSchema,
+  workspaceIdSchema,
+} from '../schemas/suhuf.schema.js';
 import { guardWorkspaceTabUpdate } from '../services/suhuf-tab-limit.service.js';
 import { workspaceFileIds } from '../services/file-ownership.service.js';
 import { findFileWorkspace } from '../services/open-source.service.js';
@@ -51,12 +55,12 @@ export const createGetSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
   catchErrors(async (req, res) => {
     const userId = await getUserId(req);
 
-    const id = req.params.id as string;
+    const id = workspaceIdSchema.parse(req.params.id);
 
     const suhufId = new mongoose.Types.ObjectId(id);
 
     const suhuf = await SuhufModel.findOne(
-      { _id: suhufId, userId },
+      { _id: { $eq: suhufId }, userId },
       { [legacyToolbarSetting]: 0 }
     );
 
@@ -73,7 +77,7 @@ export const renameSuhufHandler = catchErrors(async (req, res) => {
   const userId = await getUserId(req);
   const { title } = titleSchema.parse(req.body);
 
-  const id = req.params.id as string;
+  const id = workspaceIdSchema.parse(req.params.id);
 
   const { message } = await renameSuhuf(id, userId, title);
 
@@ -83,7 +87,7 @@ export const renameSuhufHandler = catchErrors(async (req, res) => {
 export const createConfigSuhufHandler = (getFileStates?: GetOwnedFileStates) =>
   catchErrors(async (req, res) => {
     const userId = await getUserId(req);
-    const id = req.params.id as string;
+    const id = workspaceIdSchema.parse(req.params.id);
 
     const {
       recitationAyah,

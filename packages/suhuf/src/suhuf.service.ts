@@ -52,6 +52,7 @@ export const createBookAnnotation = (data: {
   textOffset?: number;
   color: BookAnnotation['color'];
   comment: string;
+  requestId?: string;
 }) => API.post<BookAnnotation>('/suhuf/annotations', data);
 export const updateBookAnnotation = (
   id: string,

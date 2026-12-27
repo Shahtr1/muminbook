@@ -53,3 +53,30 @@ it('rejects an unvalidated pagination cursor and extra update fields', () => {
     false
   );
 });
+
+it.each([' ', '\u200b\u200f\u200c', '\u0000test', 'x'.repeat(4_001)])(
+  'rejects invalid text on both comment write paths',
+  (comment) => {
+    expect(
+      createAnnotationSchema.safeParse({ ...valid, comment }).success
+    ).toBe(false);
+    expect(updateAnnotationSchema.safeParse({ comment }).success).toBe(false);
+  }
+);
+
+it('preserves Arabic, spacing inside the comment, and literal markup', () => {
+  const comment = 'سَلَامٌ\n\t<a>citation</a>';
+  expect(
+    createAnnotationSchema.parse({ ...valid, comment: `  ${comment}  ` })
+      .comment
+  ).toBe(comment);
+  expect(updateAnnotationSchema.parse({ comment }).comment).toBe(comment);
+  expect(updateAnnotationSchema.parse({ comment: '' }).comment).toBe('');
+  expect(
+    createAnnotationSchema.parse({ ...valid, comment: undefined }).comment
+  ).toBe('');
+  expect(
+    createAnnotationSchema.parse({ ...valid, comment: 'x'.repeat(4_000) })
+      .comment
+  ).toHaveLength(4_000);
+});

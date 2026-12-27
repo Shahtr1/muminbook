@@ -3,6 +3,7 @@ import ResourceModel, {
   ResourceDocument,
 } from '../../models/resource.model.js';
 import { PrimaryId } from '@muminbook/server/constants/ids';
+import { checkResourcePath } from '../../schemas/resource.schema.js';
 
 const cloneResource = (
   resource: ResourceDocument,
@@ -96,7 +97,9 @@ export const buildClonedDescendants = (
 
   for (const desc of descendants) {
     const relativePath = desc.path.replace(originalRootPath, '');
-    const newPath = `${baseNewPath}${relativePath}`.replace(/\/+/g, '/');
+    const newPath = checkResourcePath(
+      `${baseNewPath}${relativePath}`.replace(/\/+/g, '/')
+    );
     const newId = new ResourceModel()._id as PrimaryId;
     idMap.set((desc._id as PrimaryId).toString(), newId);
 
