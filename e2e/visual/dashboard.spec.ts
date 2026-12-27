@@ -100,6 +100,10 @@ for (const mode of ['light', 'dark'] as const) {
     const dial = qibla.locator('.dashboard-compass');
     const dialBounds = (await dial.boundingBox())!;
     await expect(dial).toHaveCSS('transform', /matrix3d/);
+    await expect(dial.locator('[data-direction="N"]')).toHaveCSS(
+      'color',
+      mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(22, 101, 97)'
+    );
     expect(grip!.y - card!.y).toBeLessThan(12);
     expect(card!.x + card!.width - (grip!.x + grip!.width)).toBeLessThan(12);
     expect(compass!.y - (qiblaTitle!.y + qiblaTitle!.height)).toBeGreaterThan(
@@ -409,8 +413,15 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   const qibla = page.locator('[data-dashboard-card="qibla"]');
   await expect(qibla.getByText('119° from true north')).toBeVisible();
   await expect(qibla.locator('.dashboard-compass-needle')).toBeVisible();
+  await qibla.getByRole('button', { name: 'Compass' }).click();
+  const compass = page.getByRole('dialog', { name: 'Qibla compass' });
+  const bearing = compass.getByText('119° from true north');
+  await expect(bearing).toBeVisible();
+  const dialBounds = (await compass.locator('.dashboard-compass').boundingBox())!;
+  const bearingBounds = (await bearing.boundingBox())!;
+  expect(bearingBounds.y - dialBounds.y - dialBounds.height).toBeGreaterThan(14);
   const compassPath = info.outputPath('qibla.png');
-  await qibla.screenshot({ path: compassPath });
+  await compass.screenshot({ path: compassPath });
   await info.attach('Qibla', { path: compassPath, contentType: 'image/png' });
 });
 
@@ -507,10 +518,13 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
   const compass = page.getByRole('dialog', { name: 'Qibla compass' });
   await compass.getByRole('button', { name: 'Use my location' }).click();
   await expect(compass.getByText('Turn right 19°')).toBeVisible();
+  const needle = compass.locator('.dashboard-compass-needle');
+  const beforeTurn = await needle.evaluate((element) => getComputedStyle(element).transform);
   await page.evaluate(() =>
     window.dispatchEvent(new CustomEvent('fixture-heading', { detail: 119 }))
   );
   await expect(compass.getByText('Facing Qibla')).toBeVisible();
+  await expect(needle).not.toHaveCSS('transform', beforeTurn);
   await page.keyboard.press('Escape');
   await expect(compass).toBeHidden();
   await main.getByRole('link', { name: 'Prayer alarms' }).click();

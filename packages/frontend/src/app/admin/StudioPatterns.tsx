@@ -13,6 +13,7 @@ import { appsCatalog } from '@/features/apps/appsCatalog';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
+import { CompassDial } from '@/features/dashboard/CompassDial';
 import { DashboardGreeting } from '@/features/dashboard/DashboardGreeting';
 import { PrayerCard } from '@/features/dashboard/DashboardPrayerCards';
 import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
@@ -42,6 +43,23 @@ export function DashboardAppTilePreview() {
 export function DashboardGreetingPreview() {
   return (
     <DashboardGreeting name="Abdullah" date={new Date(2026, 11, 26, 13, 30)} />
+  );
+}
+
+export function DashboardCompassPreview() {
+  const [heading, setHeading] = useState(0);
+  return (
+    <Stack align="center" gap="3">
+      <CompassDial bearing={119} heading={heading} />
+      <Text>119° from true north</Text>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => setHeading((current) => (current + 30) % 360)}
+      >
+        Rotate sample compass
+      </Button>
+    </Stack>
   );
 }
 

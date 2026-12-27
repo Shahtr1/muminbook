@@ -4,6 +4,7 @@ import {
   Dialog,
   Heading,
   Portal,
+  Stack,
   Text,
 } from '@chakra-ui/react';
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
@@ -19,6 +20,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { DashboardTile } from './DashboardTile';
+import { CompassDial } from './CompassDial';
 import { dashboardGlass } from './dashboardAppearance';
 import {
   getQiblaBearing,
@@ -476,43 +478,57 @@ function QiblaCard({
         </Text>
       </div>
       <DashboardDialog label="Compass" title="Qibla compass">
-        <div className="dashboard-compass-detail">
+        <Stack
+          className="dashboard-compass-detail"
+          align="center"
+          gap="2"
+          textAlign="center"
+        >
           <CompassDial bearing={bearing} heading={heading} />
-        </div>
-        {status && <Text fontWeight="bold">{status}</Text>}
-        {bearingLabel && (
-          <Text>
-            {bearingLabel}
-            {!device && location?.label && location.label !== 'Device location'
-              ? ` · ${location.label}`
-              : ''}
-          </Text>
-        )}
-        {position && bearing === undefined && (
-          <Text>No unique bearing is available for this location.</Text>
-        )}
-        {device && reading?.calibrate && (
-          <Text>Move your phone in a figure eight to calibrate.</Text>
-        )}
-        {device && reading?.level && (
-          <Text>Hold your phone flatter to read the compass.</Text>
-        )}
-        {device &&
-          bearingLabel &&
-          heading === undefined &&
-          !reading?.calibrate &&
-          !reading?.level && <Text>Live compass unavailable.</Text>}
-        {failed && <Text>Could not access your current location.</Text>}
-        {(isAndroidApp ? !device : !position) && (
-          <Button
-            mt="3"
-            variant="outline"
-            disabled={locating}
-            onClick={isAndroidApp ? () => void locate() : webLocate}
-          >
-            {locating ? 'Finding location…' : 'Use my location'}
-          </Button>
-        )}
+          {status && (
+            <Text fontSize="lg" fontWeight="bold">
+              {status}
+            </Text>
+          )}
+          {bearingLabel && (
+            <Text
+              fontSize={status ? 'sm' : 'lg'}
+              fontWeight={status ? 'normal' : 'semibold'}
+            >
+              {bearingLabel}
+              {!device &&
+              location?.label &&
+              location.label !== 'Device location'
+                ? ` · ${location.label}`
+                : ''}
+            </Text>
+          )}
+          {position && bearing === undefined && (
+            <Text>No unique bearing is available for this location.</Text>
+          )}
+          {device && reading?.calibrate && (
+            <Text>Move your phone in a figure eight to calibrate.</Text>
+          )}
+          {device && reading?.level && (
+            <Text>Hold your phone flatter to read the compass.</Text>
+          )}
+          {device &&
+            bearingLabel &&
+            heading === undefined &&
+            !reading?.calibrate &&
+            !reading?.level && <Text>Live compass unavailable.</Text>}
+          {failed && <Text>Could not access your current location.</Text>}
+          {(isAndroidApp ? !device : !position) && (
+            <Button
+              mt="3"
+              variant="outline"
+              disabled={locating}
+              onClick={isAndroidApp ? () => void locate() : webLocate}
+            >
+              {locating ? 'Finding location…' : 'Use my location'}
+            </Button>
+          )}
+        </Stack>
       </DashboardDialog>
     </DashboardTile>
   );
@@ -525,33 +541,4 @@ async function currentCompassLocation() {
     maximumAge: 60_000,
   });
   return { latitude: coords.latitude, longitude: coords.longitude };
-}
-
-function CompassDial({
-  bearing,
-  heading,
-}: {
-  bearing?: number;
-  heading?: number;
-}) {
-  return (
-    <div className="dashboard-compass" aria-hidden="true">
-      <div
-        className="dashboard-compass-face"
-        style={{ transform: `rotate(${-(heading ?? 0)}deg)` }}
-      >
-        <span>N</span>
-        <span>E</span>
-        <span>S</span>
-        <span>W</span>
-        {bearing !== undefined && (
-          <div
-            className="dashboard-compass-needle"
-            style={{ transform: `rotate(${bearing}deg)` }}
-          />
-        )}
-        <i />
-      </div>
-    </div>
-  );
 }

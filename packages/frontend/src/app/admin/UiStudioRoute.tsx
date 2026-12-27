@@ -14,6 +14,7 @@ import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
   DashboardAppTilePreview,
+  DashboardCompassPreview,
   DashboardGreetingPreview,
   DashboardSadaPreview,
   AppsSelectorTilePreview,
@@ -74,6 +75,15 @@ const contributions = {
       description: 'The profile greeting and both calendar dates.',
       usage: '<DashboardGreeting name={name} date={date} />',
       Preview: DashboardGreetingPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Qibla compass',
+      variants: 'Light and dark themes',
+      description:
+        'The dashboard dial shows the Qibla bearing relative to the device heading.',
+      usage: '<CompassDial bearing={bearing} heading={heading} />',
+      Preview: DashboardCompassPreview,
     },
     {
       category: 'patterns',
