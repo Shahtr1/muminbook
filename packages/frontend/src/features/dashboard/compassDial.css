@@ -1,11 +1,10 @@
 .dashboard-compass {
   --compass-rim: color-mix(
     in srgb,
-    var(--compass-markings) 24%,
+    var(--compass-accent) 14%,
     var(--compass-rim-highlight)
   );
   --compass-depth: color-mix(in srgb, var(--compass-shadow) 18%, transparent);
-  --compass-depth-offset: var(--compass-detail-depth, 3px);
   position: relative;
   display: grid;
   place-items: center;
@@ -16,30 +15,26 @@
   border-radius: 50%;
   background: linear-gradient(
     150deg,
-    var(--compass-rim-highlight),
-    var(--compass-light) 45%,
-    var(--compass-surface)
+    var(--compass-light),
+    var(--compass-rim) 70%
   );
   box-shadow:
-    0 var(--compass-depth-offset) 0 -1px var(--compass-rim),
-    0 7px 12px -5px var(--compass-depth),
+    0 6px 12px -4px var(--compass-depth),
     inset 0 1px 1px var(--compass-light);
 }
 
 .dashboard-compass-face {
   position: relative;
-  width: 90%;
+  width: 94%;
   aspect-ratio: 1;
   border-radius: 50%;
   color: var(--compass-markings);
   background: radial-gradient(
     circle at 32% 20%,
-    var(--compass-light) 15%,
-    var(--compass-surface)
+    var(--compass-light) 18%,
+    color-mix(in srgb, var(--compass-light) 65%, var(--compass-surface))
   );
-  box-shadow:
-    inset 0 1px 4px var(--compass-depth),
-    0 0 0 1px var(--compass-rim);
+  box-shadow: inset 0 0 3px var(--compass-depth);
 }
 
 .dashboard-compass-face::before,
@@ -52,12 +47,12 @@
 
 .dashboard-compass-face::before {
   background: repeating-conic-gradient(
-    from -0.6deg,
-    currentColor 0 1.2deg,
-    transparent 1.2deg 15deg
+    from -0.5deg,
+    currentColor 0 1deg,
+    transparent 1deg 6deg
   );
   mask-image: radial-gradient(closest-side, transparent 92%, #000 93%);
-  opacity: 0.4;
+  opacity: 0.28;
 }
 
 .dashboard-compass-face::after {
@@ -67,7 +62,7 @@
     transparent 2deg 90deg
   );
   mask-image: radial-gradient(closest-side, transparent 84%, #000 85%);
-  opacity: 0.7;
+  opacity: 0.8;
 }
 
 .dashboard-compass-face span {
@@ -82,57 +77,73 @@
 }
 
 .dashboard-compass-face [data-direction='N'] {
-  inset: 13% auto auto 41%;
+  inset: 10% auto auto 41%;
   color: var(--compass-accent);
 }
 
 .dashboard-compass-face [data-direction='E'] {
-  inset: 41% 13% auto auto;
+  inset: 41% 10% auto auto;
 }
 
 .dashboard-compass-face [data-direction='S'] {
-  inset: auto auto 13% 41%;
+  inset: auto auto 10% 41%;
 }
 
 .dashboard-compass-face [data-direction='W'] {
-  inset: 41% auto auto 13%;
+  inset: 41% auto auto 10%;
 }
 
-.dashboard-compass-hub {
+.dashboard-compass-pivot {
   position: absolute;
-  inset: 29%;
-  border: 1px solid var(--compass-rim);
+  width: max(3px, 4.5%);
+  aspect-ratio: 1;
+  border: 1px solid var(--compass-markings);
   border-radius: 50%;
-  background: linear-gradient(
-    145deg,
-    var(--compass-surface),
-    var(--compass-light)
+  background: radial-gradient(
+    at 32% 26%,
+    var(--compass-light),
+    var(--compass-markings)
   );
-  box-shadow: inset 0 1px 3px var(--compass-depth);
 }
 
 .dashboard-compass-needle {
   position: absolute;
-  inset: 32% 36%;
+  inset: 20% 43%;
+  transform: rotate(var(--compass-angle));
   filter: drop-shadow(0 1px 1px var(--compass-depth));
 }
 
 .dashboard-compass-needle::before {
   content: '';
   position: absolute;
+  inset: 5% 0 1%;
+  clip-path: polygon(50% 0, 100% 48%, 50% 100%, 0 48%);
+  background:
+    linear-gradient(90deg, transparent 50%, var(--compass-depth) 50%),
+    linear-gradient(
+      var(--compass-accent),
+      color-mix(in srgb, var(--compass-accent) 45%, var(--compass-light)) 48%,
+      color-mix(in srgb, var(--compass-markings) 48%, var(--compass-light)) 48%,
+      var(--compass-rim-highlight)
+    );
+}
+
+.dashboard-compass-bearing-marker {
+  position: absolute;
   inset: 0;
-  clip-path: polygon(
-    50% 0,
-    100% 56%,
-    66% 56%,
-    66% 94%,
-    34% 94%,
-    34% 56%,
-    0 56%
-  );
-  background: linear-gradient(
-    105deg,
-    var(--compass-accent) 28%,
-    color-mix(in srgb, var(--compass-accent) 78%, var(--compass-markings))
-  );
+  pointer-events: none;
+  transform: rotate(var(--compass-angle));
+}
+
+.dashboard-compass-kaaba {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 14%;
+  margin-inline: auto;
+  padding: clamp(1px, 0.42vw, 3px);
+  color: var(--compass-accent);
+  background: var(--compass-light);
+  border: 1px solid var(--compass-rim);
+  border-radius: 50%;
+  transform: rotate(calc(-1 * var(--compass-angle)));
 }

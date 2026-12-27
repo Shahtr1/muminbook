@@ -93,26 +93,38 @@ for (const mode of ['light', 'dark'] as const) {
     const moveQibla = qibla.getByRole('button', { name: 'Move Qibla' });
     const grip = await moveQibla.boundingBox();
     const card = await qibla.boundingBox();
-    const compass = await qibla
-      .getByRole('button', { name: 'Compass' })
-      .boundingBox();
     const qiblaTitle = await qibla.getByRole('heading').boundingBox();
     const dial = qibla.locator('.dashboard-compass');
     const dialBounds = (await dial.boundingBox())!;
+    const qiblaStatus = (await qibla
+      .getByText('Find direction')
+      .boundingBox())!;
     await expect(dial).toHaveCSS('box-shadow', /inset/);
+    if (mode === 'light') {
+      await expect(dial).toHaveCSS('background-image', /rgb\(255, 255, 255\)/);
+    } else {
+      await expect(dial).not.toHaveCSS(
+        'background-image',
+        /rgb\(255, 255, 255\)/
+      );
+    }
     await expect(dial.locator('[data-direction="N"]')).toHaveCSS(
       'color',
       mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(22, 101, 97)'
     );
     expect(grip!.y - card!.y).toBeLessThan(12);
     expect(card!.x + card!.width - (grip!.x + grip!.width)).toBeLessThan(12);
-    expect(compass!.y - (qiblaTitle!.y + qiblaTitle!.height)).toBeGreaterThan(
-      55
+    expect(dialBounds.width).toBeGreaterThanOrEqual(
+      info.project.use.hasTouch ? 82 : 112
+    );
+    expect(dialBounds.x + dialBounds.width / 2).toBeCloseTo(
+      card!.x + card!.width / 2,
+      0
     );
     expect(dialBounds.y - qiblaTitle!.y - qiblaTitle!.height).toBeGreaterThan(
       5
     );
-    expect(compass!.y - dialBounds.y - dialBounds.height).toBeGreaterThan(5);
+    expect(qiblaStatus.y - dialBounds.y - dialBounds.height).toBeGreaterThan(5);
     await expect(moveQibla).toHaveCSS('opacity', '0');
     if (!info.project.use.hasTouch) {
       await qibla.hover();
@@ -149,8 +161,14 @@ for (const mode of ['light', 'dark'] as const) {
       expect(suhufTile!.height).toBe(neighbor.height);
     }
     if (info.project.use.hasTouch) {
+      const quranTile = (await main
+        .locator('[data-dashboard-card="ayah"]')
+        .boundingBox())!;
+      expect(prayerTile!.height).toBeLessThanOrEqual(190);
+      expect(quranTile.height).toBeLessThanOrEqual(290);
+      expect(suhufTile!.height).toBeLessThanOrEqual(90);
       expect(filesTile!.y).toBe(suhufTile!.y);
-      expect(familyTile!.y).toBe(suhufTile!.y + suhufTile!.height + 18);
+      expect(familyTile!.y).toBe(suhufTile!.y + suhufTile!.height + 12);
     } else {
       const quranTile = (await main
         .locator('[data-dashboard-card="ayah"] .dashboard-card')
@@ -181,7 +199,20 @@ for (const mode of ['light', 'dark'] as const) {
     const player = main.getByRole('region', {
       name: 'vertical playback widget',
     });
-    await expect(player.getByText('Al-Baqarah', { exact: true })).toBeVisible();
+    const track = player.getByText('Al-Baqarah', { exact: true });
+    const reciter = player.getByText(
+      'Mishari Rashid al-`Afasy · Murattal · Hafs'
+    );
+    for (const name of [track, reciter]) {
+      await expect(name).toBeVisible();
+      await expect(name).toHaveCSS('white-space', 'nowrap');
+      await expect(name).toHaveCSS('text-overflow', 'ellipsis');
+    }
+    if (info.project.use.hasTouch) {
+      expect(
+        await reciter.evaluate((name) => name.scrollWidth > name.clientWidth)
+      ).toBe(true);
+    }
     await expect(player).toHaveCSS('--sada-control', '#d5edb3');
     await expect(
       main
@@ -191,17 +222,34 @@ for (const mode of ['light', 'dark'] as const) {
       'color',
       mode === 'dark' ? 'rgb(213, 237, 179)' : 'rgb(69, 104, 44)'
     );
-    const duration = (await player
-      .locator('.playback-duration')
-      .boundingBox())!;
-    expect(duration.y + duration.height).toBeLessThanOrEqual(
-      sadaTile!.y + sadaTile!.height - 6
-    );
+    const playerBounds = (await player.boundingBox())!;
+    for (const timestamp of await player
+      .locator('.playback-elapsed, .playback-duration')
+      .all()) {
+      await expect(timestamp).toBeVisible();
+      const bounds = (await timestamp.boundingBox())!;
+      expect(bounds.x - sadaTile!.x).toBeGreaterThanOrEqual(12);
+      expect(
+        sadaTile!.x + sadaTile!.width - bounds.x - bounds.width
+      ).toBeGreaterThanOrEqual(12);
+      expect(
+        sadaTile!.y + sadaTile!.height - bounds.y - bounds.height
+      ).toBeGreaterThanOrEqual(12);
+      expect(
+        bounds.y + bounds.height - playerBounds.y - playerBounds.height
+      ).toBeLessThanOrEqual(0.5);
+    }
     await main.getByRole('button', { name: 'Daily Dua' }).click();
     await expect(
       main.getByText('Al-Baqarah 2:201', { exact: false })
     ).toBeVisible();
     const quranCard = main.locator('[data-dashboard-card="ayah"]');
+    if (info.project.use.hasTouch) {
+      const passage = quranCard.locator('[data-dashboard-scroll]');
+      expect(
+        await passage.evaluate((el) => el.scrollHeight - el.clientHeight)
+      ).toBeLessThanOrEqual(1);
+    }
     const footer = quranCard.locator('footer');
     const citation = (await footer.locator('p').boundingBox())!;
     const action = (await footer
@@ -210,7 +258,7 @@ for (const mode of ['light', 'dark'] as const) {
     const footerBounds = (await footer.boundingBox())!;
     expect(
       Math.min(citation.y, action.y) - footerBounds.y
-    ).toBeGreaterThanOrEqual(12);
+    ).toBeGreaterThanOrEqual(info.project.use.hasTouch ? 8 : 12);
     expect(
       citation.y + citation.height <= action.y ||
         citation.x + citation.width + 15 <= action.x
@@ -320,6 +368,43 @@ test('dashboard drag moves a shortcut into an occupied slot without overlapping'
   await expect.poll(overlaps).toBe(false);
 });
 
+test.describe('Touch scrolling', () => {
+  test.use({ isMobile: true });
+
+  test('a swipe over the Quran passage scrolls the mobile dashboard', async ({
+    page,
+    context,
+  }, info) => {
+    test.skip(!info.project.use.hasTouch, 'Requires touch input');
+    await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
+    await page.goto('/dashboard');
+    const passage = page.locator('[data-dashboard-scroll]');
+    await expect(passage).toBeVisible();
+    await expect(passage).toHaveCSS('overscroll-behavior-y', 'auto');
+    const bounds = (await passage.boundingBox())!;
+    const x = Math.round(bounds.x + bounds.width / 2);
+    const y = Math.round(bounds.y + bounds.height / 2);
+    const touch = await context.newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    for (const distance of [25, 50, 90, 120, 160]) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x, y: y - distance }],
+      });
+    }
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await expect
+      .poll(async () => (await passage.boundingBox())!.y)
+      .toBeLessThan(bounds.y - 30);
+  });
+});
+
 test('daily Quran loading and retry occupy the card content area', async ({
   page,
 }) => {
@@ -413,7 +498,10 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   await expect(qibla.getByText('119° from true north')).toBeVisible();
   const needle = qibla.locator('.dashboard-compass-needle');
   await expect(needle).toBeVisible();
+  const marker = qibla.locator('.dashboard-compass-bearing-marker');
+  await expect(marker.locator('.dashboard-compass-kaaba')).toBeVisible();
   await expect(needle).toHaveCSS('transform', /^matrix\(-0\.48/);
+  await expect(marker).toHaveCSS('transform', /^matrix\(-0\.48/);
   const cardPath = info.outputPath('qibla-card.png');
   await qibla.screenshot({ path: cardPath });
   await info.attach('Qibla card', { path: cardPath, contentType: 'image/png' });

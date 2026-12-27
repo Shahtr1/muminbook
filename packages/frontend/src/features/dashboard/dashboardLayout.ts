@@ -12,8 +12,9 @@ function bottom(layout: Layout) {
   return Math.max(0, ...layout.map(({ y, h }) => y + h));
 }
 
-export const gridGap = 18;
-export const compactRowHeight = 43;
+export const compactGridGap = 12;
+export const compactRowHeight = 38;
+export const wideGridGap = 18;
 export const wideRowHeight = 104;
 export const wideRows = 5;
 export const dashboardCards = [
@@ -32,11 +33,11 @@ export const desktopColumns = 9;
 const compact: Layout = [
   { i: 'prayer', x: 0, y: 0, w: 2, h: 4 },
   { i: 'qibla', x: 2, y: 0, w: 2, h: 4 },
-  { i: 'ayah', x: 0, y: 4, w: 4, h: 7 },
-  { i: 'sada', x: 0, y: 11, w: 2, h: 4 },
-  { i: 'suhuf', x: 2, y: 11, w: 1, h: 2 },
-  { i: 'files', x: 3, y: 11, w: 1, h: 2 },
-  { i: 'family', x: 2, y: 13, w: 1, h: 2 },
+  { i: 'ayah', x: 0, y: 4, w: 4, h: 6 },
+  { i: 'sada', x: 0, y: 10, w: 2, h: 4 },
+  { i: 'suhuf', x: 2, y: 10, w: 1, h: 2 },
+  { i: 'files', x: 3, y: 10, w: 1, h: 2 },
+  { i: 'family', x: 2, y: 12, w: 1, h: 2 },
 ];
 
 const wide: Layout = [
