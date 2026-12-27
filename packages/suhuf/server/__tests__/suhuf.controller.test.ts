@@ -66,7 +66,7 @@ describe('workspace configuration', () => {
     );
 
     expect(SuhufModel.findOne).toHaveBeenCalledWith(
-      { _id: mockSuhufId, userId: mockUserId },
+      { _id: { $eq: mockSuhufId }, userId: mockUserId },
       { 'config.layout.showReadingToolbars': 0 }
     );
     expect(mockResponse.json).toHaveBeenCalledWith(workspace);
