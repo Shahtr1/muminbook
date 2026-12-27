@@ -9,6 +9,7 @@ export interface SadaDownloadGroup {
 export interface SadaDownloadEntry extends SadaDownloadGroup {
   ready: readonly Recitation[];
   downloading?: boolean;
+  queued?: boolean;
   waiting?: boolean;
   failed?: boolean;
 }
@@ -23,6 +24,7 @@ export interface SadaDownloads {
   progress: (group: SadaDownloadGroup) => {
     ready: boolean;
     downloading: boolean;
+    queued?: boolean;
     fraction: number;
   };
   save?: (group: SadaDownloadGroup) => void;

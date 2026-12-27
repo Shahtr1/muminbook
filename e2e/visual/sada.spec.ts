@@ -77,6 +77,118 @@ for (const scenario of [
   });
 }
 
+test('Android Sada shows a second surah queued until the first download finishes', async ({
+  page,
+}, info) => {
+  await sadaSession(page, {
+    '/books/quran-recitations': [
+      {
+        id: '7',
+        name: 'Mishary Rashid Alafasy',
+        style: 'Murattal',
+        beta: false,
+      },
+    ],
+    '/books/offline/indopak/revision': { revision: null },
+    '/books/offline/sahih/revision': { revision: null },
+  });
+  await page.addInitScript(() => {
+    const methods = (...names: string[]) =>
+      names.map((name) => ({ name, rtype: 'promise' }));
+    const enqueued: string[] = [];
+    let library: string | undefined;
+    Object.assign(window, {
+      CapacitorCustomPlatform: { name: 'android' },
+      Capacitor: {
+        PluginHeaders: [
+          {
+            name: 'RecitationDownloads',
+            methods: [
+              ...methods(
+                'readLibrary',
+                'writeLibrary',
+                'status',
+                'beginBatch',
+                'enqueue',
+                'endBatch',
+                'removeListener'
+              ),
+              { name: 'addListener', rtype: 'callback' },
+            ],
+          },
+          {
+            name: 'OfflineReading',
+            methods: methods('read', 'write', 'removePrefix'),
+          },
+          { name: 'RecitationMedia', methods: methods('publish') },
+        ],
+        nativePromise: async (
+          _plugin: string,
+          method: string,
+          options: { key: string; value: string }
+        ) => {
+          const html = document.documentElement;
+          switch (method) {
+            case 'readLibrary':
+              return { value: library };
+            case 'writeLibrary':
+              library = options.value;
+              break;
+            case 'beginBatch':
+              return { token: 'test-batch' };
+            case 'enqueue':
+              enqueued.push(options.key);
+              html.dataset.enqueued = enqueued.join(',');
+              break;
+            case 'status':
+              return Object.fromEntries(
+                enqueued.map((key) => [
+                  key,
+                  html.dataset.completed === key
+                    ? { state: 'ready', url: 'file:///saved.mp3' }
+                    : { state: 'active', progress: 0.25 },
+                ])
+              );
+            default:
+              return {};
+          }
+        },
+        nativeCallback: async () => 'test-listener',
+      },
+    });
+  });
+  await page.goto('/sada');
+  const sada = page.getByRole('main', { name: 'Sada' });
+  const click = (button: Locator) =>
+    info.project.name === 'mobile' ? button.tap() : button.click();
+  await click(
+    sada.getByRole('button', { name: 'Download Al-Fatihah', exact: true })
+  );
+  const html = page.locator('html');
+  await expect(html).toHaveAttribute('data-enqueued', '7:1');
+  await click(
+    sada.getByRole('button', { name: 'Download Al-Baqarah', exact: true })
+  );
+
+  const queued = sada.getByRole('button', { name: 'Al-Baqarah queued' });
+  await expect(queued).toBeVisible();
+  await expect(queued).toBeDisabled();
+  await expect(html).toHaveAttribute('data-enqueued', '7:1');
+  await click(sada.getByRole('button', { name: 'Downloaded only' }));
+  await expect(sada.getByText('Queued', { exact: true })).toBeVisible();
+  await expect(
+    sada.getByRole('button', { name: 'Cancel download for Al-Baqarah' })
+  ).toBeVisible();
+
+  await html.evaluate((element) => {
+    element.dataset.completed = '7:1';
+  });
+  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2');
+  await expect(
+    sada.getByRole('button', { name: 'Downloading Al-Baqarah' })
+  ).toBeVisible();
+});
+
 for (const mode of ['light', 'dark'] as const) {
   test(`Sada reciter style tabs and help fit in ${mode} mode`, async ({
     page,

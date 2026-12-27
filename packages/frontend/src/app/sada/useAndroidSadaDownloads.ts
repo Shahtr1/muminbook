@@ -8,7 +8,7 @@ import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
 import { saveAndroidSadaTimings } from './androidSadaText';
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { isAndroidApp } from '../platform/platform';
 import {
   androidDownloadLibraryKey,
@@ -18,15 +18,17 @@ import {
   downloadSession,
   downloadGroupProgress,
   emptyLibrary,
+  getSadaDownloadRequests,
   loadDeviceLibrary,
   loadDownloadStatus,
   localRecitation,
-  onAndroidDownloadsCancelled,
-  prepareDownload,
   planDownloadRemoval,
+  queueSadaDownload,
   startAndroidDownloads,
+  subscribeToSadaDownloadRequests,
   updateDeviceLibrary,
   unreferencedRecordings,
+  waitForSadaDownload,
   type DeviceLibrary,
 } from './androidDownloads';
 
@@ -48,7 +50,13 @@ export function useAndroidSadaDownloads(
   const client = useQueryClient();
   const toast = useXToast();
   const modal = useModal();
-  const [preparing, setPreparing] = useState<readonly string[]>([]);
+  const requests = useSyncExternalStore(
+    subscribeToSadaDownloadRequests,
+    getSadaDownloadRequests
+  );
+  const hasActiveRequest = Array.from(requests.values()).some(
+    ({ state }) => state === 'active'
+  );
   const libraryQuery = useQuery({
     queryKey: androidDownloadLibraryKey,
     queryFn: loadDeviceLibrary,
@@ -64,7 +72,7 @@ export function useAndroidSadaDownloads(
     retry: false,
     refetchInterval: (query) =>
       !query.state.error &&
-      (preparing.length > 0 ||
+      (hasActiveRequest ||
         Object.values(query.state.data ?? {}).some(
           (item) => item?.state === 'active' || item?.state === 'waiting'
         ))
@@ -73,17 +81,6 @@ export function useAndroidSadaDownloads(
   });
   const library = libraryQuery.data ?? emptyLibrary;
   const status = statusQuery.data ?? {};
-  useEffect(() => {
-    if (!enabled) return;
-    const listener = onAndroidDownloadsCancelled(() => {
-      setPreparing([]);
-      void client.invalidateQueries({ queryKey: androidDownloadStatusKey });
-    });
-    void listener.catch(() => {});
-    return () => {
-      void listener.then((handle) => handle.remove()).catch(() => {});
-    };
-  }, [client, enabled]);
   const changed = async (
     update: (previous: DeviceLibrary) => DeviceLibrary
   ) => {
@@ -93,15 +90,22 @@ export function useAndroidSadaDownloads(
   };
   const refreshStatus = () =>
     client.invalidateQueries({ queryKey: androidDownloadStatusKey });
-  const progress = (group: SadaDownloadGroup) =>
-    downloadGroupProgress(group, status, preparing);
+  const progress = (group: SadaDownloadGroup) => {
+    const transfer = downloadGroupProgress(group, status);
+    const request = requests.get(group.id);
+    return {
+      ...transfer,
+      queued: request?.state === 'queued',
+      downloading: hasActiveRequest
+        ? request?.state === 'active'
+        : transfer.downloading,
+    };
+  };
 
-  async function save(group: SadaDownloadGroup) {
-    if (!canDownload || !group.tracks.length) return;
-    const generation = downloadSession();
-    const preparation = prepareDownload(group.id);
-    setPreparing(group.tracks.map(({ id }) => id));
-    try {
+  async function save(group: SadaDownloadGroup, signal: AbortSignal) {
+    await runOperation(async () => {
+      if (signal.aborted) return;
+      const generation = downloadSession();
       // Only persist catalog metadata, never a loader or a temporary URL.
       const tracks = Array.from(
         new Map(group.tracks.map((track) => [track.id, track])).values()
@@ -126,14 +130,17 @@ export function useAndroidSadaDownloads(
           recordingStyle,
         })
       );
-      const next = await changed((previous) => ({
-        ...previous,
-        groups: [
-          ...previous.groups.filter(({ id }) => id !== group.id),
-          { ...group, tracks },
-        ],
-      }));
-      const old = library.groups.find(({ id }) => id === group.id);
+      let old: SadaDownloadGroup | undefined;
+      const next = await changed((previous) => {
+        old = previous.groups.find(({ id }) => id === group.id);
+        return {
+          ...previous,
+          groups: [
+            ...previous.groups.filter(({ id }) => id !== group.id),
+            { ...group, tracks },
+          ],
+        };
+      });
       await Promise.all(
         unreferencedRecordings(next, old?.tracks ?? []).map(deleteDownload)
       );
@@ -150,27 +157,32 @@ export function useAndroidSadaDownloads(
         generation,
         group.id,
         group.title,
-        preparation.signal
+        signal
       );
-    } catch (error) {
-      if (!preparation.signal.aborted)
-        toast.error(
-          error instanceof Error
-            ? error
-            : new Error('Could not download the recitation.')
-        );
-    } finally {
-      preparation.finish();
-      await refreshStatus();
-      setPreparing([]);
-    }
+    })
+      .finally(() =>
+        waitForSadaDownload(group.tracks, () =>
+          client.fetchQuery({
+            queryKey: androidDownloadStatusKey,
+            queryFn: loadDownloadStatus,
+            networkMode: 'always',
+            retry: false,
+          })
+        )
+      )
+      .catch((error: unknown) => {
+        if (!signal.aborted)
+          toast.error(
+            error instanceof Error
+              ? error
+              : new Error('Could not download the recitation.')
+          );
+      });
   }
 
   async function cancel(group: SadaDownloadGroup) {
     try {
       await cancelDownload(group);
-      const keys = new Set(group.tracks.map(({ id }) => id));
-      setPreparing((current) => current.filter((id) => !keys.has(id)));
       await refreshStatus();
     } catch {
       toast.error(new Error('Could not cancel the download. Try again.'));
@@ -218,17 +230,22 @@ export function useAndroidSadaDownloads(
     });
   }
 
+  const groups = new Map(library.groups.map((group) => [group.id, group]));
+  for (const [id, { group }] of requests) groups.set(id, group);
   const downloads: SadaDownloads = {
-    entries: library.groups.map((group) => {
-      const { ready, downloading } = progress(group);
+    entries: Array.from(groups.values(), (group) => {
+      const { ready, downloading, queued } = progress(group);
       return {
         ...group,
         ready: group.tracks
           .map((track) => localRecitation(track, status))
           .filter((track): track is Recitation => Boolean(track)),
         downloading,
-        waiting: group.tracks.some(({ id }) => status[id]?.state === 'waiting'),
-        failed: !ready && !downloading,
+        queued,
+        waiting:
+          downloading &&
+          group.tracks.some(({ id }) => status[id]?.state === 'waiting'),
+        failed: !ready && !downloading && !queued,
       };
     }),
     pending: libraryQuery.isPending || statusQuery.isPending,
@@ -250,7 +267,8 @@ export function useAndroidSadaDownloads(
     progress,
     save: canDownload
       ? (group) => {
-          if (!pendingOperation) void runOperation(() => save(group));
+          if (group.tracks.length)
+            void queueSadaDownload(group, (signal) => save(group, signal));
         }
       : undefined,
     remove,

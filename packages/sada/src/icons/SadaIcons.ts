@@ -12,6 +12,7 @@ export {
   LuGripVertical,
   LuPencil,
   LuCheck,
+  LuClock3,
   LuDownload,
   LuInfo,
   LuSettings,
