@@ -116,7 +116,9 @@ Reuse existing color roles for shared backgrounds, text, borders, icons, and int
 
 # Images and faces
 
-Do not show people's faces anywhere in Muminbook, including public and signed-in pages, window apps, and embedded widgets. This applies to photographs, illustrations, avatars, cover art, thumbnails, and any other visual that depicts a person's face. Other imagery, including book covers and logos without people's faces, is allowed.
+Do not depict people's faces in still images used in Muminbook, including profile pictures, illustrations and cover art in books, thumbnails, and images generated or selected by agents for public pages, signed-in pages, window apps, or widgets. Book covers, logos, and other still images without faces are allowed.
+
+Live camera video and live screen sharing during calls may show people's faces.
 
 Reuse each window app's registered UI icon in its tabs, menus, and loader.
 
