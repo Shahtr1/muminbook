@@ -9,7 +9,7 @@ The Android and iOS applications package the existing React and Vite frontend wi
 | `packages/frontend/src/app/platform` and `packages/frontend/src/features/prayers` | Platform checks, mobile appearance, and the Android Prayers UI                                 |
 | `packages/frontend/android`                                                       | Android Studio project, local prayer calculation, persistence, exact alarms, and Azan playback |
 | `packages/frontend/ios`                                                           | Xcode project for the shared client                                                            |
-| `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, lint, and debug APK build                                             |
+| `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, emulator integration tests, lint, and debug APK build                 |
 
 Android-specific Prayers code lives under the `com.muminbook.app.prayers` package. It uses Adhan Kotlin from Java so a receiver can calculate the next reminder while the WebView is closed. The UI reads the same calculations through the Capacitor bridge. `SharedPreferences` holds the small settings and sound index, and app-private files hold audio. Stored data stays with the installation and is lost when app data is cleared.
 
@@ -85,7 +85,7 @@ Tap **Next prayer** to open **Prayer times & Azan**. Add **Muminbook → Qibla**
 
 - Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.
 - Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
-- Sada recitations and offline books share a download queue. While one request is running, the next shows as **Queued** and starts automatically when its turn comes. In Sada, you can cancel a queued request or a download that is waiting for an allowed network. Queued requests are kept for the current app session.
+- Sada recitations and offline books share a download queue. While one request is running, the next shows **Added to queue** with a clock icon. Progress appears when it starts, and a checkmark shows that it is saved. In Sada, you can cancel a queued request or a download that is waiting for an allowed network. Queued requests are kept for the current app session.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

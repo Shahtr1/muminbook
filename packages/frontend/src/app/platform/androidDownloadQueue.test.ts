@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { QueryClient } from '@tanstack/react-query';
 import {
   cancelDownload,
   getSadaDownloadRequests,
@@ -7,10 +8,13 @@ import {
   waitForSadaDownload,
   type DownloadStatus,
 } from '../sada/androidDownloads';
+import { loadAndroidSadaRecording } from '../sada/androidSadaText';
 import {
   getOfflineTransfers,
   saveOfflineEdition,
 } from '../suhuf/androidOfflineBooks';
+import { hasAndroidDownloadWork } from './androidDownloadQueue';
+import { writeAndroidReadingData } from './androidReadingDatabase';
 
 const bridge = vi.hoisted(() => ({
   status: vi.fn(),
@@ -23,7 +27,7 @@ const api = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => bridge }));
 vi.mock('@muminbook/web/transport', () => ({ default: api }));
-vi.mock('../sada/androidSadaText', () => ({}));
+vi.mock('../suhuf/useAndroidOfflineBooks', () => ({}));
 vi.mock('./androidDownloadNotifications', () => ({
   androidDownloadNotification: () => ({
     requestPermission: vi.fn(),
@@ -34,7 +38,7 @@ vi.mock('./androidDownloadNotifications', () => ({
 vi.mock('./androidReadingDatabase', () => ({
   readAndroidReadingData: vi.fn(),
   removeAndroidReadingData: vi.fn(),
-  writeAndroidReadingData: vi.fn(),
+  writeAndroidReadingData: vi.fn(async () => {}),
 }));
 
 const first = {
@@ -44,6 +48,7 @@ const first = {
     {
       id: '7:1',
       surah: 1,
+      recordingSetId: '7',
       title: 'Al-Fatihah',
       arabic: '',
       reciter: 'Alafasy',
@@ -56,6 +61,11 @@ const second = {
   id: 'track:7:2',
   title: 'Al-Baqarah',
   tracks: [{ ...first.tracks[0], id: '7:2', surah: 2, title: 'Al-Baqarah' }],
+};
+const chapterUrl = '/books/quran-recitations/7/1';
+const chapter = {
+  audioUrl: 'https://download.quranicaudio.com/recitation.mp3',
+  timings: [{ ayah: 1, startMs: 0, endMs: 1000 }],
 };
 
 beforeEach(() => {
@@ -73,13 +83,17 @@ it('waits for the native Sada transfer to finish before starting a queued book a
     status = { '7:1': { state: 'waiting' } };
   });
   const revision = Promise.withResolvers<{ revision: null }>();
-  api.get.mockReturnValue(revision.promise);
+  api.get.mockImplementation((path: string) =>
+    path === chapterUrl ? Promise.resolve(chapter) : revision.promise
+  );
+  const client = new QueryClient();
   const book = 'indopak';
+  expect(hasAndroidDownloadWork()).toBe(false);
   const recording = queueSadaDownload(first, async (signal) => {
     await startAndroidDownloads(
       first.tracks,
       false,
-      async () => ({ audioUrl: 'https://example.com/recitation.mp3' }),
+      (track) => loadAndroidSadaRecording(client, track),
       undefined,
       first.id,
       first.title,
@@ -87,6 +101,7 @@ it('waits for the native Sada transfer to finish before starting a queued book a
     );
     await waitForSadaDownload(first.tracks);
   });
+  expect(hasAndroidDownloadWork()).toBe(true);
   const edition = saveOfflineEdition(book, true);
   const downloadSecond = vi.fn(async () => {});
   const nextRecording = queueSadaDownload(second, downloadSecond);
@@ -96,12 +111,19 @@ it('waits for the native Sada transfer to finish before starting a queued book a
   expect(getSadaDownloadRequests().get(first.id)?.state).toBe('active');
   expect(getSadaDownloadRequests().get(second.id)?.state).toBe('queued');
   expect(getOfflineTransfers()[book]).toEqual({ queued: true });
-  expect(api.get).not.toHaveBeenCalled();
+  expect(api.get).toHaveBeenCalledExactlyOnceWith(chapterUrl);
+  expect(writeAndroidReadingData).toHaveBeenCalledExactlyOnceWith(
+    'timings:7:1:',
+    chapter.timings
+  );
+  expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ key: '7:1', url: chapter.audioUrl })
+  );
 
   status = { '7:1': { state: 'ready' } };
   await vi.advanceTimersByTimeAsync(1000);
   await recording;
-  expect(api.get).toHaveBeenCalledOnce();
+  expect(api.get).toHaveBeenLastCalledWith('/books/offline/indopak/revision');
   expect(getOfflineTransfers()[book]).toEqual({ progress: 0 });
   expect(downloadSecond).not.toHaveBeenCalled();
 
@@ -109,6 +131,25 @@ it('waits for the native Sada transfer to finish before starting a queued book a
   await edition;
   await nextRecording;
   expect(downloadSecond).toHaveBeenCalledOnce();
+  expect(hasAndroidDownloadWork()).toBe(false);
+});
+
+it('still submits audio to Android when optional ayah timings cannot be saved', async () => {
+  bridge.status.mockResolvedValue({});
+  bridge.enqueue.mockResolvedValue(undefined);
+  api.get.mockResolvedValue(chapter);
+  vi.mocked(writeAndroidReadingData).mockRejectedValueOnce(
+    new Error('Offline reading storage is full')
+  );
+  const client = new QueryClient();
+
+  await startAndroidDownloads(first.tracks, false, (track) =>
+    loadAndroidSadaRecording(client, track)
+  );
+
+  expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ key: '7:1', url: chapter.audioUrl })
+  );
 });
 
 it('deduplicates a book request, skips a canceled recitation, and continues after a book fails', async () => {

@@ -8,6 +8,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.muminbook.app.recitation.RecordingKey;
 import java.nio.charset.StandardCharsets;
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -16,6 +17,7 @@ import java.util.regex.Pattern;
 @CapacitorPlugin(name = "OfflineReading")
 public class OfflineReadingPlugin extends Plugin {
     private static final String WORKSPACE_KEY = "workspace:offline-library";
+    private static final String TIMINGS_PREFIX = "timings:";
     private static final long MAX_CACHE_BYTES = 128L * 1024 * 1024;
     private static final int MAX_ENTRY_BYTES = 8 * 1024 * 1024;
     private static final int MAX_WORKSPACE_BYTES = 256 * 1024;
@@ -24,8 +26,19 @@ public class OfflineReadingPlugin extends Plugin {
     private static final Pattern PREFIX = Pattern.compile("(?:edition:" + BOOK + "|book:" + BOOK + ":(?:[a-zA-Z0-9._!~*'()%\\-]{1,180}:)?)");
     private SQLiteOpenHelper store;
 
-    private static boolean validKey(String key) {
-        return key != null && (WORKSPACE_KEY.equals(key) || ENTRY.matcher(key).matches());
+    private static boolean isTimingsKey(String key) {
+        return key != null && key.length() > TIMINGS_PREFIX.length()
+            && key.startsWith(TIMINGS_PREFIX) && key.endsWith(":")
+            && RecordingKey.isValid(key.substring(TIMINGS_PREFIX.length(), key.length() - 1));
+    }
+
+    static boolean validKey(String key) {
+        return key != null && (WORKSPACE_KEY.equals(key) || ENTRY.matcher(key).matches()
+            || isTimingsKey(key));
+    }
+
+    static boolean validPrefix(String prefix) {
+        return prefix != null && (PREFIX.matcher(prefix).matches() || isTimingsKey(prefix));
     }
 
     @Override
@@ -75,7 +88,7 @@ public class OfflineReadingPlugin extends Plugin {
                 call.reject("This offline reading entry is too large");
                 return;
             }
-            if (key.startsWith("book:")) new JSONArray(data);
+            if (key.startsWith("book:") || isTimingsKey(key)) new JSONArray(data);
             else new JSONObject(data);
             var db = store.getWritableDatabase();
             db.beginTransaction();
@@ -106,7 +119,7 @@ public class OfflineReadingPlugin extends Plugin {
     @PluginMethod
     public void removePrefix(PluginCall call) {
         String prefix = call.getString("prefix");
-        if (prefix == null || !PREFIX.matcher(prefix).matches()) {
+        if (!validPrefix(prefix)) {
             call.reject("Invalid offline reading prefix");
             return;
         }

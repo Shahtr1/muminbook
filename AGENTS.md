@@ -140,6 +140,8 @@ Use Playwright end-to-end tests to verify changes that affect appearance or layo
 
 Review coverage for important behavior whenever you add or change it. Prioritize authentication and authorization, data changes and recovery, navigation, and business rules. Cover the normal path and the failure, retry, or boundary cases that can change the outcome for users.
 
+Use unit tests for changed behavior and integration tests for the boundaries it crosses, including HTTP, database storage, and native bridges. Exercise a real implementation at the boundary when a mock would accept a payload the receiving code rejects.
+
 Maintain tests for the relevant workspace coverage suites and their configured thresholds. Let CI run the suites and produce coverage reports. Use Playwright for behavior that needs a real browser, and keep assertions focused on observable behavior.
 
 # Performance testing

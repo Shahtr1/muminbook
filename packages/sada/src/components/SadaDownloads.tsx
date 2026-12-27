@@ -68,7 +68,7 @@ export function DownloadAction({
     saved?.tracks.length === group.tracks.length &&
     saved.tracks.every((track, index) => track.id === group.tracks[index]?.id);
   const label = queued
-    ? `${group.title} queued`
+    ? `${group.title} added to queue`
     : downloading
       ? `Downloading ${group.title}`
       : saved && !linked

@@ -6,9 +6,9 @@ import type {
 } from '@muminbook/sada';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { chapterRecitation } from '@muminbook/web/reading/api/quranRecitations';
-import { saveAndroidSadaTimings } from './androidSadaText';
+import { loadAndroidSadaRecording } from './androidSadaText';
 import { useSyncExternalStore } from 'react';
+import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import {
   androidDownloadLibraryKey,
@@ -147,13 +147,7 @@ export function useAndroidSadaDownloads(
       await startAndroidDownloads(
         tracks,
         next.mobileData,
-        async (track) => {
-          const recording = await client.fetchQuery(
-            chapterRecitation(track.recordingSetId ?? '', track.surah)
-          );
-          await saveAndroidSadaTimings(track.id, recording.timings);
-          return recording;
-        },
+        (track) => loadAndroidSadaRecording(client, track),
         generation,
         group.id,
         group.title,
@@ -267,8 +261,12 @@ export function useAndroidSadaDownloads(
     progress,
     save: canDownload
       ? (group) => {
-          if (group.tracks.length)
-            void queueSadaDownload(group, (signal) => save(group, signal));
+          if (!group.tracks.length) return;
+          const queued = hasAndroidDownloadWork();
+          const download = queueSadaDownload(group, (signal) =>
+            save(group, signal)
+          );
+          if (queued && download) toast.info('Added to queue');
         }
       : undefined,
     remove,

@@ -12,10 +12,12 @@ import {
   LuTrash2,
 } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
+import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import {
   finishOfflineEditionTransfer,
+  getOfflineTransfers,
   isOfflineBookSource,
   offlineBookNames,
   saveOfflineEdition,
@@ -44,8 +46,13 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
   if (!isAndroidApp) return;
 
   async function download(source: OfflineBookSource) {
+    const transfer = getOfflineTransfers()[source];
+    if (transfer && !('failed' in transfer)) return;
+    const queued = hasAndroidDownloadWork();
     try {
-      await saveOfflineEdition(source, true);
+      const download = saveOfflineEdition(source, true);
+      if (queued) toast({ title: 'Added to queue', status: 'info' });
+      await download;
       await client.invalidateQueries({ queryKey: offlineEditionsKey });
     } catch {
       toast({ title: 'Could not download this edition', status: 'error' });
@@ -93,7 +100,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
         {
           id: 'download',
           label: queued
-            ? `${label} queued`
+            ? `${label} added to queue`
             : fraction !== undefined
               ? `Downloading ${label}`
               : saved

@@ -1,6 +1,8 @@
 const pending: Array<() => Promise<void>> = [];
 let active = false;
 
+export const hasAndroidDownloadWork = () => active || pending.length > 0;
+
 async function runDownloads() {
   if (active) return;
   active = true;
