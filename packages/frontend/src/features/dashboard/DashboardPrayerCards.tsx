@@ -27,6 +27,7 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { DashboardTile } from './DashboardTile';
 import { CompassDial } from './CompassDial';
+import { useOpenAndroidQibla } from './hooks/useOpenAndroidQibla';
 import { dashboardGlass } from './dashboardAppearance';
 import {
   getQiblaDirection,
@@ -355,22 +356,28 @@ function PrayerSchedule({
 function DashboardDialog({
   title,
   trigger,
+  onClose,
   children,
 }: {
   title: string;
-  trigger: ReactElement;
+  trigger?: ReactElement;
+  onClose?: () => void;
   children: ReactNode;
 }) {
   const { surface, border } = useSemanticColors();
   return (
     <Dialog.Root
+      open={onClose ? true : undefined}
+      onOpenChange={({ open }) => {
+        if (!open) onClose?.();
+      }}
       placement="center"
       size="sm"
       scrollBehavior="inside"
       lazyMount
       unmountOnExit
     >
-      <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
@@ -402,13 +409,17 @@ function DashboardDialog({
 export function QiblaCompass({
   location,
   webLocate,
-  standalone = false,
+  onClose,
+  children,
 }: {
   location?: DashboardCoordinates & { label?: string };
   webLocate?: () => void;
-  standalone?: boolean;
+  onClose?: () => void;
+  children?: ReactNode;
 }) {
   const { brand } = useSemanticColors();
+  const openAndroidQibla = useOpenAndroidQibla();
+  const useDeviceHeading = isAndroidApp && !!onClose;
   const [device, setDevice] = useState<DashboardCoordinates>();
   const [locating, setLocating] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -416,7 +427,7 @@ export function QiblaCompass({
   const latitude = device?.latitude;
   const longitude = device?.longitude;
   useEffect(() => {
-    if (!isAndroidApp) return;
+    if (!useDeviceHeading) return;
     let active = true;
     void Geolocation.checkPermissions()
       .then(async ({ coarseLocation }) => {
@@ -428,9 +439,9 @@ export function QiblaCompass({
     return () => {
       active = false;
     };
-  }, []);
+  }, [useDeviceHeading]);
   useEffect(() => {
-    if (!isAndroidApp || latitude === undefined || longitude === undefined)
+    if (!useDeviceHeading || latitude === undefined || longitude === undefined)
       return;
     let active = true;
     let listener: PluginListenerHandle | undefined;
@@ -448,7 +459,7 @@ export function QiblaCompass({
       void listener?.remove();
       void Compass.stop().catch(() => {});
     };
-  }, [latitude, longitude]);
+  }, [useDeviceHeading, latitude, longitude]);
 
   async function locate() {
     setLocating(true);
@@ -553,9 +564,27 @@ export function QiblaCompass({
           {locating ? 'Finding location…' : 'Use my location'}
         </Button>
       )}
+      {children}
     </Stack>
   );
-  if (standalone) return details;
+  if (onClose)
+    return (
+      <DashboardDialog title="Qibla compass" onClose={onClose}>
+        {details}
+      </DashboardDialog>
+    );
+
+  const trigger = (
+    <Button
+      className="dashboard-compass-trigger"
+      aria-label="Compass"
+      variant="plain"
+      data-dashboard-drag-surface=""
+      onClick={isAndroidApp ? openAndroidQibla : undefined}
+    >
+      <CompassDial bearing={bearing} />
+    </Button>
+  );
 
   return (
     <DashboardTile tone="blue">
@@ -563,21 +592,13 @@ export function QiblaCompass({
         Qibla
       </Heading>
       <div className="dashboard-qibla-body">
-        <DashboardDialog
-          title="Qibla compass"
-          trigger={
-            <Button
-              className="dashboard-compass-trigger"
-              aria-label="Compass"
-              variant="plain"
-              data-dashboard-drag-surface=""
-            >
-              <CompassDial bearing={bearing} heading={heading} />
-            </Button>
-          }
-        >
-          {details}
-        </DashboardDialog>
+        {isAndroidApp ? (
+          trigger
+        ) : (
+          <DashboardDialog title="Qibla compass" trigger={trigger}>
+            {details}
+          </DashboardDialog>
+        )}
         <Text className="dashboard-qibla-status">
           {status ?? bearingLabel ?? 'Find direction'}
         </Text>

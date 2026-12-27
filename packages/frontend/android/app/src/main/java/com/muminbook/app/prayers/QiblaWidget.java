@@ -5,7 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.graphics.Bitmap;
+import android.content.Intent;
 import android.util.Log;
 import android.widget.RemoteViews;
 import com.batoulapps.adhan2.Coordinates;
@@ -16,10 +16,28 @@ import org.json.JSONException;
 
 public final class QiblaWidget extends AppWidgetProvider {
     private static final int OPEN_REQUEST = 72;
+    private static final int LIVE_REQUEST = 74;
+    private static final int STOP_REQUEST = 75;
+    private static final String STOP = "com.muminbook.app.widget.STOP_QIBLA";
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (STOP.equals(intent.getAction())) {
+            QiblaWidgetService.stop(context);
+            refresh(context);
+        } else {
+            super.onReceive(context, intent);
+        }
+    }
 
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         manager.updateAppWidget(ids, views(context));
+    }
+
+    @Override
+    public void onDisabled(Context context) {
+        QiblaWidgetService.stop(context);
     }
 
     static void refresh(Context context) {
@@ -39,37 +57,57 @@ public final class QiblaWidget extends AppWidgetProvider {
         return new Qibla(new Coordinates(latitude, longitude)).getDirection();
     }
 
-    private static RemoteViews views(Context context) {
-        var view = new RemoteViews(context.getPackageName(), R.layout.qibla_widget);
-        var open = PendingIntent.getActivity(context, OPEN_REQUEST,
+    static PendingIntent openAction(Context context) {
+        return PendingIntent.getActivity(context, OPEN_REQUEST,
             WidgetNavigationPlugin.open(context, WidgetNavigationPlugin.OPEN_QIBLA), PendingIntent.FLAG_IMMUTABLE);
-        view.setOnClickPendingIntent(R.id.qibla_widget, open);
-        var label = context.getString(R.string.qibla_widget);
-        Bitmap bitmap;
-        String description;
+    }
+
+    static PendingIntent stopAction(Context context) {
+        return PendingIntent.getBroadcast(context, STOP_REQUEST,
+            new Intent(context, QiblaWidget.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static RemoteViews views(Context context) {
+        var live = QiblaWidgetService.frame();
+        if (live != null) {
+            int degrees = (int)Math.floorMod(Math.round(live.bearing()), 360L);
+            String description = live.hint() == 0
+                ? context.getString(R.string.qibla_widget_live_bearing, degrees)
+                : context.getString(live.hint());
+            return view(context, live.bearing(), live.heading(), description, true);
+        }
         try {
             var location = new PrayerStore(context).settings().location();
             if (location == null) {
-                bitmap = PrayerDotDisplay.render(label, context.getString(R.string.qibla_widget_set_location));
-                description = context.getString(R.string.qibla_widget_needs_location);
-            } else {
-                double bearing = direction(location.latitude(), location.longitude());
-                if (Double.isFinite(bearing)) {
-                    int degrees = (int)Math.floorMod(Math.round(bearing), 360L);
-                    bitmap = PrayerDotDisplay.renderQibla(bearing, degrees);
-                    description = context.getString(R.string.qibla_widget_bearing, degrees);
-                } else {
-                    bitmap = PrayerDotDisplay.render(label, context.getString(R.string.qibla_widget_unavailable));
-                    description = context.getString(R.string.qibla_widget_no_direction);
-                }
+                return view(context, Double.NaN, Double.NaN,
+                    context.getString(R.string.qibla_widget_needs_location), false);
+            }
+            double bearing = direction(location.latitude(), location.longitude());
+            if (Double.isFinite(bearing)) {
+                int degrees = (int)Math.floorMod(Math.round(bearing), 360L);
+                return view(context, bearing, bearing, context.getString(R.string.qibla_widget_bearing, degrees), false);
             }
         } catch (JSONException | RuntimeException failure) {
             Log.w("MuminbookPrayers", "Could not update the Qibla widget", failure);
-            bitmap = PrayerDotDisplay.render(label, context.getString(R.string.qibla_widget_unavailable));
-            description = context.getString(R.string.qibla_widget_no_direction);
         }
-        view.setImageViewBitmap(R.id.qibla_widget, bitmap);
+        return view(context, Double.NaN, Double.NaN, context.getString(R.string.qibla_widget_no_direction), false);
+    }
+
+    private static RemoteViews view(Context context, double bearing, double heading, String description, boolean running) {
+        var view = new RemoteViews(context.getPackageName(), R.layout.qibla_widget);
+        var open = openAction(context);
+        boolean canStart = Double.isFinite(bearing);
+        var control = running ? stopAction(context) : canStart
+            ? PendingIntent.getForegroundService(context, LIVE_REQUEST,
+                new Intent(context, QiblaWidgetService.class), PendingIntent.FLAG_IMMUTABLE)
+            : open;
+        view.setImageViewBitmap(R.id.qibla_widget, QiblaDotDial.render(bearing, heading));
         view.setContentDescription(R.id.qibla_widget, description);
+        view.setOnClickPendingIntent(R.id.qibla_widget, open);
+        view.setImageViewResource(R.id.qibla_widget_control, running ? R.drawable.qibla_widget_stop : R.drawable.qibla_widget_start);
+        view.setContentDescription(R.id.qibla_widget_control, context.getString(running ? R.string.qibla_widget_stop
+            : canStart ? R.string.qibla_widget_start : R.string.qibla_widget_open));
+        view.setOnClickPendingIntent(R.id.qibla_widget_control, control);
         return view;
     }
 }

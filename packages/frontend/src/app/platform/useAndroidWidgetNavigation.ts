@@ -8,6 +8,7 @@ import {
 import { isAndroidApp } from './platform';
 
 type WidgetDestination = { destination?: string };
+let launchQibla = false;
 
 const plugin = registerPlugin<{
   getLaunchDestination(): Promise<WidgetDestination>;
@@ -21,18 +22,27 @@ function destinationPath({ destination }: WidgetDestination) {
   if (destination === 'sada') return androidSadaDownloadsPath;
   if (destination === 'sada-widget') return androidSadaWidgetPath;
   if (destination === 'prayers') return '/prayers';
-  if (destination === 'qibla') return '/prayers/qibla';
 }
 
 export async function prepareAndroidWidgetNavigation() {
   const destination = await plugin.getLaunchDestination().catch(() => ({}));
+  launchQibla =
+    'destination' in destination && destination.destination === 'qibla';
   const path = destinationPath(destination);
   if (path) window.history.replaceState(window.history.state, '', path);
 }
 
-export function useAndroidWidgetNavigation() {
+export function opensQiblaAtLaunch() {
+  return launchQibla;
+}
+
+export function useAndroidWidgetNavigation(openQibla: () => void) {
   const navigate = useNavigate();
   const open = useEffectEvent((event: WidgetDestination) => {
+    if (event.destination === 'qibla') {
+      openQibla();
+      return;
+    }
     const path = destinationPath(event);
     if (path) void navigate(path);
   });

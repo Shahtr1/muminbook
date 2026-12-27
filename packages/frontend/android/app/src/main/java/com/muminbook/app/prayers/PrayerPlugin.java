@@ -69,6 +69,7 @@ public final class PrayerPlugin extends Plugin {
                 PrayerAlarms.reconcile(getContext());
                 NextPrayerWidget.refresh(getContext());
                 if (!Objects.equals(previous.location(), next.location())) {
+                    QiblaWidgetService.stop(getContext());
                     QiblaWidget.refresh(getContext());
                 }
                 resolveState(call);

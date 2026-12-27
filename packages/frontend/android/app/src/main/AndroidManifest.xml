@@ -81,6 +81,10 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/sada_widget_info" />
         </receiver>
         <service
+            android:name=".prayers.QiblaWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+        <service
             android:name=".prayers.AzanPlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />

@@ -1972,7 +1972,7 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
-    test('Android quick access puts the book and recitation icons above Adhan', async ({
+    test('Android quick access fits three equal tiles above the Qibla shortcut', async ({
       page,
     }, testInfo) => {
       await page.addInitScript((mode) => {
@@ -1996,6 +1996,7 @@ for (const mode of ['light', 'dark'] as const) {
       const suhuf = quickAccess.getByRole('link', {
         name: 'Offline Suhuf',
       });
+      const qibla = quickAccess.getByRole('button', { name: 'Qibla compass' });
       const checkIcons = async () => {
         await expect(quickAccess).toHaveCSS(
           'background-color',
@@ -2007,14 +2008,14 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeVisible();
         const icon = (tile: Locator) =>
           tile.locator(':scope > [aria-hidden="true"]');
-        for (const tile of [suhuf, sada, adhan]) {
+        for (const tile of [suhuf, sada, adhan, qibla]) {
           await expect(tile).toHaveText('');
           await expect(tile).toHaveCSS('height', '84px');
           await expect(tile).toHaveCSS('background-image', /linear-gradient/);
           await expect(icon(tile)).toHaveCSS('width', '40px');
           await expect(icon(tile)).toHaveCSS('height', '40px');
           const bounds = (await tile.boundingBox())!;
-          expect(bounds.width).toBeGreaterThan(96);
+          expect(bounds.width).toBeGreaterThan(70);
           const mark = (await icon(tile).boundingBox())!;
           expect(mark.x).toBeGreaterThan(bounds.x);
           expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
@@ -2023,13 +2024,22 @@ for (const mode of ['light', 'dark'] as const) {
         const first = (await suhuf.boundingBox())!;
         const second = (await sada.boundingBox())!;
         const third = (await adhan.boundingBox())!;
-        expect(Math.abs(first.width - second.width)).toBeLessThan(1);
-        expect(first.height).toBe(second.height);
+        const fourth = (await qibla.boundingBox())!;
+        for (const tile of [second, third, fourth]) {
+          expect(Math.abs(first.width - tile.width)).toBeLessThan(1);
+          expect(first.height).toBe(tile.height);
+        }
         expect(first.y).toBe(second.y);
+        expect(first.y).toBe(third.y);
         expect(first.x + first.width).toBeLessThan(second.x);
-        expect(third.y).toBeGreaterThan(first.y + first.height);
-        const rowCenter = (first.x + second.x + second.width) / 2;
-        expect(Math.abs(third.x + third.width / 2 - rowCenter)).toBeLessThan(1);
+        expect(second.x + second.width).toBeLessThan(third.x);
+        expect(fourth.y).toBeGreaterThan(first.y + first.height);
+        expect(Math.abs(fourth.x - second.x)).toBeLessThan(1);
+        if (mode === 'dark')
+          await expect(icon(qibla)).toHaveCSS(
+            'color',
+            'rgba(255, 255, 255, 0.92)'
+          );
         await expect(icon(suhuf)).toHaveCSS(
           'color',
           await icon(adhan).evaluate(

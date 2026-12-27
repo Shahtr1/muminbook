@@ -607,44 +607,41 @@ async function mockAndroidPrayers(page: Page, launchDestination?: string) {
   }, launchDestination);
 }
 
-for (const widget of [
-  {
-    name: 'Adhan',
-    destination: 'prayers',
-    path: '/prayers',
-    heading: 'Prayers',
-  },
-  {
-    name: 'Qibla',
-    destination: 'qibla',
-    path: '/prayers/qibla',
-    heading: 'Qibla compass',
-  },
-]) {
-  test(`the Android ${widget.name} widget opens ${widget.heading} without an account`, async ({
-    page,
-  }) => {
-    await sadaSession(page, { '/user': null });
-    await mockAndroidPrayers(page, widget.destination);
-    await page.goto('/login');
-    await expect(page).toHaveURL(widget.path);
-    await expect(
-      page.getByRole('heading', { name: widget.heading, exact: true })
-    ).toBeVisible();
-    if (widget.destination === 'qibla') {
-      await expect(
-        page.getByText('119.01° from true north · London')
-      ).toBeVisible();
-      await page.getByRole('button', { name: 'Use my location' }).click();
-      await expect(page.getByText('Turn right 19°')).toBeVisible();
-      await expect(page.getByText('About 4,792 km to the Kaaba')).toBeVisible();
-    } else {
-      await expect(
-        page.getByRole('button', { name: 'Prayer settings' })
-      ).toBeVisible();
-    }
-  });
-}
+test('the Android Adhan widget opens Prayers without an account', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/user': null });
+  await mockAndroidPrayers(page, 'prayers');
+  await page.goto('/login');
+  await expect(page).toHaveURL('/prayers');
+  await expect(
+    page.getByRole('button', { name: 'Prayer settings' })
+  ).toBeVisible();
+});
+
+test('the Android Qibla widget and offline shortcut open the same dialog', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/user': null });
+  await mockAndroidPrayers(page, 'qibla');
+  await page.goto('/login');
+  const dialog = page.getByRole('dialog', { name: 'Qibla compass' });
+  await expect(
+    dialog.getByText('119.01° from true north · London')
+  ).toBeVisible();
+  await expect(page).toHaveURL('/login');
+  await dialog.getByRole('button', { name: 'Use my location' }).click();
+  await expect(dialog.getByText('Turn right 19°')).toBeVisible();
+  await expect(dialog.getByText('About 4,792 km to the Kaaba')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page
+    .getByRole('navigation', { name: 'Available offline' })
+    .getByRole('button', { name: 'Qibla compass' })
+    .click();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL('/login');
+});
 
 test('the Android dashboard Adhan tile opens the existing prayer alarms', async ({
   page,

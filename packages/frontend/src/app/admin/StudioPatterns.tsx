@@ -15,7 +15,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
 import { CompassDial } from '@/features/dashboard/CompassDial';
 import { DashboardGreeting } from '@/features/dashboard/DashboardGreeting';
-import { PrayerCard } from '@/features/dashboard/DashboardPrayerCards';
+import {
+  PrayerCard,
+  QiblaCompass,
+} from '@/features/dashboard/DashboardPrayerCards';
 import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { AndroidQuickActions } from '../platform/AndroidQuickActions';
@@ -115,6 +118,7 @@ export function AppsSelectorTilePreview() {
 
 export function PrayerShortcutPreview() {
   const { hash } = useLocation();
+  const [qiblaOpen, setQiblaOpen] = useState(false);
   return (
     <Stack gap={3}>
       <PrayerCard title="Adhan" name="Asr" time="4:15 PM" minutes={28}>
@@ -123,8 +127,17 @@ export function PrayerShortcutPreview() {
         </Button>
       </PrayerCard>
       <Stack maxW="23rem">
-        <AndroidQuickActions preview />
+        <AndroidQuickActions
+          preview
+          onPreviewQibla={() => setQiblaOpen(true)}
+        />
       </Stack>
+      {qiblaOpen && (
+        <QiblaCompass
+          location={{ latitude: 51.5, longitude: -0.1, label: 'London' }}
+          onClose={() => setQiblaOpen(false)}
+        />
+      )}
       <Text id="sample-prayers" role="status" fontSize="sm">
         {hash === '#sample-prayers' && 'Opened the sample prayer schedule.'}
       </Text>
