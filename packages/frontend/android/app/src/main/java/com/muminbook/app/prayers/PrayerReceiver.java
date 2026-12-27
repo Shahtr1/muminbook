@@ -12,6 +12,7 @@ public final class PrayerReceiver extends BroadcastReceiver {
         } else {
             PrayerAlarms.reconcile(context);
             NextPrayerWidget.refresh(context);
+            QiblaWidget.refresh(context);
         }
     }
 }

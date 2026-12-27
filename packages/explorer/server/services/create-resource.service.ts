@@ -6,6 +6,14 @@ import { CONFLICT, NOT_FOUND } from '@muminbook/server/constants/http';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
 import { randomUUID } from 'node:crypto';
 import { documentSaveSchema } from '../schemas/document.schema.js';
+import {
+  checkResourcePath,
+  decodeResourcePath,
+} from '../schemas/resource.schema.js';
+import {
+  resourceContentBytes,
+  type CheckResourceCapacity,
+} from './resource-capacity.service.js';
 
 export type CreateResourceParams = {
   name: string;
@@ -16,11 +24,11 @@ export type CreateResourceParams = {
 
 export const createResource = async (
   data: CreateResourceParams,
-  userId: PrimaryId
+  userId: PrimaryId,
+  checkCapacity?: CheckResourceCapacity
 ) => {
   const { name, type, path } = data;
-
-  const parentPath = decodeURIComponent(path);
+  const parentPath = decodeResourcePath(path);
 
   const parentFolder = await ResourceModel.findOne({
     path: { $eq: parentPath },
@@ -31,7 +39,7 @@ export const createResource = async (
 
   appAssert(parentFolder, NOT_FOUND, 'Parent folder not found');
 
-  const fullPath = normalizeSlashes(`${parentPath}/${name}`);
+  const fullPath = checkResourcePath(normalizeSlashes(`${parentPath}/${name}`));
 
   // Documents and folders share one name space within their parent folder.
   const existing = await ResourceModel.findOne({
@@ -47,14 +55,14 @@ export const createResource = async (
     'An item with this name already exists in this folder'
   );
 
-  const resource = await ResourceModel.create({
+  const fields = {
     name,
     type,
     path: fullPath,
     parent: parentFolder._id,
     userId,
     ...(type === ResourceType.File && {
-      fileFormat: 'document',
+      fileFormat: 'document' as const,
       documentContent: documentSaveSchema.parse({
         schemaVersion: 1,
         revision: 0,
@@ -69,7 +77,9 @@ export const createResource = async (
         },
       }),
     }),
-  });
+  };
+  await checkCapacity?.(1, resourceContentBytes(fields));
+  const resource = await ResourceModel.create(fields);
 
   return {
     _id: resource._id,

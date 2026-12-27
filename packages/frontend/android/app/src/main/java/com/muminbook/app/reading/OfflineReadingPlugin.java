@@ -8,10 +8,25 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.regex.Pattern;
 
 @CapacitorPlugin(name = "OfflineReading")
 public class OfflineReadingPlugin extends Plugin {
+    private static final String WORKSPACE_KEY = "workspace:offline-library";
+    private static final long MAX_CACHE_BYTES = 128L * 1024 * 1024;
+    private static final int MAX_ENTRY_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_WORKSPACE_BYTES = 256 * 1024;
+    private static final String BOOK = "(?:indopak|sahih|ibn-kathir)";
+    private static final Pattern ENTRY = Pattern.compile("(?:edition:" + BOOK + "|book:" + BOOK + ":[a-zA-Z0-9._!~*'()%\\-]{1,180}:[1-9][0-9]{0,3})");
+    private static final Pattern PREFIX = Pattern.compile("(?:edition:" + BOOK + "|book:" + BOOK + ":(?:[a-zA-Z0-9._!~*'()%\\-]{1,180}:)?)");
     private SQLiteOpenHelper store;
+
+    private static boolean validKey(String key) {
+        return key != null && (WORKSPACE_KEY.equals(key) || ENTRY.matcher(key).matches());
+    }
 
     @Override
     public void load() {
@@ -30,8 +45,8 @@ public class OfflineReadingPlugin extends Plugin {
     @PluginMethod
     public void read(PluginCall call) {
         String key = call.getString("key");
-        if (key == null || key.isEmpty()) {
-            call.reject("A storage key is required");
+        if (!validKey(key)) {
+            call.reject("Invalid offline reading key");
             return;
         }
         try (var rows = store.getReadableDatabase().query(
@@ -49,15 +64,39 @@ public class OfflineReadingPlugin extends Plugin {
     public void write(PluginCall call) {
         String key = call.getString("key");
         String data = call.getString("data");
-        if (key == null || key.isEmpty() || data == null) {
-            call.reject("A storage key and data are required");
+        if (!validKey(key) || data == null || data.length() > MAX_ENTRY_BYTES) {
+            call.reject("Invalid offline reading entry");
             return;
         }
         try {
-            var row = new ContentValues();
-            row.put("key", key);
-            row.put("data", data);
-            store.getWritableDatabase().replaceOrThrow("reading_data", null, row);
+            int bytes = data.getBytes(StandardCharsets.UTF_8).length;
+            boolean workspace = WORKSPACE_KEY.equals(key);
+            if (bytes > (workspace ? MAX_WORKSPACE_BYTES : MAX_ENTRY_BYTES)) {
+                call.reject("This offline reading entry is too large");
+                return;
+            }
+            if (key.startsWith("book:")) new JSONArray(data);
+            else new JSONObject(data);
+            var db = store.getWritableDatabase();
+            db.beginTransaction();
+            try {
+                if (!workspace) {
+                    try (var totals = db.rawQuery("SELECT COALESCE(SUM(length(CAST(data AS BLOB))), 0), "
+                            + "COALESCE(SUM(CASE WHEN key = ? THEN length(CAST(data AS BLOB)) ELSE 0 END), 0) "
+                            + "FROM reading_data WHERE key != ?", new String[]{key, WORKSPACE_KEY})) {
+                        totals.moveToFirst();
+                        long previous = totals.getLong(1);
+                        if (bytes > previous && totals.getLong(0) - previous + bytes > MAX_CACHE_BYTES) {
+                            call.reject("Offline reading storage is full. Remove a downloaded book to free space.");
+                            return;
+                        }
+                    }
+                }
+                saveEntry(db, key, data);
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
             call.resolve();
         } catch (Exception error) {
             call.reject("Could not save offline data", error);
@@ -67,8 +106,8 @@ public class OfflineReadingPlugin extends Plugin {
     @PluginMethod
     public void removePrefix(PluginCall call) {
         String prefix = call.getString("prefix");
-        if (prefix == null || prefix.isEmpty()) {
-            call.reject("A storage prefix is required");
+        if (prefix == null || !PREFIX.matcher(prefix).matches()) {
+            call.reject("Invalid offline reading prefix");
             return;
         }
         try {
@@ -85,21 +124,20 @@ public class OfflineReadingPlugin extends Plugin {
     public void removeBook(PluginCall call) {
         String source = call.getString("source");
         String workspace = call.getString("workspace");
-        if (!"ibn-kathir".equals(source) || workspace == null) {
+        if (!"ibn-kathir".equals(source) || workspace == null || workspace.length() > MAX_WORKSPACE_BYTES
+                || workspace.getBytes(StandardCharsets.UTF_8).length > MAX_WORKSPACE_BYTES) {
             call.reject("This book cannot be removed");
             return;
         }
         try {
+            new JSONObject(workspace);
             var db = store.getWritableDatabase();
             db.beginTransaction();
             try {
                 db.delete("reading_data", "key = ?", new String[] {"edition:" + source});
                 String prefix = "book:" + source + ":";
                 db.delete("reading_data", "substr(key, 1, length(?)) = ?", new String[] {prefix, prefix});
-                var row = new ContentValues();
-                row.put("key", "workspace:offline-library");
-                row.put("data", workspace);
-                db.replaceOrThrow("reading_data", null, row);
+                saveEntry(db, WORKSPACE_KEY, workspace);
                 db.setTransactionSuccessful();
             } finally {
                 db.endTransaction();
@@ -108,5 +146,12 @@ public class OfflineReadingPlugin extends Plugin {
         } catch (Exception error) {
             call.reject("Could not remove this book", error);
         }
+    }
+
+    private static void saveEntry(SQLiteDatabase db, String key, String data) {
+        var row = new ContentValues();
+        row.put("key", key);
+        row.put("data", data);
+        db.replaceOrThrow("reading_data", null, row);
     }
 }

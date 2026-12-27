@@ -12,6 +12,7 @@ import {
   findDescendantsByPath,
 } from './common-resource.service.js';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
+import { checkResourcePath } from '../schemas/resource.schema.js';
 
 export const renameResource = async (
   resourceId: PrimaryId,
@@ -30,7 +31,9 @@ export const renameResource = async (
 
   const oldPath = resource.path;
   const parentPath = oldPath.split('/').slice(0, -1).join('/');
-  const newPath = normalizeSlashes(`${parentPath}/${newName}`);
+  const newPath = checkResourcePath(
+    normalizeSlashes(`${parentPath}/${newName}`)
+  );
 
   const conflict = await ResourceModel.findOne({
     path: newPath,
@@ -51,7 +54,9 @@ export const renameResource = async (
     const descendants = await findDescendantsByPath(oldPath, userId, false);
 
     for (const desc of descendants) {
-      const updatedPath = normalizeSlashes(desc.path.replace(oldPath, newPath));
+      const updatedPath = checkResourcePath(
+        normalizeSlashes(desc.path.replace(oldPath, newPath))
+      );
       ops.push({
         updateOne: {
           filter: { _id: desc._id },

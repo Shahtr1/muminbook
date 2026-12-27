@@ -1,4 +1,7 @@
-import type { FamilyTreeMember } from '@/features/family-tree/types';
+import type {
+  FamilyTreeHandle,
+  FamilyTreeMember,
+} from '@/features/family-tree/types';
 import { nodePositions } from '@/features/family-tree/nodePositions';
 
 export const createFamilyTree = (tree: FamilyTreeMember[] = []) =>
@@ -24,10 +27,10 @@ export const createFamilyTree = (tree: FamilyTreeMember[] = []) =>
           Object.keys(timeline).find((key) => timeline[key].includes(uuid)) ||
           'father',
         lineages,
+        handles: [] as FamilyTreeHandle[],
         ulul_azm: ulul_azms.includes(uuid),
       },
       position: nodePositions[uuid] || { x: 0, y: 0 },
-      draggable: true,
       type: prophets.includes(uuid)
         ? 'prophet'
         : caliphs.includes(uuid)

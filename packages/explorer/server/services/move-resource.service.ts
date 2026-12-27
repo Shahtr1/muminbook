@@ -12,20 +12,24 @@ import {
   findDescendantsByPath,
 } from './common-resource.service.js';
 import { normalizeSlashes } from './utils/normalizeSlashes.js';
+import {
+  checkResourcePath,
+  decodeResourcePath,
+} from '../schemas/resource.schema.js';
 
 export const moveResource = async (
   resourceId: PrimaryId,
   destinationPath: string,
   userId: PrimaryId
 ) => {
-  destinationPath = decodeURIComponent(destinationPath);
+  destinationPath = decodeResourcePath(destinationPath);
   const resource = await ResourceModel.findOne({ _id: resourceId, userId });
   appAssert(resource, NOT_FOUND, 'Resource not found');
 
   assertNotRootFolder(resource, 'Cannot move root folder');
 
   const destinationFolder = await ResourceModel.findOne({
-    path: destinationPath,
+    path: { $eq: destinationPath },
     type: ResourceType.Folder,
     userId,
     deleted: false,
@@ -41,7 +45,9 @@ export const moveResource = async (
     'Cannot copy a folder into itself or its subfolders.'
   );
 
-  const newPath = normalizeSlashes(`${destinationPath}/${resource.name}`);
+  const newPath = checkResourcePath(
+    normalizeSlashes(`${destinationPath}/${resource.name}`)
+  );
 
   const conflict = await ResourceModel.findOne({
     path: newPath,
@@ -64,7 +70,9 @@ export const moveResource = async (
     );
 
     for (const doc of descendants) {
-      const updatedPath = doc.path.replace(resource.path, newPath);
+      const updatedPath = checkResourcePath(
+        doc.path.replace(resource.path, newPath)
+      );
       updates.push({
         updateOne: {
           filter: { _id: doc._id },

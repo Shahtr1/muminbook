@@ -182,7 +182,7 @@ describe('Move Resource Service', () => {
       );
 
       expect(ResourceModel.findOne).toHaveBeenCalledWith({
-        path: 'my-files/folder with spaces',
+        path: { $eq: 'my-files/folder with spaces' },
         type: ResourceType.Folder,
         userId: mockUserId,
         deleted: false,

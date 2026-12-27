@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { maxSadaPlaylistTracks } from '@muminbook/core';
+import { maxSadaPlaylistTracks, validateUserText } from '@muminbook/core';
 
 export const sadaWindowSchema = z.strictObject({
   instanceId: z.uuid().optional(),
   open: z.boolean(),
   view: z.enum(['browse', 'now-playing']),
   category: z.enum(['Surahs', 'Reciters', 'Playlists']),
-  reciter: z.string().max(120),
+  reciter: z.string().regex(/^(?:[1-9][0-9]{0,14})?$/),
   search: z.string().max(200),
 });
 
@@ -15,7 +15,16 @@ export type SadaWindowConfig = z.infer<typeof sadaWindowSchema>;
 
 export const sadaPlaylistSchema = z.strictObject({
   id: z.uuid(),
-  title: z.string().trim().min(1).max(80),
+  title: z
+    .string()
+    .superRefine((value, context) => {
+      const message = validateUserText(value, {
+        label: 'Playlist name',
+        maxLength: 80,
+      });
+      if (message) context.addIssue({ code: 'custom', message });
+    })
+    .transform((value) => value.trim()),
   trackIds: z
     .array(z.string().regex(/^[1-9][0-9]{0,14}:([1-9][0-9]?|10[0-9]|11[0-4])$/))
     .min(1)

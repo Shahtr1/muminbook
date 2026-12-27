@@ -14,6 +14,7 @@ export interface SuhufAnnotation extends mongoose.Document {
   textOffset?: number;
   color: 'yellow';
   comment: string;
+  requestId?: string;
   type?: 'annotation' | 'bookmark';
   createdAt: Date;
   updatedAt: Date;
@@ -33,6 +34,7 @@ const schema = new Schema<SuhufAnnotation>(
     textOffset: Number,
     color: { type: String, required: true },
     comment: { type: String, default: '' },
+    requestId: String,
     type: {
       type: String,
       enum: ['annotation', 'bookmark'],
@@ -45,6 +47,10 @@ const schema = new Schema<SuhufAnnotation>(
 schema.index({ owner: 1, source: 1, uuid: 1, createdAt: -1 });
 schema.index({ owner: 1, _id: -1 });
 schema.index({ owner: 1, source: 1, _id: -1 });
+schema.index(
+  { owner: 1, requestId: 1 },
+  { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } }
+);
 schema.index(
   { owner: 1, source: 1, uuid: 1, type: 1 },
   { unique: true, partialFilterExpression: { type: 'bookmark' } }

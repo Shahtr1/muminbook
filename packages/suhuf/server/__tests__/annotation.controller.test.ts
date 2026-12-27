@@ -146,6 +146,42 @@ it('rejects wording absent from the resolved edition', async () => {
   expect(next).toHaveBeenCalled();
 });
 
+it('returns a previous save for the same owner and request before creating anything', async () => {
+  const requestId = '522ae202-25c3-4e6b-8600-c6b702e81295';
+  request.body.requestId = requestId;
+  const saved = { _id: 'saved', requestId };
+  vi.mocked(SuhufAnnotationModel.findOne).mockReturnValue({
+    lean: vi.fn().mockResolvedValue(saved),
+  } as never);
+  await createAnnotationHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.findOne).toHaveBeenCalledWith({
+    owner: { $eq: owner },
+    requestId: { $eq: requestId },
+  });
+  expect(resolvePassage).not.toHaveBeenCalled();
+  expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
+  expect(response.json).toHaveBeenCalledWith(saved);
+});
+
+it('rejects another annotation when the account has reached its limit', async () => {
+  vi.mocked(SuhufAnnotationModel.countDocuments).mockReturnValue({
+    limit: vi.fn().mockResolvedValue(10_000),
+  } as never);
+  await createAnnotationHandler(resolvePassage, (_owner, save) => save())(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
+  expect(next).toHaveBeenCalledWith(
+    expect.objectContaining({ statusCode: 409 })
+  );
+});
+
 it.each(['', 'A note about the commentary'])(
   'saves a wrapped selection from the displayed commentary',
   async (comment) => {

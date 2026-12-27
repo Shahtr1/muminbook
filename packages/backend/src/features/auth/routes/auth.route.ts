@@ -42,10 +42,18 @@ const recoveryLimit = rateLimit({
 // prefix: /auth
 authRoutes.post('/register', credentialLimit, registerHandler);
 authRoutes.post('/login', credentialLimit, loginHandler);
-authRoutes.post('/deactivated/reactivate', reactivateHandler);
+authRoutes.post('/deactivated/reactivate', credentialLimit, reactivateHandler);
 authRoutes.get('/deactivated/download', downloadDeactivatedAccountHandler);
-authRoutes.post('/deactivated/deletion/code', requestDeletionCodeHandler(true));
-authRoutes.post('/deactivated/deletion', confirmDeletionHandler(true));
+authRoutes.post(
+  '/deactivated/deletion/code',
+  recoveryLimit,
+  requestDeletionCodeHandler(true)
+);
+authRoutes.post(
+  '/deactivated/deletion',
+  recoveryLimit,
+  confirmDeletionHandler(true)
+);
 authRoutes.post('/refresh', refreshHandler);
 // The browser sends the path-scoped refresh cookie on this route.
 authRoutes.post('/refresh/logout', logoutHandler);

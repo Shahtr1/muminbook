@@ -4,11 +4,12 @@ import mongoose from 'mongoose';
 import {
   configSuhufHandler,
   createConfigSuhufHandler,
+  createSuhufHandler,
   getSuhufHandler,
 } from '../controllers/suhuf.controller.js';
 import SuhufModel from '../models/suhuf.model.js';
 import * as getUserIdUtil from '@muminbook/server/requestOwner';
-import { OK } from '@muminbook/server/constants/http';
+import { CREATED, OK } from '@muminbook/server/constants/http';
 import FileType from '../fileType.js';
 import Direction from '../direction.js';
 
@@ -51,6 +52,43 @@ describe('workspace configuration', () => {
     } as never);
   });
 
+  it('creates a workspace with the numbered title sent by the launcher', async () => {
+    mockRequest.body = { title: '  (1) Untitled Suhuf  ' };
+    vi.mocked(SuhufModel.create).mockResolvedValue({
+      _id: mockSuhufId,
+    } as never);
+    const windowId = new mongoose.Types.ObjectId();
+    await createSuhufHandler(async () => windowId)(
+      mockRequest as Request,
+      mockResponse as Response,
+      mockNext
+    );
+
+    expect(SuhufModel.create).toHaveBeenCalledWith({
+      userId: mockUserId,
+      title: '(1) Untitled Suhuf',
+    });
+    expect(mockResponse.status).toHaveBeenCalledWith(CREATED);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      suhufId: mockSuhufId,
+      windowId,
+    });
+  });
+
+  it.each(['\u200b', 'Title\u0000', 'x'.repeat(101)])(
+    'rejects invalid workspace titles before creating a record',
+    async (title) => {
+      mockRequest.body = { title };
+      await createSuhufHandler(vi.fn())(
+        mockRequest as Request,
+        mockResponse as Response,
+        mockNext
+      );
+      expect(mockNext).toHaveBeenCalledWith(expect.any(Error));
+      expect(SuhufModel.create).not.toHaveBeenCalled();
+    }
+  );
+
   it('omits the old toolbar preference from an owned workspace response', async () => {
     mockRequest.params = { id: mockSuhufId.toString() };
     const workspace = {
@@ -66,7 +104,7 @@ describe('workspace configuration', () => {
     );
 
     expect(SuhufModel.findOne).toHaveBeenCalledWith(
-      { _id: mockSuhufId, userId: mockUserId },
+      { _id: { $eq: mockSuhufId }, userId: mockUserId },
       { 'config.layout.showReadingToolbars': 0 }
     );
     expect(mockResponse.json).toHaveBeenCalledWith(workspace);

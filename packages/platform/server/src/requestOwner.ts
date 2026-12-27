@@ -18,3 +18,7 @@ export async function getUserId(request: Request): Promise<PrimaryId> {
     throw new Error('No request owner resolver was registered');
   return resolveOwner(request);
 }
+export type AccountStorageWrite = <T>(
+  owner: PrimaryId,
+  write: () => Promise<T>
+) => Promise<T>;

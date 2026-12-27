@@ -48,20 +48,28 @@ test('the complete Muminbook logo appears on account entry pages', async ({
   }
 });
 
-test('the complete Muminbook logo fits the signed-in navigation', async ({
+test('the signed-in navigation shows the compact mark on mobile', async ({
   page,
 }) => {
   await mockAccount(page, {});
-  if (page.viewportSize()!.width < 768)
-    await page.setViewportSize({ width: 320, height: 844 });
+  const compact = page.viewportSize()!.width < 768;
+  if (compact) await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const header = page.getByRole('banner');
-  const logo = await expectFullMuminbookLogo(header);
-  const logoBounds = await logo.boundingBox();
+  if (compact) {
+    const logo = header.getByRole('img', {
+      name: 'Muminbook Logo',
+      exact: true,
+    });
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveJSProperty('naturalWidth', 72);
+    await expect(logo).toHaveCSS('width', '45px');
+  } else {
+    await expectFullMuminbookLogo(header);
+  }
   const themeBounds = await header
     .getByRole('button', { name: 'Toggle Dark Mode' })
     .boundingBox();
-  expect(logoBounds!.width).toBeGreaterThanOrEqual(60);
   expect(themeBounds!.x + themeBounds!.width).toBeLessThanOrEqual(
     page.viewportSize()!.width
   );
@@ -1964,7 +1972,7 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
-    test('Android quick access puts the book and recitation icons above Adhan', async ({
+    test('Android quick access fits three equal tiles above the Qibla shortcut', async ({
       page,
     }, testInfo) => {
       await page.addInitScript((mode) => {
@@ -1988,6 +1996,7 @@ for (const mode of ['light', 'dark'] as const) {
       const suhuf = quickAccess.getByRole('link', {
         name: 'Offline Suhuf',
       });
+      const qibla = quickAccess.getByRole('button', { name: 'Qibla compass' });
       const checkIcons = async () => {
         await expect(quickAccess).toHaveCSS(
           'background-color',
@@ -1999,14 +2008,14 @@ for (const mode of ['light', 'dark'] as const) {
         ).toBeVisible();
         const icon = (tile: Locator) =>
           tile.locator(':scope > [aria-hidden="true"]');
-        for (const tile of [suhuf, sada, adhan]) {
+        for (const tile of [suhuf, sada, adhan, qibla]) {
           await expect(tile).toHaveText('');
           await expect(tile).toHaveCSS('height', '84px');
           await expect(tile).toHaveCSS('background-image', /linear-gradient/);
           await expect(icon(tile)).toHaveCSS('width', '40px');
           await expect(icon(tile)).toHaveCSS('height', '40px');
           const bounds = (await tile.boundingBox())!;
-          expect(bounds.width).toBeGreaterThan(96);
+          expect(bounds.width).toBeGreaterThan(70);
           const mark = (await icon(tile).boundingBox())!;
           expect(mark.x).toBeGreaterThan(bounds.x);
           expect(mark.x + mark.width).toBeLessThan(bounds.x + bounds.width);
@@ -2015,13 +2024,22 @@ for (const mode of ['light', 'dark'] as const) {
         const first = (await suhuf.boundingBox())!;
         const second = (await sada.boundingBox())!;
         const third = (await adhan.boundingBox())!;
-        expect(Math.abs(first.width - second.width)).toBeLessThan(1);
-        expect(first.height).toBe(second.height);
+        const fourth = (await qibla.boundingBox())!;
+        for (const tile of [second, third, fourth]) {
+          expect(Math.abs(first.width - tile.width)).toBeLessThan(1);
+          expect(first.height).toBe(tile.height);
+        }
         expect(first.y).toBe(second.y);
+        expect(first.y).toBe(third.y);
         expect(first.x + first.width).toBeLessThan(second.x);
-        expect(third.y).toBeGreaterThan(first.y + first.height);
-        const rowCenter = (first.x + second.x + second.width) / 2;
-        expect(Math.abs(third.x + third.width / 2 - rowCenter)).toBeLessThan(1);
+        expect(second.x + second.width).toBeLessThan(third.x);
+        expect(fourth.y).toBeGreaterThan(first.y + first.height);
+        expect(Math.abs(fourth.x - second.x)).toBeLessThan(1);
+        if (mode === 'dark')
+          await expect(icon(qibla)).toHaveCSS(
+            'color',
+            'rgba(255, 255, 255, 0.92)'
+          );
         await expect(icon(suhuf)).toHaveCSS(
           'color',
           await icon(adhan).evaluate(
@@ -2678,6 +2696,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(notice).toHaveText(
         'Items in trash will be automatically deleted after 30 days'
       );
+      if (!desktop)
+        await expect(
+          page.getByRole('button', { name: 'Back', exact: true })
+        ).toBeEnabled();
       await page.mouse.move(0, 0);
       await screenshot(page, `trash-${mode}.png`);
 
@@ -4197,7 +4219,6 @@ for (const mode of ['light', 'dark'] as const) {
               action === 'copy' ? 'POST' : 'PATCH'
             );
             expect(route.request().postDataJSON()).toEqual({
-              id: 'reflection',
               destinationPath: 'my-files/Lessons',
             });
             if (action === 'copy') {
@@ -7651,10 +7672,36 @@ for (const mode of ['light', 'dark'] as const) {
       } else {
         await expect(appsIcon).toHaveCount(0);
       }
+      const tree = (await page.locator('.react-flow__renderer').boundingBox())!;
+      const credit = page.getByRole('link', { name: 'React Flow attribution' });
+      await expect(credit).toBeVisible();
+      expect((await credit.boundingBox())!.y).toBeGreaterThanOrEqual(
+        tree.y + tree.height
+      );
+      const creditBounds = (await credit.boundingBox())!;
+      await expect(credit).toBeInViewport();
+      expect(
+        await credit.evaluate(
+          (link, point) => {
+            const element = document.elementFromPoint(point.x, point.y);
+            return element !== null && link.contains(element);
+          },
+          {
+            x: creditBounds.x + creditBounds.width / 2,
+            y: creditBounds.y + creditBounds.height / 2,
+          }
+        )
+      ).toBe(true);
       await screenshot(page, `family-tree-${mode}.png`);
       const treeNode = page
         .locator('.react-flow__node')
         .filter({ hasText: 'Idris' });
+      await expect(treeNode).toHaveClass(/\bdraggable\b/);
+      await expect(treeNode.locator('.react-flow__handle')).toHaveCount(1);
+      await expect(
+        treeNode.locator('.react-flow__handle.connectable')
+      ).toHaveCount(0);
+      await expect(page.locator('.react-flow__edge-path')).toHaveCount(1);
       await treeNode.focus();
       await expect(treeNode).toBeFocused();
       await page.keyboard.press('Control+k');
@@ -7675,6 +7722,139 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(search).toBeFocused();
         await expect(closeSearch).toBeVisible();
       }
+    });
+
+    test('Family Tree searches Arabic and Latin-script names and centers the selected node', async ({
+      page,
+    }, info) => {
+      await mockAccount(page, {
+        '/family-tree': [
+          { uuid: 'adam', name: 'Adam', arabic: 'آدم' },
+          { uuid: 'ali', name: 'Ali', arabic: 'علي' },
+          { uuid: 'uthman', name: 'Uthman', arabic: 'عثمان' },
+        ].map(({ uuid, name, arabic }) => ({
+          _id: uuid,
+          uuid,
+          islamicName: name,
+          biblicalName: name,
+          arabicName: arabic,
+          parents: [],
+          lineages: [],
+        })),
+      });
+      await page.goto('/features/family-tree');
+      const tree = page.locator('.react-flow');
+      const search = page.getByRole('textbox', { name: 'Search Family Tree' });
+      await expect(search).toBeVisible();
+      const [canvas, field] = await Promise.all([
+        tree.locator('.react-flow__renderer').boundingBox(),
+        search.boundingBox(),
+      ]);
+      const rightInset = canvas!.x + canvas!.width - field!.x - field!.width;
+      expect(rightInset).toBeCloseTo(
+        info.project.name === 'mobile' ? field!.x - canvas!.x : 15,
+        0
+      );
+      expect(field!.y - canvas!.y).toBeCloseTo(15, 0);
+      const arabicName = tree.locator('[data-id="ali"] [lang="ar"]');
+      await expect(arabicName).toHaveCSS('font-family', /ArabicFont/);
+      await expect(arabicName).toHaveCSS('font-size', '13px');
+
+      async function expectCentered(id: string) {
+        const node = tree.locator(`[data-id="${id}"]`);
+        await expect
+          .poll(async () => {
+            const target = (await node.boundingBox())!;
+            return Math.max(
+              Math.abs(
+                target.x + target.width / 2 - canvas!.x - canvas!.width / 2
+              ),
+              Math.abs(
+                target.y + target.height / 2 - canvas!.y - canvas!.height / 2
+              )
+            );
+          })
+          .toBeLessThan(2);
+        await expect(tree.locator('.react-flow__viewport')).toHaveCSS(
+          'transform',
+          /^matrix\(1\.6/
+        );
+      }
+
+      const results = page.getByRole('region', {
+        name: 'Family Tree search results',
+      });
+      await search.fill('Uthman');
+      const uthman = results.getByRole('button', { name: /Uthman/ });
+      await expect(uthman.getByText('عثمان')).toHaveCSS(
+        'font-family',
+        /ArabicFont/
+      );
+      await expect(uthman.getByText('عثمان')).toHaveCSS('font-size', '18px');
+      await reviewScreenshot(page, `family-tree-search-${mode}.png`);
+      await uthman.click();
+      await expect(results).toBeHidden();
+      await expectCentered('uthman');
+
+      await search.fill('عَلِيّ');
+      await expect(results.getByRole('button', { name: /Ali/ })).toBeVisible();
+      await search.press('Enter');
+      await expectCentered('ali');
+
+      await search.fill('unmatched name');
+      await expect(results.getByRole('status')).toHaveText('No results.');
+      await search.press('Escape');
+      await expect(results).toBeHidden();
+    });
+
+    test('Family Tree shows bright vector calligraphy on all four caliph nodes', async ({
+      page,
+    }, info) => {
+      const caliphs = [
+        { uuid: 'abubakr', name: 'Abu Bakr', arabic: 'أبو بكر' },
+        { uuid: 'umar', name: 'Umar', arabic: 'عمر' },
+        { uuid: 'uthman', name: 'Uthman', arabic: 'عثمان' },
+        { uuid: 'ali', name: 'Ali', arabic: 'علي' },
+      ];
+      await mockAccount(page, {
+        '/family-tree': caliphs.map(({ uuid, name, arabic }) => ({
+          _id: uuid,
+          uuid,
+          islamicName: name,
+          biblicalName: name,
+          arabicName: arabic,
+          parents: [],
+          lineages: [],
+        })),
+      });
+      await page.goto('/features/family-tree');
+      const nodes = page.locator('.react-flow__node-caliph');
+      await expect(nodes).toHaveCount(caliphs.length);
+      for (const { uuid, name } of caliphs) {
+        const node = nodes.filter({ hasText: name });
+        const calligraphy = node.locator(`[data-caliph-calligraphy="${uuid}"]`);
+        await expect(calligraphy).toBeVisible();
+        await expect(calligraphy).toHaveCSS(
+          'mask-image',
+          new RegExp(`/svgs/${uuid}\\.svg`)
+        );
+        await expect(calligraphy).toHaveCSS(
+          'background-image',
+          /linear-gradient\([^)]*rgb\(254, 252, 191\), rgb\(\d+, \d+, \d+\)\)/
+        );
+        await expect(calligraphy.locator('..')).toHaveCSS(
+          'background-image',
+          /linear-gradient/
+        );
+      }
+      const path = info.outputPath(`family-tree-caliph-medallions-${mode}.png`);
+      await page
+        .locator('.react-flow')
+        .screenshot({ path, animations: 'disabled' });
+      await info.attach('Family Tree caliph medallions', {
+        path,
+        contentType: 'image/png',
+      });
     });
 
     test('Family Tree opening zoom starts promptly and centers Muhammad', async ({
@@ -7739,7 +7919,7 @@ for (const mode of ['light', 'dark'] as const) {
       );
 
       const tree = page.locator('.react-flow');
-      const canvas = await tree.boundingBox();
+      const canvas = await tree.locator('.react-flow__renderer').boundingBox();
       const prophet = await tree.locator('[data-id="muhammad"]').boundingBox();
       expect(canvas).not.toBeNull();
       expect(prophet).not.toBeNull();

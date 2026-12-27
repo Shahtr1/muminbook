@@ -1,5 +1,6 @@
 import colors from '@muminbook/web/ui/theme/colors';
-import React, {
+import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -12,12 +13,15 @@ import {
   type Node,
   Background,
   Controls,
+  ControlButton,
+  Panel,
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/style.css';
 import { Box } from '@chakra-ui/react';
+import { LuLock, LuLockOpen } from 'react-icons/lu';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
 import { CaliphNode } from '@/features/family-tree/nodes/CaliphNode';
@@ -29,6 +33,8 @@ import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { FamilyTreeSearch } from './FamilyTreeSearch';
+import type { FamilyTreeHandle } from './types';
 
 type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 
@@ -40,64 +46,67 @@ const nodeTypes = {
   flag: FlagNode,
 };
 
-const handlePositions = (parent, node) => {
-  let sourceHandle;
-  let targetHandle;
-  if (parent.position.x < node.position.x) {
-    sourceHandle = 'right';
-    targetHandle = 'left';
-  }
-  if (parent.position.x > node.position.x) {
-    sourceHandle = 'left';
-    targetHandle = 'right';
-  }
-  if (parent.position.y < node.position.y) {
-    sourceHandle = 'bottom';
-    targetHandle = 'top';
-  }
-  if (parent.position.y > node.position.y) {
-    sourceHandle = 'top';
-    targetHandle = 'bottom';
-  }
-  return { sourceHandle, targetHandle };
-};
+function edgeHandles(
+  parent: FamilyTreeNode,
+  node: FamilyTreeNode
+): [FamilyTreeHandle['id'], FamilyTreeHandle['id']] {
+  if (parent.position.y < node.position.y) return ['bottom', 'top'];
+  if (parent.position.y > node.position.y) return ['top', 'bottom'];
+  if (parent.position.x < node.position.x) return ['right', 'left'];
+  if (parent.position.x > node.position.x) return ['left', 'right'];
+  return ['top', 'top'];
+}
 
 const fitViewOptions = { padding: '4.55%' } as const;
 const minimumZoom = 0.1;
 const maximumZoom = 2;
+const openingZoom = 0.82;
 const prophetZoom = 1.2;
+const searchZoom = 1.6;
 const gridGap = 20;
 const gridDotSize = 1;
+const creditHeight = 20;
 // Keep the dots anchored to the graph coordinates after the grid API change.
 const gridOffset = (gridDotSize - gridGap) / 2;
 
-const createEdges = (nodes, color) => {
-  return nodes
-    .filter((node) => node.parents && node.parents.length > 0)
-    .flatMap((node) =>
-      node.parents.map((parentId, index) => {
-        const parent = nodes.find((n) => n.id === parentId);
-        const { sourceHandle, targetHandle } = handlePositions(parent, node);
+function addHandle(
+  node: FamilyTreeNode,
+  id: FamilyTreeHandle['id'],
+  type: FamilyTreeHandle['type']
+) {
+  const handles = node.data.handles;
+  if (!handles.some((handle) => handle.id === id && handle.type === type))
+    handles.push({ id, type });
+}
 
-        const lineages = node.data?.lineages;
-
-        return {
-          id: `e${parentId}-${node.id}`,
-          source: parentId,
-          sourceHandle,
-          target: node.id,
-          targetHandle,
-          type: 'smoothstep',
-          style: {
-            strokeDasharray: lineages[index] === 'indirect' ? '5 5' : 'none',
-            stroke: color,
-            strokeWidth: '1.5px',
-          },
-        };
-      })
-    )
-    .filter(Boolean);
-};
+function createEdges(nodes: ReturnType<typeof createFamilyTree>): Edge[] {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const edges: Edge[] = [];
+  for (const node of nodes) {
+    node.parents?.forEach((parentId, index) => {
+      const parent = byId.get(parentId);
+      if (!parent) return;
+      const [sourceHandle, targetHandle] = edgeHandles(parent, node);
+      addHandle(parent, sourceHandle, 'source');
+      addHandle(node, targetHandle, 'target');
+      edges.push({
+        id: `e${parentId}-${node.id}`,
+        source: parentId,
+        sourceHandle,
+        target: node.id,
+        targetHandle,
+        type: 'smoothstep',
+        style: {
+          strokeDasharray:
+            node.data.lineages[index] === 'indirect' ? '5 5' : 'none',
+          stroke: colors.node,
+          strokeWidth: '1.5px',
+        },
+      });
+    });
+  }
+  return edges;
+}
 
 export const FamilyTree = () => {
   return (
@@ -110,11 +119,20 @@ export const FamilyTree = () => {
 const FamilyTreeContent = () => {
   const { familyTree, isPending, isError } = useFamilyTree();
   const { colorMode } = useColorMode();
-  const { border, icon, state, surface, brand } = useSemanticColors();
+  const { border, icon, state, surface, brand, text } = useSemanticColors();
   const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const { getNodes, getNodesBounds, setViewport, viewportInitialized } =
-    useReactFlow<FamilyTreeNode>();
+  const [opening, setOpening] = useState(false);
+  const [locked, setLocked] = useState(false);
+  const {
+    getNode,
+    getNodes,
+    getNodesBounds,
+    getZoom,
+    setCenter,
+    setViewport,
+    viewportInitialized,
+  } = useReactFlow<FamilyTreeNode>();
   const nodesInitialized = useNodesInitialized();
   const canvasRef = useRef<HTMLDivElement>(null);
   const initialViewportSet = useRef(false);
@@ -122,7 +140,7 @@ const FamilyTreeContent = () => {
   useEffect(() => {
     if (familyTree && familyTree.length > 0) {
       const formattedNodes = createFamilyTree(familyTree);
-      const newEdges = createEdges(formattedNodes, `${colors.node}`);
+      const newEdges = createEdges(formattedNodes);
       setNodes(formattedNodes);
       setEdges(newEdges);
     }
@@ -138,7 +156,8 @@ const FamilyTreeContent = () => {
       return;
     }
 
-    const { clientWidth: width, clientHeight: height } = canvasRef.current;
+    const { clientWidth: width, clientHeight } = canvasRef.current;
+    const height = clientHeight - creditHeight;
     const measuredNodes = getNodes();
     const bounds = getNodesBounds(measuredNodes);
     if (!width || !height || !bounds.width || !bounds.height) return;
@@ -162,24 +181,29 @@ const FamilyTreeContent = () => {
     });
 
     initialViewportSet.current = true;
-    const overview = centeredViewport(bounds, zoom);
     const prophet = measuredNodes.find((node) => node.data.uuid === 'muhammad');
     if (!prophet) {
-      void setViewport(overview);
+      void setViewport(centeredViewport(bounds, zoom));
       return;
     }
 
-    const focus = centeredViewport(getNodesBounds([prophet]), prophetZoom);
+    const prophetBounds = getNodesBounds([prophet]);
+    const focus = centeredViewport(prophetBounds, prophetZoom);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       void setViewport(focus);
       return;
     }
 
-    void setViewport(overview);
-    void setViewport(focus, {
-      duration: 800,
-      interpolate: 'linear',
-      ease: (progress) => 1 - (1 - progress) ** 2,
+    // Start in the same part of the tree to avoid panning across the full graph.
+    setOpening(true);
+    void setViewport(centeredViewport(prophetBounds, openingZoom)).then(() => {
+      window.requestAnimationFrame(() => {
+        void setViewport(focus, {
+          duration: 220,
+          interpolate: 'linear',
+          ease: (progress) => 1 - (1 - progress) ** 2,
+        }).finally(() => startTransition(() => setOpening(false)));
+      });
     });
   }, [
     viewportInitialized,
@@ -199,6 +223,18 @@ const FamilyTreeContent = () => {
     []
   );
 
+  function centerOnMember(id: string) {
+    const node = getNode(id);
+    if (!node) return;
+    const { x, y, width, height } = getNodesBounds([node]);
+    void setCenter(x + width / 2, y + height / 2, {
+      zoom: Math.max(searchZoom, getZoom()),
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : 180,
+    });
+  }
+
   if (isPending) return <Loader />;
 
   if (isError) return <SomethingWentWrong />;
@@ -209,8 +245,48 @@ const FamilyTreeContent = () => {
       width="100%"
       height="100%"
       css={{
+        '--family-tree-credit-height': `${creditHeight}px`,
         '& .react-flow': {
           '--xy-background-color': 'transparent',
+        },
+        '& .react-flow__renderer, & .react-flow__background': {
+          h: 'calc(100% - var(--family-tree-credit-height)) !important',
+        },
+        '& .react-flow__renderer': { overflow: 'hidden' },
+        '& .family-tree-node-label': {
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          textAlign: 'center',
+          w: '100%',
+          fontSize: '5px',
+          color: colorMode === 'dark' ? 'whiteAlpha.900' : 'node',
+          '&[data-on-card]': { w: '50%', color: 'white' },
+          '& .family-tree-islamic-name': {
+            fontSize: '1.4em',
+            fontWeight: 'bold',
+          },
+          '& [lang="ar"]': {
+            fontFamily: 'ArabicFont, serif',
+            fontSize: '13px',
+            lineHeight: 1.2,
+          },
+        },
+        '& .family-tree-search-panel': {
+          w: 'min(20rem, calc(100% - 30px))',
+          left: { base: 0, md: 'auto' },
+          mt: '15px',
+          mx: { base: 'auto', md: '15px' },
+        },
+        '& .react-flow__attribution.bottom': {
+          h: 'var(--family-tree-credit-height)',
+          display: 'flex',
+          alignItems: 'center',
+          px: '2',
+          py: '0',
+          bg: 'transparent',
+          '& a': { color: text.secondary, lineHeight: '12px' },
         },
         '& .react-flow__controls': {
           margin: '15px',
@@ -242,12 +318,34 @@ const FamilyTreeContent = () => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
-        proOptions={{ hideAttribution: true }}
+        nodesConnectable={false}
+        nodesDraggable={!locked}
+        elementsSelectable={!locked}
+        onlyRenderVisibleElements={opening}
         minZoom={minimumZoom}
         maxZoom={maximumZoom}
         forceColorMode={colorMode}
       >
-        <Controls fitViewOptions={fitViewOptions} />
+        {nodesInitialized && !!familyTree?.length && (
+          <Panel
+            position="top-right"
+            className="family-tree-search-panel nodrag nopan nowheel"
+          >
+            <FamilyTreeSearch
+              members={familyTree}
+              onSelect={(member) => centerOnMember(member._id)}
+            />
+          </Panel>
+        )}
+        <Controls fitViewOptions={fitViewOptions} showInteractive={false}>
+          <ControlButton
+            aria-label={locked ? 'Unlock node dragging' : 'Lock node dragging'}
+            title={locked ? 'Unlock node dragging' : 'Lock node dragging'}
+            onClick={() => setLocked((value) => !value)}
+          >
+            {locked ? <LuLock /> : <LuLockOpen />}
+          </ControlButton>
+        </Controls>
         <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
     </Box>

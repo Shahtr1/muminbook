@@ -620,6 +620,7 @@ function DirectAnnotationSelection({
         textOffset: selection.textOffset,
         color: 'yellow',
         comment: '',
+        requestId: crypto.randomUUID(),
       },
     }).catch(() => {
       if (recentHighlight.current?.at === now)

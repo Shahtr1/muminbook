@@ -1,4 +1,5 @@
 import { OK } from '@muminbook/server/constants/http';
+import { validateUserText } from '@muminbook/core';
 import { getUserId } from '@muminbook/server/requestOwner';
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { Types } from 'mongoose';
@@ -44,12 +45,27 @@ export function createAdminUserHandlers(operations: AdminOperations) {
         adminUserIdSchema.parse(req.params.id)
       );
       const action = z.enum(adminAccountStates).parse(req.params.action);
+      const reasonSchema = z
+        .string()
+        .superRefine((value, context) => {
+          if (action === 'restore' && value.trim() === '') return;
+          const message = validateUserText(value, {
+            label: 'Reason',
+            maxLength: 500,
+            multiline: true,
+          });
+          if (message) context.addIssue({ code: 'custom', message });
+        })
+        .transform((value) => value.trim())
+        .pipe(
+          z
+            .string()
+            .min(action === 'restore' ? 0 : 3)
+            .max(500)
+        );
       const { reason, password } = z
         .object({
-          reason:
-            action === 'restore'
-              ? z.string().trim().max(500).optional()
-              : z.string().trim().min(3).max(500),
+          reason: action === 'restore' ? reasonSchema.optional() : reasonSchema,
           password:
             action === 'delete'
               ? z.string().min(6).max(255)

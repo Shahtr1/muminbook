@@ -53,6 +53,8 @@ ADMIN_PASSWORD=your-unique-administrator-password
 
 URL-encode the username and password in `MONGO_URI` when they contain reserved characters. For existing installations, changing `.env` does not change passwords inside the existing MongoDB volume or administrator account. Rotate those credentials in place before restarting with the new environment. Rotate any JWT secrets previously using defaults to invalidate old tokens.
 
+Run one backend instance with the bundled standalone MongoDB service. For multiple backend instances sharing a database, use a MongoDB replica set or sharded cluster so Explorer and Suhuf quota checks run in database transactions across instances.
+
 ### 2. Build and Start All Services
 
 ```bash

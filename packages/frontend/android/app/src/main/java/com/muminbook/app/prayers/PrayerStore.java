@@ -19,6 +19,7 @@ import org.json.JSONObject;
 
 final class PrayerStore {
     private static final int MAX_BYTES = 20 * 1024 * 1024;
+    private static final long MAX_IMPORTED_BYTES = 100L * 1024 * 1024;
     private static final int MAX_DURATION_MS = 10 * 60 * 1000;
     private static final Pattern SOUND_ID = Pattern.compile("[a-f0-9-]{36}");
     private final Context context;
@@ -72,6 +73,12 @@ final class PrayerStore {
         File directory = file.getParentFile();
         if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Could not create audio storage.");
 
+        long used = 0;
+        File[] imports = directory.listFiles((parent, name) -> SOUND_ID.matcher(name).matches());
+        if (imports == null) throw new IOException("Could not check Adhan audio storage.");
+        for (File imported : imports) used += imported.length();
+        if (used >= MAX_IMPORTED_BYTES) throw new IOException("Remove an imported Adhan sound to free storage.");
+
         File pending = File.createTempFile("incoming-", ".audio", directory);
         boolean saved = false;
         try {
@@ -83,6 +90,7 @@ final class PrayerStore {
                 for (int read; (read = input.read(buffer)) != -1;) {
                     total += read;
                     if (total > MAX_BYTES) throw new IOException("Choose an audio file of 20 MB or less.");
+                    if (used + total > MAX_IMPORTED_BYTES) throw new IOException("Remove an imported Adhan sound to free storage.");
                     output.write(buffer, 0, read);
                 }
             }

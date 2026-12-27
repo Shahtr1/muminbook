@@ -1,9 +1,10 @@
-import { Button, Flex, Textarea } from '@chakra-ui/react';
+import { Button, Flex } from '@chakra-ui/react';
+import { validateBookComment } from '@muminbook/core';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
-import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useState } from 'react';
 import { useEditBookComment } from '../../hooks/useBookAnnotationChanges';
 import { updateBookAnnotation, type BookAnnotation } from '../../suhuf.service';
+import { BookCommentField } from './BookCommentField';
 
 export function EditBookComment({
   id,
@@ -18,7 +19,9 @@ export function EditBookComment({
 }) {
   const [draft, setDraft] = useState(comment);
   const { mutate: save, isPending } = useEditBookComment(onSave);
-  const toast = useXToast();
+  const [error, setError] = useState('');
+  const invalid = Boolean(validateBookComment(draft));
+  const unchanged = draft.trim() === comment;
   return (
     <XModal
       isOpen
@@ -36,31 +39,33 @@ export function EditBookComment({
           </Button>
           <Button
             size="sm"
-            disabled={isPending || !draft.trim() || draft.trim() === comment}
-            onClick={() =>
+            disabled={isPending || invalid || unchanged}
+            onClick={() => {
+              if (isPending || invalid || unchanged) return;
+              setError('');
               save(
                 { id, comment: draft.trim() },
                 {
                   onSuccess: onClose,
                   onError: () =>
-                    toast.error({
-                      message: 'Could not save this comment. Try again.',
-                    }),
+                    setError('Could not save this comment. Try again.'),
                 }
-              )
-            }
+              );
+            }}
           >
             Save comment
           </Button>
         </Flex>
       }
     >
-      <Textarea
-        aria-label="Private comment"
+      <BookCommentField
         value={draft}
-        maxLength={4000}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(value) => {
+          setDraft(value);
+          setError('');
+        }}
         disabled={isPending}
+        saveError={error}
       />
     </XModal>
   );

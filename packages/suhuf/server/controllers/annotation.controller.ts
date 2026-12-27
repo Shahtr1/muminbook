@@ -5,11 +5,15 @@ import {
 } from '@muminbook/core';
 import {
   BAD_REQUEST,
+  CONFLICT,
   CREATED,
   NOT_FOUND,
   OK,
 } from '@muminbook/server/constants/http';
-import { getUserId } from '@muminbook/server/requestOwner';
+import {
+  getUserId,
+  type AccountStorageWrite,
+} from '@muminbook/server/requestOwner';
 import appAssert from '@muminbook/server/utils/appAssert';
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
@@ -30,11 +34,21 @@ export type ResolveAnnotationPassage = (
 >;
 
 export const createAnnotationHandler = (
-  resolvePassage: ResolveAnnotationPassage
+  resolvePassage: ResolveAnnotationPassage,
+  withStorageWrite?: AccountStorageWrite
 ) =>
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
     const input = createAnnotationSchema.parse(req.body);
+    const requestFilter = input.requestId && {
+      owner: { $eq: owner },
+      requestId: { $eq: input.requestId },
+    };
+    res.set('Cache-Control', 'private, no-store');
+    if (requestFilter) {
+      const saved = await SuhufAnnotationModel.findOne(requestFilter).lean();
+      if (saved) return res.status(CREATED).json(saved);
+    }
     const resolved = await resolvePassage(input.source, input.passage, true);
     appAssert(resolved?.quotationText, NOT_FOUND, 'The passage is unavailable');
     const address = resolved.citation.address;
@@ -55,7 +69,7 @@ export const createAnnotationHandler = (
       BAD_REQUEST,
       'Select more words to identify this occurrence'
     );
-    const annotation = await SuhufAnnotationModel.create({
+    const fields = {
       owner,
       source: address.source,
       edition: address.edition,
@@ -68,9 +82,39 @@ export const createAnnotationHandler = (
       textOffset: input.textOffset,
       color: input.color,
       comment: input.comment,
-    });
-    res.set('Cache-Control', 'private, no-store');
-    return res.status(CREATED).json(annotation);
+      requestId: input.requestId,
+    };
+    const save = async () => {
+      if (requestFilter) {
+        const saved = await SuhufAnnotationModel.findOne(requestFilter).lean();
+        if (saved) return saved;
+      }
+      if (withStorageWrite) {
+        const maximum = 10_000;
+        const count = await SuhufAnnotationModel.countDocuments({
+          owner: { $eq: owner },
+          type: { $ne: 'bookmark' },
+        }).limit(maximum);
+        appAssert(
+          count < maximum,
+          CONFLICT,
+          'You can save up to 10,000 comments and highlights. Delete an annotation to add another.'
+        );
+      }
+      return SuhufAnnotationModel.create(fields);
+    };
+    try {
+      const saved = await (withStorageWrite
+        ? withStorageWrite(owner, save)
+        : save());
+      return res.status(CREATED).json(saved);
+    } catch (error) {
+      if (!requestFilter || (error as { code?: number }).code !== 11000)
+        throw error;
+      const saved = await SuhufAnnotationModel.findOne(requestFilter).lean();
+      if (!saved) throw error;
+      return res.status(CREATED).json(saved);
+    }
   });
 
 export const createBookmarkHandler = (

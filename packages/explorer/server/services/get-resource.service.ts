@@ -19,6 +19,7 @@ export async function searchPersonalResources(
 ) {
   const search = createNameSearch(query);
   const limit = 50;
+  const candidateLimit = 5_000;
   const candidates = ResourceModel.find({
     userId: { $eq: userId },
     deleted: false,
@@ -30,6 +31,7 @@ export async function searchPersonalResources(
   })
     .select('_id name type path fileFormat')
     .sort({ type: -1, name: 1, _id: 1 })
+    .limit(candidateLimit + 1)
     .lean()
     .cursor();
   const ranked = new Map<
@@ -43,7 +45,9 @@ export async function searchPersonalResources(
     }[]
   >();
   let count = 0;
+  let inspected = 0;
   for await (const item of candidates) {
+    if (++inspected > candidateLimit) break;
     const score = search.score(item.name);
     if (!score) continue;
     count++;
@@ -65,7 +69,7 @@ export async function searchPersonalResources(
         ? { ...item, empty: !childCounts.has(String(item._id)) }
         : item
     ),
-    hasMore: count > limit,
+    hasMore: count > limit || inspected > candidateLimit,
   };
 }
 
@@ -111,7 +115,7 @@ export const getResourceChildren = async (
   folderPath: string | undefined,
   userId: PrimaryId
 ): Promise<ResourcePreview[]> => {
-  const path = decodeURIComponent(folderPath || 'my-files');
+  const path = folderPath || 'my-files';
 
   const folder = await findFolder(path, userId);
 
@@ -145,7 +149,7 @@ export const getResourceChildren = async (
 
 async function findFolder(path: string, userId: PrimaryId) {
   return ResourceModel.findOne({
-    path,
+    path: { $eq: path },
     type: ResourceType.Folder,
     userId,
     deleted: false,

@@ -63,12 +63,27 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/next_prayer_widget_info" />
         </receiver>
+        <receiver
+            android:name=".prayers.QiblaWidget"
+            android:exported="false"
+            android:label="@string/qibla_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/qibla_widget_info" />
+        </receiver>
         <receiver android:name=".recitation.SadaWidget" android:exported="false" android:label="@string/sada_widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/sada_widget_info" />
         </receiver>
+        <service
+            android:name=".prayers.QiblaWidgetService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
         <service
             android:name=".prayers.AzanPlaybackService"
             android:exported="false"

@@ -4,12 +4,19 @@ import {
   Dialog,
   Heading,
   Portal,
+  Stack,
   Text,
 } from '@chakra-ui/react';
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { isAndroidApp } from '@/app/platform/platform';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
@@ -19,9 +26,11 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { DashboardTile } from './DashboardTile';
+import { CompassDial } from './CompassDial';
+import { useOpenAndroidQibla } from './hooks/useOpenAndroidQibla';
 import { dashboardGlass } from './dashboardAppearance';
 import {
-  getQiblaBearing,
+  getQiblaDirection,
   headingDifference,
   normalizeBearing,
   type DashboardCoordinates,
@@ -42,6 +51,12 @@ const Compass = registerPlugin<{
     listener: (value: HeadingReading) => void
   ): Promise<PluginListenerHandle>;
 }>('MuminbookQiblaCompass');
+const bearingFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 2,
+});
+const distanceFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 0,
+});
 
 export function DashboardPrayerCards({
   date,
@@ -91,7 +106,7 @@ function AndroidPrayerCards({
     },
     qibla: {
       name: 'Qibla',
-      content: <QiblaCard location={location ?? undefined} />,
+      content: <QiblaCompass location={location ?? undefined} />,
     },
   });
 }
@@ -259,7 +274,14 @@ function WebPrayerCards({
               onRetry={() => void query.refetch()}
             />
           ) : query.data ? (
-            <DashboardDialog label="Prayer times" title="Prayer times">
+            <DashboardDialog
+              title="Prayer times"
+              trigger={
+                <Button className="dashboard-pill" variant="plain">
+                  Prayer times
+                </Button>
+              }
+            >
               <PrayerSchedule
                 days={query.data}
                 nextTime={next?.time}
@@ -274,7 +296,7 @@ function WebPrayerCards({
     },
     qibla: {
       name: 'Qibla',
-      content: <QiblaCard location={coords} webLocate={locate} />,
+      content: <QiblaCompass location={coords} webLocate={locate} />,
     },
   });
 }
@@ -332,28 +354,30 @@ function PrayerSchedule({
 }
 
 function DashboardDialog({
-  label,
   title,
+  trigger,
+  onClose,
   children,
 }: {
-  label: string;
   title: string;
+  trigger?: ReactElement;
+  onClose?: () => void;
   children: ReactNode;
 }) {
   const { surface, border } = useSemanticColors();
   return (
     <Dialog.Root
+      open={onClose ? true : undefined}
+      onOpenChange={({ open }) => {
+        if (!open) onClose?.();
+      }}
       placement="center"
       size="sm"
       scrollBehavior="inside"
       lazyMount
       unmountOnExit
     >
-      <Dialog.Trigger asChild>
-        <Button className="dashboard-pill" variant="plain">
-          {label}
-        </Button>
-      </Dialog.Trigger>
+      {trigger && <Dialog.Trigger asChild>{trigger}</Dialog.Trigger>}
       <Portal>
         <Dialog.Backdrop />
         <Dialog.Positioner>
@@ -382,13 +406,20 @@ function DashboardDialog({
   );
 }
 
-function QiblaCard({
+export function QiblaCompass({
   location,
   webLocate,
+  onClose,
+  children,
 }: {
   location?: DashboardCoordinates & { label?: string };
   webLocate?: () => void;
+  onClose?: () => void;
+  children?: ReactNode;
 }) {
+  const { brand } = useSemanticColors();
+  const openAndroidQibla = useOpenAndroidQibla();
+  const useDeviceHeading = isAndroidApp && !!onClose;
   const [device, setDevice] = useState<DashboardCoordinates>();
   const [locating, setLocating] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -396,7 +427,7 @@ function QiblaCard({
   const latitude = device?.latitude;
   const longitude = device?.longitude;
   useEffect(() => {
-    if (!isAndroidApp) return;
+    if (!useDeviceHeading) return;
     let active = true;
     void Geolocation.checkPermissions()
       .then(async ({ coarseLocation }) => {
@@ -408,9 +439,9 @@ function QiblaCard({
     return () => {
       active = false;
     };
-  }, []);
+  }, [useDeviceHeading]);
   useEffect(() => {
-    if (!isAndroidApp || latitude === undefined || longitude === undefined)
+    if (!useDeviceHeading || latitude === undefined || longitude === undefined)
       return;
     let active = true;
     let listener: PluginListenerHandle | undefined;
@@ -428,7 +459,7 @@ function QiblaCard({
       void listener?.remove();
       void Compass.stop().catch(() => {});
     };
-  }, [latitude, longitude]);
+  }, [useDeviceHeading, latitude, longitude]);
 
   async function locate() {
     setLocating(true);
@@ -448,7 +479,8 @@ function QiblaCard({
   }
 
   const position = device ?? location;
-  const bearing = position && getQiblaBearing(position);
+  const direction = position && getQiblaDirection(position);
+  const bearing = direction?.bearing;
   const heading = device ? reading?.degrees : undefined;
   const turn =
     bearing === undefined || heading === undefined
@@ -464,56 +496,113 @@ function QiblaCard({
     bearing === undefined
       ? undefined
       : `${normalizeBearing(Math.round(bearing))}° from true north`;
+  const bearingDegrees =
+    bearing === undefined
+      ? undefined
+      : `${bearingFormat.format(normalizeBearing(Math.round(bearing * 100) / 100))}°`;
+  const distanceKm = direction?.distanceKm;
+  const details = (
+    <Stack
+      className="dashboard-compass-detail"
+      align="center"
+      gap="2"
+      textAlign="center"
+    >
+      <CompassDial bearing={bearing} heading={heading} />
+      {status && (
+        <Text fontSize="lg" fontWeight="bold">
+          {status}
+        </Text>
+      )}
+      {bearingDegrees && (
+        <Text fontSize="sm">
+          <Text
+            as="span"
+            display={status ? 'inline' : 'block'}
+            fontSize={status ? undefined : '3xl'}
+            fontWeight={status ? undefined : 'semibold'}
+            color={status ? undefined : brand.primary}
+            lineHeight={status ? undefined : 'shorter'}
+          >
+            {bearingDegrees}
+          </Text>
+          {' from true north'}
+          {!device && location?.label && location.label !== 'Device location'
+            ? ` · ${location.label}`
+            : ''}
+        </Text>
+      )}
+      {position && bearing === undefined && (
+        <Text>No unique bearing is available for this location.</Text>
+      )}
+      {distanceKm !== undefined && (
+        <Text fontSize="sm">
+          {distanceKm < 1
+            ? 'Less than 1 km to the Kaaba'
+            : `About ${distanceFormat.format(distanceKm)} km to the Kaaba`}
+        </Text>
+      )}
+      {device && reading?.calibrate && (
+        <Text>Move your phone in a figure eight to calibrate.</Text>
+      )}
+      {device && reading?.level && (
+        <Text>Hold your phone flatter to read the compass.</Text>
+      )}
+      {device &&
+        bearingLabel &&
+        heading === undefined &&
+        !reading?.calibrate &&
+        !reading?.level && <Text>Live compass unavailable.</Text>}
+      {failed && <Text>Could not access your current location.</Text>}
+      {(isAndroidApp ? !device : !position) && (
+        <Button
+          mt="3"
+          variant="outline"
+          disabled={locating}
+          onClick={isAndroidApp ? () => void locate() : webLocate}
+        >
+          {locating ? 'Finding location…' : 'Use my location'}
+        </Button>
+      )}
+      {children}
+    </Stack>
+  );
+  if (onClose)
+    return (
+      <DashboardDialog title="Qibla compass" onClose={onClose}>
+        {details}
+      </DashboardDialog>
+    );
+
+  const trigger = (
+    <Button
+      className="dashboard-compass-trigger"
+      aria-label="Compass"
+      variant="plain"
+      data-dashboard-drag-surface=""
+      onClick={isAndroidApp ? openAndroidQibla : undefined}
+    >
+      <CompassDial bearing={bearing} />
+    </Button>
+  );
+
   return (
     <DashboardTile tone="blue">
       <Heading as="h2" className="dashboard-card-title">
         Qibla
       </Heading>
       <div className="dashboard-qibla-body">
-        <CompassDial bearing={bearing} heading={heading} />
+        {isAndroidApp ? (
+          trigger
+        ) : (
+          <DashboardDialog title="Qibla compass" trigger={trigger}>
+            {details}
+          </DashboardDialog>
+        )}
         <Text className="dashboard-qibla-status">
           {status ?? bearingLabel ?? 'Find direction'}
         </Text>
       </div>
-      <DashboardDialog label="Compass" title="Qibla compass">
-        <div className="dashboard-compass-detail">
-          <CompassDial bearing={bearing} heading={heading} />
-        </div>
-        {status && <Text fontWeight="bold">{status}</Text>}
-        {bearingLabel && (
-          <Text>
-            {bearingLabel}
-            {!device && location?.label && location.label !== 'Device location'
-              ? ` · ${location.label}`
-              : ''}
-          </Text>
-        )}
-        {position && bearing === undefined && (
-          <Text>No unique bearing is available for this location.</Text>
-        )}
-        {device && reading?.calibrate && (
-          <Text>Move your phone in a figure eight to calibrate.</Text>
-        )}
-        {device && reading?.level && (
-          <Text>Hold your phone flatter to read the compass.</Text>
-        )}
-        {device &&
-          bearingLabel &&
-          heading === undefined &&
-          !reading?.calibrate &&
-          !reading?.level && <Text>Live compass unavailable.</Text>}
-        {failed && <Text>Could not access your current location.</Text>}
-        {(isAndroidApp ? !device : !position) && (
-          <Button
-            mt="3"
-            variant="outline"
-            disabled={locating}
-            onClick={isAndroidApp ? () => void locate() : webLocate}
-          >
-            {locating ? 'Finding location…' : 'Use my location'}
-          </Button>
-        )}
-      </DashboardDialog>
     </DashboardTile>
   );
 }
@@ -525,33 +614,4 @@ async function currentCompassLocation() {
     maximumAge: 60_000,
   });
   return { latitude: coords.latitude, longitude: coords.longitude };
-}
-
-function CompassDial({
-  bearing,
-  heading,
-}: {
-  bearing?: number;
-  heading?: number;
-}) {
-  return (
-    <div className="dashboard-compass" aria-hidden="true">
-      <div
-        className="dashboard-compass-face"
-        style={{ transform: `rotate(${-(heading ?? 0)}deg)` }}
-      >
-        <span>N</span>
-        <span>E</span>
-        <span>S</span>
-        <span>W</span>
-        {bearing !== undefined && (
-          <div
-            className="dashboard-compass-needle"
-            style={{ transform: `rotate(${bearing}deg)` }}
-          />
-        )}
-        <i />
-      </div>
-    </div>
-  );
 }

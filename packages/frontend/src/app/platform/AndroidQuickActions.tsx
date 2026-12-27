@@ -6,6 +6,8 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Link } from 'react-router-dom';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
+import { QiblaDialIcon } from '@/features/dashboard/icons/QiblaDialIcon';
+import { useOpenAndroidQibla } from '@/features/dashboard/hooks/useOpenAndroidQibla';
 import { androidSadaDownloadsPath } from '../sada/sadaPaths';
 import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
 
@@ -33,14 +35,22 @@ const shortcuts = [
     icon: PrayerLantern,
     area: 'adhan',
   },
+  {
+    label: 'Qibla compass',
+    icon: QiblaDialIcon,
+    area: 'qibla',
+  },
 ];
 
 export function AndroidQuickActions({
   preview = false,
+  onPreviewQibla,
 }: {
   preview?: boolean;
+  onPreviewQibla?: () => void;
 }) {
   const { border, brand, surface, text } = useSemanticColors();
+  const openQibla = useOpenAndroidQibla();
   const { colorMode } = useColorMode();
   const [raised, base, ...tints] = useToken('colors', [
     surface.elevated,
@@ -66,8 +76,8 @@ export function AndroidQuickActions({
         Available offline
       </Text>
       <Grid
-        templateAreas={'"suhuf suhuf sada sada" ". adhan adhan ."'}
-        templateColumns="repeat(4, minmax(0, 1fr))"
+        templateAreas={'"suhuf sada adhan" ". qibla ."'}
+        templateColumns="repeat(3, minmax(0, 1fr))"
         gap={2.5}
         w="full"
         maxW="20rem"
@@ -76,7 +86,7 @@ export function AndroidQuickActions({
         {shortcuts.map(({ label, to, sample, icon: Icon, area }, index) => {
           const tint = tints[index];
           return (
-            <Tooltip key={to} content={label}>
+            <Tooltip key={area} content={label}>
               <IconButton
                 asChild
                 aria-label={label}
@@ -86,7 +96,11 @@ export function AndroidQuickActions({
                 h="84px"
                 minW={0}
                 rounded="xl"
-                color={brand.dark}
+                color={
+                  area === 'qibla' && colorMode === 'dark'
+                    ? 'white'
+                    : brand.dark
+                }
                 borderColor={border.subtle}
                 bg="transparent"
                 bgImage={`linear-gradient(145deg, color-mix(in srgb, ${tint} 24%, ${raised}), color-mix(in srgb, ${base} 70%, transparent) 76%)`}
@@ -94,11 +108,23 @@ export function AndroidQuickActions({
                 focusVisibleRing="inside"
                 _hover={{ borderColor: tint, bg: 'transparent' }}
                 _active={{ bg: 'transparent', filter: 'brightness(0.95)' }}
-                css={{ '& > svg': { width: '40px', height: '40px' } }}
+                css={{
+                  '--qibla-shortcut-surface': raised,
+                  '& > svg': { width: '40px', height: '40px' },
+                }}
               >
-                <Link to={preview ? sample : to}>
-                  <Icon dimensions="40px" />
-                </Link>
+                {to ? (
+                  <Link to={preview ? sample! : to}>
+                    <Icon dimensions="40px" />
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={preview ? onPreviewQibla : openQibla}
+                  >
+                    <Icon dimensions="40px" />
+                  </button>
+                )}
               </IconButton>
             </Tooltip>
           );

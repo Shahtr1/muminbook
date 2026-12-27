@@ -6,7 +6,7 @@ export const FlagNode = ({ data }) => {
   const flag = data.uuid === 'abbasid' ? 'black' : 'white';
   const color = useColorModeValue('node', 'whiteAlpha.900');
   return (
-    <TreeNode>
+    <TreeNode handles={data.handles}>
       <Flex flexDirection="column" justifyContent="center" align="center">
         <Text fontSize="6px" color={color} fontWeight="bold">
           {data.label?.toUpperCase()}

@@ -13,11 +13,58 @@ import { appsCatalog } from '@/features/apps/appsCatalog';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { DashboardAppTile } from '@/features/dashboard/DashboardTile';
+import { CompassDial } from '@/features/dashboard/CompassDial';
 import { DashboardGreeting } from '@/features/dashboard/DashboardGreeting';
-import { PrayerCard } from '@/features/dashboard/DashboardPrayerCards';
+import {
+  PrayerCard,
+  QiblaCompass,
+} from '@/features/dashboard/DashboardPrayerCards';
 import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { AndroidQuickActions } from '../platform/AndroidQuickActions';
+import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
+import { FamilyTreeSearch } from '@/features/family-tree/FamilyTreeSearch';
+
+const caliphs = [
+  { uuid: 'abubakr', name: 'Abu Bakr', arabicName: 'أبو بكر' },
+  { uuid: 'umar', name: 'Umar', arabicName: 'عمر' },
+  { uuid: 'uthman', name: 'Uthman', arabicName: 'عثمان' },
+  { uuid: 'ali', name: 'Ali', arabicName: 'علي' },
+];
+
+const sampleFamilyTreeMembers = caliphs.map(({ uuid, name, arabicName }) => ({
+  _id: uuid,
+  uuid,
+  islamicName: name,
+  arabicName,
+  lineages: [],
+}));
+
+export function FamilyTreeSearchPreview() {
+  const [member, setMember] = useState('');
+  return (
+    <Stack maxW="20rem" minH="15rem" gap="3">
+      <FamilyTreeSearch
+        members={sampleFamilyTreeMembers}
+        onSelect={(result) => setMember(result.islamicName || result.uuid)}
+      />
+      {member && <Text role="status">Selected {member}</Text>}
+    </Stack>
+  );
+}
+
+export function CaliphMedallionPreview() {
+  return (
+    <Flex wrap="wrap" gap="4">
+      {caliphs.map(({ uuid, name }) => (
+        <Stack key={uuid} align="center" gap="1">
+          <CaliphMedallion uuid={uuid} />
+          <Text fontSize="sm">{name}</Text>
+        </Stack>
+      ))}
+    </Flex>
+  );
+}
 
 export function DashboardAppTilePreview() {
   const [opened, setOpened] = useState(false);
@@ -42,6 +89,23 @@ export function DashboardAppTilePreview() {
 export function DashboardGreetingPreview() {
   return (
     <DashboardGreeting name="Abdullah" date={new Date(2026, 11, 26, 13, 30)} />
+  );
+}
+
+export function DashboardCompassPreview() {
+  const [heading, setHeading] = useState(0);
+  return (
+    <Stack align="center" gap="3">
+      <CompassDial bearing={119} heading={heading} />
+      <Text>119° from true north</Text>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={() => setHeading((current) => (current + 30) % 360)}
+      >
+        Turn sample phone
+      </Button>
+    </Stack>
   );
 }
 
@@ -97,6 +161,7 @@ export function AppsSelectorTilePreview() {
 
 export function PrayerShortcutPreview() {
   const { hash } = useLocation();
+  const [qiblaOpen, setQiblaOpen] = useState(false);
   return (
     <Stack gap={3}>
       <PrayerCard title="Adhan" name="Asr" time="4:15 PM" minutes={28}>
@@ -105,8 +170,17 @@ export function PrayerShortcutPreview() {
         </Button>
       </PrayerCard>
       <Stack maxW="23rem">
-        <AndroidQuickActions preview />
+        <AndroidQuickActions
+          preview
+          onPreviewQibla={() => setQiblaOpen(true)}
+        />
       </Stack>
+      {qiblaOpen && (
+        <QiblaCompass
+          location={{ latitude: 51.5, longitude: -0.1, label: 'London' }}
+          onClose={() => setQiblaOpen(false)}
+        />
+      )}
       <Text id="sample-prayers" role="status" fontSize="sm">
         {hash === '#sample-prayers' && 'Opened the sample prayer schedule.'}
       </Text>
