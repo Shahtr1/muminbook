@@ -1,6 +1,8 @@
 # Muminbook mobile development
 
-The Android and iOS applications package the existing React and Vite frontend with Capacitor 8. They use the same Express API and MongoDB as the website. The native builds load the packaged UI from the device. They use the Capacitor HTTP transport for account requests so the native cookie jar can handle the API's existing HTTP-only cookies. There is no mobile token endpoint or second server.
+The Android app packages the existing React and Vite frontend with Capacitor 8. It uses the same Express API and MongoDB as the website and loads the packaged UI from the device. It uses the Capacitor HTTP transport for account requests so the native cookie jar can handle the API's existing HTTP-only cookies. There is no mobile token endpoint or second server.
+
+Android is the supported native platform. iPhone app development and support are deferred until the Android app is ready to publish.
 
 ## Project layout
 
@@ -8,7 +10,7 @@ The Android and iOS applications package the existing React and Vite frontend wi
 | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `packages/frontend/src/app/platform` and `packages/frontend/src/features/prayers` | Platform checks, mobile appearance, and the Android Prayers UI                                 |
 | `packages/frontend/android`                                                       | Android Studio project, local prayer calculation, persistence, exact alarms, and Azan playback |
-| `packages/frontend/ios`                                                           | Xcode project for the shared client                                                            |
+| `packages/frontend/ios`                                                           | Existing Capacitor scaffold for future iPhone development                                      |
 | `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, emulator integration tests, lint, and debug APK build                 |
 
 Android-specific Prayers code lives under the `com.muminbook.app.prayers` package. It uses Adhan Kotlin from Java so a receiver can calculate the next reminder while the WebView is closed. The UI reads the same calculations through the Capacitor bridge. `SharedPreferences` holds the small settings and sound index, and app-private files hold audio. Stored data stays with the installation and is lost when app data is cleared.
@@ -22,7 +24,7 @@ Android-specific Prayers code lives under the `com.muminbook.app.prayers` packag
    VITE_API_URL=https://muminbook-backend.onrender.com
    ```
 
-3. Use the steps for the target platform below. Repeat the sync after frontend or plugin changes. Web builds continue to use the standard `npm run build:frontend` command.
+3. Follow the Android steps below. Repeat the sync after frontend or plugin changes. Web builds continue to use the standard `npm run build:frontend` command.
 
 ### Android
 
@@ -57,14 +59,6 @@ Use the existing release key if the app has already been distributed. For a firs
 In GitHub, open **Actions → Publish Android APK → Run workflow**, select `main`, and run it. The workflow uses the Android `versionName` as the tag suffix, for example `android-v1.0`. Increase both `versionCode` and `versionName` in `packages/frontend/android/app/build.gradle` before publishing an update.
 
 The CI Pipeline calls the **Mobile Android** workflow to verify qualifying pushes and pull requests with a debug build. Protected branch pushes, manual runs, and unavailable comparisons select the full Android checks. The workflow can also run independently from the Actions tab. People who can access a published release can download its APK at any time.
-
-### iOS
-
-Use macOS with an Xcode version supported by Capacitor 8. Run the sync below, then open `packages/frontend/ios/App/App.xcodeproj`. Select the App scheme and a simulator or attach a phone. Configure an Apple signing team for device or distribution builds. The Project uses Swift Package Manager. The Prayers screen and Azan are Android features in this version.
-
-```sh
-npm run sync:ios --workspace=@muminbook/frontend
-```
 
 ## Offline behavior
 
@@ -113,4 +107,4 @@ Record these physical-device checks before release:
 - Enable a prayer, deny notifications and exact alarms separately, then enable each in Android settings. Confirm that reminders are active only with both permissions.
 - Import and preview a supported sound, try a rejected audio file, and change and remove a selected sound. Turn off network access after importing, lock the screen, and verify the correct file plays once, to completion and with the stop action.
 - Verify reminders after terminating the app process, restarting the device and unlocking, changing the system timezone, and crossing midnight. Check Focus or Do Not Disturb and power saving on the release devices.
-- Confirm that Vibrate only posts a notification with vibration and no audio, and that Azan and Phone sound each play the corresponding selection with vibration. Verify normal web navigation and the iOS startup flow as separate regression checks.
+- Confirm that Vibrate only posts a notification with vibration and no audio, and that Azan and Phone sound each play the corresponding selection with vibration. Verify normal web navigation as a separate regression check.
