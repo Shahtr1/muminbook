@@ -29,7 +29,7 @@ import { DashboardTile } from './DashboardTile';
 import { CompassDial } from './CompassDial';
 import { dashboardGlass } from './dashboardAppearance';
 import {
-  getQiblaBearing,
+  getQiblaDirection,
   headingDifference,
   normalizeBearing,
   type DashboardCoordinates,
@@ -50,6 +50,12 @@ const Compass = registerPlugin<{
     listener: (value: HeadingReading) => void
   ): Promise<PluginListenerHandle>;
 }>('MuminbookQiblaCompass');
+const bearingFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 2,
+});
+const distanceFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 0,
+});
 
 export function DashboardPrayerCards({
   date,
@@ -462,7 +468,8 @@ export function QiblaCompass({
   }
 
   const position = device ?? location;
-  const bearing = position && getQiblaBearing(position);
+  const direction = position && getQiblaDirection(position);
+  const bearing = direction?.bearing;
   const heading = device ? reading?.degrees : undefined;
   const turn =
     bearing === undefined || heading === undefined
@@ -474,11 +481,15 @@ export function QiblaCompass({
       : Math.abs(turn) <= 4
         ? 'Facing Qibla'
         : `Turn ${turn < 0 ? 'left' : 'right'} ${Math.round(Math.abs(turn))}°`;
+  const bearingLabel =
+    bearing === undefined
+      ? undefined
+      : `${normalizeBearing(Math.round(bearing))}° from true north`;
   const bearingDegrees =
     bearing === undefined
       ? undefined
-      : `${normalizeBearing(Math.round(bearing))}°`;
-  const bearingLabel = bearingDegrees && `${bearingDegrees} from true north`;
+      : `${bearingFormat.format(normalizeBearing(Math.round(bearing * 100) / 100))}°`;
+  const distanceKm = direction?.distanceKm;
   const details = (
     <Stack
       className="dashboard-compass-detail"
@@ -512,6 +523,13 @@ export function QiblaCompass({
       )}
       {position && bearing === undefined && (
         <Text>No unique bearing is available for this location.</Text>
+      )}
+      {distanceKm !== undefined && (
+        <Text fontSize="sm">
+          {distanceKm < 1
+            ? 'Less than 1 km to the Kaaba'
+            : `About ${distanceFormat.format(distanceKm)} km to the Kaaba`}
+        </Text>
       )}
       {device && reading?.calibrate && (
         <Text>Move your phone in a figure eight to calibrate.</Text>

@@ -9,7 +9,7 @@ export function KaabaCompassIcon() {
       <path
         d="M2 5.3 8 8.5l6-3.2M8 8.5v6.6"
         fill="none"
-        stroke="var(--compass-light)"
+        stroke="var(--compass-accent)"
         strokeOpacity=".72"
         strokeWidth=".9"
       />

@@ -81,7 +81,7 @@ const contributions = {
       name: 'Qibla compass',
       variants: 'Light and dark themes',
       description:
-        'A tapered needle and a Kaaba marker on the rim show the Qibla relative to the device heading.',
+        'The Kaaba marker stays at its true bearing on a north-up dial. With a live heading, turn the phone until the needle meets the marker.',
       usage: '<CompassDial bearing={bearing} heading={heading} />',
       Preview: DashboardCompassPreview,
     },

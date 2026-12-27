@@ -100,14 +100,10 @@ for (const mode of ['light', 'dark'] as const) {
       .getByText('Find direction')
       .boundingBox())!;
     await expect(dial).toHaveCSS('box-shadow', /inset/);
-    if (mode === 'light') {
-      await expect(dial).toHaveCSS('background-image', /rgb\(255, 255, 255\)/);
-    } else {
-      await expect(dial).not.toHaveCSS(
-        'background-image',
-        /rgb\(255, 255, 255\)/
-      );
-    }
+    await expect(dial).toHaveCSS(
+      'background-image',
+      mode === 'light' ? /rgb\(237, 242, 247\)/ : /rgb\(45, 55, 72\)/
+    );
     await expect(dial.locator('[data-direction="N"]')).toHaveCSS(
       'color',
       mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(22, 101, 97)'
@@ -507,8 +503,9 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   await info.attach('Qibla card', { path: cardPath, contentType: 'image/png' });
   await qibla.getByRole('button', { name: 'Compass' }).click();
   const compass = page.getByRole('dialog', { name: 'Qibla compass' });
-  const bearing = compass.getByText('119° from true north');
+  const bearing = compass.getByText('119.01° from true north');
   await expect(bearing).toBeVisible();
+  await expect(compass.getByText('About 4,792 km to the Kaaba')).toBeVisible();
   const dialBounds = (await compass
     .locator('.dashboard-compass')
     .boundingBox())!;
@@ -636,10 +633,11 @@ for (const widget of [
     ).toBeVisible();
     if (widget.destination === 'qibla') {
       await expect(
-        page.getByText('119° from true north · London')
+        page.getByText('119.01° from true north · London')
       ).toBeVisible();
       await page.getByRole('button', { name: 'Use my location' }).click();
       await expect(page.getByText('Turn right 19°')).toBeVisible();
+      await expect(page.getByText('About 4,792 km to the Kaaba')).toBeVisible();
     } else {
       await expect(
         page.getByRole('button', { name: 'Prayer settings' })
@@ -667,14 +665,19 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
   await compass.getByRole('button', { name: 'Use my location' }).click();
   await expect(compass.getByText('Turn right 19°')).toBeVisible();
   const needle = compass.locator('.dashboard-compass-needle');
-  const beforeTurn = await needle.evaluate(
+  const marker = compass.locator('.dashboard-compass-bearing-marker');
+  const markerAtBearing = await marker.evaluate(
     (element) => getComputedStyle(element).transform
   );
+  await expect(needle).not.toHaveCSS('transform', markerAtBearing);
   await page.evaluate(() =>
-    window.dispatchEvent(new CustomEvent('fixture-heading', { detail: 119 }))
+    window.dispatchEvent(
+      new CustomEvent('fixture-heading', { detail: 119.01102491935211 })
+    )
   );
   await expect(compass.getByText('Facing Qibla')).toBeVisible();
-  await expect(needle).not.toHaveCSS('transform', beforeTurn);
+  await expect(needle).toHaveCSS('transform', markerAtBearing);
+  await expect(marker).toHaveCSS('transform', markerAtBearing);
   await page.keyboard.press('Escape');
   await expect(compass).toBeHidden();
   await main.getByRole('link', { name: 'Prayer alarms' }).click();

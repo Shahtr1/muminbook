@@ -15,47 +15,37 @@ export function CompassDial({
   heading?: number;
 }) {
   const { surface, icon, brand } = useSemanticColors();
-  const highlight = useColorModeValue(surface.elevated, surface.subtle);
   const face = useColorModeValue(surface.base, surface.elevated);
   const accent = useColorModeValue(brand.dark, brand.primary);
-  const direction =
-    bearing === undefined ? undefined : bearing - (heading ?? 0);
+  const needle = heading ?? bearing;
   const color = (token: string) => system.token.var(`colors.${token}`, token);
   return (
     <Box
       className="dashboard-compass"
       aria-hidden="true"
+      dir="ltr"
       css={{
-        '--compass-light': color(highlight),
+        '--compass-light': color(surface.subtle),
         '--compass-surface': color(face),
-        '--compass-rim-highlight': color(surface.subtle),
         '--compass-shadow': color('black'),
         '--compass-markings': color(icon.default),
         '--compass-accent': color(accent),
-        '--compass-angle': `${direction ?? 0}deg`,
+        '--compass-bearing': `${bearing ?? 0}deg`,
+        '--compass-needle-angle': `${needle ?? 0}deg`,
       }}
     >
-      <div
-        className="dashboard-compass-face"
-        style={{ transform: `rotate(${-(heading ?? 0)}deg)` }}
-      >
+      <div className="dashboard-compass-face">
         {cardinals.map((direction) => (
-          <span
-            key={direction}
-            data-direction={direction}
-            style={{ rotate: `${heading ?? 0}deg` }}
-          >
+          <span key={direction} data-direction={direction}>
             {direction}
           </span>
         ))}
       </div>
-      {direction !== undefined && (
-        <>
-          <div className="dashboard-compass-needle" />
-          <div className="dashboard-compass-bearing-marker">
-            <KaabaCompassIcon />
-          </div>
-        </>
+      {needle !== undefined && <div className="dashboard-compass-needle" />}
+      {bearing !== undefined && (
+        <div className="dashboard-compass-bearing-marker">
+          <KaabaCompassIcon />
+        </div>
       )}
       <div className="dashboard-compass-pivot" />
     </Box>

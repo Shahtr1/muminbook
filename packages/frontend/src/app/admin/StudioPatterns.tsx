@@ -57,7 +57,7 @@ export function DashboardCompassPreview() {
         variant="outline"
         onClick={() => setHeading((current) => (current + 30) % 360)}
       >
-        Rotate sample compass
+        Turn sample phone
       </Button>
     </Stack>
   );

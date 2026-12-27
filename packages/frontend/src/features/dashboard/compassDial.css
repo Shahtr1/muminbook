@@ -1,8 +1,8 @@
 .dashboard-compass {
   --compass-rim: color-mix(
     in srgb,
-    var(--compass-accent) 14%,
-    var(--compass-rim-highlight)
+    var(--compass-accent) 29%,
+    var(--compass-light)
   );
   --compass-depth: color-mix(in srgb, var(--compass-shadow) 18%, transparent);
   position: relative;
@@ -16,7 +16,7 @@
   background: linear-gradient(
     150deg,
     var(--compass-light),
-    var(--compass-rim) 70%
+    var(--compass-rim) 64%
   );
   box-shadow:
     0 6px 12px -4px var(--compass-depth),
@@ -52,7 +52,7 @@
     transparent 1deg 6deg
   );
   mask-image: radial-gradient(closest-side, transparent 92%, #000 93%);
-  opacity: 0.28;
+  opacity: 0.42;
 }
 
 .dashboard-compass-face::after {
@@ -109,7 +109,7 @@
 .dashboard-compass-needle {
   position: absolute;
   inset: 20% 43%;
-  transform: rotate(var(--compass-angle));
+  transform: rotate(var(--compass-needle-angle));
   filter: drop-shadow(0 1px 1px var(--compass-depth));
 }
 
@@ -122,9 +122,9 @@
     linear-gradient(90deg, transparent 50%, var(--compass-depth) 50%),
     linear-gradient(
       var(--compass-accent),
-      color-mix(in srgb, var(--compass-accent) 45%, var(--compass-light)) 48%,
-      color-mix(in srgb, var(--compass-markings) 48%, var(--compass-light)) 48%,
-      var(--compass-rim-highlight)
+      color-mix(in srgb, var(--compass-accent) 82%, var(--compass-light)) 48%,
+      color-mix(in srgb, var(--compass-markings) 58%, var(--compass-light)) 48%,
+      var(--compass-light)
     );
 }
 
@@ -132,7 +132,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transform: rotate(var(--compass-angle));
+  transform: rotate(var(--compass-bearing));
 }
 
 .dashboard-compass-kaaba {
@@ -141,9 +141,9 @@
   width: 14%;
   margin-inline: auto;
   padding: clamp(1px, 0.42vw, 3px);
-  color: var(--compass-accent);
-  background: var(--compass-light);
+  color: var(--compass-surface);
+  background: var(--compass-accent);
   border: 1px solid var(--compass-rim);
   border-radius: 50%;
-  transform: rotate(calc(-1 * var(--compass-angle)));
+  transform: rotate(calc(-1 * var(--compass-bearing)));
 }
