@@ -79,6 +79,8 @@ npm run sync:ios --workspace=@muminbook/frontend
 
 After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next prayer's name above its local time, both centered in white dot lettering. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
 
+Tap **Next prayer** to open **Prayer times & Azan**. Add **Muminbook → Qibla** to see a dot-matrix dial and the bearing from true north for your saved prayer location. The Qibla widget updates when you change that location. Tap it to open the live compass, which uses your phone’s current location and heading when available.
+
 ### Sada widget and download progress
 
 - Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.

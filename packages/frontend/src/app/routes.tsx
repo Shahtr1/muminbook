@@ -17,6 +17,7 @@ import { AppContainer } from './AppContainer';
 import { RequireSession } from './RequireSession';
 import { useWindowApps } from './hooks/useWindowApps';
 import { Dashboard } from '@/features/dashboard/Dashboard';
+import { QiblaCompassPage } from '@/features/dashboard/QiblaCompassPage';
 import { Terms } from '@/features/legal/Terms';
 import { Cookies } from '@/features/legal/Cookies';
 import { PrivacyPolicy } from '@/features/legal/PrivacyPolicy';
@@ -97,6 +98,9 @@ export function AppRoutes() {
         />
       )}
       {isAndroidApp && <Route path="/prayers" element={<PrayersPage />} />}
+      {isAndroidApp && (
+        <Route path="/prayers/qibla" element={<QiblaCompassPage />} />
+      )}
       {isAndroidApp && (
         <Route path="/prayers/sound-credits" element={<SoundCreditsPage />} />
       )}

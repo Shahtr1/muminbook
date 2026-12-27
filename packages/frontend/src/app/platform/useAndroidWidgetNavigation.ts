@@ -21,6 +21,7 @@ function destinationPath({ destination }: WidgetDestination) {
   if (destination === 'sada') return androidSadaDownloadsPath;
   if (destination === 'sada-widget') return androidSadaWidgetPath;
   if (destination === 'prayers') return '/prayers';
+  if (destination === 'qibla') return '/prayers/qibla';
 }
 
 export async function prepareAndroidWidgetNavigation() {

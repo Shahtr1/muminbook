@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { sadaSession } from './fixtures/sada-session';
 
 const dailyPassages = {
@@ -521,11 +521,8 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   await info.attach('Qibla', { path: compassPath, contentType: 'image/png' });
 });
 
-test('the Android dashboard Adhan tile opens the existing prayer alarms', async ({
-  page,
-}) => {
-  await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
-  await page.addInitScript(() => {
+async function mockAndroidPrayers(page: Page, launchDestination?: string) {
+  await page.addInitScript((destination) => {
     let heading: ((reading: { degrees: number }) => void) | undefined;
     window.addEventListener('fixture-heading', (event) =>
       heading?.({ degrees: (event as CustomEvent<number>).detail })
@@ -539,6 +536,10 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
       CapacitorCustomPlatform: { name: 'android' },
       Capacitor: {
         PluginHeaders: [
+          {
+            name: 'WidgetNavigation',
+            methods: methods('getLaunchDestination'),
+          },
           {
             name: 'MuminbookPrayers',
             methods: methods('getState', 'stopPreview'),
@@ -565,6 +566,12 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
           return 'test-listener';
         },
         nativePromise: async (plugin: string, method: string) => {
+          if (
+            plugin === 'WidgetNavigation' &&
+            method === 'getLaunchDestination'
+          ) {
+            return { destination };
+          }
           if (plugin === 'Geolocation') {
             if (method === 'checkPermissions')
               return { coarseLocation: 'prompt' };
@@ -600,7 +607,52 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
         },
       },
     });
+  }, launchDestination);
+}
+
+for (const widget of [
+  {
+    name: 'Adhan',
+    destination: 'prayers',
+    path: '/prayers',
+    heading: 'Prayers',
+  },
+  {
+    name: 'Qibla',
+    destination: 'qibla',
+    path: '/prayers/qibla',
+    heading: 'Qibla compass',
+  },
+]) {
+  test(`the Android ${widget.name} widget opens ${widget.heading} without an account`, async ({
+    page,
+  }) => {
+    await sadaSession(page, { '/user': null });
+    await mockAndroidPrayers(page, widget.destination);
+    await page.goto('/login');
+    await expect(page).toHaveURL(widget.path);
+    await expect(
+      page.getByRole('heading', { name: widget.heading, exact: true })
+    ).toBeVisible();
+    if (widget.destination === 'qibla') {
+      await expect(
+        page.getByText('119° from true north · London')
+      ).toBeVisible();
+      await page.getByRole('button', { name: 'Use my location' }).click();
+      await expect(page.getByText('Turn right 19°')).toBeVisible();
+    } else {
+      await expect(
+        page.getByRole('button', { name: 'Prayer settings' })
+      ).toBeVisible();
+    }
   });
+}
+
+test('the Android dashboard Adhan tile opens the existing prayer alarms', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
+  await mockAndroidPrayers(page);
   await page.goto('/dashboard');
   const main = page.getByRole('main');
   await expect(
