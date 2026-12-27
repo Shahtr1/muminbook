@@ -8,7 +8,7 @@ export const ProphetNode = ({ data }) => {
   const isBig = data.ulul_azm;
   const lastProphet = data.uuid === 'muhammad';
   return (
-    <TreeNode>
+    <TreeNode handles={data.handles}>
       <Flex
         borderRadius="sm"
         bg="node"
@@ -33,7 +33,7 @@ export const ProphetNode = ({ data }) => {
             position="absolute"
           />
         </Flex>
-        <CommonTextNode data={data} width="50%" color="white" />
+        <CommonTextNode data={data} onCard />
       </Flex>
     </TreeNode>
   );

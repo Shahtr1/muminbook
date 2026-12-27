@@ -5,7 +5,7 @@ import {
 
 export const TextNode = ({ data }) => {
   return (
-    <TreeNode>
+    <TreeNode handles={data.handles}>
       <CommonTextNode data={data} />
     </TreeNode>
   );

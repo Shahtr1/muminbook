@@ -13,6 +13,7 @@ public final class WidgetNavigationPlugin extends Plugin {
     public static final String OPEN_SADA = "com.muminbook.app.widget.SADA";
     public static final String OPEN_SADA_WIDGET = "com.muminbook.app.widget.SADA_WIDGET";
     public static final String OPEN_PRAYERS = "com.muminbook.app.widget.PRAYERS";
+    public static final String OPEN_QIBLA = "com.muminbook.app.widget.QIBLA";
     private boolean launchConsumed;
 
     public static Intent open(Context context, String action) {
@@ -27,6 +28,7 @@ public final class WidgetNavigationPlugin extends Plugin {
             case OPEN_SADA -> "sada";
             case OPEN_SADA_WIDGET -> "sada-widget";
             case OPEN_PRAYERS -> "prayers";
+            case OPEN_QIBLA -> "qibla";
             default -> null;
         };
         if (destination != null) intent.setAction(Intent.ACTION_MAIN);

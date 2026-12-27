@@ -551,6 +551,12 @@ Compare the median, slowest, and raw samples in `test-results/performance/*/repo
 
 The **Frontend performance** workflow also runs weekly against `main`. Scheduled runs and manual runs on `main` publish the latest 16 aggregate Sada summaries to `feature/sada-performance-results`. Open **Admin → SuperBoard → Performance → Sada playback** to see the latest run and compare median timings by operation for desktop or throttled mobile. Manual runs on other branches provide the same downloadable reports for branch comparisons.
 
+### Family Tree frontend benchmark
+
+Run `npm run test:performance -- family-tree.spec.ts` to measure Apps → Family Tree using the seeded family tree, 150 ms of simulated response latency, and a production frontend build. Each profile takes three first-visit and three repeat-visit samples. Desktop runs at normal CPU speed and the 390 px touch profile runs with 4× CPU throttling.
+
+The benchmark reports time to change routes, show the tree and search, and settle the opening zoom. It also records slow frame gaps and exercises zoom in and out, Fit View, Arabic and Latin-script search, zooming to a result, locking and unlocking nodes, dragging a person with an existing connection, and panning. The workflow job summary shows median and maximum timings, and the `frontend-performance` artifact contains the aggregate `family-tree-frontend-summary.json` and per-profile reports. Functional assertions fail the run. Timings are for comparing revisions under the same profile.
+
 ## Best Practices
 
 ### General

@@ -21,6 +21,7 @@ class DocumentDraft {
     status: SaveStatus;
     latest?: NativeDocument;
     citationUnavailable?: boolean;
+    saveError?: string;
   };
 
   constructor(
@@ -110,6 +111,11 @@ class DocumentDraft {
         draft: this.state.draft,
         status: status === 409 ? 'conflict' : 'failed',
         ...(status === 422 && { citationUnavailable: true }),
+        ...((status === 400 || status === 413 || status === 429) &&
+          typeof error === 'object' &&
+          error !== null &&
+          'message' in error &&
+          typeof error.message === 'string' && { saveError: error.message }),
       });
     } finally {
       this.inFlight = false;

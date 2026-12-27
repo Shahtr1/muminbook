@@ -15,7 +15,7 @@ function handleZodError(res: Response, error: z.ZodError) {
   }));
 
   res.status(BAD_REQUEST).json({
-    message: error.message,
+    message: errors[0]?.message ?? 'Check the information you entered.',
     errors,
   });
 }
@@ -33,11 +33,32 @@ export const errorHandler = (
   res: Response,
   _next: NextFunction
 ) => {
+  const type = 'type' in error ? error.type : undefined;
+  if (type === 'entity.too.large' || type === 'parameters.too.many') {
+    res.status(413).json({ message: 'This request is too large.' });
+    return;
+  }
+  if (
+    type === 'entity.parse.failed' ||
+    type === 'querystring.parse.rangeError'
+  ) {
+    res
+      .status(BAD_REQUEST)
+      .json({ message: 'This request has an invalid format.' });
+    return;
+  }
   const section = req.path?.split('/')[1];
   if (section === 'admin' || section === 'auth' || section === 'user') {
     if (!(error instanceof z.ZodError) && !(error instanceof AppError)) {
       log.error(`Account request failed in /${section}`);
     }
+  } else if (
+    section === 'resources' ||
+    section === 'suhuf' ||
+    section === 'windows'
+  ) {
+    if (!(error instanceof z.ZodError) && !(error instanceof AppError))
+      log.error(`${req.method} request failed in /${section}: ${error.name}`);
   } else {
     log.error(`PATH ${req.path}`, error);
   }

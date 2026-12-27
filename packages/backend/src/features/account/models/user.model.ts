@@ -21,6 +21,7 @@ export interface UserDocument extends mongoose.Document<PrimaryId> {
   password: string;
   verified: boolean;
   sessionVersion?: string;
+  storageWriteVersion?: number;
   accountStatus?: AccountStatus;
   accountStatusChangedAt?: Date;
   statusBeforeSuspension?: 'active' | 'deactivated';
@@ -58,6 +59,7 @@ const userSchema = new mongoose.Schema<UserDocument>(
     password: { type: String, required: true },
     verified: { type: Boolean, required: true, default: false },
     sessionVersion: { type: String },
+    storageWriteVersion: { type: Number, select: false },
     accountStatus: { type: String, enum: accountStatuses },
     accountStatusChangedAt: { type: Date },
     statusBeforeSuspension: { type: String, enum: ['active', 'deactivated'] },
@@ -116,6 +118,7 @@ userSchema.methods.omitPassword = function () {
   const user = this.toObject();
   delete user.password;
   delete user.sessionVersion;
+  delete user.storageWriteVersion;
   delete user.statusBeforeSuspension;
   delete user.deletionRequestedAt;
   delete user.sadaWindow;

@@ -45,6 +45,11 @@ public class RecitationDownloadsPlugin extends Plugin {
     private static final String DIRECTORY = "sada";
     static final int NOTIFICATION_ID = 4061;
     private static final String DOWNLOAD_PREFS = "sada-downloads";
+    private static final int MAX_BATCH_ITEMS = 570;
+    private static final int MAX_BATCHES = 4;
+    private static final int MAX_RECORDINGS = 1_000;
+    private static final long MAX_LIBRARY_BYTES = 4L * 1024 * 1024 * 1024;
+    private static final long UNKNOWN_RECORDING_BYTES = 32L * 1024 * 1024;
     private static WeakReference<RecitationDownloadsPlugin> current = new WeakReference<>(null);
     private DownloadManager manager;
     private SharedPreferences recordings;
@@ -112,7 +117,31 @@ public class RecitationDownloadsPlugin extends Plugin {
     }
 
     private static boolean validKey(String key) {
-        return key != null && key.matches("[1-9][0-9]{0,14}:[1-9][0-9]{0,2}");
+        return key != null && key.matches("[1-9][0-9]{0,14}:([1-9][0-9]?|10[0-9]|11[0-4])");
+    }
+
+    private static boolean validAudioSource(Uri source) {
+        if (source == null || !"https".equals(source.getScheme()) || source.getUserInfo() != null
+            || (source.getPort() != -1 && source.getPort() != 443)) return false;
+        String host = source.getHost();
+        return "download.quranicaudio.com".equalsIgnoreCase(host)
+            || "audio.qurancdn.com".equalsIgnoreCase(host)
+            || "verses.quran.com".equalsIgnoreCase(host)
+            || "audio.quran.com".equalsIgnoreCase(host);
+    }
+
+    private void checkLibraryCapacity(String key, long reservation) {
+        long usedBytes = 0;
+        int items = 0;
+        for (var entry : recordings.getAll().entrySet()) {
+            String existing = entry.getKey();
+            if (!validKey(existing) || existing.equals(key) || !(entry.getValue() instanceof Long)) continue;
+            items++;
+            long savedBytes = recordingFile(existing).length();
+            usedBytes += Math.max(savedBytes, recordings.getLong("bytes:" + existing, savedBytes == 0 ? UNKNOWN_RECORDING_BYTES : 0));
+        }
+        if (items >= MAX_RECORDINGS || usedBytes + reservation > MAX_LIBRARY_BYTES)
+            throw new IllegalStateException("Remove a downloaded recitation to free storage.");
     }
 
     private File recordingFile(String key) {
@@ -126,7 +155,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         String key = call.getString("key");
         String url = call.getString("url");
         Uri source = url == null ? null : Uri.parse(url);
-        if (!validKey(key) || source == null || !"https".equals(source.getScheme()) || source.getHost() == null) {
+        if (!validKey(key) || url == null || url.length() > 2048 || !validAudioSource(source)) {
             call.reject("Invalid recitation download");
             return;
         }
@@ -148,6 +177,9 @@ public class RecitationDownloadsPlugin extends Plugin {
                 call.resolve();
                 return;
             }
+            long duration = Math.min(6L * 60 * 60_000, Math.max(0L, call.getData().optLong("durationMs", 0L)));
+            long reservation = duration > 0 ? Math.max(2L * 1024 * 1024, duration * 32) : UNKNOWN_RECORDING_BYTES;
+            checkLibraryCapacity(key, reservation);
             if (previous >= 0) manager.remove(previous);
             File file = recordingFile(key);
             File directory = file.getParentFile();
@@ -166,14 +198,13 @@ public class RecitationDownloadsPlugin extends Plugin {
                 request.setAllowedOverMetered(false);
             }
             long id = manager.enqueue(request);
-            long duration = Math.max(0L, call.getData().optLong("durationMs", 0L));
-            if (!recordings.edit().putLong(key, id).putLong("duration:" + key, duration).commit()) {
+            if (!recordings.edit().putLong(key, id).putLong("duration:" + key, duration).putLong("bytes:" + key, reservation).commit()) {
                 manager.remove(id);
                 throw new IllegalStateException("Could not save the download");
             }
             call.resolve();
         } catch (RuntimeException error) {
-            call.reject("Could not start the recitation download", error);
+            call.reject(error instanceof IllegalStateException ? error.getMessage() : "Could not start the recitation download", error);
         }
     }
 
@@ -182,8 +213,10 @@ public class RecitationDownloadsPlugin extends Plugin {
         var input = call.getArray("keys");
         String groupId = call.getString("groupId");
         var keys = new LinkedHashSet<String>();
-        if (groupId == null || groupId.isEmpty() || input == null || input.length() == 0) {
-            call.reject("Missing recitation downloads");
+        if (groupId == null || groupId.isEmpty() || groupId.length() > 128 || input == null
+            || input.length() == 0 || input.length() > MAX_BATCH_ITEMS
+            || (batches.size() >= MAX_BATCHES && !batches.containsKey(groupId))) {
+            call.reject("This recitation download batch exceeds the supported limits.");
             return;
         }
         try {
@@ -319,11 +352,13 @@ public class RecitationDownloadsPlugin extends Plugin {
                 JSObject entry = new JSObject();
                 File file = recordingFile(key);
                 if (status == DownloadManager.STATUS_SUCCESSFUL && file.isFile() && file.length() > 0) {
+                    if (recordings.contains("bytes:" + key)) recordings.edit().remove("bytes:" + key).apply();
                     entry.put("state", "ready");
                     entry.put("url", Uri.fromFile(file).toString());
                     long duration = recordingDuration(key, file);
                     if (duration > 0) entry.put("duration", duration / 1000.0);
                 } else if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_SUCCESSFUL) {
+                    if (recordings.getLong("bytes:" + key, -1) != 0) recordings.edit().putLong("bytes:" + key, 0).apply();
                     entry.put("state", "failed");
                 } else {
                     entry.put("state", status == DownloadManager.STATUS_PAUSED ? "waiting" : "active");
@@ -444,7 +479,7 @@ public class RecitationDownloadsPlugin extends Plugin {
             while (rows.moveToNext()) {
                 long id = rows.getLong(rows.getColumnIndexOrThrow(DownloadManager.COLUMN_ID));
                 String key = downloads.get(id);
-                if (key != null && manager.remove(id) > 0) edit.remove(key).remove("duration:" + key);
+                if (key != null && manager.remove(id) > 0) edit.remove(key).remove("duration:" + key).remove("bytes:" + key);
             }
             edit.apply();
         }
@@ -455,6 +490,6 @@ public class RecitationDownloadsPlugin extends Plugin {
         if (id >= 0) manager.remove(id);
         File file = recordingFile(key);
         if (file.exists() && !file.delete()) throw new IllegalStateException("Recording could not be removed");
-        if (!recordings.edit().remove(key).remove("duration:" + key).commit()) throw new IllegalStateException("Recording could not be removed");
+        if (!recordings.edit().remove(key).remove("duration:" + key).remove("bytes:" + key).commit()) throw new IllegalStateException("Recording could not be removed");
     }
 }

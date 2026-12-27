@@ -15,8 +15,13 @@ import {
   updateAppsDashboardHandler,
   updateProfileHandler,
 } from '../controllers/user.controller.js';
+import { accountRateLimit } from '../../../middleware/accountRateLimit.js';
 
 const userRoutes = Router();
+userRoutes.use(
+  '/account',
+  accountRateLimit(30, 15 * 60_000, (request) => request.method === 'POST')
+);
 
 // prefix user
 userRoutes.get('/', getUserHandler);

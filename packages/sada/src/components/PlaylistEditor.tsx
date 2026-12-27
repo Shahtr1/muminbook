@@ -1,4 +1,8 @@
-import { createNameSearch, maxSadaPlaylistTracks } from '@muminbook/core';
+import {
+  createNameSearch,
+  maxSadaPlaylistTracks,
+  validateUserText,
+} from '@muminbook/core';
 import { Dialog, Portal } from '@chakra-ui/react';
 import {
   useLayoutEffect,
@@ -41,6 +45,10 @@ export function PlaylistEditor({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const nameError = validateUserText(title, {
+    label: 'Playlist name',
+    maxLength: 80,
+  });
   const submission = useRef<SadaPlaylist>(undefined);
   const nameInput = useRef<HTMLInputElement>(null);
   const reorderFocus = useRef<HTMLButtonElement>(undefined);
@@ -90,7 +98,7 @@ export function PlaylistEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = title.trim();
-    if (!name || !trackIds.length || busy) return;
+    if (nameError || !trackIds.length || busy) return;
     setBusy(true);
     setError('');
     try {
@@ -142,6 +150,7 @@ export function PlaylistEditor({
                   ref={nameInput}
                   value={title}
                   maxLength={80}
+                  aria-invalid={Boolean(title && nameError)}
                   required
                   disabled={busy}
                   onChange={(event) => {
@@ -271,7 +280,9 @@ export function PlaylistEditor({
                   ))}
                 </ol>
               )}
-              {error && <p role="alert">{error}</p>}
+              {(error || (title && nameError)) && (
+                <p role="alert">{error || nameError}</p>
+              )}
               <footer>
                 <button
                   type="button"
@@ -284,7 +295,7 @@ export function PlaylistEditor({
                 <button
                   type="submit"
                   className="sada-playlist-button"
-                  disabled={busy || !title.trim() || !trackIds.length}
+                  disabled={busy || Boolean(nameError) || !trackIds.length}
                 >
                   {busy ? 'Saving…' : 'Save playlist'}
                 </button>

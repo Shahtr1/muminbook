@@ -137,17 +137,21 @@ describe('resources.service', () => {
     it('should call API.post with correct endpoint and data', () => {
       const data = { id: '123', destinationPath: 'documents/backup' };
       resourcesService.copyResource(data);
-      expect(API.post).toHaveBeenCalledWith('/resources/123/copy', data);
+      expect(API.post).toHaveBeenCalledWith('/resources/123/copy', {
+        destinationPath: data.destinationPath,
+      });
     });
 
-    it('should handle additional data properties', () => {
+    it('only sends the copy destination in the request body', () => {
       const data = {
         id: '456',
         destinationPath: 'projects',
         newName: 'Copy of File',
       };
       resourcesService.copyResource(data);
-      expect(API.post).toHaveBeenCalledWith('/resources/456/copy', data);
+      expect(API.post).toHaveBeenCalledWith('/resources/456/copy', {
+        destinationPath: data.destinationPath,
+      });
     });
 
     it('should return the result from API.post', async () => {
@@ -164,17 +168,21 @@ describe('resources.service', () => {
     it('should call API.patch with correct endpoint and data', () => {
       const data = { id: '123', destinationPath: 'documents/moved' };
       resourcesService.moveResource(data);
-      expect(API.patch).toHaveBeenCalledWith('/resources/123/move', data);
+      expect(API.patch).toHaveBeenCalledWith('/resources/123/move', {
+        destinationPath: data.destinationPath,
+      });
     });
 
-    it('should handle additional move options', () => {
+    it('only sends the move destination in the request body', () => {
       const data = {
         id: '456',
         destinationPath: 'new-location',
         overwrite: true,
       };
       resourcesService.moveResource(data);
-      expect(API.patch).toHaveBeenCalledWith('/resources/456/move', data);
+      expect(API.patch).toHaveBeenCalledWith('/resources/456/move', {
+        destinationPath: data.destinationPath,
+      });
     });
 
     it('should return the result from API.patch', async () => {

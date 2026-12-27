@@ -18,15 +18,16 @@ import {
 } from 'react';
 import { LuGrip } from 'react-icons/lu';
 import {
+  compactGridGap,
   compactRowHeight,
   dashboardCards,
   dashboardLayoutKey,
   desktopColumns,
   dragControls,
-  gridGap,
   loadDashboardLayout,
   moveDashboardCard,
   shiftDashboardCard,
+  wideGridGap,
   wideRowHeight,
   type DashboardCard,
   type DashboardColumns,
@@ -124,7 +125,9 @@ function Grid({
   account: string;
 }) {
   const key = dashboardLayoutKey(account, cols);
-  const rowHeight = cols === desktopColumns ? wideRowHeight : compactRowHeight;
+  const isCompact = cols !== desktopColumns;
+  const rowHeight = isCompact ? compactRowHeight : wideRowHeight;
+  const gap = isCompact ? compactGridGap : wideGridGap;
   const [layout, setLayout] = useState(() =>
     loadDashboardLayout(account, cols)
   );
@@ -151,8 +154,8 @@ function Grid({
   function getDropLayout({ active, delta }: DragMoveEvent) {
     const item = layout.find(({ i }) => i === active.id);
     if (!item) return layout;
-    const x = item.x + Math.round(delta.x / ((width + gridGap) / cols));
-    const y = item.y + Math.round(delta.y / (rowHeight + gridGap));
+    const x = item.x + Math.round(delta.x / ((width + gap) / cols));
+    const y = item.y + Math.round(delta.y / (rowHeight + gap));
     return moveDashboardCard(layout, item.i, x, y, cols);
   }
 
@@ -179,7 +182,7 @@ function Grid({
   }
 
   return (
-    <div className="dashboard-grid">
+    <div className="dashboard-grid" data-compact={isCompact || undefined}>
       <VisuallyHidden role="status">{announcement}</VisuallyHidden>
       <DndContext
         sensors={sensors}
@@ -222,7 +225,7 @@ function Grid({
           style={{
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
             gridAutoRows: rowHeight,
-            gap: gridGap,
+            gap,
           }}
         >
           {preview && (

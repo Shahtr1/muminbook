@@ -17,7 +17,7 @@ test('restores independent surah and juz selections in split panes', async ({
     .getByRole('button', { name: 'Suhuf', exact: true })
     .click();
   const created = await creation;
-  expect(created.ok()).toBe(true);
+  expect(created.status(), await created.text()).toBe(201);
 
   const { suhufId } = await created.json();
   const configPath = `/suhuf/${suhufId}/config`;
@@ -45,7 +45,7 @@ test('restores independent surah and juz selections in split panes', async ({
       },
     }
   );
-  expect(configured.ok()).toBe(true);
+  expect(configured.status(), await configured.text()).toBe(200);
   await page.goto(`/suhuf/${suhufId}`);
 
   const leftPane = page.getByRole('region', { name: 'Left pane', exact: true });
@@ -59,8 +59,10 @@ test('restores independent surah and juz selections in split panes', async ({
   const surahStart = left.locator('[data-reading-ayah="8"]').first();
   const arabicOpening = right.locator('[data-reading-ayah="1"]').first();
   const juzStart = right.locator('[data-reading-ayah="149"]').first();
-  await expect(opening).toContainText('Translation fixture for ayah 1.');
-  await expect(arabicOpening).toBeInViewport();
+  await expect(opening).toContainText('Translation fixture for ayah 1.', {
+    timeout: 15_000,
+  });
+  await expect(arabicOpening).toBeInViewport({ timeout: 15_000 });
 
   const waitForSave = (
     source: 'sahih' | 'indopak',

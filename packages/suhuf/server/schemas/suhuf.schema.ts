@@ -1,13 +1,29 @@
 import { z } from 'zod';
-import { nameSchema } from '@muminbook/server/schemas/name.schema';
-import { QURAN_AYAH_COUNT, QuranDivisionType } from '@muminbook/core';
+import {
+  QURAN_AYAH_COUNT,
+  QuranDivisionType,
+  validateUserText,
+} from '@muminbook/core';
 
-export const createSuhufSchema = z.object({
-  title: z.string().min(1).max(100).optional(),
+const workspaceTitle = z
+  .string()
+  .superRefine((value, context) => {
+    const message = validateUserText(value, {
+      label: 'Workspace title',
+      maxLength: 100,
+    });
+    if (message) context.addIssue({ code: 'custom', message });
+  })
+  .transform((value) => value.trim());
+
+export const createSuhufSchema = z.strictObject({
+  title: workspaceTitle.optional(),
 });
 
+export const workspaceIdSchema = z.string().regex(/^[a-f\d]{24}$/i);
+
 export const titleSchema = z.object({
-  title: nameSchema,
+  title: workspaceTitle,
 });
 
 export const openSourceSchema = z.discriminatedUnion('kind', [

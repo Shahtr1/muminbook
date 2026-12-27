@@ -1135,6 +1135,24 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(firstComment).toBeVisible();
     await firstComment
       .getByRole('textbox', { name: 'Private comment' })
+      .fill('\u200b');
+    await expect(
+      firstComment.getByRole('button', { name: 'Save comment' })
+    ).toBeDisabled();
+    await expect(firstComment.getByRole('alert')).toHaveText(
+      'Comment must contain visible text.'
+    );
+    await firstComment
+      .getByRole('textbox', { name: 'Private comment' })
+      .fill('x'.repeat(4_001));
+    await expect(firstComment.getByRole('alert')).toHaveText(
+      'Comment must be 4000 characters or fewer.'
+    );
+    await expect(
+      firstComment.getByRole('button', { name: 'Save comment' })
+    ).toBeDisabled();
+    await firstComment
+      .getByRole('textbox', { name: 'Private comment' })
       .fill('Ask my teacher about this wording.');
     await expect.poll(commentMarks).toBe(1);
     await firstComment.getByRole('button', { name: 'Save comment' }).click();
@@ -1400,10 +1418,10 @@ for (const theme of ['light', 'dark'] as const) {
     await commentDialog
       .getByRole('textbox', { name: 'Private comment' })
       .fill('');
-    await commentDialog.getByRole('button', { name: 'Save comment' }).click();
-    await expect(commentDialog.getByRole('alert')).toContainText(
-      'Write a comment'
-    );
+    await expect(
+      commentDialog.getByRole('button', { name: 'Save comment' })
+    ).toBeDisabled();
+    await expect(commentDialog.getByText('0 / 4000')).toBeVisible();
     await commentDialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(
       pane.getByRole('button', { name: 'Add a comment' })

@@ -52,6 +52,8 @@ import {
 import { createWindowRouter } from './features/windows/routes/window.route.js';
 import authenticate from './middleware/authenticate.js';
 import { getUserId } from './utils/getUserId.js';
+import { withAccountStorageWrite } from './features/account/services/account-storage-write.service.js';
+import { accountRateLimit } from './middleware/accountRateLimit.js';
 
 // Register one content-deletion function per window type. The windows service
 // looks it up and passes the ID of the workspace linked to the window.
@@ -76,6 +78,12 @@ export function registerRoutes(app: Express) {
       next();
     },
     authenticate(true),
+    accountRateLimit(
+      20,
+      60_000,
+      (request) =>
+        request.method === 'POST' && /^\/invitations\/?$/i.test(request.path)
+    ),
     resolveFeatureOwner,
     createAdminRouter({
       getAppAnalytics: () => getAppAnalytics(),
@@ -93,9 +101,29 @@ export function registerRoutes(app: Express) {
   app.use(
     '/resources',
     authenticate(),
+    accountRateLimit(
+      20,
+      60_000,
+      (request) => request.method === 'POST' && /\/copy\/?$/i.test(request.path)
+    ),
+    accountRateLimit(
+      100,
+      60_000,
+      (request) => request.method === 'POST' && request.path === '/'
+    ),
+    accountRateLimit(
+      120,
+      60_000,
+      (request) =>
+        request.method === 'GET' && /^\/search\/?$/i.test(request.path)
+    ),
     loadProductLimits,
     resolveFeatureOwner,
-    createResourceRouter(detachDeletedFiles, verifyBookCitation)
+    createResourceRouter(
+      detachDeletedFiles,
+      verifyBookCitation,
+      withAccountStorageWrite
+    )
   );
   app.use(
     '/windows',
@@ -115,8 +143,9 @@ export function registerRoutes(app: Express) {
   app.use(
     '/suhuf/annotations',
     authenticate(),
+    accountRateLimit(60, 60_000, (request) => request.method === 'POST'),
     resolveFeatureOwner,
-    createAnnotationRouter(resolveBookCitation)
+    createAnnotationRouter(resolveBookCitation, withAccountStorageWrite)
   );
   app.use(
     '/suhuf',

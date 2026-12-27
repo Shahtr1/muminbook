@@ -1,16 +1,27 @@
-import { QURAN_AYAH_COUNT } from '@muminbook/core';
+import { QURAN_AYAH_COUNT, validateBookComment } from '@muminbook/core';
 import { z } from 'zod';
 
 const passage = z.number().int().min(1).max(QURAN_AYAH_COUNT);
 const source = z.string().min(1).max(100);
 
-export const createAnnotationSchema = z.object({
+const commentSchema = z
+  .string()
+  .superRefine((value, context) => {
+    // An exact empty string is the existing highlight and comment removal sentinel.
+    if (value === '') return;
+    const message = validateBookComment(value);
+    if (message) context.addIssue({ code: 'custom', message });
+  })
+  .transform((value) => value.trim());
+
+export const createAnnotationSchema = z.strictObject({
   source,
   passage,
   selectedText: z.string().min(1).max(2000),
   textOffset: z.number().int().nonnegative().optional(),
   color: z.literal('yellow'),
-  comment: z.string().max(4000).default(''),
+  comment: commentSchema.default(''),
+  requestId: z.uuid().optional(),
 });
 
 export const createBookmarkSchema = z.object({ source, passage });
@@ -32,6 +43,6 @@ export const annotationIdSchema = z.object({
 export const updateAnnotationSchema = z
   .object({
     color: z.literal('yellow').optional(),
-    comment: z.string().max(4000).optional(),
+    comment: commentSchema.optional(),
   })
   .strict();

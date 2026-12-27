@@ -13,11 +13,14 @@ import { AppsIcon } from '@/app/icons/AppsIcon';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
+  CaliphMedallionPreview,
   DashboardAppTilePreview,
+  DashboardCompassPreview,
   DashboardGreetingPreview,
   DashboardSadaPreview,
   AppsSelectorTilePreview,
   FileTreePreview,
+  FamilyTreeSearchPreview,
   PrayerShortcutPreview,
 } from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
@@ -60,6 +63,23 @@ const contributions = {
   specimens: [
     {
       category: 'patterns',
+      name: 'Family Tree search',
+      variants: 'Arabic and Latin-script names',
+      description: 'Select a name to zoom to its node in the tree.',
+      usage: '<FamilyTreeSearch members={members} onSelect={selectMember} />',
+      Preview: FamilyTreeSearchPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Family Tree caliph medallions',
+      variants: 'Abu Bakr · Umar · Uthman · Ali',
+      description:
+        'Gold calligraphy marks the four caliph nodes in Family Tree.',
+      usage: '<CaliphMedallion uuid="ali" />',
+      Preview: CaliphMedallionPreview,
+    },
+    {
+      category: 'patterns',
       name: 'Dashboard app tile',
       variants: 'Icon-only app shortcut',
       description: 'Open a window from a colored dashboard tile.',
@@ -74,6 +94,15 @@ const contributions = {
       description: 'The profile greeting and both calendar dates.',
       usage: '<DashboardGreeting name={name} date={date} />',
       Preview: DashboardGreetingPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Qibla compass',
+      variants: 'Light and dark themes',
+      description:
+        'The Kaaba marker stays at its true bearing on a north-up dial. With a live heading, turn the phone until the needle meets the marker.',
+      usage: '<CompassDial bearing={bearing} heading={heading} />',
+      Preview: DashboardCompassPreview,
     },
     {
       category: 'patterns',

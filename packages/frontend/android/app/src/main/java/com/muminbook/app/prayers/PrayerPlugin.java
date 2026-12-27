@@ -18,6 +18,7 @@ import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import org.json.JSONException;
@@ -67,6 +68,10 @@ public final class PrayerPlugin extends Plugin {
                 }
                 PrayerAlarms.reconcile(getContext());
                 NextPrayerWidget.refresh(getContext());
+                if (!Objects.equals(previous.location(), next.location())) {
+                    QiblaWidgetService.stop(getContext());
+                    QiblaWidget.refresh(getContext());
+                }
                 resolveState(call);
             } catch (IOException failure) {
                 call.reject(failure.getMessage());

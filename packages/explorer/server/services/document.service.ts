@@ -11,6 +11,7 @@ import {
   type DocumentNode,
 } from '@muminbook/core';
 import {
+  BAD_REQUEST,
   CONFLICT,
   NOT_FOUND,
   UNPROCESSABLE_CONTENT,
@@ -20,6 +21,10 @@ import appAssert from '@muminbook/server/utils/appAssert';
 import ResourceModel from '../models/resource.model.js';
 import ResourceType from '../resourceType.js';
 import { Types } from 'mongoose';
+import {
+  resourceContentBytes,
+  type CheckResourceCapacity,
+} from './resource-capacity.service.js';
 
 export type VerifyBookPassage = (
   address: DocumentCitationAddress
@@ -58,7 +63,8 @@ export async function saveDocument(
   id: PrimaryId,
   userId: PrimaryId,
   draft: NativeDocument,
-  verifyPassage?: VerifyBookPassage
+  verifyPassage?: VerifyBookPassage,
+  checkCapacity?: CheckResourceCapacity
 ) {
   const next = { ...draft, revision: draft.revision + 1 };
   const citations = documentCitations(draft.content);
@@ -80,8 +86,16 @@ export async function saveDocument(
       });
     }
   }
-  if (targets.size) {
-    const current = await getDocument(id, userId);
+  const stored = checkCapacity
+    ? await ResourceModel.findOne(ownedDocument(id, userId), {
+        documentContent: 1,
+        citationTargets: 1,
+      }).lean()
+    : undefined;
+  if (checkCapacity)
+    appAssert(stored?.documentContent, NOT_FOUND, 'Document not found');
+  if (targets.size || stored?.documentContent) {
+    const current = stored?.documentContent ?? (await getDocument(id, userId));
     if (current.revision !== draft.revision) {
       if (
         current.revision === next.revision &&
@@ -103,6 +117,16 @@ export async function saveDocument(
     const verifiedKeys = new Set<string>();
     const savedAddresses = new Set(
       savedCitations.map(({ citation }) => JSON.stringify(citation.address))
+    );
+    const newAddresses = new Set(
+      citations
+        .map(({ citation }) => JSON.stringify(citation.address))
+        .filter((address) => !savedAddresses.has(address))
+    );
+    appAssert(
+      newAddresses.size <= 100,
+      BAD_REQUEST,
+      'Add up to 100 new source locations per save.'
     );
     const destinations = new Map<string, NativeDocument>([[String(id), draft]]);
     for (const {
@@ -137,22 +161,30 @@ export async function saveDocument(
       verifiedKeys.add(key);
     }
   }
+  const citationTargets = targets.size
+    ? [...targets.values()].map(({ address, blockId, excerpt }) => ({
+        key: documentCitationKey(address),
+        blockId,
+        excerpt,
+      }))
+    : undefined;
+  if (checkCapacity && stored) {
+    await checkCapacity(
+      0,
+      resourceContentBytes({ documentContent: next, citationTargets }) -
+        resourceContentBytes(stored)
+    );
+  }
   const result = await ResourceModel.updateOne(
     {
       ...ownedDocument(id, userId),
       'documentContent.revision': { $eq: draft.revision },
     },
-    targets.size
+    citationTargets
       ? {
           $set: {
             documentContent: next,
-            citationTargets: [...targets.values()].map(
-              ({ address, blockId, excerpt }) => ({
-                key: documentCitationKey(address),
-                blockId,
-                excerpt,
-              })
-            ),
+            citationTargets,
           },
         }
       : { $set: { documentContent: next }, $unset: { citationTargets: 1 } }

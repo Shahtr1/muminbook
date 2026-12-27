@@ -14,13 +14,27 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 
 @CapacitorPlugin(name = "DocumentExport")
 public class DocumentExportPlugin extends Plugin {
+    private static final int MAX_EXPORT_CHARS = 128 * 1024 * 1024;
+    private static final int MAX_PRINT_CHARS = 2 * 1024 * 1024;
+
+    private static boolean validName(String name) {
+        return name != null && !name.trim().isEmpty() && name.length() <= 255
+            && name.chars().noneMatch(character -> Character.isISOControl(character) || character == '/' || character == '\\');
+    }
+
     @PluginMethod
     public void saveText(PluginCall call) {
         var name = call.getString("name", "Document.txt");
+        var content = call.getString("content", "");
+        if (!validName(name) || content.length() > MAX_EXPORT_CHARS) {
+            call.reject("The export name or size exceeds the supported limit.");
+            return;
+        }
         startActivityForResult(call, new Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE).setType(
                 "application/json".equals(call.getString("mimeType")) ? "application/json" : "text/plain")
@@ -37,7 +51,9 @@ public class DocumentExportPlugin extends Plugin {
         }
         try (var stream = getContext().getContentResolver().openOutputStream(uri)) {
             if (stream == null) throw new IOException("Output unavailable");
-            stream.write(call.getString("content", "").getBytes(StandardCharsets.UTF_8));
+            try (var writer = new OutputStreamWriter(stream, StandardCharsets.UTF_8)) {
+                writer.write(call.getString("content", ""));
+            }
             call.resolve(new JSObject().put("saved", true));
         } catch (IOException | SecurityException failure) {
             call.reject("Could not save the text file.");
@@ -48,9 +64,14 @@ public class DocumentExportPlugin extends Plugin {
     public void printPdf(PluginCall call) {
         var name = call.getString("name", "Document");
         var html = call.getString("html", "");
+        if (!validName(name) || html.length() > MAX_PRINT_CHARS) {
+            call.reject("The print name or size exceeds the supported limit.");
+            return;
+        }
         getActivity().runOnUiThread(() -> {
             var preview = new WebView(getActivity());
             preview.getSettings().setBlockNetworkLoads(true);
+            preview.getSettings().setJavaScriptEnabled(false);
             preview.getSettings().setAllowContentAccess(false);
             preview.getSettings().setAllowFileAccess(false);
             var printer = getActivity().getSystemService(PrintManager.class);

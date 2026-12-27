@@ -1120,6 +1120,12 @@
   flex: 1;
 }
 
+.sada-widget-heading .sada-details > :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sada-widget .playback-transport {
   justify-content: center;
   gap: 4px;

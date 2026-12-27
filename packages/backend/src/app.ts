@@ -43,8 +43,14 @@ app.use(cookieParser());
 app.get('/auth/csrf', issueCsrfToken);
 app.use(protectAgainstCsrf);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '100kb' }));
+const formParserOptions = {
+  extended: true,
+  limit: '100kb',
+  parameterLimit: 100,
+  depth: 8,
+};
+app.use(express.urlencoded(formParserOptions));
 
 registerRoutes(app);
 

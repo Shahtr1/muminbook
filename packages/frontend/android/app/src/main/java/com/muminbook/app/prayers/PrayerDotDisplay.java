@@ -29,10 +29,15 @@ final class PrayerDotDisplay {
     }
 
     private static void drawLine(Canvas canvas, Paint paint, String text, float maxPitch, float centerY) {
+        drawLine(canvas, paint, text, maxPitch, WIDTH / 2f, centerY, WIDTH - 56f);
+    }
+
+    static void drawLine(Canvas canvas, Paint paint, String text, float maxPitch,
+                         float centerX, float centerY, float maxWidth) {
         String line = text.toUpperCase(Locale.ROOT);
         int columns = line.length() * (COLUMNS + 1) - 1;
-        float pitch = Math.min(maxPitch, (WIDTH - 56f) / columns);
-        float x = (WIDTH - (columns - 1) * pitch) / 2;
+        float pitch = Math.min(maxPitch, maxWidth / columns);
+        float x = centerX - (columns - 1) * pitch / 2;
         float y = centerY - (ROWS - 1) * pitch / 2;
         for (int index = 0; index < line.length(); index++) {
             var rows = glyph(line.charAt(index));
@@ -80,6 +85,7 @@ final class PrayerDotDisplay {
             case 'T' -> new int[] { 31, 4, 4, 4, 4, 4, 4 };
             case 'U' -> new int[] { 17, 17, 17, 17, 17, 17, 14 };
             case 'V' -> new int[] { 17, 17, 17, 17, 17, 10, 4 };
+            case 'W' -> new int[] { 17, 17, 17, 21, 21, 21, 10 };
             case 'X' -> new int[] { 17, 17, 10, 4, 10, 17, 17 };
             case 'Y' -> new int[] { 17, 17, 10, 4, 4, 4, 4 };
             case ':' -> new int[] { 0, 0, 4, 0, 4, 0, 0 };
