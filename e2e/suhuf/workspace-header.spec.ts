@@ -5,7 +5,10 @@ test('renders Suhuf controls in the app header and applies their actions', async
   page,
 }) => {
   await page.goto('/dashboard');
-  await page.getByText('Suhuf', { exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Suhuf', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/suhuf\/[a-f0-9]{24}$/);
   const configPath = `${new URL(page.url()).pathname}/config`;
 

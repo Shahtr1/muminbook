@@ -22,8 +22,8 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-async function expectFullMuminbookLogo(page: Page) {
-  const logo = page.getByRole('img', { name: 'Muminbook Logo', exact: true });
+async function expectFullMuminbookLogo(scope: Page | Locator) {
+  const logo = scope.getByRole('img', { name: 'Muminbook Logo', exact: true });
   await expect(logo).toBeVisible();
   await expect(logo).toHaveJSProperty('naturalWidth', 262);
   await expect(logo).toHaveJSProperty('naturalHeight', 61);
@@ -56,7 +56,7 @@ test('the complete Muminbook logo fits the signed-in navigation', async ({
     await page.setViewportSize({ width: 320, height: 844 });
   await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
   const header = page.getByRole('banner');
-  const logo = await expectFullMuminbookLogo(page);
+  const logo = await expectFullMuminbookLogo(header);
   const logoBounds = await logo.boundingBox();
   const themeBounds = await header
     .getByRole('button', { name: 'Toggle Dark Mode' })
@@ -608,7 +608,10 @@ test('creating a Suhuf immediately shows a disabled tab until the window opens',
     });
   });
   await page.goto('/dashboard');
-  await page.getByText('Suhuf', { exact: true }).click();
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: 'Suhuf', exact: true })
+    .click();
   const bar = page.getByRole('navigation', { name: 'Open windows' });
   const tab = bar.getByRole('button', { name: 'Untitled Suhuf', exact: true });
   try {

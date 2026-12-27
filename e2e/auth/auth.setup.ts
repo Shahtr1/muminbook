@@ -19,7 +19,12 @@ setup('authenticate admin', async ({ page }) => {
   expect(response.status()).toBe(200);
 
   await expect(page).toHaveURL('/dashboard');
-  await expect(page.getByText('Current Time', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('main').getByRole('heading', {
+      level: 1,
+      name: /^As-salamu alaykum\b/,
+    })
+  ).toBeVisible();
 
   await page.context().storageState({
     path: 'e2e/.auth/admin.json',

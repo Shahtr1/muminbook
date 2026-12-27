@@ -5,7 +5,10 @@ test(
   { tag: '@smoke' },
   async ({ page }) => {
     await page.goto('/dashboard');
-    await page.getByText('Suhuf', { exact: true }).click();
+    await page
+      .getByRole('main')
+      .getByRole('button', { name: 'Suhuf', exact: true })
+      .click();
     await expect(page).toHaveURL(/\/suhuf\/[a-f0-9]{24}$/);
 
     const welcome = page.getByRole('region', { name: 'Suhuf welcome' });
