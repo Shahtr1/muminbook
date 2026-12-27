@@ -13,6 +13,7 @@ import { AppsIcon } from '@/app/icons/AppsIcon';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { ImageLoadingPreview } from './ImageLoadingPreview';
 import {
+  CaliphMedallionPreview,
   DashboardAppTilePreview,
   DashboardCompassPreview,
   DashboardGreetingPreview,
@@ -59,6 +60,15 @@ const contributions = {
     ...sadaStudio.icons,
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Family Tree caliph medallions',
+      variants: 'Abu Bakr · Umar · Uthman · Ali',
+      description:
+        'Gold calligraphy marks the four caliph nodes in Family Tree.',
+      usage: '<CaliphMedallion uuid="ali" />',
+      Preview: CaliphMedallionPreview,
+    },
     {
       category: 'patterns',
       name: 'Dashboard app tile',

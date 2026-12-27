@@ -1,49 +1,60 @@
-import { Box, Flex } from '@chakra-ui/react';
-import { gradients } from '@muminbook/web/ui/theme/colors';
+import { Box, Flex, useToken } from '@chakra-ui/react';
+import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import {
   CommonTextNode,
   TreeNode,
 } from '@/features/family-tree/nodes/TreeNode';
+import type { FamilyTreeMember } from '@/features/family-tree/types';
 
-export const CaliphNode = ({ data }) => {
+export function CaliphMedallion({ uuid }: { uuid: string }) {
+  const rim = useColorModeValue('yellow.500', 'yellow.300');
+  const goldTone = useColorModeValue('yellow.300', 'yellow.200');
+  const [highlight, gold] = useToken('colors', ['yellow.100', goldTone]);
+  return (
+    <Flex
+      aria-hidden="true"
+      boxSize="14"
+      align="center"
+      justify="center"
+      rounded="full"
+      border="1px solid"
+      borderColor={rim}
+      bgGradient="to-br"
+      gradientFrom="green.700"
+      gradientVia="green.800"
+      gradientTo="green.900"
+      css={{
+        boxShadow:
+          'inset 0 1px 0 rgb(255 255 255 / 24%), var(--chakra-shadows-sm)',
+      }}
+    >
+      <Box
+        data-caliph-calligraphy={uuid}
+        boxSize="10"
+        bgImage={`linear-gradient(180deg, ${highlight}, ${gold})`}
+        maskImage={`url("/images/prophets_and_caliphs/svgs/${uuid}.svg")`}
+        maskSize="contain"
+        maskRepeat="no-repeat"
+        maskPosition="center"
+      />
+    </Flex>
+  );
+}
+
+export function CaliphNode({
+  data,
+}: {
+  data: Pick<
+    FamilyTreeMember,
+    'uuid' | 'biblicalName' | 'islamicName' | 'arabicName'
+  >;
+}) {
   return (
     <TreeNode>
       <Flex flexDirection="column">
-        <Flex
-          borderRadius="500px"
-          border="2px solid #a9a517"
-          p="3px"
-          w={14}
-          h={14}
-          position="relative"
-          overflow="hidden"
-          justifyContent="center"
-          bgImage={gradients.caliph}
-        >
-          <Box
-            position="absolute"
-            top="0"
-            left="0"
-            w="100%"
-            h="100%"
-            opacity="0.2"
-            borderRadius="full"
-            pointerEvents="none"
-            bgImage={gradients.caliphHighlight}
-          />
-
-          <Box
-            height="100%"
-            width="80%"
-            bgImage={`url("/images/prophets_and_caliphs/pngs/${data.uuid}.png")`}
-            bgSize="contain"
-            bgRepeat="no-repeat"
-            backgroundPosition="center"
-            borderRadius="full"
-          />
-        </Flex>
+        <CaliphMedallion uuid={data.uuid} />
         <CommonTextNode data={data} />
       </Flex>
     </TreeNode>
   );
-};
+}

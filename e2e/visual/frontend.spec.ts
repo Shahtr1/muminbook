@@ -7695,6 +7695,56 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test('Family Tree shows bright vector calligraphy on all four caliph nodes', async ({
+      page,
+    }, info) => {
+      const caliphs = [
+        { uuid: 'abubakr', name: 'Abu Bakr', arabic: 'أبو بكر' },
+        { uuid: 'umar', name: 'Umar', arabic: 'عمر' },
+        { uuid: 'uthman', name: 'Uthman', arabic: 'عثمان' },
+        { uuid: 'ali', name: 'Ali', arabic: 'علي' },
+      ];
+      await mockAccount(page, {
+        '/family-tree': caliphs.map(({ uuid, name, arabic }) => ({
+          _id: uuid,
+          uuid,
+          islamicName: name,
+          biblicalName: name,
+          arabicName: arabic,
+          parents: [],
+          lineages: [],
+        })),
+      });
+      await page.goto('/features/family-tree');
+      const nodes = page.locator('.react-flow__node-caliph');
+      await expect(nodes).toHaveCount(caliphs.length);
+      for (const { uuid, name } of caliphs) {
+        const node = nodes.filter({ hasText: name });
+        const calligraphy = node.locator(`[data-caliph-calligraphy="${uuid}"]`);
+        await expect(calligraphy).toBeVisible();
+        await expect(calligraphy).toHaveCSS(
+          'mask-image',
+          new RegExp(`/svgs/${uuid}\\.svg`)
+        );
+        await expect(calligraphy).toHaveCSS(
+          'background-image',
+          /linear-gradient\([^)]*rgb\(254, 252, 191\), rgb\(\d+, \d+, \d+\)\)/
+        );
+        await expect(calligraphy.locator('..')).toHaveCSS(
+          'background-image',
+          /linear-gradient/
+        );
+      }
+      const path = info.outputPath(`family-tree-caliph-medallions-${mode}.png`);
+      await page
+        .locator('.react-flow')
+        .screenshot({ path, animations: 'disabled' });
+      await info.attach('Family Tree caliph medallions', {
+        path,
+        contentType: 'image/png',
+      });
+    });
+
     test('Family Tree opening zoom starts promptly and centers Muhammad', async ({
       page,
     }) => {
