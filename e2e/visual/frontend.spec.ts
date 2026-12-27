@@ -2696,6 +2696,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(notice).toHaveText(
         'Items in trash will be automatically deleted after 30 days'
       );
+      if (!desktop)
+        await expect(
+          page.getByRole('button', { name: 'Back', exact: true })
+        ).toBeEnabled();
       await page.mouse.move(0, 0);
       await screenshot(page, `trash-${mode}.png`);
 
