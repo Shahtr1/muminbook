@@ -1,6 +1,6 @@
 import { Handle, Position } from '@xyflow/react';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
-import { Fragment } from 'react';
+import type { ReactNode } from 'react';
 import { Flex, Text } from '@chakra-ui/react';
 
 export const CommonTextNode = ({
@@ -24,105 +24,53 @@ export const CommonTextNode = ({
       <Text textAlign="center" color={color} fontSize="1.4em" fontWeight="bold">
         {data.islamicName}
       </Text>
-      <Text textAlign="center" color={color} fontSize="9px">
-        {data.arabicName}
-      </Text>
+      {data.arabicName && (
+        <Text
+          lang="ar"
+          dir="rtl"
+          fontFamily="ArabicFont, serif"
+          textAlign="center"
+          color={color}
+          fontSize="13px"
+          lineHeight="1.2"
+        >
+          {data.arabicName}
+        </Text>
+      )}
     </Flex>
   );
 };
 
-export const TreeNode = ({ children }) => {
+const handlePositions = {
+  top: Position.Top,
+  bottom: Position.Bottom,
+  left: Position.Left,
+  right: Position.Right,
+};
+
+export function TreeNode({ children }: { children: ReactNode }) {
   return (
     <>
-      <Fragment>{children}</Fragment>
-      <Handle
-        id="top"
-        type="target"
-        position={Position.Top}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="bottom"
-        type="target"
-        position={Position.Bottom}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="left"
-        type="target"
-        position={Position.Left}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="right"
-        type="target"
-        position={Position.Right}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="top"
-        type="source"
-        position={Position.Top}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="bottom"
-        type="source"
-        position={Position.Bottom}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="left"
-        type="source"
-        position={Position.Left}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
-      <Handle
-        id="right"
-        type="source"
-        position={Position.Right}
-        style={{
-          background: 'transparent',
-          border: 'none',
-          width: 0,
-          height: 0,
-        }}
-      />
+      {children}
+      {(['target', 'source'] as const).flatMap((type) =>
+        Object.entries(handlePositions).map(([id, position]) => (
+          <Handle
+            key={type + id}
+            id={id}
+            type={type}
+            position={position}
+            isConnectable={false}
+            isConnectableStart={false}
+            isConnectableEnd={false}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              width: 0,
+              height: 0,
+            }}
+          />
+        ))
+      )}
     </>
   );
-};
+}

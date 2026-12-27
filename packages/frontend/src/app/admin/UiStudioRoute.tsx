@@ -20,6 +20,7 @@ import {
   DashboardSadaPreview,
   AppsSelectorTilePreview,
   FileTreePreview,
+  FamilyTreeSearchPreview,
   PrayerShortcutPreview,
 } from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
@@ -60,6 +61,14 @@ const contributions = {
     ...sadaStudio.icons,
   ],
   specimens: [
+    {
+      category: 'patterns',
+      name: 'Family Tree search',
+      variants: 'Arabic and Latin-script names',
+      description: 'Select a name to zoom to its node in the tree.',
+      usage: '<FamilyTreeSearch members={members} onSelect={selectMember} />',
+      Preview: FamilyTreeSearchPreview,
+    },
     {
       category: 'patterns',
       name: 'Family Tree caliph medallions',

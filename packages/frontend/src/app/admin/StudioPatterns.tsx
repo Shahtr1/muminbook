@@ -23,13 +23,35 @@ import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { AndroidQuickActions } from '../platform/AndroidQuickActions';
 import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
+import { FamilyTreeSearch } from '@/features/family-tree/FamilyTreeSearch';
 
 const caliphs = [
-  { uuid: 'abubakr', name: 'Abu Bakr' },
-  { uuid: 'umar', name: 'Umar' },
-  { uuid: 'uthman', name: 'Uthman' },
-  { uuid: 'ali', name: 'Ali' },
+  { uuid: 'abubakr', name: 'Abu Bakr', arabicName: 'أبو بكر' },
+  { uuid: 'umar', name: 'Umar', arabicName: 'عمر' },
+  { uuid: 'uthman', name: 'Uthman', arabicName: 'عثمان' },
+  { uuid: 'ali', name: 'Ali', arabicName: 'علي' },
 ];
+
+const sampleFamilyTreeMembers = caliphs.map(({ uuid, name, arabicName }) => ({
+  _id: uuid,
+  uuid,
+  islamicName: name,
+  arabicName,
+  lineages: [],
+}));
+
+export function FamilyTreeSearchPreview() {
+  const [member, setMember] = useState('');
+  return (
+    <Stack maxW="20rem" minH="15rem" gap="3">
+      <FamilyTreeSearch
+        members={sampleFamilyTreeMembers}
+        onSelect={(result) => setMember(result.islamicName || result.uuid)}
+      />
+      {member && <Text role="status">Selected {member}</Text>}
+    </Stack>
+  );
+}
 
 export function CaliphMedallionPreview() {
   return (

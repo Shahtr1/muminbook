@@ -1,5 +1,6 @@
 import colors from '@muminbook/web/ui/theme/colors';
 import React, {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -12,6 +13,7 @@ import {
   type Node,
   Background,
   Controls,
+  Panel,
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
@@ -29,6 +31,7 @@ import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { FamilyTreeSearch } from './FamilyTreeSearch';
 
 type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 
@@ -65,9 +68,12 @@ const handlePositions = (parent, node) => {
 const fitViewOptions = { padding: '4.55%' } as const;
 const minimumZoom = 0.1;
 const maximumZoom = 2;
+const openingZoom = 0.82;
 const prophetZoom = 1.2;
+const searchZoom = 1.6;
 const gridGap = 20;
 const gridDotSize = 1;
+const creditHeight = 20;
 // Keep the dots anchored to the graph coordinates after the grid API change.
 const gridOffset = (gridDotSize - gridGap) / 2;
 
@@ -110,11 +116,19 @@ export const FamilyTree = () => {
 const FamilyTreeContent = () => {
   const { familyTree, isPending, isError } = useFamilyTree();
   const { colorMode } = useColorMode();
-  const { border, icon, state, surface, brand } = useSemanticColors();
+  const { border, icon, state, surface, brand, text } = useSemanticColors();
   const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
-  const { getNodes, getNodesBounds, setViewport, viewportInitialized } =
-    useReactFlow<FamilyTreeNode>();
+  const [opening, setOpening] = useState(false);
+  const {
+    getNode,
+    getNodes,
+    getNodesBounds,
+    getZoom,
+    setCenter,
+    setViewport,
+    viewportInitialized,
+  } = useReactFlow<FamilyTreeNode>();
   const nodesInitialized = useNodesInitialized();
   const canvasRef = useRef<HTMLDivElement>(null);
   const initialViewportSet = useRef(false);
@@ -138,7 +152,8 @@ const FamilyTreeContent = () => {
       return;
     }
 
-    const { clientWidth: width, clientHeight: height } = canvasRef.current;
+    const { clientWidth: width, clientHeight } = canvasRef.current;
+    const height = clientHeight - creditHeight;
     const measuredNodes = getNodes();
     const bounds = getNodesBounds(measuredNodes);
     if (!width || !height || !bounds.width || !bounds.height) return;
@@ -162,24 +177,29 @@ const FamilyTreeContent = () => {
     });
 
     initialViewportSet.current = true;
-    const overview = centeredViewport(bounds, zoom);
     const prophet = measuredNodes.find((node) => node.data.uuid === 'muhammad');
     if (!prophet) {
-      void setViewport(overview);
+      void setViewport(centeredViewport(bounds, zoom));
       return;
     }
 
-    const focus = centeredViewport(getNodesBounds([prophet]), prophetZoom);
+    const prophetBounds = getNodesBounds([prophet]);
+    const focus = centeredViewport(prophetBounds, prophetZoom);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       void setViewport(focus);
       return;
     }
 
-    void setViewport(overview);
-    void setViewport(focus, {
-      duration: 800,
-      interpolate: 'linear',
-      ease: (progress) => 1 - (1 - progress) ** 2,
+    // Start in the same part of the tree to avoid panning across the full graph.
+    setOpening(true);
+    void setViewport(centeredViewport(prophetBounds, openingZoom)).then(() => {
+      window.requestAnimationFrame(() => {
+        void setViewport(focus, {
+          duration: 360,
+          interpolate: 'linear',
+          ease: (progress) => 1 - (1 - progress) ** 2,
+        }).finally(() => startTransition(() => setOpening(false)));
+      });
     });
   }, [
     viewportInitialized,
@@ -199,6 +219,18 @@ const FamilyTreeContent = () => {
     []
   );
 
+  function centerOnMember(id: string) {
+    const node = getNode(id);
+    if (!node) return;
+    const { x, y, width, height } = getNodesBounds([node]);
+    void setCenter(x + width / 2, y + height / 2, {
+      zoom: Math.max(searchZoom, getZoom()),
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 0
+        : 320,
+    });
+  }
+
   if (isPending) return <Loader />;
 
   if (isError) return <SomethingWentWrong />;
@@ -209,8 +241,28 @@ const FamilyTreeContent = () => {
       width="100%"
       height="100%"
       css={{
+        '--family-tree-credit-height': `${creditHeight}px`,
         '& .react-flow': {
           '--xy-background-color': 'transparent',
+        },
+        '& .react-flow__renderer, & .react-flow__background': {
+          h: 'calc(100% - var(--family-tree-credit-height)) !important',
+        },
+        '& .react-flow__renderer': { overflow: 'hidden' },
+        '& .family-tree-search-panel': {
+          w: 'min(20rem, calc(100% - 30px))',
+          left: { base: 0, md: 'auto' },
+          mt: '15px',
+          mx: { base: 'auto', md: '15px' },
+        },
+        '& .react-flow__attribution.bottom': {
+          h: 'var(--family-tree-credit-height)',
+          display: 'flex',
+          alignItems: 'center',
+          px: '2',
+          py: '0',
+          bg: 'transparent',
+          '& a': { color: text.secondary, lineHeight: '12px' },
         },
         '& .react-flow__controls': {
           margin: '15px',
@@ -242,11 +294,23 @@ const FamilyTreeContent = () => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
-        proOptions={{ hideAttribution: true }}
+        nodesConnectable={false}
+        onlyRenderVisibleElements={opening}
         minZoom={minimumZoom}
         maxZoom={maximumZoom}
         forceColorMode={colorMode}
       >
+        {nodesInitialized && !!familyTree?.length && (
+          <Panel
+            position="top-right"
+            className="family-tree-search-panel nodrag nopan nowheel"
+          >
+            <FamilyTreeSearch
+              members={familyTree}
+              onSelect={(member) => centerOnMember(member._id)}
+            />
+          </Panel>
+        )}
         <Controls fitViewOptions={fitViewOptions} />
         <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
