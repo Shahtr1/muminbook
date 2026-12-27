@@ -463,6 +463,7 @@
 .dashboard-compass-detail {
   --compass-size: min(56vw, 184px);
   --compass-label-size: 0.82rem;
+  --compass-detail-depth: 5px;
   padding-block: 8px;
 }
 

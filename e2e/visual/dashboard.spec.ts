@@ -99,7 +99,7 @@ for (const mode of ['light', 'dark'] as const) {
     const qiblaTitle = await qibla.getByRole('heading').boundingBox();
     const dial = qibla.locator('.dashboard-compass');
     const dialBounds = (await dial.boundingBox())!;
-    await expect(dial).toHaveCSS('transform', /matrix3d/);
+    await expect(dial).toHaveCSS('box-shadow', /inset/);
     await expect(dial.locator('[data-direction="N"]')).toHaveCSS(
       'color',
       mode === 'dark' ? 'rgb(106, 226, 217)' : 'rgb(22, 101, 97)'
@@ -359,11 +359,10 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
 }, info) => {
   await sadaSession(page, { '/books/quran-dashboard': dailyPassages });
   await page.clock.setFixedTime(new Date('2026-12-26T13:00:00Z'));
-  if (info.project.use.hasTouch) {
-    await page.addInitScript(() =>
-      localStorage.setItem('chakra-ui-color-mode', 'dark')
-    );
-  }
+  await page.addInitScript(
+    (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
+    info.project.use.hasTouch ? 'light' : 'dark'
+  );
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 51.5, longitude: -0.1 });
   await page.route('https://api.aladhan.com/v1/timings/**', (route) => {
@@ -412,14 +411,23 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
   await page.keyboard.press('Escape');
   const qibla = page.locator('[data-dashboard-card="qibla"]');
   await expect(qibla.getByText('119° from true north')).toBeVisible();
-  await expect(qibla.locator('.dashboard-compass-needle')).toBeVisible();
+  const needle = qibla.locator('.dashboard-compass-needle');
+  await expect(needle).toBeVisible();
+  await expect(needle).toHaveCSS('transform', /^matrix\(-0\.48/);
+  const cardPath = info.outputPath('qibla-card.png');
+  await qibla.screenshot({ path: cardPath });
+  await info.attach('Qibla card', { path: cardPath, contentType: 'image/png' });
   await qibla.getByRole('button', { name: 'Compass' }).click();
   const compass = page.getByRole('dialog', { name: 'Qibla compass' });
   const bearing = compass.getByText('119° from true north');
   await expect(bearing).toBeVisible();
-  const dialBounds = (await compass.locator('.dashboard-compass').boundingBox())!;
+  const dialBounds = (await compass
+    .locator('.dashboard-compass')
+    .boundingBox())!;
   const bearingBounds = (await bearing.boundingBox())!;
-  expect(bearingBounds.y - dialBounds.y - dialBounds.height).toBeGreaterThan(14);
+  expect(bearingBounds.y - dialBounds.y - dialBounds.height).toBeGreaterThan(
+    14
+  );
   const compassPath = info.outputPath('qibla.png');
   await compass.screenshot({ path: compassPath });
   await info.attach('Qibla', { path: compassPath, contentType: 'image/png' });
@@ -519,7 +527,9 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
   await compass.getByRole('button', { name: 'Use my location' }).click();
   await expect(compass.getByText('Turn right 19°')).toBeVisible();
   const needle = compass.locator('.dashboard-compass-needle');
-  const beforeTurn = await needle.evaluate((element) => getComputedStyle(element).transform);
+  const beforeTurn = await needle.evaluate(
+    (element) => getComputedStyle(element).transform
+  );
   await page.evaluate(() =>
     window.dispatchEvent(new CustomEvent('fixture-heading', { detail: 119 }))
   );

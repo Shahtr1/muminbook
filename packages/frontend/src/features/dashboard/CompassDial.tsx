@@ -23,6 +23,7 @@ export function CompassDial({
       css={{
         '--compass-light': color(surface.elevated),
         '--compass-surface': color(surface.base),
+        '--compass-rim-highlight': color(surface.subtle),
         '--compass-shadow': color(text.primary),
         '--compass-markings': color(icon.default),
         '--compass-accent': color(accent),
@@ -42,13 +43,13 @@ export function CompassDial({
           </span>
         ))}
       </div>
+      <div className="dashboard-compass-hub" />
       {bearing !== undefined && (
         <div
           className="dashboard-compass-needle"
           style={{ transform: `rotate(${bearing - (heading ?? 0)}deg)` }}
         />
       )}
-      <div className="dashboard-compass-pivot" />
     </Box>
   );
 }

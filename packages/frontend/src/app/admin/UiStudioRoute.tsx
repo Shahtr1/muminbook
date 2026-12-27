@@ -81,7 +81,7 @@ const contributions = {
       name: 'Qibla compass',
       variants: 'Light and dark themes',
       description:
-        'The dashboard dial shows the Qibla bearing relative to the device heading.',
+        'A beveled dial with a single pointer shows the Qibla bearing relative to the device heading.',
       usage: '<CompassDial bearing={bearing} heading={heading} />',
       Preview: DashboardCompassPreview,
     },
