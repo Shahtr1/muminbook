@@ -8,6 +8,7 @@ import type {
   Recitation,
   SadaDownloadGroup,
 } from '@muminbook/sada';
+import { enqueueAndroidDownload } from '../platform/androidDownloadQueue';
 import { removeAndroidSadaTimings } from './androidSadaText';
 
 export interface RecordingDownload {
@@ -67,6 +68,44 @@ export const androidSadaPlaybackProfile = 'android-device';
 let libraryWrite: Promise<unknown> = Promise.resolve();
 let accountGeneration = 0;
 const preparations = new Map<string, AbortController>();
+type SadaDownloadRequest = {
+  group: SadaDownloadGroup;
+  state: 'queued' | 'active';
+};
+let requests = new Map<string, SadaDownloadRequest>();
+const requestListeners = new Set<() => void>();
+
+export const getSadaDownloadRequests = () => requests;
+
+export function subscribeToSadaDownloadRequests(listener: () => void) {
+  requestListeners.add(listener);
+  return () => {
+    requestListeners.delete(listener);
+  };
+}
+
+function setRequest(id: string, request?: SadaDownloadRequest) {
+  requests = new Map(requests);
+  if (request) requests.set(id, request);
+  else requests.delete(id);
+  requestListeners.forEach((listener) => listener());
+}
+
+export function queueSadaDownload(
+  group: SadaDownloadGroup,
+  download: (signal: AbortSignal) => Promise<void>
+) {
+  if (requests.has(group.id)) return;
+  const preparation = prepareDownload(group.id);
+  setRequest(group.id, { group, state: 'queued' });
+  return enqueueAndroidDownload(async () => {
+    setRequest(group.id, { group, state: 'active' });
+    await download(preparation.signal);
+  }, preparation.signal).finally(() => {
+    preparation.finish();
+    setRequest(group.id);
+  });
+}
 
 export function prepareDownload(groupId: string) {
   const controller = new AbortController();
@@ -83,6 +122,7 @@ export function prepareDownload(groupId: string) {
 
 export async function cancelDownload(group: SadaDownloadGroup) {
   preparations.get(group.id)?.abort();
+  if (requests.get(group.id)?.state === 'queued') return;
   await native.cancelGroup({
     groupId: group.id,
     keys: group.tracks.map(({ id }) => id),
@@ -113,6 +153,24 @@ export function updateDeviceLibrary(
 }
 
 export const loadDownloadStatus = () => native.status();
+
+export async function waitForSadaDownload(
+  tracks: readonly Recitation[],
+  readStatus = loadDownloadStatus
+) {
+  // The native enqueue call returns as soon as DownloadManager accepts the file.
+  let status = await readStatus();
+  while (
+    tracks.some(({ id }) => {
+      const state = status[id]?.state;
+      return state === 'active' || state === 'waiting';
+    })
+  ) {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    status = await readStatus();
+  }
+}
+
 export async function deleteDownload(key: string) {
   await native.remove({ key });
   await removeAndroidSadaTimings(key).catch(() => undefined);
@@ -141,8 +199,7 @@ export function localRecitation(
 
 export function downloadGroupProgress(
   group: SadaDownloadGroup,
-  status: DownloadStatus,
-  preparing: readonly string[] = []
+  status: DownloadStatus
 ) {
   const { tracks } = group;
   const ready =
@@ -150,9 +207,7 @@ export function downloadGroupProgress(
     tracks.every(({ id }) => status[id]?.state === 'ready');
   const downloading = tracks.some(
     ({ id }) =>
-      preparing.includes(id) ||
-      status[id]?.state === 'active' ||
-      status[id]?.state === 'waiting'
+      status[id]?.state === 'active' || status[id]?.state === 'waiting'
   );
   const fraction =
     tracks.reduce(

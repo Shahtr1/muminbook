@@ -4,6 +4,7 @@ import {
   quranChapterRecordingId,
   type ChapterRecitation,
 } from '@muminbook/web/reading/api/quranRecitations';
+import type { Recitation } from '@muminbook/sada';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   readAndroidReadingData,
@@ -37,6 +38,20 @@ export function saveAndroidSadaTimings(
 
 export function removeAndroidSadaTimings(id: string) {
   return removeAndroidReadingData(timingsKey(id));
+}
+
+export async function loadAndroidSadaRecording(
+  client: QueryClient,
+  track: Recitation
+) {
+  const recording = await client.fetchQuery(
+    chapterRecitation(track.recordingSetId ?? '', track.surah)
+  );
+  // Playback can use the saved audio even when timing data is unavailable.
+  await saveAndroidSadaTimings(track.id, recording.timings).catch(
+    () => undefined
+  );
+  return recording;
 }
 
 export async function loadAndroidSadaText(

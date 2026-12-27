@@ -520,10 +520,18 @@ test('web prayer schedule highlights the next prayer and combines its sunset tim
 
 async function mockAndroidPrayers(page: Page, launchDestination?: string) {
   await page.addInitScript((destination) => {
-    let heading: ((reading: { degrees: number }) => void) | undefined;
-    window.addEventListener('fixture-heading', (event) =>
-      heading?.({ degrees: (event as CustomEvent<number>).detail })
-    );
+    type Reading = {
+      degrees?: number;
+      accuracy?: number;
+      calibrate?: boolean;
+      level?: boolean;
+      interference?: boolean;
+    };
+    let heading: ((reading: Reading) => void) | undefined;
+    window.addEventListener('fixture-heading', (event) => {
+      const value = (event as CustomEvent<Reading | number>).detail;
+      heading?.(typeof value === 'number' ? { degrees: value } : value);
+    });
     const methods = (...names: string[]) => [
       ...names.map((name) => ({ name, rtype: 'promise' })),
       { name: 'addListener', rtype: 'callback' },
@@ -663,18 +671,21 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
   await expect(compass.getByText('Turn right 19°')).toBeVisible();
   const needle = compass.locator('.dashboard-compass-needle');
   const marker = compass.locator('.dashboard-compass-bearing-marker');
-  const markerAtBearing = await marker.evaluate(
-    (element) => getComputedStyle(element).transform
-  );
-  await expect(needle).not.toHaveCSS('transform', markerAtBearing);
+  const face = compass.locator('.dashboard-compass-face');
+  const angle = (element: Element) => {
+    const matrix = new DOMMatrix(getComputedStyle(element).transform);
+    return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
+  };
+  await expect.poll(() => marker.evaluate(angle)).toBeCloseTo(19.01, 1);
+  await expect.poll(() => needle.evaluate(angle)).toBeCloseTo(0);
+  await expect.poll(() => face.evaluate(angle)).toBeCloseTo(-100);
   await page.evaluate(() =>
     window.dispatchEvent(
       new CustomEvent('fixture-heading', { detail: 119.01102491935211 })
     )
   );
   await expect(compass.getByText('Facing Qibla')).toBeVisible();
-  await expect(needle).toHaveCSS('transform', markerAtBearing);
-  await expect(marker).toHaveCSS('transform', markerAtBearing);
+  await expect.poll(() => marker.evaluate(angle)).toBeCloseTo(0);
   await page.keyboard.press('Escape');
   await expect(compass).toBeHidden();
   await main.getByRole('link', { name: 'Prayer alarms' }).click();
@@ -685,4 +696,60 @@ test('the Android dashboard Adhan tile opens the existing prayer alarms', async 
   await expect(
     page.getByRole('button', { name: 'Prayer settings' })
   ).toBeVisible();
+});
+
+test('Android Qibla guides calibration and pauses unreliable directions', async ({
+  page,
+}) => {
+  await sadaSession(page, { '/user': null });
+  await mockAndroidPrayers(page, 'qibla');
+  await page.goto('/login');
+  const compass = page.getByRole('dialog', { name: 'Qibla compass' });
+  await compass
+    .getByRole('button', { name: 'Use saved prayer location' })
+    .click();
+  await expect(compass.getByText('Turn right 19°')).toBeVisible();
+
+  const calibrate = compass.getByRole('button', { name: 'Calibrate compass' });
+  await calibrate.click();
+  await expect(calibrate).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    compass.getByText(/Move your phone slowly in a figure eight/)
+  ).toBeVisible();
+  await expect(
+    compass.getByRole('link', { name: 'Open Google Qibla Finder' })
+  ).toBeVisible();
+
+  for (const [reading, hint] of [
+    [{ calibrate: true }, /Low compass accuracy/],
+    [{ interference: true }, /Magnetic interference detected/],
+    [{ level: true }, /Hold your phone flat with the screen facing up/],
+  ] as const) {
+    await page.evaluate((detail) => {
+      window.dispatchEvent(new CustomEvent('fixture-heading', { detail }));
+    }, reading);
+    await expect(
+      compass.getByRole('status').filter({ hasText: hint })
+    ).toBeVisible();
+    await expect(compass.locator('.dashboard-compass-needle')).toBeHidden();
+    await expect(compass.getByText('North-up bearing')).toBeVisible();
+  }
+
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('fixture-heading', {
+        detail: { degrees: 119, accuracy: 12 },
+      })
+    );
+  });
+  await expect(compass.getByText('Near Qibla', { exact: true })).toBeVisible();
+  await expect(
+    compass.getByText('Estimated heading accuracy ±12°')
+  ).toBeVisible();
+  await expect(compass.getByText('Facing Qibla', { exact: true })).toBeHidden();
+  await calibrate.click();
+  await expect(calibrate).toHaveAttribute('aria-expanded', 'false');
+  await expect(
+    compass.getByText(/Move your phone slowly in a figure eight/)
+  ).toBeHidden();
 });

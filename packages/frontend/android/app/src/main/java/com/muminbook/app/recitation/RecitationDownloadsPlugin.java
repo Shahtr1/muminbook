@@ -116,10 +116,6 @@ public class RecitationDownloadsPlugin extends Plugin {
         }
     }
 
-    private static boolean validKey(String key) {
-        return key != null && key.matches("[1-9][0-9]{0,14}:([1-9][0-9]?|10[0-9]|11[0-4])");
-    }
-
     private static boolean validAudioSource(Uri source) {
         if (source == null || !"https".equals(source.getScheme()) || source.getUserInfo() != null
             || (source.getPort() != -1 && source.getPort() != 443)) return false;
@@ -135,7 +131,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         int items = 0;
         for (var entry : recordings.getAll().entrySet()) {
             String existing = entry.getKey();
-            if (!validKey(existing) || existing.equals(key) || !(entry.getValue() instanceof Long)) continue;
+            if (!RecordingKey.isValid(existing) || existing.equals(key) || !(entry.getValue() instanceof Long)) continue;
             items++;
             long savedBytes = recordingFile(existing).length();
             usedBytes += Math.max(savedBytes, recordings.getLong("bytes:" + existing, savedBytes == 0 ? UNKNOWN_RECORDING_BYTES : 0));
@@ -155,7 +151,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         String key = call.getString("key");
         String url = call.getString("url");
         Uri source = url == null ? null : Uri.parse(url);
-        if (!validKey(key) || url == null || url.length() > 2048 || !validAudioSource(source)) {
+        if (!RecordingKey.isValid(key) || url == null || url.length() > 2048 || !validAudioSource(source)) {
             call.reject("Invalid recitation download");
             return;
         }
@@ -222,7 +218,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         try {
             for (int index = 0; index < input.length(); index++) {
                 String key = input.getString(index);
-                if (!validKey(key)) {
+                if (!RecordingKey.isValid(key)) {
                     call.reject("Invalid recitation download");
                     return;
                 }
@@ -322,7 +318,7 @@ public class RecitationDownloadsPlugin extends Plugin {
     private Map<String, JSObject> snapshot() {
         Map<Long, String> keys = new HashMap<>();
         recordings.getAll().forEach((key, id) -> {
-            if (id instanceof Long && validKey(key)) keys.put((Long) id, key);
+            if (id instanceof Long && RecordingKey.isValid(key)) keys.put((Long) id, key);
         });
         return snapshot(keys);
     }
@@ -393,7 +389,7 @@ public class RecitationDownloadsPlugin extends Plugin {
     @PluginMethod
     public synchronized void remove(PluginCall call) {
         String key = call.getString("key");
-        if (!validKey(key)) {
+        if (!RecordingKey.isValid(key)) {
             call.reject("Invalid recording");
             return;
         }
@@ -427,7 +423,7 @@ public class RecitationDownloadsPlugin extends Plugin {
             Set<String> keys = new LinkedHashSet<>();
             for (int index = 0; index < input.length(); index++) {
                 String key = input.getString(index);
-                if (validKey(key)) keys.add(key);
+                if (RecordingKey.isValid(key)) keys.add(key);
             }
             Batch removed = batches.remove(groupId);
             if (removed != null) keys.addAll(removed.keys);
@@ -467,7 +463,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         var preferences = context.getSharedPreferences(DOWNLOAD_PREFS, Context.MODE_PRIVATE);
         Map<Long, String> downloads = new HashMap<>();
         preferences.getAll().forEach((key, id) -> {
-            if (id instanceof Long && validKey(key) && (keys == null || keys.contains(key))) downloads.put((Long) id, key);
+            if (id instanceof Long && RecordingKey.isValid(key) && (keys == null || keys.contains(key))) downloads.put((Long) id, key);
         });
         DownloadManager manager = context.getSystemService(DownloadManager.class);
         var query = new DownloadManager.Query().setFilterByStatus(

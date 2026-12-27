@@ -56,14 +56,23 @@ export function SadaDownloadsPreview() {
 function DownloadsPreview() {
   const palette = useSadaPalette();
   const modal = useModal();
-  const [step, setStep] = useState<'empty' | 'downloading' | 'ready'>('empty');
+  const [step, setStep] = useState<
+    'empty' | 'queued' | 'downloading' | 'ready'
+  >('empty');
   const [mobileData, setMobileData] = useState(false);
   const group = recordingDownloadGroup(previewRecitations[0]);
   const downloads: SadaDownloads = {
     entries:
       step === 'empty'
         ? []
-        : [{ ...group, ready: step === 'ready' ? group.tracks : [] }],
+        : [
+            {
+              ...group,
+              queued: step === 'queued',
+              downloading: step === 'downloading',
+              ready: step === 'ready' ? group.tracks : [],
+            },
+          ],
     pending: false,
     failed: false,
     retry: () => {},
@@ -71,10 +80,11 @@ function DownloadsPreview() {
     setMobileData,
     progress: () => ({
       ready: step === 'ready',
+      queued: step === 'queued',
       downloading: step === 'downloading',
       fraction: step === 'downloading' ? 0.6 : 0,
     }),
-    save: () => setStep('downloading'),
+    save: () => setStep('queued'),
     cancel: () => setStep('empty'),
     remove: async ({ tracks }) => {
       const confirmed = await modal.confirm({
@@ -93,6 +103,11 @@ function DownloadsPreview() {
         <Stack p={3} direction="row" align="center">
           <SadaDownloadSettings downloads={downloads} />
           <DownloadAction group={group} downloads={downloads} />
+          {step === 'queued' && (
+            <button type="button" onClick={() => setStep('downloading')}>
+              Start sample download
+            </button>
+          )}
           {step === 'downloading' && (
             <button type="button" onClick={() => setStep('ready')}>
               Finish sample download

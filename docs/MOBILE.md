@@ -9,7 +9,7 @@ The Android and iOS applications package the existing React and Vite frontend wi
 | `packages/frontend/src/app/platform` and `packages/frontend/src/features/prayers` | Platform checks, mobile appearance, and the Android Prayers UI                                 |
 | `packages/frontend/android`                                                       | Android Studio project, local prayer calculation, persistence, exact alarms, and Azan playback |
 | `packages/frontend/ios`                                                           | Xcode project for the shared client                                                            |
-| `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, lint, and debug APK build                                             |
+| `.github/workflows/mobile-android.yml`                                            | Android sync, JVM tests, emulator integration tests, lint, and debug APK build                 |
 
 Android-specific Prayers code lives under the `com.muminbook.app.prayers` package. It uses Adhan Kotlin from Java so a receiver can calculate the next reminder while the WebView is closed. The UI reads the same calculations through the Capacitor bridge. `SharedPreferences` holds the small settings and sound index, and app-private files hold audio. Stored data stays with the installation and is lost when app data is cleared.
 
@@ -79,12 +79,15 @@ npm run sync:ios --workspace=@muminbook/frontend
 
 After setting a location in **Prayer times & Azan**, add **Muminbook → Next prayer** from your Android home-screen widget picker. The widget displays the next prayer's name above its local time, both centered in white dot lettering. It defaults to two columns and one row. Android launchers determine the exact dimensions. The widget updates at prayer transitions and when prayer settings, the clock, or the timezone change. Android may delay a background refresh when exact alarms are unavailable.
 
-Tap **Next prayer** to open **Prayer times & Azan**. Add **Muminbook → Qibla** for a resizable dot-matrix compass. Once you set a prayer location, tap its Start icon and turn your phone until the needle meets the Kaaba marker. A silent Android notification is active for the 45-second session. Stop it early from the widget or notification. Tap the dial or the Qibla shortcut under **Available offline** to open the same compass dialog as the dashboard.
+Tap **Next prayer** to open **Prayer times & Azan**. Add **Muminbook → Qibla** for a resizable dot-matrix compass. Once you set a prayer location, tap its Start icon, hold your phone flat with the screen up, and turn until the Kaaba marker reaches the top. A silent Android notification is active for the 45-second session. Stop it early from the widget or notification. Tap the dial or the Qibla shortcut under **Available offline** to open the same compass dialog as the dashboard.
+
+The compass dialog can use your current location or the saved prayer location for live guidance. **Calibrate compass** shows how to move your phone in a figure eight. If Android reports poor heading accuracy, the phone is tilted, or the magnetic field differs substantially from the expected field, the dialog shows a north-up bearing and pauses live turn guidance. Remove magnetic cases and move away from metal before checking again. The true-north bearing and the option to open Google Qibla Finder give you a second way to check the direction.
 
 ### Sada widget and download progress
 
 - Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.
 - Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
+- Sada recitations and offline books share a download queue. While one request is running, the next shows **Added to queue** with a clock icon. Progress appears when it starts, and a checkmark shows that it is saved. In Sada, you can cancel a queued request or a download that is waiting for an allowed network. Queued requests are kept for the current app session.
 
 | Permission or capability                        | Purpose                                                                                                               |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

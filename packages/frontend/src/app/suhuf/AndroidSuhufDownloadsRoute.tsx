@@ -88,7 +88,7 @@ function DownloadsWindow() {
   );
   const preparingBooks = protectedBooks.some((source) => {
     const transfer = downloads[source];
-    return transfer && 'progress' in transfer;
+    return transfer && ('progress' in transfer || 'queued' in transfer);
   });
 
   function update(change: (current: OfflineWorkspace) => OfflineWorkspace) {

@@ -4,12 +4,20 @@ import { ProgressRing } from '@muminbook/web/ui/ProgressRing';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useToast } from '@muminbook/web/ui/toast/toast';
 import { useQueryClient } from '@tanstack/react-query';
-import { LuCheck, LuDownload, LuRefreshCw, LuTrash2 } from 'react-icons/lu';
+import {
+  LuCheck,
+  LuClock3,
+  LuDownload,
+  LuRefreshCw,
+  LuTrash2,
+} from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
+import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import {
   finishOfflineEditionTransfer,
+  getOfflineTransfers,
   isOfflineBookSource,
   offlineBookNames,
   saveOfflineEdition,
@@ -38,8 +46,13 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
   if (!isAndroidApp) return;
 
   async function download(source: OfflineBookSource) {
+    const transfer = getOfflineTransfers()[source];
+    if (transfer && !('failed' in transfer)) return;
+    const queued = hasAndroidDownloadWork();
     try {
-      await saveOfflineEdition(source, true);
+      const download = saveOfflineEdition(source, true);
+      if (queued) toast({ title: 'Added to queue', status: 'info' });
+      await download;
       await client.invalidateQueries({ queryKey: offlineEditionsKey });
     } catch {
       toast({ title: 'Could not download this edition', status: 'error' });
@@ -79,38 +92,40 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
       if (!isOfflineBookSource(uuid)) return [];
       const saved = editions.some(({ source }) => source === uuid);
       const progress = transfers[uuid];
+      const queued = progress && 'queued' in progress;
       const fraction =
         progress && 'progress' in progress ? progress.progress : undefined;
+      const busy = queued || fraction !== undefined;
       return [
         {
           id: 'download',
-          label:
-            fraction !== undefined
+          label: queued
+            ? `${label} added to queue`
+            : fraction !== undefined
               ? `Downloading ${label}`
               : saved
                 ? `Read ${label} offline`
                 : progress && 'failed' in progress
                   ? `Retry download for ${label}`
                   : `Download ${label}`,
-          icon:
-            fraction !== undefined ? (
-              <ProgressRing
-                value={fraction * 100}
-                size="16px"
-                thickness="8"
-                color="currentColor"
-                trackColor="var(--chakra-colors-border)"
-              >
-                {null}
-              </ProgressRing>
-            ) : saved ? (
-              <LuCheck color="var(--chakra-colors-green-500)" />
-            ) : (
-              <LuDownload />
-            ),
-          disabled:
-            fraction !== undefined ||
-            (!saved && (!online || readingStatus !== 'ready')),
+          icon: queued ? (
+            <LuClock3 />
+          ) : fraction !== undefined ? (
+            <ProgressRing
+              value={fraction * 100}
+              size="16px"
+              thickness="8"
+              color="currentColor"
+              trackColor="var(--chakra-colors-border)"
+            >
+              {null}
+            </ProgressRing>
+          ) : saved ? (
+            <LuCheck color="var(--chakra-colors-green-500)" />
+          ) : (
+            <LuDownload />
+          ),
+          disabled: busy || (!saved && (!online || readingStatus !== 'ready')),
           onSelect: () =>
             saved
               ? void navigate(`${androidSuhufDownloadsPath}?book=${uuid}`)
@@ -122,7 +137,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
                 id: 'update-book',
                 label: `Update ${label}`,
                 icon: <LuRefreshCw />,
-                disabled: !online || fraction !== undefined,
+                disabled: !online || busy,
                 onSelect: () => void download(uuid),
               },
               {
@@ -130,7 +145,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
                 label: `Remove ${label} from this phone`,
                 icon: <LuTrash2 />,
                 danger: true,
-                disabled: fraction !== undefined,
+                disabled: busy,
                 onSelect: () => void remove(label),
               },
             ]

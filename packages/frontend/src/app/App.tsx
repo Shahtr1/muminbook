@@ -1,4 +1,5 @@
 import { offlineSuhufTitle } from '@muminbook/suhuf';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { getPageTitleFromPath } from '@/app/navigation/getPageTitleFromPath';
@@ -15,6 +16,10 @@ import { AndroidQiblaContext } from '@/features/dashboard/hooks/useOpenAndroidQi
 import { getPublicPage } from './seo/publicPages';
 import { usePrepareAndroidOfflineBooks } from './suhuf/useAndroidOfflineBooks';
 import { androidSuhufDownloadsPath } from './suhuf/androidSuhufPaths';
+import {
+  androidDownloadStatusKey,
+  onAndroidDownloadsCancelled,
+} from './sada/androidDownloads';
 
 function App() {
   const navigate = useNavigate();
@@ -23,6 +28,17 @@ function App() {
   const location = useLocation();
   useRemoveTrailingSlash();
   usePrepareAndroidOfflineBooks();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!isAndroidApp) return;
+    const listener = onAndroidDownloadsCancelled(() => {
+      void client.invalidateQueries({ queryKey: androidDownloadStatusKey });
+    });
+    void listener.catch(() => {});
+    return () => {
+      void listener.then((handle) => handle.remove()).catch(() => {});
+    };
+  }, [client]);
   const [qiblaOpen, setQiblaOpen] = useState(opensQiblaAtLaunch);
   const openQibla = () => setQiblaOpen(true);
   useAndroidWidgetNavigation(openQibla);

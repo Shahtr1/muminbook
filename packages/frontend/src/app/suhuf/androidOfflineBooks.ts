@@ -6,6 +6,7 @@ import type {
   Surah,
 } from '@muminbook/web/reading/types';
 import API from '@muminbook/web/transport';
+import { enqueueAndroidDownload } from '../platform/androidDownloadQueue';
 import { androidDownloadNotification } from '../platform/androidDownloadNotifications';
 import {
   readAndroidReadingData,
@@ -43,7 +44,8 @@ const transfers = new Map<
   OfflineBookSource,
   Promise<OfflineEdition | undefined>
 >();
-type TransferStatus = { progress: number } | { failed: true };
+type TransferStatus =
+  { queued: true } | { progress: number } | { failed: true };
 let transferStatus: Partial<Record<OfflineBookSource, TransferStatus>> = {};
 const transferListeners = new Set<() => void>();
 export const editionRefreshInterval = 24 * 60 * 60 * 1000;
@@ -83,25 +85,28 @@ export function saveOfflineEdition(
 ) {
   const pending = transfers.get(source);
   if (pending) return pending;
-  setTransfer(source, { progress: 0 });
+  setTransfer(source, { queued: true });
   const notification = androidDownloadNotification(
     `book:${source}`,
     offlineBookNames[source]
   );
   let started = false;
-  const next = downloadEdition(
-    source,
-    async () => {
-      started = true;
-      if (requested) await notification.requestPermission();
-      notification.progress();
-    },
-    (fraction) => {
-      const progress = Math.min(0.99, fraction);
-      setTransfer(source, { progress });
-      notification.progress(progress);
-    }
-  )
+  const next = enqueueAndroidDownload(() => {
+    setTransfer(source, { progress: 0 });
+    return downloadEdition(
+      source,
+      async () => {
+        started = true;
+        if (requested) await notification.requestPermission();
+        notification.progress();
+      },
+      (fraction) => {
+        const progress = Math.min(0.99, fraction);
+        setTransfer(source, { progress });
+        notification.progress(progress);
+      }
+    );
+  })
     .then(
       (edition) => {
         if (started) notification.finish(true);

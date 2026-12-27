@@ -18,6 +18,7 @@ import { SadaBrowseSearch } from './SadaBrowseSearch';
 import { quranChapters } from '../quranChapters';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import { RecitationList } from './RecitationList';
+import { RecitationDetails } from './RecitationDetails';
 import { SadaLibrary } from './SadaLibrary';
 import type {
   SadaDownloadEntry,
@@ -32,6 +33,7 @@ import {
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
   LuCheck,
+  LuClock3,
   LuDownload,
   LuSettings,
   LuTrash2,
@@ -58,29 +60,34 @@ export function DownloadAction({
   downloads?: Downloads;
 }) {
   if (!downloads || !group.tracks.length) return null;
-  const { ready, downloading, fraction } = downloads.progress(group);
-  if (!downloads.save && !(downloading && downloads.cancel)) return null;
+  const { ready, downloading, queued, fraction } = downloads.progress(group);
+  const busy = queued || downloading;
+  if (!downloads.save && !(busy && downloads.cancel)) return null;
   const saved = downloads.entries.find(({ id }) => id === group.id);
   const linked =
     saved?.tracks.length === group.tracks.length &&
     saved.tracks.every((track, index) => track.id === group.tracks[index]?.id);
-  const label = downloading
-    ? `Downloading ${group.title}`
-    : saved && !linked
-      ? `Update download for ${group.title}`
-      : ready
-        ? linked
-          ? `${group.title} downloaded`
-          : `Keep ${group.title} in Downloads`
-        : `Download ${group.title}`;
+  const label = queued
+    ? `${group.title} added to queue`
+    : downloading
+      ? `Downloading ${group.title}`
+      : saved && !linked
+        ? `Update download for ${group.title}`
+        : ready
+          ? linked
+            ? `${group.title} downloaded`
+            : `Keep ${group.title} in Downloads`
+          : `Download ${group.title}`;
   const action = (
     <SadaAction
       label={label}
       aria-busy={downloading || undefined}
-      disabled={downloading || (ready && linked)}
+      disabled={busy || (ready && linked)}
       onClick={() => downloads.save?.(group)}
     >
-      {ready ? (
+      {queued ? (
+        <LuClock3 />
+      ) : ready ? (
         <LuCheck className="sada-download-check" />
       ) : downloading ? (
         <svg viewBox="0 0 24 24" className="sada-download-progress">
@@ -98,7 +105,7 @@ export function DownloadAction({
       )}
     </SadaAction>
   );
-  return downloading && downloads.cancel ? (
+  return busy && downloads.cancel ? (
     <div className="sada-download-actions">
       {action}
       <SadaAction
@@ -157,6 +164,18 @@ export function SadaDownloadLibrary({
   const ready = [...saved.values()].sort(
     (a, b) => a.surah - b.surah || a.reciter.localeCompare(b.reciter)
   );
+  const pendingSurahs = new Map(
+    entries
+      .filter(
+        ({ id, queued, downloading }) =>
+          id.startsWith('track:') && (queued || downloading)
+      )
+      .flatMap((entry) =>
+        entry.tracks
+          .filter(({ id }) => !saved.has(id))
+          .map(({ id }) => [id, entry] as const)
+      )
+  );
   const owned = new Map(entries.map((entry) => [entry.id, entry]));
   const reciters = new Map<string, SadaDownloadEntry>();
   for (const entry of entries) {
@@ -181,17 +200,25 @@ export function SadaDownloadLibrary({
       ? [...reciters.values()]
       : entries.filter(({ id }) => id.startsWith('playlist:'))
   ).filter(
-    (group) => group.ready.length || group.downloading || downloads.save
+    (group) =>
+      group.ready.length || group.downloading || group.queued || downloads.save
   );
   const selected =
     category === 'Surahs'
       ? undefined
       : groups.find(({ id }) => id === selection);
   const recordings = category === 'Surahs' ? ready : selected?.ready;
+  const listedTracks =
+    category === 'Surahs'
+      ? [
+          ...ready,
+          ...Array.from(pendingSurahs.values(), ({ tracks }) => tracks[0]),
+        ]
+      : recordings;
   const visibleRecordings =
-    recordings &&
+    listedTracks &&
     createNameSearch(selected ? detailQuery : query).filter(
-      recordings,
+      listedTracks,
       (track) =>
         recordingSearchFields(
           track,
@@ -296,42 +323,66 @@ export function SadaDownloadLibrary({
                 className="sada-library-scroll"
                 label="Saved surahs"
                 tracks={visibleRecordings}
-                renderTrack={(track) => (
-                  <div className="sada-download-row">
-                    <SadaTrackRow
-                      track={track}
-                      duration={
-                        playback.track?.id === track.id
-                          ? playback.duration
-                          : undefined
-                      }
-                      status={
-                        playback.track?.id === track.id
-                          ? playback.status
-                          : undefined
-                      }
-                      onSelect={() =>
-                        dispatch({
-                          type: 'start',
-                          queue: recordings,
-                          index: positions.get(track.id) ?? 0,
-                          origin: 'downloads',
-                        })
-                      }
-                    />
-                    <SavedMark label={`${track.title} downloaded`} />
-                    <SadaAction
-                      label={`Remove ${track.title} from all downloads`}
-                      onClick={() => void remove(recordingDownloadGroup(track))}
-                    >
-                      <LuTrash2 />
-                    </SadaAction>
-                  </div>
-                )}
+                renderTrack={(track) => {
+                  const pending =
+                    category === 'Surahs'
+                      ? pendingSurahs.get(track.id)
+                      : undefined;
+                  if (pending)
+                    return (
+                      <div className="sada-download-row">
+                        <div className="sada-track">
+                          <RecitationDetails
+                            track={track}
+                            trailing={
+                              <span>
+                                {pending.queued ? 'Queued' : 'Downloading'}
+                              </span>
+                            }
+                          />
+                        </div>
+                        <DownloadAction group={pending} downloads={downloads} />
+                      </div>
+                    );
+                  return (
+                    <div className="sada-download-row">
+                      <SadaTrackRow
+                        track={track}
+                        duration={
+                          playback.track?.id === track.id
+                            ? playback.duration
+                            : undefined
+                        }
+                        status={
+                          playback.track?.id === track.id
+                            ? playback.status
+                            : undefined
+                        }
+                        onSelect={() =>
+                          dispatch({
+                            type: 'start',
+                            queue: recordings,
+                            index: positions.get(track.id) ?? 0,
+                            origin: 'downloads',
+                          })
+                        }
+                      />
+                      <SavedMark label={`${track.title} downloaded`} />
+                      <SadaAction
+                        label={`Remove ${track.title} from all downloads`}
+                        onClick={() =>
+                          void remove(recordingDownloadGroup(track))
+                        }
+                      >
+                        <LuTrash2 />
+                      </SadaAction>
+                    </div>
+                  );
+                }}
               />
             ) : (
               <p className="sada-empty">
-                {recordings.length
+                {listedTracks?.length
                   ? 'No matching surahs.'
                   : 'No downloaded surahs yet.'}
               </p>
@@ -350,10 +401,14 @@ export function SadaDownloadLibrary({
                   >
                     <span className="sada-details">
                       <strong>{group.title}</strong>
-                      <span>{group.ready.length} saved</span>
+                      <span>
+                        {group.queued
+                          ? 'Queued'
+                          : `${group.ready.length} saved`}
+                      </span>
                     </span>
                   </button>
-                  {isComplete(group) ? (
+                  {isComplete(group) && !group.queued ? (
                     <SavedMark label={`${group.title} downloaded`} />
                   ) : (
                     owned.has(group.id) && (
@@ -363,6 +418,7 @@ export function SadaDownloadLibrary({
                   {(owned.has(group.id) || group.ready.length > 0) && (
                     <SadaAction
                       label={`Remove ${group.title}`}
+                      disabled={group.queued || group.downloading}
                       onClick={() => void remove(group)}
                     >
                       <LuTrash2 />
