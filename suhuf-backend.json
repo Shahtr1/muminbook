@@ -2,6 +2,174 @@
   "version": 1,
   "runs": [
     {
+      "runId": "52304223554",
+      "attempt": 1,
+      "commit": "caf586ac5a645b057d49532c0eb57f805df7914d",
+      "measuredAt": "2026-12-28T13:25:23.104Z",
+      "status": "passed",
+      "phases": [
+        {
+          "concurrentReaders": 1,
+          "metrics": [
+            {
+              "operation": "workspace-open",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 5.7,
+              "p95Ms": 6.7
+            },
+            {
+              "operation": "quran-initial",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 4,
+              "p95Ms": 4.8
+            },
+            {
+              "operation": "quran-next",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 4.2,
+              "p95Ms": 10
+            },
+            {
+              "operation": "quran-ayah-jump",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 4.2,
+              "p95Ms": 6
+            },
+            {
+              "operation": "workspace-save",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 6.2,
+              "p95Ms": 7.4
+            },
+            {
+              "operation": "workspace-readback",
+              "requests": 8,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 5.8,
+              "p95Ms": 6.2
+            }
+          ]
+        },
+        {
+          "concurrentReaders": 2,
+          "metrics": [
+            {
+              "operation": "workspace-open",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 7.9,
+              "p95Ms": 11.1
+            },
+            {
+              "operation": "quran-initial",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 5.9,
+              "p95Ms": 7
+            },
+            {
+              "operation": "quran-next",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 6.3,
+              "p95Ms": 7.8
+            },
+            {
+              "operation": "quran-ayah-jump",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 6.3,
+              "p95Ms": 7.4
+            },
+            {
+              "operation": "workspace-save",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 8.8,
+              "p95Ms": 11.9
+            },
+            {
+              "operation": "workspace-readback",
+              "requests": 16,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 8,
+              "p95Ms": 9.5
+            }
+          ]
+        },
+        {
+          "concurrentReaders": 4,
+          "metrics": [
+            {
+              "operation": "workspace-open",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 12.9,
+              "p95Ms": 14.8
+            },
+            {
+              "operation": "quran-initial",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 9.9,
+              "p95Ms": 12.8
+            },
+            {
+              "operation": "quran-next",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 10.8,
+              "p95Ms": 13.6
+            },
+            {
+              "operation": "quran-ayah-jump",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 10.9,
+              "p95Ms": 14.1
+            },
+            {
+              "operation": "workspace-save",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 13.6,
+              "p95Ms": 18.4
+            },
+            {
+              "operation": "workspace-readback",
+              "requests": 32,
+              "failed": 0,
+              "throttled": 0,
+              "p50Ms": 12.2,
+              "p95Ms": 15.8
+            }
+          ]
+        }
+      ]
+    },
+    {
       "runId": "52096041754",
       "attempt": 1,
       "commit": "46b2266d1091536260fd5d426b53879586cdc341",
