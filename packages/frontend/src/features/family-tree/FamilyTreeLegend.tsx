@@ -24,7 +24,7 @@ export function FamilyTreeLegend() {
               w="8"
               borderTopWidth="2px"
               borderTopColor="node"
-              borderTopStyle={index === 0 ? 'solid' : 'dashed'}
+              borderTopStyle={index === 0 ? 'solid' : 'dotted'}
             />
             <Text fontSize="sm">{label}</Text>
           </Flex>

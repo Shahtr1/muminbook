@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { familyTreeApi } from '../../packages/backend/src/features/family-tree/seed/familyTreeApi';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
@@ -8120,6 +8121,163 @@ for (const mode of ['light', 'dark'] as const) {
         division: { divisionType: 'surah', divisionNumber: 2 },
         ayahUuid: 37,
       });
+    });
+
+    test('Family Tree lineage connectors align with their cards', async ({
+      page,
+    }) => {
+      const members = familyTreeApi.map(
+        ({ id, parents, lineages, ...member }) => ({
+          ...member,
+          _id: id,
+          parents: parents ? [parents].flat() : [],
+          lineages: lineages ? [lineages].flat() : [],
+        })
+      );
+      await mockAccount(page, { '/family-tree': members });
+      await page.goto('/features/family-tree', {
+        waitUntil: 'domcontentloaded',
+      });
+      const tree = page.locator('.react-flow');
+      await expect(
+        tree.getByRole('button', { name: 'Fit View' })
+      ).toBeVisible();
+      await tree.getByRole('button', { name: 'Fit View' }).click();
+      await expect(tree.locator('.react-flow__edge-path')).toHaveCount(
+        members.reduce((count, member) => count + member.parents.length, 0)
+      );
+      const [adam, searchField] = await Promise.all([
+        tree
+          .getByRole('button', { name: 'About Adam', exact: true })
+          .boundingBox(),
+        tree.getByRole('textbox', { name: 'Search Family Tree' }).boundingBox(),
+      ]);
+      expect(adam!.y).toBeGreaterThan(searchField!.y + searchField!.height);
+      await page.evaluate(() => document.fonts.ready);
+
+      const memberIds = Object.fromEntries(
+        members.map(({ uuid, _id }) => [uuid, _id])
+      );
+      const pathFor = (parent: string, child: string) =>
+        tree.locator(
+          `[data-id="e${memberIds[parent]}-${memberIds[child]}"] .react-flow__edge-path`
+        );
+      for (const [parent, child] of [
+        ['dawud', 'sulayman'],
+        ['sarah', 'ishaq'],
+        ['zakariya', 'yahya'],
+        ['zakariya', 'alisbat'],
+        ['ilyas_2', 'mudrikah'],
+        ['fihr', 'qurayshtribe'],
+      ]) {
+        const straight = await pathFor(parent, child).evaluate(
+          (path: SVGPathElement) => {
+            const length = path.getTotalLength();
+            const from = path.getPointAtLength(0);
+            const to = path.getPointAtLength(length);
+            return (
+              (from.x === to.x || from.y === to.y) &&
+              Math.abs(length - Math.hypot(to.x - from.x, to.y - from.y)) < 0.01
+            );
+          }
+        );
+        expect(straight, `${parent} → ${child}`).toBe(true);
+      }
+      await expect(pathFor('harun', 'zakariya')).toHaveCSS(
+        'stroke-linecap',
+        'round'
+      );
+      await expect(pathFor('harun', 'zakariya')).toHaveCSS(
+        'stroke-dasharray',
+        '0.1px, 5.5px'
+      );
+      await expect(pathFor('ali', 'fatimah')).toHaveCSS(
+        'stroke-width',
+        '2.2px'
+      );
+      const nearbyLineIds = [
+        `e${memberIds.ali}-${memberIds.husayn}`,
+        `e${memberIds.muhammad}-${memberIds.fatimah}`,
+      ];
+      const sharesPath = await pathFor('ali', 'fatimah').evaluate(
+        (dotted: SVGPathElement, ids) => {
+          const points = (path: SVGPathElement) =>
+            Array.from({ length: Math.ceil(path.getTotalLength()) }, (_, at) =>
+              path.getPointAtLength(at)
+            );
+          const directPoints = ids.flatMap((id) =>
+            points(document.getElementById(id) as unknown as SVGPathElement)
+          );
+          return points(dotted).some((point) =>
+            directPoints.some(
+              (direct) => Math.hypot(point.x - direct.x, point.y - direct.y) < 2
+            )
+          );
+        },
+        nearbyLineIds
+      );
+      expect(sharesPath).toBe(false);
+
+      const layout = await tree.evaluate((canvas) => {
+        const viewport = canvas.querySelector('.react-flow__viewport')!;
+        const origin = viewport.getBoundingClientRect();
+        const zoom = new DOMMatrix(getComputedStyle(viewport).transform).a;
+        const bounds = Array.from(
+          canvas.querySelectorAll<HTMLElement>('.react-flow__node')
+        ).map((node) => {
+          const rect = node.getBoundingClientRect();
+          return {
+            id: node.dataset.id,
+            left: (rect.left - origin.left) / zoom,
+            top: (rect.top - origin.top) / zoom,
+            right: (rect.right - origin.left) / zoom,
+            bottom: (rect.bottom - origin.top) / zoom,
+          };
+        });
+        const touching = bounds.flatMap((node, index) =>
+          bounds
+            .slice(index + 1)
+            .filter(
+              (other) =>
+                node.left < other.right + 8 &&
+                node.right + 8 > other.left &&
+                node.top < other.bottom + 8 &&
+                node.bottom + 8 > other.top
+            )
+            .map((other) => `${node.id} is too close to ${other.id}`)
+        );
+        const overlaps = Array.from(
+          canvas.querySelectorAll<SVGPathElement>('.react-flow__edge-path')
+        ).flatMap((path) => {
+          const id =
+            path.closest<SVGGElement>('.react-flow__edge')?.dataset.id ?? '';
+          const [parent, child] = id.slice(1).split('-');
+          const unrelated = bounds.filter(
+            (node) => node.id !== parent && node.id !== child
+          );
+          const crossed = new Set<string | undefined>();
+          for (
+            let at = 0, length = path.getTotalLength();
+            at <= length;
+            at += 2
+          ) {
+            const point = path.getPointAtLength(at);
+            for (const node of unrelated) {
+              if (
+                point.x > node.left + 2 &&
+                point.x < node.right - 2 &&
+                point.y > node.top + 2 &&
+                point.y < node.bottom - 2
+              )
+                crossed.add(node.id);
+            }
+          }
+          return [...crossed].map((node) => `${id} crosses ${node}`);
+        });
+        return { touching, overlaps };
+      });
+      expect(layout).toEqual({ touching: [], overlaps: [] });
+      await reviewScreenshot(page, `family-tree-lineage-${mode}.png`);
     });
 
     test('Family Tree cards contain all names with enlarged text', async ({

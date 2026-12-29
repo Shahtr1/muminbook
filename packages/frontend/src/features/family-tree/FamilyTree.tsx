@@ -1,5 +1,4 @@
 import { Tooltip } from '@muminbook/web/ui/tooltip';
-import colors from '@muminbook/web/ui/theme/colors';
 import {
   startTransition,
   useCallback,
@@ -10,8 +9,8 @@ import {
 } from 'react';
 import {
   ReactFlow,
-  type Edge,
   type Node,
+  type NodeOrigin,
   Background,
   Controls,
   ControlButton,
@@ -50,7 +49,8 @@ import {
   PiTreeStructure,
 } from './icons/ReferenceIcons';
 import { FitViewIcon, ZoomInIcon, ZoomOutIcon } from './icons/ViewportIcons';
-import type { FamilyTreeHandle } from './types';
+import { FamilyTreeEdge, type FamilyTreeLine } from './FamilyTreeEdge';
+import { createFamilyTreeEdges } from './createFamilyTreeEdges';
 
 type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
 
@@ -62,18 +62,12 @@ const nodeTypes = {
   flag: FlagNode,
 };
 
-function edgeHandles(
-  parent: FamilyTreeNode,
-  node: FamilyTreeNode
-): [FamilyTreeHandle['id'], FamilyTreeHandle['id']] {
-  if (parent.position.y < node.position.y) return ['bottom', 'top'];
-  if (parent.position.y > node.position.y) return ['top', 'bottom'];
-  if (parent.position.x < node.position.x) return ['right', 'left'];
-  if (parent.position.x > node.position.x) return ['left', 'right'];
-  return ['top', 'top'];
-}
+const edgeTypes = { lineage: FamilyTreeEdge };
+const nodeOrigin: NodeOrigin = [0.5, 0.5];
 
-const fitViewOptions = { padding: '4.55%' } as const;
+const fitViewOptions = {
+  padding: { top: '66px', bottom: '62px', x: '15px' },
+} as const;
 const minimumZoom = 0.1;
 const maximumZoom = 2;
 const openingZoom = 0.82;
@@ -144,45 +138,6 @@ function FamilyTreeControls({
   );
 }
 
-function addHandle(
-  node: FamilyTreeNode,
-  id: FamilyTreeHandle['id'],
-  type: FamilyTreeHandle['type']
-) {
-  const handles = node.data.handles;
-  if (!handles.some((handle) => handle.id === id && handle.type === type))
-    handles.push({ id, type });
-}
-
-function createEdges(nodes: ReturnType<typeof createFamilyTree>): Edge[] {
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  const edges: Edge[] = [];
-  for (const node of nodes) {
-    node.parents?.forEach((parentId, index) => {
-      const parent = byId.get(parentId);
-      if (!parent) return;
-      const [sourceHandle, targetHandle] = edgeHandles(parent, node);
-      addHandle(parent, sourceHandle, 'source');
-      addHandle(node, targetHandle, 'target');
-      edges.push({
-        id: `e${parentId}-${node.id}`,
-        source: parentId,
-        sourceHandle,
-        target: node.id,
-        targetHandle,
-        type: 'smoothstep',
-        style: {
-          strokeDasharray:
-            node.data.lineages[index] === 'indirect' ? '5 5' : 'none',
-          stroke: colors.node,
-          strokeWidth: '1.5px',
-        },
-      });
-    });
-  }
-  return edges;
-}
-
 export const FamilyTree = () => {
   return (
     <ReactFlowProvider>
@@ -197,7 +152,7 @@ const FamilyTreeContent = () => {
   const { colorMode } = useColorMode();
   const { border, icon, state, surface, brand, text } = useSemanticColors();
   const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
+  const [edges, setEdges] = useState<FamilyTreeLine[]>([]);
   const [opening, setOpening] = useState(false);
   const [locked, setLocked] = useState(false);
   const [reference, setReference] = useState<{
@@ -236,7 +191,7 @@ const FamilyTreeContent = () => {
   useEffect(() => {
     if (!familyTree.length) initialViewportSet.current = false;
     const formattedNodes = createFamilyTree(familyTree, openProphet);
-    const newEdges = createEdges(formattedNodes);
+    const newEdges = createFamilyTreeEdges(formattedNodes);
     setNodes(formattedNodes);
     setEdges(newEdges);
   }, [familyTree, openProphet]);
@@ -391,7 +346,10 @@ const FamilyTreeContent = () => {
           '& [lang="ar"]': {
             ...familyTreeArabicTypography,
             fontSize: '13px',
+            marginBlockStart: '-0.15em',
+            lineHeight: '1.2',
           },
+          '&[data-on-card] [lang="ar"]': { lineHeight: 'normal' },
         },
         '& .react-flow__panel.family-tree-reference-top': {
           w: 'calc(100% - 2 * var(--family-tree-control-inset))',
@@ -445,6 +403,8 @@ const FamilyTreeContent = () => {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
+        edgeTypes={edgeTypes}
+        nodeOrigin={nodeOrigin}
         nodesConnectable={false}
         nodesDraggable={!locked}
         elementsSelectable={!locked}
