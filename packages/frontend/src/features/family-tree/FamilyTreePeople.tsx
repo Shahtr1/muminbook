@@ -8,6 +8,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import { createNameSearch } from '@muminbook/core';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FamilyTreeReferenceEntry } from './referenceEntries';
 import { useFamilyTreeReferenceColors } from './FamilyTreeReferenceDialog';
@@ -143,14 +144,28 @@ export function FamilyTreePeople({
   const results = entries.filter((entry) =>
     search.matches(entry.name, entry.arabic, entry.alias)
   );
+  const list = useVirtualizer({
+    count: results.length,
+    getScrollElement: () => scrollArea.current,
+    getItemKey: (index) => results[index].id,
+    estimateSize: () => 64,
+    paddingStart: 4,
+    paddingEnd: 4,
+    overscan: 5,
+  });
+  const rows = list.getVirtualItems();
 
   useLayoutEffect(() => {
     const anchor = headingAnchor.current;
     const area = scrollArea.current;
     if (!anchor || !area) return;
-    headingAnchor.current = undefined;
     const heading = area.querySelector(`[data-entry="${anchor.id}"]`);
-    if (!heading) return;
+    if (!heading) {
+      const index = results.findIndex((entry) => entry.id === anchor.id);
+      if (index !== -1) list.scrollToIndex(index, { align: 'start' });
+      return;
+    }
+    headingAnchor.current = undefined;
 
     const frame = area.getBoundingClientRect();
     const bounds = heading.getBoundingClientRect();
@@ -159,7 +174,7 @@ export function FamilyTreePeople({
       Math.min(anchor.top ?? frame.top, frame.bottom - bounds.height - 4)
     );
     area.scrollTop += bounds.top - targetTop;
-  }, [expanded]);
+  });
 
   function selectEntry(id?: string) {
     const heading =
@@ -177,11 +192,16 @@ export function FamilyTreePeople({
         placeholder={searchLabel}
         inputAriaLabel={searchLabel}
         value={query}
-        onChange={setQuery}
+        onChange={(value) => {
+          headingAnchor.current = undefined;
+          scrollArea.current?.scrollTo({ top: 0 });
+          setQuery(value);
+        }}
       />
       <Box
         ref={scrollArea}
         role="region"
+        tabIndex={0}
         aria-label={
           kind === 'prophets' ? 'Browse prophets' : 'Browse other names'
         }
@@ -190,8 +210,16 @@ export function FamilyTreePeople({
         overflowY="auto"
         overscrollBehavior="contain"
         css={{ overflowAnchor: 'none' }}
-        p="1"
         m="-1"
+        onKeyDown={(event) => {
+          if (!results.length || event.target !== event.currentTarget) return;
+          if (event.key !== 'Home' && event.key !== 'End') return;
+          const atEnd = event.key === 'End';
+          event.preventDefault();
+          list.scrollToIndex(atEnd ? results.length - 1 : 0, {
+            align: atEnd ? 'end' : 'start',
+          });
+        }}
       >
         <Accordion.Root
           collapsible
@@ -199,81 +227,89 @@ export function FamilyTreePeople({
           onValueChange={({ value }) => selectEntry(value[0])}
           variant="plain"
           size="md"
-          display="grid"
-          gap={2}
+          px="1"
+          pt={`${rows[0]?.start ?? 0}px`}
+          pb={`${list.getTotalSize() - (rows.at(-1)?.end ?? 0)}px`}
         >
-          {results.map((entry) => {
+          {rows.map(({ index, key }) => {
+            const entry = results[index];
             const treeId = treeIds.get(entry.id);
             return (
-              <Accordion.Item
-                key={entry.id}
-                value={entry.id}
-                borderWidth="1px"
-                borderColor={border.default}
-                borderRadius="xl"
-                _open={{ borderColor: accentBorder }}
+              <Box
+                key={key}
+                data-index={index}
+                ref={list.measureElement}
+                pb={2}
               >
-                <Accordion.ItemTrigger
-                  data-entry={entry.id}
-                  alignItems="center"
-                  gap={3}
-                  px={{ base: 3, md: 4 }}
-                  py={3}
-                  borderRadius="inherit"
-                  color={text.primary}
-                  _hover={{ bg: surface.subtle }}
-                  _open={{ bg: accentSurface, borderBottomRadius: '0' }}
+                <Accordion.Item
+                  value={entry.id}
+                  borderWidth="1px"
+                  borderColor={border.default}
+                  borderRadius="xl"
+                  _open={{ borderColor: accentBorder }}
                 >
-                  <Text
-                    as="span"
-                    flex={1}
-                    fontWeight="semibold"
-                    textAlign="start"
+                  <Accordion.ItemTrigger
+                    data-entry={entry.id}
+                    alignItems="center"
+                    gap={3}
+                    px={{ base: 3, md: 4 }}
+                    py={3}
+                    borderRadius="inherit"
+                    color={text.primary}
+                    _hover={{ bg: surface.subtle }}
+                    _open={{ bg: accentSurface, borderBottomRadius: '0' }}
                   >
-                    {entry.name}
-                  </Text>
-                  <FamilyTreeArabicName color={accent}>
-                    {entry.arabic}
-                  </FamilyTreeArabicName>
-                  <Accordion.ItemIndicator color={accent}>
-                    <LuChevronDown aria-hidden="true" />
-                  </Accordion.ItemIndicator>
-                </Accordion.ItemTrigger>
-                <Accordion.ItemContent
-                  css={{
-                    '&[data-state="open"]': { animationName: 'none' },
-                    '&[data-state="closed"]': { display: 'none' },
-                  }}
-                >
-                  {expanded === entry.id && (
-                    <Accordion.ItemBody px={{ base: 3, md: 4 }} py={4}>
-                      <Stack gap={3}>
-                        <Text fontSize="sm" lineHeight="tall">
-                          {entry.description}
-                        </Text>
-                        <EntrySources
-                          sources={entry.sources}
-                          opening={opening}
-                          onRead={onRead}
-                        />
-                        {treeId && (
-                          <Button
-                            alignSelf="start"
-                            size="sm"
-                            variant="outline"
-                            color={accent}
-                            borderColor={accentBorder}
-                            _hover={{ bg: accentSurface }}
-                            onClick={() => onShowOnTree(treeId)}
-                          >
-                            <LuCrosshair aria-hidden="true" /> Show on tree
-                          </Button>
-                        )}
-                      </Stack>
-                    </Accordion.ItemBody>
-                  )}
-                </Accordion.ItemContent>
-              </Accordion.Item>
+                    <Text
+                      as="span"
+                      flex={1}
+                      fontWeight="semibold"
+                      textAlign="start"
+                    >
+                      {entry.name}
+                    </Text>
+                    <FamilyTreeArabicName color={accent}>
+                      {entry.arabic}
+                    </FamilyTreeArabicName>
+                    <Accordion.ItemIndicator color={accent}>
+                      <LuChevronDown aria-hidden="true" />
+                    </Accordion.ItemIndicator>
+                  </Accordion.ItemTrigger>
+                  <Accordion.ItemContent
+                    css={{
+                      '&[data-state="open"]': { animationName: 'none' },
+                      '&[data-state="closed"]': { display: 'none' },
+                    }}
+                  >
+                    {expanded === entry.id && (
+                      <Accordion.ItemBody px={{ base: 3, md: 4 }} py={4}>
+                        <Stack gap={3}>
+                          <Text fontSize="sm" lineHeight="tall">
+                            {entry.description}
+                          </Text>
+                          <EntrySources
+                            sources={entry.sources}
+                            opening={opening}
+                            onRead={onRead}
+                          />
+                          {treeId && (
+                            <Button
+                              alignSelf="start"
+                              size="sm"
+                              variant="outline"
+                              color={accent}
+                              borderColor={accentBorder}
+                              _hover={{ bg: accentSurface }}
+                              onClick={() => onShowOnTree(treeId)}
+                            >
+                              <LuCrosshair aria-hidden="true" /> Show on tree
+                            </Button>
+                          )}
+                        </Stack>
+                      </Accordion.ItemBody>
+                    )}
+                  </Accordion.ItemContent>
+                </Accordion.Item>
+              </Box>
             );
           })}
         </Accordion.Root>

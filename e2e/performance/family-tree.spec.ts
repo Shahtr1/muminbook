@@ -250,7 +250,7 @@ for (const profile of profiles) {
         const before = treeRequests;
         await expect(
           page.getByRole('heading', { name: 'Apps', exact: true })
-        ).toBeVisible();
+        ).toBeVisible({ timeout: 12_000 });
         const opening = await measureOpening(treeLink);
         for (const [metric, value] of Object.entries(opening))
           record(`${visit}.${metric}`, value);
@@ -262,7 +262,8 @@ for (const profile of profiles) {
         for (let index = 0; index < iterations; index++) {
           await page.goto('/features/apps', { waitUntil: 'domcontentloaded' });
           await openTree('first');
-          await appsLink.click();
+          if (profile.touch) await appsLink.tap();
+          else await appsLink.click();
           await openTree('repeat');
 
           for (const [name, readyText] of [

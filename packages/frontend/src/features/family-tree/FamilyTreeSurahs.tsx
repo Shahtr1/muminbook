@@ -4,7 +4,6 @@ import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
 import type { Surah } from '@muminbook/web/reading/types';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { TablePagination } from '@muminbook/web/ui/table/TablePagination';
 import { XTable } from '@muminbook/web/ui/table/XTable';
 import { useRef, useState } from 'react';
 import { useFamilyTreeReferenceColors } from './FamilyTreeReferenceDialog';
@@ -17,8 +16,6 @@ import {
   SurahRevelation,
 } from './SurahRevelation';
 
-const surahsPerPage = 20;
-
 export function FamilyTreeSurahs({
   onOpen,
   opening,
@@ -29,7 +26,6 @@ export function FamilyTreeSurahs({
   const { surahs, isPending, isPaused, isError, isFetching, refetch } =
     useSurahs();
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(1);
   const tableScroll = useRef<HTMLDivElement>(null);
   const { accent, accentSurface, accentBorder, text } =
     useFamilyTreeReferenceColors();
@@ -49,14 +45,6 @@ export function FamilyTreeSurahs({
       )
     )
     .sort((left, right) => left.uuid - right.uuid);
-  const start = (page - 1) * surahsPerPage;
-  const visibleRows = rows.slice(start, start + surahsPerPage);
-
-  function goToPage(next: number) {
-    setPage(next);
-    if (tableScroll.current) tableScroll.current.scrollTop = 0;
-  }
-
   if (!surahs.length && !isPaused && (isPending || isFetching))
     return <Loader role="status" aria-label="Loading surahs" />;
   if (!surahs.length && (isError || isPaused))
@@ -72,14 +60,15 @@ export function FamilyTreeSurahs({
         value={query}
         onChange={(value) => {
           setQuery(value);
-          goToPage(1);
+          tableScroll.current?.scrollTo({ top: 0 });
         }}
       />
       <XTable
         flex={1}
         borderColor={accentBorder}
         scrollLabel="Surah list"
-        rows={visibleRows}
+        rows={rows}
+        estimatedRowHeight={76}
         scrollRef={tableScroll}
         rowKey={(row) => String(row.uuid)}
         css={{
@@ -167,20 +156,9 @@ export function FamilyTreeSurahs({
           </Text>
         }
         footer={
-          <Stack gap={2}>
-            <Text color={text.secondary} fontSize="xs" aria-live="polite">
-              {rows.length > surahsPerPage
-                ? `${start + 1}–${start + visibleRows.length} of ${rows.length} surahs`
-                : `${rows.length} ${rows.length === 1 ? 'surah' : 'surahs'}`}
-            </Text>
-            {rows.length > surahsPerPage && (
-              <TablePagination
-                page={page}
-                hasNextPage={start + surahsPerPage < rows.length}
-                onPageChange={goToPage}
-              />
-            )}
-          </Stack>
+          <Text color={text.secondary} fontSize="xs" aria-live="polite">
+            {rows.length} {rows.length === 1 ? 'surah' : 'surahs'}
+          </Text>
         }
       />
     </Stack>

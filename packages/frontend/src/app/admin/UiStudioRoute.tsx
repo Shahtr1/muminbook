@@ -22,6 +22,7 @@ import {
   FileTreePreview,
   FamilyTreeSearchPreview,
   PrayerShortcutPreview,
+  ProphetFramePreview,
 } from './StudioPatterns';
 import { WindowTabBarPreview } from './WindowTabBarPreview';
 
@@ -68,6 +69,14 @@ const contributions = {
       description: 'Select a name to zoom to its node in the tree.',
       usage: '<FamilyTreeSearch members={members} onSelect={selectMember} />',
       Preview: FamilyTreeSearchPreview,
+    },
+    {
+      category: 'patterns',
+      name: 'Family Tree prophet frames',
+      variants: 'Gold, red and green',
+      description: 'Scalable calligraphy and frame colors with a legend.',
+      usage: '<ProphetFrame tone="gold" uuid="muhammad" />',
+      Preview: ProphetFramePreview,
     },
     {
       category: 'patterns',

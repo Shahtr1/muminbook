@@ -4,6 +4,7 @@ export {
   LuChevronDown,
   LuCompass,
   LuCrosshair,
+  LuInfo,
   LuList,
   LuUsersRound,
 } from 'react-icons/lu';

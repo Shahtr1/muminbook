@@ -11,7 +11,6 @@ import {
   ReactFlow,
   type Node,
   type NodeOrigin,
-  Background,
   Controls,
   ControlButton,
   Panel,
@@ -33,13 +32,13 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { BannerNode } from '@/features/family-tree/nodes/BannerNode';
 import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { FamilyTreeSearch } from './FamilyTreeSearch';
 import { familyTreeArabicTypography } from './FamilyTreeArabicName';
 import { FamilyTreeReferences } from './FamilyTreeReferences';
 import {
   ReferenceButton,
   referenceTitles,
+  useFamilyTreeReferenceColors,
   type ReferenceView,
 } from './FamilyTreeReferenceDialog';
 import {
@@ -73,11 +72,7 @@ const maximumZoom = 2;
 const openingZoom = 0.82;
 const prophetZoom = 1.2;
 const searchZoom = 1.6;
-const gridGap = 20;
-const gridDotSize = 1;
 const creditHeight = 20;
-// Keep the dots anchored to the graph coordinates after the grid API change.
-const gridOffset = (gridDotSize - gridGap) / 2;
 
 function FamilyTreeControls({
   locked,
@@ -150,7 +145,8 @@ const FamilyTreeContent = () => {
   const { familyTree, isPending, isFetching, isPaused, isError, refetch } =
     useFamilyTree();
   const { colorMode } = useColorMode();
-  const { border, icon, state, surface, brand, text } = useSemanticColors();
+  const { accent, accentBorder, accentSurface, surface, text } =
+    useFamilyTreeReferenceColors();
   const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
   const [edges, setEdges] = useState<FamilyTreeLine[]>([]);
   const [opening, setOpening] = useState(false);
@@ -206,8 +202,7 @@ const FamilyTreeContent = () => {
       return;
     }
 
-    const { clientWidth: width, clientHeight } = canvasRef.current;
-    const height = clientHeight - creditHeight;
+    const { clientWidth: width, clientHeight: height } = canvasRef.current;
     const measuredNodes = getNodes();
     const bounds = getNodesBounds(measuredNodes);
     if (!width || !height || !bounds.width || !bounds.height) return;
@@ -306,16 +301,20 @@ const FamilyTreeContent = () => {
       ref={canvasRef}
       width="100%"
       height="100%"
+      bgImage={
+        colorMode === 'dark'
+          ? 'radial-gradient(ellipse at 55% 25%, rgba(23, 76, 58, 0.18), transparent 72%)'
+          : 'radial-gradient(ellipse at 55% 25%, rgba(45, 133, 94, 0.06), transparent 72%)'
+      }
       css={{
         '--family-tree-credit-height': `${creditHeight}px`,
         '--family-tree-control-inset': '15px',
         '& .react-flow': {
           '--xy-background-color': 'transparent',
         },
-        '& .react-flow__renderer, & .react-flow__background': {
-          h: 'calc(100% - var(--family-tree-credit-height)) !important',
+        '& .react-flow__renderer': {
+          overflow: 'hidden',
         },
-        '& .react-flow__renderer': { overflow: 'hidden' },
         '& .family-tree-node-label': {
           display: 'flex',
           flexDirection: 'column',
@@ -329,15 +328,20 @@ const FamilyTreeContent = () => {
             minW: 0,
             px: '4px',
             py: '3px',
-            gap: '1px',
-            fontSize: '6px',
+            gap: '0',
+            fontSize: '7px',
             color: 'white',
-            overflowWrap: 'anywhere',
+            overflowWrap: 'normal',
             '& > p': { maxW: '100%' },
             '& > :not([lang="ar"])': {
               letterSpacing: '0.015em',
               lineHeight: '1.25',
             },
+            '& > p:first-of-type:not(.family-tree-islamic-name)': {
+              color: 'green.100',
+              fontSize: '0.9em',
+            },
+            '& > .family-tree-islamic-name': { fontWeight: 'semibold' },
           },
           '& .family-tree-islamic-name': {
             fontSize: '1.4em',
@@ -349,7 +353,15 @@ const FamilyTreeContent = () => {
             marginBlockStart: '-0.15em',
             lineHeight: '1.2',
           },
-          '&[data-on-card] [lang="ar"]': { lineHeight: 'normal' },
+          '&[data-on-card] [lang="ar"]': {
+            lineHeight: 'normal',
+            marginBlockStart: '-3px',
+            fontSize: '14px',
+          },
+        },
+        '& [data-featured-prophet] .family-tree-node-label': {
+          fontSize: '8px',
+          '& [lang="ar"]': { fontSize: '16px' },
         },
         '& .react-flow__panel.family-tree-reference-top': {
           w: 'calc(100% - 2 * var(--family-tree-control-inset))',
@@ -376,22 +388,22 @@ const FamilyTreeContent = () => {
           margin: 'var(--family-tree-control-inset)',
           mb: 'calc(var(--family-tree-credit-height) + 62px)',
           borderWidth: '1px',
-          borderColor: border.subtle,
-          borderRadius: 'md',
+          borderColor: accentBorder,
+          borderRadius: 'lg',
           boxShadow: 'sm',
           overflow: 'hidden',
         },
         '& .react-flow__controls-button': {
           boxSize: { base: 10, md: 8 },
           bg: surface.elevated,
-          color: icon.default,
+          color: accent,
           borderBottom: '1px solid',
-          borderBottomColor: border.subtle,
+          borderBottomColor: accentBorder,
           _last: { borderBottom: '0' },
-          _hover: { bg: state.hoverSurface },
+          _hover: { bg: accentSurface },
           _focusVisible: {
             outline: '2px solid',
-            outlineColor: brand.primary,
+            outlineColor: accent,
             outlineOffset: '-2px',
           },
         },
@@ -503,7 +515,6 @@ const FamilyTreeContent = () => {
           locked={locked}
           onToggleLock={() => setLocked((value) => !value)}
         />
-        <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
       {reference && (
         <FamilyTreeReferences

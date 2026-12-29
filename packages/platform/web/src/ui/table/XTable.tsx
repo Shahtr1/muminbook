@@ -11,7 +11,8 @@ import {
   type TableRowProps,
   type TableCellProps,
 } from '@chakra-ui/react';
-import { useState, type ReactNode, type Ref } from 'react';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { useSemanticColors } from '../theme/hooks/useSemanticColors';
 import {
   LuArrowDown,
@@ -118,6 +119,7 @@ export function XTable<Row>({
   rows,
   rowKey,
   rowProps,
+  estimatedRowHeight,
   emptyContent,
   ...props
 }: StackProps & {
@@ -130,9 +132,24 @@ export function XTable<Row>({
   rows: readonly Row[];
   rowKey: (row: Row) => string;
   rowProps?: (row: Row) => TableRowProps;
+  estimatedRowHeight?: number;
   emptyContent?: ReactNode;
 }) {
   const { border, state, surface, text } = useSemanticColors();
+  const scrollArea = useRef<HTMLDivElement>(null);
+  const virtualized = estimatedRowHeight !== undefined;
+  const virtualizer = useVirtualizer({
+    enabled: virtualized,
+    count: rows.length,
+    getScrollElement: () => scrollArea.current,
+    getItemKey: (index) => rowKey(rows[index]),
+    estimateSize: () => estimatedRowHeight ?? 48,
+    overscan: 5,
+  });
+  const virtualRows = virtualizer.getVirtualItems();
+  const topSpace = virtualRows[0]?.start ?? 0;
+  const bottomSpace =
+    virtualizer.getTotalSize() - (virtualRows.at(-1)?.end ?? 0);
   const [searchColumnId, setSearchColumnId] = useState<string>();
   const searchable = columns.filter((column) => column.search);
   const searchColumn =
@@ -141,6 +158,39 @@ export function XTable<Row>({
     searchable[0];
   const search = searchColumn?.search;
   const label = searchColumn?.label;
+
+  function renderRow(row: Row, index: number) {
+    return (
+      <Table.Row
+        key={rowKey(row)}
+        {...rowProps?.(row)}
+        ref={virtualized ? virtualizer.measureElement : undefined}
+        data-index={virtualized ? index : undefined}
+        aria-rowindex={virtualized ? index + 2 : undefined}
+      >
+        {columns.map(({ id, render, align }) => (
+          <Table.Cell key={id} textAlign={align}>
+            {render(row)}
+          </Table.Cell>
+        ))}
+      </Table.Row>
+    );
+  }
+
+  function spacer(height: number) {
+    return (
+      height > 0 && (
+        <Table.Row aria-hidden="true">
+          <Table.Cell
+            colSpan={columns.length}
+            h={height + 'px'}
+            p="0!"
+            border="0!"
+          />
+        </Table.Row>
+      )
+    );
+  }
 
   return (
     <Stack
@@ -237,19 +287,40 @@ export function XTable<Row>({
         </Stack>
       )}
       <Table.ScrollArea
-        ref={scrollRef}
+        ref={(element) => {
+          scrollArea.current = element;
+          if (typeof scrollRef === 'function') return scrollRef(element);
+          if (scrollRef) scrollRef.current = element;
+        }}
         role="region"
         aria-label={scrollLabel}
         tabIndex={0}
         flex="1 1 auto"
         minH={0}
         overflow="auto"
+        css={virtualized ? { overflowAnchor: 'none' } : undefined}
         _focusVisible={{ outlineOffset: '-2px' }}
+        onKeyDown={(event) => {
+          if (
+            !virtualized ||
+            !rows.length ||
+            event.target !== event.currentTarget
+          )
+            return;
+          if (event.key !== 'Home' && event.key !== 'End') return;
+          const atEnd = event.key === 'End';
+          event.preventDefault();
+          virtualizer.scrollToIndex(atEnd ? rows.length - 1 : 0, {
+            align: atEnd ? 'end' : 'start',
+          });
+        }}
       >
         <Table.Root
           variant="line"
           size="sm"
           stickyHeader
+          aria-rowcount={virtualized ? rows.length + 1 : undefined}
+          tableLayout={virtualized ? 'fixed' : undefined}
           borderCollapse="separate"
           borderSpacing={0}
           css={{
@@ -286,15 +357,15 @@ export function XTable<Row>({
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {rows.map((row) => (
-              <Table.Row key={rowKey(row)} {...rowProps?.(row)}>
-                {columns.map(({ id, render, align }) => (
-                  <Table.Cell key={id} textAlign={align}>
-                    {render(row)}
-                  </Table.Cell>
-                ))}
-              </Table.Row>
-            ))}
+            {virtualized ? (
+              <>
+                {spacer(topSpace)}
+                {virtualRows.map(({ index }) => renderRow(rows[index], index))}
+                {spacer(bottomSpace)}
+              </>
+            ) : (
+              rows.map(renderRow)
+            )}
           </Table.Body>
         </Table.Root>
         {rows.length === 0 && emptyContent}

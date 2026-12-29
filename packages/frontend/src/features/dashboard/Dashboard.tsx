@@ -1,7 +1,8 @@
-import { Box, Button, Image, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, VisuallyHidden } from '@chakra-ui/react';
 import { sadaIdentity, SadaWidget } from '@muminbook/sada';
 import { suhufIdentity } from '@muminbook/suhuf';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
+import { FamilyTreeSVG } from '@muminbook/web/ui/icons/FamilyTreeSVG';
 import { useColorModeValue } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useState } from 'react';
@@ -98,11 +99,7 @@ export function Dashboard() {
                       tone="coral"
                       onOpen={() => void navigate('/features/family-tree')}
                     >
-                      <Image
-                        src="/images/logos/family-tree.svg"
-                        alt=""
-                        objectFit="contain"
-                      />
+                      <FamilyTreeSVG dimensions="100%" />
                     </DashboardAppTile>
                   ),
                 },

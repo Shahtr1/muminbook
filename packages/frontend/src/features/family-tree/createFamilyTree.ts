@@ -27,12 +27,8 @@ export const createFamilyTree = (
         islamicName,
         arabicName,
         label,
-        timeline:
-          Object.keys(timeline).find((key) => timeline[key].includes(uuid)) ||
-          'father',
         lineages,
         handles: [] as FamilyTreeHandle[],
-        ulul_azm: ulul_azms.includes(uuid),
         openProphet,
       },
       position: nodePositions[uuid] || { x: 0, y: 0 },
@@ -53,24 +49,3 @@ const flags = ['abbasid', 'umayyad'];
 const banners = ['qurayshtribe', 'banuisrael'];
 
 const caliphs = ['abubakr', 'umar', 'uthman', 'ali'];
-
-const ulul_azms = ['nuh', 'ibrahim', 'musa', 'isa', 'muhammad'];
-const timeline = {
-  antediluvian: ['adam', 'idris', 'nuh'],
-  arabic: ['hud', 'saleh', 'shuayb', 'ismail', 'muhammad'],
-  israelite: [
-    'alyasa',
-    'dawud',
-    'harun',
-    'ilyas',
-    'isa',
-    'ishaq',
-    'musa',
-    'sulayman',
-    'yahya',
-    'yaqub',
-    'yusuf',
-    'zakariya',
-  ],
-  other: ['ayyub', 'dhulalkifl', 'lut', 'yunus'],
-};

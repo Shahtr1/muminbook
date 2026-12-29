@@ -129,9 +129,9 @@ const specimens: Specimen[] = [
     category: 'layout',
     name: 'Data table',
     variants:
-      'Sticky columns headings · sorting · column search · optional pagination',
+      'Sticky column headings · sorting · column search · continuous scrolling',
     description:
-      'Scroll the rows, search or sort the book column, and toggle pagination.',
+      'Search or sort the book column. Turn off pagination to scroll continuously.',
     usage:
       '<XTable columns={columns} rows={rows} rowKey={getKey} scrollLabel="Books" />',
     Preview: TablePreview,

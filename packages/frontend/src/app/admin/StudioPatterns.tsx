@@ -24,6 +24,8 @@ import { suhufIdentity } from '@muminbook/suhuf';
 import { AndroidQuickActions } from '../platform/AndroidQuickActions';
 import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
 import { FamilyTreeSearch } from '@/features/family-tree/FamilyTreeSearch';
+import { ProphetFrameLegend } from '@/features/family-tree/FamilyTreeLegend';
+import { ProphetFrame } from '@/features/family-tree/nodes/ProphetFrame';
 
 const caliphs = [
   { uuid: 'abubakr', name: 'Abu Bakr', arabicName: 'أبو بكر' },
@@ -63,6 +65,25 @@ export function CaliphMedallionPreview() {
         </Stack>
       ))}
     </Flex>
+  );
+}
+
+export function ProphetFramePreview() {
+  return (
+    <Stack gap={4}>
+      <Flex gap={3} wrap="wrap">
+        <Grid boxSize="16" aria-label="Muhammad" role="img">
+          <ProphetFrame tone="gold" uuid="muhammad" />
+        </Grid>
+        <Grid boxSize="16" aria-label="Lut" role="img">
+          <ProphetFrame tone="red" uuid="lut" />
+        </Grid>
+        <Grid boxSize="16" aria-label="Yahya" role="img">
+          <ProphetFrame tone="green" uuid="yahya" />
+        </Grid>
+      </Flex>
+      <ProphetFrameLegend />
+    </Stack>
   );
 }
 

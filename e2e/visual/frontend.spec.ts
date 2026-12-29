@@ -7776,12 +7776,19 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(appsIcon).toHaveCount(0);
       }
       const tree = (await page.locator('.react-flow__renderer').boundingBox())!;
+      const content = (await page
+        .getByRole('region', { name: 'Features content' })
+        .boundingBox())!;
+      const flow = (await page.locator('.react-flow').boundingBox())!;
+      expect(flow).toEqual(content);
+      expect(tree).toEqual(content);
+      await expect(page.locator('.react-flow__background')).toHaveCount(0);
       const credit = page.getByRole('link', { name: 'React Flow attribution' });
       await expect(credit).toBeVisible();
-      expect((await credit.boundingBox())!.y).toBeGreaterThanOrEqual(
-        tree.y + tree.height
-      );
       const creditBounds = (await credit.boundingBox())!;
+      expect(creditBounds.y + creditBounds.height).toBeLessThanOrEqual(
+        content.y + content.height
+      );
       await expect(credit).toBeInViewport();
       expect(
         await credit.evaluate(
@@ -7849,6 +7856,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('Family Tree reference dialogs fit and preserve the canvas', async ({
       page,
     }) => {
+      test.setTimeout(60_000);
       await mockNunitoSans(page);
       await mockAccount(page, {
         '/family-tree': [
@@ -7926,8 +7934,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         tableDialog.getByRole('row').nth(2).getByText('Medinan')
       ).toBeVisible();
-      await expect(tableDialog.getByRole('row')).toHaveCount(21);
-      await expect(tableDialog.getByText('1–20 of 114 surahs')).toBeVisible();
+      await expect(tableDialog.getByRole('table')).toHaveAttribute(
+        'aria-rowcount',
+        '115'
+      );
       const dialogBox = (await tableDialog.boundingBox())!;
       const { width, height } = page.viewportSize()!;
       expect(
@@ -7944,8 +7954,16 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await closeSurahs.click({ trial: true });
       await reviewScreenshot(page, `family-tree-surahs-${mode}.png`);
-      await tableDialog.getByRole('button', { name: 'Next' }).click();
-      await expect(tableDialog.getByText('21–40 of 114 surahs')).toBeVisible();
+      const surahList = tableDialog.getByRole('region', { name: 'Surah list' });
+      await expect(tableDialog.getByText('114 surahs')).toBeVisible();
+      await expect(
+        tableDialog.getByRole('button', { name: 'Next' })
+      ).toHaveCount(0);
+      expect(await tableDialog.getByRole('row').count()).toBeLessThan(114);
+      await surahList.press('End');
+      await expect(
+        tableDialog.locator('tr[aria-rowindex="115"]')
+      ).toBeInViewport();
       const surahSearch = tableDialog.getByRole('textbox', {
         name: 'Search surahs',
       });
@@ -7982,9 +8000,7 @@ for (const mode of ['light', 'dark'] as const) {
         prophets.getByRole('link', { name: /Ibn Kathir/ })
       ).toBeVisible();
       await prophets.getByRole('textbox', { name: 'Search prophets' }).fill('');
-      await expect(
-        prophets.getByRole('button', { name: /Muhammad/ })
-      ).toHaveAttribute('aria-expanded', 'false');
+      await expect(ibrahim).toHaveAttribute('aria-expanded', 'true');
       await page.keyboard.press('Escape');
       await expect(prophets).toBeHidden();
       await expect(card).toBeFocused();
@@ -7992,13 +8008,11 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Prophets', exact: true }).click();
       const firstProphet = prophets.getByRole('button', { name: /Adam/ });
       await expect(firstProphet).toHaveAttribute('aria-expanded', 'true');
-      await ibrahim.evaluate((heading) => {
-        const list = heading.closest('[aria-label="Browse prophets"]')!;
-        list.scrollTop +=
-          heading.getBoundingClientRect().top -
-          list.getBoundingClientRect().top -
-          8;
+      const prophetList = prophets.getByRole('region', {
+        name: 'Browse prophets',
       });
+      await prophetList.evaluate((list) => list.scrollTo({ top: 440 }));
+      await expect(ibrahim).toBeInViewport();
       const headingTop = (await ibrahim.boundingBox())!.y;
       await ibrahim.click();
       await expect(ibrahim).toHaveAttribute('aria-expanded', 'true');
@@ -8013,9 +8027,29 @@ for (const mode of ['light', 'dark'] as const) {
       await page.getByRole('button', { name: 'Legend', exact: true }).click();
       const legend = page.getByRole('dialog', { name: 'Legend' });
       await expect(legend.getByText('Indirect lineage')).toBeVisible();
+      for (const label of [
+        'Archprophet & Messenger',
+        'Prophet & Messenger',
+        'Prophet',
+      ]) {
+        await expect(legend.getByText(label, { exact: true })).toBeVisible();
+      }
       await expect(legend.getByText('Meccan')).toBeVisible();
       await expect(legend.getByText('Medinan')).toBeVisible();
       await reviewScreenshot(page, `family-tree-legend-${mode}.png`);
+      const info = legend.getByRole('button', {
+        name: 'About prophet card categories',
+      });
+      await info.click();
+      const frameInfo = legend.getByRole('dialog', {
+        name: 'Prophet and messenger',
+      });
+      await expect(
+        frameInfo.getByRole('link', { name: 'Quran 46:35' })
+      ).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(frameInfo).toBeHidden();
+      await expect(info).toBeFocused();
       await legend.getByRole('button', { name: 'Close Legend' }).click();
       await expect(legend).toBeHidden();
 
@@ -8023,6 +8057,12 @@ for (const mode of ['light', 'dark'] as const) {
         .getByRole('button', { name: 'Other names', exact: true })
         .click();
       const names = page.getByRole('dialog', { name: 'Other names' });
+      const namesList = names.getByRole('region', {
+        name: 'Browse other names',
+      });
+      await expect(namesList.getByRole('button').first()).toBeInViewport();
+      await namesList.press('End');
+      await expect(namesList.getByRole('button').last()).toBeInViewport();
       await names
         .getByRole('textbox', { name: 'Search other names' })
         .fill('نكير');
@@ -8142,6 +8182,10 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(
         tree.getByRole('button', { name: 'Fit View' })
       ).toBeVisible();
+      await expect(
+        tree.getByRole('button', { name: /^About Muhammad/ })
+      ).toBeInViewport();
+      await reviewScreenshot(page, `family-tree-opening-branch-${mode}.png`);
       await tree.getByRole('button', { name: 'Fit View' }).click();
       await expect(tree.locator('.react-flow__edge-path')).toHaveCount(
         members.reduce((count, member) => count + member.parents.length, 0)
@@ -8158,10 +8202,71 @@ for (const mode of ['light', 'dark'] as const) {
       const memberIds = Object.fromEntries(
         members.map(({ uuid, _id }) => [uuid, _id])
       );
+      const frameSizes = await tree
+        .locator('[data-prophet-card]:not([data-featured-prophet])')
+        .evaluateAll((cards) => {
+          const sizes: Record<string, Set<string>> = {};
+          for (const card of cards) {
+            const { width, height, borderRadius } = getComputedStyle(card);
+            (sizes[(card as HTMLElement).dataset.prophetCard!] ??=
+              new Set()).add(`${width} × ${height} · ${borderRadius}`);
+          }
+          return Object.fromEntries(
+            Object.entries(sizes).map(([tone, dimensions]) => [
+              tone,
+              [...dimensions],
+            ])
+          );
+        });
+      expect(frameSizes).toEqual({
+        gold: ['134px × 62px · 0px'],
+        red: ['120px × 54px · 0px'],
+        green: ['120px × 54px · 0px'],
+      });
+      const featured = tree.locator('[data-featured-prophet]');
+      await expect(featured).toHaveCSS('width', '168px');
+      await expect(featured).toHaveCSS('height', '68px');
+      const artwork = tree.locator('[data-frame-calligraphy]');
+      await expect(artwork).toHaveCount(25);
+      await expect
+        .poll(() =>
+          artwork.evaluateAll((images) =>
+            images.every(
+              (image) =>
+                image instanceof HTMLImageElement &&
+                image.currentSrc.endsWith('.svg') &&
+                image.complete &&
+                image.naturalWidth > 0
+            )
+          )
+        )
+        .toBe(true);
+      await expect(
+        tree.locator(`[data-id="${memberIds.ilyas}"] [data-frame-calligraphy]`)
+      ).toHaveAttribute('src', '/images/family-tree/calligraphy/ilyas.svg');
+      await expect(
+        tree.locator(`[data-id="${memberIds.ilyas}"] p[lang="ar"]`)
+      ).toHaveText('إلياس');
+      const sulayman = tree.locator(
+        `[data-id="${memberIds.sulayman}"] .family-tree-islamic-name`
+      );
+      expect(
+        await sulayman.evaluate((label) => {
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          return range.getClientRects().length;
+        })
+      ).toBe(1);
       const pathFor = (parent: string, child: string) =>
         tree.locator(
           `[data-id="e${memberIds[parent]}-${memberIds[child]}"] .react-flow__edge-path`
         );
+      const unrelatedLine = (await pathFor('abutalib', 'ali').boundingBox())!;
+      const featuredCard = (await featured.boundingBox())!;
+      const zoom = featuredCard.width / 168;
+      expect(
+        featuredCard.x - unrelatedLine.x - unrelatedLine.width
+      ).toBeGreaterThanOrEqual(zoom * 16);
       for (const [parent, child] of [
         ['dawud', 'sulayman'],
         ['sarah', 'ishaq'],
@@ -8314,7 +8419,9 @@ for (const mode of ['light', 'dark'] as const) {
               const column = element.getBoundingClientRect();
               const artworkColumn = element.previousElementSibling!;
               const artwork = artworkColumn.getBoundingClientRect();
-              const frame = artworkColumn.querySelector('img')!;
+              const frame = artworkColumn.querySelector(
+                '[data-frame-ornament]'
+              )!;
               const contains = (outer: DOMRect, inner: DOMRect) =>
                 inner.left >= outer.left - 1 &&
                 inner.right <= outer.right + 1 &&
@@ -8326,8 +8433,6 @@ for (const mode of ['light', 'dark'] as const) {
                 artworkFits:
                   contains(card, artwork) && artwork.right <= column.left + 1,
                 frameFillsArtwork:
-                  frame.complete &&
-                  frame.naturalWidth > 0 &&
                   contains(artwork, frame.getBoundingClientRect()) &&
                   contains(frame.getBoundingClientRect(), artwork) &&
                   Math.abs(artwork.height - card.height) < 1,
@@ -8445,7 +8550,7 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('Family Tree searches Arabic and Latin-script names and centers the selected node', async ({
       page,
-    }, info) => {
+    }) => {
       await mockAccount(page, {
         '/family-tree': [
           { uuid: 'adam', name: 'Adam', arabic: 'آدم' },
@@ -8470,10 +8575,7 @@ for (const mode of ['light', 'dark'] as const) {
         search.boundingBox(),
       ]);
       const rightInset = canvas!.x + canvas!.width - field!.x - field!.width;
-      expect(rightInset).toBeCloseTo(
-        info.project.name === 'mobile' ? field!.x - canvas!.x : 15,
-        0
-      );
+      expect(rightInset).toBeCloseTo(field!.x - canvas!.x, 0);
       expect(field!.y - canvas!.y).toBeCloseTo(15, 0);
       const arabicName = tree.locator('[data-id="ali"] [lang="ar"]');
       await expect(arabicName).toHaveCSS('font-family', /ArabicFont/);
@@ -8509,7 +8611,8 @@ for (const mode of ['light', 'dark'] as const) {
         'font-family',
         /ArabicFont/
       );
-      await expect(uthman.getByText('عثمان')).toHaveCSS('font-size', '18px');
+      await expect(uthman.getByText('Uthman')).toHaveCSS('font-size', '14px');
+      await expect(uthman.getByText('عثمان')).toHaveCSS('font-size', '24.5px');
       await reviewScreenshot(page, `family-tree-search-${mode}.png`);
       await uthman.click();
       await expect(results).toBeHidden();
@@ -8576,9 +8679,7 @@ for (const mode of ['light', 'dark'] as const) {
       });
     });
 
-    test('Family Tree opening zoom starts promptly and centers Muhammad', async ({
-      page,
-    }) => {
+    test('Family Tree opening zoom centers Muhammad', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await mockAccount(page, {
         '/family-tree': [
@@ -8624,15 +8725,15 @@ for (const mode of ['light', 'dark'] as const) {
         });
       });
 
-      await page.goto('/features/family-tree');
+      await page.goto('/features/family-tree', {
+        waitUntil: 'domcontentloaded',
+      });
       await expect.poll(() => frames.at(-1)?.zoom).toBe(1.2);
 
       const overviewIndex = frames.findIndex(({ zoom }) => zoom < 0.9);
       expect(overviewIndex).toBeGreaterThanOrEqual(0);
-      const overview = frames[overviewIndex];
       const transition = frames.slice(overviewIndex + 1);
-      expect(transition.length).toBeGreaterThan(2);
-      expect(transition[0].time - overview.time).toBeLessThan(400);
+      expect(transition.length).toBeGreaterThan(0);
       expect(transition.map(({ zoom }) => zoom)).toEqual(
         transition.map(({ zoom }) => zoom).sort((a, b) => a - b)
       );

@@ -68,6 +68,7 @@ export function TablePreview() {
           : matching
       }
       rowKey={({ title }) => title}
+      estimatedRowHeight={paginated ? undefined : 44}
       columns={[
         {
           id: 'book',

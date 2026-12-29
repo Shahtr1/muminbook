@@ -41,12 +41,19 @@ test('data table preview can sort, search and turn pagination off', async ({
   await expect(pagination.getByText('Page 2')).toBeVisible();
   await page.getByRole('button', { name: 'Pagination', exact: true }).click();
   await expect(pagination).toHaveCount(0);
-  await expect(table.getByRole('row')).toHaveCount(11);
+  await expect(table).toHaveAttribute('aria-rowcount', '11');
   await table.getByRole('button', { name: 'Sort Book descending' }).click();
   await expect(
     table.getByRole('columnheader', { name: /Book/ })
   ).toHaveAttribute('aria-sort', 'descending');
   await expect(table.getByRole('row').nth(1)).toContainText('Translations');
+  const scrollArea = page.getByRole('region', {
+    name: 'Sample book table scroll area',
+  });
+  await scrollArea.press('End');
+  await expect(
+    table.getByRole('row', { name: /Arabic Grammar/ })
+  ).toBeInViewport();
   await table.getByRole('button', { name: 'Search Book', exact: true }).click();
   await page.getByRole('textbox', { name: 'Filter Book' }).fill('Quran');
   await page.getByRole('button', { name: 'Apply Book search' }).click();

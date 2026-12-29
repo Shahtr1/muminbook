@@ -1,65 +1,46 @@
-import { Box, Grid, chakra } from '@chakra-ui/react';
+import { Grid, chakra } from '@chakra-ui/react';
 import type { Node, NodeProps } from '@xyflow/react';
 import type { createFamilyTree } from '../createFamilyTree';
 import {
   CommonTextNode,
   TreeNode,
 } from '@/features/family-tree/nodes/TreeNode';
+import { ProphetFrame } from './ProphetFrame';
+import {
+  muhammadCard,
+  prophetFrameColor,
+  prophetFrames,
+} from '../prophetFrames';
 
 export const ProphetNode = ({
   data,
 }: NodeProps<Node<ReturnType<typeof createFamilyTree>[number]['data']>>) => {
-  const isBig = data.ulul_azm;
-  const lastProphet = data.uuid === 'muhammad';
-  const width = lastProphet ? 120 : isBig ? 90 : 75;
-  const height = lastProphet ? 60 : isBig ? 50 : 40;
-  const artworkWidth = `${width / 2}px`;
+  const tone = prophetFrameColor(data.uuid);
+  const { width, height } =
+    data.uuid === 'muhammad' ? muhammadCard : prophetFrames[tone];
   return (
     <TreeNode handles={data.handles}>
       <Grid
+        data-prophet-card={tone}
+        data-featured-prophet={data.uuid === 'muhammad' || undefined}
         position="relative"
-        borderRadius="sm"
-        bg="node"
+        bg="green.800"
+        bgGradient="to-br"
+        gradientFrom="green.800"
+        gradientTo="green.900"
+        boxShadow="0 1px 3px rgba(0, 24, 17, 0.24)"
         color="white"
-        w="max-content"
-        maxW={`${width + 20}px`}
+        w={`${width}px`}
         minH={`${height}px`}
-        templateColumns={`${artworkWidth} minmax(${artworkWidth}, 1fr)`}
+        templateColumns={`${height}px minmax(0, 1fr)`}
       >
-        <Box
-          position="relative"
-          bg="white"
-          borderStartRadius="inherit"
-          overflow="hidden"
-        >
-          <chakra.img
-            src={`/images/frames/${data.timeline}.png`}
-            alt=""
-            position="absolute"
-            inset="0"
-            boxSize="100%"
-            objectFit="fill"
-          />
-          <Box
-            w="65%"
-            h="70%"
-            top="50%"
-            left="50%"
-            transform="translate(-50%, -50%)"
-            bgImage={`url("/images/prophets_and_caliphs/pngs/${data.uuid}.png")`}
-            bgSize="contain"
-            bgRepeat="no-repeat"
-            backgroundPosition="center"
-            position="absolute"
-          />
-        </Box>
+        <ProphetFrame tone={tone} uuid={data.uuid} />
         <CommonTextNode data={data} onCard />
         {data.openProphet && (
           <chakra.button
             type="button"
             position="absolute"
             inset="0"
-            borderRadius="inherit"
             cursor="pointer"
             aria-haspopup="dialog"
             aria-label={`About ${data.islamicName || data.arabicName || data.uuid}`}
