@@ -9,8 +9,8 @@ type Sides = [FamilyTreeHandle['id'], FamilyTreeHandle['id']];
 // Use the side of the card for secondary links so each parent remains distinct.
 const sideConnections: Partial<Record<string, Sides>> = {
   'musa:safurah': ['right', 'left'],
-  'muhammad:aisha': ['right', 'left'],
-  'muhammad:hafsa': ['right', 'left'],
+  'muhammad:aisha': ['right', 'bottom'],
+  'muhammad:hafsa': ['right', 'bottom'],
   'muhammad:khadijah': ['right', 'left'],
   'ali:fatimah': ['right', 'left'],
   'uthman:ruqayyah': ['left', 'right'],
