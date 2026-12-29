@@ -45,7 +45,7 @@ export async function getAndroidPrayerLocation({
   } catch {
     return native.locate({ maximumAge }).catch(() => {
       throw new Error(
-        'Could not find your location. Try again or choose a city.'
+        'Could not find your location. Try again outdoors or choose a city.'
       );
     });
   }
