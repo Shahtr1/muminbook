@@ -3,6 +3,8 @@ import type { PlaybackAction } from './playback';
 
 export interface SystemPlaybackState {
   id: number;
+  sessionId: string;
+  recordingId: string;
   title: string;
   artist: string;
   status: 'playing' | 'buffering' | 'paused';
@@ -19,6 +21,7 @@ export type SystemPlaybackCommand = {
 
 export interface SystemPlayback {
   publish: (state: SystemPlaybackState | null) => void;
+  forget?: (sessionId: string, recordingId: string) => void;
   subscribe: (listener: (command: SystemPlaybackCommand) => void) => () => void;
   positionIntervalSeconds?: number;
 }
@@ -67,6 +70,8 @@ export function connectSystemPlayback(
     lastPosition = state.position;
     output.publish({
       id,
+      sessionId: nextSession,
+      recordingId: track.id,
       title: track.title,
       artist: track.reciter,
       status: state.status,
@@ -76,7 +81,18 @@ export function connectSystemPlayback(
     });
   };
 
-  const unsubscribeStore = store.subscribeAll(publish);
+  const unsubscribeStore = store.subscribeAll((changes) => {
+    publish();
+    for (const { session, previous, state } of changes) {
+      if (!output.forget || state.queue === previous.queue) continue;
+      const recording = previous.queue[previous.index];
+      if (
+        recording?.loadAudio &&
+        !state.queue.some(({ id }) => id === recording.id)
+      )
+        output.forget(session, recording.id);
+    }
+  });
   const unsubscribeCommands = output.subscribe((command) => {
     if (!id || command.id !== id || !session) return;
     const state = store.getSession(session);

@@ -15,10 +15,12 @@ const queue = sampleQueue.slice(0, 2).map((track) => ({
 function setup(positionIntervalSeconds?: number) {
   const store = new PlaybackStore({ sessions: new Map(), output: 'sada' });
   const publish = vi.fn();
+  const forget = vi.fn();
   let command: (value: SystemPlaybackCommand) => void = () => {};
   const unsubscribe = vi.fn();
   const disconnect = connectSystemPlayback(store, {
     publish,
+    forget,
     positionIntervalSeconds,
     subscribe(listener) {
       command = listener;
@@ -28,6 +30,7 @@ function setup(positionIntervalSeconds?: number) {
   return {
     store,
     publish,
+    forget,
     command: (value: SystemPlaybackCommand) => command(value),
     disconnect,
     unsubscribe,
@@ -59,6 +62,8 @@ it('publishes the audible session and sends system controls to Sada or Suhuf', (
   });
   const sada = publish.mock.lastCall![0];
   expect(sada).toMatchObject({
+    sessionId: 'sada',
+    recordingId: queue[0].id,
     title: queue[0].title,
     artist: queue[0].reciter,
     status: 'buffering',
@@ -81,6 +86,8 @@ it('publishes the audible session and sends system controls to Sada or Suhuf', (
   });
   const suhuf = publish.mock.lastCall![0];
   expect(suhuf).toMatchObject({
+    sessionId: suhufSession,
+    recordingId: queue[1].id,
     title: queue[1].title,
     position: 12,
     canGoNext: false,
@@ -99,8 +106,8 @@ it('publishes the audible session and sends system controls to Sada or Suhuf', (
   expect(publish).toHaveBeenLastCalledWith(null);
 });
 
-it('skips cued recordings and clock ticks, bounds seeking, and clears on failure', () => {
-  const { store, publish, command, disconnect } = setup();
+it('retains a failed recording for retry and forgets it when the queue is reset', () => {
+  const { store, publish, forget, command, disconnect } = setup();
   const session = 'sada';
   store.dispatch({
     session,
@@ -122,7 +129,9 @@ it('skips cued recordings and clock ticks, bounds seeking, and clears on failure
   expect(next.id).not.toBe(id);
   store.dispatch({ session, action: { type: 'failed' } });
   expect(publish).toHaveBeenLastCalledWith(null);
+  expect(forget).not.toHaveBeenCalled();
   store.dispatch({ session, action: { type: 'reset' } });
   expect(store.getSession(session)).toEqual(initialPlayback);
+  expect(forget).toHaveBeenCalledExactlyOnceWith(session, queue[1].id);
   disconnect();
 });

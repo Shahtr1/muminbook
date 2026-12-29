@@ -48,6 +48,7 @@ public final class RecitationMediaService extends Service {
             !java.util.Objects.equals(latest.getString("artist"), state.getString("artist")) ||
             latest.getBoolean("canGoNext") != state.getBoolean("canGoNext");
         latest = state;
+        if (state != null) SadaWidgetPlayback.save(context, state);
         if (updateWidget) {
             SadaWidget.refresh(context);
         } else {
@@ -64,14 +65,12 @@ public final class RecitationMediaService extends Service {
         }
     }
 
-    static Bundle widgetState() { return latest; }
+    static Bundle widgetState(Context context) {
+        return latest != null ? latest : SadaWidgetPlayback.read(context);
+    }
 
-    static void widgetControl(Context context, String action) {
-        if (action == null) return;
-        if (latest == null) {
-            SadaWidget.refresh(context);
-            return;
-        }
+    static boolean widgetControl(Context context, String action) {
+        if (latest == null) return false;
         String command = switch (action) {
             case "toggle" -> isActive(latest) ? "pause" : "play";
             case "previous", "next" -> action;
@@ -81,6 +80,7 @@ public final class RecitationMediaService extends Service {
             context.sendBroadcast(new Intent(TRANSPORT).setPackage(context.getPackageName())
                 .putExtra("id", latest.getInt("id")).putExtra("action", command));
         }
+        return command != null;
     }
 
     private static boolean isActive(Bundle state) {
@@ -238,7 +238,8 @@ public final class RecitationMediaService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
-        close();
+        if (running == this) publish(this, null);
+        else close();
     }
 
     @Override

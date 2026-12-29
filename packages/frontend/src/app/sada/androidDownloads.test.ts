@@ -7,7 +7,7 @@ import type {
 import {
   downloadGroupProgress,
   downloadFailureMessage,
-  offlinePlayback,
+  preferDownloadedPlayback,
   removeDownloadGroup,
   unreferencedRecordings,
   startAndroidDownloads,
@@ -122,7 +122,7 @@ describe('Android Sada downloads', () => {
     ).toBe(false);
   });
 
-  it('keeps the current local surah and its position, or clears the selection if it is missing', () => {
+  it('keeps the queue and position while preferring any downloaded recordings', () => {
     const state: PlaybackState = {
       queue: [one, two],
       index: 1,
@@ -133,19 +133,14 @@ describe('Android Sada downloads', () => {
       volume: 70,
       muted: false,
     };
-    expect(offlinePlayback(state, { [two.id]: saved[two.id] })).toMatchObject({
-      index: 0,
-      position: 10,
-      queue: [{ id: two.id, local: true }],
+    const playback = preferDownloadedPlayback(state, {
+      [one.id]: saved[one.id],
     });
-    expect(offlinePlayback(state, { [one.id]: saved[one.id] })).toMatchObject({
-      index: 0,
-      position: 0,
-      queue: [],
-      cued: false,
-      repeat: 'all',
-      volume: 70,
+    expect(playback).toMatchObject({
+      ...state,
+      queue: [{ ...one, local: true }, two],
     });
+    expect(playback.queue[0].loadAudio).toBe(one.loadAudio);
   });
 
   it('enqueues only missing recordings and preserves the selected network policy', async () => {

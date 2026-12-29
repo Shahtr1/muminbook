@@ -39,6 +39,8 @@ public final class RecitationMediaPlugin extends Plugin {
         var state = data == null ? null : new Bundle();
         if (state != null) {
             state.putInt("id", data.optInt("id"));
+            state.putString("sessionId", data.optString("sessionId"));
+            state.putString("recordingId", data.optString("recordingId"));
             state.putString("title", data.optString("title"));
             state.putString("artist", data.optString("artist"));
             state.putString("status", data.optString("status"));
@@ -53,6 +55,16 @@ public final class RecitationMediaPlugin extends Plugin {
             } catch (IllegalStateException | SecurityException error) {
                 call.reject("Could not show Android recitation controls", error);
             }
+        });
+    }
+
+    @PluginMethod
+    public void forget(PluginCall call) {
+        String session = call.getString("sessionId", "");
+        String recording = call.getString("recordingId", "");
+        getActivity().runOnUiThread(() -> {
+            SadaWidgetPlayback.forget(getContext(), session, recording);
+            call.resolve();
         });
     }
 

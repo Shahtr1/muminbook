@@ -285,33 +285,19 @@ export function planDownloadRemoval(
   };
 }
 
-export function offlinePlayback(
+export function preferDownloadedPlayback(
   state: PlaybackState,
   status: DownloadStatus
 ): PlaybackState {
-  const current = state.queue[state.index];
-  const queue = state.queue
-    .map((track) => localRecitation(track, status))
-    .filter((track): track is Recitation => Boolean(track));
-  const index = current ? queue.findIndex(({ id }) => id === current.id) : -1;
+  const preferDownload = (track: Recitation) => {
+    const download = localRecitation(track, status);
+    // The restored loader rechecks the file and applies the current online policy.
+    return download ? { ...download, loadAudio: track.loadAudio } : track;
+  };
   return {
     ...state,
-    queue: index < 0 ? [] : queue,
-    index: Math.max(index, 0),
-    originalQueue:
-      index < 0
-        ? undefined
-        : state.originalQueue?.flatMap(
-            (track) => localRecitation(track, status) ?? []
-          ),
-    ...(index < 0 && {
-      position: 0,
-      cued: false,
-      finished: false,
-      mediaDuration: undefined,
-      origin: undefined,
-      queueReciter: undefined,
-    }),
+    queue: state.queue.map(preferDownload),
+    originalQueue: state.originalQueue?.map(preferDownload),
   };
 }
 

@@ -1,6 +1,9 @@
-import { Button, chakra, Flex, Text } from '@chakra-ui/react';
+import { chakra, Flex, Text } from '@chakra-ui/react';
 import {
   sadaIdentity,
+  SadaOnlineAccess,
+  SadaPlaybackSession,
+  sadaPlaybackSessionId,
   sadaWindowAppearance,
   SadaWindow,
 } from '@muminbook/sada';
@@ -11,65 +14,78 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { windowTabActionStyles } from '@muminbook/web/ui/theme/WindowTabAppearance';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
-import { useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import useAuth from '@/features/auth/useAuth';
+import {
+  isWaitingForBackend,
+  subscribeToBackend,
+} from '@/lib/api/backendConnection';
 import { SignInIcon } from '../icons/SignInIcon';
 import { WindowNavbar } from '../navigation/WindowNavbar';
 import { useOnline } from '../platform/useOnline';
 import { useAndroidSadaDownloads } from './useAndroidSadaDownloads';
-import { androidSadaDownloadsPath, sadaRoute } from './sadaPaths';
+import { sadaRoute } from './sadaPaths';
+import { useSadaWidgetResume } from './hooks/useSadaWidgetResume';
 import {
   loadAndroidSadaText,
   useOfflineSadaEditionKey,
 } from './androidSadaText';
 
 export function AndroidSadaDownloadsRoute() {
-  const [search] = useSearchParams();
   return (
     <WindowAppearanceContext.Provider value={sadaWindowAppearance}>
       <ModalProvider>
-        {search.get('entry') === 'widget' ? (
-          <WidgetLaunch />
-        ) : (
-          <DownloadsWindow />
-        )}
+        <DownloadsWindow />
       </ModalProvider>
     </WindowAppearanceContext.Provider>
   );
 }
 
-function WidgetLaunch() {
-  const online = useOnline();
-  const session = useAuth({ enabled: online, refetchOnMount: 'always' });
-  if (
-    online &&
-    (session.isFetching || (session.isPending && !session.isPaused))
-  )
-    return <Loader role="status" aria-label="Loading Sada" height="100dvh" />;
-
-  return (
-    <Navigate
-      to={
-        online && session.user && !session.isError && !session.isPaused
-          ? sadaRoute
-          : androidSadaDownloadsPath
-      }
-      replace
-    />
-  );
-}
-
 function DownloadsWindow() {
   const online = useOnline();
+  const [search] = useSearchParams();
+  const waitingForBackend = useSyncExternalStore(
+    subscribeToBackend,
+    isWaitingForBackend
+  );
   const client = useQueryClient();
   const offlineEditionKey = useOfflineSadaEditionKey();
-  const session = useAuth({ enabled: online });
-  const user = session.error?.status === 401 ? undefined : session.user;
-  const { downloads } = useAndroidSadaDownloads(false, true);
+  const session = useAuth({
+    enabled: online,
+    refetchOnMount: search.get('entry') === 'widget' ? 'always' : true,
+    refetchOnReconnect: 'always',
+  });
+  const guest = session.error?.status === 401;
+  const user = guest ? undefined : session.user;
+  const access =
+    !online || session.isPaused
+      ? 'offline'
+      : session.isFetching || session.isPending
+        ? waitingForBackend
+          ? 'starting'
+          : 'checking'
+        : session.isError && !guest
+          ? 'unavailable'
+          : user
+            ? 'ready'
+            : 'guest';
+  const { downloads, status } = useAndroidSadaDownloads(false, true);
   const [nowPlaying, setNowPlaying] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  const [playbackSession, setPlaybackSession] = useState(sadaPlaybackSessionId);
+  const onWidgetPlay = useCallback((sessionId: string) => {
+    setPlaybackSession(sessionId);
+    setNowPlaying(true);
+    setListOpen(false);
+  }, []);
+  useSadaWidgetResume({
+    access,
+    status,
+    downloadsPending: !downloads || downloads.pending,
+    onPlay: onWidgetPlay,
+  });
   const navigate = useNavigate();
   const { icon } = useSemanticColors();
   if (!downloads) return null;
@@ -114,29 +130,31 @@ function DownloadsWindow() {
           }}
         />
       </WindowAppearanceContext.Provider>
-      {user && online && (
-        <Button size="sm" variant="ghost" alignSelf="center" asChild>
-          <Link to={sadaRoute}>Open Sada online</Link>
-        </Button>
-      )}
+      <SadaOnlineAccess
+        status={access}
+        onOpen={() => void navigate(sadaRoute)}
+        onRetry={() => void session.refetch()}
+      />
       <Flex flex={1} minH={0} minW={0} direction="column">
         {downloads.pending ? (
           <Loader role="status" aria-label="Loading Sada" />
         ) : (
-          <SadaWindow
-            downloads={downloads}
-            downloadsOnly
-            allowOnlineText={online && Boolean(user)}
-            offlineEditionKey={offlineEditionKey}
-            offlineText={(set, surah) =>
-              loadAndroidSadaText(client, online && Boolean(user), set, surah)
-            }
-            catalog={downloads.entries.flatMap(({ ready }) => ready)}
-            nowPlaying={nowPlaying}
-            listOpen={listOpen}
-            onViewChange={setNowPlaying}
-            onListChange={setListOpen}
-          />
+          <SadaPlaybackSession id={playbackSession}>
+            <SadaWindow
+              downloads={downloads}
+              downloadsOnly
+              allowOnlineText={online && Boolean(user)}
+              offlineEditionKey={offlineEditionKey}
+              offlineText={(set, surah) =>
+                loadAndroidSadaText(client, online && Boolean(user), set, surah)
+              }
+              catalog={downloads.entries.flatMap(({ ready }) => ready)}
+              nowPlaying={nowPlaying}
+              listOpen={listOpen}
+              onViewChange={setNowPlaying}
+              onListChange={setListOpen}
+            />
+          </SadaPlaybackSession>
         )}
       </Flex>
     </Flex>

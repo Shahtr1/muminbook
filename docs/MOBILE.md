@@ -79,7 +79,8 @@ The compass dialog can use your current location or the saved prayer location fo
 
 ### Sada widget and download progress
 
-- Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tapping the widget opens Sada online when you're signed in and connected, or Downloads otherwise. Long-press the Muminbook launcher icon for the **Sada** shortcut, which opens Downloads directly.
+- Add **Sada** from the widget picker for playback controls and progress. Resize it horizontally for previous and next controls. Tap the widget card to open Downloads immediately. Sada checks the online connection in the background and offers **Open Sada online** when your session is ready. Long-press the Muminbook launcher icon for the **Sada** shortcut to Downloads.
+- The widget remembers the last recitation and its progress after Muminbook closes. Play reopens Muminbook and resumes from the saved position, using a downloaded recording when available. Streaming requires an internet connection and a signed-in session. Previous and next use the saved playback queue.
 - Android can show progress for recitations, books, account data, and text exports in the **Downloads** notification channel. Allow notifications in the device settings to see this progress.
 - Sada recitations and offline books share a download queue. While one request is running, the next shows **Added to queue** with a clock icon. Progress appears when it starts, and a checkmark shows that it is saved. In Sada, you can cancel a queued request or a download that is waiting for an allowed network. Queued requests are kept for the current app session.
 

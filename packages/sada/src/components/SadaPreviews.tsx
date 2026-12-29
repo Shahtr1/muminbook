@@ -24,6 +24,7 @@ import {
 import type { SadaDownloads } from '../downloads';
 import { SadaReciterStyles } from './SadaBrowseTabs';
 import { SadaLibrary } from './SadaLibrary';
+import { SadaOnlineAccess } from './SadaOnlineAccess';
 
 export function SadaReciterStylesPreview() {
   const palette = useSadaPalette();
@@ -60,6 +61,7 @@ function DownloadsPreview() {
     'empty' | 'queued' | 'downloading' | 'ready' | 'failed'
   >('empty');
   const [mobileData, setMobileData] = useState(false);
+  const [online, setOnline] = useState(false);
   const group = recordingDownloadGroup(previewRecitations[0]);
   const downloads: SadaDownloads = {
     entries:
@@ -127,6 +129,11 @@ function DownloadsPreview() {
             </>
           )}
         </Stack>
+        <SadaOnlineAccess
+          status={online ? 'ready' : 'unavailable'}
+          onOpen={() => setOnline(false)}
+          onRetry={() => setOnline(true)}
+        />
         <SadaDownloadLibrary downloads={downloads} />
       </Box>
     </SadaPlaybackProvider>

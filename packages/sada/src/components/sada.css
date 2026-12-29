@@ -755,6 +755,73 @@
     0 10px 30px var(--sada-shadow);
 }
 
+.sada-online-access {
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding-inline: 8px;
+}
+
+.sada-online-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
+  border: 1px solid var(--sada-dockBorder);
+  border-radius: 999px;
+  background: var(--sada-glass-background);
+  padding-inline: 10px;
+  color: var(--sada-muted);
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.sada-online-pill:is(
+    [data-status='checking'],
+    [data-status='starting']
+  )::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sada-accent);
+}
+
+.sada-online-pill[data-status='ready'] {
+  padding-inline: 0;
+}
+
+.sada-online-status:empty {
+  display: none;
+}
+
+.sada-online-pill button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: var(--sada-accent);
+  font-weight: 600;
+  border-radius: inherit;
+}
+
+.sada-online-pill[data-status='ready'] button {
+  min-height: 26px;
+  padding-inline: 10px;
+}
+
+.sada-online-pill button:is(:hover, :focus-visible) {
+  background: var(--sada-iconHover);
+}
+
+.sada-online-pill button:focus-visible {
+  outline: 1px solid var(--sada-focus);
+  outline-offset: 1px;
+}
+
 .sada-widget-extension {
   color: var(--sada-accent);
   font-size: 11px;

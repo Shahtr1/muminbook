@@ -1,12 +1,14 @@
 package com.muminbook.app.recitation;
 
 import android.app.PendingIntent;
+import android.app.ActivityOptions;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 import com.muminbook.app.R;
@@ -30,7 +32,10 @@ public final class SadaWidget extends AppWidgetProvider {
     @Override
     public void onReceive(Context context, Intent intent) {
         if (CONTROL.equals(intent.getAction())) {
-            RecitationMediaService.widgetControl(context, intent.getStringExtra("control"));
+            // Replace pre-upgrade widget intents retained by the launcher.
+            refresh(context);
+        } else if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
+            refresh(context);
         } else {
             super.onReceive(context, intent);
         }
@@ -61,13 +66,12 @@ public final class SadaWidget extends AppWidgetProvider {
     }
 
     private static void show(Context context, AppWidgetManager manager, int id, Bundle options) {
-        var current = RecitationMediaService.widgetState();
+        var current = RecitationMediaService.widgetState(context);
         boolean playing = current != null && ("playing".equals(current.getString("status")) ||
             "buffering".equals(current.getString("status")));
         boolean wide = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) >= WIDE_WIDTH;
         var views = new RemoteViews(context.getPackageName(), R.layout.sada_widget);
-        var open = PendingIntent.getActivity(context, 0, WidgetNavigationPlugin.open(context, WidgetNavigationPlugin.OPEN_SADA_WIDGET),
-            PendingIntent.FLAG_IMMUTABLE);
+        var open = activity(context, 0, WidgetNavigationPlugin.open(context, WidgetNavigationPlugin.OPEN_SADA_WIDGET));
         views.setTextViewText(R.id.sada_widget_title, current == null
             ? context.getString(R.string.sada_widget) : current.getString("title"));
         views.setTextViewText(R.id.sada_widget_reciter, current == null
@@ -88,8 +92,17 @@ public final class SadaWidget extends AppWidgetProvider {
     }
 
     private static PendingIntent control(Context context, int request, String action) {
-        return PendingIntent.getBroadcast(context, request,
-            new Intent(context, SadaWidget.class).setAction(CONTROL).putExtra("control", action),
-            PendingIntent.FLAG_IMMUTABLE);
+        return activity(context, request, new Intent(context, SadaWidgetControlActivity.class).setAction(action));
+    }
+
+    private static PendingIntent activity(Context context, int request, Intent intent) {
+        var options = ActivityOptions.makeBasic();
+        if (Build.VERSION.SDK_INT >= 36) {
+            options.setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE);
+        } else if (Build.VERSION.SDK_INT >= 35) {
+            options.setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+        }
+        return PendingIntent.getActivity(context, request, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE, options.toBundle());
     }
 }
