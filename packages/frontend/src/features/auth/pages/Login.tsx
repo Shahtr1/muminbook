@@ -34,7 +34,9 @@ const Login = () => {
   const { surface } = useSemanticColors();
   const online = useOnline();
 
-  const redirectUrl = location.state?.redirectUrl || '/';
+  const redirectUrl = isAndroidApp
+    ? '/dashboard'
+    : location.state?.redirectUrl || '/';
 
   useEffect(() => {
     void warmBackend();

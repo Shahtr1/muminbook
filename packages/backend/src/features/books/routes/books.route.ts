@@ -5,6 +5,7 @@ import {
   setFavouriteBookHandler,
 } from '../controllers/book-favourites.controller.js';
 import {
+  getChapterAudioFilesHandler,
   getChapterRecitationHandler,
   getRecitationCatalogHandler,
 } from '../controllers/chapter-recitation.controller.js';
@@ -28,6 +29,10 @@ booksRoutes.get('/quran-dashboard', getQuranDashboardHandler);
 booksRoutes.get('/surahs', getSurahHandler);
 booksRoutes.get('/juz', getJuzHandler);
 booksRoutes.get('/quran-recitations', getRecitationCatalogHandler);
+booksRoutes.get(
+  '/quran-recitations/:recordingSetId',
+  getChapterAudioFilesHandler
+);
 booksRoutes.get(
   '/quran-recitations/:recordingSetId/:surah',
   getChapterRecitationHandler

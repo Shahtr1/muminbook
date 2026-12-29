@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createQuranFoundationClient } from '../services/quran-foundation.client.js';
+import { parseChapterAudioFiles } from '../services/chapter-recitation.service.js';
 
 const tokenResponse = () =>
   Response.json({ access_token: 'test-access-token' });
@@ -20,6 +21,57 @@ const syncPage = (
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('loads download URLs and sizes for a reciter in one request', async () => {
+  const payload = {
+    audio_files: [
+      {
+        chapter_id: 1,
+        audio_url: '//download.quranicaudio.com/one.mp3',
+        file_size: 4000,
+        duration: 3000,
+      },
+      {
+        chapter_id: 2,
+        audio_url: 'http://download.quranicaudio.com/two.mp3',
+        file_size: 5000,
+      },
+      {
+        chapter_id: 3,
+        audio_url: 'https://download.quranicaudio.com/three.mp3',
+        file_size: 0,
+      },
+      {
+        chapter_id: 115,
+        audio_url: 'https://download.quranicaudio.com/extra.mp3',
+        file_size: 2000,
+      },
+    ],
+  };
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(tokenResponse())
+    .mockResolvedValueOnce(Response.json(payload));
+  vi.stubGlobal('fetch', fetch);
+  const client = await createQuranFoundationClient(
+    'audio-list-test',
+    'test-secret',
+    'content'
+  );
+  expect(parseChapterAudioFiles(await client.chapterAudioFiles(7))).toEqual([
+    {
+      surah: 1,
+      audioUrl: 'https://download.quranicaudio.com/one.mp3',
+      fileSizeBytes: 4000,
+      durationMs: 3000,
+    },
+    { surah: 3, audioUrl: 'https://download.quranicaudio.com/three.mp3' },
+  ]);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(String(fetch.mock.calls[1][0])).toBe(
+    'https://apis.quran.foundation/content/api/v4/chapter_recitations/7'
+  );
 });
 
 it('replaces a rejected content token and retries the chapter request once', async () => {

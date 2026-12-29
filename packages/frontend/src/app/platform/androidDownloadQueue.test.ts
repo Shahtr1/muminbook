@@ -8,7 +8,10 @@ import {
   waitForSadaDownload,
   type DownloadStatus,
 } from '../sada/androidDownloads';
-import { loadAndroidSadaRecording } from '../sada/androidSadaText';
+import {
+  loadAndroidSadaRecording,
+  prepareAndroidSadaDownloads,
+} from '../sada/androidSadaText';
 import {
   getOfflineTransfers,
   saveOfflineEdition,
@@ -151,6 +154,63 @@ it('still submits audio to Android when optional ayah timings cannot be saved', 
     expect.objectContaining({ key: '7:1', url: chapter.audioUrl })
   );
 });
+
+it('enqueues a reciter from one size-aware request before loading ayah timings', async () => {
+  bridge.status.mockResolvedValue({});
+  bridge.enqueue.mockResolvedValue(undefined);
+  const files = [
+    { surah: 1, audioUrl: chapter.audioUrl, fileSizeBytes: 11_000_000 },
+    {
+      surah: 2,
+      audioUrl: 'https://download.quranicaudio.com/other.mp3',
+      fileSizeBytes: 130_000_000,
+    },
+  ];
+  const listPath = '/books/quran-recitations/7';
+  api.get.mockImplementation(async (path) =>
+    path === listPath ? files : chapter
+  );
+  const loader = prepareAndroidSadaDownloads(new QueryClient(), true);
+
+  await startAndroidDownloads(
+    [...first.tracks, ...second.tracks],
+    false,
+    loader.resolve
+  );
+  expect(api.get).toHaveBeenCalledExactlyOnceWith(listPath, expect.anything());
+  expect(bridge.enqueue).toHaveBeenCalledWith(
+    expect.objectContaining({ key: '7:2', fileSizeBytes: 130_000_000 })
+  );
+  expect(writeAndroidReadingData).not.toHaveBeenCalled();
+  await expect(loader.readTimings(first.tracks[0])).resolves.toEqual(
+    chapter.timings
+  );
+  await expect(loader.readTimings(second.tracks[0])).resolves.toBeUndefined();
+});
+
+it.each([false, true])(
+  'looks up missing files per surah when bulk lookup fails or returns incomplete data (%s)',
+  async (failed) => {
+    const listPath = '/books/quran-recitations/7';
+    api.get.mockImplementation(async (path) => {
+      if (path !== listPath) return chapter;
+      if (failed) throw { status: 404 };
+      return [];
+    });
+    const loader = prepareAndroidSadaDownloads(new QueryClient(), true);
+
+    await Promise.all([
+      loader.resolve(first.tracks[0]),
+      loader.resolve(second.tracks[0]),
+    ]);
+    expect(api.get.mock.calls.map(([path]) => path)).toEqual([
+      listPath,
+      chapterUrl,
+      '/books/quran-recitations/7/2',
+    ]);
+    expect(writeAndroidReadingData).toHaveBeenCalledTimes(2);
+  }
+);
 
 it('deduplicates a book request, skips a canceled recitation, and continues after a book fails', async () => {
   const revision = Promise.withResolvers<{ revision: null }>();

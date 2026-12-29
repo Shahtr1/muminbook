@@ -90,7 +90,10 @@ export function buildSahihDataset(
   });
 }
 
-type SahihClient = Awaited<ReturnType<typeof createQuranFoundationClient>>;
+type SahihClient = Pick<
+  Awaited<ReturnType<typeof createQuranFoundationClient>>,
+  'sync' | 'snapshot' | 'translationResources'
+>;
 
 function sahihChanges(client: SahihClient): QuranFoundationClient {
   return {

@@ -113,7 +113,7 @@ function DownloadsWindow() {
                   css={windowTabActionStyles}
                   _hover={{ bg: icon.hover }}
                 >
-                  <Link to="/login" state={{ redirectUrl: sadaRoute }}>
+                  <Link to="/login">
                     <SignInIcon size={18} />
                   </Link>
                 </chakra.a>

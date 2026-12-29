@@ -15,6 +15,7 @@ import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Environment;
 import android.os.Build;
+import android.text.format.Formatter;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -47,10 +48,10 @@ public class RecitationDownloadsPlugin extends Plugin {
     private static final String DOWNLOAD_PREFS = "sada-downloads";
     private static final int MAX_BATCH_ITEMS = 570;
     private static final int MAX_BATCHES = 4;
-    private static final int MAX_RECORDINGS = 1_000;
-    private static final long MAX_LIBRARY_BYTES = 4L * 1024 * 1024 * 1024;
+    private static final long FREE_SPACE_RESERVE = 512L * 1024 * 1024;
     private static final long UNKNOWN_RECORDING_BYTES = 32L * 1024 * 1024;
-    private static final String LIBRARY_FULL = "Sada's download storage limit has been reached. Remove a saved recitation to continue.";
+    private static final String DEVICE_FULL = "Not enough free space on this device. Free up storage and retry.";
+    private static final String STORAGE_FULL = "SADA_STORAGE_FULL";
     private static final String CAPACITY_PENDING = "SADA_CAPACITY_PENDING";
     private static WeakReference<RecitationDownloadsPlugin> current = new WeakReference<>(null);
     private DownloadManager manager;
@@ -129,27 +130,39 @@ public class RecitationDownloadsPlugin extends Plugin {
             || "audio.quran.com".equalsIgnoreCase(host);
     }
 
-    private boolean hasLibraryCapacity(String key, long reservation) {
-        long usedBytes = 0;
-        long fileBytes = 0;
-        int items = 0;
+    static long downloadSpace(long usableBytes, long reservingBytes) {
+        return Math.max(0, usableBytes - FREE_SPACE_RESERVE) - reservingBytes;
+    }
+
+    static long remainingTransferSpace(long reserved, long written) {
+        return Math.max(0, reserved - written);
+    }
+
+    private String storageError(String key, File volume, long reservation) {
+        long remaining = downloadSpace(volume.getUsableSpace(), reservation);
+        if (remaining < 0) return STORAGE_FULL;
         for (var entry : recordings.getAll().entrySet()) {
-            String existing = entry.getKey();
-            if (!RecordingKey.isValid(existing) || existing.equals(key) || !(entry.getValue() instanceof Long)) continue;
-            items++;
-            long savedBytes = recordingFile(existing).length();
-            fileBytes += savedBytes;
-            usedBytes += Math.max(savedBytes, recordings.getLong("bytes:" + existing, savedBytes == 0 ? UNKNOWN_RECORDING_BYTES : 0));
+            if (!entry.getKey().startsWith("bytes:") || !(entry.getValue() instanceof Long reserved) || reserved <= 0) continue;
+            String existing = entry.getKey().substring("bytes:".length());
+            if (!RecordingKey.isValid(existing) || existing.equals(key)) continue;
+            remaining -= remainingTransferSpace(reserved, recordingFile(volume, existing).length());
+            if (remaining < 0) return CAPACITY_PENDING;
         }
-        if (items >= MAX_RECORDINGS || fileBytes + reservation > MAX_LIBRARY_BYTES)
-            throw new IllegalStateException(LIBRARY_FULL);
-        return usedBytes + reservation <= MAX_LIBRARY_BYTES;
+        return null;
+    }
+
+    private File recordingVolume() {
+        File directory = getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+        if (directory == null) throw new IllegalStateException("Storage is unavailable");
+        return directory;
+    }
+
+    private static File recordingFile(File directory, String key) {
+        return new File(directory, DIRECTORY + "/" + key.replace(':', '-') + ".mp3");
     }
 
     private File recordingFile(String key) {
-        File directory = getContext().getExternalFilesDir(Environment.DIRECTORY_MUSIC);
-        if (directory == null) throw new IllegalStateException("Storage is unavailable");
-        return new File(directory, DIRECTORY + "/" + key.replace(':', '-') + ".mp3");
+        return recordingFile(recordingVolume(), key);
     }
 
     @PluginMethod
@@ -180,18 +193,23 @@ public class RecitationDownloadsPlugin extends Plugin {
                 return;
             }
             long duration = Math.min(6L * 60 * 60_000, Math.max(0L, call.getData().optLong("durationMs", 0L)));
-            long reservation = duration > 0 ? Math.max(2L * 1024 * 1024, duration * 32) : UNKNOWN_RECORDING_BYTES;
-            if (!hasLibraryCapacity(key, reservation)) {
+            long fileSize = call.getData().optLong("fileSizeBytes", 0L);
+            long reservation = fileSize > 0 ? fileSize : duration > 0
+                ? Math.max(2L * 1024 * 1024, duration * 32) : UNKNOWN_RECORDING_BYTES;
+            File volume = recordingVolume();
+            String storageError = storageError(key, volume, reservation);
+            if (CAPACITY_PENDING.equals(storageError)) {
                 // Refresh completed transfers before deferring this recording. DownloadManager can
                 // finish a file between the progress poll and this enqueue call.
                 snapshot();
-                if (!hasLibraryCapacity(key, reservation)) {
-                    call.reject(LIBRARY_FULL, CAPACITY_PENDING);
-                    return;
-                }
+                storageError = storageError(key, volume, reservation);
+            }
+            if (storageError != null) {
+                call.reject(DEVICE_FULL, storageError);
+                return;
             }
             if (previous >= 0) manager.remove(previous);
-            File file = recordingFile(key);
+            File file = recordingFile(volume, key);
             File directory = file.getParentFile();
             if (directory == null || (!directory.isDirectory() && !directory.mkdirs())) {
                 throw new IllegalStateException("Storage is unavailable");
@@ -281,9 +299,14 @@ public class RecitationDownloadsPlugin extends Plugin {
     private synchronized void publishBatchProgress() {
         if (batches.isEmpty()) return;
         try {
-            Map<String, JSObject> states = snapshot();
             Set<String> batchKeys = new LinkedHashSet<>();
             for (Batch batch : batches.values()) batchKeys.addAll(batch.keys);
+            Map<Long, String> ids = new HashMap<>();
+            for (String key : batchKeys) {
+                long id = recordings.getLong(key, -1);
+                if (id >= 0) ids.put(id, key);
+            }
+            Map<String, JSObject> states = snapshot(ids);
             String batchTitle = batches.size() == 1 ? batches.values().iterator().next().title : "Sada downloads";
             boolean preparingBatch = batches.values().stream().anyMatch(batch -> batch.preparing);
             int ready = 0;
@@ -291,18 +314,37 @@ public class RecitationDownloadsPlugin extends Plugin {
             int active = 0;
             int waiting = 0;
             int total = batchKeys.size();
+            long transferred = 0;
+            long expected = 0;
+            int sizesKnown = 0;
+            double surahProgress = 0;
             for (String key : batchKeys) {
                 JSObject entry = states.get(key);
                 String state = entry == null ? "failed" : entry.getString("state");
-                if ("ready".equals(state)) ready++;
+                if ("ready".equals(state)) {
+                    ready++;
+                    surahProgress++;
+                }
                 else if ("waiting".equals(state)) waiting++;
                 else if ("active".equals(state)) active++;
                 else if (!preparingBatch) failed++;
+                if (entry != null) {
+                    long size = entry.optLong("totalBytes", 0);
+                    if (size > 0) {
+                        expected += size;
+                        transferred += Math.min(size, entry.optLong("downloadedBytes", 0));
+                        sizesKnown++;
+                    }
+                    surahProgress += entry.optDouble("progress", 0);
+                }
             }
             boolean running = preparingBatch || active + waiting > 0;
             String message = ready + " of " + total + " surahs saved";
             if (failed > 0) message += " · " + failed + " failed";
-            else if (waiting > 0 && active == 0 && !preparingBatch) message += " · Waiting for network";
+            else if (waiting > 0 && active == 0) message += " · Waiting for network";
+            else if (running && transferred > 0) message += " · " + Formatter.formatShortFileSize(getContext(), transferred) + " transferred";
+            int percent = sizesKnown == total && expected > 0
+                ? (int) (100.0 * transferred / expected) : (int) (100 * surahProgress / total);
             var launch = getContext().getPackageManager().getLaunchIntentForPackage(getContext().getPackageName());
             var open = launch == null ? null : PendingIntent.getActivity(getContext(), 0, launch, PendingIntent.FLAG_IMMUTABLE);
             var cancel = new Intent(getContext(), RecitationDownloadCancelReceiver.class);
@@ -311,7 +353,7 @@ public class RecitationDownloadsPlugin extends Plugin {
                     cancel, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)
             ).build() : null;
             DownloadNotifications.show(getContext(), null, NOTIFICATION_ID, batchTitle, message,
-                total, ready, running, !running && failed == 0, open, cancelAction);
+                100, percent, running, !running && failed == 0, open, cancelAction);
             if (!running) batches.clear();
         } catch (RuntimeException error) {
             // Android may temporarily make the download service or storage unavailable.
@@ -322,7 +364,23 @@ public class RecitationDownloadsPlugin extends Plugin {
     public synchronized void status(PluginCall call) {
         JSObject result = new JSObject();
         try {
-            snapshot().forEach(result::put);
+            var requested = call.getArray("keys");
+            if (requested == null) {
+                snapshot().forEach(result::put);
+            } else {
+                if (requested.length() > MAX_BATCH_ITEMS) {
+                    call.reject("Too many recitations requested");
+                    return;
+                }
+                Map<Long, String> ids = new HashMap<>();
+                for (int index = 0; index < requested.length(); index++) {
+                    String key = requested.optString(index);
+                    if (!RecordingKey.isValid(key)) continue;
+                    long id = recordings.getLong(key, -1);
+                    if (id >= 0) ids.put(id, key);
+                }
+                snapshot(ids).forEach(result::put);
+            }
             call.resolve(result);
         } catch (RuntimeException error) {
             call.reject("Could not read the recitation downloads", error);
@@ -365,6 +423,8 @@ public class RecitationDownloadsPlugin extends Plugin {
                     if (recordings.contains("bytes:" + key)) recordings.edit().remove("bytes:" + key).apply();
                     entry.put("state", "ready");
                     entry.put("url", Uri.fromFile(file).toString());
+                    entry.put("totalBytes", file.length());
+                    entry.put("downloadedBytes", file.length());
                     long duration = recordingDuration(key, file);
                     if (duration > 0) entry.put("duration", duration / 1000.0);
                 } else if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_SUCCESSFUL) {
@@ -380,6 +440,9 @@ public class RecitationDownloadsPlugin extends Plugin {
                             recordings.edit().putLong("bytes:" + key, length).apply();
                         entry.put("progress", Math.min(1, (double) received / length));
                     }
+                    long size = length > 0 ? length : recordings.getLong("bytes:" + key, 0);
+                    if (size > 0) entry.put("totalBytes", size);
+                    entry.put("downloadedBytes", Math.max(0, received));
                 }
                 states.put(key, entry);
             }

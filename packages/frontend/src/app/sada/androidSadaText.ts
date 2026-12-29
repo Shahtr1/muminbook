@@ -1,8 +1,10 @@
 import type { OfflineSadaText } from '@muminbook/sada';
 import {
+  chapterAudioFiles,
   chapterRecitation,
   quranChapterRecordingId,
   type ChapterRecitation,
+  type ChapterAudioFile,
 } from '@muminbook/web/reading/api/quranRecitations';
 import type { Recitation } from '@muminbook/sada';
 import type { QueryClient } from '@tanstack/react-query';
@@ -52,6 +54,45 @@ export async function loadAndroidSadaRecording(
     () => undefined
   );
   return recording;
+}
+
+export function prepareAndroidSadaDownloads(
+  client: QueryClient,
+  bulk: boolean
+) {
+  const manifests = new Map<string, Promise<Map<number, ChapterAudioFile>>>();
+  const timingFiles = new Map<string, ChapterAudioFile>();
+  return {
+    async resolve(track: Recitation) {
+      const set = track.recordingSetId;
+      if (set && bulk) {
+        let manifest = manifests.get(set);
+        if (!manifest) {
+          manifest = client
+            .fetchQuery(chapterAudioFiles(set))
+            .then((files) => new Map(files.map((file) => [file.surah, file])))
+            .catch(() => new Map<number, ChapterAudioFile>());
+          manifests.set(set, manifest);
+        }
+        const file = (await manifest).get(track.surah);
+        if (file) {
+          timingFiles.set(track.id, file);
+          return file;
+        }
+      }
+      return loadAndroidSadaRecording(client, track);
+    },
+    async readTimings(track: Recitation) {
+      const file = timingFiles.get(track.id);
+      if (!file || !track.recordingSetId) return;
+      const alreadySaved = await readAndroidReadingData(timingsKey(track.id));
+      if (alreadySaved !== undefined) return;
+      const recording = await client.fetchQuery(
+        chapterRecitation(track.recordingSetId, track.surah)
+      );
+      if (recording.audioUrl === file.audioUrl) return recording.timings;
+    },
+  };
 }
 
 export async function loadAndroidSadaText(
