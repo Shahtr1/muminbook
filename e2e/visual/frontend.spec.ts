@@ -8181,9 +8181,9 @@ for (const mode of ['light', 'dark'] as const) {
         waitUntil: 'domcontentloaded',
       });
       const tree = page.locator('.react-flow');
-      await expect(
-        tree.getByRole('button', { name: 'Fit View' })
-      ).toBeVisible({ timeout: 15_000 });
+      await expect(tree.getByRole('button', { name: 'Fit View' })).toBeVisible({
+        timeout: 15_000,
+      });
       await expect(
         tree.getByRole('button', { name: /^About Muhammad/ })
       ).toBeInViewport();
