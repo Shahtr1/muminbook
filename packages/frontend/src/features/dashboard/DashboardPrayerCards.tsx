@@ -470,7 +470,7 @@ export function QiblaCompass({
   if (livePosition && bearing !== undefined && heading === undefined) {
     if (reading?.interference)
       compassHint =
-        'Magnetic interference detected. Move away from magnets and metal.';
+        'Compass readings suggest magnetic interference. Move away from magnets and metal.';
     else if (reading?.calibrate)
       compassHint =
         'Low compass accuracy. Move your phone in a figure eight to calibrate.';

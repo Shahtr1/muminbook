@@ -28,9 +28,7 @@ export interface FileTreeAppearance {
   folderIconSize?: string;
   fileIconSize?: string;
   labelSize?: string;
-  tooltipVariant?: 'inverted';
   showTooltipArrow?: boolean;
-  nativeLabelTooltip?: boolean;
   fitWidth?: boolean;
   row?: Pick<FlexProps, 'p' | 'bg' | 'borderRadius' | '_hover' | 'gap'>;
   rowHeight?: number;
@@ -111,19 +109,16 @@ function TreeLabel({
       whiteSpace="nowrap"
       flexShrink={appearance?.fitWidth ? 1 : 0}
       truncate={appearance?.fitWidth}
-      title={appearance?.nativeLabelTooltip ? name : undefined}
       {...props}
     >
       {name}
     </Text>
   );
-  if (appearance?.nativeLabelTooltip) return label;
 
   return (
     <Tooltip
       content={name}
       showArrow={appearance?.showTooltipArrow ?? true}
-      variant={appearance?.tooltipVariant}
       positioning={{ placement: 'right-end' }}
     >
       {label}

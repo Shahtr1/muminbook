@@ -6,8 +6,14 @@ import {
   androidSadaWidgetPath,
 } from '../sada/sadaPaths';
 import { isAndroidApp } from './platform';
+import { stageSadaWidgetControl } from '../sada/sadaWidgetControl';
 
-type WidgetDestination = { destination?: string };
+type WidgetDestination = {
+  destination?: string;
+  control?: string;
+  sessionId?: string;
+  recordingId?: string;
+};
 let launchQibla = false;
 
 const plugin = registerPlugin<{
@@ -18,7 +24,9 @@ const plugin = registerPlugin<{
   ): Promise<PluginListenerHandle>;
 }>('WidgetNavigation');
 
-function destinationPath({ destination }: WidgetDestination) {
+function destinationPath(event: WidgetDestination) {
+  const { destination } = event;
+  stageSadaWidgetControl(destination === 'sada-widget' ? event : {});
   if (destination === 'sada') return androidSadaDownloadsPath;
   if (destination === 'sada-widget') return androidSadaWidgetPath;
   if (destination === 'prayers') return '/prayers';

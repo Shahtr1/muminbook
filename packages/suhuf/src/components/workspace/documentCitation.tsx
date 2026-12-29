@@ -6,7 +6,15 @@ import {
   type DocumentAddress,
   quranReferenceSource,
 } from '@muminbook/core';
-import { Mark, Node } from '@tiptap/react';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import { createContext, useContext } from 'react';
+import {
+  Mark,
+  MarkViewContent,
+  Node,
+  ReactMarkViewRenderer,
+  type MarkViewProps,
+} from '@tiptap/react';
 
 export function citationFromControl(target: EventTarget | null) {
   const value =
@@ -87,10 +95,45 @@ export function citationControlRect(target: EventTarget | null) {
     : undefined;
 }
 
+export const DocumentSourceLinkContext = createContext<
+  ((address: DocumentCitationAddress, trigger: HTMLElement) => void) | undefined
+>(undefined);
+
+function DocumentSourceLinkView({ mark }: MarkViewProps) {
+  const { address, label } = mark.attrs as DocumentCitation;
+  const open = useContext(DocumentSourceLinkContext);
+  return (
+    <Tooltip content={label}>
+      <span
+        data-document-citation={JSON.stringify(address)}
+        role="link"
+        tabIndex={0}
+        onClick={(event) => {
+          event.stopPropagation();
+          const target = citationFromControl(event.currentTarget);
+          if (target) open?.(target, event.currentTarget);
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          event.stopPropagation();
+          const target = citationFromControl(event.currentTarget);
+          if (target) open?.(target, event.currentTarget);
+        }}
+      >
+        <MarkViewContent />
+      </span>
+    </Tooltip>
+  );
+}
+
 export const DocumentSourceLink = Mark.create({
   name: documentSourceLink,
   excludes: `${documentSourceLink} link`,
   inclusive: false,
+  addMarkView() {
+    return ReactMarkViewRenderer(DocumentSourceLinkView);
+  },
   addAttributes() {
     return {
       address: { default: null, rendered: false },

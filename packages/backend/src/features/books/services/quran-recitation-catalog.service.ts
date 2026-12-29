@@ -26,12 +26,17 @@ const readCatalog = () => QuranRecitationCatalogModel.findById(source).lean();
 
 function supportedRecording({
   id,
+  name,
   style,
 }: {
   id: string;
+  name: string;
   style: string | null;
 }) {
-  return Boolean(supportedQuranRecitationStyle(style, id));
+  return (
+    !name?.trim().toLowerCase().endsWith(' streaming') &&
+    Boolean(supportedQuranRecitationStyle(style, id))
+  );
 }
 
 export async function requireRecitationCatalog() {

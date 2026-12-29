@@ -60,9 +60,9 @@ export const sadaStudio = {
     {
       category: 'patterns',
       name: 'Sada Downloads',
-      variants: 'Available to download, in progress, and saved',
+      variants: 'Available to download, in progress, saved, and failed',
       description:
-        'Start a sample download, cancel it or finish it, then play the saved recitation or open the removal confirmation. Open the gear to change the mobile data setting.',
+        'Start a sample download, finish or cancel it, or simulate a failure to see the cause and retry. Play the saved recitation or open its removal confirmation. Open the gear to change the mobile data setting.',
       usage: '<SadaDownloadLibrary downloads={downloads} />',
       Preview: SadaDownloadsPreview,
     },
@@ -101,7 +101,7 @@ export const sadaStudio = {
       variants:
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
-        'Browse Surahs, Reciters, and Playlists in a shared list that fills the available height when it has results. See playback progress in Browse and seek or switch recordings in Now Playing. The sample selector exposes the retry state.',
+        'Browse Surahs, Reciters, and Playlists. Open Create playlist to filter by reciter, Surah, and style, resize the lists, and reorder the selection. See playback progress in Browse and seek or switch recordings in Now Playing. The sample selector exposes the retry state.',
       usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
       Preview: SadaWindowPreview,
     },

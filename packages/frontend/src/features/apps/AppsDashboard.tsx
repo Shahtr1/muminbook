@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import {
   Box,
   Button,
@@ -102,18 +103,18 @@ export function AppsDashboard() {
               bg={surface.content}
             >
               {views.map(({ value, label, icon }) => (
-                <Button
-                  key={value}
-                  size="sm"
-                  variant={config.view === value ? 'solid' : 'ghost'}
-                  colorPalette="teal"
-                  aria-label={label}
-                  title={label}
-                  aria-pressed={config.view === value}
-                  onClick={() => save({ view: value })}
-                >
-                  <Icon as={icon} boxSize={4} />
-                </Button>
+                <Tooltip content={label} key={value}>
+                  <Button
+                    size="sm"
+                    variant={config.view === value ? 'solid' : 'ghost'}
+                    colorPalette="teal"
+                    aria-label={label}
+                    aria-pressed={config.view === value}
+                    onClick={() => save({ view: value })}
+                  >
+                    <Icon as={icon} boxSize={4} />
+                  </Button>
+                </Tooltip>
               ))}
             </Flex>
             <NativeSelect.Root size="sm" w="132px">

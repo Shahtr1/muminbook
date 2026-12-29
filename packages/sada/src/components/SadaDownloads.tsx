@@ -67,28 +67,29 @@ export function DownloadAction({
   const linked =
     saved?.tracks.length === group.tracks.length &&
     saved.tracks.every((track, index) => track.id === group.tracks[index]?.id);
+  const complete = ready && linked;
   const label = queued
     ? `${group.title} added to queue`
     : downloading
       ? `Downloading ${group.title}`
-      : saved && !linked
-        ? `Update download for ${group.title}`
-        : ready
-          ? linked
-            ? `${group.title} downloaded`
-            : `Keep ${group.title} in Downloads`
-          : `Download ${group.title}`;
+      : complete
+        ? `${group.title} downloaded`
+        : saved && !linked
+          ? `Update download for ${group.title}`
+          : ready
+            ? `Keep ${group.title} in Downloads`
+            : saved?.failed
+              ? `Retry download for ${group.title}`
+              : `Download ${group.title}`;
   const action = (
     <SadaAction
       label={label}
       aria-busy={downloading || undefined}
-      disabled={busy || (ready && linked)}
+      disabled={busy || complete}
       onClick={() => downloads.save?.(group)}
     >
       {queued ? (
         <LuClock3 />
-      ) : ready ? (
-        <LuCheck className="sada-download-check" />
       ) : downloading ? (
         <svg viewBox="0 0 24 24" className="sada-download-progress">
           <circle cx="12" cy="12" r="9" opacity=".25" />
@@ -100,6 +101,8 @@ export function DownloadAction({
             strokeDasharray={`${Math.max(0.08, fraction)} 1`}
           />
         </svg>
+      ) : complete ? (
+        <LuCheck className="sada-download-check" />
       ) : (
         <LuDownload />
       )}
@@ -164,11 +167,11 @@ export function SadaDownloadLibrary({
   const ready = [...saved.values()].sort(
     (a, b) => a.surah - b.surah || a.reciter.localeCompare(b.reciter)
   );
-  const pendingSurahs = new Map(
+  const unsavedSurahs = new Map(
     entries
       .filter(
-        ({ id, queued, downloading }) =>
-          id.startsWith('track:') && (queued || downloading)
+        ({ id, queued, downloading, failed }) =>
+          id.startsWith('track:') && (queued || downloading || failed)
       )
       .flatMap((entry) =>
         entry.tracks
@@ -201,7 +204,11 @@ export function SadaDownloadLibrary({
       : entries.filter(({ id }) => id.startsWith('playlist:'))
   ).filter(
     (group) =>
-      group.ready.length || group.downloading || group.queued || downloads.save
+      group.ready.length ||
+      group.downloading ||
+      group.queued ||
+      group.failed ||
+      downloads.save
   );
   const selected =
     category === 'Surahs'
@@ -212,9 +219,9 @@ export function SadaDownloadLibrary({
     category === 'Surahs'
       ? [
           ...ready,
-          ...Array.from(pendingSurahs.values(), ({ tracks }) => tracks[0]),
+          ...Array.from(unsavedSurahs.values(), ({ tracks }) => tracks[0]),
         ]
-      : recordings;
+      : selected?.tracks.map((track) => saved.get(track.id) ?? track);
   const visibleRecordings =
     listedTracks &&
     createNameSearch(selected ? detailQuery : query).filter(
@@ -238,6 +245,7 @@ export function SadaDownloadLibrary({
   );
   const positions = new Map(recordings?.map(({ id }, index) => [id, index]));
   const displayName = category.toLowerCase();
+  const selectedFailureCount = Object.keys(selected?.failures ?? {}).length;
   function isComplete(group: SadaDownloadEntry) {
     return group.id.startsWith('reciter:')
       ? quranChapters.every(([surah]) =>
@@ -311,9 +319,10 @@ export function SadaDownloadLibrary({
           {selected?.waiting && (
             <p className="sada-empty">Waiting for an allowed network...</p>
           )}
-          {selected?.failed && downloads.save && (
-            <p className="sada-empty">
+          {selected && selected.ready.length < selected.tracks.length && (
+            <p className="sada-empty" role="status">
               {selected.ready.length} of {selected.tracks.length} surahs saved.
+              {selectedFailureCount > 0 && ` ${selectedFailureCount} failed.`}
             </p>
           )}
           {recordings && visibleRecordings ? (
@@ -321,29 +330,38 @@ export function SadaDownloadLibrary({
               <RecitationList
                 key={`${selected?.id ?? 'surahs'}:${selected ? detailQuery : query}`}
                 className="sada-library-scroll"
-                label="Saved surahs"
+                label={selected ? 'Download recordings' : 'Saved surahs'}
                 tracks={visibleRecordings}
                 renderTrack={(track) => {
-                  const pending =
+                  const group =
                     category === 'Surahs'
-                      ? pendingSurahs.get(track.id)
-                      : undefined;
-                  if (pending)
+                      ? unsavedSurahs.get(track.id)
+                      : selected;
+                  if (group && !positions.has(track.id)) {
+                    const failure = group.failures?.[track.id];
+                    const status =
+                      failure ??
+                      (group.queued
+                        ? 'Queued'
+                        : group.waiting
+                          ? 'Waiting for an allowed network'
+                          : group.downloading
+                            ? 'Download pending'
+                            : 'Not downloaded');
                     return (
                       <div className="sada-download-row">
                         <div className="sada-track">
-                          <RecitationDetails
-                            track={track}
-                            trailing={
-                              <span>
-                                {pending.queued ? 'Queued' : 'Downloading'}
-                              </span>
-                            }
-                          />
+                          <span className="sada-details">
+                            <strong>{track.title}</strong>
+                            <span className="sada-track-reciter">{status}</span>
+                          </span>
                         </div>
-                        <DownloadAction group={pending} downloads={downloads} />
+                        {category === 'Surahs' && (
+                          <DownloadAction group={group} downloads={downloads} />
+                        )}
                       </div>
                     );
+                  }
                   return (
                     <div className="sada-download-row">
                       <SadaTrackRow

@@ -722,7 +722,7 @@ test('Android Qibla guides calibration and pauses unreliable directions', async 
 
   for (const [reading, hint] of [
     [{ calibrate: true }, /Low compass accuracy/],
-    [{ interference: true }, /Magnetic interference detected/],
+    [{ interference: true }, /Compass readings suggest magnetic interference/],
     [{ level: true }, /Hold your phone flat with the screen facing up/],
   ] as const) {
     await page.evaluate((detail) => {
@@ -743,6 +743,8 @@ test('Android Qibla guides calibration and pauses unreliable directions', async 
     );
   });
   await expect(compass.getByText('Near Qibla', { exact: true })).toBeVisible();
+  await expect(compass.getByText('North-up bearing')).toBeHidden();
+  await expect(compass.getByRole('status')).toHaveCount(0);
   await expect(
     compass.getByText('Estimated heading accuracy ±12°')
   ).toBeVisible();

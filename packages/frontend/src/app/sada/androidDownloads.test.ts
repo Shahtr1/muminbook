@@ -6,7 +6,8 @@ import type {
 } from '@muminbook/sada';
 import {
   downloadGroupProgress,
-  offlinePlayback,
+  downloadFailureMessage,
+  preferDownloadedPlayback,
   removeDownloadGroup,
   unreferencedRecordings,
   startAndroidDownloads,
@@ -90,6 +91,12 @@ describe('Android Sada downloads', () => {
     ).toBe(true);
     expect(
       downloadGroupProgress(playlist, {
+        ...states,
+        [two.id]: { state: 'ready' },
+      }).ready
+    ).toBe(false);
+    expect(
+      downloadGroupProgress(playlist, {
         [one.id]: saved[one.id],
         [two.id]: { state: 'failed' },
       })
@@ -115,7 +122,7 @@ describe('Android Sada downloads', () => {
     ).toBe(false);
   });
 
-  it('keeps the current local surah and its position, or clears the selection if it is missing', () => {
+  it('keeps the queue and position while preferring any downloaded recordings', () => {
     const state: PlaybackState = {
       queue: [one, two],
       index: 1,
@@ -126,19 +133,14 @@ describe('Android Sada downloads', () => {
       volume: 70,
       muted: false,
     };
-    expect(offlinePlayback(state, { [two.id]: saved[two.id] })).toMatchObject({
-      index: 0,
-      position: 10,
-      queue: [{ id: two.id, local: true }],
+    const playback = preferDownloadedPlayback(state, {
+      [one.id]: saved[one.id],
     });
-    expect(offlinePlayback(state, { [one.id]: saved[one.id] })).toMatchObject({
-      index: 0,
-      position: 0,
-      queue: [],
-      cued: false,
-      repeat: 'all',
-      volume: 70,
+    expect(playback).toMatchObject({
+      ...state,
+      queue: [{ ...one, local: true }, two],
     });
+    expect(playback.queue[0].loadAudio).toBe(one.loadAudio);
   });
 
   it('enqueues only missing recordings and preserves the selected network policy', async () => {
@@ -167,21 +169,33 @@ describe('Android Sada downloads', () => {
     });
   });
 
-  it('keeps the successful surah queued and finishes the batch when another source fails', async () => {
+  it('keeps the successful surah queued and reports the failure for the other surah', async () => {
     bridge.status.mockResolvedValue({});
     bridge.enqueue.mockClear().mockResolvedValue(undefined);
     bridge.endBatch.mockClear();
     const resolve = vi.fn(async (track: Recitation) => {
-      if (track.id === two.id) throw new Error('Recording unavailable');
+      if (track.id === two.id) throw { status: 404 };
       return { audioUrl: 'https://example.com/recitation.mp3' };
     });
     await expect(
       startAndroidDownloads([one, two], false, resolve)
-    ).rejects.toThrow('Some recordings could not start.');
+    ).resolves.toEqual({
+      [two.id]: 'The recitation catalog has no audio for this surah',
+    });
     expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ key: one.id })
     );
     expect(bridge.endBatch).toHaveBeenCalledOnce();
+  });
+
+  it('explains native storage and HTTP transfer failures', () => {
+    expect(downloadFailureMessage(1006)).toBe(
+      'Not enough storage on this device'
+    );
+    expect(downloadFailureMessage(403)).toBe('Audio server returned HTTP 403');
+    expect(downloadFailureMessage()).toBe(
+      'Android could not download the audio'
+    );
   });
 
   it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {

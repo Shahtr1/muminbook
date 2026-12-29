@@ -821,26 +821,26 @@ for (const { mode, synced, title } of scenarios) {
       )
       .toBe(true);
     await maximize.click();
-    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toolbarsSlash).toHaveCount(0);
-    const readingWidth = () =>
-      reader.evaluate((element) => element.clientWidth);
-    const widthWithTools = await readingWidth();
-    await toolbarsToggle.press('Space');
     await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(toolbarsSlash).toBeVisible();
     await expect(tools).toBeHidden();
     await expect(list).toBeHidden();
-    await expect.poll(readingWidth).toBeGreaterThan(widthWithTools);
+    const readingWidth = () =>
+      reader.evaluate((element) => element.clientWidth);
+    const widthWithoutTools = await readingWidth();
+    await toolbarsToggle.press('Space');
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toolbarsSlash).toHaveCount(0);
+    await expect(tools).toBeVisible();
+    await expect(list).toBeVisible();
+    await expect.poll(readingWidth).toBeLessThan(widthWithoutTools);
     await page.getByRole('button', { name: 'Restore workspace' }).click();
     await expect(toolbarsToggle).toHaveCount(0);
     await expect(tools.getByText('2:142', { exact: true })).toBeVisible();
     await expect(list).toBeVisible();
 
     await maximize.click();
-    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toolbarsSlash).toHaveCount(0);
-    await toolbarsToggle.click();
+    await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
     await expect(tools).toBeHidden();
     await page.reload();
     await expect(maximize).toBeVisible();

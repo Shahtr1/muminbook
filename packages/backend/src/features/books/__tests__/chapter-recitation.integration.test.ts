@@ -185,6 +185,8 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
             style: 'Kids repeat',
           },
           { id: 12, name: 'Al-Husary', beta: false, style: 'Muallim' },
+          { id: 173, name: 'Mishari Rashid al-`Afasy Streaming', beta: false },
+          { id: 999, name: 'Another reciter Streaming', beta: false },
           { id: 1, name: 'Abdul Basit', beta: false, style: 'Mujawwad' },
         ])
       )
@@ -205,6 +207,23 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
         { $set: { syncedAt: new Date('2020-01-01') } }
       );
       await refreshRecitationsIfDue();
+      const stored =
+        await QuranRecitationCatalogModel.findById('quran-foundation').lean();
+      expect(stored?.sets?.map(({ id }) => id)).toEqual(['7', '158', '1']);
+      // Previously synced editions must also be excluded when serving the catalog.
+      await QuranRecitationCatalogModel.updateOne(
+        { _id: 'quran-foundation' },
+        {
+          $push: {
+            sets: {
+              id: '173',
+              name: 'Alafasy Streaming',
+              style: 'Murattal',
+              beta: false,
+            },
+          },
+        }
+      );
       await expect(requireRecitationCatalog()).resolves.toMatchObject({
         sets: [
           { id: '7' },
@@ -214,6 +233,9 @@ describe.skipIf(!mongoUri)('shared chapter recordings', () => {
       });
       await expect(
         getChapterRecitation('168', 114, read)
+      ).rejects.toMatchObject({ statusCode: 404 });
+      await expect(
+        getChapterRecitation('173', 114, read)
       ).rejects.toMatchObject({ statusCode: 404 });
       await expect(
         getChapterRecitation('174', 114, read)

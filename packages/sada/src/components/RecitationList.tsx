@@ -2,7 +2,7 @@ import { useCallback, type CSSProperties, type ReactNode } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import type { Recitation } from '../catalog';
 
-const rowHeight = 57;
+export const recitationRowHeight = 57;
 
 interface RecitationRowProps {
   tracks: readonly Recitation[];
@@ -44,15 +44,15 @@ export function RecitationList({
         .filter(Boolean)
         .join(' ')}
       tabIndex={0}
-      defaultHeight={rowHeight * 8}
+      defaultHeight={recitationRowHeight * 8}
       rowComponent={RecitationRow}
       rowCount={tracks.length}
-      rowHeight={rowHeight}
+      rowHeight={recitationRowHeight}
       rowKey={rowKey}
       rowProps={{ tracks, renderTrack }}
       style={
         {
-          '--sada-list-height': `${tracks.length * rowHeight}px`,
+          '--sada-list-height': `${tracks.length * recitationRowHeight}px`,
         } as CSSProperties
       }
     />

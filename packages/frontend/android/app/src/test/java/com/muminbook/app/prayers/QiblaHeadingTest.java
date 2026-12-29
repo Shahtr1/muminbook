@@ -11,6 +11,7 @@ import org.junit.Test;
 public class QiblaHeadingTest {
     private static final float[] NORTH = {1, 0, 0, 0, 1, 0, 0, 0, 1};
     private static final float[] EAST = {0, 1, 0, -1, 0, 0, 0, 0, 1};
+    private static final long SECOND = 1_000_000_000L;
 
     @Test
     public void convertsMagneticToTrueNorthAndWrapsAcrossZero() {
@@ -39,9 +40,41 @@ public class QiblaHeadingTest {
             QiblaHeading.read(NORTH, 0, SENSOR_STATUS_ACCURACY_HIGH, 45, false).status());
         assertEquals(QiblaHeading.Status.INTERFERENCE,
             QiblaHeading.read(NORTH, 0, SENSOR_STATUS_ACCURACY_HIGH, 5, true).status());
-        assertTrue(QiblaHeading.hasInterference(80, 45));
-        assertFalse(QiblaHeading.hasInterference(47, 45));
-        assertFalse(QiblaHeading.hasInterference(Double.NaN, 45));
+    }
+
+    @Test
+    public void ignoresASingleSpikeAndStaleMagnetometerSamples() {
+        var monitor = new QiblaHeading.MagneticFieldMonitor();
+        monitor.observe(80, 45, SECOND);
+        assertFalse(monitor.interferesWithHeading(SECOND + 800_000_000L, SENSOR_STATUS_ACCURACY_LOW, 40));
+        monitor.observe(80, 45, SECOND + 800_000_000L);
+        assertTrue(monitor.interferesWithHeading(SECOND + 900_000_000L, SENSOR_STATUS_ACCURACY_HIGH, 5));
+        assertFalse(monitor.interferesWithHeading(3 * SECOND, SENSOR_STATUS_ACCURACY_LOW, 40));
+        monitor.observe(80, 45, 3 * SECOND);
+        assertFalse(monitor.interferesWithHeading(3 * SECOND, SENSOR_STATUS_ACCURACY_LOW, 40));
+    }
+
+    @Test
+    public void keepsUsableHeadingsDuringModerateDeviationsAndResumesAfterRecovery() {
+        var monitor = new QiblaHeading.MagneticFieldMonitor();
+        monitor.observe(62, 45, SECOND);
+        var next = SECOND + 750_000_000L;
+        monitor.observe(62, 45, next);
+        assertFalse(monitor.interferesWithHeading(next, SENSOR_STATUS_ACCURACY_HIGH, 5));
+        assertTrue(monitor.interferesWithHeading(next, SENSOR_STATUS_ACCURACY_LOW, 40));
+        assertTrue(monitor.interferesWithHeading(next, SENSOR_STATUS_ACCURACY_HIGH, 40));
+
+        monitor.observe(80, 45, 2 * SECOND);
+        assertFalse(monitor.interferesWithHeading(2 * SECOND, SENSOR_STATUS_ACCURACY_HIGH, 5));
+        next = 2 * SECOND + 750_000_000L;
+        monitor.observe(80, 45, next);
+        assertTrue(monitor.interferesWithHeading(next, SENSOR_STATUS_ACCURACY_HIGH, 5));
+
+        monitor.observe(45, 45, 3 * SECOND);
+        assertFalse(monitor.interferesWithHeading(3 * SECOND, SENSOR_STATUS_ACCURACY_HIGH, 5));
+        monitor.observe(80, 45, 4 * SECOND);
+        monitor.reset();
+        assertFalse(monitor.interferesWithHeading(4 * SECOND, SENSOR_STATUS_ACCURACY_LOW, 40));
     }
 
     @Test

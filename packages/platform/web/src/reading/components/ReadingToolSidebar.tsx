@@ -71,11 +71,7 @@ export function ReadingPassageNumber({
   const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   return (
-    <Tooltip
-      content={label}
-      variant="inverted"
-      positioning={{ placement: tooltipPlacement }}
-    >
+    <Tooltip content={label} positioning={{ placement: tooltipPlacement }}>
       <chakra.span
         tabIndex={0}
         aria-label={label}
@@ -253,7 +249,6 @@ export const ReadingToolSidebar = ({
             content={
               item.shortcut ? `${item.label} (${item.shortcut})` : item.label
             }
-            variant="inverted"
             positioning={{
               placement: horizontal ? 'bottom' : 'left',
             }}

@@ -11,6 +11,10 @@ import type {
 
 interface RecitationMediaPlugin {
   publish: (options: { state: SystemPlaybackState | null }) => Promise<void>;
+  forget: (options: {
+    sessionId: string;
+    recordingId: string;
+  }) => Promise<void>;
   addListener: (
     event: 'transport',
     listener: (command: SystemPlaybackCommand) => void
@@ -19,6 +23,10 @@ interface RecitationMediaPlugin {
 
 const media = registerPlugin<RecitationMediaPlugin>('RecitationMedia');
 
+export function forgetAndroidPlayback(sessionId: string, recordingId: string) {
+  void media.forget({ sessionId, recordingId }).catch(reportMediaError);
+}
+
 export const androidPlayback: SystemPlayback | undefined =
   Capacitor.getPlatform() === 'android'
     ? {
@@ -26,6 +34,7 @@ export const androidPlayback: SystemPlayback | undefined =
         publish(state) {
           void media.publish({ state }).catch(reportMediaError);
         },
+        forget: forgetAndroidPlayback,
         subscribe(listener) {
           let subscribed = true;
           const handle = media.addListener('transport', (command) => {

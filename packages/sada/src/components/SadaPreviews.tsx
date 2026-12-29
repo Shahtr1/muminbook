@@ -24,6 +24,7 @@ import {
 import type { SadaDownloads } from '../downloads';
 import { SadaReciterStyles } from './SadaBrowseTabs';
 import { SadaLibrary } from './SadaLibrary';
+import { SadaOnlineAccess } from './SadaOnlineAccess';
 
 export function SadaReciterStylesPreview() {
   const palette = useSadaPalette();
@@ -57,9 +58,10 @@ function DownloadsPreview() {
   const palette = useSadaPalette();
   const modal = useModal();
   const [step, setStep] = useState<
-    'empty' | 'queued' | 'downloading' | 'ready'
+    'empty' | 'queued' | 'downloading' | 'ready' | 'failed'
   >('empty');
   const [mobileData, setMobileData] = useState(false);
+  const [online, setOnline] = useState(false);
   const group = recordingDownloadGroup(previewRecitations[0]);
   const downloads: SadaDownloads = {
     entries:
@@ -71,6 +73,14 @@ function DownloadsPreview() {
               queued: step === 'queued',
               downloading: step === 'downloading',
               ready: step === 'ready' ? group.tracks : [],
+              failed: step === 'failed',
+              failures:
+                step === 'failed'
+                  ? {
+                      [group.tracks[0].id]:
+                        'The audio transfer was interrupted',
+                    }
+                  : undefined,
             },
           ],
     pending: false,
@@ -99,8 +109,8 @@ function DownloadsPreview() {
   };
   return (
     <SadaPlaybackProvider preview>
-      <Box className="sada-ui" style={palette}>
-        <Stack p={3} direction="row" align="center">
+      <Box className="sada-ui sada-window" style={palette}>
+        <Stack p={3} direction="row" align="center" flexWrap="wrap">
           <SadaDownloadSettings downloads={downloads} />
           <DownloadAction group={group} downloads={downloads} />
           {step === 'queued' && (
@@ -109,11 +119,21 @@ function DownloadsPreview() {
             </button>
           )}
           {step === 'downloading' && (
-            <button type="button" onClick={() => setStep('ready')}>
-              Finish sample download
-            </button>
+            <>
+              <button type="button" onClick={() => setStep('ready')}>
+                Finish sample download
+              </button>
+              <button type="button" onClick={() => setStep('failed')}>
+                Fail sample download
+              </button>
+            </>
           )}
         </Stack>
+        <SadaOnlineAccess
+          status={online ? 'ready' : 'unavailable'}
+          onOpen={() => setOnline(false)}
+          onRetry={() => setOnline(true)}
+        />
         <SadaDownloadLibrary downloads={downloads} />
       </Box>
     </SadaPlaybackProvider>

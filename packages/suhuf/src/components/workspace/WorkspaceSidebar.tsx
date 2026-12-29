@@ -122,7 +122,7 @@ export const WorkspaceSidebar = ({
         <>
           <Flex
             id={sidebarId}
-            w={`var(--suhuf-resize-preview, ${width}px)`}
+            w={`var(--pane-resize-preview, ${width}px)`}
             minW={0}
             bg={bgColor}
             py={2}

@@ -171,7 +171,6 @@ export const WindowTabBar = ({
                 <WindowTabAction
                   action="save"
                   appearance={appearance?.actions?.save}
-                  tooltipStyles={appearance?.tooltipStyles}
                   windowTitle={title}
                   color={accent}
                   hoverBackground={icon.hover}
@@ -180,7 +179,6 @@ export const WindowTabBar = ({
                 <WindowTabAction
                   action="cancel"
                   appearance={appearance?.actions?.cancel}
-                  tooltipStyles={appearance?.tooltipStyles}
                   windowTitle={title}
                   color={text.primary}
                   hoverBackground={icon.hover}
@@ -189,11 +187,7 @@ export const WindowTabBar = ({
               </Flex>
             ) : (
               <>
-                <Tooltip
-                  content={title}
-                  contentStyles={appearance?.tooltipStyles}
-                  disabled={playback?.open}
-                >
+                <Tooltip content={title} disabled={playback?.open}>
                   <chakra.button
                     data-window-tab-open=""
                     type="button"
@@ -258,7 +252,6 @@ export const WindowTabBar = ({
                     action="rename"
                     disabled={busy}
                     appearance={appearance?.actions?.rename}
-                    tooltipStyles={appearance?.tooltipStyles}
                     windowTitle={title}
                     color={icon.default}
                     hoverBackground={icon.hover}
@@ -278,7 +271,6 @@ export const WindowTabBar = ({
                           }
                         : appearance?.actions?.delete
                     }
-                    tooltipStyles={appearance?.tooltipStyles}
                     windowTitle={title}
                     color={icon.default}
                     hoverBackground={icon.hover}

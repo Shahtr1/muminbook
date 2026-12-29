@@ -26,7 +26,6 @@ type TooltipProps = ChakraTooltip.RootProps & {
     | 'left-end';
   hasArrow?: boolean;
   showArrow?: boolean;
-  variant?: 'inverted';
 };
 
 export function Tooltip({
@@ -37,23 +36,27 @@ export function Tooltip({
   label,
   showArrow,
   hasArrow,
-  variant,
   placement,
   positioning,
   ...props
 }: TooltipProps) {
+  const message = content ?? label;
   return (
-    <ChakraTooltip.Root {...props} positioning={positioning ?? { placement }}>
+    <ChakraTooltip.Root
+      {...props}
+      disabled={props.disabled || message == null || message === ''}
+      positioning={positioning ?? { placement }}
+    >
       <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
       <Portal>
         <ChakraTooltip.Positioner css={positionerStyles}>
-          <ChakraTooltip.Content data-variant={variant} css={contentStyles}>
+          <ChakraTooltip.Content css={contentStyles}>
             {(showArrow || hasArrow) && (
               <ChakraTooltip.Arrow>
                 <ChakraTooltip.ArrowTip />
               </ChakraTooltip.Arrow>
             )}
-            {content ?? label}
+            {message}
           </ChakraTooltip.Content>
         </ChakraTooltip.Positioner>
       </Portal>

@@ -54,7 +54,7 @@ export function workspaceResizeRange(
 }
 
 export function workspacePaneBasis(percent: number) {
-  return `0 0 var(--suhuf-resize-preview, calc(${percent}% - ${(percent * workspaceGutter) / 100}px))`;
+  return `0 0 var(--pane-resize-preview, calc(${percent}% - ${(percent * workspaceGutter) / 100}px))`;
 }
 
 export const workspaceFrame = {

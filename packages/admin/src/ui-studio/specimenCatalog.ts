@@ -31,7 +31,7 @@ const specimens: Specimen[] = [
     variants:
       'Variants · sizes · hover · active · focus · disabled · loading · selected',
     description:
-      'Primary and secondary actions, and icon actions with a tooltip.',
+      'Primary and secondary actions, plus an icon button with the shared tooltip. Focus or hover over Add to favorites to see its color in the current theme.',
     usage: '<Button variant="outline" size="sm">Edit</Button>',
     Preview: Buttons,
   },

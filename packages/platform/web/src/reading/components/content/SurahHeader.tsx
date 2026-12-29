@@ -18,7 +18,6 @@ function SurahHeaderNumber({
   return (
     <Tooltip
       content={`${label} number ${number}`}
-      variant="inverted"
       positioning={{ placement: 'bottom' }}
       open={open}
       lazyMount

@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import {
   Box,
   Button,
@@ -139,45 +140,47 @@ export function DocumentBacklinksMenu({
               {outgoing.size > 0 && (
                 <Stack gap="1">
                   {[...outgoing].map(([key, { address, label, text }]) => (
-                    <Button
+                    <Tooltip
+                      content={`Outgoing link · ${text ? `${label}: ${text}` : label}`}
                       key={key}
-                      size="sm"
-                      variant="ghost"
-                      justifyContent="start"
-                      h="auto"
-                      py="1"
-                      minW="0"
-                      w="full"
-                      title={text ? `${label}: ${text}` : label}
-                      onClick={() => {
-                        onFollow?.(address);
-                        setOpen(false);
-                      }}
                     >
-                      <Box
-                        as="span"
-                        role="img"
-                        aria-label="Outgoing link"
-                        title="Outgoing link"
-                        flexShrink={0}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        justifyContent="start"
+                        h="auto"
+                        py="1"
+                        minW="0"
+                        w="full"
+                        onClick={() => {
+                          onFollow?.(address);
+                          setOpen(false);
+                        }}
                       >
-                        <OutgoingDocumentLinkIcon aria-hidden="true" />
-                      </Box>
-                      <Stack gap="0.5" minW="0" w="full" align="start">
-                        <Flex gap="1.5" align="center" minW="0" w="full">
-                          <ConnectionFileIcon aria-hidden="true" />
-                          <Text truncate>{label || 'Document'}</Text>
-                        </Flex>
-                        {text && (
+                        <Box
+                          as="span"
+                          role="img"
+                          aria-label="Outgoing link"
+                          flexShrink={0}
+                        >
+                          <OutgoingDocumentLinkIcon aria-hidden="true" />
+                        </Box>
+                        <Stack gap="0.5" minW="0" w="full" align="start">
                           <Flex gap="1.5" align="center" minW="0" w="full">
-                            <LinkedDocumentTextIcon aria-hidden="true" />
-                            <Text truncate fontSize="xs">
-                              {text}
-                            </Text>
+                            <ConnectionFileIcon aria-hidden="true" />
+                            <Text truncate>{label || 'Document'}</Text>
                           </Flex>
-                        )}
-                      </Stack>
-                    </Button>
+                          {text && (
+                            <Flex gap="1.5" align="center" minW="0" w="full">
+                              <LinkedDocumentTextIcon aria-hidden="true" />
+                              <Text truncate fontSize="xs">
+                                {text}
+                              </Text>
+                            </Flex>
+                          )}
+                        </Stack>
+                      </Button>
+                    </Tooltip>
                   ))}
                 </Stack>
               )}
@@ -191,39 +194,42 @@ export function DocumentBacklinksMenu({
                 </Flex>
               ) : (
                 incoming.map((file) => (
-                  <Button
+                  <Tooltip
                     key={file.id}
-                    size="sm"
-                    variant="ghost"
-                    justifyContent="start"
-                    onClick={() => {
-                      const sources = [
-                        {
-                          kind: 'file' as const,
-                          source: file.id,
-                          name: file.name,
-                        },
-                      ];
-                      const position = {
-                        id: `block-${file.blockId}`,
-                        offset: 0,
-                      };
-                      onOpen(sources, position);
-                      setOpen(false);
-                    }}
+                    content={`Incoming link · ${file.name}`}
                   >
-                    <Box
-                      as="span"
-                      role="img"
-                      aria-label="Incoming link"
-                      title="Incoming link"
-                      flexShrink={0}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      justifyContent="start"
+                      onClick={() => {
+                        const sources = [
+                          {
+                            kind: 'file' as const,
+                            source: file.id,
+                            name: file.name,
+                          },
+                        ];
+                        const position = {
+                          id: `block-${file.blockId}`,
+                          offset: 0,
+                        };
+                        onOpen(sources, position);
+                        setOpen(false);
+                      }}
                     >
-                      <IncomingDocumentLinkIcon aria-hidden="true" />
-                    </Box>
-                    <ConnectionFileIcon aria-hidden="true" />
-                    <Text truncate>{file.name}</Text>
-                  </Button>
+                      <Box
+                        as="span"
+                        role="img"
+                        aria-label="Incoming link"
+                        flexShrink={0}
+                      >
+                        <IncomingDocumentLinkIcon aria-hidden="true" />
+                      </Box>
+                      <ConnectionFileIcon aria-hidden="true" />
+                      <Text truncate>{file.name}</Text>
+                    </Button>
+                  </Tooltip>
                 ))
               )}
             </Stack>

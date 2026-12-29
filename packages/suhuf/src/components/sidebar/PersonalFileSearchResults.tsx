@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import {
   searchPersonalResources,
@@ -130,18 +131,16 @@ export function PersonalFileResults({
               )}
             </Box>
             <Stack minW="0" gap="0.5" align="start">
-              <Text maxW="full" truncate fontSize="text13" title={item.name}>
-                {item.name}
-              </Text>
-              <Text
-                maxW="full"
-                truncate
-                fontSize="xs"
-                color="fg.muted"
-                title={parent || 'My Files'}
-              >
-                {parent || 'My Files'}
-              </Text>
+              <Tooltip content={item.name}>
+                <Text maxW="full" truncate fontSize="text13">
+                  {item.name}
+                </Text>
+              </Tooltip>
+              <Tooltip content={parent || 'My Files'}>
+                <Text maxW="full" truncate fontSize="xs" color="fg.muted">
+                  {parent || 'My Files'}
+                </Text>
+              </Tooltip>
             </Stack>
           </Button>
         );

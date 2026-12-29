@@ -58,6 +58,26 @@ export type PlaybackAction =
   | { type: 'ended' | 'failed' | 'waiting' | 'pause' | 'reset' }
   | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
 
+export type PlaybackTransportAction = 'previous' | 'next' | 'toggle';
+
+export function playbackTransportIndex(
+  { queue, index, position, repeat }: PlaybackState,
+  action: PlaybackTransportAction
+): number | undefined {
+  switch (action) {
+    case 'previous':
+      return position > 3 || index === 0 ? index : index - 1;
+    case 'next':
+      return index + 1 < queue.length
+        ? index + 1
+        : repeat === 'all'
+          ? 0
+          : undefined;
+    case 'toggle':
+      return index;
+  }
+}
+
 export function shuffledQueue(
   queue: readonly Recitation[],
   currentIndex: number,
@@ -87,12 +107,7 @@ export function playbackReducer(
     finished: false,
     cued: false,
   });
-  const nextIndex =
-    state.index + 1 < state.queue.length
-      ? state.index + 1
-      : state.repeat === 'all'
-        ? 0
-        : undefined;
+  const nextIndex = playbackTransportIndex(state, 'next');
 
   switch (action.type) {
     case 'reset':
@@ -179,9 +194,7 @@ export function playbackReducer(
           }
         : state;
     case 'previous':
-      return state.position > 3 || state.index === 0
-        ? select(state.index)
-        : select(state.index - 1);
+      return select(playbackTransportIndex(state, 'previous') ?? state.index);
     case 'next':
       return nextIndex === undefined ? state : select(nextIndex);
     case 'pause':

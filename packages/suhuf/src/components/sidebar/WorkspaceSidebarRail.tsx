@@ -53,7 +53,6 @@ export function WorkspaceSidebarRail({
           return (
             <Tooltip
               key={key}
-              variant="inverted"
               closeDelay={0}
               content={label}
               positioning={{ placement: 'right' }}

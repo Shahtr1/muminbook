@@ -8,76 +8,342 @@ import {
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 import { sadaSession } from './fixtures/sada-session';
+import { sadaAndroidWidget } from './fixtures/sada-android-widget';
 
 for (const scenario of [
-  { name: 'signed in and online', online: true, signedIn: true, path: '/sada' },
+  { name: 'signed in and online', online: true, signedIn: true },
   {
     name: 'guest and online',
     online: true,
     signedIn: false,
-    path: '/sada/downloads',
   },
   {
     name: 'signed in and offline',
     online: false,
     signedIn: true,
-    path: '/sada/downloads',
   },
 ]) {
   test(`Android Sada widget opens the right view when ${scenario.name}`, async ({
     page,
   }) => {
     await sadaSession(page, scenario.signedIn ? {} : { '/user': null });
-    await page.addInitScript((online) => {
-      Object.defineProperty(navigator, 'onLine', { get: () => online });
-      const methodsWithListeners = (...methods: string[]) => [
-        ...methods.map((name) => ({ name, rtype: 'promise' })),
-        { name: 'addListener', rtype: 'callback' },
-        { name: 'removeListener', rtype: 'promise' },
-      ];
-      Object.assign(window, {
-        CapacitorCustomPlatform: { name: 'android' },
-        Capacitor: {
-          PluginHeaders: [
-            {
-              name: 'WidgetNavigation',
-              methods: methodsWithListeners('getLaunchDestination'),
-            },
-            {
-              name: 'RecitationDownloads',
-              methods: methodsWithListeners('status', 'readLibrary'),
-            },
-            {
-              name: 'RecitationMedia',
-              methods: methodsWithListeners('publish'),
-            },
-            {
-              name: 'OfflineReading',
-              methods: [{ name: 'read', rtype: 'promise' }],
-            },
-          ],
-          nativePromise: async (_plugin: string, method: string) =>
-            method === 'getLaunchDestination'
-              ? { destination: 'sada-widget' }
-              : {},
-          nativeCallback: async () => 'widget-fixture-listener',
-        },
-      });
-    }, scenario.online);
+    await sadaAndroidWidget(page, { online: scenario.online, history: true });
     await page.goto('/login');
-    await expect(page).toHaveURL(scenario.path);
-    if (scenario.path === '/sada/downloads')
-      await expect(
-        page.getByRole('banner').getByText('Downloads', { exact: true })
-      ).toBeVisible();
-    else
+    await expect(page).toHaveURL('/sada/downloads?entry=widget');
+    await expect(
+      page.getByRole('region', { name: 'Saved recitations' })
+    ).toBeVisible();
+    await expect(page.locator('audio')).toHaveCount(0);
+    const openOnline = page.getByRole('button', { name: 'Open Sada online' });
+    if (scenario.online && scenario.signedIn) {
+      await openOnline.click();
+      await expect(page).toHaveURL('/sada');
       await expect(
         page.getByRole('region', { name: 'Browse recitations' })
       ).toBeVisible();
+    } else {
+      await expect(
+        page.getByText(
+          scenario.online
+            ? 'Log in to use Sada online'
+            : 'Offline · Downloads available'
+        )
+      ).toBeVisible();
+      await expect(openOnline).toHaveCount(0);
+    }
   });
 }
 
-test('Android Sada shows a second surah queued until the first download finishes', async ({
+test('Android Sada widget keeps Downloads usable while Render wakes', async ({
+  page,
+}, info) => {
+  const apiOrigin = 'http://localhost:4005';
+  await sadaSession(page);
+  await sadaAndroidWidget(page, {
+    online: true,
+    dark: info.project.name === 'mobile',
+    holdLibrary: true,
+  });
+  await page.route('**/backend-hosting.json', (route) =>
+    route.fulfill({ json: { apiOrigin, wakeUpEnabled: true } })
+  );
+  const health = Promise.withResolvers<void>();
+  await page.route(`${apiOrigin}/`, async (route) => {
+    await health.promise;
+    await route.fulfill({ json: { status: 'healthy' } });
+  });
+
+  try {
+    await page.goto('/login');
+    const surface = page.getByRole('main', { name: 'Sada', exact: true });
+    const strip = surface.locator('.sada-online-access');
+    const loader = surface.getByRole('status', { name: 'Loading Sada' });
+    await expect(loader).toBeVisible();
+    await expect(strip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(strip).toHaveCSS('background-image', 'none');
+    await expect(surface).toHaveCSS('background-image', /radial-gradient/);
+    const surfaceBounds = (await surface.boundingBox())!;
+    const stripBounds = (await strip.boundingBox())!;
+    const loaderBounds = (await loader.boundingBox())!;
+    const ringBounds = (await loader
+      .locator('[data-loading-ring]')
+      .boundingBox())!;
+    expect(loaderBounds.y).toBeCloseTo(stripBounds.y + stripBounds.height, 0);
+    expect(loaderBounds.y + loaderBounds.height).toBeCloseTo(
+      surfaceBounds.y + surfaceBounds.height,
+      0
+    );
+    expect(ringBounds.x + ringBounds.width / 2).toBeCloseTo(
+      loaderBounds.x + loaderBounds.width / 2,
+      0
+    );
+    expect(ringBounds.y + ringBounds.height / 2).toBeCloseTo(
+      loaderBounds.y + loaderBounds.height / 2,
+      0
+    );
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event('sada-fixture-library-ready'))
+    );
+    const library = page.getByRole('region', { name: 'Saved recitations' });
+    const connecting = page.getByText('Starting Sada online…');
+    await expect(library).toBeVisible();
+    await expect(connecting).toBeVisible();
+    await library.getByRole('button', { name: 'Surahs', exact: true }).click();
+    await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
+    await expect(strip).toHaveCSS(
+      'color-scheme',
+      info.project.name === 'mobile' ? 'dark' : 'light'
+    );
+    const height = (await strip.boundingBox())?.height;
+    expect(height).toBe(32);
+    await expect(strip.locator('.sada-online-pill')).toHaveCSS(
+      'background-image',
+      /radial-gradient/
+    );
+    health.resolve();
+    await expect(
+      page.getByRole('button', { name: 'Open Sada online' })
+    ).toBeVisible();
+    expect((await strip.boundingBox())?.height).toBe(height);
+    await expect(page).toHaveURL('/sada/downloads?entry=widget');
+    await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
+    if (info.project.name === 'mobile')
+      await capture(page, info, 'open-sada-dark');
+  } finally {
+    health.resolve();
+  }
+});
+
+test('Android Sada widget can retry the online connection from Downloads', async ({
+  page,
+}) => {
+  await sadaSession(page);
+  await sadaAndroidWidget(page, { online: true });
+  let failed = false;
+  await page.route('http://localhost:4005/user', (route) => {
+    if (failed) return route.fallback();
+    failed = true;
+    return route.fulfill({ status: 503, json: {} });
+  });
+  await page.goto('/login');
+  await expect(
+    page.getByRole('region', { name: 'Saved recitations' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Retry Sada online' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Open Sada online' })
+  ).toBeVisible();
+});
+
+for (const scenario of [
+  {
+    name: 'resumes the saved recitation',
+    control: 'toggle',
+    wanted: '7:1',
+    position: 12,
+  },
+  {
+    name: 'skips to the next saved recitation',
+    control: 'next',
+    wanted: '7:2',
+    position: 0,
+  },
+  {
+    name: 'skips to the previous saved recitation',
+    control: 'previous',
+    wanted: '7:1',
+    position: 1,
+    index: 1,
+    recordingId: '7:2',
+  },
+  {
+    name: 'wraps to the first saved recitation with Repeat all',
+    control: 'next',
+    wanted: '7:1',
+    position: 1,
+    index: 1,
+    recordingId: '7:2',
+    repeat: 'all',
+  },
+] as const) {
+  test(`Android Sada widget ${scenario.name} with the app closed and offline`, async ({
+    page,
+  }) => {
+    await sadaSession(page);
+    await sadaAndroidWidget(page, {
+      online: false,
+      history: true,
+      saved: ['7:1', '7:2'],
+      sessionId: 'suhuf:reader',
+      ...scenario,
+    });
+    await page.route('**/local-fixture/*.wav', recitationMedia(90));
+    const outbound: string[] = [];
+    page.on('request', (request) => {
+      if (
+        /localhost:4005\/(?:user|books\/quran-recitations)/.test(request.url())
+      )
+        outbound.push(request.url());
+    });
+    await page.goto('/login');
+    await expect(
+      page.getByRole('region', { name: 'Now Playing' })
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-widget-playback',
+      `suhuf:reader/${scenario.wanted}/playing`
+    );
+    const audio = page.locator('audio');
+    await expect(audio).toHaveJSProperty('paused', false);
+    if (scenario.control === 'toggle') {
+      expect(
+        await audio.evaluate((element: HTMLAudioElement) => element.currentTime)
+      ).toBeGreaterThanOrEqual(scenario.position);
+    }
+    expect(outbound).toEqual([]);
+  });
+}
+
+test('Android Sada widget waits for a session before resuming streamed audio', async ({
+  page,
+}) => {
+  await sadaSession(page);
+  await sadaAndroidWidget(page, {
+    online: true,
+    history: true,
+    control: 'toggle',
+  });
+  const session = Promise.withResolvers<void>();
+  await page.route('http://localhost:4005/user', async (route) => {
+    await session.promise;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/login');
+    await expect(
+      page.getByRole('region', { name: 'Saved recitations' })
+    ).toBeVisible();
+    await expect(page.locator('audio')).toHaveCount(0);
+    session.resolve();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-widget-playback',
+      'sada/7:1/playing'
+    );
+  } finally {
+    session.resolve();
+  }
+});
+
+test('Android Sada widget resumes a download before the online session is ready', async ({
+  page,
+}) => {
+  await sadaSession(page);
+  await sadaAndroidWidget(page, {
+    online: true,
+    history: true,
+    control: 'toggle',
+    saved: ['7:1'],
+  });
+  await page.route('**/local-fixture/*.wav', recitationMedia(90));
+  const session = Promise.withResolvers<void>();
+  await page.route('http://localhost:4005/user', async (route) => {
+    await session.promise;
+    await route.fallback();
+  });
+  try {
+    await page.goto('/login');
+    await expect(page.getByText('Connecting to Sada…')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-widget-playback',
+      'sada/7:1/playing'
+    );
+    await expect(page.locator('audio')).toHaveJSProperty('paused', false);
+  } finally {
+    session.resolve();
+  }
+});
+
+for (const scenario of [
+  {
+    name: 'stream is offline',
+    online: false,
+    control: 'toggle',
+    recordingId: '7:1',
+    message: 'Connect to the internet to play this recitation.',
+  },
+  {
+    name: 'session has expired',
+    online: true,
+    control: 'toggle',
+    recordingId: '7:1',
+    message: 'Log in to play this recitation online.',
+  },
+  {
+    name: 'stored recording no longer matches',
+    online: false,
+    control: 'toggle',
+    recordingId: '7:3',
+    message: 'This recitation is no longer in the playback queue.',
+  },
+  {
+    name: 'queue has ended',
+    online: false,
+    control: 'next',
+    recordingId: '7:2',
+    index: 1,
+    message: 'There is no next recitation in this queue.',
+  },
+] as const) {
+  test(`Android Sada widget leaves Downloads open when the ${scenario.name}`, async ({
+    page,
+  }) => {
+    await sadaSession(page, { '/user': null });
+    if (scenario.online) {
+      await page.route('http://localhost:4005/user', (route) =>
+        route.fulfill({
+          status: 401,
+          json: { errorCode: 'InvalidAccessToken' },
+        })
+      );
+      await page.route('http://localhost:4005/auth/refresh', (route) =>
+        route.fulfill({ status: 401, json: {} })
+      );
+    }
+    await sadaAndroidWidget(page, { history: true, ...scenario });
+    await page.goto('/login');
+    await expect(page.getByText(scenario.message)).toBeVisible();
+    await expect(page).toHaveURL('/sada/downloads?entry=widget');
+    await expect(page.locator('audio')).toHaveCount(0);
+    if (scenario.recordingId === '7:3') {
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-widget-forgotten',
+        '7:3'
+      );
+    }
+  });
+}
+
+test('Android Sada queues the next surah, reports a failed transfer and retries it', async ({
   page,
 }, info) => {
   await sadaSession(page, {
@@ -143,6 +409,8 @@ test('Android Sada shows a second surah queued until the first download finishes
             case 'beginBatch':
               return { token: 'test-batch' };
             case 'enqueue':
+              if (html.dataset.failed === options.key)
+                delete html.dataset.failed;
               enqueued.push(options.key);
               html.dataset.enqueued = enqueued.join(',');
               break;
@@ -152,7 +420,9 @@ test('Android Sada shows a second surah queued until the first download finishes
                   key,
                   html.dataset.completed?.split(',').includes(key)
                     ? { state: 'ready', url: 'file:///saved.mp3' }
-                    : { state: 'active', progress: 0.25 },
+                    : html.dataset.failed === key
+                      ? { state: 'failed', reason: 503 }
+                      : { state: 'active', progress: 0.25 },
                 ])
               );
             default:
@@ -196,6 +466,17 @@ test('Android Sada shows a second surah queued until the first download finishes
   await expect(
     sada.getByRole('button', { name: 'Downloading Al-Baqarah' })
   ).toBeVisible();
+  await html.evaluate((element) => {
+    element.dataset.failed = '7:2';
+  });
+  await expect(sada.getByText('Audio server returned HTTP 503')).toBeVisible();
+  await expect(
+    sada.getByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).toBeVisible();
+  await click(
+    sada.getByRole('button', { name: 'Retry download for Al-Baqarah' })
+  );
+  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2,7:2');
   await html.evaluate((element) => {
     element.dataset.completed = '7:1,7:2';
   });
@@ -499,6 +780,7 @@ for (const mode of ['light', 'dark'] as const) {
               name: 'RecitationMedia',
               methods: [
                 { name: 'publish', rtype: 'promise' },
+                { name: 'forget', rtype: 'promise' },
                 { name: 'addListener', rtype: 'callback' },
                 { name: 'removeListener', rtype: 'promise' },
               ],
@@ -525,6 +807,7 @@ for (const mode of ['light', 'dark'] as const) {
               key: string;
               value: string;
               state: { title: string } | null;
+              recordingId: string;
             }
           ) => {
             switch (method) {
@@ -565,6 +848,10 @@ for (const mode of ['light', 'dark'] as const) {
               case 'publish':
                 document.documentElement.dataset.testNowPlaying =
                   options.state?.title ?? '';
+                return;
+              case 'forget':
+                document.documentElement.dataset.widgetForgotten =
+                  options.recordingId;
                 return;
               case 'readLibrary':
                 return { value: library };
@@ -669,12 +956,25 @@ for (const mode of ['light', 'dark'] as const) {
       'data-test-now-playing',
       ''
     );
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-widget-forgotten',
+      '7:1'
+    );
     const card = library.locator('.sada-library');
     await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
     await expectLibraryEdge(library, false);
     const surahsHeight = await card.evaluate((element) => element.clientHeight);
     for (const category of ['Reciters', 'Playlists']) {
       await click(library.getByRole('button', { name: category, exact: true }));
+      if (category === 'Playlists') {
+        await expect(
+          library.getByRole('button', { name: 'Sample playlist 0 saved' })
+        ).toBeVisible();
+        await click(
+          library.getByRole('button', { name: 'Remove Sample playlist' })
+        );
+        await click(confirm);
+      }
       await expect(
         library.getByText(`No downloaded ${category.toLowerCase()} yet.`)
       ).toBeVisible();
@@ -1155,8 +1455,10 @@ for (const mode of ['light', 'dark'] as const) {
       'backdrop-filter',
       'blur(22px) saturate(1.35)'
     );
-    if (!mobile)
+    if (!mobile) {
       await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+      await page.mouse.move(0, 0);
+    }
     await seek.press('Home');
     for (let second = 0; second < 26; second++) await seek.press('ArrowRight');
     await expect(seek).toHaveAttribute('aria-valuenow', '26');
@@ -1173,8 +1475,12 @@ for (const mode of ['light', 'dark'] as const) {
           (controlsBox!.x + controlsBox!.width / 2)
       )
     ).toBeLessThan(2);
-    if (process.platform === 'linux')
+    if (process.platform === 'linux') {
+      await expect(
+        page.getByRole('tooltip', { name: 'Play', exact: true })
+      ).toBeHidden();
       await expect(dock).toHaveScreenshot(`sada-playback-dock-${mode}.png`);
+    }
 
     const queue = sada.getByRole('button', {
       name: 'Recitation list',
@@ -2381,8 +2687,25 @@ test('selects all matching recitations for a playlist and preserves earlier sele
   const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
   await search.fill('Al-Ikhlas');
   await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Basit/ }).check();
+  await dialog.getByText('Filters', { exact: true }).click();
+  await dialog
+    .getByRole('combobox', { name: 'Reciter', exact: true })
+    .selectOption('7');
+  const style = dialog.getByRole('combobox', { name: 'Recitation style' });
+  await style.selectOption('Mujawwad');
+  await expect(dialog.getByText('No matching recitations.')).toBeVisible();
+  await style.selectOption('Murattal');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
   await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Alafasy/ }).check();
-  await search.fill('afasy');
+  const surah = dialog.getByRole('combobox', { name: 'Surah', exact: true });
+  await surah.selectOption('1');
+  await expect(dialog.getByText('No matching recitations.')).toBeVisible();
+  await search.clear();
+  await expect(
+    dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ })
+  ).toBeVisible();
+  await surah.selectOption('');
+  await dialog.getByText('Filters applied', { exact: true }).click();
   const selectAll = dialog.getByRole('button', { name: 'Select all matches' });
   await selectAll.click();
   await expect(selectAll).toBeDisabled();
@@ -2435,6 +2758,19 @@ test('keeps a saved playlist in the chosen order after closing Sada', async ({
     'placeholder',
     'Search by surah or reciter'
   );
+  if (info.project.name === 'mobile') {
+    const reciter = dialog
+      .getByRole('list', { name: 'Recitations to add' })
+      .getByText(/Yasser ad-Dussary.*Beta/)
+      .first();
+    await expect(reciter).toHaveCSS('white-space', 'nowrap');
+    await expect(reciter).toHaveCSS('text-overflow', 'ellipsis');
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
+      )
+      .toBe(0);
+  }
   await search.fill('Al-Fatihah');
   await dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ }).check();
   await search.fill('Al-Ikhlas');
@@ -2445,6 +2781,46 @@ test('keeps a saved playlist in the chosen order after closing Sada', async ({
   await expect(dialog.getByLabel(/^Position \d+$/)).toHaveCount(0);
   await expect(order.getByRole('button')).toHaveCount(2);
   await expect(rows).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
+  const divider = dialog.getByRole('separator', {
+    name: 'Resize playlist lists',
+  });
+  const matches = dialog.getByRole('list', { name: 'Recitations to add' });
+  const initialMatches = (await matches.boundingBox())!.height;
+  const initialOrder = (await order.boundingBox())!.height;
+  await divider.press('Home');
+  await expect(divider).toHaveAttribute('aria-valuenow', '30');
+  expect((await matches.boundingBox())!.height).toBeLessThan(initialMatches);
+  expect((await order.boundingBox())!.height).toBeGreaterThan(initialOrder);
+  await divider.scrollIntoViewIfNeeded();
+  const dividerBox = (await divider.boundingBox())!;
+  const x = dividerBox.x + dividerBox.width / 2;
+  const y = dividerBox.y + dividerBox.height / 2;
+  if (info.project.use.hasTouch) {
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y + 48 }],
+    });
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await touch.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 48);
+    await page.mouse.up();
+  }
+  await expect
+    .poll(async () => Number(await divider.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(30);
+  await divider.press('End');
+  await expect(divider).toHaveAttribute('aria-valuenow', '70');
   if (info.project.name === 'desktop') {
     await order
       .getByRole('button', { name: 'Drag Al-Ikhlas' })

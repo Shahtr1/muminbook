@@ -21,9 +21,9 @@ final class QiblaHeadingSensor implements SensorEventListener {
     private final IntSupplier displayRotation;
     private final long intervalMillis;
     private final Consumer<QiblaHeading.Reading> onHeading;
+    private final QiblaHeading.MagneticFieldMonitor fieldMonitor = new QiblaHeading.MagneticFieldMonitor();
     private float declination;
     private double expectedField;
-    private double magneticField;
     private double previousHeading;
     private int previousRotation;
     private long lastUpdate;
@@ -49,7 +49,7 @@ final class QiblaHeadingSensor implements SensorEventListener {
     boolean resume() {
         pause();
         lastUpdate = 0;
-        magneticField = Double.NaN;
+        fieldMonitor.reset();
         previousHeading = Double.NaN;
         previousRotation = -1;
         if (!register(rotationVector) && !register(geomagneticVector)) return false;
@@ -73,7 +73,8 @@ final class QiblaHeadingSensor implements SensorEventListener {
     public void onSensorChanged(SensorEvent event) {
         if (event.values.length < 3) return;
         if (event.sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
-            magneticField = Math.hypot(Math.hypot(event.values[0], event.values[1]), event.values[2]);
+            double strength = Math.hypot(Math.hypot(event.values[0], event.values[1]), event.values[2]);
+            fieldMonitor.observe(strength, expectedField, event.timestamp);
             return;
         }
         long now = SystemClock.elapsedRealtime();
@@ -85,7 +86,7 @@ final class QiblaHeadingSensor implements SensorEventListener {
         double accuracy = event.values.length >= 5 && event.values[4] > 0
             ? Math.toDegrees(event.values[4]) : Double.NaN;
         var reading = QiblaHeading.read(screenRotation, declination, event.accuracy,
-            accuracy, QiblaHeading.hasInterference(magneticField, expectedField));
+            accuracy, fieldMonitor.interferesWithHeading(SystemClock.elapsedRealtimeNanos(), event.accuracy, accuracy));
         if (currentRotation != previousRotation) {
             previousHeading = Double.NaN;
             previousRotation = currentRotation;

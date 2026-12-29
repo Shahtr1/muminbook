@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Box, Button, Flex } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import { dashboardGlass } from './dashboardAppearance';
@@ -38,18 +39,19 @@ export function DashboardAppTile({
 }) {
   return (
     <DashboardTile tone={tone}>
-      <Button
-        className="dashboard-app-link"
-        data-dashboard-drag-surface=""
-        variant="plain"
-        onClick={onOpen}
-        aria-label={title}
-        title={title}
-      >
-        <Box className="dashboard-app-icon" aria-hidden="true">
-          {children}
-        </Box>
-      </Button>
+      <Tooltip content={title}>
+        <Button
+          className="dashboard-app-link"
+          data-dashboard-drag-surface=""
+          variant="plain"
+          onClick={onOpen}
+          aria-label={title}
+        >
+          <Box className="dashboard-app-icon" aria-hidden="true">
+            {children}
+          </Box>
+        </Button>
+      </Tooltip>
     </DashboardTile>
   );
 }

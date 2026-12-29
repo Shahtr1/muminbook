@@ -99,7 +99,7 @@ export function CollapsibleWorkspaceBar({
           id={contentId}
           hidden={!expanded}
           minH={0}
-          w={`var(--suhuf-resize-preview, ${width}px)`}
+          w={`var(--pane-resize-preview, ${width}px)`}
           display={expanded ? 'flex' : 'none'}
         >
           {children}

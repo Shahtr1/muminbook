@@ -122,6 +122,7 @@ public class RecitationDownloadsPlugin extends Plugin {
         String host = source.getHost();
         return "download.quranicaudio.com".equalsIgnoreCase(host)
             || "audio.qurancdn.com".equalsIgnoreCase(host)
+            || "verses.quran.foundation".equalsIgnoreCase(host)
             || "verses.quran.com".equalsIgnoreCase(host)
             || "audio.quran.com".equalsIgnoreCase(host);
     }
@@ -356,6 +357,9 @@ public class RecitationDownloadsPlugin extends Plugin {
                 } else if (status == DownloadManager.STATUS_FAILED || status == DownloadManager.STATUS_SUCCESSFUL) {
                     if (recordings.getLong("bytes:" + key, -1) != 0) recordings.edit().putLong("bytes:" + key, 0).apply();
                     entry.put("state", "failed");
+                    if (status == DownloadManager.STATUS_FAILED) {
+                        entry.put("reason", rows.getInt(rows.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
+                    }
                 } else {
                     entry.put("state", status == DownloadManager.STATUS_PAUSED ? "waiting" : "active");
                     if (length > 0) entry.put("progress", Math.min(1, (double) received / length));

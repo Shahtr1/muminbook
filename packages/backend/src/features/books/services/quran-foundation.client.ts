@@ -113,14 +113,65 @@ async function requestAccessToken(
   scope: string
 ) {
   const basic = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-  const { access_token } = z.object({ access_token: z.string().min(1) }).parse(
-    await request(TOKEN_URL, 'token request', {
-      method: 'POST',
-      headers: { Authorization: `Basic ${basic}` },
-      body: new URLSearchParams({ grant_type: 'client_credentials', scope }),
+  const { access_token, expires_in } = z
+    .object({
+      access_token: z.string().min(1),
+      expires_in: z.number().positive().optional(),
     })
-  );
-  return access_token;
+    .parse(
+      await request(TOKEN_URL, 'token request', {
+        method: 'POST',
+        headers: { Authorization: `Basic ${basic}` },
+        body: new URLSearchParams({ grant_type: 'client_credentials', scope }),
+      })
+    );
+  return {
+    accessToken: access_token,
+    expiresAt: Date.now() + (expires_in ?? 0) * 1000,
+  };
+}
+
+type AccessTokenRequest = {
+  clientId: string;
+  clientSecret: string;
+  scope: string;
+  accessToken?: string;
+  expiresAt?: number;
+  result: ReturnType<typeof requestAccessToken>;
+};
+
+let accessTokenRequest: AccessTokenRequest | undefined;
+
+async function getAccessToken(
+  clientId: string,
+  clientSecret: string,
+  scope: string
+) {
+  if (
+    accessTokenRequest?.clientId === clientId &&
+    accessTokenRequest.clientSecret === clientSecret &&
+    accessTokenRequest.scope === scope &&
+    (accessTokenRequest.expiresAt === undefined ||
+      accessTokenRequest.expiresAt > Date.now() + 30_000)
+  ) {
+    return (await accessTokenRequest.result).accessToken;
+  }
+  const entry: AccessTokenRequest = {
+    clientId,
+    clientSecret,
+    scope,
+    result: requestAccessToken(clientId, clientSecret, scope),
+  };
+  accessTokenRequest = entry;
+  try {
+    const { accessToken, expiresAt } = await entry.result;
+    entry.accessToken = accessToken;
+    entry.expiresAt = expiresAt;
+    return accessToken;
+  } catch (error) {
+    if (accessTokenRequest === entry) accessTokenRequest = undefined;
+    throw error;
+  }
 }
 
 function createFirstSyncPageUrl(resource: ResourceFilter, syncToken?: string) {
@@ -223,18 +274,41 @@ export async function createQuranFoundationClient(
   clientSecret: string,
   scope: string
 ) {
-  const accessToken = await requestAccessToken(clientId, clientSecret, scope);
-  const headers = {
+  let accessToken = await getAccessToken(clientId, clientSecret, scope);
+  const headersFor = (token: string) => ({
     'x-client-id': clientId,
-    'x-auth-token': accessToken,
-  };
+    'x-auth-token': token,
+  });
+
+  async function withAccessToken<T>(
+    read: (headers: HeadersInit) => Promise<T>
+  ) {
+    const attempted = accessToken;
+    try {
+      return await read(headersFor(attempted));
+    } catch (error) {
+      if (!(error instanceof QuranFoundationError) || error.status !== 401)
+        throw error;
+      if (
+        accessTokenRequest?.accessToken === attempted &&
+        accessTokenRequest.clientId === clientId &&
+        accessTokenRequest.clientSecret === clientSecret &&
+        accessTokenRequest.scope === scope
+      )
+        accessTokenRequest = undefined;
+      accessToken = await getAccessToken(clientId, clientSecret, scope);
+      return read(headersFor(accessToken));
+    }
+  }
 
   return {
     chapterReciters: () =>
-      request(
-        new URL(RESOURCE_PATH + 'chapter_reciters', API_ORIGIN),
-        'chapter reciters',
-        { headers }
+      withAccessToken((headers) =>
+        request(
+          new URL(RESOURCE_PATH + 'chapter_reciters', API_ORIGIN),
+          'chapter reciters',
+          { headers }
+        )
       ),
     chapterAudio: (reciter: number, surah: number) => {
       const url = new URL(
@@ -242,19 +316,26 @@ export async function createQuranFoundationClient(
         API_ORIGIN
       );
       url.searchParams.set('segments', 'true');
-      return request(url, 'chapter audio', { headers });
+      return withAccessToken((headers) =>
+        request(url, 'chapter audio', { headers })
+      );
     },
     sync: (
       previousToken?: string,
       resource: ResourceFilter = QURAN_RESOURCE_FILTER
-    ) => syncResources(headers, resource, previousToken),
+    ) =>
+      withAccessToken((headers) =>
+        syncResources(headers, resource, previousToken)
+      ),
     translationResources: () =>
-      request(
-        new URL(RESOURCE_PATH + 'translations?language=en', API_ORIGIN),
-        'translation resources',
-        { headers }
+      withAccessToken((headers) =>
+        request(
+          new URL(RESOURCE_PATH + 'translations?language=en', API_ORIGIN),
+          'translation resources',
+          { headers }
+        )
       ),
     snapshot: (group: ResourceGroup, id: number) =>
-      readSnapshot(headers, group, id),
+      withAccessToken((headers) => readSnapshot(headers, group, id)),
   };
 }

@@ -5991,6 +5991,103 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test('Suhuf loads the next page on the first scroll to the end in max mode', async ({
+      page,
+    }) => {
+      const path = '/suhuf/maximized-pagination';
+      await mockAccount(page, {
+        [path]: {
+          _id: 'maximized-pagination',
+          title: 'Paginated reading',
+          config: {
+            panels: [
+              {
+                active: true,
+                direction: 'left',
+                fileType: 'reading',
+                source: 'sahih',
+              },
+            ],
+          },
+        },
+        '/books': [{ uuid: 'sahih', label: 'Quran translation' }],
+        '/books/quran-structure': {},
+        '/books/surahs': [],
+        '/books/juz': [],
+        '/suhuf/quran-reading-preferences': { readingTextScale: { en: 160 } },
+      });
+      const nextPageCursors: number[] = [];
+      const initialPage = Promise.withResolvers<void>();
+      await page.route(
+        /^http:\/\/localhost:4005\/books\/sahih\?/,
+        async (route) => {
+          const after = new URL(route.request().url()).searchParams.get(
+            'afterUuid'
+          );
+          if (!after) await initialPage.promise;
+          const start = Number(after) + 1;
+          if (after) nextPageCursors.push(Number(after));
+          return route.fulfill({
+            json: {
+              data: Array.from({ length: 40 }, (_, index) => {
+                const uuid = start + index;
+                return {
+                  _id: String(uuid),
+                  uuid,
+                  ayahNumber: uuid,
+                  surahId: 'surah',
+                  content: { text: `Passage ${uuid}.` },
+                };
+              }),
+              hasNext: !after,
+              nextCursor: after ? null : 40,
+            },
+          });
+        }
+      );
+
+      await page.goto(path);
+      const reader = page.getByRole('region', { name: 'Book text' });
+      try {
+        await page
+          .getByRole('button', { name: 'Maximize reading area' })
+          .click();
+      } finally {
+        initialPage.resolve();
+      }
+      await expect(
+        page.getByRole('button', { name: 'Reading toolbars' })
+      ).toHaveAttribute('aria-pressed', 'false');
+      await expect(reader.getByText('Passage 1.')).toBeVisible({
+        timeout: 20_000,
+      });
+      const pageToViewportRatio = await reader.evaluate(
+        (element) => element.scrollHeight / element.clientHeight
+      );
+      expect(pageToViewportRatio).toBeGreaterThan(3);
+      expect(pageToViewportRatio).toBeLessThan(5);
+      expect(nextPageCursors).toEqual([]);
+
+      const firstPageHeight = await reader.evaluate(async (element) => {
+        const height = element.scrollHeight;
+        // Send two downward scroll events close together to exercise fast scrolling.
+        await new Promise<void>((resolve) => {
+          element.addEventListener('scroll', () => resolve(), { once: true });
+          element.scrollTop = 1;
+        });
+        element.scrollTop = height;
+        return height;
+      });
+      await expect.poll(() => nextPageCursors).toEqual([40]);
+      await expect
+        .poll(() => reader.evaluate((element) => element.scrollHeight))
+        .toBeGreaterThan(firstPageHeight);
+      await reader.evaluate((element, top) => {
+        element.scrollTop = top;
+      }, firstPageHeight);
+      await expect(reader.getByText('Passage 41.')).toBeInViewport();
+    });
+
     test('Suhuf moves a document across panes and restores both maximized views', async ({
       page,
     }, testInfo) => {
@@ -6113,6 +6210,9 @@ for (const mode of ['light', 'dark'] as const) {
         name: 'Toggle split',
       });
       const toolbarsSlash = toolbarsToggle.locator(':scope > svg > path');
+      await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'false');
+      await expect(toolbarsSlash).toBeVisible();
+      await toolbarsToggle.click();
       await expect(toolbarsToggle).toHaveAttribute('aria-pressed', 'true');
       await expect(toolbarsSlash).toHaveCount(0);
       const restore = controls.getByRole('button', {
@@ -7589,7 +7689,7 @@ for (const mode of ['light', 'dark'] as const) {
       const toolbars = page.getByRole('navigation', { name: 'Reading tools' });
       await expect(toolbars).toHaveCount(2);
       await maximize.click();
-      await toolbarToggle.click();
+      await expect(toolbarToggle).toHaveAttribute('aria-pressed', 'false');
       await expect(toolbars).toHaveCount(0);
       await expect(
         page.getByRole('button', { name: 'List', exact: true })
@@ -7693,6 +7793,25 @@ for (const mode of ['light', 'dark'] as const) {
         )
       ).toBe(true);
       await screenshot(page, `family-tree-${mode}.png`);
+      const zoomIn = page.getByRole('button', { name: 'Zoom In', exact: true });
+      const zoomOut = page.getByRole('button', {
+        name: 'Zoom Out',
+        exact: true,
+      });
+      await zoomOut.click();
+      await expect(zoomIn).toBeEnabled();
+      await zoomOut.press('Shift+Tab');
+      await expect(zoomIn).toBeFocused();
+      const zoomTooltip = page.getByRole('tooltip', {
+        name: 'Zoom In',
+        exact: true,
+      });
+      await expect(zoomTooltip).toHaveCSS(
+        'background-color',
+        mode === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)'
+      );
+      await page.keyboard.press('Escape');
+      await expect(zoomTooltip).toBeHidden();
       const treeNode = page
         .locator('.react-flow__node')
         .filter({ hasText: 'Idris' });

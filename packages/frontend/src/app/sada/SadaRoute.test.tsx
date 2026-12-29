@@ -212,11 +212,14 @@ it('discards unknown reciter links and searches the catalog by exact surah numbe
 });
 
 it('saves all filtered playlist matches once while retaining earlier selections', async () => {
-  setup('/sada', {
-    ...defaultSadaWorkspace,
-    open: true,
-    category: 'Playlists',
-  });
+  setup(
+    '/sada',
+    { ...defaultSadaWorkspace, open: true, category: 'Playlists' },
+    async () => [
+      ...sets,
+      { ...sets[0], id: '173', name: 'Alafasy Streaming', style: 'Murattal' },
+    ]
+  );
   fireEvent.click(
     await screen.findByRole('button', { name: 'Create playlist' })
   );
@@ -228,6 +231,9 @@ it('saves all filtered playlist matches once while retaining earlier selections'
   });
   const search = dialog.getByRole('searchbox');
   fireEvent.change(search, { target: { value: 'Al-Fatihah' } });
+  expect(
+    dialog.queryByRole('checkbox', { name: /Streaming/ })
+  ).not.toBeInTheDocument();
   fireEvent.click(dialog.getByRole('checkbox', { name: /Al-Fatihah.*Basit/ }));
   fireEvent.click(
     dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ })

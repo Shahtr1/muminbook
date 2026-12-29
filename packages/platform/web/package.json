@@ -31,6 +31,7 @@
     "./reading/types": "./src/reading/types.ts",
     "./transport": "./src/transport.ts",
     "./ui/Loader": "./src/ui/Loader.tsx",
+    "./ui/PaneResizeHandle": "./src/ui/PaneResizeHandle.tsx",
     "./ui/PlaybackControls": "./src/ui/PlaybackControls.tsx",
     "./ui/ResponsiveActionBar": "./src/ui/ResponsiveActionBar.tsx",
     "./ui/NoMatchingResults": "./src/ui/NoMatchingResults.tsx",

@@ -1,7 +1,7 @@
 ﻿import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import system from '@muminbook/web/ui/theme/system';
-import { suhufIdentity, suhufOverlayStyles } from '../suhufIdentity';
+import { suhufIdentity } from '../suhufIdentity';
 import '../components/sidebar/suhufPlaybackWidget.css';
 
 export function useSuhufPlaybackAppearance() {
@@ -20,11 +20,6 @@ export function useSuhufPlaybackAppearance() {
       iconActive: color(icon.active),
       iconHover: color(icon.hover),
       muted: color(text.secondary),
-    },
-    tooltipStyles: {
-      ...suhufOverlayStyles,
-      color: text.primary,
-      '--tooltip-bg': suhufOverlayStyles.bg,
     },
   };
 }

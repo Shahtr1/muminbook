@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Box, Heading, IconButton, Text } from '@chakra-ui/react';
 import { LuRotateCcw } from 'react-icons/lu';
 import { dashboardGlass } from './dashboardAppearance';
@@ -44,19 +45,20 @@ export function DashboardGreeting({
         <Text className="dashboard-peace">Peace be upon you</Text>
       </Box>
       {onReset && (
-        <IconButton
-          variant="ghost"
-          size="sm"
-          aria-label="Reset dashboard layout"
-          title="Reset dashboard layout"
-          position="absolute"
-          bottom="8px"
-          right="8px"
-          className="dashboard-layout-reset"
-          onClick={onReset}
-        >
-          <LuRotateCcw aria-hidden="true" />
-        </IconButton>
+        <Tooltip content="Reset dashboard layout">
+          <IconButton
+            variant="ghost"
+            size="sm"
+            aria-label="Reset dashboard layout"
+            position="absolute"
+            bottom="8px"
+            right="8px"
+            className="dashboard-layout-reset"
+            onClick={onReset}
+          >
+            <LuRotateCcw aria-hidden="true" />
+          </IconButton>
+        </Tooltip>
       )}
     </Box>
   );

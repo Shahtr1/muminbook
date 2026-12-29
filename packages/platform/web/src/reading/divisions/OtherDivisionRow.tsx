@@ -37,7 +37,6 @@ export const OtherDivisionRow = ({
         {item.number}. {item.label}
       </Text>
       <Tooltip
-        variant="inverted"
         content={`Total ayat: ${item.totalAyat}`}
         positioning={{
           placement: 'right',
