@@ -7794,7 +7794,14 @@ for (const mode of ['light', 'dark'] as const) {
       ).toBe(true);
       await screenshot(page, `family-tree-${mode}.png`);
       const zoomIn = page.getByRole('button', { name: 'Zoom In', exact: true });
-      await zoomIn.focus();
+      const zoomOut = page.getByRole('button', {
+        name: 'Zoom Out',
+        exact: true,
+      });
+      await zoomOut.click();
+      await expect(zoomIn).toBeEnabled();
+      await zoomOut.press('Shift+Tab');
+      await expect(zoomIn).toBeFocused();
       const zoomTooltip = page.getByRole('tooltip', {
         name: 'Zoom In',
         exact: true,

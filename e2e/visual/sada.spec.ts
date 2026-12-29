@@ -1455,8 +1455,10 @@ for (const mode of ['light', 'dark'] as const) {
       'backdrop-filter',
       'blur(22px) saturate(1.35)'
     );
-    if (!mobile)
+    if (!mobile) {
       await sada.getByRole('button', { name: 'Pause', exact: true }).click();
+      await page.mouse.move(0, 0);
+    }
     await seek.press('Home');
     for (let second = 0; second < 26; second++) await seek.press('ArrowRight');
     await expect(seek).toHaveAttribute('aria-valuenow', '26');
@@ -1473,8 +1475,12 @@ for (const mode of ['light', 'dark'] as const) {
           (controlsBox!.x + controlsBox!.width / 2)
       )
     ).toBeLessThan(2);
-    if (process.platform === 'linux')
+    if (process.platform === 'linux') {
+      await expect(
+        page.getByRole('tooltip', { name: 'Play', exact: true })
+      ).toBeHidden();
       await expect(dock).toHaveScreenshot(`sada-playback-dock-${mode}.png`);
+    }
 
     const queue = sada.getByRole('button', {
       name: 'Recitation list',
