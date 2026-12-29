@@ -361,8 +361,6 @@ describe.skipIf(!mongoUri)('Quran refresh against MongoDB', () => {
           },
         ],
       }),
-      chapterReciters: vi.fn(),
-      chapterAudio: vi.fn(),
     };
 
     await expect(syncSahih(client)).resolves.toMatchObject({ ayat: 6236 });
