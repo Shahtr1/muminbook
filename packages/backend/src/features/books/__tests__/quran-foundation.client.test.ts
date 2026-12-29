@@ -43,9 +43,10 @@ it('replaces a rejected content token and retries the chapter request once', asy
     audio_file: { chapter_id: 1 },
   });
   expect(fetch).toHaveBeenCalledTimes(4);
-  expect(
-    new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get('x-auth-token')
-  ).toBe('replacement-test-token');
+  const [, request] = fetch.mock.calls[3];
+  expect(new Headers(request?.headers).get('x-auth-token')).toBe(
+    'replacement-test-token'
+  );
 });
 
 it('shares a content token across concurrent chapter requests and renews it before expiry', async () => {
@@ -81,9 +82,11 @@ it('shares a content token across concurrent chapter requests and renews it befo
   expect(
     fetch.mock.calls.filter(([, options]) => options?.method === 'POST')
   ).toHaveLength(2);
-  expect(
-    new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get('x-auth-token')
-  ).toBe('renewed-test-token');
+  expect(fetch).toHaveBeenCalledTimes(5);
+  const [, request] = fetch.mock.calls[4];
+  expect(new Headers(request?.headers).get('x-auth-token')).toBe(
+    'renewed-test-token'
+  );
 });
 
 it('authenticates and reads pagination through the final checkpoint', async () => {
