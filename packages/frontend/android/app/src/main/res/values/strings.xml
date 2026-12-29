@@ -17,7 +17,7 @@
     <string name="qibla_widget_notification">Turn until the needle meets the Kaaba marker.</string>
     <string name="qibla_widget_starting">Finding your heading</string>
     <string name="qibla_widget_calibrate">Move your phone in a figure eight to calibrate.</string>
-    <string name="qibla_widget_interference">Magnetic interference. Move away from magnets and metal.</string>
+    <string name="qibla_widget_interference">Compass readings suggest magnetic interference. Move away from magnets and metal.</string>
     <string name="qibla_widget_hold_flat">Hold your phone flatter to read the compass.</string>
     <string name="sada_widget">Sada</string>
     <string name="sada_widget_open">Open Sada</string>
