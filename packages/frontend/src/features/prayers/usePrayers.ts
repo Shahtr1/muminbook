@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Geolocation } from '@capacitor/geolocation';
+import { getAndroidPrayerLocation } from './androidPrayerLocation';
 import { Prayers, type PrayerSettings, type PrayerState } from './prayers';
 
 export function usePrayers() {
@@ -70,19 +70,11 @@ export function usePrayers() {
 
   const useDeviceLocation = () =>
     run(async () => {
-      const { coarseLocation } = await Geolocation.requestPermissions({
-        permissions: ['coarseLocation'],
-      });
-      if (coarseLocation !== 'granted') {
-        throw new Error(
-          'Location access was denied. Choose a city to continue.'
-        );
-      }
-      const { coords } = await Geolocation.getCurrentPosition({
-        enableHighAccuracy: false,
-        timeout: 15_000,
+      const coords = await getAndroidPrayerLocation({
         maximumAge: 300_000,
+        requestPermission: true,
       });
+      if (!coords) return;
       return Prayers.saveSettings({
         settings: {
           ...state!.settings,

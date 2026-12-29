@@ -7,7 +7,6 @@ import {
   Stack,
   Text,
 } from '@chakra-ui/react';
-import { Geolocation } from '@capacitor/geolocation';
 import { useQuery } from '@tanstack/react-query';
 import {
   useCallback,
@@ -19,6 +18,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { isAndroidApp } from '@/app/platform/platform';
+import { getAndroidPrayerLocation } from '@/features/prayers/androidPrayerLocation';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { prayerNames, prayerTimeLabel } from '@/features/prayers/prayers';
 import { usePrayers } from '@/features/prayers/usePrayers';
@@ -410,7 +410,7 @@ export function QiblaCompass({
   const useDeviceHeading = isAndroidApp && !!onClose;
   const [device, setDevice] = useState<DashboardCoordinates>();
   const [locating, setLocating] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [locationError, setLocationError] = useState<string>();
   const [useSavedLocation, setUseSavedLocation] = useState(false);
   const [showCalibration, setShowCalibration] = useState(false);
   const calibrationId = useId();
@@ -422,11 +422,12 @@ export function QiblaCompass({
   useEffect(() => {
     if (!useDeviceHeading) return;
     let active = true;
-    void Geolocation.checkPermissions()
-      .then(async ({ coarseLocation }) => {
-        if (!active || coarseLocation !== 'granted') return;
-        const coords = await currentCompassLocation();
-        if (active) setDevice(coords);
+    void getAndroidPrayerLocation({
+      maximumAge: 60_000,
+      requestPermission: false,
+    })
+      .then((coords) => {
+        if (active && coords) setDevice(coords);
       })
       .catch(() => {});
     return () => {
@@ -435,16 +436,17 @@ export function QiblaCompass({
   }, [useDeviceHeading]);
   async function locate() {
     setLocating(true);
-    setFailed(false);
+    setLocationError(undefined);
     try {
-      const permission = await Geolocation.requestPermissions({
-        permissions: ['coarseLocation'],
+      const coords = await getAndroidPrayerLocation({
+        maximumAge: 60_000,
+        requestPermission: true,
       });
-      if (permission.coarseLocation !== 'granted')
-        throw new Error('Location unavailable');
-      setDevice(await currentCompassLocation());
-    } catch {
-      setFailed(true);
+      if (coords) setDevice(coords);
+    } catch (error) {
+      setLocationError(
+        error instanceof Error ? error.message : 'Could not find your location.'
+      );
     } finally {
       setLocating(false);
     }
@@ -542,7 +544,7 @@ export function QiblaCompass({
           °
         </Text>
       )}
-      {failed && <Text>Could not access your current location.</Text>}
+      {locationError && <Text role="alert">{locationError}</Text>}
       {useDeviceHeading && (
         <Stack align="center" width="full" gap="2" mt="2">
           <Button
@@ -650,13 +652,4 @@ export function QiblaCompass({
       </div>
     </DashboardTile>
   );
-}
-
-async function currentCompassLocation() {
-  const { coords } = await Geolocation.getCurrentPosition({
-    enableHighAccuracy: false,
-    timeout: 15_000,
-    maximumAge: 60_000,
-  });
-  return { latitude: coords.latitude, longitude: coords.longitude };
 }

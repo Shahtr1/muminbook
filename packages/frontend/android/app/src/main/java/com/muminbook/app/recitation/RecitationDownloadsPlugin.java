@@ -50,6 +50,8 @@ public class RecitationDownloadsPlugin extends Plugin {
     private static final int MAX_RECORDINGS = 1_000;
     private static final long MAX_LIBRARY_BYTES = 4L * 1024 * 1024 * 1024;
     private static final long UNKNOWN_RECORDING_BYTES = 32L * 1024 * 1024;
+    private static final String LIBRARY_FULL = "Sada's download storage limit has been reached. Remove a saved recitation to continue.";
+    private static final String CAPACITY_PENDING = "SADA_CAPACITY_PENDING";
     private static WeakReference<RecitationDownloadsPlugin> current = new WeakReference<>(null);
     private DownloadManager manager;
     private SharedPreferences recordings;
@@ -127,18 +129,21 @@ public class RecitationDownloadsPlugin extends Plugin {
             || "audio.quran.com".equalsIgnoreCase(host);
     }
 
-    private void checkLibraryCapacity(String key, long reservation) {
+    private boolean hasLibraryCapacity(String key, long reservation) {
         long usedBytes = 0;
+        long fileBytes = 0;
         int items = 0;
         for (var entry : recordings.getAll().entrySet()) {
             String existing = entry.getKey();
             if (!RecordingKey.isValid(existing) || existing.equals(key) || !(entry.getValue() instanceof Long)) continue;
             items++;
             long savedBytes = recordingFile(existing).length();
+            fileBytes += savedBytes;
             usedBytes += Math.max(savedBytes, recordings.getLong("bytes:" + existing, savedBytes == 0 ? UNKNOWN_RECORDING_BYTES : 0));
         }
-        if (items >= MAX_RECORDINGS || usedBytes + reservation > MAX_LIBRARY_BYTES)
-            throw new IllegalStateException("Remove a downloaded recitation to free storage.");
+        if (items >= MAX_RECORDINGS || fileBytes + reservation > MAX_LIBRARY_BYTES)
+            throw new IllegalStateException(LIBRARY_FULL);
+        return usedBytes + reservation <= MAX_LIBRARY_BYTES;
     }
 
     private File recordingFile(String key) {
@@ -176,7 +181,15 @@ public class RecitationDownloadsPlugin extends Plugin {
             }
             long duration = Math.min(6L * 60 * 60_000, Math.max(0L, call.getData().optLong("durationMs", 0L)));
             long reservation = duration > 0 ? Math.max(2L * 1024 * 1024, duration * 32) : UNKNOWN_RECORDING_BYTES;
-            checkLibraryCapacity(key, reservation);
+            if (!hasLibraryCapacity(key, reservation)) {
+                // Refresh completed transfers before deferring this recording. DownloadManager can
+                // finish a file between the progress poll and this enqueue call.
+                snapshot();
+                if (!hasLibraryCapacity(key, reservation)) {
+                    call.reject(LIBRARY_FULL, CAPACITY_PENDING);
+                    return;
+                }
+            }
             if (previous >= 0) manager.remove(previous);
             File file = recordingFile(key);
             File directory = file.getParentFile();
@@ -362,7 +375,11 @@ public class RecitationDownloadsPlugin extends Plugin {
                     }
                 } else {
                     entry.put("state", status == DownloadManager.STATUS_PAUSED ? "waiting" : "active");
-                    if (length > 0) entry.put("progress", Math.min(1, (double) received / length));
+                    if (length > 0) {
+                        if (recordings.getLong("bytes:" + key, -1) != length)
+                            recordings.edit().putLong("bytes:" + key, length).apply();
+                        entry.put("progress", Math.min(1, (double) received / length));
+                    }
                 }
                 states.put(key, entry);
             }

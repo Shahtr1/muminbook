@@ -13,6 +13,7 @@ import com.getcapacitor.BridgeActivity;
 import com.muminbook.app.files.DocumentExportPlugin;
 import com.muminbook.app.files.DownloadNotificationsPlugin;
 import com.muminbook.app.prayers.PrayerPlugin;
+import com.muminbook.app.prayers.PrayerLocationPlugin;
 import com.muminbook.app.prayers.QiblaCompassPlugin;
 import com.muminbook.app.reading.OfflineReadingPlugin;
 import com.muminbook.app.recitation.RecitationMediaPlugin;
@@ -24,6 +25,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         registerPlugin(PrayerPlugin.class);
+        registerPlugin(PrayerLocationPlugin.class);
         registerPlugin(QiblaCompassPlugin.class);
         registerPlugin(DocumentExportPlugin.class);
         registerPlugin(DownloadNotificationsPlugin.class);

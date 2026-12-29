@@ -33,9 +33,20 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run Android integration tests
+        id: android-integration
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
           arch: x86_64
           target: google_apis
+          # Run the WebView with GLES on the headless runner.
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
           script: cd packages/frontend/android && bash gradlew :app:connectedDebugAndroidTest --console=plain
+      - name: Upload Android integration test reports
+        if: failure() && steps.android-integration.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-integration-test-reports
+          path: |
+            packages/frontend/android/app/build/outputs/androidTest-results/connected/
+            packages/frontend/android/app/build/reports/androidTests/connected/

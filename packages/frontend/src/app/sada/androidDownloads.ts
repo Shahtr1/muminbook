@@ -159,19 +159,28 @@ export function updateDeviceLibrary(
 export const loadDownloadStatus = () => native.status();
 
 export async function waitForSadaDownload(
-  tracks: readonly Recitation[],
-  readStatus = loadDownloadStatus
+  tracks: readonly Recitation[] | undefined,
+  readStatus = loadDownloadStatus,
+  signal?: AbortSignal
 ) {
   // The native enqueue call returns as soon as DownloadManager accepts the file.
-  let status = await readStatus();
-  while (
-    tracks.some(({ id }) => {
-      const state = status[id]?.state;
-      return state === 'active' || state === 'waiting';
-    })
-  ) {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    status = await readStatus();
+  while (!signal?.aborted) {
+    const status = await resolveUntilCancelled(readStatus(), signal);
+    if (!status) return;
+    const recordings = tracks
+      ? tracks.map(({ id }) => status[id])
+      : Object.values(status);
+    if (
+      !recordings.some(
+        (recording) =>
+          recording?.state === 'active' || recording?.state === 'waiting'
+      )
+    )
+      return;
+    await resolveUntilCancelled(
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+      signal
+    );
   }
 }
 
@@ -335,7 +344,7 @@ export async function startAndroidDownloads(
   const failures: Record<string, string> = {};
   const stopped = () => signal?.aborted || generation !== accountGeneration;
   const status = await loadDownloadStatus();
-  const missing = tracks.filter(({ id }) => {
+  let missing = tracks.filter(({ id }) => {
     const state = status[id]?.state;
     return (
       state === undefined ||
@@ -351,53 +360,76 @@ export async function startAndroidDownloads(
     groupId,
   });
   if (!token) return failures;
-  let cursor = 0;
   let cancelled = false;
+  const libraryFull =
+    "Sada's download storage limit has been reached. Remove a saved recitation to continue.";
   try {
-    await Promise.all(
-      Array.from({ length: Math.min(4, missing.length) }, async () => {
-        while (cursor < missing.length && !cancelled && !stopped()) {
-          const track = missing[cursor++];
-          let audio;
-          try {
-            audio = await resolveUntilCancelled(resolve(track), signal);
-          } catch (error) {
-            const status =
-              error && typeof error === 'object' && 'status' in error
-                ? error.status
-                : undefined;
-            failures[track.id] =
-              status === 401 || status === 403
-                ? 'Sign in again to download this recording'
-                : status === 404
-                  ? 'The recitation catalog has no audio for this surah'
-                  : status === 429
-                    ? 'The recitation service is busy. Try again shortly'
-                    : 'Could not get the audio from the recitation service';
-            continue;
+    let retrying = false;
+    while (missing.length && !cancelled && !stopped()) {
+      let cursor = 0;
+      const deferred: Recitation[] = [];
+      await Promise.all(
+        Array.from({ length: Math.min(4, missing.length) }, async () => {
+          while (cursor < missing.length && !cancelled && !stopped()) {
+            const track = missing[cursor++];
+            let audio;
+            try {
+              audio = await resolveUntilCancelled(resolve(track), signal);
+            } catch (error) {
+              const status =
+                error && typeof error === 'object' && 'status' in error
+                  ? error.status
+                  : undefined;
+              failures[track.id] =
+                status === 401 || status === 403
+                  ? 'Sign in again to download this recording'
+                  : status === 404
+                    ? 'The recitation catalog has no audio for this surah'
+                    : status === 429
+                      ? 'The recitation service is busy. Try again shortly'
+                      : 'Could not get the audio from the recitation service';
+              continue;
+            }
+            if (!audio || stopped()) return;
+            try {
+              const result = await native.enqueue({
+                key: track.id,
+                url: audio.audioUrl,
+                title: track.title,
+                mobileData,
+                durationMs: audio.durationMs ?? undefined,
+                groupId,
+                token,
+              });
+              if (result?.cancelled) cancelled = true;
+            } catch (error) {
+              const failure = error as {
+                code?: string;
+                message?: string;
+              } | null;
+              if (failure?.code === 'SADA_CAPACITY_PENDING') {
+                deferred.push(track);
+                continue;
+              }
+              failures[track.id] =
+                failure?.message === libraryFull ||
+                failure?.message ===
+                  'Remove a downloaded recitation to free storage.'
+                  ? libraryFull
+                  : 'Android could not start this audio download';
+            }
           }
-          if (!audio || stopped()) return;
-          try {
-            const result = await native.enqueue({
-              key: track.id,
-              url: audio.audioUrl,
-              title: track.title,
-              mobileData,
-              durationMs: audio.durationMs ?? undefined,
-              groupId,
-              token,
-            });
-            if (result?.cancelled) cancelled = true;
-          } catch (error) {
-            const message = error instanceof Error ? error.message : undefined;
-            failures[track.id] =
-              message === 'Remove a downloaded recitation to free storage.'
-                ? message
-                : 'Android could not start this audio download';
-          }
-        }
-      })
-    );
+        })
+      );
+      if (!deferred.length || cancelled || stopped()) break;
+      if (retrying && deferred.length === missing.length) {
+        for (const { id } of deferred) failures[id] = libraryFull;
+        break;
+      }
+      await waitForSadaDownload(undefined, loadDownloadStatus, signal);
+      missing = deferred;
+      retrying = true;
+    }
   } finally {
     await native.endBatch({ groupId, token });
   }
