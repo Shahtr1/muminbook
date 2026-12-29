@@ -59,7 +59,8 @@ export class QuranFoundationError extends Error {
 async function request(
   url: string | URL,
   operation: string,
-  options?: RequestInit
+  options?: RequestInit,
+  timeoutMs = 90_000
 ) {
   const headers = new Headers(options?.headers);
   headers.set('Accept', 'application/json');
@@ -70,7 +71,7 @@ async function request(
       ...options,
       headers,
       redirect: 'error',
-      signal: AbortSignal.timeout(90_000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!response.ok) {
       await response.body?.cancel();
@@ -320,6 +321,15 @@ export async function createQuranFoundationClient(
         request(url, 'chapter audio', { headers })
       );
     },
+    chapterAudioFiles: (reciter: number) =>
+      withAccessToken((headers) =>
+        request(
+          new URL(`${CONTENT_PATH}/chapter_recitations/${reciter}`, API_ORIGIN),
+          'chapter audio files',
+          { headers },
+          5_000
+        )
+      ),
     sync: (
       previousToken?: string,
       resource: ResourceFilter = QURAN_RESOURCE_FILTER

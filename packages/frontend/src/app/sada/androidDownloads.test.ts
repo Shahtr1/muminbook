@@ -11,6 +11,8 @@ import {
   removeDownloadGroup,
   unreferencedRecordings,
   startAndroidDownloads,
+  shouldRetryAudioTransfer,
+  waitForSadaDownload,
   cancelDownload,
   prepareDownload,
   planDownloadRemoval,
@@ -198,6 +200,46 @@ describe('Android Sada downloads', () => {
     );
   });
 
+  it('uses bytes for progress when all file sizes are known', () => {
+    const states: DownloadStatus = {
+      [one.id]: { ...saved[one.id]!, totalBytes: 100, downloadedBytes: 100 },
+      [two.id]: {
+        state: 'active',
+        progress: 0.1,
+        totalBytes: 1000,
+        downloadedBytes: 100,
+      },
+    };
+    expect(downloadGroupProgress(playlist, states).fraction).toBeCloseTo(
+      200 / 1100
+    );
+  });
+
+  it.each([408, 429, 503, 1004, 1008])(
+    'retries a transient Android transfer error %s',
+    (reason) => {
+      expect(shouldRetryAudioTransfer({ state: 'failed', reason })).toBe(true);
+    }
+  );
+
+  it.each([401, 403, 404, 1006, undefined])(
+    'leaves permanent or unknown transfer errors visible (%s)',
+    (reason) => {
+      expect(shouldRetryAudioTransfer({ state: 'failed', reason })).toBe(false);
+    }
+  );
+
+  it('stops waiting when the user cancels an offline transfer', async () => {
+    const cancellation = new AbortController();
+    const read = vi.fn(async (): Promise<DownloadStatus> => ({
+      [one.id]: { state: 'waiting' },
+    }));
+    const wait = waitForSadaDownload([one], read, cancellation.signal);
+    cancellation.abort();
+    await expect(wait).resolves.toBeUndefined();
+    expect(read).toHaveBeenCalledOnce();
+  });
+
   it('retries a recording after space reserved for a transfer is released', async () => {
     bridge.status.mockReset().mockResolvedValue({ [one.id]: saved[one.id] });
     bridge.enqueue
@@ -230,12 +272,27 @@ describe('Android Sada downloads', () => {
 
     await expect(startAndroidDownloads([one], false, resolve)).resolves.toEqual(
       {
-        [one.id]: expect.stringContaining('storage limit'),
+        [one.id]: expect.stringContaining('free space'),
       }
     );
 
     expect(bridge.enqueue).toHaveBeenCalledTimes(2);
     bridge.enqueue.mockReset();
+  });
+
+  it('reports actual device storage exhaustion without retrying', async () => {
+    bridge.status.mockReset().mockResolvedValue({});
+    bridge.enqueue
+      .mockReset()
+      .mockRejectedValueOnce({ code: 'SADA_STORAGE_FULL' });
+    await expect(
+      startAndroidDownloads([one], false, async () => ({
+        audioUrl: 'https://example.com/recitation.mp3',
+      }))
+    ).resolves.toEqual({
+      [one.id]: expect.stringContaining('free space'),
+    });
+    expect(bridge.enqueue).toHaveBeenCalledOnce();
   });
 
   it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {

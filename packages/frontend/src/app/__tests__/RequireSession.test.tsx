@@ -31,7 +31,9 @@ function LoginDestination() {
 function renderSession() {
   render(
     <DesignProvider>
-      <MemoryRouter initialEntries={['/library/my-files/Notes']}>
+      <MemoryRouter
+        initialEntries={['/library/my-files/Notes?view=list#draft']}
+      >
         <Routes>
           <Route
             path="/library/*"
@@ -61,19 +63,25 @@ it('renders the protected page for a signed-in user', () => {
   expect(screen.getByText('Private page')).toBeVisible();
 });
 
-it.each([
-  ['web', {}],
-  ['android', { isError: true, error: { status: 401 } }],
-])(
-  'preserves the return path when redirecting to login on %s',
-  (platform, auth) => {
-    session.platform = platform;
+it('preserves the full browser URL when the private page requires login', () => {
+  session.useAuth.mockReturnValue({});
+  renderSession();
+  expect(
+    screen.getByText(
+      'Login return path /library/my-files/Notes?view=list#draft'
+    )
+  ).toBeVisible();
+  expect(screen.queryByText('Private page')).toBeNull();
+});
+
+it.each([{}, { isError: true, error: { status: 401 } }])(
+  'opens Android sign-in without a return path for session state %j',
+  (auth) => {
+    session.platform = 'android';
     session.useAuth.mockReturnValue(auth);
-
     renderSession();
-
     expect(
-      screen.getByText('Login return path /library/my-files/Notes')
+      screen.getByText('Login return path', { exact: true })
     ).toBeVisible();
     expect(screen.queryByText('Private page')).toBeNull();
   }

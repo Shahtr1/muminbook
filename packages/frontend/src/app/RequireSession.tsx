@@ -15,10 +15,16 @@ import { BackendStartupError } from '@/lib/api/backendConnection';
 export function RequireSession({ children }: { children: ReactNode }) {
   const { user, isLoading, isError, isPaused, error, refetch, isFetching } =
     useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const online = useOnline();
   const loginRedirect = (
-    <Navigate to="/login" replace state={{ redirectUrl: pathname }} />
+    <Navigate
+      to="/login"
+      replace
+      state={
+        isAndroidApp ? undefined : { redirectUrl: pathname + search + hash }
+      }
+    />
   );
 
   if (

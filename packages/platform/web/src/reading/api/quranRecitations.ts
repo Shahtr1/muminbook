@@ -32,6 +32,24 @@ export interface ChapterRecitation {
   }[];
 }
 
+export interface ChapterAudioFile {
+  surah: number;
+  audioUrl: string;
+  fileSizeBytes?: number | null;
+  durationMs?: number | null;
+}
+
+export const chapterAudioFiles = (set: string) =>
+  queryOptions({
+    queryKey: ['quran-chapter-audio-files', set],
+    queryFn: ({ signal }) =>
+      API.get<ChapterAudioFile[]>(`/books/quran-recitations/${set}`, {
+        signal,
+      }),
+    retry: false,
+    staleTime: 60_000,
+  });
+
 export function getRecitedAyah(
   timings: ChapterRecitation['timings'],
   position: number

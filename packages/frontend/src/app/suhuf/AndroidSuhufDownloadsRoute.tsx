@@ -38,7 +38,6 @@ import {
   writeOfflineWorkspace,
   type OfflineWorkspace,
 } from './androidOfflineWorkspace';
-import { androidSuhufDownloadsPath } from './androidSuhufPaths';
 import {
   offlineEditionsKey,
   useAndroidOfflineEditions,
@@ -197,10 +196,7 @@ function DownloadsWindow() {
                   css={windowTabActionStyles}
                   _hover={{ bg: icon.hover }}
                 >
-                  <Link
-                    to="/login"
-                    state={{ redirectUrl: androidSuhufDownloadsPath }}
-                  >
+                  <Link to="/login">
                     <SignInIcon size={18} />
                   </Link>
                 </chakra.a>

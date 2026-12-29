@@ -17,6 +17,8 @@ export interface RecordingDownload {
   progress?: number;
   duration?: number;
   reason?: number;
+  downloadedBytes?: number;
+  totalBytes?: number;
 }
 
 export type DownloadStatus = Record<string, RecordingDownload | undefined>;
@@ -31,13 +33,14 @@ export interface DeviceLibrary {
 const native = registerPlugin<{
   readLibrary(): Promise<{ value?: string }>;
   writeLibrary(options: { value: string }): Promise<void>;
-  status(): Promise<DownloadStatus>;
+  status(options?: { keys: string[] }): Promise<DownloadStatus>;
   enqueue(options: {
     key: string;
     url: string;
     title: string;
     mobileData: boolean;
     durationMs?: number;
+    fileSizeBytes?: number | null;
     groupId: string;
     token: string;
   }): Promise<{ cancelled?: boolean } | undefined>;
@@ -157,6 +160,8 @@ export function updateDeviceLibrary(
 }
 
 export const loadDownloadStatus = () => native.status();
+export const loadRecordingDownloadStatus = (keys: string[]) =>
+  native.status({ keys });
 
 export async function waitForSadaDownload(
   tracks: readonly Recitation[] | undefined,
@@ -176,7 +181,7 @@ export async function waitForSadaDownload(
           recording?.state === 'active' || recording?.state === 'waiting'
       )
     )
-      return;
+      return status;
     await resolveUntilCancelled(
       new Promise((resolve) => setTimeout(resolve, 1000)),
       signal
@@ -206,6 +211,19 @@ export function downloadFailureMessage(reason?: number) {
   return 'Android could not download the audio';
 }
 
+export function shouldRetryAudioTransfer(recording?: RecordingDownload) {
+  if (recording?.state !== 'failed' || recording.reason === undefined)
+    return false;
+  const reason = recording.reason;
+  return (
+    reason === 408 ||
+    reason === 429 ||
+    (reason >= 500 && reason <= 599) ||
+    reason === 1004 ||
+    reason === 1008
+  );
+}
+
 export function localRecitation(
   track: Recitation,
   status: DownloadStatus
@@ -233,12 +251,24 @@ export function downloadGroupProgress(
     ({ id }) =>
       status[id]?.state === 'active' || status[id]?.state === 'waiting'
   );
+  const entries = tracks.map(({ id }) => status[id]);
+  const totalBytes = entries.reduce(
+    (sum, item) => sum + (item?.totalBytes ?? 0),
+    0
+  );
   const fraction =
-    tracks.reduce(
-      (sum, { id }) =>
-        sum + (status[id]?.state === 'ready' ? 1 : (status[id]?.progress ?? 0)),
-      0
-    ) / Math.max(1, tracks.length);
+    totalBytes > 0 && entries.every((item) => (item?.totalBytes ?? 0) > 0)
+      ? entries.reduce(
+          (sum, item) =>
+            sum + Math.min(item?.downloadedBytes ?? 0, item?.totalBytes ?? 0),
+          0
+        ) / totalBytes
+      : tracks.reduce(
+          (sum, { id }) =>
+            sum +
+            (status[id]?.state === 'ready' ? 1 : (status[id]?.progress ?? 0)),
+          0
+        ) / Math.max(1, tracks.length);
   return { ready, downloading, fraction };
 }
 
@@ -333,9 +363,11 @@ function resolveUntilCancelled<T>(request: Promise<T>, signal?: AbortSignal) {
 export async function startAndroidDownloads(
   tracks: readonly Recitation[],
   mobileData: boolean,
-  resolve: (
-    track: Recitation
-  ) => Promise<{ audioUrl: string; durationMs?: number | null }>,
+  resolve: (track: Recitation) => Promise<{
+    audioUrl: string;
+    durationMs?: number | null;
+    fileSizeBytes?: number | null;
+  }>,
   generation = downloadSession(),
   groupId = 'sada',
   title = 'Sada downloads',
@@ -361,8 +393,8 @@ export async function startAndroidDownloads(
   });
   if (!token) return failures;
   let cancelled = false;
-  const libraryFull =
-    "Sada's download storage limit has been reached. Remove a saved recitation to continue.";
+  const storageFull =
+    'Not enough free space on this device. Free up storage and retry.';
   try {
     let retrying = false;
     while (missing.length && !cancelled && !stopped()) {
@@ -398,6 +430,9 @@ export async function startAndroidDownloads(
                 title: track.title,
                 mobileData,
                 durationMs: audio.durationMs ?? undefined,
+                ...(audio.fileSizeBytes && {
+                  fileSizeBytes: audio.fileSizeBytes,
+                }),
                 groupId,
                 token,
               });
@@ -412,10 +447,12 @@ export async function startAndroidDownloads(
                 continue;
               }
               failures[track.id] =
-                failure?.message === libraryFull ||
+                failure?.code === 'SADA_STORAGE_FULL' ||
+                failure?.message ===
+                  "Sada's download storage limit has been reached. Remove a saved recitation to continue." ||
                 failure?.message ===
                   'Remove a downloaded recitation to free storage.'
-                  ? libraryFull
+                  ? storageFull
                   : 'Android could not start this audio download';
             }
           }
@@ -423,7 +460,7 @@ export async function startAndroidDownloads(
       );
       if (!deferred.length || cancelled || stopped()) break;
       if (retrying && deferred.length === missing.length) {
-        for (const { id } of deferred) failures[id] = libraryFull;
+        for (const { id } of deferred) failures[id] = storageFull;
         break;
       }
       await waitForSadaDownload(undefined, loadDownloadStatus, signal);

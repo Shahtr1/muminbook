@@ -6,7 +6,10 @@ import {
 } from '@muminbook/server/constants/http';
 import { requireRecitationCatalog } from './quran-recitation-catalog.service.js';
 import { readChapterRecitation } from './read-chapter-recitation.service.js';
-import { resolveQuranAudioUrl } from './quran-foundation.client.js';
+import {
+  createQuranFoundationClient,
+  resolveQuranAudioUrl,
+} from './quran-foundation.client.js';
 import appAssert from '@muminbook/server/utils/appAssert';
 import {
   ChapterRecitationModel,
@@ -37,6 +40,71 @@ const chapterAudio = z.object({
     timestamps: z.array(z.unknown()).optional(),
   }),
 });
+
+const audioFiles = z.object({ audio_files: z.array(z.unknown()).max(114) });
+const audioFile = z.object({
+  chapter_id: positive.max(114),
+  audio_url: z.string().min(1).max(2048),
+  file_size: positive.nullish().catch(undefined),
+  duration: positive.nullish().catch(undefined),
+});
+
+export function parseChapterAudioFiles(response: unknown) {
+  const { audio_files: files } = audioFiles.parse(response);
+  const chapters = new Map<
+    number,
+    {
+      surah: number;
+      audioUrl: string;
+      fileSizeBytes?: number | null;
+      durationMs?: number | null;
+    }
+  >();
+  for (const file of files) {
+    const parsed = audioFile.safeParse(file);
+    if (!parsed.success) continue;
+    const { chapter_id: surah, audio_url, file_size, duration } = parsed.data;
+    try {
+      chapters.set(surah, {
+        surah,
+        audioUrl: resolveQuranAudioUrl(audio_url),
+        fileSizeBytes: file_size,
+        durationMs: duration,
+      });
+    } catch {
+      // A missing or invalid entry can still be looked up individually.
+    }
+  }
+  return Array.from(chapters.values());
+}
+
+async function requireRecordingSet(recordingSetId: string) {
+  const { sets, syncedAt } = await requireRecitationCatalog();
+  appAssert(
+    sets.some(({ id }) => id === recordingSetId),
+    NOT_FOUND,
+    'Unknown Quran recording set'
+  );
+  return syncedAt;
+}
+
+export async function getChapterAudioFiles(recordingSetId: string) {
+  await requireRecordingSet(recordingSetId);
+  const { QF_CLIENT_ID, QF_CLIENT_SECRET, QF_SCOPE = 'content' } = process.env;
+  appAssert(
+    QF_CLIENT_ID && QF_CLIENT_SECRET,
+    SERVICE_UNAVAILABLE,
+    'Quran recitation is unavailable'
+  );
+  const client = await createQuranFoundationClient(
+    QF_CLIENT_ID,
+    QF_CLIENT_SECRET,
+    QF_SCOPE
+  );
+  return parseChapterAudioFiles(
+    await client.chapterAudioFiles(Number(recordingSetId))
+  );
+}
 
 const pending = new Map<string, ReturnType<typeof loadChapterRecitation>>();
 
@@ -112,12 +180,7 @@ export async function getChapterRecitation(
   surah: number,
   read: ReadChapterRecitation = readChapterRecitation
 ): Promise<ChapterRecitation | null> {
-  const { sets, syncedAt } = await requireRecitationCatalog();
-  appAssert(
-    sets.some(({ id }) => id === recordingSetId),
-    NOT_FOUND,
-    'Unknown Quran recording set'
-  );
+  const syncedAt = await requireRecordingSet(recordingSetId);
   const key = `${recordingSetId}:${surah}:${syncedAt.getTime()}`;
   let request = pending.get(key);
   if (!request) {

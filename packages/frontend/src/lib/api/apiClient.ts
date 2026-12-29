@@ -176,19 +176,23 @@ API.interceptors.response.use(
           failure as { response?: AxiosResponse } | undefined
         )?.response;
         if (failedResponse?.status === 401) {
-          const redirectUrl = window.location.pathname;
+          const { pathname, search, hash } = window.location;
           if (isAndroidApp && queryClient.getQueryData(['auth'])) {
             void pauseDeviceDownloads();
           }
           const offlineWindow =
             isAndroidApp &&
             [androidSadaDownloadsPath, androidSuhufDownloadsPath].includes(
-              redirectUrl
+              pathname
             );
           if (!offlineWindow) {
             queryClient.clear();
-            if (!['/prayers', '/login'].includes(redirectUrl)) {
-              navigate('/login', { state: { redirectUrl } });
+            if (!['/prayers', '/login'].includes(pathname)) {
+              if (isAndroidApp) navigate('/login');
+              else
+                navigate('/login', {
+                  state: { redirectUrl: pathname + search + hash },
+                });
             }
           }
         }
@@ -207,9 +211,11 @@ API.interceptors.response.use(
       } catch (failure) {
         if (failure instanceof BackendStartupError) throw failure;
         queryClient.clear();
-        const redirectUrl = window.location.pathname;
-        if (redirectUrl !== '/login')
-          navigate('/login', { state: { redirectUrl } });
+        const { pathname, search, hash } = window.location;
+        if (pathname !== '/login')
+          navigate('/login', {
+            state: { redirectUrl: pathname + search + hash },
+          });
       }
     }
 

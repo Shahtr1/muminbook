@@ -6,7 +6,10 @@ import type {
 } from '@muminbook/sada';
 import { useModal } from '@muminbook/web/ui/modals/useModal';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { loadAndroidSadaRecording } from './androidSadaText';
+import {
+  prepareAndroidSadaDownloads,
+  saveAndroidSadaTimings,
+} from './androidSadaText';
 import { useSyncExternalStore } from 'react';
 import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
@@ -22,18 +25,22 @@ import {
   getSadaDownloadRequests,
   loadDeviceLibrary,
   loadDownloadStatus,
+  loadRecordingDownloadStatus,
   localRecitation,
   planDownloadRemoval,
   queueSadaDownload,
+  shouldRetryAudioTransfer,
   startAndroidDownloads,
   subscribeToSadaDownloadRequests,
   updateDeviceLibrary,
   unreferencedRecordings,
   waitForSadaDownload,
   type DeviceLibrary,
+  type DownloadStatus,
 } from './androidDownloads';
 
 let pendingOperation: Promise<unknown> | undefined;
+let timingOperation: Promise<void> = Promise.resolve();
 
 function runOperation<T>(run: () => Promise<T>) {
   const previous = pendingOperation ?? Promise.resolve();
@@ -42,6 +49,39 @@ function runOperation<T>(run: () => Promise<T>) {
   return operation.finally(() => {
     if (pendingOperation === operation) pendingOperation = undefined;
   });
+}
+
+function cacheDownloadedTimings(
+  tracks: readonly Recitation[],
+  load: ReturnType<typeof prepareAndroidSadaDownloads>['readTimings'],
+  signal: AbortSignal,
+  generation: number
+) {
+  timingOperation = timingOperation
+    .then(async () => {
+      let cursor = 0;
+      const stopped = () => signal.aborted || generation !== downloadSession();
+      await Promise.all(
+        Array.from({ length: Math.min(4, tracks.length) }, async () => {
+          while (!stopped() && cursor < tracks.length) {
+            const track = tracks[cursor++];
+            try {
+              const timings = await load(track);
+              if (!timings || stopped()) continue;
+              await runOperation(async () => {
+                const status = await loadRecordingDownloadStatus([track.id]);
+                if (!stopped() && status[track.id]?.state === 'ready') {
+                  await saveAndroidSadaTimings(track.id, timings);
+                }
+              });
+            } catch {
+              // The saved recitation is playable while the timing service is unavailable.
+            }
+          }
+        })
+      );
+    })
+    .catch(() => undefined);
 }
 
 export function useAndroidSadaDownloads(
@@ -104,6 +144,22 @@ export function useAndroidSadaDownloads(
   };
 
   async function save(group: SadaDownloadGroup, signal: AbortSignal) {
+    const loader = prepareAndroidSadaDownloads(client, group.tracks.length > 1);
+    const keys = group.tracks.map(({ id }) => id);
+    const wait = () =>
+      waitForSadaDownload(
+        group.tracks,
+        () => loadRecordingDownloadStatus(keys),
+        signal
+      );
+    let status: DownloadStatus | undefined;
+    const saveFailures = (startFailures: Record<string, string>) =>
+      changed((previous) => ({
+        ...previous,
+        groups: previous.groups.map((item) =>
+          item.id === group.id ? { ...item, startFailures } : item
+        ),
+      }));
     await runOperation(async () => {
       if (signal.aborted) return;
       const generation = downloadSession();
@@ -138,7 +194,7 @@ export function useAndroidSadaDownloads(
           ...previous,
           groups: [
             ...previous.groups.filter(({ id }) => id !== group.id),
-            { ...group, tracks },
+            { id: group.id, title: group.title, tracks },
           ],
         };
       });
@@ -148,30 +204,56 @@ export function useAndroidSadaDownloads(
       const startFailures = await startAndroidDownloads(
         tracks,
         next.mobileData,
-        (track) => loadAndroidSadaRecording(client, track),
+        loader.resolve,
         generation,
         group.id,
         group.title,
         signal
       );
-      if (Object.keys(startFailures).length)
-        await changed((previous) => ({
-          ...previous,
-          groups: previous.groups.map((item) =>
-            item.id === group.id ? { ...item, startFailures } : item
-          ),
-        }));
+      if (Object.keys(startFailures).length) await saveFailures(startFailures);
+      return { tracks, generation, mobileData: next.mobileData, startFailures };
     })
-      .finally(() =>
-        waitForSadaDownload(group.tracks, () =>
-          client.fetchQuery({
-            queryKey: androidDownloadStatusKey,
-            queryFn: loadDownloadStatus,
-            networkMode: 'always',
-            retry: false,
-          })
+      .finally(async () => {
+        status = await wait();
+      })
+      .then(async (attempt) => {
+        if (
+          !attempt ||
+          signal.aborted ||
+          attempt.generation !== downloadSession()
         )
-      )
+          return;
+        const { tracks, generation, mobileData, startFailures } = attempt;
+        const interrupted = tracks.filter(
+          ({ id }) =>
+            !startFailures[id] && shouldRetryAudioTransfer(status?.[id])
+        );
+        if (interrupted.length) {
+          const retried = await runOperation(async () => {
+            const { groups } = await loadDeviceLibrary();
+            if (!groups.some(({ id }) => id === group.id)) return false;
+            const failures = await startAndroidDownloads(
+              interrupted,
+              mobileData,
+              loader.resolve,
+              generation,
+              group.id,
+              group.title,
+              signal
+            );
+            if (Object.keys(failures).length)
+              await saveFailures({ ...startFailures, ...failures });
+            return true;
+          });
+          if (retried) status = await wait();
+        }
+        cacheDownloadedTimings(
+          tracks.filter(({ id }) => status?.[id]?.state === 'ready'),
+          loader.readTimings,
+          signal,
+          generation
+        );
+      })
       .catch((error: unknown) => {
         if (!signal.aborted)
           toast.error(
@@ -179,7 +261,8 @@ export function useAndroidSadaDownloads(
               ? error
               : new Error('Could not download the recitation.')
           );
-      });
+      })
+      .finally(() => refreshStatus());
   }
 
   async function cancel(group: SadaDownloadGroup) {
