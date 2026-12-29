@@ -198,6 +198,46 @@ describe('Android Sada downloads', () => {
     );
   });
 
+  it('retries a recording after space reserved for a transfer is released', async () => {
+    bridge.status.mockReset().mockResolvedValue({ [one.id]: saved[one.id] });
+    bridge.enqueue
+      .mockReset()
+      .mockRejectedValueOnce({ code: 'SADA_CAPACITY_PENDING' })
+      .mockResolvedValueOnce(undefined);
+    const resolve = vi.fn(async () => ({
+      audioUrl: 'https://example.com/recitation.mp3',
+    }));
+
+    await expect(
+      startAndroidDownloads([one, two], false, resolve)
+    ).resolves.toEqual({});
+
+    expect(bridge.status).toHaveBeenCalledTimes(2);
+    expect(bridge.enqueue).toHaveBeenCalledTimes(2);
+    expect(
+      bridge.enqueue.mock.calls.every(([request]) => request.key === two.id)
+    ).toBe(true);
+  });
+
+  it('ends the batch when a storage reservation still cannot be made', async () => {
+    bridge.status.mockReset().mockResolvedValue({});
+    bridge.enqueue
+      .mockReset()
+      .mockRejectedValue({ code: 'SADA_CAPACITY_PENDING' });
+    const resolve = vi.fn(async () => ({
+      audioUrl: 'https://example.com/recitation.mp3',
+    }));
+
+    await expect(startAndroidDownloads([one], false, resolve)).resolves.toEqual(
+      {
+        [one.id]: expect.stringContaining('storage limit'),
+      }
+    );
+
+    expect(bridge.enqueue).toHaveBeenCalledTimes(2);
+    bridge.enqueue.mockReset();
+  });
+
   it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {
     bridge.status.mockResolvedValue({});
     bridge.enqueue.mockClear();
