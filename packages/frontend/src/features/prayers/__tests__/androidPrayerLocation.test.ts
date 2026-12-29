@@ -60,3 +60,25 @@ it('does not request permission during an automatic compass lookup', async () =>
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(locate).not.toHaveBeenCalled();
 });
+
+it('explains when system location is disabled without starting a lookup', async () => {
+  checkPermissions.mockRejectedValue({ code: 'OS-PLUG-GLOC-0007' });
+  await expect(getAndroidPrayerLocation(options)).rejects.toThrow(
+    'Turn on Location'
+  );
+  expect(requestPermissions).not.toHaveBeenCalled();
+  expect(locate).not.toHaveBeenCalled();
+});
+
+it('honors denied approximate location access and keeps manual selection available', async () => {
+  checkPermissions.mockResolvedValue({ coarseLocation: 'prompt' });
+  requestPermissions.mockResolvedValue({ coarseLocation: 'denied' });
+  await expect(getAndroidPrayerLocation(options)).rejects.toThrow(
+    'choose a city'
+  );
+  expect(requestPermissions).toHaveBeenCalledExactlyOnceWith({
+    permissions: ['coarseLocation'],
+  });
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(locate).not.toHaveBeenCalled();
+});

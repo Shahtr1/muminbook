@@ -1,14 +1,13 @@
 package com.muminbook.app.reading;
 
+import static com.muminbook.app.WebViewBridgeTestSupport.awaitValue;
+import static com.muminbook.app.WebViewBridgeTestSupport.evaluate;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import android.os.SystemClock;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.muminbook.app.MainActivity;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import org.json.JSONObject;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -69,23 +68,5 @@ public class OfflineReadingInstrumentedTest {
             assertEquals("[{\"uuid\":1}]", result.getString("book"));
             assertTrue(result.getBoolean("rejectsObject"));
         }
-    }
-
-    private static String awaitValue(ActivityScenario<MainActivity> app, String script, String pending) throws Exception {
-        long deadline = SystemClock.elapsedRealtime() + 15_000;
-        while (SystemClock.elapsedRealtime() < deadline) {
-            String value = evaluate(app, script);
-            if (value != null && !pending.equals(value) && !"null".equals(value)) return value;
-            SystemClock.sleep(100);
-        }
-        throw new AssertionError("WebView did not return a result for " + script);
-    }
-
-    private static String evaluate(ActivityScenario<MainActivity> app, String script) throws Exception {
-        var result = new CompletableFuture<String>();
-        app.onActivity(activity ->
-            activity.getBridge().getWebView().evaluateJavascript(script, result::complete)
-        );
-        return result.get(5, TimeUnit.SECONDS);
     }
 }

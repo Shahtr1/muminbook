@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "PrayerLocation")
 public class PrayerLocationPlugin extends Plugin {
+    private static final long NETWORK_TIMEOUT_MS = 15_000;
+    private static final long GPS_TIMEOUT_MS = 30_000;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     @PluginMethod
@@ -47,11 +49,16 @@ public class PrayerLocationPlugin extends Plugin {
             providers.add(LocationManager.FUSED_PROVIDER);
         }
         if (enabled.contains(LocationManager.NETWORK_PROVIDER)) providers.add(LocationManager.NETWORK_PROVIDER);
+        // Android applies the caller's approximate-location permission to GPS fixes too.
+        boolean gpsEnabled = enabled.contains(LocationManager.GPS_PROVIDER);
+        if (gpsEnabled) providers.add(LocationManager.GPS_PROVIDER);
 
         long now = SystemClock.elapsedRealtimeNanos();
         long maxAge = TimeUnit.MILLISECONDS.toNanos(Math.max(0, Math.min(300_000, call.getInt("maximumAge", 0))));
+        List<String> cachedProviders = new ArrayList<>(providers);
+        if (enabled.contains(LocationManager.PASSIVE_PROVIDER)) cachedProviders.add(LocationManager.PASSIVE_PROVIDER);
         Location cached = null;
-        for (String provider : providers) {
+        for (String provider : cachedProviders) {
             try {
                 Location last = manager.getLastKnownLocation(provider);
                 if (last != null && now - last.getElapsedRealtimeNanos() <= maxAge
@@ -94,7 +101,7 @@ public class PrayerLocationPlugin extends Plugin {
             }
         }
         if (signals.isEmpty()) timeout.run();
-        else main.postDelayed(timeout, 15_000);
+        else main.postDelayed(timeout, gpsEnabled ? GPS_TIMEOUT_MS : NETWORK_TIMEOUT_MS);
     }
 
     private void resolve(PluginCall call, Location location) {

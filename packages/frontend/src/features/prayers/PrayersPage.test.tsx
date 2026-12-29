@@ -4,6 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prayers } from './prayers';
 import { PrayersPage } from './PrayersPage';
+import { getAndroidPrayerLocation } from './androidPrayerLocation';
+
+vi.mock('./androidPrayerLocation', () => ({
+  getAndroidPrayerLocation: vi.fn(),
+}));
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' },
@@ -52,6 +57,7 @@ beforeEach(() => {
   Prayers.getState.mockReset();
   Prayers.saveSettings.mockReset();
   Prayers.importSound.mockReset();
+  vi.mocked(getAndroidPrayerLocation).mockReset();
 });
 
 describe('Android Prayers screen', { timeout: 15_000 }, () => {
@@ -76,6 +82,55 @@ describe('Android Prayers screen', { timeout: 15_000 }, () => {
         }),
       }),
     });
+  });
+
+  it('keeps the saved location after a timeout and lets the user retry the device lookup', async () => {
+    const saved = {
+      ...emptyState,
+      settings: {
+        ...emptyState.settings,
+        location: {
+          label: 'Delhi',
+          zone: 'Asia/Kolkata',
+          latitude: 28.61,
+          longitude: 77.21,
+        },
+      },
+    };
+    const picked = { latitude: 28.62, longitude: 77.22 };
+    Prayers.getState.mockResolvedValue(saved);
+    Prayers.saveSettings.mockImplementation(async ({ settings }) => ({
+      ...saved,
+      settings,
+    }));
+    vi.mocked(getAndroidPrayerLocation)
+      .mockRejectedValueOnce(
+        new Error(
+          'Could not find your location. Try again outdoors or choose a city.'
+        )
+      )
+      .mockResolvedValueOnce(picked);
+    openPrayers();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Prayer settings' })
+    );
+    const button = await screen.findByRole('button', {
+      name: 'Use device location',
+    });
+    const city = await screen.findByRole('combobox', { name: 'Location' });
+    fireEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveTextContent('choose a city');
+    expect(city).toHaveValue('Delhi');
+    expect(Prayers.saveSettings).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(city).toHaveValue('Device location'));
+    expect(Prayers.saveSettings).toHaveBeenCalledExactlyOnceWith({
+      settings: {
+        ...saved.settings,
+        location: { ...picked, label: 'Device location', zone: '' },
+      },
+    });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('preserves preferences when the audio picker is cancelled', async () => {
