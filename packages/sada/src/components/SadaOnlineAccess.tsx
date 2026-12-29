@@ -1,4 +1,3 @@
-import { useSadaPalette } from '../hooks/useSadaPalette';
 import { LuArrowUpRight } from '../icons/SadaIcons';
 import './sada.css';
 
@@ -20,9 +19,8 @@ export function SadaOnlineAccess({
   onOpen: () => void;
   onRetry: () => void;
 }) {
-  const palette = useSadaPalette();
   return (
-    <div className="sada-ui sada-online-access" style={palette}>
+    <div className="sada-online-access">
       <div className="sada-online-pill" data-status={status}>
         <span role="status" className="sada-online-status">
           {statusLabels[status]}

@@ -62,6 +62,7 @@ test('Android Sada widget keeps Downloads usable while Render wakes', async ({
   await sadaAndroidWidget(page, {
     online: true,
     dark: info.project.name === 'mobile',
+    holdLibrary: true,
   });
   await page.route('**/backend-hosting.json', (route) =>
     route.fulfill({ json: { apiOrigin, wakeUpEnabled: true } })
@@ -74,13 +75,41 @@ test('Android Sada widget keeps Downloads usable while Render wakes', async ({
 
   try {
     await page.goto('/login');
+    const surface = page.getByRole('main', { name: 'Sada', exact: true });
+    const strip = surface.locator('.sada-online-access');
+    const loader = surface.getByRole('status', { name: 'Loading Sada' });
+    await expect(loader).toBeVisible();
+    await expect(strip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(strip).toHaveCSS('background-image', 'none');
+    await expect(surface).toHaveCSS('background-image', /radial-gradient/);
+    const surfaceBounds = (await surface.boundingBox())!;
+    const stripBounds = (await strip.boundingBox())!;
+    const loaderBounds = (await loader.boundingBox())!;
+    const ringBounds = (await loader
+      .locator('[data-loading-ring]')
+      .boundingBox())!;
+    expect(loaderBounds.y).toBeCloseTo(stripBounds.y + stripBounds.height, 0);
+    expect(loaderBounds.y + loaderBounds.height).toBeCloseTo(
+      surfaceBounds.y + surfaceBounds.height,
+      0
+    );
+    expect(ringBounds.x + ringBounds.width / 2).toBeCloseTo(
+      loaderBounds.x + loaderBounds.width / 2,
+      0
+    );
+    expect(ringBounds.y + ringBounds.height / 2).toBeCloseTo(
+      loaderBounds.y + loaderBounds.height / 2,
+      0
+    );
+    await page.evaluate(() =>
+      window.dispatchEvent(new Event('sada-fixture-library-ready'))
+    );
     const library = page.getByRole('region', { name: 'Saved recitations' });
     const connecting = page.getByText('Starting Sada online…');
     await expect(library).toBeVisible();
     await expect(connecting).toBeVisible();
     await library.getByRole('button', { name: 'Surahs', exact: true }).click();
     await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
-    const strip = page.locator('.sada-online-access');
     await expect(strip).toHaveCSS(
       'color-scheme',
       info.project.name === 'mobile' ? 'dark' : 'light'
@@ -98,6 +127,8 @@ test('Android Sada widget keeps Downloads usable while Render wakes', async ({
     expect((await strip.boundingBox())?.height).toBe(height);
     await expect(page).toHaveURL('/sada/downloads?entry=widget');
     await expect(library.getByText('No downloaded surahs yet.')).toBeVisible();
+    if (info.project.name === 'mobile')
+      await capture(page, info, 'open-sada-dark');
   } finally {
     health.resolve();
   }

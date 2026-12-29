@@ -21,7 +21,6 @@ export {
   SadaPlaybackSeek,
 } from './components/SadaPlaybackSeek';
 export { SadaWindow } from './components/SadaWindow';
-export { SadaOnlineAccess } from './components/SadaOnlineAccess';
 export { SadaDownloadSettings } from './components/SadaDownloads';
 export type { Recitation } from './catalog';
 export {

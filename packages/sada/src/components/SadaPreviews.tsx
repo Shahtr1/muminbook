@@ -109,7 +109,7 @@ function DownloadsPreview() {
   };
   return (
     <SadaPlaybackProvider preview>
-      <Box className="sada-ui" style={palette}>
+      <Box className="sada-ui sada-window" style={palette}>
         <Stack p={3} direction="row" align="center" flexWrap="wrap">
           <SadaDownloadSettings downloads={downloads} />
           <DownloadAction group={group} downloads={downloads} />

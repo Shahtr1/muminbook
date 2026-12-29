@@ -15,10 +15,20 @@ export async function sadaAndroidWidget(
     position?: number;
     repeat?: 'off' | 'all';
     dark?: boolean;
+    holdLibrary?: boolean;
   }
 ) {
   await page.addInitScript((fixture) => {
     const sessionId = fixture.sessionId ?? 'sada';
+    const libraryReady = fixture.holdLibrary
+      ? new Promise<void>((resolve) => {
+          window.addEventListener(
+            'sada-fixture-library-ready',
+            () => resolve(),
+            { once: true }
+          );
+        })
+      : Promise.resolve();
     Object.defineProperty(navigator, 'onLine', { get: () => fixture.online });
     localStorage.setItem(
       'muminbook-appearance',
@@ -87,6 +97,9 @@ export async function sadaAndroidWidget(
                   },
                 ])
               );
+            case 'readLibrary':
+              await libraryReady;
+              return {};
             case 'publish':
               if (options.state) {
                 const { sessionId, recordingId, status } = options.state;

@@ -1,13 +1,11 @@
 import { chakra, Flex, Text } from '@chakra-ui/react';
 import {
   sadaIdentity,
-  SadaOnlineAccess,
   SadaPlaybackSession,
   sadaPlaybackSessionId,
   sadaWindowAppearance,
   SadaWindow,
 } from '@muminbook/sada';
-import { Loader } from '@muminbook/web/ui/Loader';
 import { suhufWindowAppearance } from '@muminbook/suhuf';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -130,33 +128,27 @@ function DownloadsWindow() {
           }}
         />
       </WindowAppearanceContext.Provider>
-      <SadaOnlineAccess
-        status={access}
-        onOpen={() => void navigate(sadaRoute)}
-        onRetry={() => void session.refetch()}
-      />
-      <Flex flex={1} minH={0} minW={0} direction="column">
-        {downloads.pending ? (
-          <Loader role="status" aria-label="Loading Sada" />
-        ) : (
-          <SadaPlaybackSession id={playbackSession}>
-            <SadaWindow
-              downloads={downloads}
-              downloadsOnly
-              allowOnlineText={online && Boolean(user)}
-              offlineEditionKey={offlineEditionKey}
-              offlineText={(set, surah) =>
-                loadAndroidSadaText(client, online && Boolean(user), set, surah)
-              }
-              catalog={downloads.entries.flatMap(({ ready }) => ready)}
-              nowPlaying={nowPlaying}
-              listOpen={listOpen}
-              onViewChange={setNowPlaying}
-              onListChange={setListOpen}
-            />
-          </SadaPlaybackSession>
-        )}
-      </Flex>
+      <SadaPlaybackSession id={playbackSession}>
+        <SadaWindow
+          downloads={downloads}
+          downloadsOnly
+          onlineAccess={{
+            status: access,
+            onOpen: () => void navigate(sadaRoute),
+            onRetry: () => void session.refetch(),
+          }}
+          allowOnlineText={online && Boolean(user)}
+          offlineEditionKey={offlineEditionKey}
+          offlineText={(set, surah) =>
+            loadAndroidSadaText(client, online && Boolean(user), set, surah)
+          }
+          catalog={downloads.entries.flatMap(({ ready }) => ready)}
+          nowPlaying={nowPlaying}
+          listOpen={listOpen}
+          onViewChange={setNowPlaying}
+          onListChange={setListOpen}
+        />
+      </SadaPlaybackSession>
     </Flex>
   );
 }
