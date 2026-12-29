@@ -3,15 +3,13 @@ import {
   isDocumentAddress,
   documentLocationMatches,
   isQuranReferenceAddress,
+  quranAyahUuid,
   quranReferenceSource,
   type DocumentCitationAddress,
 } from '@muminbook/core';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useRef } from 'react';
-import {
-  quranAyahUuid,
-  useSuhufWorkspaceContext,
-} from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
 import { getPassageCitation } from '../suhuf.service';
 import type { ConnectionSource, Direction } from '../types';
 import { getDocument, getFileDetails } from '@muminbook/web/files/resources';

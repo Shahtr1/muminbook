@@ -1,6 +1,7 @@
 import { Button, Flex } from '@chakra-ui/react';
 import {
   QuranDivisionType,
+  quranAyahUuid,
   type QuranDivisionColors,
   type QuranPassage,
 } from '@muminbook/core';
@@ -21,10 +22,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import {
-  quranAyahUuid,
-  useSuhufWorkspaceContext,
-} from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { WelcomePanel } from '../panels/WelcomePanel';

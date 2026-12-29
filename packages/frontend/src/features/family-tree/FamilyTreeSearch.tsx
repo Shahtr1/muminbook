@@ -1,9 +1,10 @@
 import { Box, Button, Stack, Text } from '@chakra-ui/react';
 import { createNameSearch } from '@muminbook/core';
-import { XSearch } from '@muminbook/web/ui/XSearch';
-import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useState } from 'react';
 import type { FamilyTreeMember } from './types';
+import { FamilyTreeArabicName } from './FamilyTreeArabicName';
+import { FamilyTreeSearchField } from './FamilyTreeSearchField';
+import { useFamilyTreeReferenceColors } from './FamilyTreeReferenceDialog';
 
 export function FamilyTreeSearch({
   members,
@@ -13,7 +14,7 @@ export function FamilyTreeSearch({
   onSelect: (member: FamilyTreeMember) => void;
 }) {
   const [query, setQuery] = useState('');
-  const { surface } = useSemanticColors();
+  const { accentBorder, surface } = useFamilyTreeReferenceColors();
   const term = query.trim();
   const matches = term
     ? createNameSearch(term).filter(members, (member) => [
@@ -37,15 +38,18 @@ export function FamilyTreeSearch({
           position: 'absolute',
           top: '100%',
           insetInline: 0,
+          borderColor: accentBorder,
+          borderRadius: 'lg',
+          overflow: 'hidden',
         },
         '& [id="dropdown"]:empty': { display: 'none' },
       }}
     >
-      <XSearch
+      <FamilyTreeSearchField
         variant="dropdown"
         placeholder="Search Family Tree"
         inputAriaLabel="Search Family Tree"
-        bgColor={surface.content}
+        closeOnMobile
         value={query}
         onChange={(value) => setQuery(value.slice(0, 255))}
         onSubmit={(_, event) => {
@@ -84,15 +88,9 @@ export function FamilyTreeSearch({
                       <Text as="span">{name || member.uuid}</Text>
                     )}
                     {member.arabicName && (
-                      <Text
-                        as="span"
-                        lang="ar"
-                        dir="rtl"
-                        fontFamily="ArabicFont, serif"
-                        fontSize="lg"
-                      >
+                      <FamilyTreeArabicName>
                         {member.arabicName}
-                      </Text>
+                      </FamilyTreeArabicName>
                     )}
                   </Button>
                 );

@@ -2,6 +2,7 @@ import { expect, test, type CDPSession, type Locator } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { familyTreeApi } from '../../packages/backend/src/features/family-tree/seed/familyTreeApi';
+import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import { mockNunitoSans } from '../visual/fixtures/mock-nunito-sans';
 
 const profiles = [
@@ -182,6 +183,7 @@ for (const profile of profiles) {
         '/user': { _id: 'reader', name: 'Reader', roles: ['user'] },
         '/windows': [],
         '/windows/sada': { open: false },
+        '/books/surahs': surahsApi,
       };
       let treeRequests = 0;
       await page.route(`${apiOrigin}/**`, async (route) => {
@@ -262,6 +264,39 @@ for (const profile of profiles) {
           await openTree('first');
           await appsLink.click();
           await openTree('repeat');
+
+          for (const [name, readyText] of [
+            ['Legend', 'Direct lineage'],
+            ['Prophets', 'Idris'],
+            ['Other names', 'Maryam'],
+            ['Surahs', 'Al-Faatiha'],
+          ]) {
+            const trigger = tree.getByRole('button', { name, exact: true });
+            const dialog = page.getByRole('dialog', { name, exact: true });
+            await sample(
+              `reference.${name}`,
+              () => (profile.touch ? trigger.tap() : trigger.click()),
+              async () => {
+                await expect(
+                  dialog.getByText(readyText, { exact: true })
+                ).toBeVisible();
+                await dialog.evaluate(async (element) => {
+                  const backdrop = document.querySelector(
+                    '.chakra-dialog__backdrop[data-state="open"]'
+                  );
+                  const animations = [
+                    ...element.getAnimations(),
+                    ...(backdrop?.getAnimations() ?? []),
+                  ];
+                  await Promise.allSettled(
+                    animations.map((animation) => animation.finished)
+                  );
+                });
+              }
+            );
+            await dialog.getByRole('button', { name: `Close ${name}` }).click();
+            await expect(dialog).toBeHidden();
+          }
 
           let initialZoom = await zoom();
           await sample(

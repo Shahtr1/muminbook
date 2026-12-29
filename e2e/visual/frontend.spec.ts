@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
 import { QuranDivisionType } from '../../packages/platform/core/src/quran';
 import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
+import { openSourceSchema } from '../../packages/suhuf/server/schemas/suhuf.schema';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import {
   fileTabId,
@@ -7843,6 +7845,283 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test('Family Tree reference dialogs fit and preserve the canvas', async ({
+      page,
+    }) => {
+      await mockNunitoSans(page);
+      await mockAccount(page, {
+        '/family-tree': [
+          {
+            _id: 'muhammad',
+            uuid: 'muhammad',
+            islamicName: 'Muhammad',
+            arabicName: 'محمد',
+            parents: [],
+            lineages: [],
+          },
+        ],
+        '/books/surahs': [...surahsApi].reverse(),
+      });
+      await page.goto('/features/family-tree', {
+        waitUntil: 'domcontentloaded',
+      });
+      const tree = page.locator('.react-flow');
+      const viewport = tree.locator('.react-flow__viewport');
+      const search = page.getByRole('textbox', { name: 'Search Family Tree' });
+      await expect(search).toBeVisible();
+      const canvas = (await tree.boundingBox())!;
+      const searchBox = (await search.boundingBox())!;
+      expect(
+        Math.abs(
+          searchBox.x + searchBox.width / 2 - (canvas.x + canvas.width / 2)
+        )
+      ).toBeLessThan(2);
+      const transform = await viewport.evaluate((node) => node.style.transform);
+      const navbar = (await page.getByRole('banner').boundingBox())!;
+
+      const surahs = page.getByRole('button', { name: 'Surahs', exact: true });
+      const [surahsBox, prophetsBox, legendBox, namesBox] = await Promise.all([
+        surahs.boundingBox(),
+        page
+          .getByRole('button', { name: 'Prophets', exact: true })
+          .boundingBox(),
+        page.getByRole('button', { name: 'Legend', exact: true }).boundingBox(),
+        page
+          .getByRole('button', { name: 'Other names', exact: true })
+          .boundingBox(),
+      ]);
+      expect(Math.abs(surahsBox!.x - legendBox!.x)).toBeLessThan(1);
+      expect(
+        Math.abs(
+          prophetsBox!.x + prophetsBox!.width - namesBox!.x - namesBox!.width
+        )
+      ).toBeLessThan(1);
+      expect(searchBox.x).toBeGreaterThan(surahsBox!.x + surahsBox!.width);
+      expect(searchBox.x + searchBox.width).toBeLessThan(prophetsBox!.x);
+      if (page.viewportSize()!.width < 768) {
+        await search.click();
+        await expect(surahs).toBeHidden();
+        await expect(
+          page.getByRole('button', { name: 'Prophets', exact: true })
+        ).toBeHidden();
+        await expect
+          .poll(async () => (await search.boundingBox())!.width)
+          .toBeGreaterThan(canvas.width - 35);
+        await page.getByRole('button', { name: 'Close search' }).click();
+        await expect(surahs).toBeVisible();
+      }
+      await surahs.focus();
+      await page.keyboard.press('Enter');
+      const tableDialog = page.getByRole('dialog', { name: 'Surahs' });
+      await expect(
+        tableDialog.getByRole('columnheader', { name: 'Open in Suhuf' })
+      ).toBeVisible();
+      await expect(tableDialog.getByRole('row').nth(1)).toContainText(
+        'Al-Faatiha'
+      );
+      await expect(
+        tableDialog.getByRole('row').nth(1).getByText('Meccan')
+      ).toBeVisible();
+      await expect(
+        tableDialog.getByRole('row').nth(2).getByText('Medinan')
+      ).toBeVisible();
+      await expect(tableDialog.getByRole('row')).toHaveCount(21);
+      await expect(tableDialog.getByText('1–20 of 114 surahs')).toBeVisible();
+      const dialogBox = (await tableDialog.boundingBox())!;
+      const { width, height } = page.viewportSize()!;
+      expect(
+        Math.abs(dialogBox.x + dialogBox.width / 2 - width / 2)
+      ).toBeLessThan(2);
+      expect(dialogBox.y).toBeGreaterThanOrEqual(navbar.y + navbar.height);
+      expect(dialogBox.y + dialogBox.height).toBeLessThanOrEqual(height + 1);
+      if (width < 480)
+        expect(dialogBox.height).toBeGreaterThanOrEqual(
+          height - navbar.height - 2
+        );
+      const closeSurahs = tableDialog.getByRole('button', {
+        name: 'Close Surahs',
+      });
+      await closeSurahs.click({ trial: true });
+      await reviewScreenshot(page, `family-tree-surahs-${mode}.png`);
+      await tableDialog.getByRole('button', { name: 'Next' }).click();
+      await expect(tableDialog.getByText('21–40 of 114 surahs')).toBeVisible();
+      const surahSearch = tableDialog.getByRole('textbox', {
+        name: 'Search surahs',
+      });
+      await surahSearch.fill('البقرة');
+      await expect(tableDialog.getByRole('row')).toHaveCount(2);
+      await expect(tableDialog.getByRole('row').nth(1)).toContainText(
+        'Al-Baqara'
+      );
+      await surahSearch.fill('unmatched');
+      await expect(tableDialog.getByRole('status')).toHaveText(
+        'No matching surahs.'
+      );
+      await page.keyboard.press('Escape');
+      await expect(tableDialog).toBeHidden();
+      await expect(surahs).toBeFocused();
+
+      const card = tree.getByRole('button', { name: 'About Muhammad' });
+      await card.click();
+      const prophets = page.getByRole('dialog', { name: 'Prophets' });
+      await expect(
+        prophets.getByRole('button', { name: /Muhammad/ })
+      ).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        prophets.getByRole('link', { name: '33:40' })
+      ).toHaveAttribute('href', 'https://quran.com/33/40');
+      await reviewScreenshot(page, `family-tree-prophets-${mode}.png`);
+      await prophets
+        .getByRole('textbox', { name: 'Search prophets' })
+        .fill('Abraham');
+      const ibrahim = prophets.getByRole('button', { name: /Ibrahim/ });
+      await ibrahim.click();
+      await expect(ibrahim).toHaveAttribute('aria-expanded', 'true');
+      await expect(
+        prophets.getByRole('link', { name: /Ibn Kathir/ })
+      ).toBeVisible();
+      await prophets.getByRole('textbox', { name: 'Search prophets' }).fill('');
+      await expect(
+        prophets.getByRole('button', { name: /Muhammad/ })
+      ).toHaveAttribute('aria-expanded', 'false');
+      await page.keyboard.press('Escape');
+      await expect(prophets).toBeHidden();
+      await expect(card).toBeFocused();
+
+      await page.getByRole('button', { name: 'Prophets', exact: true }).click();
+      const firstProphet = prophets.getByRole('button', { name: /Adam/ });
+      await expect(firstProphet).toHaveAttribute('aria-expanded', 'true');
+      await ibrahim.evaluate((heading) => {
+        const list = heading.closest('[aria-label="Browse prophets"]')!;
+        list.scrollTop +=
+          heading.getBoundingClientRect().top -
+          list.getBoundingClientRect().top -
+          8;
+      });
+      const headingTop = (await ibrahim.boundingBox())!.y;
+      await ibrahim.click();
+      await expect(ibrahim).toHaveAttribute('aria-expanded', 'true');
+      await expect(firstProphet).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        Math.abs((await ibrahim.boundingBox())!.y - headingTop)
+      ).toBeLessThan(5);
+      await expect(ibrahim).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(prophets).toBeHidden();
+
+      await page.getByRole('button', { name: 'Legend', exact: true }).click();
+      const legend = page.getByRole('dialog', { name: 'Legend' });
+      await expect(legend.getByText('Indirect lineage')).toBeVisible();
+      await expect(legend.getByText('Meccan')).toBeVisible();
+      await expect(legend.getByText('Medinan')).toBeVisible();
+      await reviewScreenshot(page, `family-tree-legend-${mode}.png`);
+      await legend.getByRole('button', { name: 'Close Legend' }).click();
+      await expect(legend).toBeHidden();
+
+      await page
+        .getByRole('button', { name: 'Other names', exact: true })
+        .click();
+      const names = page.getByRole('dialog', { name: 'Other names' });
+      await names
+        .getByRole('textbox', { name: 'Search other names' })
+        .fill('نكير');
+      await names.getByRole('button', { name: /Munkar and Nakir/ }).click();
+      await expect(
+        names.getByRole('link', { name: /Tirmidhi 1071/ })
+      ).toHaveAttribute('href', 'https://sunnah.com/tirmidhi:1071');
+      await expect(
+        names.getByRole('button', { name: 'Show on tree' })
+      ).toHaveCount(0);
+      await reviewScreenshot(page, `family-tree-other-names-${mode}.png`);
+      await page.keyboard.press('Escape');
+      await expect(names).toBeHidden();
+      expect(await viewport.evaluate((node) => node.style.transform)).toBe(
+        transform
+      );
+      await card.click();
+      await prophets.getByRole('button', { name: 'Show on tree' }).click();
+      await expect(prophets).toBeHidden();
+      await expect
+        .poll(() => viewport.evaluate((node) => node.style.transform))
+        .not.toBe(transform);
+    });
+
+    test('Family Tree opens the selected surah and the cited ayah in Suhuf', async ({
+      page,
+    }) => {
+      const suhufId = '616161616161616161616161';
+      const surahs = [
+        {
+          _id: '2',
+          uuid: 2,
+          name: 'البقرة',
+          transliteration: 'Al-Baqarah',
+          meaning: 'The Cow',
+          totalAyat: 286,
+        },
+        {
+          _id: '1',
+          uuid: 1,
+          name: 'الفاتحة',
+          transliteration: 'Al-Fatihah',
+          meaning: 'The Opening',
+          totalAyat: 7,
+        },
+      ];
+      await mockAccount(page, {
+        '/family-tree': [
+          {
+            _id: 'adam',
+            uuid: 'adam',
+            islamicName: 'Adam',
+            parents: [],
+            lineages: [],
+          },
+        ],
+        '/books/surahs': surahs,
+        [`/suhuf/${suhufId}`]: { _id: suhufId, title: 'Quran', config: {} },
+      });
+      let loadAttempts = 0;
+      await page.route('http://localhost:4005/books/surahs', (route) => {
+        loadAttempts++;
+        return loadAttempts === 1
+          ? route.fulfill({ status: 503, json: { message: 'Unavailable' } })
+          : route.fulfill({ json: surahs });
+      });
+      const opened: Array<ReturnType<typeof openSourceSchema.parse>> = [];
+      await page.route('http://localhost:4005/suhuf/open', (route) => {
+        const source = openSourceSchema.parse(route.request().postDataJSON());
+        opened.push(source);
+        return route.fulfill({ json: { suhufId, existing: false } });
+      });
+
+      await page.goto('/features/family-tree');
+      await page.getByRole('button', { name: 'Surahs', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Surahs' });
+      await dialog.getByRole('button', { name: 'Retry loading page' }).click();
+      await dialog
+        .getByRole('button', { name: 'Open Al-Baqarah in Suhuf' })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`/suhuf/${suhufId}$`));
+      expect(opened[0]).toEqual({
+        kind: 'book',
+        source: 'indopak',
+        name: 'Al-Baqarah',
+        division: { divisionType: 'surah', divisionNumber: 2 },
+      });
+      await page.goBack();
+      await expect(dialog).toBeHidden();
+      await page.getByRole('button', { name: 'Prophets', exact: true }).click();
+      await page.getByRole('button', { name: 'Read 2:30–39 in Suhuf' }).click();
+      await expect(page).toHaveURL(new RegExp(`/suhuf/${suhufId}$`));
+      expect(opened[1]).toMatchObject({
+        kind: 'book',
+        source: 'indopak',
+        division: { divisionType: 'surah', divisionNumber: 2 },
+        ayahUuid: 37,
+      });
+    });
+
     test('Family Tree cards contain all names with enlarged text', async ({
       page,
     }) => {
@@ -7875,8 +8154,9 @@ for (const mode of ['light', 'dark'] as const) {
             label.evaluate((element) => {
               const card = element.parentElement!.getBoundingClientRect();
               const column = element.getBoundingClientRect();
-              const artwork =
-                element.previousElementSibling!.getBoundingClientRect();
+              const artworkColumn = element.previousElementSibling!;
+              const artwork = artworkColumn.getBoundingClientRect();
+              const frame = artworkColumn.querySelector('img')!;
               const contains = (outer: DOMRect, inner: DOMRect) =>
                 inner.left >= outer.left - 1 &&
                 inner.right <= outer.right + 1 &&
@@ -7887,6 +8167,12 @@ for (const mode of ['light', 'dark'] as const) {
                 labelFits: contains(card, column),
                 artworkFits:
                   contains(card, artwork) && artwork.right <= column.left + 1,
+                frameFillsArtwork:
+                  frame.complete &&
+                  frame.naturalWidth > 0 &&
+                  contains(artwork, frame.getBoundingClientRect()) &&
+                  contains(frame.getBoundingClientRect(), artwork) &&
+                  Math.abs(artwork.height - card.height) < 1,
                 namesFit: Array.from(element.querySelectorAll('p')).every(
                   (name) => {
                     range.selectNodeContents(name);
@@ -7900,7 +8186,12 @@ for (const mode of ['light', 'dark'] as const) {
               };
             })
           )
-          .toEqual({ labelFits: true, artworkFits: true, namesFit: true });
+          .toEqual({
+            labelFits: true,
+            artworkFits: true,
+            frameFillsArtwork: true,
+            namesFit: true,
+          });
 
       await expectNamesToFit();
       await page.addStyleTag({

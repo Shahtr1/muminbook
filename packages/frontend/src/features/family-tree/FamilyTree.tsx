@@ -22,7 +22,7 @@ import {
   useViewportStore,
 } from '@xyflow/react';
 import '@xyflow/react/style.css';
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Box, Flex, Grid, GridItem, Text } from '@chakra-ui/react';
 import { LuLock, LuLockOpen } from 'react-icons/lu';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
@@ -36,6 +36,19 @@ import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { FamilyTreeSearch } from './FamilyTreeSearch';
+import { familyTreeArabicTypography } from './FamilyTreeArabicName';
+import { FamilyTreeReferences } from './FamilyTreeReferences';
+import {
+  ReferenceButton,
+  referenceTitles,
+  type ReferenceView,
+} from './FamilyTreeReferenceDialog';
+import {
+  LuCompass,
+  LuList,
+  LuUsersRound,
+  PiTreeStructure,
+} from './icons/ReferenceIcons';
 import { FitViewIcon, ZoomInIcon, ZoomOutIcon } from './icons/ViewportIcons';
 import type { FamilyTreeHandle } from './types';
 
@@ -187,6 +200,26 @@ const FamilyTreeContent = () => {
   const [edges, setEdges] = useState<Edge[]>([]);
   const [opening, setOpening] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [reference, setReference] = useState<{
+    view: ReferenceView;
+    prophet?: string;
+  }>();
+  const [referenceOpen, setReferenceOpen] = useState(false);
+  const referenceTrigger = useRef<HTMLElement>(null);
+  const openReference = useCallback(
+    (view: ReferenceView, trigger: HTMLElement, prophet?: string) => {
+      referenceTrigger.current = trigger;
+      setReference({ view, prophet });
+      setReferenceOpen(true);
+    },
+    []
+  );
+  const openProphet = useCallback(
+    (id: string, trigger: HTMLElement) => {
+      openReference('prophets', trigger, id);
+    },
+    [openReference]
+  );
   const {
     getNode,
     getNodes,
@@ -202,11 +235,11 @@ const FamilyTreeContent = () => {
 
   useEffect(() => {
     if (!familyTree.length) initialViewportSet.current = false;
-    const formattedNodes = createFamilyTree(familyTree);
+    const formattedNodes = createFamilyTree(familyTree, openProphet);
     const newEdges = createEdges(formattedNodes);
     setNodes(formattedNodes);
     setEdges(newEdges);
-  }, [familyTree]);
+  }, [familyTree, openProphet]);
 
   useLayoutEffect(() => {
     if (
@@ -320,6 +353,7 @@ const FamilyTreeContent = () => {
       height="100%"
       css={{
         '--family-tree-credit-height': `${creditHeight}px`,
+        '--family-tree-control-inset': '15px',
         '& .react-flow': {
           '--xy-background-color': 'transparent',
         },
@@ -338,28 +372,38 @@ const FamilyTreeContent = () => {
           color: colorMode === 'dark' ? 'whiteAlpha.900' : 'node',
           '&[data-on-card]': {
             minW: 0,
-            px: '2px',
-            py: '2px',
+            px: '4px',
+            py: '3px',
+            gap: '1px',
+            fontSize: '6px',
             color: 'white',
             overflowWrap: 'anywhere',
             '& > p': { maxW: '100%' },
-            '& > [lang="ar"]': { lineHeight: 'normal' },
+            '& > :not([lang="ar"])': {
+              letterSpacing: '0.015em',
+              lineHeight: '1.25',
+            },
           },
           '& .family-tree-islamic-name': {
             fontSize: '1.4em',
             fontWeight: 'bold',
           },
           '& [lang="ar"]': {
-            fontFamily: 'ArabicFont, serif',
+            ...familyTreeArabicTypography,
             fontSize: '13px',
-            lineHeight: 1.2,
           },
         },
-        '& .family-tree-search-panel': {
-          w: 'min(20rem, calc(100% - 30px))',
-          left: { base: 0, md: 'auto' },
-          mt: '15px',
-          mx: { base: 'auto', md: '15px' },
+        '& .react-flow__panel.family-tree-reference-top': {
+          w: 'calc(100% - 2 * var(--family-tree-control-inset))',
+          transform: 'translateX(-50%)',
+          mx: '0',
+          mt: 'var(--family-tree-control-inset)',
+          pointerEvents: 'none',
+          '& [data-reference-control]': { pointerEvents: 'auto' },
+        },
+        '& .react-flow__panel.family-tree-reference-bottom': {
+          mx: 'var(--family-tree-control-inset)',
+          mb: 'calc(var(--family-tree-credit-height) + 12px)',
         },
         '& .react-flow__attribution.bottom': {
           h: 'var(--family-tree-credit-height)',
@@ -371,7 +415,8 @@ const FamilyTreeContent = () => {
           '& a': { color: text.secondary, lineHeight: '12px' },
         },
         '& .react-flow__controls': {
-          margin: '15px',
+          margin: 'var(--family-tree-control-inset)',
+          mb: 'calc(var(--family-tree-credit-height) + 62px)',
           borderWidth: '1px',
           borderColor: border.subtle,
           borderRadius: 'md',
@@ -410,21 +455,111 @@ const FamilyTreeContent = () => {
       >
         {nodesInitialized && !!familyTree?.length && (
           <Panel
-            position="top-right"
-            className="family-tree-search-panel nodrag nopan nowheel"
+            position="top-center"
+            className="family-tree-reference-top nodrag nopan nowheel"
           >
-            <FamilyTreeSearch
-              members={familyTree}
-              onSelect={(member) => centerOnMember(member._id)}
-            />
+            <Grid
+              alignItems="center"
+              templateColumns={{
+                base: '5.5rem minmax(0, 1fr) 5.5rem',
+                md: 'minmax(0, 1fr) minmax(0, 20rem) minmax(0, 1fr)',
+              }}
+              templateAreas='"surahs search prophets"'
+              css={{
+                '& [data-tree-index] > button': {
+                  px: { mdDown: '2' },
+                  gap: { mdDown: '1.5' },
+                  fontSize: { mdDown: 'xs' },
+                },
+                '&:has([data-tree-search]:focus-within)': {
+                  gridTemplateAreas: { mdDown: '"search search search"' },
+                  '& [data-tree-index]': { display: { mdDown: 'none' } },
+                  '& [data-tree-search]': { maxW: { mdDown: 'none' } },
+                },
+              }}
+              gap={{ base: 2, md: 4 }}
+            >
+              <GridItem
+                gridArea="surahs"
+                justifySelf="start"
+                data-reference-control
+                data-tree-index
+              >
+                <ReferenceButton
+                  title={referenceTitles.surahs}
+                  icon={LuList}
+                  onClick={(trigger) => openReference('surahs', trigger)}
+                />
+              </GridItem>
+              <GridItem
+                gridArea="search"
+                justifySelf="center"
+                w="full"
+                maxW="20rem"
+                data-reference-control
+                data-tree-search
+              >
+                <FamilyTreeSearch
+                  members={familyTree}
+                  onSelect={(member) => centerOnMember(member._id)}
+                />
+              </GridItem>
+              <GridItem
+                gridArea="prophets"
+                justifySelf="end"
+                data-reference-control
+                data-tree-index
+              >
+                <ReferenceButton
+                  title={referenceTitles.prophets}
+                  icon={PiTreeStructure}
+                  onClick={(trigger) => openReference('prophets', trigger)}
+                />
+              </GridItem>
+            </Grid>
           </Panel>
         )}
+        <Panel
+          position="bottom-left"
+          className="family-tree-reference-bottom nodrag nopan"
+        >
+          <ReferenceButton
+            title={referenceTitles.legend}
+            icon={LuCompass}
+            onClick={(trigger) => openReference('legend', trigger)}
+          />
+        </Panel>
+        <Panel
+          position="bottom-right"
+          className="family-tree-reference-bottom nodrag nopan"
+        >
+          <ReferenceButton
+            title={referenceTitles.names}
+            icon={LuUsersRound}
+            onClick={(trigger) => openReference('names', trigger)}
+          />
+        </Panel>
         <FamilyTreeControls
           locked={locked}
           onToggleLock={() => setLocked((value) => !value)}
         />
         <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
+      {reference && (
+        <FamilyTreeReferences
+          key={reference.view + (reference.prophet ?? '')}
+          view={reference.view}
+          isOpen={referenceOpen}
+          prophet={reference.prophet}
+          members={familyTree}
+          finalFocusEl={() => referenceTrigger.current}
+          onClose={() => setReferenceOpen(false)}
+          onShowOnTree={(id) => {
+            setReferenceOpen(false);
+            centerOnMember(id);
+          }}
+        />
+      )}
     </Box>
   );
 };
