@@ -34,7 +34,11 @@ import { DocumentSearchHighlights } from './documentSearch';
 import { downloadDocumentText, printDocument } from './documentExport';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { DocumentLineLimit } from './documentLineLimit';
-import { citationFromControl, citationControlRect } from './documentCitation';
+import {
+  citationFromControl,
+  citationControlRect,
+  DocumentSourceLinkContext,
+} from './documentCitation';
 import { useSuhufTabTextStyles } from './hooks/useSuhufTabTextStyles';
 import { AyahReferenceForm } from './AyahReferenceForm';
 import type { Surah } from '@muminbook/web/reading/types';
@@ -558,39 +562,46 @@ export function DocumentEditor({
           activeLine={cursor.line}
           shading={shading}
         >
-          <EditorContent
-            editor={editor}
-            data-document-content=""
-            onPointerDown={(event) => {
-              if (!citationFromControl(event.target))
-                editingCursor.current = editor.state.selection.to;
+          <DocumentSourceLinkContext.Provider
+            value={(address, trigger) => {
+              if (!choosingSource)
+                openCitation(address, trigger.getBoundingClientRect(), trigger);
             }}
-            onClick={(event) => {
-              const address = citationFromControl(event.target);
-              if (address && !choosingSource)
+          >
+            <EditorContent
+              editor={editor}
+              data-document-content=""
+              onPointerDown={(event) => {
+                if (!citationFromControl(event.target))
+                  editingCursor.current = editor.state.selection.to;
+              }}
+              onClick={(event) => {
+                const address = citationFromControl(event.target);
+                if (address && !choosingSource)
+                  openCitation(
+                    address,
+                    citationControlRect(event.target),
+                    event.target
+                  );
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key !== 'Enter' ||
+                  !(event.target instanceof HTMLElement) ||
+                  event.target.getAttribute('role') !== 'link'
+                )
+                  return;
+                const address = citationFromControl(event.target);
+                if (!address || choosingSource) return;
+                event.preventDefault();
                 openCitation(
                   address,
                   citationControlRect(event.target),
                   event.target
                 );
-            }}
-            onKeyDown={(event) => {
-              if (
-                event.key !== 'Enter' ||
-                !(event.target instanceof HTMLElement) ||
-                event.target.getAttribute('role') !== 'link'
-              )
-                return;
-              const address = citationFromControl(event.target);
-              if (!address || choosingSource) return;
-              event.preventDefault();
-              openCitation(
-                address,
-                citationControlRect(event.target),
-                event.target
-              );
-            }}
-          />
+              }}
+            />
+          </DocumentSourceLinkContext.Provider>
         </DocumentCanvas>
       </Box>
       {repair && (

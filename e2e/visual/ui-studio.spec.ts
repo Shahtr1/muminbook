@@ -891,6 +891,50 @@ test('production controls, dialogs, forms and feedback respond', async ({
 });
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`Tooltips follow ${mode} mode in UI Studio and the Sada window bar`, async ({
+    page,
+  }) => {
+    await mockSession(page, ['admin']);
+    await page.addInitScript(
+      (theme) => localStorage.setItem('chakra-ui-color-mode', theme),
+      mode
+    );
+    await page.goto(studioPath);
+    const background = mode === 'dark' ? 'rgb(0, 0, 0)' : 'rgb(255, 255, 255)';
+    const foreground = mode === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(0, 0, 0)';
+    await page.getByRole('button', { name: 'Add to favorites' }).focus();
+    const sharedTooltip = page.getByRole('tooltip', {
+      name: 'Add to favorites',
+    });
+    await expect(sharedTooltip).toBeVisible();
+    await expect(sharedTooltip).toHaveCSS('background-color', background);
+    await expect(sharedTooltip).toHaveCSS('color', foreground);
+    await expect(sharedTooltip.locator('[data-part="arrow-tip"]')).toHaveCSS(
+      'background-color',
+      background
+    );
+    await page.keyboard.press('Escape');
+    await expect(sharedTooltip).toBeHidden();
+
+    await page.getByPlaceholder('Search the studio').fill('WindowTabBar');
+    const windows = page.getByRole('navigation', {
+      name: 'Sample window tab bar',
+    });
+    await windows.getByRole('button', { name: 'Sada', exact: true }).click();
+    const readingNotes = windows.getByRole('button', {
+      name: 'Reading notes',
+      exact: true,
+    });
+    await readingNotes.focus();
+    const windowTooltip = page.getByRole('tooltip', {
+      name: 'Reading notes',
+      exact: true,
+    });
+    await expect(windowTooltip).toBeVisible();
+    await expect(windowTooltip).toHaveCSS('background-color', background);
+    await expect(windowTooltip).toHaveCSS('color', foreground);
+  });
+
   test(`Window tab audio signals follow the foreground app in ${mode} mode`, async ({
     page,
   }, info) => {
@@ -1133,7 +1177,7 @@ for (const mode of ['light', 'dark'] as const) {
     const readingToolbars = readingControls.getByRole('button', {
       name: 'Reading toolbars',
     });
-    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'false');
     await expect(
       readingControls.getByText('Study notes', { exact: true })
     ).toBeVisible();
@@ -1151,12 +1195,12 @@ for (const mode of ['light', 'dark'] as const) {
       readingControls.getByRole('button', { name: 'Toggle split' })
     ).toBeVisible();
     await readingToolbars.click();
-    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'false');
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
     await readingControls
       .getByRole('button', { name: 'Restore workspace' })
       .click();
     await layout.getByRole('button', { name: 'Maximize example' }).click();
-    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'true');
+    await expect(readingToolbars).toHaveAttribute('aria-pressed', 'false');
 
     const suhufDivider = layout.getByRole('separator', {
       name: 'Resize sample sidebar',

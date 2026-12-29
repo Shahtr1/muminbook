@@ -1,3 +1,4 @@
+import { Tooltip } from '../../../ui/tooltip';
 import type { ListRootProps } from '@chakra-ui/react';
 import { useColorMode } from '../../../ui/theme/ColorMode';
 import type { CSSProperties, ReactNode } from 'react';
@@ -141,37 +142,38 @@ const Book = ({
           display="flex"
           flexDir="column"
         >
-          <Text
-            asChild={Boolean(onOpen)}
-            fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
-            fontSize={{
-              base: 'clamp(1rem, 3vw, 1.4rem)',
-              md: 'clamp(1.4rem, 1.8vw, 2rem)',
-            }}
-            whiteSpace="nowrap"
-            overflow="hidden"
-            textOverflow="ellipsis"
-            title={captionTitle}
-            flexShrink={0}
-            minH={actions ? '32px' : undefined}
-            alignContent={actions ? 'center' : undefined}
-            me={actions ? `${actions.width + 6}px` : undefined}
-            color={brand.dark}
-          >
-            {onOpen ? (
-              <button
-                type="button"
-                onClick={onOpen}
-                aria-label={`Open ${captionTitle ?? title}`}
-                data-overlay-trigger=""
-                style={{ textAlign: 'start', cursor: 'pointer' }}
-              >
-                {captionTitle}
-              </button>
-            ) : (
-              captionTitle
-            )}
-          </Text>
+          <Tooltip content={captionTitle}>
+            <Text
+              asChild={Boolean(onOpen)}
+              fontFamily={{ base: 'serif', md: 'QuattrocentoRegular' }}
+              fontSize={{
+                base: 'clamp(1rem, 3vw, 1.4rem)',
+                md: 'clamp(1.4rem, 1.8vw, 2rem)',
+              }}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              flexShrink={0}
+              minH={actions ? '32px' : undefined}
+              alignContent={actions ? 'center' : undefined}
+              me={actions ? `${actions.width + 6}px` : undefined}
+              color={brand.dark}
+            >
+              {onOpen ? (
+                <button
+                  type="button"
+                  onClick={onOpen}
+                  aria-label={`Open ${captionTitle ?? title}`}
+                  data-overlay-trigger=""
+                  style={{ textAlign: 'start', cursor: 'pointer' }}
+                >
+                  {captionTitle}
+                </button>
+              ) : (
+                captionTitle
+              )}
+            </Text>
+          </Tooltip>
           {actions && (
             <Flex
               position="absolute"
@@ -194,18 +196,19 @@ const Book = ({
             mb={3}
           />
 
-          <Text
-            color={text.disabled}
-            fontSize={{ base: 'xs', md: 'sm' }}
-            mb={2}
-            flexShrink={0}
-            whiteSpace="nowrap"
-            overflow="hidden"
-            textOverflow="ellipsis"
-            title={author}
-          >
-            {author}
-          </Text>
+          <Tooltip content={author}>
+            <Text
+              color={text.disabled}
+              fontSize={{ base: 'xs', md: 'sm' }}
+              mb={2}
+              flexShrink={0}
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+            >
+              {author}
+            </Text>
+          </Tooltip>
 
           <Box
             minH={0}

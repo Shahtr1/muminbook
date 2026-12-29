@@ -1,24 +1,37 @@
 import {
   createNameSearch,
   maxSadaPlaylistTracks,
+  quranRecitationStyles,
   validateUserText,
 } from '@muminbook/core';
 import { Dialog, Portal } from '@chakra-ui/react';
+import { PaneResizeHandle } from '@muminbook/web/ui/PaneResizeHandle';
 import {
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type PointerEvent,
 } from 'react';
-import { recordingSearchFields, type Recitation } from '../catalog';
+import {
+  recordingSearchFields,
+  recordingSetKey,
+  reciterStyle,
+  type Recitation,
+} from '../catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';
 import { LuGripVertical } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
-import { RecitationList } from './RecitationList';
+import { RecitationList, recitationRowHeight } from './RecitationList';
+
+const resizeHandleSize = 18;
+const minimumListShare = 30;
+const maximumListShare = 70;
 
 export function PlaylistEditor({
   catalog,
@@ -36,6 +49,11 @@ export function PlaylistEditor({
   const palette = useSadaPalette();
   const [title, setTitle] = useState(playlist?.title ?? '');
   const [search, setSearch] = useState('');
+  const [reciter, setReciter] = useState('');
+  const [surah, setSurah] = useState('');
+  const [style, setStyle] = useState('');
+  const [listShare, setListShare] = useState<number>();
+  const matchesId = useId();
   const recordings = useMemo(
     () => new Map(catalog.map((track) => [track.id, track])),
     [catalog]
@@ -53,18 +71,46 @@ export function PlaylistEditor({
   const nameInput = useRef<HTMLInputElement>(null);
   const reorderFocus = useRef<HTMLButtonElement>(undefined);
   const [dropIndex, setDropIndex] = useState<number>();
-  const matches = useMemo(
-    () =>
-      createNameSearch(search).filter(catalog, (track) =>
-        recordingSearchFields(track)
-      ),
-    [catalog, search]
-  );
+  const { reciters, surahs } = useMemo(() => {
+    const reciters = new Map<string, string>();
+    const surahs = new Map<number, string>();
+    for (const track of catalog) {
+      reciters.set(recordingSetKey(track), track.reciter);
+      surahs.set(track.surah, track.title);
+    }
+    return {
+      reciters: [...reciters].sort(([, a], [, b]) => a.localeCompare(b)),
+      surahs: [...surahs].sort(([a], [b]) => a - b),
+    };
+  }, [catalog]);
+  const matches = useMemo(() => {
+    const candidates = catalog.filter(
+      (track) =>
+        (!reciter || recordingSetKey(track) === reciter) &&
+        (!surah || track.surah === Number(surah)) &&
+        (!style || reciterStyle(track) === style)
+    );
+    return createNameSearch(search).filter(candidates, (track) =>
+      recordingSearchFields(track)
+    );
+  }, [catalog, reciter, search, style, surah]);
+  const filtersApplied = Boolean(reciter || surah || style);
   const selectedIds = new Set(trackIds);
   const selected = trackIds.flatMap((id) => {
     const track = recordings.get(id);
     return track ? [track] : [];
   });
+  const resizable = matches.length > 0 && selected.length > 0;
+  const listRows = matches.length + selected.length;
+  const matchShare =
+    listShare ??
+    Math.max(
+      minimumListShare,
+      Math.min(
+        maximumListShare,
+        Math.round((100 * matches.length) / Math.max(1, listRows))
+      )
+    );
   const unselectedMatches = new Set(
     matches.filter(({ id }) => !selectedIds.has(id)).map(({ id }) => id)
   );
@@ -168,6 +214,55 @@ export function PlaylistEditor({
                   onChange={(event) => setSearch(event.currentTarget.value)}
                 />
               </label>
+              <details className="sada-playlist-filters">
+                <summary>
+                  {filtersApplied ? 'Filters applied' : 'Filters'}
+                </summary>
+                <div>
+                  <label>
+                    Reciter
+                    <select
+                      value={reciter}
+                      onChange={(event) =>
+                        setReciter(event.currentTarget.value)
+                      }
+                    >
+                      <option value="">All reciters</option>
+                      {reciters.map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Surah
+                    <select
+                      value={surah}
+                      onChange={(event) => setSurah(event.currentTarget.value)}
+                    >
+                      <option value="">All surahs</option>
+                      {surahs.map(([number, name]) => (
+                        <option key={number} value={number}>
+                          {number}. {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Recitation style
+                    <select
+                      value={style}
+                      onChange={(event) => setStyle(event.currentTarget.value)}
+                    >
+                      <option value="">All styles</option>
+                      {quranRecitationStyles.map((name) => (
+                        <option key={name}>{name}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              </details>
               <div className="sada-playlist-selection">
                 <p role="status">{trackIds.length} selected</p>
                 {matches.length > 0 && (
@@ -180,7 +275,10 @@ export function PlaylistEditor({
                       setTrackIds((ids) => [...ids, ...unselectedMatches]);
                     }}
                   >
-                    Select all {search.trim() ? 'matches' : 'recitations'}
+                    Select all{' '}
+                    {search.trim() || filtersApplied
+                      ? 'matches'
+                      : 'recitations'}
                   </button>
                 )}
               </div>
@@ -188,98 +286,127 @@ export function PlaylistEditor({
                 <p>
                   {atLimit
                     ? `Playlist limit reached (${maxSadaPlaylistTracks} recitations).`
-                    : `Narrow your search to select all within the ${maxSadaPlaylistTracks}-recitation limit.`}
+                    : `Filter recitations to select all within the ${maxSadaPlaylistTracks}-recitation limit.`}
                 </p>
               )}
-              {matches.length === 0 ? (
-                <p>No matching recitations.</p>
-              ) : (
-                <RecitationList
-                  key={search}
-                  tracks={matches}
-                  className="sada-playlist-tracks"
-                  label="Recitations to add"
-                  renderTrack={(track) => {
-                    const checked = selectedIds.has(track.id);
-                    return (
-                      <label className="sada-track">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={busy || (atLimit && !checked)}
-                          onChange={() => {
-                            submission.current = undefined;
-                            setTrackIds((ids) =>
-                              checked
-                                ? ids.filter((id) => id !== track.id)
-                                : [...ids, track.id]
+              <div
+                className="sada-playlist-lists"
+                data-resizable={resizable || undefined}
+                style={
+                  resizable
+                    ? ({
+                        '--sada-playlist-lists-height': `${listRows * recitationRowHeight + resizeHandleSize}px`,
+                        '--sada-playlist-matches-height': `calc(${matchShare}% - ${(matchShare * resizeHandleSize) / 100}px)`,
+                      } as CSSProperties)
+                    : undefined
+                }
+              >
+                {matches.length === 0 ? (
+                  <p>No matching recitations.</p>
+                ) : (
+                  <div id={matchesId} className="sada-playlist-matches">
+                    <RecitationList
+                      key={JSON.stringify([search, reciter, surah, style])}
+                      tracks={matches}
+                      className="sada-playlist-tracks"
+                      label="Recitations to add"
+                      renderTrack={(track) => {
+                        const checked = selectedIds.has(track.id);
+                        return (
+                          <label className="sada-track">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={busy || (atLimit && !checked)}
+                              onChange={() => {
+                                submission.current = undefined;
+                                setTrackIds((ids) =>
+                                  checked
+                                    ? ids.filter((id) => id !== track.id)
+                                    : [...ids, track.id]
+                                );
+                              }}
+                            />
+                            <RecitationDetails track={track} />
+                          </label>
+                        );
+                      }}
+                    />
+                  </div>
+                )}
+                {resizable && (
+                  <PaneResizeHandle
+                    label="Resize playlist lists"
+                    controls={matchesId}
+                    vertical={false}
+                    value={matchShare}
+                    min={minimumListShare}
+                    max={maximumListShare}
+                    thickness={resizeHandleSize}
+                    gripColor="var(--sada-muted)"
+                    activeColor="var(--sada-accent)"
+                    onCommit={setListShare}
+                  />
+                )}
+                {selected.length > 0 && (
+                  <ol
+                    className="sada-playlist-order sada-scroll"
+                    aria-label="Playlist order"
+                  >
+                    {selected.map((track, index) => (
+                      <li
+                        key={track.id}
+                        className="sada-track"
+                        data-playlist-order={index}
+                        data-drop-target={index === dropIndex || undefined}
+                      >
+                        <SadaAction
+                          label={`Drag ${track.title}`}
+                          className="sada-playlist-grip"
+                          disabled={busy}
+                          aria-keyshortcuts="ArrowUp ArrowDown"
+                          onKeyDown={(event) => {
+                            if (
+                              event.key !== 'ArrowUp' &&
+                              event.key !== 'ArrowDown'
+                            )
+                              return;
+                            event.preventDefault();
+                            move(
+                              index,
+                              index + (event.key === 'ArrowUp' ? -1 : 1),
+                              event.currentTarget
                             );
                           }}
-                        />
-                        <RecitationDetails track={track} />
-                      </label>
-                    );
-                  }}
-                />
-              )}
-              {selected.length > 0 && (
-                <ol
-                  className="sada-playlist-order sada-scroll"
-                  aria-label="Playlist order"
-                >
-                  {selected.map((track, index) => (
-                    <li
-                      key={track.id}
-                      className="sada-track"
-                      data-playlist-order={index}
-                      data-drop-target={index === dropIndex || undefined}
-                    >
-                      <SadaAction
-                        label={`Drag ${track.title}`}
-                        className="sada-playlist-grip"
-                        disabled={busy}
-                        aria-keyshortcuts="ArrowUp ArrowDown"
-                        onKeyDown={(event) => {
-                          if (
-                            event.key !== 'ArrowUp' &&
-                            event.key !== 'ArrowDown'
-                          )
-                            return;
-                          event.preventDefault();
-                          move(
-                            index,
-                            index + (event.key === 'ArrowUp' ? -1 : 1),
-                            event.currentTarget
-                          );
-                        }}
-                        onPointerDown={(event) => {
-                          if (event.button === 0 && event.isPrimary)
-                            event.currentTarget.setPointerCapture(
-                              event.pointerId
-                            );
-                        }}
-                        onPointerMove={(event) => {
-                          if (
-                            event.currentTarget.hasPointerCapture(
-                              event.pointerId
+                          onPointerDown={(event) => {
+                            if (event.button === 0 && event.isPrimary)
+                              event.currentTarget.setPointerCapture(
+                                event.pointerId
+                              );
+                          }}
+                          onPointerMove={(event) => {
+                            if (
+                              event.currentTarget.hasPointerCapture(
+                                event.pointerId
+                              )
                             )
-                          )
-                            setDropIndex(dropTarget(event));
-                        }}
-                        onPointerUp={(event) => {
-                          const target = dropTarget(event);
-                          if (target !== undefined) move(index, target);
-                          setDropIndex(undefined);
-                        }}
-                        onLostPointerCapture={() => setDropIndex(undefined)}
-                      >
-                        <LuGripVertical />
-                      </SadaAction>
-                      <RecitationDetails track={track} />
-                    </li>
-                  ))}
-                </ol>
-              )}
+                              setDropIndex(dropTarget(event));
+                          }}
+                          onPointerUp={(event) => {
+                            const target = dropTarget(event);
+                            if (target !== undefined) move(index, target);
+                            setDropIndex(undefined);
+                          }}
+                          onLostPointerCapture={() => setDropIndex(undefined)}
+                        >
+                          <LuGripVertical />
+                        </SadaAction>
+                        <RecitationDetails track={track} />
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
               {(error || (title && nameError)) && (
                 <p role="alert">{error || nameError}</p>
               )}

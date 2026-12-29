@@ -21,7 +21,7 @@ const suhufSidebarTreeAppearance = {
   folderIconSize: '14px',
   fileIconSize: '15px',
   labelSize: 'text13',
-  nativeLabelTooltip: true,
+  showTooltipArrow: false,
   outlineFolders: true,
   branchColor: 'border',
   activeColor: 'currentColor',

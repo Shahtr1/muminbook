@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import {
   Alert,
   Box,
@@ -331,26 +332,29 @@ export function PrayersPage() {
                       : '—'}
                   </Text>
                   {!sunrise && (
-                    <IconButton
-                      aria-label={`${name} reminder, ${reminder.label}. Tap for ${reminderModes[reminder.next].label}`}
-                      title={reminder.label}
-                      color={mode === 'OFF' ? muted : accent}
-                      variant="ghost"
-                      minH="44px"
-                      disabled={busy || (mode === 'OFF' && !settings.location)}
-                      onClick={() =>
-                        save({
-                          reminderModes: {
-                            ...settings.reminderModes,
-                            [id]: reminder.next,
-                          },
-                        })
-                      }
-                    >
-                      <Icon boxSize={5} aria-hidden="true" asChild>
-                        <reminder.icon />
-                      </Icon>
-                    </IconButton>
+                    <Tooltip content={reminder.label}>
+                      <IconButton
+                        aria-label={`${name} reminder, ${reminder.label}. Tap for ${reminderModes[reminder.next].label}`}
+                        color={mode === 'OFF' ? muted : accent}
+                        variant="ghost"
+                        minH="44px"
+                        disabled={
+                          busy || (mode === 'OFF' && !settings.location)
+                        }
+                        onClick={() =>
+                          save({
+                            reminderModes: {
+                              ...settings.reminderModes,
+                              [id]: reminder.next,
+                            },
+                          })
+                        }
+                      >
+                        <Icon boxSize={5} aria-hidden="true" asChild>
+                          <reminder.icon />
+                        </Icon>
+                      </IconButton>
+                    </Tooltip>
                   )}
                 </Grid>
               );

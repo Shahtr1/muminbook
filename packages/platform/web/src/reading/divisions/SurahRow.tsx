@@ -58,7 +58,6 @@ const SurahRow = ({
         gap={{ base: 0, md: 2 }}
       >
         <Tooltip
-          variant="inverted"
           content={surah.meaning}
           positioning={{
             placement: 'right',
@@ -75,7 +74,6 @@ const SurahRow = ({
         </Tooltip>
 
         <Tooltip
-          variant="inverted"
           content={`Total ayat: ${surah.totalAyat}`}
           positioning={{
             placement: 'right',

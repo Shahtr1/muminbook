@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import {
   Alert,
   Badge,
@@ -143,16 +144,13 @@ function LatencyTrend({
               gap={3}
               alignItems="center"
             >
-              <Text
-                asChild
-                fontSize="sm"
-                color={text.secondary}
-                title={dateTime.format(new Date(run.measuredAt))}
-              >
-                <time dateTime={run.measuredAt}>
-                  {date.format(new Date(run.measuredAt))}
-                </time>
-              </Text>
+              <Tooltip content={dateTime.format(new Date(run.measuredAt))}>
+                <Text asChild fontSize="sm" color={text.secondary}>
+                  <time dateTime={run.measuredAt}>
+                    {date.format(new Date(run.measuredAt))}
+                  </time>
+                </Text>
+              </Tooltip>
               <Box
                 aria-hidden="true"
                 h="2.5"
@@ -307,17 +305,18 @@ export function SuhufPerformance() {
                       {dateTime.format(new Date(latest.measuredAt))}
                     </time>
                   </Text>
-                  <Text
-                    as="code"
-                    fontSize="xs"
-                    bg={surface.subtle}
-                    px={2}
-                    py={0.5}
-                    borderRadius="sm"
-                    title={latest.commit}
-                  >
-                    {latest.commit.slice(0, 7)}
-                  </Text>
+                  <Tooltip content={latest.commit}>
+                    <Text
+                      as="code"
+                      fontSize="xs"
+                      bg={surface.subtle}
+                      px={2}
+                      py={0.5}
+                      borderRadius="sm"
+                    >
+                      {latest.commit.slice(0, 7)}
+                    </Text>
+                  </Tooltip>
                   <Link
                     color={brand.primary}
                     href={`https://github.com/Shahtr1/muminbook/actions/runs/${latest.runId}/attempts/${latest.attempt}`}

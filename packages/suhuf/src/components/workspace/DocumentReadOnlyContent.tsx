@@ -12,7 +12,11 @@ import { DocumentCanvas } from './DocumentCanvas';
 import { documentContentExtensions } from './documentContentExtensions';
 import { useDocumentLineGuides } from './hooks/useDocumentLineGuides';
 import { useDocumentTypography } from './hooks/useDocumentTypography';
-import { citationFromControl, citationControlRect } from './documentCitation';
+import {
+  citationFromControl,
+  citationControlRect,
+  DocumentSourceLinkContext,
+} from './documentCitation';
 import {
   documentLineCoordinates,
   documentLineLocation,
@@ -197,28 +201,34 @@ export function DocumentReadOnlyContent({
     reader?.viewport,
   ]);
   const documentContent = (
-    <EditorContent
-      editor={editor}
-      data-document-content=""
-      onClick={(event) => {
-        const address = citationFromControl(event.target);
-        if (address)
-          onCitationOpen?.(address, citationControlRect(event.target));
-      }}
-      onKeyDown={(event) => {
-        if (
-          event.key !== 'Enter' ||
-          !(event.target instanceof HTMLElement) ||
-          event.target.getAttribute('role') !== 'link'
-        )
-          return;
-        const address = citationFromControl(event.target);
-        if (address) {
-          event.preventDefault();
-          onCitationOpen?.(address, citationControlRect(event.target));
-        }
-      }}
-    />
+    <DocumentSourceLinkContext.Provider
+      value={(address, trigger) =>
+        onCitationOpen?.(address, trigger.getBoundingClientRect())
+      }
+    >
+      <EditorContent
+        editor={editor}
+        data-document-content=""
+        onClick={(event) => {
+          const address = citationFromControl(event.target);
+          if (address)
+            onCitationOpen?.(address, citationControlRect(event.target));
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key !== 'Enter' ||
+            !(event.target instanceof HTMLElement) ||
+            event.target.getAttribute('role') !== 'link'
+          )
+            return;
+          const address = citationFromControl(event.target);
+          if (address) {
+            event.preventDefault();
+            onCitationOpen?.(address, citationControlRect(event.target));
+          }
+        }}
+      />
+    </DocumentSourceLinkContext.Provider>
   );
   if (reader)
     return (

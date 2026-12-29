@@ -180,5 +180,4 @@ export const sadaTabAppearance = {
     borderColor: sadaColor('divider'),
   },
   iconSize: '20px',
-  tooltipStyles: overlay,
 } satisfies WindowTabAppearance;

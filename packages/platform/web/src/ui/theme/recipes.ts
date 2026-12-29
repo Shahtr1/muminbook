@@ -337,6 +337,15 @@ export const recipes = {
 };
 
 export const slotRecipes = {
+  tooltip: {
+    base: {
+      content: {
+        '--tooltip-bg': { base: 'colors.white', _dark: '#000' },
+        color: { base: '#000', _dark: 'white' },
+        overflowWrap: 'anywhere',
+      },
+    },
+  },
   alert: {
     base: {
       root: {

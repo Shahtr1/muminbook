@@ -1,4 +1,4 @@
-import { chakra, type SystemStyleObject } from '@chakra-ui/react';
+import { chakra } from '@chakra-ui/react';
 import { LuCheck, LuSquarePen, LuUndo2, LuX } from 'react-icons/lu';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import type { WindowTabActionAppearance, WindowTabActionName } from './types';
@@ -24,7 +24,6 @@ const defaults = {
 export function WindowTabAction({
   action,
   appearance,
-  tooltipStyles,
   windowTitle,
   color,
   hoverBackground,
@@ -34,7 +33,6 @@ export function WindowTabAction({
 }: {
   action: WindowTabActionName;
   appearance?: WindowTabActionAppearance;
-  tooltipStyles?: SystemStyleObject;
   windowTitle: string;
   color: string;
   hoverBackground: string;
@@ -51,7 +49,7 @@ export function WindowTabAction({
     ('tooltip' in fallback ? fallback.tooltip : fallback.label);
 
   return (
-    <Tooltip content={tooltip} contentStyles={tooltipStyles}>
+    <Tooltip content={tooltip}>
       <chakra.button
         type="button"
         disabled={disabled}

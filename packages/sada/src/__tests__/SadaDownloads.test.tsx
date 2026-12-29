@@ -14,7 +14,8 @@ import { defaultSadaWorkspace } from '../sadaWorkspace';
 
 function showDownloads(
   setMobileData?: SadaDownloads['setMobileData'],
-  entries: SadaDownloads['entries'] = []
+  entries: SadaDownloads['entries'] = [],
+  save?: SadaDownloads['save']
 ) {
   const saved = new Set(
     entries.flatMap(({ ready }) => ready.map(({ id }) => id))
@@ -31,6 +32,7 @@ function showDownloads(
     }),
     mobileData: false,
     setMobileData,
+    save,
     remove: vi.fn(),
   };
   render(
@@ -127,6 +129,12 @@ it('groups legacy Android downloads under the two supported styles', () => {
       recordingSetId: '168',
       reciter: 'Al-Minshawi · Kids repeat · Hafs',
     },
+    {
+      ...chapters[0],
+      id: '173:1',
+      recordingSetId: '173',
+      reciter: 'Alafasy Streaming · Murattal · Hafs',
+    },
   ];
   showDownloads(
     undefined,
@@ -174,6 +182,42 @@ it('offers a separate cancel action during a download', () => {
     screen.getByRole('button', { name: 'Cancel download for Alafasy' })
   );
   expect(cancel).toHaveBeenCalledWith(group);
+});
+
+it.each([
+  { saved: [], ready: false, label: 'Download Study' },
+  { saved: [], ready: true, label: 'Keep Study in Downloads' },
+  { saved: [chapters[0]], ready: true, label: 'Update download for Study' },
+  { saved: chapters.slice(0, 2), ready: true, label: 'Study downloaded' },
+])('shows the playlist download state as $label', ({ saved, ready, label }) => {
+  const group = {
+    id: 'playlist:study',
+    title: 'Study',
+    tracks: chapters.slice(0, 2),
+  };
+  const { container } = render(
+    <DesignProvider>
+      <DownloadAction
+        group={group}
+        downloads={{
+          entries: saved.length
+            ? [{ ...group, tracks: saved, ready: saved }]
+            : [],
+          pending: false,
+          failed: false,
+          retry: vi.fn(),
+          progress: () => ({ ready, downloading: false, fraction: 0 }),
+          mobileData: false,
+          save: vi.fn(),
+          remove: vi.fn(),
+        }}
+      />
+    </DesignProvider>
+  );
+  expect(screen.getByRole('button', { name: label })).toBeVisible();
+  expect(Boolean(container.querySelector('.sada-download-check'))).toBe(
+    label === 'Study downloaded'
+  );
 });
 
 it('puts the full reciter name and the duration in the same metadata line', () => {
@@ -238,6 +282,36 @@ it('opens a playlist without giving an incomplete download a group tick', () => 
   expect(
     screen.queryByRole('img', { name: 'Al-Baqarah downloaded' })
   ).not.toBeInTheDocument();
+});
+
+it('shows failed and saved surahs together and lets the user retry a download', () => {
+  const save = vi.fn();
+  const entry = {
+    id: 'reciter:7',
+    title: 'Alafasy',
+    tracks: chapters.slice(0, 2),
+    ready: chapters.slice(0, 1),
+    failed: true,
+    failures: { [chapters[1].id]: 'Audio server returned HTTP 503' },
+  };
+  showDownloads(undefined, [entry], save);
+  fireEvent.click(screen.getByRole('button', { name: 'Reciters' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Alafasy/ }));
+  expect(screen.getByText('1 of 2 surahs saved. 1 failed.')).toBeVisible();
+  expect(
+    screen.getByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).toBeVisible();
+  expect(screen.getByText('Al-Baqarah')).toBeVisible();
+  expect(screen.getByText('Audio server returned HTTP 503')).toBeVisible();
+  expect(
+    screen.queryByRole('button', { name: /^Al-Baqarah/ })
+  ).not.toBeInTheDocument();
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Retry download for Alafasy' })
+  );
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ id: entry.id, tracks: entry.tracks })
+  );
 });
 
 it('offers removal for a reciter with recordings saved individually', () => {

@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import {
   Button,
   Flex,
@@ -80,17 +81,18 @@ export function LinkDestinationControls({
           Choose link destination
         </Text>
         {selectedText && (
-          <Text
-            fontSize="xs"
-            color={text.secondary}
-            truncate
-            minW={0}
-            w="full"
-            maxW="full"
-            title={selectedText}
-          >
-            {selectedText}
-          </Text>
+          <Tooltip content={selectedText}>
+            <Text
+              fontSize="xs"
+              color={text.secondary}
+              truncate
+              minW={0}
+              w="full"
+              maxW="full"
+            >
+              {selectedText}
+            </Text>
+          </Tooltip>
         )}
       </Flex>
       <Select.Root

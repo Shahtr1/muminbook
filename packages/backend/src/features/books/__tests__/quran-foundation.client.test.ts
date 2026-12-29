@@ -17,7 +17,74 @@ const syncPage = (
     },
   });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it('replaces a rejected content token and retries the chapter request once', async () => {
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(
+      Response.json({ access_token: 'old-test-token', expires_in: 120 })
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(
+      Response.json({ access_token: 'replacement-test-token', expires_in: 120 })
+    )
+    .mockResolvedValueOnce(Response.json({ audio_file: { chapter_id: 1 } }));
+  vi.stubGlobal('fetch', fetch);
+  const client = await createQuranFoundationClient(
+    'retry-test-id',
+    'test-secret',
+    'content'
+  );
+  await expect(client.chapterAudio(1, 1)).resolves.toEqual({
+    audio_file: { chapter_id: 1 },
+  });
+  expect(fetch).toHaveBeenCalledTimes(4);
+  expect(
+    new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get('x-auth-token')
+  ).toBe('replacement-test-token');
+});
+
+it('shares a content token across concurrent chapter requests and renews it before expiry', async () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockResolvedValueOnce(
+      Response.json({ access_token: 'shared-test-token', expires_in: 120 })
+    )
+    .mockResolvedValueOnce(Response.json({}))
+    .mockResolvedValueOnce(Response.json({}))
+    .mockResolvedValueOnce(
+      Response.json({ access_token: 'renewed-test-token', expires_in: 120 })
+    )
+    .mockResolvedValueOnce(Response.json({}));
+  vi.stubGlobal('fetch', fetch);
+  const getClient = () =>
+    createQuranFoundationClient('chapter-test-id', 'test-secret', 'content');
+  const [first, second] = await Promise.all([getClient(), getClient()]);
+  await Promise.all([first.chapterAudio(1, 1), second.chapterAudio(1, 2)]);
+  expect(
+    fetch.mock.calls.filter(([, options]) => options?.method === 'POST')
+  ).toHaveLength(1);
+  expect(
+    fetch.mock.calls
+      .slice(1)
+      .map(([, options]) => new Headers(options?.headers).get('x-auth-token'))
+  ).toEqual(['shared-test-token', 'shared-test-token']);
+
+  now.mockReturnValue(101_000);
+  const fresh = await getClient();
+  await fresh.chapterAudio(1, 3);
+  expect(
+    fetch.mock.calls.filter(([, options]) => options?.method === 'POST')
+  ).toHaveLength(2);
+  expect(
+    new Headers(fetch.mock.calls.at(-1)?.[1]?.headers).get('x-auth-token')
+  ).toBe('renewed-test-token');
+});
 
 it('authenticates and reads pagination through the final checkpoint', async () => {
   const coreChange = { type: 'RESOURCE_UPSERT', resource_group: 'quran_core' };

@@ -17,6 +17,7 @@ import {
   deleteDownload,
   downloadSession,
   downloadGroupProgress,
+  downloadFailureMessage,
   emptyLibrary,
   getSadaDownloadRequests,
   loadDeviceLibrary,
@@ -144,7 +145,7 @@ export function useAndroidSadaDownloads(
       await Promise.all(
         unreferencedRecordings(next, old?.tracks ?? []).map(deleteDownload)
       );
-      await startAndroidDownloads(
+      const startFailures = await startAndroidDownloads(
         tracks,
         next.mobileData,
         (track) => loadAndroidSadaRecording(client, track),
@@ -153,6 +154,13 @@ export function useAndroidSadaDownloads(
         group.title,
         signal
       );
+      if (Object.keys(startFailures).length)
+        await changed((previous) => ({
+          ...previous,
+          groups: previous.groups.map((item) =>
+            item.id === group.id ? { ...item, startFailures } : item
+          ),
+        }));
     })
       .finally(() =>
         waitForSadaDownload(group.tracks, () =>
@@ -229,6 +237,15 @@ export function useAndroidSadaDownloads(
   const downloads: SadaDownloads = {
     entries: Array.from(groups.values(), (group) => {
       const { ready, downloading, queued } = progress(group);
+      const failures = Object.fromEntries(
+        group.tracks.flatMap(({ id }) => {
+          const recording = status[id];
+          const reason = group.startFailures?.[id];
+          if (recording?.state === 'failed')
+            return [[id, reason ?? downloadFailureMessage(recording.reason)]];
+          return reason && recording === undefined ? [[id, reason]] : [];
+        })
+      );
       return {
         ...group,
         ready: group.tracks
@@ -236,6 +253,7 @@ export function useAndroidSadaDownloads(
           .filter((track): track is Recitation => Boolean(track)),
         downloading,
         queued,
+        failures,
         waiting:
           downloading &&
           group.tracks.some(({ id }) => status[id]?.state === 'waiting'),

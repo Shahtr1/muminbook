@@ -1,3 +1,4 @@
+import { Tooltip } from './tooltip';
 import { useState } from 'react';
 import { XSlider } from './forms/XSlider';
 import {
@@ -29,17 +30,18 @@ export function PlaybackButton({
   }[status];
 
   return (
-    <button
-      type="button"
-      className="playback-primary"
-      aria-label={label}
-      title={label}
-      data-playback-status={status}
-      onClick={onClick}
-      disabled={disabled}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    <Tooltip content={label}>
+      <button
+        type="button"
+        className="playback-primary"
+        aria-label={label}
+        data-playback-status={status}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+    </Tooltip>
   );
 }
 
@@ -114,25 +116,27 @@ export function PlaybackTransport({
       role="group"
       aria-label="Playback controls"
     >
-      <button
-        type="button"
-        aria-label="Previous recitation"
-        title="Previous recitation"
-        onClick={previous}
-        disabled={disabled || !previous}
-      >
-        <LuSkipBack aria-hidden="true" />
-      </button>
+      <Tooltip content="Previous recitation">
+        <button
+          type="button"
+          aria-label="Previous recitation"
+          onClick={previous}
+          disabled={disabled || !previous}
+        >
+          <LuSkipBack aria-hidden="true" />
+        </button>
+      </Tooltip>
       <PlaybackButton status={status} onClick={toggle} disabled={disabled} />
-      <button
-        type="button"
-        aria-label="Next recitation"
-        title="Next recitation"
-        onClick={next}
-        disabled={disabled || !next}
-      >
-        <LuSkipForward aria-hidden="true" />
-      </button>
+      <Tooltip content="Next recitation">
+        <button
+          type="button"
+          aria-label="Next recitation"
+          onClick={next}
+          disabled={disabled || !next}
+        >
+          <LuSkipForward aria-hidden="true" />
+        </button>
+      </Tooltip>
     </div>
   );
 }

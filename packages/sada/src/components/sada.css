@@ -474,6 +474,7 @@
 }
 
 .sada-track .sada-details > strong,
+.sada-playlist-dialog .sada-track .sada-details > span,
 .sada-track-reciter {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1335,22 +1336,38 @@
 
 .sada-playlist-dialog form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
-.sada-playlist-dialog form > label {
+.sada-playlist-dialog form > label,
+.sada-playlist-filters label {
   display: grid;
+  min-width: 0;
   gap: 4px;
 }
 
-.sada-playlist-dialog input:not([type='checkbox']) {
+.sada-playlist-dialog :is(input:not([type='checkbox']), select) {
   min-height: 44px;
+  min-width: 0;
   width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--sada-divider);
   border-radius: 12px;
   background: var(--sada-frame);
   color: inherit;
+}
+
+.sada-playlist-filters summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.sada-playlist-filters > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 8px;
+  margin-block-start: 8px;
 }
 
 .sada-playlist-dialog input[type='checkbox'] {
@@ -1372,6 +1389,32 @@
   height: min(var(--sada-list-height), 34dvh);
   border: 1px solid var(--sada-divider);
   border-radius: var(--sada-radius);
+}
+
+.sada-playlist-lists:not([data-resizable]) {
+  display: grid;
+  gap: 10px;
+}
+
+.sada-playlist-lists[data-resizable] {
+  display: flex;
+  flex-direction: column;
+  height: min(var(--sada-playlist-lists-height), 56dvh);
+}
+
+.sada-playlist-lists[data-resizable] .sada-playlist-matches {
+  flex: 0 0 var(--pane-resize-preview, var(--sada-playlist-matches-height));
+  min-height: 0;
+}
+
+.sada-playlist-lists[data-resizable] .sada-playlist-tracks {
+  height: 100%;
+}
+
+.sada-playlist-lists[data-resizable] .sada-playlist-order {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
 }
 
 .sada-playlist-dialog footer {

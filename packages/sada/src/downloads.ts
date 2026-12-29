@@ -12,6 +12,7 @@ export interface SadaDownloadEntry extends SadaDownloadGroup {
   queued?: boolean;
   waiting?: boolean;
   failed?: boolean;
+  failures?: Readonly<Record<string, string>>;
 }
 
 export interface SadaDownloads {

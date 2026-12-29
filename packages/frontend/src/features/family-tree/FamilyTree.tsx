@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import colors from '@muminbook/web/ui/theme/colors';
 import {
   startTransition,
@@ -18,6 +19,7 @@ import {
   ReactFlowProvider,
   useNodesInitialized,
   useReactFlow,
+  useViewportStore,
 } from '@xyflow/react';
 import '@xyflow/react/style.css';
 import { Box } from '@chakra-ui/react';
@@ -34,6 +36,7 @@ import { FlagNode } from '@/features/family-tree/nodes/FlagNode';
 import { useColorMode } from '@muminbook/web/ui/theme/ColorMode';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { FamilyTreeSearch } from './FamilyTreeSearch';
+import { FitViewIcon, ZoomInIcon, ZoomOutIcon } from './icons/ViewportIcons';
 import type { FamilyTreeHandle } from './types';
 
 type FamilyTreeNode = Node<ReturnType<typeof createFamilyTree>[number]['data']>;
@@ -68,6 +71,65 @@ const gridDotSize = 1;
 const creditHeight = 20;
 // Keep the dots anchored to the graph coordinates after the grid API change.
 const gridOffset = (gridDotSize - gridGap) / 2;
+
+function FamilyTreeControls({
+  locked,
+  onToggleLock,
+}: {
+  locked: boolean;
+  onToggleLock: () => void;
+}) {
+  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const atMaximumZoom = useViewportStore(
+    ({ transform }) => transform[2] >= maximumZoom
+  );
+  const atMinimumZoom = useViewportStore(
+    ({ transform }) => transform[2] <= minimumZoom
+  );
+  const lockLabel = locked ? 'Unlock node dragging' : 'Lock node dragging';
+  return (
+    <Controls showZoom={false} showFitView={false} showInteractive={false}>
+      <Tooltip content="Zoom In">
+        <ControlButton
+          className="react-flow__controls-zoomin"
+          aria-label="Zoom In"
+          disabled={atMaximumZoom}
+          onClick={() => void zoomIn()}
+        >
+          <ZoomInIcon />
+        </ControlButton>
+      </Tooltip>
+      <Tooltip content="Zoom Out">
+        <ControlButton
+          className="react-flow__controls-zoomout"
+          aria-label="Zoom Out"
+          disabled={atMinimumZoom}
+          onClick={() => void zoomOut()}
+        >
+          <ZoomOutIcon />
+        </ControlButton>
+      </Tooltip>
+      <Tooltip content="Fit View">
+        <ControlButton
+          className="react-flow__controls-fitview"
+          aria-label="Fit View"
+          onClick={() => void fitView(fitViewOptions)}
+        >
+          <FitViewIcon />
+        </ControlButton>
+      </Tooltip>
+      <Tooltip content={lockLabel}>
+        <ControlButton aria-label={lockLabel} onClick={onToggleLock}>
+          {locked ? (
+            <LuLock aria-hidden="true" />
+          ) : (
+            <LuLockOpen aria-hidden="true" />
+          )}
+        </ControlButton>
+      </Tooltip>
+    </Controls>
+  );
+}
 
 function addHandle(
   node: FamilyTreeNode,
@@ -337,15 +399,10 @@ const FamilyTreeContent = () => {
             />
           </Panel>
         )}
-        <Controls fitViewOptions={fitViewOptions} showInteractive={false}>
-          <ControlButton
-            aria-label={locked ? 'Unlock node dragging' : 'Lock node dragging'}
-            title={locked ? 'Unlock node dragging' : 'Lock node dragging'}
-            onClick={() => setLocked((value) => !value)}
-          >
-            {locked ? <LuLock /> : <LuLockOpen />}
-          </ControlButton>
-        </Controls>
+        <FamilyTreeControls
+          locked={locked}
+          onToggleLock={() => setLocked((value) => !value)}
+        />
         <Background gap={gridGap} size={gridDotSize} offset={gridOffset} />
       </ReactFlow>
     </Box>

@@ -18,7 +18,7 @@ import { WorkspaceLayoutToggle } from './WorkspaceLayoutToggle';
 export function MaximizedReadingControlsPreview() {
   const [maximized, setMaximized] = useState(true);
   const [split, setSplit] = useState(true);
-  const [toolbars, setToolbars] = useState(true);
+  const [toolbars, setToolbars] = useState(false);
   const [sidebar, setSidebar] = useState(true);
   const [bottomPanel, setBottomPanel] = useState(false);
   const [showPlayback, setShowPlayback] = useState(false);
@@ -58,7 +58,7 @@ export function MaximizedReadingControlsPreview() {
                   : undefined
               }
               onRestore={() => {
-                setToolbars(true);
+                setToolbars(false);
                 setMaximized(false);
               }}
               toolbarsControl={

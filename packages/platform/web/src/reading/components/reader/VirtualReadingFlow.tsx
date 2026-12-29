@@ -663,8 +663,8 @@ export function VirtualReadingFlow({
         } else {
           waitingForEarlierPage.current = false;
         }
-        const loadAfterAt = contentHeight - height - distance;
-        if (top >= loadAfterAt && previousTop < loadAfterAt)
+        // A fast scroll can move the prefetch threshold past the previous position.
+        if (top > previousTop && contentHeight - top - height <= distance)
           loadAfter.current?.();
       }
     };

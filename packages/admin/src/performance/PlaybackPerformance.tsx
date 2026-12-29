@@ -1,4 +1,5 @@
-﻿import {
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import {
   Alert,
   Badge,
   Button,
@@ -205,7 +206,9 @@ export function PlaybackPerformance({
                   <time dateTime={latest.measuredAt}>
                     {dateTime.format(new Date(latest.measuredAt))}
                   </time>
-                  <code title={latest.commit}>{latest.commit.slice(0, 7)}</code>
+                  <Tooltip content={latest.commit}>
+                    <code>{latest.commit.slice(0, 7)}</code>
+                  </Tooltip>
                   <Link
                     href={
                       repository +

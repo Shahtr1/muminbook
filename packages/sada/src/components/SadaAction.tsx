@@ -1,7 +1,5 @@
 ﻿import { Tooltip } from '@muminbook/web/ui/tooltip';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
-import type { SystemStyleObject } from '@chakra-ui/react';
-import { sadaTabAppearance } from '../sadaIdentity';
 
 type SadaActionProps = Omit<
   ComponentPropsWithRef<'button'>,
@@ -11,7 +9,6 @@ type SadaActionProps = Omit<
   children: ReactNode;
   crossedOut?: boolean;
   highlighted?: boolean;
-  tooltipStyles?: SystemStyleObject;
 };
 
 export function SadaAction({
@@ -20,13 +17,11 @@ export function SadaAction({
   crossedOut,
   highlighted,
   className,
-  tooltipStyles = sadaTabAppearance.tooltipStyles,
   ...props
 }: SadaActionProps) {
   return (
     <Tooltip
       content={label}
-      contentStyles={tooltipStyles}
       positionerStyles={{ pointerEvents: 'none' }}
       placement="top"
       openDelay={250}

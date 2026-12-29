@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Box, Button, Flex, Stack, Text } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import type { Surah } from '@muminbook/web/reading/types';
@@ -235,18 +236,21 @@ export function ConnectionHistoryPanel({
                       {locationLabel(entry, surahs)}
                     </Text>
                   </Stack>
-                  <Text
-                    fontSize="xs"
-                    color={text.secondary}
-                    fontVariantNumeric="tabular-nums"
-                    title={
+                  <Tooltip
+                    content={
                       entry.visitedAt
                         ? new Date(entry.visitedAt).toLocaleString()
                         : undefined
                     }
                   >
-                    {connectionHistoryAge(entry.visitedAt, now)}
-                  </Text>
+                    <Text
+                      fontSize="xs"
+                      color={text.secondary}
+                      fontVariantNumeric="tabular-nums"
+                    >
+                      {connectionHistoryAge(entry.visitedAt, now)}
+                    </Text>
+                  </Tooltip>
                 </Flex>
               </Button>
             );

@@ -180,10 +180,15 @@ function DownloadsWindow() {
           onMinimize={() => minimize(false)}
           local={{
             actions: edition && (
-              <MaximizeReadingAction onClick={() => setMaximized(true)} />
+              <MaximizeReadingAction
+                onClick={() => {
+                  setShowToolbars(false);
+                  setMaximized(true);
+                }}
+              />
             ),
             leading: !user && (
-              <Tooltip content="Log in" variant="inverted">
+              <Tooltip content="Log in">
                 <chakra.a
                   asChild
                   aria-label="Log in"

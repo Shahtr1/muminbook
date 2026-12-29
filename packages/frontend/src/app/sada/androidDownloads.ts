@@ -16,11 +16,15 @@ export interface RecordingDownload {
   url?: string;
   progress?: number;
   duration?: number;
+  reason?: number;
 }
 
 export type DownloadStatus = Record<string, RecordingDownload | undefined>;
+type DeviceDownloadGroup = SadaDownloadGroup & {
+  startFailures?: Record<string, string>;
+};
 export interface DeviceLibrary {
-  groups: SadaDownloadGroup[];
+  groups: DeviceDownloadGroup[];
   mobileData: boolean;
 }
 
@@ -182,6 +186,17 @@ export function androidSavedAudio(recording: RecordingDownload | undefined) {
     : undefined;
 }
 
+export function downloadFailureMessage(reason?: number) {
+  if (reason === 1006) return 'Not enough storage on this device';
+  if (reason === 1001 || reason === 1007 || reason === 1009)
+    return 'Android could not save the audio file';
+  if (reason === 1004 || reason === 1008)
+    return 'The audio transfer was interrupted';
+  if (reason !== undefined && reason >= 400 && reason <= 599)
+    return `Audio server returned HTTP ${reason}`;
+  return 'Android could not download the audio';
+}
+
 export function localRecitation(
   track: Recitation,
   status: DownloadStatus
@@ -204,7 +219,7 @@ export function downloadGroupProgress(
   const { tracks } = group;
   const ready =
     tracks.length > 0 &&
-    tracks.every(({ id }) => status[id]?.state === 'ready');
+    tracks.every(({ id }) => androidSavedAudio(status[id]));
   const downloading = tracks.some(
     ({ id }) =>
       status[id]?.state === 'active' || status[id]?.state === 'waiting'
@@ -331,31 +346,52 @@ export async function startAndroidDownloads(
   title = 'Sada downloads',
   signal?: AbortSignal
 ) {
+  const failures: Record<string, string> = {};
   const stopped = () => signal?.aborted || generation !== accountGeneration;
   const status = await loadDownloadStatus();
   const missing = tracks.filter(({ id }) => {
     const state = status[id]?.state;
-    return state === undefined || state === 'failed';
+    return (
+      state === undefined ||
+      state === 'failed' ||
+      (state === 'ready' && !androidSavedAudio(status[id]))
+    );
   });
-  if (stopped() || tracks.every(({ id }) => status[id]?.state === 'ready'))
-    return;
+  if (stopped() || tracks.every(({ id }) => androidSavedAudio(status[id])))
+    return failures;
   const { token } = await native.beginBatch({
     keys: tracks.map(({ id }) => id),
     title,
     groupId,
   });
-  if (!token) return;
+  if (!token) return failures;
   let cursor = 0;
-  let failed = false;
   let cancelled = false;
   try {
     await Promise.all(
       Array.from({ length: Math.min(4, missing.length) }, async () => {
         while (cursor < missing.length && !cancelled && !stopped()) {
           const track = missing[cursor++];
+          let audio;
           try {
-            const audio = await resolveUntilCancelled(resolve(track), signal);
-            if (!audio || stopped()) return;
+            audio = await resolveUntilCancelled(resolve(track), signal);
+          } catch (error) {
+            const status =
+              error && typeof error === 'object' && 'status' in error
+                ? error.status
+                : undefined;
+            failures[track.id] =
+              status === 401 || status === 403
+                ? 'Sign in again to download this recording'
+                : status === 404
+                  ? 'The recitation catalog has no audio for this surah'
+                  : status === 429
+                    ? 'The recitation service is busy. Try again shortly'
+                    : 'Could not get the audio from the recitation service';
+            continue;
+          }
+          if (!audio || stopped()) return;
+          try {
             const result = await native.enqueue({
               key: track.id,
               url: audio.audioUrl,
@@ -366,8 +402,12 @@ export async function startAndroidDownloads(
               token,
             });
             if (result?.cancelled) cancelled = true;
-          } catch {
-            failed = true;
+          } catch (error) {
+            const message = error instanceof Error ? error.message : undefined;
+            failures[track.id] =
+              message === 'Remove a downloaded recitation to free storage.'
+                ? message
+                : 'Android could not start this audio download';
           }
         }
       })
@@ -375,6 +415,5 @@ export async function startAndroidDownloads(
   } finally {
     await native.endBatch({ groupId, token });
   }
-  if (failed && !cancelled && !stopped())
-    throw new Error('Some recordings could not start. Try again in Downloads.');
+  return cancelled || stopped() ? {} : failures;
 }

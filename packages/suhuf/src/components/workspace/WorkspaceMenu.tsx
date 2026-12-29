@@ -113,7 +113,6 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                 <Flex w="100%" justify="space-between" align="center" gap={2}>
                   <Tooltip
                     content={suhuf?.title || 'Loading...'}
-                    variant="inverted"
                     positioning={{
                       placement: 'left',
                     }}
@@ -132,7 +131,6 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
 
                   <Tooltip
                     content="Rename Suhuf"
-                    variant="inverted"
                     positioning={{
                       placement: 'right',
                     }}
@@ -177,7 +175,6 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
                   <Flex>
                     <Tooltip
                       content="Confirm"
-                      variant="inverted"
                       positioning={{
                         placement: 'top',
                       }}
@@ -199,7 +196,6 @@ export const WorkspaceMenu = ({ suhuf, onOpenNewSuhuf, onSuhufRenamed }) => {
 
                     <Tooltip
                       content="Cancel"
-                      variant="inverted"
                       positioning={{
                         placement: 'top',
                       }}

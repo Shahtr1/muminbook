@@ -6,6 +6,7 @@ import type {
 } from '@muminbook/sada';
 import {
   downloadGroupProgress,
+  downloadFailureMessage,
   offlinePlayback,
   removeDownloadGroup,
   unreferencedRecordings,
@@ -90,6 +91,12 @@ describe('Android Sada downloads', () => {
     ).toBe(true);
     expect(
       downloadGroupProgress(playlist, {
+        ...states,
+        [two.id]: { state: 'ready' },
+      }).ready
+    ).toBe(false);
+    expect(
+      downloadGroupProgress(playlist, {
         [one.id]: saved[one.id],
         [two.id]: { state: 'failed' },
       })
@@ -167,21 +174,33 @@ describe('Android Sada downloads', () => {
     });
   });
 
-  it('keeps the successful surah queued and finishes the batch when another source fails', async () => {
+  it('keeps the successful surah queued and reports the failure for the other surah', async () => {
     bridge.status.mockResolvedValue({});
     bridge.enqueue.mockClear().mockResolvedValue(undefined);
     bridge.endBatch.mockClear();
     const resolve = vi.fn(async (track: Recitation) => {
-      if (track.id === two.id) throw new Error('Recording unavailable');
+      if (track.id === two.id) throw { status: 404 };
       return { audioUrl: 'https://example.com/recitation.mp3' };
     });
     await expect(
       startAndroidDownloads([one, two], false, resolve)
-    ).rejects.toThrow('Some recordings could not start.');
+    ).resolves.toEqual({
+      [two.id]: 'The recitation catalog has no audio for this surah',
+    });
     expect(bridge.enqueue).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ key: one.id })
     );
     expect(bridge.endBatch).toHaveBeenCalledOnce();
+  });
+
+  it('explains native storage and HTTP transfer failures', () => {
+    expect(downloadFailureMessage(1006)).toBe(
+      'Not enough storage on this device'
+    );
+    expect(downloadFailureMessage(403)).toBe('Audio server returned HTTP 403');
+    expect(downloadFailureMessage()).toBe(
+      'Android could not download the audio'
+    );
   });
 
   it('cancels the requested group before a pending audio lookup can enqueue anything', async () => {

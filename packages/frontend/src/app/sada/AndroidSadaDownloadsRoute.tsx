@@ -90,7 +90,7 @@ function DownloadsWindow() {
           onClose={() => void navigate(user ? '/' : '/login')}
           local={{
             leading: !user && (
-              <Tooltip content="Log in" variant="inverted">
+              <Tooltip content="Log in">
                 <chakra.a
                   asChild
                   aria-label="Log in"

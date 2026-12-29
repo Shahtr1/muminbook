@@ -119,7 +119,7 @@ function QuotationView({ node, editor, getPos }: NodeViewProps) {
         >
           <Flex id={comparisonId} width="100%" align="stretch" minH="120px">
             <Box
-              flex="0 0 var(--suhuf-resize-preview, var(--comparison-split))"
+              flex="0 0 var(--pane-resize-preview, var(--comparison-split))"
               style={
                 { '--comparison-split': `${comparisonSplit}%` } as CSSProperties
               }

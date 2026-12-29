@@ -208,7 +208,6 @@ export function ReadingSidebar({
           .map((item) => (
             <Tooltip
               key={item.id}
-              variant="inverted"
               content={item.label}
               positioning={{
                 placement: 'right',

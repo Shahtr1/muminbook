@@ -77,7 +77,7 @@ for (const scenario of [
   });
 }
 
-test('Android Sada shows a second surah queued until the first download finishes', async ({
+test('Android Sada queues the next surah, reports a failed transfer and retries it', async ({
   page,
 }, info) => {
   await sadaSession(page, {
@@ -143,6 +143,8 @@ test('Android Sada shows a second surah queued until the first download finishes
             case 'beginBatch':
               return { token: 'test-batch' };
             case 'enqueue':
+              if (html.dataset.failed === options.key)
+                delete html.dataset.failed;
               enqueued.push(options.key);
               html.dataset.enqueued = enqueued.join(',');
               break;
@@ -152,7 +154,9 @@ test('Android Sada shows a second surah queued until the first download finishes
                   key,
                   html.dataset.completed?.split(',').includes(key)
                     ? { state: 'ready', url: 'file:///saved.mp3' }
-                    : { state: 'active', progress: 0.25 },
+                    : html.dataset.failed === key
+                      ? { state: 'failed', reason: 503 }
+                      : { state: 'active', progress: 0.25 },
                 ])
               );
             default:
@@ -196,6 +200,17 @@ test('Android Sada shows a second surah queued until the first download finishes
   await expect(
     sada.getByRole('button', { name: 'Downloading Al-Baqarah' })
   ).toBeVisible();
+  await html.evaluate((element) => {
+    element.dataset.failed = '7:2';
+  });
+  await expect(sada.getByText('Audio server returned HTTP 503')).toBeVisible();
+  await expect(
+    sada.getByRole('img', { name: 'Al-Fatihah downloaded' })
+  ).toBeVisible();
+  await click(
+    sada.getByRole('button', { name: 'Retry download for Al-Baqarah' })
+  );
+  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2,7:2');
   await html.evaluate((element) => {
     element.dataset.completed = '7:1,7:2';
   });
@@ -2381,8 +2396,25 @@ test('selects all matching recitations for a playlist and preserves earlier sele
   const search = dialog.getByRole('searchbox', { name: 'Find recitations' });
   await search.fill('Al-Ikhlas');
   await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Basit/ }).check();
+  await dialog.getByText('Filters', { exact: true }).click();
+  await dialog
+    .getByRole('combobox', { name: 'Reciter', exact: true })
+    .selectOption('7');
+  const style = dialog.getByRole('combobox', { name: 'Recitation style' });
+  await style.selectOption('Mujawwad');
+  await expect(dialog.getByText('No matching recitations.')).toBeVisible();
+  await style.selectOption('Murattal');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
   await dialog.getByRole('checkbox', { name: /Al-Ikhlas.*Alafasy/ }).check();
-  await search.fill('afasy');
+  const surah = dialog.getByRole('combobox', { name: 'Surah', exact: true });
+  await surah.selectOption('1');
+  await expect(dialog.getByText('No matching recitations.')).toBeVisible();
+  await search.clear();
+  await expect(
+    dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ })
+  ).toBeVisible();
+  await surah.selectOption('');
+  await dialog.getByText('Filters applied', { exact: true }).click();
   const selectAll = dialog.getByRole('button', { name: 'Select all matches' });
   await selectAll.click();
   await expect(selectAll).toBeDisabled();
@@ -2435,6 +2467,19 @@ test('keeps a saved playlist in the chosen order after closing Sada', async ({
     'placeholder',
     'Search by surah or reciter'
   );
+  if (info.project.name === 'mobile') {
+    const reciter = dialog
+      .getByRole('list', { name: 'Recitations to add' })
+      .getByText(/Yasser ad-Dussary.*Beta/)
+      .first();
+    await expect(reciter).toHaveCSS('white-space', 'nowrap');
+    await expect(reciter).toHaveCSS('text-overflow', 'ellipsis');
+    await expect
+      .poll(() =>
+        dialog.evaluate((element) => element.scrollWidth - element.clientWidth)
+      )
+      .toBe(0);
+  }
   await search.fill('Al-Fatihah');
   await dialog.getByRole('checkbox', { name: /Al-Fatihah.*Alafasy/ }).check();
   await search.fill('Al-Ikhlas');
@@ -2445,6 +2490,46 @@ test('keeps a saved playlist in the chosen order after closing Sada', async ({
   await expect(dialog.getByLabel(/^Position \d+$/)).toHaveCount(0);
   await expect(order.getByRole('button')).toHaveCount(2);
   await expect(rows).toHaveText([/Al-Fatihah/, /Al-Ikhlas/]);
+  const divider = dialog.getByRole('separator', {
+    name: 'Resize playlist lists',
+  });
+  const matches = dialog.getByRole('list', { name: 'Recitations to add' });
+  const initialMatches = (await matches.boundingBox())!.height;
+  const initialOrder = (await order.boundingBox())!.height;
+  await divider.press('Home');
+  await expect(divider).toHaveAttribute('aria-valuenow', '30');
+  expect((await matches.boundingBox())!.height).toBeLessThan(initialMatches);
+  expect((await order.boundingBox())!.height).toBeGreaterThan(initialOrder);
+  await divider.scrollIntoViewIfNeeded();
+  const dividerBox = (await divider.boundingBox())!;
+  const x = dividerBox.x + dividerBox.width / 2;
+  const y = dividerBox.y + dividerBox.height / 2;
+  if (info.project.use.hasTouch) {
+    const touch = await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y }],
+    });
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y + 48 }],
+    });
+    await touch.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await touch.detach();
+  } else {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 48);
+    await page.mouse.up();
+  }
+  await expect
+    .poll(async () => Number(await divider.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(30);
+  await divider.press('End');
+  await expect(divider).toHaveAttribute('aria-valuenow', '70');
   if (info.project.name === 'desktop') {
     await order
       .getByRole('button', { name: 'Drag Al-Ikhlas' })

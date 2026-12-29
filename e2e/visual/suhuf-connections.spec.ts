@@ -2285,7 +2285,7 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     await expect(
       chooser.getByRole('spinbutton', { name: 'Destination column' })
     ).toBeEmpty();
-    await expect(chooser.getByTitle('My reflection')).toHaveCSS(
+    await expect(chooser.getByText('My reflection', { exact: true })).toHaveCSS(
       'text-overflow',
       'ellipsis'
     );
@@ -2487,6 +2487,16 @@ test('Document links use the read-only opposite pane and restore cancelled selec
     hasTouch ? 'rgb(22, 101, 97)' : 'rgb(151, 237, 230)'
   );
   await expect(reader.getByRole('button', { name: 'Links' })).toHaveCount(0);
+  await link.focus();
+  const linkLabel = documentCitations(state.savedDocument().content)[0].citation
+    .label;
+  const linkTooltip = page.getByRole('tooltip', {
+    name: linkLabel,
+    exact: true,
+  });
+  await expect(linkTooltip).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(linkTooltip).toBeHidden();
   targetText = 'Changed target text';
   await link.click();
   await expect(

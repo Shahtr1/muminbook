@@ -54,7 +54,6 @@ const JuzRow = ({
         </Text>
 
         <Tooltip
-          variant="inverted"
           content={`Total ayat: ${item.totalAyat}`}
           positioning={{
             placement: 'right',

@@ -931,7 +931,7 @@ export function SuhufProvider({
     setFocusMode: (mode) =>
       setFocus((current) => {
         if (current.mode === mode) return current;
-        return mode === 'reader' ? { mode, showToolbars: true } : { mode };
+        return mode === 'reader' ? { mode, showToolbars: false } : { mode };
       }),
     selectDivision: (direction, division) => {
       const source = getVisibleWorkspacePanels(

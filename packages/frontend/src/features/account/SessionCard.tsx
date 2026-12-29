@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { Box, Button, Flex, Text } from '@chakra-ui/react';
 import useDeleteSession from './hooks/useDeleteSession';
 
@@ -21,19 +22,21 @@ const SessionCard = ({ session }) => {
         </Text>
       </Box>
       {!isCurrent && (
-        <Button
-          size="sm"
-          variant="ghost"
-          ml={4}
-          alignSelf="center"
-          fontSize="xl"
-          color="red.400"
-          title="Delete Session"
-          onClick={() => deleteSession()}
-          loading={isPending}
-        >
-          &times;
-        </Button>
+        <Tooltip content="Delete Session">
+          <Button
+            size="sm"
+            variant="ghost"
+            ml={4}
+            alignSelf="center"
+            fontSize="xl"
+            color="red.400"
+            aria-label="Delete Session"
+            onClick={() => deleteSession()}
+            loading={isPending}
+          >
+            &times;
+          </Button>
+        </Tooltip>
       )}
     </Flex>
   );

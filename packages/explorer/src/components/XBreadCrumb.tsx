@@ -1,3 +1,4 @@
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
 import { Breadcrumb, Flex, IconButton, Text } from '@chakra-ui/react';
 import {
@@ -38,40 +39,43 @@ export function XBreadCrumb() {
   return (
     <Flex align="center" flex="1" minW={0} gap={{ base: 1, lg: 3 }}>
       <Flex align="center">
-        <IconButton
-          size="xs"
-          variant="ghost"
-          aria-label="Back"
-          title="Back"
-          disabled={!canGoBack}
-          onClick={() => move(-1)}
-        >
-          <ArrowBackIcon />
-        </IconButton>
-        <IconButton
-          size="xs"
-          variant="ghost"
-          aria-label="Forward"
-          title="Forward"
-          disabled={!canGoForward}
-          onClick={() => move(1)}
-        >
-          <ArrowForwardIcon />
-        </IconButton>
-        <IconButton
-          size="xs"
-          variant="ghost"
-          aria-label="Up"
-          title="Up"
-          disabled={!parent.length}
-          onClick={() =>
-            navigate(explorerPath(parent.join('/')), {
-              state: getState(parent.length),
-            })
-          }
-        >
-          <ArrowUpIcon />
-        </IconButton>
+        <Tooltip content="Back">
+          <IconButton
+            size="xs"
+            variant="ghost"
+            aria-label="Back"
+            disabled={!canGoBack}
+            onClick={() => move(-1)}
+          >
+            <ArrowBackIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Forward">
+          <IconButton
+            size="xs"
+            variant="ghost"
+            aria-label="Forward"
+            disabled={!canGoForward}
+            onClick={() => move(1)}
+          >
+            <ArrowForwardIcon />
+          </IconButton>
+        </Tooltip>
+        <Tooltip content="Up">
+          <IconButton
+            size="xs"
+            variant="ghost"
+            aria-label="Up"
+            disabled={!parent.length}
+            onClick={() =>
+              navigate(explorerPath(parent.join('/')), {
+                state: getState(parent.length),
+              })
+            }
+          >
+            <ArrowUpIcon />
+          </IconButton>
+        </Tooltip>
       </Flex>
       <Breadcrumb.Root
         aria-label="Location"

@@ -1,5 +1,4 @@
 import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
-import type { SystemStyleObject } from '@chakra-ui/react';
 import type { ReactNode } from 'react';
 import {
   useSadaPalette,
@@ -18,7 +17,6 @@ export type SadaWidgetVariant = 'vertical' | 'horizontal' | 'card' | 'rail';
 export interface SadaWidgetAppearance {
   className?: string;
   palette?: SadaPaletteOverrides;
-  tooltipStyles?: SystemStyleObject;
 }
 
 export function SadaWidget({
@@ -55,11 +53,7 @@ export function SadaWidget({
         )}
         <RecitationDetails track={track} />
         {onOpenSada && (
-          <SadaAction
-            label={`Open ${sadaName}`}
-            onClick={onOpenSada}
-            tooltipStyles={appearance?.tooltipStyles}
-          >
+          <SadaAction label={`Open ${sadaName}`} onClick={onOpenSada}>
             <LuArrowUpRight />
           </SadaAction>
         )}
