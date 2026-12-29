@@ -5,7 +5,7 @@ import {
   CommonTextNode,
   TreeNode,
 } from '@/features/family-tree/nodes/TreeNode';
-import { ProphetFrame } from './ProphetFrame';
+import { ProphetFrame, ProphetFrameTooltip } from './ProphetFrame';
 import {
   muhammadCard,
   prophetFrameColor,
@@ -37,19 +37,24 @@ export const ProphetNode = ({
         <ProphetFrame tone={tone} uuid={data.uuid} />
         <CommonTextNode data={data} onCard />
         {data.openProphet && (
-          <chakra.button
-            type="button"
-            position="absolute"
-            inset="0"
-            cursor="pointer"
-            aria-haspopup="dialog"
-            aria-label={`About ${data.islamicName || data.arabicName || data.uuid}`}
-            _focusVisible={{ outline: '2px solid', outlineColor: 'green.300' }}
-            onClick={(event) => {
-              event.stopPropagation();
-              data.openProphet?.(data.uuid, event.currentTarget);
-            }}
-          />
+          <ProphetFrameTooltip tone={tone}>
+            <chakra.button
+              type="button"
+              position="absolute"
+              inset="0"
+              cursor="pointer"
+              aria-haspopup="dialog"
+              aria-label={`About ${data.islamicName || data.arabicName || data.uuid}`}
+              _focusVisible={{
+                outline: '2px solid',
+                outlineColor: 'green.300',
+              }}
+              onClick={(event) => {
+                event.stopPropagation();
+                data.openProphet?.(data.uuid, event.currentTarget);
+              }}
+            />
+          </ProphetFrameTooltip>
         )}
       </Grid>
     </TreeNode>

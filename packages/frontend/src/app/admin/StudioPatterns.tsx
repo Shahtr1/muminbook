@@ -6,7 +6,7 @@ import {
   FileTree,
   type FileTreeFolderContentsProps,
 } from '@muminbook/web/ui/file-tree/FileTree';
-import { Button, Flex, Grid, Stack, Text } from '@chakra-ui/react';
+import { Button, Flex, Grid, Stack, Text, chakra } from '@chakra-ui/react';
 import { appDashboardViews, type AppsDashboardConfig } from '@muminbook/core';
 import { AppTile } from '@/features/apps/AppTile';
 import { appsCatalog } from '@/features/apps/appsCatalog';
@@ -25,7 +25,10 @@ import { AndroidQuickActions } from '../platform/AndroidQuickActions';
 import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
 import { FamilyTreeSearch } from '@/features/family-tree/FamilyTreeSearch';
 import { ProphetFrameLegend } from '@/features/family-tree/FamilyTreeLegend';
-import { ProphetFrame } from '@/features/family-tree/nodes/ProphetFrame';
+import {
+  ProphetFrame,
+  ProphetFrameTooltip,
+} from '@/features/family-tree/nodes/ProphetFrame';
 
 const caliphs = [
   { uuid: 'abubakr', name: 'Abu Bakr', arabicName: 'أبو بكر' },
@@ -72,15 +75,24 @@ export function ProphetFramePreview() {
   return (
     <Stack gap={4}>
       <Flex gap={3} wrap="wrap">
-        <Grid boxSize="16" aria-label="Muhammad" role="img">
-          <ProphetFrame tone="gold" uuid="muhammad" />
-        </Grid>
-        <Grid boxSize="16" aria-label="Lut" role="img">
-          <ProphetFrame tone="red" uuid="lut" />
-        </Grid>
-        <Grid boxSize="16" aria-label="Yahya" role="img">
-          <ProphetFrame tone="green" uuid="yahya" />
-        </Grid>
+        {(
+          [
+            ['gold', 'muhammad', 'Muhammad'],
+            ['red', 'lut', 'Lut'],
+            ['green', 'yahya', 'Yahya'],
+          ] as const
+        ).map(([tone, uuid, name]) => (
+          <ProphetFrameTooltip key={uuid} tone={tone}>
+            <chakra.button
+              type="button"
+              display="grid"
+              boxSize="16"
+              aria-label={name}
+            >
+              <ProphetFrame tone={tone} uuid={uuid} />
+            </chakra.button>
+          </ProphetFrameTooltip>
+        ))}
       </Flex>
       <ProphetFrameLegend />
     </Stack>

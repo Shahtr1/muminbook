@@ -74,7 +74,7 @@ const contributions = {
       category: 'patterns',
       name: 'Family Tree prophet frames',
       variants: 'Gold, red and green',
-      description: 'Scalable calligraphy and frame colors with a legend.',
+      description: 'Hover or focus a calligraphy frame to see its category.',
       usage: '<ProphetFrame tone="gold" uuid="muhammad" />',
       Preview: ProphetFramePreview,
     },

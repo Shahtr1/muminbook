@@ -1,7 +1,28 @@
 import { Box, chakra } from '@chakra-ui/react';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
+import type { ReactElement } from 'react';
 import { prophetFrames, type ProphetFrameColor } from '../prophetFrames';
 
 const artwork = '/images/family-tree';
+
+export function ProphetFrameTooltip({
+  tone,
+  children,
+}: {
+  tone: ProphetFrameColor;
+  children: ReactElement;
+}) {
+  return (
+    <Tooltip
+      content={prophetFrames[tone].label}
+      placement="top"
+      lazyMount
+      unmountOnExit
+    >
+      {children}
+    </Tooltip>
+  );
+}
 
 export function ProphetFrame({
   tone,

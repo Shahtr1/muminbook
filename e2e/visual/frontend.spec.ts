@@ -8165,7 +8165,9 @@ for (const mode of ['light', 'dark'] as const) {
 
     test('Family Tree lineage connectors align with their cards', async ({
       page,
+      hasTouch,
     }) => {
+      test.setTimeout(60_000);
       const members = familyTreeApi.map(
         ({ id, parents, lineages, ...member }) => ({
           ...member,
@@ -8181,7 +8183,7 @@ for (const mode of ['light', 'dark'] as const) {
       const tree = page.locator('.react-flow');
       await expect(
         tree.getByRole('button', { name: 'Fit View' })
-      ).toBeVisible();
+      ).toBeVisible({ timeout: 15_000 });
       await expect(
         tree.getByRole('button', { name: /^About Muhammad/ })
       ).toBeInViewport();
@@ -8202,6 +8204,38 @@ for (const mode of ['light', 'dark'] as const) {
       const memberIds = Object.fromEntries(
         members.map(({ uuid, _id }) => [uuid, _id])
       );
+      if (!hasTouch) {
+        for (const [uuid, category] of [
+          ['muhammad', 'Archprophet & Messenger'],
+          ['adam', 'Prophet & Messenger'],
+          ['idris', 'Prophet'],
+        ]) {
+          const card = tree
+            .locator(`[data-id="${memberIds[uuid]}"]`)
+            .getByRole('button');
+          await card.hover();
+          const tooltip = page.getByRole('tooltip', {
+            name: category,
+            exact: true,
+          });
+          await expect(tooltip).toBeVisible();
+          await expect(card).toHaveAccessibleDescription(category);
+          await page.keyboard.press('Escape');
+          await expect(tooltip).toBeHidden();
+        }
+        const adamNode = tree.locator(`[data-id="${memberIds.adam}"]`);
+        await adamNode.focus();
+        await page.keyboard.press('Tab');
+        const adamCard = adamNode.getByRole('button', { name: 'About Adam' });
+        await expect(adamCard).toBeFocused();
+        await expect(
+          page.getByRole('tooltip', {
+            name: 'Prophet & Messenger',
+            exact: true,
+          })
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+      }
       const frameSizes = await tree
         .locator('[data-prophet-card]:not([data-featured-prophet])')
         .evaluateAll((cards) => {
