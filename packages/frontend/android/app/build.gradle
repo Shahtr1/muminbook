@@ -9,8 +9,8 @@ android {
         applicationId "com.muminbook.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "3.3.3"
+        versionCode 11
+        versionName "3.3.4"
         manifestPlaceholders = [appDisplayName: "@string/app_name"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

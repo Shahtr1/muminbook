@@ -7843,6 +7843,157 @@ for (const mode of ['light', 'dark'] as const) {
       }
     });
 
+    test('Family Tree cards contain all names with enlarged text', async ({
+      page,
+    }) => {
+      await mockAccount(page, {
+        '/family-tree': [
+          {
+            _id: 'yahya',
+            uuid: 'yahya',
+            biblicalName: 'John the Baptist',
+            islamicName: 'Yahya',
+            arabicName: 'يحيى',
+            parents: [],
+            lineages: [],
+          },
+        ],
+      });
+      await page.goto('/features/family-tree');
+      const label = page.locator('[data-id="yahya"] .family-tree-node-label');
+      await expect(label).toBeInViewport();
+      await expect(label.locator('p')).toHaveText([
+        'John the Baptist',
+        'Yahya',
+        'يحيى',
+      ]);
+      await page.evaluate(() => document.fonts.ready);
+
+      const expectNamesToFit = () =>
+        expect
+          .poll(() =>
+            label.evaluate((element) => {
+              const card = element.parentElement!.getBoundingClientRect();
+              const column = element.getBoundingClientRect();
+              const artwork =
+                element.previousElementSibling!.getBoundingClientRect();
+              const contains = (outer: DOMRect, inner: DOMRect) =>
+                inner.left >= outer.left - 1 &&
+                inner.right <= outer.right + 1 &&
+                inner.top >= outer.top - 1 &&
+                inner.bottom <= outer.bottom + 1;
+              const range = document.createRange();
+              return {
+                labelFits: contains(card, column),
+                artworkFits:
+                  contains(card, artwork) && artwork.right <= column.left + 1,
+                namesFit: Array.from(element.querySelectorAll('p')).every(
+                  (name) => {
+                    range.selectNodeContents(name);
+                    const lines = Array.from(range.getClientRects());
+                    return (
+                      lines.length > 0 &&
+                      lines.every((line) => contains(column, line))
+                    );
+                  }
+                ),
+              };
+            })
+          )
+          .toEqual({ labelFits: true, artworkFits: true, namesFit: true });
+
+      await expectNamesToFit();
+      await page.addStyleTag({
+        content: `
+        .react-flow .family-tree-node-label[data-on-card] { font-size: 9px; }
+        .react-flow .family-tree-node-label[data-on-card] [lang="ar"] { font-size: 22px; }
+      `,
+      });
+      await expectNamesToFit();
+      expect(
+        await label.getByText('Yahya', { exact: true }).evaluate((name) => {
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          return range.getClientRects().length;
+        })
+      ).toBe(1);
+      await reviewScreenshot(
+        page,
+        `family-tree-card-enlarged-text-${mode}.png`
+      );
+    });
+
+    test('Family Tree retries a failed load within the page', async ({
+      page,
+    }) => {
+      await mockAccount(page, {});
+      let requests = 0;
+      const retryResponse = Promise.withResolvers<void>();
+      await page.route(
+        (url) => url.pathname === '/family-tree',
+        async (route) => {
+          if (++requests === 1) {
+            await route.fulfill({
+              status: 503,
+              json: { message: 'Unavailable' },
+            });
+            return;
+          }
+          await retryResponse.promise;
+          await route.fulfill({
+            json: [
+              {
+                _id: 'adam',
+                uuid: 'adam',
+                islamicName: 'Adam',
+                arabicName: 'آدم',
+                parents: [],
+                lineages: [],
+              },
+            ],
+          });
+        }
+      );
+
+      await page.goto('/features/family-tree');
+      const content = page.getByRole('region', { name: 'Features content' });
+      const retry = content.getByRole('button', { name: 'Retry loading page' });
+      await expect(retry).toBeInViewport();
+      await retry.click();
+      try {
+        const loader = content.getByRole('status', {
+          name: 'Loading Family Tree',
+        });
+        await expect(loader.locator('[data-loading-ring]')).toBeInViewport();
+        const area = (await content.boundingBox())!;
+        const ring = (await loader
+          .locator('[data-loading-ring]')
+          .boundingBox())!;
+        expect(ring.x + ring.width / 2).toBeCloseTo(area.x + area.width / 2, 0);
+        expect(ring.y + ring.height / 2).toBeCloseTo(
+          area.y + area.height / 2,
+          0
+        );
+      } finally {
+        retryResponse.resolve();
+      }
+      await expect(
+        page.getByRole('textbox', { name: 'Search Family Tree' })
+      ).toBeVisible();
+      await expect(content.getByText('Adam', { exact: true })).toBeInViewport();
+      expect(requests).toBe(2);
+    });
+
+    test('Family Tree explains an empty result', async ({ page }) => {
+      await mockAccount(page, { '/family-tree': [] });
+      await page.goto('/features/family-tree');
+      const content = page.getByRole('region', { name: 'Features content' });
+      await expect(content.getByRole('status')).toHaveText(
+        'No family tree members to display.'
+      );
+      await expect(content.locator('.react-flow')).toHaveCount(0);
+    });
+
     test('Family Tree searches Arabic and Latin-script names and centers the selected node', async ({
       page,
     }, info) => {

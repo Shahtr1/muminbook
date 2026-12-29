@@ -22,7 +22,7 @@ import {
   useViewportStore,
 } from '@xyflow/react';
 import '@xyflow/react/style.css';
-import { Box } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { LuLock, LuLockOpen } from 'react-icons/lu';
 import { ProphetNode } from '@/features/family-tree/nodes/ProphetNode';
 import { TextNode } from '@/features/family-tree/nodes/TextNode';
@@ -179,7 +179,8 @@ export const FamilyTree = () => {
 };
 
 const FamilyTreeContent = () => {
-  const { familyTree, isPending, isError } = useFamilyTree();
+  const { familyTree, isPending, isFetching, isPaused, isError, refetch } =
+    useFamilyTree();
   const { colorMode } = useColorMode();
   const { border, icon, state, surface, brand, text } = useSemanticColors();
   const [nodes, setNodes] = useState<FamilyTreeNode[]>([]);
@@ -200,12 +201,11 @@ const FamilyTreeContent = () => {
   const initialViewportSet = useRef(false);
 
   useEffect(() => {
-    if (familyTree && familyTree.length > 0) {
-      const formattedNodes = createFamilyTree(familyTree);
-      const newEdges = createEdges(formattedNodes);
-      setNodes(formattedNodes);
-      setEdges(newEdges);
-    }
+    if (!familyTree.length) initialViewportSet.current = false;
+    const formattedNodes = createFamilyTree(familyTree);
+    const newEdges = createEdges(formattedNodes);
+    setNodes(formattedNodes);
+    setEdges(newEdges);
   }, [familyTree]);
 
   useLayoutEffect(() => {
@@ -297,9 +297,21 @@ const FamilyTreeContent = () => {
     });
   }
 
-  if (isPending) return <Loader />;
-
-  if (isError) return <SomethingWentWrong />;
+  if (!familyTree.length) {
+    if (!isPaused && (isPending || isFetching))
+      return <Loader role="status" aria-label="Loading Family Tree" />;
+    if (isError || isPaused)
+      return (
+        <SomethingWentWrong retryTarget="page" onRetry={() => void refetch()} />
+      );
+    return (
+      <Flex w="full" h="full" align="center" justify="center" p="4">
+        <Text role="status" color={text.secondary} textAlign="center">
+          No family tree members to display.
+        </Text>
+      </Flex>
+    );
+  }
 
   return (
     <Box
@@ -324,7 +336,15 @@ const FamilyTreeContent = () => {
           w: '100%',
           fontSize: '5px',
           color: colorMode === 'dark' ? 'whiteAlpha.900' : 'node',
-          '&[data-on-card]': { w: '50%', color: 'white' },
+          '&[data-on-card]': {
+            minW: 0,
+            px: '2px',
+            py: '2px',
+            color: 'white',
+            overflowWrap: 'anywhere',
+            '& > p': { maxW: '100%' },
+            '& > [lang="ar"]': { lineHeight: 'normal' },
+          },
           '& .family-tree-islamic-name': {
             fontSize: '1.4em',
             fontWeight: 'bold',
