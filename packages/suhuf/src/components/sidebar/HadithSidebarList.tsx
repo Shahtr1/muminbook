@@ -28,7 +28,7 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LuArrowDownUp } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 import { VscFilterFilled } from 'react-icons/vsc';
@@ -42,6 +42,21 @@ const gradePalettes = {
   daif: 'orange',
   other: 'purple',
 } as const satisfies Record<HadithGrade, string>;
+
+function HadithGradePill({ grade }: { grade: HadithGrade }) {
+  return (
+    <Badge
+      variant="subtle"
+      size="sm"
+      borderRadius="full"
+      colorPalette={gradePalettes[grade]}
+      flexShrink={0}
+      px="2"
+    >
+      {hadithGrades[grade].en}
+    </Badge>
+  );
+}
 
 export type HadithGradeFilter = HadithGrade | 'all';
 
@@ -160,16 +175,7 @@ function HadithRow({
         <Text fontVariantNumeric="tabular-nums" fontWeight="medium">
           {number && `#${number}`}
         </Text>
-        <Badge
-          variant="subtle"
-          size="sm"
-          borderRadius="full"
-          colorPalette={gradePalettes[item.grade]}
-          flexShrink={0}
-          px="2"
-        >
-          {hadithGrades[item.grade].en}
-        </Badge>
+        <HadithGradePill grade={item.grade} />
       </Flex>
       {reason && (
         <Text
@@ -216,11 +222,11 @@ const sortOptions = {
 
 const gradeOptions = {
   all: 'All grades',
-  sahih: hadithGrades.sahih.en,
-  hasan: hadithGrades.hasan.en,
-  daif: hadithGrades.daif.en,
-  other: hadithGrades.other.en,
-};
+  sahih: <HadithGradePill grade="sahih" />,
+  hasan: <HadithGradePill grade="hasan" />,
+  daif: <HadithGradePill grade="daif" />,
+  other: <HadithGradePill grade="other" />,
+} satisfies Record<HadithGradeFilter, ReactNode>;
 
 function HadithListMenu<Value extends string>({
   label,
@@ -233,7 +239,7 @@ function HadithListMenu<Value extends string>({
 }: {
   label: string;
   title: string;
-  choices: Record<Value, string>;
+  choices: Record<Value, ReactNode>;
   value: Value;
   defaultValue: Value;
   icon: IconType;
@@ -278,13 +284,15 @@ function HadithListMenu<Value extends string>({
             <RadioGroup.Root
               value={value}
               size="sm"
+              display="flex"
+              flexDirection="column"
               onValueChange={(details) => {
                 if (!Object.hasOwn(choices, details.value)) return;
                 onChange(details.value as Value);
                 setOpen(false);
               }}
             >
-              {Object.entries<string>(choices).map(([key, name]) => (
+              {Object.entries<ReactNode>(choices).map(([key, name]) => (
                 <RadioGroup.Item
                   key={key}
                   value={key}

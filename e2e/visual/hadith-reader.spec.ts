@@ -270,6 +270,25 @@ for (const theme of ['light', 'dark']) {
     await expect(
       grades.getByRole('radio', { name: 'All grades' })
     ).toBeChecked();
+    const gradePills = grades.locator(
+      '[data-scope="radio-group"][data-part="item-text"] .chakra-badge'
+    );
+    await expect(gradePills).toHaveText([
+      'Sahih',
+      'Hasan',
+      'Da‘if',
+      'Other grades',
+    ]);
+    const pillColors = await gradePills.evaluateAll((pills) =>
+      pills.map((pill) => getComputedStyle(pill).backgroundColor)
+    );
+    const pillTops = await gradePills.evaluateAll((pills) =>
+      pills.map((pill) => pill.getBoundingClientRect().top)
+    );
+    expect(new Set(pillColors).size).toBe(4);
+    expect(
+      pillTops.every((top, index) => index === 0 || top > pillTops[index - 1]!)
+    ).toBe(true);
     await grades.getByText('Da‘if', { exact: true }).click();
     await expect(
       sidebar.getByRole('button', { name: /Example hadith/ })
