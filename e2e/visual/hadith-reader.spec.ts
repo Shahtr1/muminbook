@@ -37,7 +37,16 @@ const record = {
   grade: 'sahih',
   topics: [85],
   collections: [{ source, number: '51' }],
+  sourceEntries: [
+    { id: 65065 },
+    { id: 66512, label: 'Also in al-Nawawi’s Forty Hadith · #3' },
+  ],
   editions: { ar: 'hadeethenc:ar:1:fixture', en: 'hadeethenc:en:1:fixture' },
+};
+const alternative = {
+  ...record,
+  id: 66512,
+  en: { ...en, text: 'The other source entry has its own wording.' },
 };
 const pending = {
   ...record,
@@ -47,6 +56,7 @@ const pending = {
   englishStatus: 'pending',
   grade: 'daif',
   collections: [{ source }],
+  sourceEntries: undefined,
   editions: { ar: 'hadeethenc:ar:2:fixture' },
 };
 const firstPage = [
@@ -55,6 +65,7 @@ const firstPage = [
     ...record,
     id: record.id + index + 10,
     collections: [{ source, number: String(52 + index) }],
+    sourceEntries: undefined,
     en: { ...en, title: `Hadith fixture ${index + 2}` },
   })),
 ];
@@ -91,6 +102,8 @@ for (const theme of ['light', 'dark']) {
       '/suhuf/annotations': { items: [], nextCursor: null },
       [path]: workspace,
       [`${path}/config`]: workspace,
+      [`/books/hadith/${source}/${record.id}`]: record,
+      [`/books/hadith/${source}/${alternative.id}`]: alternative,
       [`/books/hadith/${source}/${pending.id}`]: pending,
     };
     const nextPage = Promise.withResolvers<void>();
@@ -108,7 +121,11 @@ for (const theme of ['light', 'dark']) {
           expect(searchParams.get('afterRef')).toBe('82');
           await nextPage.promise;
           return route.fulfill({
-            json: { items: [pending], next: null, nextReference: null },
+            json: {
+              items: [alternative, pending],
+              next: null,
+              nextReference: null,
+            },
           });
         }
         return route.fulfill({
@@ -131,9 +148,14 @@ for (const theme of ['light', 'dark']) {
     await expect(passage).toHaveText(en.text, { timeout: 25_000 });
     await expect(passage).toHaveAttribute('lang', 'en');
     await expect(passage).toHaveCSS('font-size', '16px');
+    await reader.getByRole('button', { name: /Also in al-Nawawi/ }).click();
+    await expect(passage).toHaveText(alternative.en.text);
+    await reader.getByRole('button', { name: 'Source entry 1' }).click();
+    await expect(passage).toHaveText(en.text);
     await page.getByRole('button', { name: 'العربية' }).click();
     await expect(passage).toHaveText(ar.text);
     await expect(passage).toHaveAttribute('dir', 'rtl');
+    await expect(passage).toHaveCSS('font-family', 'ArabicFont');
     await page.getByRole('button', { name: 'English', exact: true }).click();
 
     const rail = page.getByRole('button', { name: 'Hadiths', exact: true });
@@ -146,6 +168,10 @@ for (const theme of ['light', 'dark']) {
       name: /#51.*Sahih.*Example hadith/,
     });
     await expect(firstRow).toBeVisible();
+    await expect(firstRow.getByText('2 source entries')).toBeVisible();
+    const secondaryColor = await firstRow
+      .getByText('2 source entries')
+      .evaluate((label) => getComputedStyle(label).color);
     await expect(firstRow.getByText(en.title)).toHaveCSS(
       '-webkit-line-clamp',
       '3'
@@ -206,7 +232,15 @@ for (const theme of ['light', 'dark']) {
       name: new RegExp(`Da‘if.*${pending.ar.title}`),
     });
     await expect(weakRow).toBeAttached();
-    await expect(weakRow.getByText('#33', { exact: true })).toBeAttached();
+    const reason = weakRow.getByText(
+      'English is pending for this Arabic revision.'
+    );
+    await expect(reason).toHaveCSS('color', secondaryColor);
+    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
+      'font-family',
+      'ArabicFont'
+    );
+    await expect(weakRow).not.toContainText('#');
     expect((await search.boundingBox())?.y).toBe(headerTop);
     await expect(filter).toBeVisible();
 

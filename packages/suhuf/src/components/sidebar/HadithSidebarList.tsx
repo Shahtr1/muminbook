@@ -11,6 +11,7 @@ import {
   Text,
 } from '@chakra-ui/react';
 import {
+  hadithEnglishStatus,
   hadithGrades,
   type HadithCollection,
   type HadithEntry,
@@ -27,7 +28,7 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LuArrowDownUp } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 import { VscFilterFilled } from 'react-icons/vsc';
@@ -43,6 +44,13 @@ const gradePalettes = {
 } as const satisfies Record<HadithGrade, string>;
 
 export type HadithGradeFilter = HadithGrade | 'all';
+
+function englishFallback(item: HadithEntry, language: HadithLanguage) {
+  if (language !== 'en' || item.en) return;
+  return item.englishStatus === 'pending'
+    ? hadithEnglishStatus.pending
+    : hadithEnglishStatus.unavailable;
+}
 
 interface HadithRowProps {
   items: readonly HadithEntry[];
@@ -100,11 +108,15 @@ function HadithRow({
   )?.number;
   const displayedLanguage = language === 'en' && item.en ? 'en' : 'ar';
   const title = item[displayedLanguage]?.title ?? item.ar.title;
+  const reason = englishFallback(item, language);
   return (
     <DivisionRowFrame
       style={style}
       ariaAttributes={ariaAttributes}
-      isSelected={item.id === activeId}
+      isSelected={
+        item.id === activeId ||
+        Boolean(item.sourceEntries?.some(({ id }) => id === activeId))
+      }
       onClick={() => onSelect(item.id)}
       borderColor={border.default}
       hoverColor={suhufSidebarHover}
@@ -113,6 +125,8 @@ function HadithRow({
         <Text
           lang={displayedLanguage}
           dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+          fontFamily={displayedLanguage === 'ar' ? 'ArabicFont' : undefined}
+          fontSize={displayedLanguage === 'ar' ? 'sm' : undefined}
         >
           {title}
         </Text>
@@ -136,12 +150,8 @@ function HadithRow({
         gap="1"
         fontSize={{ base: '10px', md: '12px' }}
       >
-        <Text
-          fontVariantNumeric="tabular-nums"
-          fontWeight="medium"
-          title={number ? 'Collection number' : 'Position in this list'}
-        >
-          #{number ?? index + 1}
+        <Text fontVariantNumeric="tabular-nums" fontWeight="medium">
+          {number && `#${number}`}
         </Text>
         <Badge
           variant="subtle"
@@ -154,17 +164,42 @@ function HadithRow({
           {hadithGrades[item.grade].en}
         </Badge>
       </Flex>
+      {reason && (
+        <Text
+          color={icon.default}
+          fontSize={{ base: '10px', md: '12px' }}
+          lineHeight="1.3"
+          textAlign="start"
+        >
+          {reason}
+        </Text>
+      )}
       <Text
         lineClamp={3}
         lang={displayedLanguage}
         dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+        fontFamily={displayedLanguage === 'ar' ? 'ArabicFont' : undefined}
         textAlign="justify"
         w="full"
         lineHeight="1.4"
-        fontSize={{ base: '10px', md: '13px' }}
+        fontSize={
+          displayedLanguage === 'ar'
+            ? { base: '12px', md: '15px' }
+            : { base: '10px', md: '13px' }
+        }
+        fontWeight={{ base: 'normal', md: 'medium' }}
       >
         {title}
       </Text>
+      {item.sourceEntries && (
+        <Text
+          color={icon.default}
+          fontSize={{ base: '10px', md: '12px' }}
+          textAlign="start"
+        >
+          {item.sourceEntries.length} source entries
+        </Text>
+      )}
     </DivisionRowFrame>
   );
 }
@@ -298,7 +333,28 @@ export function HadithSidebarList({
   onRetry: () => void;
 }) {
   const [list, setList] = useListCallbackRef(null);
+  const listKey = `${rows.source}:${grade}:${order}:${search.trim()}`;
+  const [visible, setVisible] = useState<{ key: string; stop: number }>();
   const rowHeight = useSafeBreakpointValue({ base: 80, md: 96 }) ?? 80;
+  const { items, language, nextPageError, onLoadNext } = rows;
+  useEffect(() => {
+    if (
+      hasNext &&
+      !fetching &&
+      !nextPageError &&
+      visible?.key === listKey &&
+      visible.stop >= items.length - 4
+    )
+      onLoadNext();
+  }, [
+    fetching,
+    hasNext,
+    items.length,
+    listKey,
+    nextPageError,
+    onLoadNext,
+    visible,
+  ]);
   return (
     <Flex flex="1" minH={0} direction="column" gap="1">
       <Flex gap="1" align="center" ps="2" pe="1" flexShrink={0}>
@@ -347,7 +403,7 @@ export function HadithSidebarList({
           fadeSize={10}
         >
           <List
-            key={`${rows.source}:${grade}:${order}:${search.trim()}`}
+            key={listKey}
             listRef={setList}
             aria-label="Hadith results"
             className={suhufScrollbarClassName}
@@ -355,16 +411,22 @@ export function HadithSidebarList({
             rowComponent={HadithRow}
             rowProps={rows}
             rowCount={rows.items.length + (hasNext ? 1 : 0)}
-            rowHeight={rowHeight}
+            rowHeight={(index) => {
+              const item = items[index];
+              if (!item) return rowHeight;
+              return (
+                rowHeight +
+                (englishFallback(item, language) ? 32 : 0) +
+                (item.sourceEntries ? 18 : 0)
+              );
+            }}
             overscanCount={2}
             onRowsRendered={({ stopIndex }) => {
-              if (
-                hasNext &&
-                !fetching &&
-                !rows.nextPageError &&
-                stopIndex >= rows.items.length - 4
-              )
-                rows.onLoadNext();
+              setVisible((current) =>
+                current?.key === listKey && current.stop === stopIndex
+                  ? current
+                  : { key: listKey, stop: stopIndex }
+              );
             }}
           />
         </ScrollFade>

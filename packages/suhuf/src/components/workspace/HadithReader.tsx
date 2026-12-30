@@ -9,6 +9,7 @@ import {
 } from '@chakra-ui/react';
 import {
   hadithCollections,
+  hadithEnglishStatus,
   hadithGrades,
   type HadithCollection,
   type HadithEntry,
@@ -43,6 +44,16 @@ import commentCursor from '../icons/comment-cursor.svg?url';
 
 type HadithListCursor = { id: number; grade?: HadithGrade; reference?: string };
 
+function uniqueHadithRows(items: HadithEntry[]) {
+  const seen = new Set<number>();
+  return items.filter((item) => {
+    const group = item.sourceEntries?.[0]?.id ?? item.id;
+    if (seen.has(group)) return false;
+    seen.add(group);
+    return true;
+  });
+}
+
 export function HadithReader({
   source,
   position,
@@ -76,7 +87,7 @@ export function HadithReader({
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
   onTextScaleChange?: (change: number) => void;
 }) {
-  const { border, text } = useSemanticColors();
+  const { border, icon, text } = useSemanticColors();
   const [tab, setTab] = useState<
     SuhufReadingFileSettings['sidebar'] | 'topics'
   >();
@@ -85,6 +96,7 @@ export function HadithReader({
   const [grade, setGrade] = useState<HadithGradeFilter>('all');
   const [order, setOrder] = useState<HadithSortOrder>('number');
   const [selection, setSelection] = useState<HadithEntry>();
+  const [sourceEntryId, setSourceEntryId] = useState<number>();
   const [restoredId] = useState(position?.uuid);
   const [language, setLanguage] = useState<HadithLanguage>(
     position?.id.startsWith('hadith-ar-') ? 'ar' : 'en'
@@ -103,7 +115,10 @@ export function HadithReader({
           }
         : undefined,
     queryFn: ({ signal, pageParam }) => {
-      const query = new URLSearchParams({ order });
+      const query = new URLSearchParams({
+        order,
+        includeSourceEntries: 'true',
+      });
       if (search) query.set('search', search);
       if (grade !== 'all') query.set('grade', grade);
       if (pageParam) {
@@ -119,15 +134,18 @@ export function HadithReader({
       }>(`/books/hadith/${source}?${query}`, { signal });
     },
   });
-  const items = passages.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = uniqueHadithRows(
+    passages.data?.pages.flatMap((page) => page.items) ?? []
+  );
+  const detailId = sourceEntryId ?? (selection ? undefined : restoredId);
   const detail = useQuery({
-    queryKey: ['hadith-entry', source, restoredId],
+    queryKey: ['hadith-entry', source, detailId],
     queryFn: ({ signal }) =>
-      API.get<HadithEntry>(`/books/hadith/${source}/${restoredId}`, { signal }),
-    enabled: Boolean(restoredId && !selection),
+      API.get<HadithEntry>(`/books/hadith/${source}/${detailId}`, { signal }),
+    enabled: detailId !== undefined,
   });
-  const isRestoring = !selection && restoredId !== undefined;
-  const entry = selection ?? (isRestoring ? detail.data : items[0]);
+  const isRestoring = detailId !== undefined;
+  const entry = isRestoring ? detail.data : (selection ?? items[0]);
   const displayedLanguage = language === 'en' && entry?.en ? 'en' : 'ar';
   const current = entry?.[displayedLanguage];
   const entryId = entry?.id;
@@ -136,7 +154,11 @@ export function HadithReader({
   )
     ? source
     : undefined;
-  const index = items.findIndex((item) => item.id === entry?.id);
+  const index = items.findIndex(
+    (item) =>
+      item.id === entryId ||
+      item.sourceEntries?.some(({ id }) => id === entryId)
+  );
   const loading =
     !entry && (isRestoring ? detail.isPending : passages.isPending);
   const failed = !entry && (isRestoring ? detail.isError : passages.isError);
@@ -167,6 +189,7 @@ export function HadithReader({
   }, [entryId, language, activeSource, onPositionChange]);
 
   function choose(item: HadithEntry) {
+    setSourceEntryId(undefined);
     setSelection(item);
     setTab(undefined);
   }
@@ -220,7 +243,13 @@ export function HadithReader({
           <BookAnnotationsList mode={tab} source={source} />
         ) : null}
       </ReadingSidebar>
-      <Flex flex="1" minH={0} minW={0} direction="column">
+      <Flex
+        flex="1"
+        minH={0}
+        minW={0}
+        direction="column"
+        css={{ '& [lang="ar"]': { fontFamily: 'ArabicFont' } }}
+      >
         <Flex
           align="center"
           justify="space-between"
@@ -293,15 +322,38 @@ export function HadithReader({
               overflowWrap="anywhere"
             >
               {language === 'en' && !entry.en && (
-                <Text role="status" fontSize="sm" color={text.secondary}>
+                <Text role="status" fontSize="sm" color={icon.default}>
                   {entry.englishStatus === 'pending'
-                    ? 'English is pending for this Arabic revision.'
-                    : 'An English translation is unavailable.'}
+                    ? hadithEnglishStatus.pending
+                    : hadithEnglishStatus.unavailable}
                 </Text>
+              )}
+              {entry.sourceEntries && (
+                <Stack gap="1" aria-label="Hadith source entries">
+                  <Text fontSize="sm" color={icon.default}>
+                    {entry.sourceEntries.length} source entries
+                  </Text>
+                  <Flex gap="1" wrap="wrap">
+                    {entry.sourceEntries.map(({ id, label }, index) => (
+                      <Button
+                        key={id}
+                        size="xs"
+                        variant={entry.id === id ? 'subtle' : 'ghost'}
+                        aria-pressed={entry.id === id}
+                        onClick={() => {
+                          if (id !== entry.id) setSourceEntryId(id);
+                        }}
+                      >
+                        {label ?? `Source entry ${index + 1}`}
+                      </Button>
+                    ))}
+                  </Flex>
+                </Stack>
               )}
               <Heading
                 as="h3"
                 size="md"
+                lang={displayedLanguage}
                 dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
               >
                 {current.title}
@@ -350,6 +402,7 @@ export function HadithReader({
               {current.attribution && (
                 <Text
                   fontSize="sm"
+                  lang={displayedLanguage}
                   dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                 >
                   {current.attribution}
@@ -360,6 +413,7 @@ export function HadithReader({
                   <Box as="summary">Explanation</Box>
                   <Text
                     whiteSpace="pre-wrap"
+                    lang={displayedLanguage}
                     dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                   >
                     {current.explanation}
@@ -372,6 +426,7 @@ export function HadithReader({
                   <Box
                     as="ul"
                     ps="6"
+                    lang={displayedLanguage}
                     dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                   >
                     {current.lessons.map((lesson, i) => (
@@ -440,8 +495,8 @@ export function HadithReader({
                       const result = await passages.fetchNextPage({
                         cancelRefetch: false,
                       });
-                      const loaded = result.data?.pages.flatMap(
-                        (page) => page.items
+                      const loaded = uniqueHadithRows(
+                        result.data?.pages.flatMap((page) => page.items) ?? []
                       )[index + 1];
                       if (loaded) choose(loaded);
                     }}

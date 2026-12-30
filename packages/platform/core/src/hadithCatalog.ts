@@ -105,4 +105,10 @@ export interface HadithEntry {
   reference: string;
   collections: { source: HadithCollection; number?: string }[];
   editions: { ar: string; en?: string };
+  sourceEntries?: { id: number; label?: string }[];
 }
+
+export const hadithEnglishStatus = {
+  pending: 'English is pending for this Arabic revision.',
+  unavailable: 'An English translation is unavailable.',
+} as const;

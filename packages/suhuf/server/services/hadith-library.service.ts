@@ -184,11 +184,17 @@ export async function listHadiths(
     after?: number;
     afterGrade?: HadithGrade;
     afterRef?: string;
+    includeSourceEntries?: boolean;
     limit: number;
   }
 ) {
   const state = await getHadithLibraryState();
   appAssert(state, SERVICE_UNAVAILABLE, 'Hadith library is unavailable');
+  const generation = state.generation;
+  const addSourceEntries = (items: HadithEntry[]) =>
+    source && filters.includeSourceEntries
+      ? attachSourceEntries(source, generation, items)
+      : items;
   const topic = filters.topic;
   const included = new Set(topic === undefined ? [] : [topic]);
   if (topic !== undefined) {
@@ -331,7 +337,7 @@ export async function listHadiths(
       .find((collection) => collection.source === source)
       ?.number?.toLowerCase();
     return {
-      items,
+      items: await addSourceEntries(items),
       next: last?.id ?? null,
       nextReference: last
         ? /^[0-9]{1,15}[a-z]?$/u.test(lastReference ?? '')
@@ -344,7 +350,7 @@ export async function listHadiths(
     const rows = await readPage(filters.grade, filters.after, pageSize);
     const items = rows.slice(0, filters.limit);
     return {
-      items,
+      items: await addSourceEntries(items),
       next: rows.length === pageSize ? (items.at(-1)?.id ?? null) : null,
     };
   }
@@ -372,25 +378,80 @@ export async function listHadiths(
   const items = rows.slice(0, filters.limit);
   const last = rows.length === pageSize ? items.at(-1) : undefined;
   return {
-    items,
+    items: await addSourceEntries(items),
     next: last?.id ?? null,
     nextGrade: last?.grade ?? null,
   };
 }
 
+async function attachSourceEntries(
+  source: HadithCollection,
+  generation: string,
+  items: HadithEntry[]
+) {
+  const numberOf = (entry: Pick<HadithEntry, 'collections'>) =>
+    entry.collections.find((collection) => collection.source === source)
+      ?.number;
+  const numbers = [...new Set(items.flatMap((item) => numberOf(item) ?? []))];
+  if (!numbers.length) return items;
+  const candidates = await HadithRecordModel.find({
+    generation: { $eq: generation },
+    collections: {
+      $elemMatch: { source: { $eq: source }, number: { $in: numbers } },
+    },
+  })
+    .select('id ar.title grade collections')
+    .sort({ id: 1 })
+    .lean();
+  const keyOf = (item: {
+    collections: HadithEntry['collections'];
+    ar: { title: string };
+    grade: HadithGrade;
+  }) =>
+    JSON.stringify([
+      numberOf(item),
+      item.grade,
+      normalizeHadithSearch(item.ar.title),
+    ]);
+  const groups = new Map<string, NonNullable<HadithEntry['sourceEntries']>>();
+  for (const item of candidates) {
+    if (!normalizeHadithSearch(item.ar.title)) continue;
+    const key = keyOf(item);
+    const group = groups.get(key) ?? [];
+    group.push({
+      id: item.id,
+      // HadeethEnc's public entry pairs this record with al-Nawawi's Forty Hadith, #3.
+      ...(item.id === 66512 && {
+        label: 'Also in al-Nawawi’s Forty Hadith · #3',
+      }),
+    });
+    groups.set(key, group);
+  }
+  return items.map((item) => {
+    const sourceEntries = groups.get(keyOf(item));
+    return sourceEntries && sourceEntries.length > 1
+      ? { ...item, sourceEntries }
+      : item;
+  });
+}
+
 export async function getHadith(
   source: HadithCollection | undefined,
-  id: number
+  id: number,
+  includeSourceEntries = false
 ) {
   const state = await getHadithLibraryState();
   if (!state) return null;
-  return HadithRecordModel.findOne({
+  const item = await HadithRecordModel.findOne({
     generation: { $eq: state.generation },
     id: { $eq: id },
     ...(source && { 'collections.source': { $eq: source } }),
   })
     .select('-generation -searchText -_id -__v')
     .lean();
+  if (!item || !source || !includeSourceEntries) return item;
+  const [entry] = await attachSourceEntries(source, state.generation, [item]);
+  return entry ?? item;
 }
 
 export async function resolveHadithCitation(

@@ -26,6 +26,10 @@ const querySchema = z
     order: z.enum(hadithSortOrders).optional(),
     after: z.coerce.number().int().positive().optional(),
     afterGrade: gradeSchema.optional(),
+    includeSourceEntries: z
+      .literal('true')
+      .transform(() => true)
+      .optional(),
     afterRef: z
       .string()
       .regex(/^(?:[0-9]{1,15}[a-z]?|none)$/u)
@@ -75,7 +79,8 @@ export function createHadithRouter() {
       const id = z.coerce.number().int().positive().parse(req.params.id);
       const entry = await getHadith(
         isHadithCollection(source) ? source : undefined,
-        id
+        id,
+        true
       );
       appAssert(entry, NOT_FOUND, 'Hadith is unavailable');
       return res.status(OK).json(entry);

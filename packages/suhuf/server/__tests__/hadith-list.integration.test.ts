@@ -7,7 +7,7 @@ import {
   HadithLibraryStateModel,
   HadithRecordModel,
 } from '../models/hadith-library.model.js';
-import { listHadiths } from '../services/hadith-library.service.js';
+import { getHadith, listHadiths } from '../services/hadith-library.service.js';
 
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
 const source = 'sunan-abi-dawud';
@@ -90,5 +90,34 @@ describe.skipIf(!mongoUri)('hadith sidebar pagination', () => {
     expect(await readAll('number', 'hasan')).toEqual([35, 20]);
     expect(await readAll('grade')).toEqual([12, 20, 35, 19, 8]);
     expect(await readAll('weakest')).toEqual([19, 20, 35, 12, 8]);
+  });
+
+  it('links matching source entries across pages and keeps different titles separate', async () => {
+    const copies = await getHadith(source, 35);
+    if (!copies) throw new Error('Missing hadith fixture');
+    const base = {
+      ...copies,
+      generation,
+      searchText: 'fixture',
+      englishStatus: 'unavailable',
+    };
+    await HadithRecordModel.insertMany([
+      { ...base, id: 90 },
+      { ...base, id: 91, ar: { ...base.ar, title: 'A different title' } },
+    ]);
+    const page = await listHadiths(source, {
+      order: 'number',
+      includeSourceEntries: true,
+      limit: 1,
+    });
+    expect(page.items[0]).toMatchObject({
+      id: 35,
+      sourceEntries: [{ id: 35 }, { id: 90 }],
+    });
+    expect(await getHadith(source, 90, true)).toMatchObject({
+      id: 90,
+      sourceEntries: [{ id: 35 }, { id: 90 }],
+    });
+    expect((await getHadith(source, 91, true))?.sourceEntries).toBeUndefined();
   });
 });
