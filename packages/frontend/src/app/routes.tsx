@@ -1,17 +1,10 @@
-import { useEffect } from 'react';
-import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
-import { preloadBookCovers } from '@muminbook/explorer';
-import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
-import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
-import { WindowAudioActivityProvider } from '@muminbook/web/ui/windows/WindowAudioActivityProvider';
-import { AppContainer } from './AppContainer';
-import { RequireSession } from './RequireSession';
+import { Route, Routes } from 'react-router-dom';
+import { usePreloadLibraryBookCovers } from './explorer/hooks/usePreloadLibraryBookCovers';
 import { useWindowApps } from './hooks/useWindowApps';
-import { ExplorerIntegration } from './explorer/ExplorerIntegration';
 import { isAndroidApp } from './platform/platform';
-import { getWindowAppForPath } from './windows/getWindowAppForPath';
+import { SignedInLayout } from './routes/SignedInLayout';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';
-import { AccountPlaybackProvider } from './sada/AccountPlaybackProvider';
+import { AppPlaybackProvider } from './sada/AppPlaybackProvider';
 import { adminRoutes } from './routes/admin.routes';
 import { androidRoutes } from './routes/android.routes';
 import { authRoutes } from './routes/auth.routes';
@@ -19,58 +12,29 @@ import { legalRoutes } from './routes/legal.routes';
 import { explorerRoute, signedInRoutes } from './routes/signed-in.routes';
 
 export function AppRoutes() {
-  const { pathname } = useLocation();
   const { windowApps, refreshWindows } = useWindowApps();
-  const { location, animateWindow, preparingPath } =
-    usePresentedWindowLocation(windowApps);
-  const windowApp = getWindowAppForPath(windowApps, location.pathname);
 
-  useEffect(() => {
-    if (
-      matchPath(`/${explorerRoute}`, pathname) ||
-      matchPath(`/${explorerRoute}/books`, pathname)
-    ) {
-      preloadBookCovers();
-    }
-  }, [pathname]);
+  const {
+    location: { pathname },
+    animateWindow,
+    preparingPath,
+  } = usePresentedWindowLocation(windowApps);
+
+  usePreloadLibraryBookCovers(pathname, `/${explorerRoute}`);
 
   const routes = (
     <Routes>
       {isAndroidApp && androidRoutes}
+
       <Route
         path="/"
         element={
-          <WindowAppearanceContext.Provider
-            value={
-              windowApp
-                ? {
-                    ...windowApp.appearance,
-                    loadingIcon:
-                      windowApp.appearance?.loadingIcon ??
-                      windowApp.identity.icon,
-                  }
-                : undefined
-            }
-          >
-            <ModalProvider>
-              <RequireSession>
-                <SignedInPlayback>
-                  <ExplorerIntegration basePath={`/${explorerRoute}`}>
-                    <AppContainer
-                      windowApps={windowApps}
-                      animateWindow={animateWindow}
-                      preparingPath={preparingPath}
-                      nonWindowAnalyticsApp={
-                        matchPath(`/${explorerRoute}/*`, location.pathname)
-                          ? 'explorer'
-                          : undefined
-                      }
-                    />
-                  </ExplorerIntegration>
-                </SignedInPlayback>
-              </RequireSession>
-            </ModalProvider>
-          </WindowAppearanceContext.Provider>
+          <SignedInLayout
+            pathname={pathname}
+            windowApps={windowApps}
+            animateWindow={animateWindow}
+            preparingPath={preparingPath}
+          />
         }
       >
         {signedInRoutes(refreshWindows)}
@@ -82,20 +46,8 @@ export function AppRoutes() {
     </Routes>
   );
   return isAndroidApp ? (
-    <WindowAudioActivityProvider>
-      <AccountPlaybackProvider>{routes}</AccountPlaybackProvider>
-    </WindowAudioActivityProvider>
+    <AppPlaybackProvider>{routes}</AppPlaybackProvider>
   ) : (
     routes
-  );
-}
-
-function SignedInPlayback({ children }: { children: React.ReactNode }) {
-  return isAndroidApp ? (
-    children
-  ) : (
-    <WindowAudioActivityProvider>
-      <AccountPlaybackProvider>{children}</AccountPlaybackProvider>
-    </WindowAudioActivityProvider>
   );
 }

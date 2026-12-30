@@ -1091,6 +1091,7 @@ test('window opens while its first reading is pending and restores its tab contr
   const tab = page.locator('[data-window-tab]').filter({ has: open });
   await open.click();
   try {
+    await expect(page).toHaveURL('/suhuf/suhuf');
     await expect(tab).toHaveAttribute('data-window-pending', 'opening');
     await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
     await expect(open).toBeDisabled();
