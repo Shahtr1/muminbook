@@ -2,6 +2,7 @@ import { chakra, Flex, Icon } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaHighlighter, FaList } from 'react-icons/fa';
+import { LuTags } from 'react-icons/lu';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import { useId, useSyncExternalStore, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -44,6 +45,7 @@ const sidebarTabs = [
   },
   { label: 'Bookmarks', id: 'bookmarks', icon: BookmarksIcon },
 ] as const;
+const topicsTab = { label: 'Topics', id: 'topics', icon: LuTags } as const;
 
 export const ReadingSidebarPanel = ({
   panel,
@@ -171,14 +173,16 @@ export function ReadingSidebar({
   sections,
   panelLabel = 'Book sidebar',
   listLabel = 'List',
+  onTopicsSelect,
 }: {
-  activeTab?: ReadingSidebarTab;
+  activeTab?: ReadingSidebarTab | 'topics';
   width?: number;
   onSelect: (tab: ReadingSidebarTab) => void;
   children: ReactNode;
   sections?: readonly ReadingSidebarTab[];
   panelLabel?: string;
   listLabel?: string;
+  onTopicsSelect?: () => void;
 }) {
   const contentId = useId();
   const { border, icon, surface } = useSemanticColors();
@@ -205,8 +209,13 @@ export function ReadingSidebar({
         borderEndStartRadius={`calc(${workspaceFrame.borderRadius} - ${railInset} - 1px)`}
         css={suhufWindowAppearance.readerRail.surface}
       >
-        {sidebarTabs
-          .filter(({ id }) => !sections || sections.includes(id))
+        {(onTopicsSelect
+          ? [sidebarTabs[0], topicsTab, ...sidebarTabs.slice(1)]
+          : sidebarTabs
+        )
+          .filter(
+            ({ id }) => id === 'topics' || !sections || sections.includes(id)
+          )
           .map((item) =>
             item.id === 'list' ? { ...item, label: listLabel } : item
           )
@@ -231,7 +240,10 @@ export function ReadingSidebar({
                 placeItems="center"
                 color={activeTab === item.id ? icon.active : icon.default}
                 css={suhufWindowAppearance.readerRail.button}
-                onClick={() => onSelect(item.id)}
+                onClick={() => {
+                  if (item.id === 'topics') onTopicsSelect?.();
+                  else onSelect(item.id);
+                }}
               >
                 <Icon boxSize={3} asChild>
                   <item.icon />
@@ -268,6 +280,7 @@ export function ReadingSidebar({
             className={suhufScrollbarClassName}
             flex={1}
             minW={0}
+            minH={0}
             py={2}
             px={activeTab === 'list' ? 0 : 2}
             direction="column"

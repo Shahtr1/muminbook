@@ -22,7 +22,7 @@ const ar = {
   lessons: [],
 };
 const en = {
-  title: 'Example hadith',
+  title: 'Example hadith with a complete heading in the hover popover',
   text: 'English text for the reader fixture.',
   grade: 'Authentic hadith',
   attribution: '',
@@ -36,7 +36,7 @@ const record = {
   englishStatus: 'available',
   grade: 'sahih',
   topics: [85],
-  collections: [{ source }],
+  collections: [{ source, number: '51' }],
   editions: { ar: 'hadeethenc:ar:1:fixture', en: 'hadeethenc:en:1:fixture' },
 };
 const pending = {
@@ -46,8 +46,18 @@ const pending = {
   en: undefined,
   englishStatus: 'pending',
   grade: 'daif',
+  collections: [{ source }],
   editions: { ar: 'hadeethenc:ar:2:fixture' },
 };
+const firstPage = [
+  record,
+  ...Array.from({ length: 31 }, (_, index) => ({
+    ...record,
+    id: record.id + index + 10,
+    collections: [{ source, number: String(52 + index) }],
+    en: { ...en, title: `Hadith fixture ${index + 2}` },
+  })),
+];
 
 for (const theme of ['light', 'dark']) {
   test(`Hadith reader rail and editions in ${theme}`, async ({
@@ -79,21 +89,34 @@ for (const theme of ['light', 'dark']) {
       '/books/quran-recitations': [],
       '/suhuf/quran-reading-preferences': {},
       '/suhuf/annotations': { items: [], nextCursor: null },
-      '/books/hadith/topics': [
-        { id: 85, ar: 'الأخلاق', en: 'Character', parentId: null },
-      ],
       [path]: workspace,
       [`${path}/config`]: workspace,
       [`/books/hadith/${source}/${pending.id}`]: pending,
     };
+    const nextPage = Promise.withResolvers<void>();
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
       if (pathname === `/books/hadith/${source}`) {
-        const grade = searchParams.get('grade');
+        const order = searchParams.get('order');
+        expect(['number', 'number-desc']).toContain(order);
+        if (searchParams.get('grade') === 'daif')
+          return route.fulfill({
+            json: { items: [pending], next: null, nextGrade: null },
+          });
+        if (searchParams.has('after')) {
+          expect(searchParams.get('after')).toBe(String(firstPage.at(-1)?.id));
+          expect(searchParams.get('afterRef')).toBe('82');
+          await nextPage.promise;
+          return route.fulfill({
+            json: { items: [pending], next: null, nextReference: null },
+          });
+        }
         return route.fulfill({
           json: {
-            items: grade === 'sahih' ? [record] : [record, pending],
-            next: null,
+            items:
+              order === 'number-desc' ? [...firstPage].reverse() : firstPage,
+            next: order === 'number-desc' ? null : firstPage.at(-1)?.id,
+            nextReference: order === 'number-desc' ? null : '82',
           },
         });
       }
@@ -116,13 +139,28 @@ for (const theme of ['light', 'dark']) {
     const rail = page.getByRole('button', { name: 'Hadiths', exact: true });
     await rail.click();
     const sidebar = page.getByRole('region', { name: 'Hadith sidebar' });
-    await expect(sidebar.getByRole('combobox', { name: 'Grade' })).toHaveValue(
-      'sahih'
+    const filter = sidebar.getByRole('button', {
+      name: 'Filter hadith grades',
+    });
+    const firstRow = sidebar.getByRole('button', {
+      name: /#51.*Sahih.*Example hadith/,
+    });
+    await expect(firstRow).toBeVisible();
+    await expect(firstRow.getByText(en.title)).toHaveCSS(
+      '-webkit-line-clamp',
+      '3'
     );
-    await expect(
-      sidebar.getByRole('option', { name: 'Character · الأخلاق' })
-    ).toBeAttached();
-    for (const section of ['Comments', 'Highlights', 'Bookmarks']) {
+    await expect(firstRow.getByText(en.title)).toHaveCSS(
+      'text-align',
+      'justify'
+    );
+    if (info.project.name === 'desktop') {
+      await firstRow.hover();
+      await expect(page.getByRole('tooltip').getByText(en.title)).toBeVisible();
+      await expect(page.getByRole('tooltip')).toHaveText(en.title);
+    }
+    const topics = page.getByRole('button', { name: 'Topics', exact: true });
+    for (const section of ['Topics', 'Comments', 'Highlights', 'Bookmarks']) {
       const upper = await rail.boundingBox();
       const lower = await page
         .getByRole('button', { name: section, exact: true })
@@ -130,13 +168,76 @@ for (const theme of ['light', 'dark']) {
       expect(lower?.x).toBe(upper?.x);
       expect(lower?.y).toBeGreaterThan(upper?.y ?? 0);
     }
+    await expect
+      .poll(async () => (await topics.boundingBox())!.y)
+      .toBeLessThan(
+        (await page
+          .getByRole('button', { name: 'Comments', exact: true })
+          .boundingBox())!.y
+      );
+    await topics.click();
+    await expect(sidebar).toHaveText('');
+    await rail.click();
     await info.attach('Hadith sidebar', {
-      body: await sidebar.screenshot(),
+      body: await sidebar.screenshot({
+        path: info.outputPath('hadith-sidebar.png'),
+      }),
       contentType: 'image/png',
     });
 
-    await sidebar.getByRole('combobox', { name: 'Grade' }).selectOption('');
-    await sidebar.getByRole('button', { name: pending.ar.title }).click();
+    const results = sidebar.getByLabel('Hadith results');
+    expect(await results.getByRole('listitem').count()).toBeLessThan(
+      firstPage.length
+    );
+    const search = sidebar.getByPlaceholder('Search hadiths');
+    const headerTop = (await search.boundingBox())?.y;
+    await results.evaluate((list) => {
+      list.scrollTop = list.scrollHeight;
+    });
+    try {
+      await expect(
+        sidebar.getByRole('status', { name: 'Loading more hadiths' })
+      ).toBeVisible();
+      await expect(sidebar.locator('[data-loading-ring]')).toHaveCount(0);
+    } finally {
+      nextPage.resolve();
+    }
+    const weakRow = sidebar.getByRole('button', {
+      name: new RegExp(`Da‘if.*${pending.ar.title}`),
+    });
+    await expect(weakRow).toBeAttached();
+    await expect(weakRow.getByText('#33', { exact: true })).toBeAttached();
+    expect((await search.boundingBox())?.y).toBe(headerTop);
+    await expect(filter).toBeVisible();
+
+    const sort = sidebar.getByRole('button', {
+      name: 'Sort hadiths',
+      exact: true,
+    });
+    expect((await sort.boundingBox())!.x).toBeLessThan(
+      (await filter.boundingBox())!.x
+    );
+    await sort.click();
+    const sorting = page.getByRole('dialog', { name: 'Sort hadiths' });
+    await expect(
+      sorting.getByRole('radio', { name: 'Number ascending' })
+    ).toBeChecked();
+    await sorting.getByText('Number descending', { exact: true }).click();
+    await expect(
+      sidebar.getByRole('button', { name: /^#82.*Sahih/ })
+    ).toBeVisible();
+
+    await filter.click();
+    const grades = page.getByRole('dialog', { name: 'Hadith grades' });
+    await expect(
+      grades.getByRole('radio', { name: 'All grades' })
+    ).toBeChecked();
+    await grades.getByText('Da‘if', { exact: true }).click();
+    await expect(
+      sidebar.getByRole('button', { name: /Example hadith/ })
+    ).toHaveCount(0);
+    await expect(passage).toHaveText(en.text);
+    await weakRow.click();
     await expect(reader.getByRole('status')).toHaveText(
       'English is pending for this Arabic revision.'
     );

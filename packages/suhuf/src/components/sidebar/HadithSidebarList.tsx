@@ -1,0 +1,374 @@
+import {
+  Badge,
+  Button,
+  chakra,
+  Flex,
+  Popover,
+  Portal,
+  RadioGroup,
+  Skeleton,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
+import {
+  hadithGrades,
+  type HadithCollection,
+  type HadithEntry,
+  type HadithGrade,
+  type HadithLanguage,
+  type HadithSortOrder,
+} from '@muminbook/core';
+import { DivisionRowFrame } from '@muminbook/web/reading/divisions/DivisionRowFrame';
+import { Loader } from '@muminbook/web/ui/Loader';
+import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
+import { XSearch } from '@muminbook/web/ui/XSearch';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
+import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { useState } from 'react';
+import { LuArrowDownUp } from 'react-icons/lu';
+import type { IconType } from 'react-icons';
+import { VscFilterFilled } from 'react-icons/vsc';
+import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
+import { suhufSidebarHover } from '../../suhufIdentity';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+
+const gradePalettes = {
+  sahih: 'green',
+  hasan: 'blue',
+  daif: 'orange',
+  other: 'purple',
+} as const satisfies Record<HadithGrade, string>;
+
+export type HadithGradeFilter = HadithGrade | 'all';
+
+interface HadithRowProps {
+  items: readonly HadithEntry[];
+  source: HadithCollection;
+  language: HadithLanguage;
+  activeId?: number;
+  onSelect: (id: number) => void;
+  nextPageError: boolean;
+  onLoadNext: () => void;
+}
+
+function HadithRow({
+  index,
+  style,
+  ariaAttributes,
+  items,
+  source,
+  language,
+  activeId,
+  onSelect,
+  nextPageError,
+  onLoadNext,
+}: RowComponentProps<HadithRowProps>) {
+  const { border, icon, surface, text } = useSemanticColors();
+  const item = items[index];
+  if (!item) {
+    return (
+      <Flex style={style} {...ariaAttributes} justify="center" align="center">
+        {nextPageError ? (
+          <Button variant="ghost" size="xs" onClick={onLoadNext}>
+            Retry next page
+          </Button>
+        ) : (
+          <Stack
+            role="status"
+            aria-label="Loading more hadiths"
+            w="full"
+            px="2"
+            gap="1.5"
+          >
+            <Flex justify="space-between" aria-hidden="true">
+              <Skeleton h="2" w="8" />
+              <Skeleton h="2" w="10" />
+            </Flex>
+            <Skeleton aria-hidden="true" h="2" w="95%" />
+            <Skeleton aria-hidden="true" h="2" w="80%" />
+            <Skeleton aria-hidden="true" h="2" w="55%" />
+          </Stack>
+        )}
+      </Flex>
+    );
+  }
+  const number = item.collections.find(
+    (collection) => collection.source === source
+  )?.number;
+  const displayedLanguage = language === 'en' && item.en ? 'en' : 'ar';
+  const title = item[displayedLanguage]?.title ?? item.ar.title;
+  return (
+    <DivisionRowFrame
+      style={style}
+      ariaAttributes={ariaAttributes}
+      isSelected={item.id === activeId}
+      onClick={() => onSelect(item.id)}
+      borderColor={border.default}
+      hoverColor={suhufSidebarHover}
+      activeColor={icon.hover}
+      tooltip={
+        <Text
+          lang={displayedLanguage}
+          dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+        >
+          {title}
+        </Text>
+      }
+      tooltipStyles={{
+        '--tooltip-bg': surface.base,
+        color: text.primary,
+        borderWidth: '1px',
+        borderColor: border.default,
+        borderRadius: 'md',
+        boxShadow: 'md',
+        maxW: 'min(280px, var(--available-width, 280px))',
+        p: '3',
+        lineHeight: '1.55',
+        overflowWrap: 'anywhere',
+      }}
+    >
+      <Flex
+        align="center"
+        justify="space-between"
+        gap="1"
+        fontSize={{ base: '10px', md: '12px' }}
+      >
+        <Text
+          fontVariantNumeric="tabular-nums"
+          fontWeight="medium"
+          title={number ? 'Collection number' : 'Position in this list'}
+        >
+          #{number ?? index + 1}
+        </Text>
+        <Badge
+          variant="subtle"
+          size="sm"
+          borderRadius="full"
+          colorPalette={gradePalettes[item.grade]}
+          flexShrink={0}
+          px="2"
+        >
+          {hadithGrades[item.grade].en}
+        </Badge>
+      </Flex>
+      <Text
+        lineClamp={3}
+        lang={displayedLanguage}
+        dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+        textAlign="justify"
+        w="full"
+        lineHeight="1.4"
+        fontSize={{ base: '10px', md: '13px' }}
+      >
+        {title}
+      </Text>
+    </DivisionRowFrame>
+  );
+}
+
+const sortOptions = {
+  number: 'Number ascending',
+  'number-desc': 'Number descending',
+  grade: 'Stronger grades first',
+  weakest: 'Weaker grades first',
+} satisfies Record<HadithSortOrder, string>;
+
+const gradeOptions = {
+  all: 'All grades',
+  sahih: hadithGrades.sahih.en,
+  hasan: hadithGrades.hasan.en,
+  daif: hadithGrades.daif.en,
+  other: hadithGrades.other.en,
+};
+
+function HadithListMenu<Value extends string>({
+  label,
+  title,
+  choices,
+  value,
+  defaultValue,
+  icon: MenuIcon,
+  onChange,
+}: {
+  label: string;
+  title: string;
+  choices: Record<Value, string>;
+  value: Value;
+  defaultValue: Value;
+  icon: IconType;
+  onChange: (value: Value) => void;
+}) {
+  const { icon, surface } = useSemanticColors();
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(details) => setOpen(details.open)}
+      positioning={{ placement: 'bottom-end', strategy: 'fixed', gutter: 4 }}
+    >
+      <Popover.Trigger asChild>
+        <chakra.button
+          type="button"
+          aria-label={label}
+          title={label}
+          display="grid"
+          placeItems="center"
+          boxSize="24px"
+          flexShrink={0}
+          borderRadius="sm"
+          cursor="pointer"
+          color={value === defaultValue ? icon.default : icon.active}
+          bg={value === defaultValue ? undefined : icon.hover}
+          _hover={{ bg: suhufSidebarHover }}
+          _expanded={{ bg: icon.hover }}
+        >
+          <MenuIcon size={15} aria-hidden="true" />
+        </chakra.button>
+      </Popover.Trigger>
+      <Portal>
+        <Popover.Positioner>
+          <XPopoverContent
+            aria-label={title}
+            showArrow
+            size="md"
+            p="2"
+            bg={surface.base}
+          >
+            <RadioGroup.Root
+              value={value}
+              size="sm"
+              onValueChange={(details) => {
+                if (!Object.hasOwn(choices, details.value)) return;
+                onChange(details.value as Value);
+                setOpen(false);
+              }}
+            >
+              {Object.entries<string>(choices).map(([key, name]) => (
+                <RadioGroup.Item
+                  key={key}
+                  value={key}
+                  px="2"
+                  py="1.5"
+                  borderRadius="sm"
+                  _hover={{ bg: suhufSidebarHover }}
+                >
+                  <RadioGroup.ItemHiddenInput />
+                  <RadioGroup.ItemIndicator />
+                  <RadioGroup.ItemText>{name}</RadioGroup.ItemText>
+                </RadioGroup.Item>
+              ))}
+            </RadioGroup.Root>
+          </XPopoverContent>
+        </Popover.Positioner>
+      </Portal>
+    </Popover.Root>
+  );
+}
+
+export function HadithSidebarList({
+  rows,
+  grade,
+  order,
+  search,
+  onGradeChange,
+  onOrderChange,
+  onSearchChange,
+  onSearch,
+  loading,
+  failed,
+  hasNext,
+  fetching,
+  onRetry,
+}: {
+  rows: HadithRowProps;
+  grade: HadithGradeFilter;
+  order: HadithSortOrder;
+  search: string;
+  onGradeChange: (grade: HadithGradeFilter) => void;
+  onOrderChange: (order: HadithSortOrder) => void;
+  onSearchChange: (value: string) => void;
+  onSearch: (value: string) => void;
+  loading: boolean;
+  failed: boolean;
+  hasNext: boolean;
+  fetching: boolean;
+  onRetry: () => void;
+}) {
+  const [list, setList] = useListCallbackRef(null);
+  const rowHeight = useSafeBreakpointValue({ base: 80, md: 96 }) ?? 80;
+  return (
+    <Flex flex="1" minH={0} direction="column" gap="1">
+      <Flex gap="1" align="center" ps="2" pe="1" flexShrink={0}>
+        <XSearch
+          size="xs"
+          placeholder="Search hadiths"
+          value={search}
+          onChange={onSearchChange}
+          onSearch={onSearch}
+        />
+        <HadithListMenu
+          label="Sort hadiths"
+          title="Sort hadiths"
+          choices={sortOptions}
+          value={order}
+          defaultValue="number"
+          icon={LuArrowDownUp}
+          onChange={onOrderChange}
+        />
+        <HadithListMenu
+          label="Filter hadith grades"
+          title="Hadith grades"
+          choices={gradeOptions}
+          value={grade}
+          defaultValue="all"
+          icon={VscFilterFilled}
+          onChange={onGradeChange}
+        />
+      </Flex>
+      {loading ? (
+        <Loader flex="1" minH={0} />
+      ) : failed && !rows.items.length ? (
+        <SomethingWentWrong transparent flex="1" minH={0} onRetry={onRetry} />
+      ) : !rows.items.length ? (
+        <NoMatchingResults
+          flex="1"
+          minH={0}
+          title="No matching hadiths"
+          fontSize="sm"
+        />
+      ) : (
+        <ScrollFade
+          flex="1"
+          ps="2"
+          scrollElement={list?.element ?? null}
+          fadeSize={10}
+        >
+          <List
+            key={`${rows.source}:${grade}:${order}:${search.trim()}`}
+            listRef={setList}
+            aria-label="Hadith results"
+            className={suhufScrollbarClassName}
+            style={{ height: '100%', width: '100%' }}
+            rowComponent={HadithRow}
+            rowProps={rows}
+            rowCount={rows.items.length + (hasNext ? 1 : 0)}
+            rowHeight={rowHeight}
+            overscanCount={2}
+            onRowsRendered={({ stopIndex }) => {
+              if (
+                hasNext &&
+                !fetching &&
+                !rows.nextPageError &&
+                stopIndex >= rows.items.length - 4
+              )
+                rows.onLoadNext();
+            }}
+          />
+        </ScrollFade>
+      )}
+    </Flex>
+  );
+}

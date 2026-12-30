@@ -1,6 +1,12 @@
-import { chakra, Flex } from '@chakra-ui/react';
+import {
+  chakra,
+  Flex,
+  type FlexProps,
+  type SystemStyleObject,
+} from '@chakra-ui/react';
 import type { MouseEventHandler, ReactNode } from 'react';
 import type { RowComponentProps } from 'react-window';
+import { Tooltip } from '../../ui/tooltip';
 
 export const divisionRowHeight = {
   twoLine: { base: 50, md: 64 },
@@ -16,16 +22,45 @@ export function DivisionRowFrame({
   hoverColor,
   activeColor,
   singleLine = false,
+  tooltip,
+  tooltipStyles,
   children,
 }: Pick<RowComponentProps, 'style' | 'ariaAttributes'> & {
   isSelected: boolean;
   onClick: MouseEventHandler<HTMLButtonElement>;
   borderColor: string;
-  hoverColor: string;
+  hoverColor: FlexProps['bg'];
   activeColor: string;
   singleLine?: boolean;
+  tooltip?: ReactNode;
+  tooltipStyles?: SystemStyleObject;
   children: ReactNode;
 }) {
+  const button = (
+    <chakra.button
+      type="button"
+      aria-current={isSelected || undefined}
+      display="flex"
+      cursor="pointer"
+      w="full"
+      minW={0}
+      _hover={{ bg: isSelected ? activeColor : hoverColor }}
+      bg={isSelected ? activeColor : 'transparent'}
+      borderRadius="sm"
+      flexDirection={singleLine ? 'row' : 'column'}
+      alignItems={singleLine ? 'center' : 'stretch'}
+      justifyContent={{
+        base: singleLine ? 'space-between' : 'normal',
+        md: singleLine ? 'space-between' : 'center',
+      }}
+      px={{ base: 1, md: 2 }}
+      py={1}
+      gap={{ base: singleLine ? 2 : 0, md: singleLine ? 2 : 1 }}
+      onClick={onClick}
+    >
+      {children}
+    </chakra.button>
+  );
   return (
     <div style={style} {...ariaAttributes}>
       <Flex
@@ -35,29 +70,18 @@ export function DivisionRowFrame({
         borderColor={borderColor}
         py={1}
       >
-        <chakra.button
-          type="button"
-          aria-current={isSelected || undefined}
-          display="flex"
-          cursor="pointer"
-          w="full"
-          minW={0}
-          _hover={{ bg: isSelected ? activeColor : hoverColor }}
-          bg={isSelected ? activeColor : 'transparent'}
-          borderRadius="sm"
-          flexDirection={singleLine ? 'row' : 'column'}
-          alignItems={singleLine ? 'center' : 'stretch'}
-          justifyContent={{
-            base: singleLine ? 'space-between' : 'normal',
-            md: singleLine ? 'space-between' : 'center',
-          }}
-          px={{ base: 1, md: 2 }}
-          py={1}
-          gap={{ base: singleLine ? 2 : 0, md: singleLine ? 2 : 1 }}
-          onClick={onClick}
-        >
-          {children}
-        </chakra.button>
+        {tooltip ? (
+          <Tooltip
+            placement="right"
+            showArrow
+            content={tooltip}
+            contentStyles={tooltipStyles}
+          >
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        )}
       </Flex>
     </div>
   );

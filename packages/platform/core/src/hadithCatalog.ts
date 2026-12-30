@@ -62,6 +62,13 @@ export const hadithGrades = {
 } as const;
 
 export type HadithGrade = keyof typeof hadithGrades;
+export const hadithSortOrders = [
+  'number',
+  'number-desc',
+  'grade',
+  'weakest',
+] as const;
+export type HadithSortOrder = (typeof hadithSortOrders)[number];
 export type HadithLanguage = 'en' | 'ar';
 
 export function hadithEditionLanguage(

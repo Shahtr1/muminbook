@@ -4,7 +4,6 @@ import {
   Flex,
   Heading,
   Link,
-  NativeSelect,
   Stack,
   Text,
 } from '@chakra-ui/react';
@@ -15,51 +14,34 @@ import {
   type HadithEntry,
   type HadithGrade,
   type HadithLanguage,
-  type HadithTopic,
+  type HadithSortOrder,
 } from '@muminbook/core';
 import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useWindowInputAppearance } from '@muminbook/web/ui/theme/hooks/useWindowInputAppearance';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { SuhufPosition, SuhufReadingFileSettings } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebar } from '../sidebar/ReadingSidebarPanel';
 import { BookAnnotationsList } from '../sidebar/BookAnnotationsList';
+import {
+  HadithSidebarList,
+  type HadithGradeFilter,
+} from '../sidebar/HadithSidebarList';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
 
-function HadithFilter({
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: React.ReactNode;
-}) {
-  const appearance = useWindowInputAppearance();
-  return (
-    <NativeSelect.Root size="sm">
-      <NativeSelect.Field
-        aria-label={label}
-        value={value}
-        css={appearance?.css}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {children}
-      </NativeSelect.Field>
-      <NativeSelect.Indicator />
-    </NativeSelect.Root>
-  );
-}
+type HadithListCursor = { id: number; grade?: HadithGrade; reference?: string };
 
 export function HadithReader({
   source,
@@ -95,53 +77,57 @@ export function HadithReader({
   onTextScaleChange?: (change: number) => void;
 }) {
   const { border, text } = useSemanticColors();
-  const [tab, setTab] = useState<SuhufReadingFileSettings['sidebar']>();
+  const [tab, setTab] = useState<
+    SuhufReadingFileSettings['sidebar'] | 'topics'
+  >();
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [grade, setGrade] = useState<HadithGrade | ''>('sahih');
-  const [topic, setTopic] = useState('');
-  const [scope, setScope] = useState<'book' | 'all'>('book');
-  const [selection, setSelection] = useState<
-    { id: number; source: HadithCollection | 'all' } | undefined
-  >(position?.uuid ? { id: position.uuid, source } : undefined);
+  const [grade, setGrade] = useState<HadithGradeFilter>('all');
+  const [order, setOrder] = useState<HadithSortOrder>('number');
+  const [selection, setSelection] = useState<HadithEntry>();
+  const [restoredId] = useState(position?.uuid);
   const [language, setLanguage] = useState<HadithLanguage>(
     position?.id.startsWith('hadith-ar-') ? 'ar' : 'en'
   );
   const viewport = useRef<HTMLDivElement>(null);
   const restoreOffset = useRef(position?.offset ?? 0);
-  const queryScope = scope === 'book' ? source : 'all';
-  const topics = useQuery({
-    queryKey: ['hadith-topics'],
-    queryFn: ({ signal }) =>
-      API.get<HadithTopic[]>('/books/hadith/topics', { signal }),
-    enabled: tab === 'list',
-  });
   const passages = useInfiniteQuery({
-    queryKey: ['hadith-list', queryScope, search, grade, topic],
-    initialPageParam: undefined as number | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
+    queryKey: ['hadith-list', source, search, grade, order],
+    initialPageParam: undefined as HadithListCursor | undefined,
+    getNextPageParam: (page) =>
+      page.next && (page.nextGrade || page.nextReference)
+        ? {
+            id: page.next,
+            grade: page.nextGrade ?? undefined,
+            reference: page.nextReference ?? undefined,
+          }
+        : undefined,
     queryFn: ({ signal, pageParam }) => {
-      const query = new URLSearchParams();
+      const query = new URLSearchParams({ order });
       if (search) query.set('search', search);
-      if (grade) query.set('grade', grade);
-      if (topic) query.set('topic', topic);
-      if (pageParam) query.set('after', String(pageParam));
-      return API.get<{ items: HadithEntry[]; next: number | null }>(
-        `/books/hadith/${queryScope}?${query}`,
-        { signal }
-      );
+      if (grade !== 'all') query.set('grade', grade);
+      if (pageParam) {
+        query.set('after', String(pageParam.id));
+        if (pageParam.grade) query.set('afterGrade', pageParam.grade);
+        if (pageParam.reference) query.set('afterRef', pageParam.reference);
+      }
+      return API.get<{
+        items: HadithEntry[];
+        next: number | null;
+        nextGrade?: HadithGrade | null;
+        nextReference?: string | null;
+      }>(`/books/hadith/${source}?${query}`, { signal });
     },
   });
   const items = passages.data?.pages.flatMap((page) => page.items) ?? [];
   const detail = useQuery({
-    queryKey: ['hadith-entry', selection?.source, selection?.id],
+    queryKey: ['hadith-entry', source, restoredId],
     queryFn: ({ signal }) =>
-      API.get<HadithEntry>(
-        `/books/hadith/${selection!.source}/${selection!.id}`,
-        { signal }
-      ),
-    enabled: Boolean(selection),
+      API.get<HadithEntry>(`/books/hadith/${source}/${restoredId}`, { signal }),
+    enabled: Boolean(restoredId && !selection),
   });
-  const entry = selection ? detail.data : items[0];
+  const isRestoring = !selection && restoredId !== undefined;
+  const entry = selection ?? (isRestoring ? detail.data : items[0]);
   const displayedLanguage = language === 'en' && entry?.en ? 'en' : 'ar';
   const current = entry?.[displayedLanguage];
   const entryId = entry?.id;
@@ -151,8 +137,18 @@ export function HadithReader({
     ? source
     : undefined;
   const index = items.findIndex((item) => item.id === entry?.id);
-  const loading = selection ? detail.isPending : passages.isPending;
-  const failed = selection ? detail.isError : passages.isError;
+  const loading =
+    !entry && (isRestoring ? detail.isPending : passages.isPending);
+  const failed = !entry && (isRestoring ? detail.isError : passages.isError);
+  const updateSearch = useCallback(
+    (value: string) => {
+      const next = value.trim().slice(0, 120);
+      if (next === search) return;
+      setSelection((current) => current ?? entry);
+      setSearch(next);
+    },
+    [entry, search]
+  );
 
   useLayoutEffect(() => {
     if (entryId === undefined || !viewport.current) return;
@@ -171,19 +167,8 @@ export function HadithReader({
   }, [entryId, language, activeSource, onPositionChange]);
 
   function choose(item: HadithEntry) {
-    setSelection({
-      id: item.id,
-      source: item.collections.some(
-        (collection) => collection.source === source
-      )
-        ? source
-        : queryScope,
-    });
+    setSelection(item);
     setTab(undefined);
-  }
-
-  function displayTitle(item: HadithEntry) {
-    return language === 'en' && item.en ? item.en.title : item.ar.title;
   }
 
   return (
@@ -195,97 +180,45 @@ export function HadithReader({
         listLabel="Hadiths"
         panelLabel="Hadith sidebar"
         onSelect={(next) => setTab(tab === next ? undefined : next)}
+        onTopicsSelect={() => setTab(tab === 'topics' ? undefined : 'topics')}
       >
         {tab === 'list' ? (
-          <Stack px="2" gap="2" flex="1" minH={0}>
-            <XSearch
-              placeholder="Search hadiths"
-              onSearch={(value) => setSearch(value.trim().slice(0, 120))}
-            />
-            <HadithFilter
-              label="Collection scope"
-              value={scope}
-              onChange={(value) => setScope(value === 'all' ? 'all' : 'book')}
-            >
-              <option value="book">This collection</option>
-              <option value="all">All HadeethEnc</option>
-            </HadithFilter>
-            <HadithFilter
-              label="Grade"
-              value={grade}
-              onChange={(value) => setGrade(value as HadithGrade | '')}
-            >
-              <option value="">All grades</option>
-              {Object.entries(hadithGrades).map(([id, name]) => (
-                <option value={id} key={id}>
-                  {name.en} · {name.ar}
-                </option>
-              ))}
-            </HadithFilter>
-            <HadithFilter label="Topic" value={topic} onChange={setTopic}>
-              <option value="">All topics</option>
-              {topics.data?.map((item) => (
-                <option value={item.id} key={item.id}>
-                  {item.en ? `${item.en} · ${item.ar}` : item.ar}
-                </option>
-              ))}
-            </HadithFilter>
-            {topics.isError && (
-              <Button size="xs" onClick={() => void topics.refetch()}>
-                Retry topics
-              </Button>
-            )}
-            {passages.isPending && <Loader flex="1" />}
-            {passages.isError && !items.length && (
-              <SomethingWentWrong
-                transparent
-                flex="1"
-                onRetry={() => void passages.refetch()}
-              />
-            )}
-            {passages.isSuccess && !items.length && (
-              <Text fontSize="sm" role="status">
-                No matching hadiths.
-              </Text>
-            )}
-            {items.map((item) => (
-              <Button
-                key={item.id}
-                variant="ghost"
-                size="sm"
-                flexShrink={0}
-                h="auto"
-                py="2"
-                whiteSpace="normal"
-                textAlign="start"
-                justifyContent="start"
-                aria-current={entry?.id === item.id ? 'true' : undefined}
-                onClick={() => choose(item)}
-              >
-                <Text
-                  lineClamp={2}
-                  dir={language === 'ar' || !item.en ? 'rtl' : 'ltr'}
-                >
-                  {displayTitle(item)}
-                </Text>
-              </Button>
-            ))}
-            {passages.hasNextPage && (
-              <Button
-                size="sm"
-                flexShrink={0}
-                loading={passages.isFetchingNextPage}
-                onClick={() => void passages.fetchNextPage()}
-              >
-                {passages.isFetchNextPageError
-                  ? 'Retry next page'
-                  : 'Load more'}
-              </Button>
-            )}
-          </Stack>
-        ) : (
-          tab && <BookAnnotationsList mode={tab} source={source} />
-        )}
+          <HadithSidebarList
+            rows={{
+              items,
+              source,
+              language,
+              activeId: entryId,
+              onSelect: (id) => {
+                const item = items.find((candidate) => candidate.id === id);
+                if (item) choose(item);
+              },
+              nextPageError: passages.isFetchNextPageError,
+              onLoadNext: () =>
+                void passages.fetchNextPage({ cancelRefetch: false }),
+            }}
+            grade={grade}
+            order={order}
+            search={searchInput}
+            onSearchChange={setSearchInput}
+            onSearch={updateSearch}
+            onGradeChange={(next) => {
+              setSelection((current) => current ?? entry);
+              setGrade(next);
+            }}
+            onOrderChange={(next) => {
+              setSelection((current) => current ?? entry);
+              setOrder(next);
+            }}
+            loading={passages.isPending}
+            failed={passages.isError}
+            hasNext={passages.hasNextPage}
+            fetching={passages.isFetching}
+            onRetry={() => void passages.refetch()}
+          />
+        ) : tab && tab !== 'topics' ? (
+          <BookAnnotationsList mode={tab} source={source} />
+        ) : null}
       </ReadingSidebar>
       <Flex flex="1" minH={0} minW={0} direction="column">
         <Flex
@@ -299,9 +232,7 @@ export function HadithReader({
           borderColor={border.default}
         >
           <Heading as="h2" size="sm">
-            {scope === 'all' && !activeSource && entry
-              ? 'HadeethEnc'
-              : hadithCollections[source].title}
+            {hadithCollections[source].title}
           </Heading>
           <Flex gap="1" wrap="wrap">
             <Button
@@ -330,7 +261,7 @@ export function HadithReader({
             transparent={readOnly}
             flex="1"
             onRetry={() =>
-              void (selection ? detail.refetch() : passages.refetch())
+              void (isRestoring ? detail.refetch() : passages.refetch())
             }
           />
         ) : entry && current ? (
@@ -495,23 +426,29 @@ export function HadithReader({
                     Previous
                   </Button>
                 )}
-                {index >= 0 && items[index + 1] && (
+                {index >= 0 && (items[index + 1] || passages.hasNextPage) && (
                   <Button
                     size="xs"
                     variant="outline"
-                    onClick={() => choose(items[index + 1]!)}
+                    loading={!items[index + 1] && passages.isFetchingNextPage}
+                    onClick={async () => {
+                      const next = items[index + 1];
+                      if (next) {
+                        choose(next);
+                        return;
+                      }
+                      const result = await passages.fetchNextPage({
+                        cancelRefetch: false,
+                      });
+                      const loaded = result.data?.pages.flatMap(
+                        (page) => page.items
+                      )[index + 1];
+                      if (loaded) choose(loaded);
+                    }}
                   >
-                    Next
-                  </Button>
-                )}
-                {index >= 0 && !items[index + 1] && passages.hasNextPage && (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    loading={passages.isFetchingNextPage}
-                    onClick={() => void passages.fetchNextPage()}
-                  >
-                    Load next page
+                    {passages.isFetchNextPageError
+                      ? 'Retry next hadith'
+                      : 'Next'}
                   </Button>
                 )}
               </Flex>

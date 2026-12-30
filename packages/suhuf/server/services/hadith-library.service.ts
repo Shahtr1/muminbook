@@ -12,8 +12,10 @@ import {
   hadithCollectionIds,
   hadithCollections,
   type HadithCollection,
+  type HadithEntry,
   type HadithGrade,
   type HadithLanguage,
+  type HadithSortOrder,
 } from '@muminbook/core';
 import { SERVICE_UNAVAILABLE } from '@muminbook/server/constants/http';
 import appAssert from '@muminbook/server/utils/appAssert';
@@ -178,7 +180,10 @@ export async function listHadiths(
     search?: string;
     topic?: number;
     grade?: HadithGrade;
+    order?: HadithSortOrder;
     after?: number;
+    afterGrade?: HadithGrade;
+    afterRef?: string;
     limit: number;
   }
 ) {
@@ -198,26 +203,178 @@ export async function listHadiths(
       for (const child of children.get(parent) ?? []) included.add(child);
   }
   const search = normalizeHadithSearch(filters.search ?? '');
-  const rows = await HadithRecordModel.find({
+  const textSearch = {
+    $expr: { $gte: [{ $indexOfCP: ['$searchText', { $literal: search }] }, 0] },
+  };
+  const searchId = /^[0-9]{1,15}$/u.test(search) ? Number(search) : undefined;
+  const baseFilter = {
     generation: { $eq: state.generation },
     ...(source && { 'collections.source': { $eq: source } }),
     ...(topic !== undefined && { topics: { $in: [...included] } }),
-    ...(filters.grade && { grade: { $eq: filters.grade } }),
-    ...(filters.after && { id: { $gt: filters.after } }),
-    ...(search && {
-      $expr: {
-        $gte: [{ $indexOfCP: ['$searchText', { $literal: search }] }, 0],
+    ...(search &&
+      (searchId === undefined
+        ? textSearch
+        : { $or: [{ id: { $eq: searchId } }, textSearch] })),
+  };
+  function readPage(
+    grade: HadithGrade | undefined,
+    after: number | undefined,
+    limit: number
+  ) {
+    return HadithRecordModel.find({
+      ...baseFilter,
+      ...(grade && { grade: { $eq: grade } }),
+      ...(after !== undefined && { id: { $gt: after } }),
+    })
+      .sort({ id: 1 })
+      .limit(limit)
+      .select('-generation -searchText -_id -__v')
+      .lean();
+  }
+  const pageSize = filters.limit + 1;
+  if (
+    source &&
+    (filters.order === 'number' || filters.order === 'number-desc')
+  ) {
+    const direction = filters.order === 'number' ? 1 : -1;
+    const comparison = direction === 1 ? '$gt' : '$lt';
+    const unnumbered = direction * Number.MAX_SAFE_INTEGER;
+    const id = filters.after;
+    const reference = /^([0-9]{1,15})([a-z]?)$/u.exec(filters.afterRef ?? '');
+    const number = reference ? Number(reference[1]) : unnumbered;
+    const suffix = reference?.[2] ?? '';
+    const rows = await HadithRecordModel.aggregate<HadithEntry>([
+      {
+        $match: {
+          ...baseFilter,
+          ...(filters.grade && { grade: { $eq: filters.grade } }),
+        },
       },
-    }),
-  })
-    .sort({ id: 1 })
-    .limit(filters.limit + 1)
-    .select('-generation -searchText -_id -__v')
-    .lean();
+      {
+        $set: {
+          matchedCollection: {
+            $first: {
+              $filter: {
+                input: '$collections',
+                as: 'collection',
+                cond: { $eq: ['$$collection.source', { $literal: source }] },
+              },
+            },
+          },
+        },
+      },
+      {
+        $set: {
+          referenceParts: {
+            $regexFind: {
+              input: {
+                $toLower: { $ifNull: ['$matchedCollection.number', ''] },
+              },
+              regex: '^([0-9]{1,15})([a-z]?)$',
+            },
+          },
+        },
+      },
+      {
+        $set: {
+          sortNumber: {
+            $convert: {
+              input: { $arrayElemAt: ['$referenceParts.captures', 0] },
+              to: 'double',
+              onNull: unnumbered,
+              onError: unnumbered,
+            },
+          },
+          sortSuffix: {
+            $ifNull: [{ $arrayElemAt: ['$referenceParts.captures', 1] }, ''],
+          },
+        },
+      },
+      ...(id === undefined
+        ? []
+        : [
+            {
+              $match: {
+                $or: [
+                  { sortNumber: { [comparison]: number } },
+                  {
+                    sortNumber: { $eq: number },
+                    sortSuffix: { [comparison]: suffix },
+                  },
+                  {
+                    sortNumber: { $eq: number },
+                    sortSuffix: { $eq: suffix },
+                    id: { $gt: id },
+                  },
+                ],
+              },
+            },
+          ]),
+      { $sort: { sortNumber: direction, sortSuffix: direction, id: 1 } },
+      { $limit: pageSize },
+      {
+        $project: {
+          matchedCollection: 0,
+          referenceParts: 0,
+          sortNumber: 0,
+          sortSuffix: 0,
+          generation: 0,
+          searchText: 0,
+          _id: 0,
+          __v: 0,
+        },
+      },
+    ]);
+    const items = rows.slice(0, filters.limit);
+    const last = rows.length === pageSize ? items.at(-1) : undefined;
+    const lastReference = last?.collections
+      .find((collection) => collection.source === source)
+      ?.number?.toLowerCase();
+    return {
+      items,
+      next: last?.id ?? null,
+      nextReference: last
+        ? /^[0-9]{1,15}[a-z]?$/u.test(lastReference ?? '')
+          ? lastReference
+          : 'none'
+        : null,
+    };
+  }
+  if (filters.order !== 'grade' && filters.order !== 'weakest') {
+    const rows = await readPage(filters.grade, filters.after, pageSize);
+    const items = rows.slice(0, filters.limit);
+    return {
+      items,
+      next: rows.length === pageSize ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
+  const orderedGrades: readonly HadithGrade[] =
+    filters.order === 'weakest'
+      ? ['daif', 'hasan', 'sahih', 'other']
+      : ['sahih', 'hasan', 'daif', 'other'];
+  const start = filters.afterGrade
+    ? orderedGrades.indexOf(filters.afterGrade)
+    : 0;
+  const grades = orderedGrades
+    .slice(start)
+    .filter((grade) => !filters.grade || filters.grade === grade);
+  const rows: Awaited<ReturnType<typeof readPage>> = [];
+  for (const grade of grades) {
+    rows.push(
+      ...(await readPage(
+        grade,
+        grade === filters.afterGrade ? filters.after : undefined,
+        pageSize - rows.length
+      ))
+    );
+    if (rows.length === pageSize) break;
+  }
   const items = rows.slice(0, filters.limit);
+  const last = rows.length === pageSize ? items.at(-1) : undefined;
   return {
     items,
-    next: rows.length > filters.limit ? (items.at(-1)?.id ?? null) : null,
+    next: last?.id ?? null,
+    nextGrade: last?.grade ?? null,
   };
 }
 

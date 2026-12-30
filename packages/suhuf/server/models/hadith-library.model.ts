@@ -25,6 +25,7 @@ const recordSchema = new Schema<HadithRecord>({
 });
 recordSchema.index({ generation: 1, id: 1 }, { unique: true });
 recordSchema.index({ generation: 1, 'collections.source': 1, id: 1 });
+recordSchema.index({ generation: 1, 'collections.source': 1, grade: 1, id: 1 });
 
 interface HadithLibraryState {
   _id: string;

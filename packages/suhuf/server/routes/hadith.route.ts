@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { isHadithCollection } from '@muminbook/core';
+import { hadithSortOrders, isHadithCollection } from '@muminbook/core';
 import {
   NOT_FOUND,
   OK,
@@ -17,13 +17,31 @@ import {
 const sourceSchema = z
   .string()
   .refine((value) => value === 'all' || isHadithCollection(value));
-const querySchema = z.object({
-  search: z.string().trim().max(120).optional(),
-  topic: z.coerce.number().int().positive().optional(),
-  grade: z.enum(['sahih', 'hasan', 'daif', 'other']).optional(),
-  after: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().min(1).max(40).default(20),
-});
+const gradeSchema = z.enum(['sahih', 'hasan', 'daif', 'other']);
+const querySchema = z
+  .object({
+    search: z.string().trim().max(120).optional(),
+    topic: z.coerce.number().int().positive().optional(),
+    grade: gradeSchema.optional(),
+    order: z.enum(hadithSortOrders).optional(),
+    after: z.coerce.number().int().positive().optional(),
+    afterGrade: gradeSchema.optional(),
+    afterRef: z
+      .string()
+      .regex(/^(?:[0-9]{1,15}[a-z]?|none)$/u)
+      .optional(),
+    limit: z.coerce.number().int().min(1).max(40).default(20),
+  })
+  .refine(
+    (query) =>
+      !query.order ||
+      Boolean(query.after) ===
+        Boolean(
+          query.order === 'number' || query.order === 'number-desc'
+            ? query.afterRef
+            : query.afterGrade
+        )
+  );
 
 export function createHadithRouter() {
   const router = Router();
