@@ -2,13 +2,13 @@ import {
   Box,
   Button,
   Flex,
-  Heading,
+  chakra,
+  IconButton,
   Link,
   Stack,
   Text,
 } from '@chakra-ui/react';
 import {
-  hadithCollections,
   hadithEnglishStatus,
   hadithGrades,
   type HadithCollection,
@@ -20,8 +20,10 @@ import {
 import API from '@muminbook/web/transport';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
+import { useReadingSelection } from '@muminbook/web/reading/hooks/useReadingSelection';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
+import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   useCallback,
@@ -30,8 +32,15 @@ import {
   useMemo,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from 'react';
+import {
+  LuArrowLeft,
+  LuArrowRight,
+  LuChevronDown,
+  LuLanguages,
+} from 'react-icons/lu';
 import type { SuhufPosition, SuhufReadingFileSettings } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebar } from '../sidebar/ReadingSidebarPanel';
@@ -43,8 +52,12 @@ import {
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
+import { tafsirReadingAppearance } from './tafsirReadingAppearance';
+import { hadithArabicFont } from '../../fonts/hadithTypography';
 
 type HadithListCursor = { id: number; grade?: HadithGrade; reference?: string };
+
+const pageOrnament = { base: '#86643f', _dark: '#ad926c' };
 
 function uniqueHadithRows(items: HadithEntry[]) {
   const seen = new Set<number>();
@@ -54,6 +67,115 @@ function uniqueHadithRows(items: HadithEntry[]) {
     seen.add(group);
     return true;
   });
+}
+
+function HadithPageSection({
+  title,
+  children,
+  defaultOpen,
+}: {
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  const { border, icon } = useSemanticColors();
+  return (
+    <chakra.details
+      open={defaultOpen}
+      borderTopWidth="1px"
+      borderColor={border.default}
+      css={{
+        '&[open] [data-section-chevron]': { transform: 'rotate(180deg)' },
+      }}
+    >
+      <Flex
+        as="summary"
+        align="center"
+        justify="space-between"
+        gap="3"
+        py="3"
+        cursor="pointer"
+        listStyleType="none"
+        fontSize="1.1em"
+        fontWeight="semibold"
+        css={{ '&::-webkit-details-marker': { display: 'none' } }}
+      >
+        {title}
+        <Box as="span" data-section-chevron="" color={icon.default}>
+          <LuChevronDown size={16} aria-hidden="true" />
+        </Box>
+      </Flex>
+      <Box pb="4">{children}</Box>
+    </chakra.details>
+  );
+}
+
+function HadithTurnButton({
+  direction,
+  destination,
+  language,
+  disabled,
+  loading,
+  retry,
+  onClick,
+}: {
+  direction: 'previous' | 'next';
+  destination?: HadithEntry;
+  language: HadithLanguage;
+  disabled?: boolean;
+  loading?: boolean;
+  retry?: boolean;
+  onClick: () => void;
+}) {
+  const { text } = useSemanticColors();
+  const previous = direction === 'previous';
+  const label = previous
+    ? 'Previous hadith'
+    : retry
+      ? 'Retry next hadith'
+      : 'Next hadith';
+  const titleLanguage = language === 'en' && destination?.en ? 'en' : 'ar';
+  const title = destination?.[titleLanguage]?.title;
+  return (
+    <Button
+      aria-label={label}
+      variant="ghost"
+      size="sm"
+      disabled={disabled}
+      loading={loading}
+      onClick={onClick}
+      flex="1"
+      minW={0}
+      h="full"
+      py="2"
+      flexDirection={previous ? 'row' : 'row-reverse'}
+      justifyContent="start"
+      borderRadius="md"
+    >
+      <Box as="span" flexShrink={0} aria-hidden="true">
+        {previous ? <LuArrowLeft /> : <LuArrowRight />}
+      </Box>
+      <Stack as="span" gap="0" minW={0} align={previous ? 'start' : 'end'}>
+        <Text as="span" fontSize="xs" fontWeight="semibold">
+          {label}
+        </Text>
+        {title && (
+          <Text
+            as="span"
+            truncate
+            maxW="full"
+            fontSize="xs"
+            fontWeight="normal"
+            color={text.secondary}
+            lang={titleLanguage}
+            dir={titleLanguage === 'ar' ? 'rtl' : 'ltr'}
+          >
+            {title}
+          </Text>
+        )}
+      </Stack>
+    </Button>
+  );
 }
 
 export function HadithReader({
@@ -105,14 +227,17 @@ export function HadithReader({
   const [order, setOrder] = useState<HadithSortOrder>('number');
   const [selection, setSelection] = useState<HadithEntry>();
   const [sourceEntryId, setSourceEntryId] = useState<number>();
+  const [turning, setTurning] = useState<'previous' | 'next'>();
   const [restoredId] = useState(position?.uuid);
   const [language, setLanguage] = useState<HadithLanguage>(
     position?.id.startsWith('hadith-ar-') ? 'ar' : 'en'
   );
   const viewport = useRef<HTMLDivElement>(null);
+  const narration = useRef<HTMLDivElement>(null);
   const restoreOffset = useRef(position?.offset ?? 0);
   const passages = useInfiniteQuery({
     queryKey: ['hadith-list', source, search, grade, order],
+    staleTime: 60_000,
     initialPageParam: undefined as HadithListCursor | undefined,
     getNextPageParam: (page) =>
       page.next && (page.nextGrade || page.nextReference)
@@ -159,6 +284,9 @@ export function HadithReader({
   const isRestoring = detailId !== undefined;
   const entry = isRestoring ? detail.data : (selection ?? items[0]);
   const displayedLanguage = language === 'en' && entry?.en ? 'en' : 'ar';
+  const switchLanguageLabel =
+    language === 'en' ? 'Read in Arabic' : 'Read in English';
+  const pageScale = (textScale?.[displayedLanguage] ?? 100) / 100;
   const current = entry?.[displayedLanguage];
   const entryId = entry?.id;
   const activeSource = entry?.collections.some(
@@ -166,11 +294,36 @@ export function HadithReader({
   )
     ? source
     : undefined;
+  const collectionNumber = entry?.collections.find(
+    ({ source: collection }) => collection === source
+  )?.number;
+  useReadingSelection(
+    narration,
+    Boolean(activeSource && onPassageSelect),
+    (range) => {
+      if (entryId !== undefined)
+        onPassageSelect?.(
+          entryId,
+          displayedLanguage,
+          range.getBoundingClientRect()
+        );
+    }
+  );
   const index = items.findIndex(
     (item) =>
       item.id === entryId ||
       item.sourceEntries?.some(({ id }) => id === entryId)
   );
+  const previous = index > 0 ? items[index - 1] : undefined;
+  const next = index >= 0 ? items[index + 1] : undefined;
+  const canFindCurrent =
+    index < 0 &&
+    !search &&
+    Boolean(entry) &&
+    (grade === 'all' || grade === entry?.grade) &&
+    passages.hasNextPage;
+  const location = `${source}:${entryId ?? ''}:${order}:${grade}:${search}`;
+  const currentLocation = useRef(location);
   const loading =
     !entry && (isRestoring ? detail.isPending : passages.isPending);
   const failed = !entry && (isRestoring ? detail.isError : passages.isError);
@@ -183,6 +336,10 @@ export function HadithReader({
     },
     [entry, search]
   );
+
+  useLayoutEffect(() => {
+    currentLocation.current = location;
+  }, [location]);
 
   useLayoutEffect(() => {
     if (entryId === undefined || !viewport.current) return;
@@ -213,11 +370,56 @@ export function HadithReader({
       showTab(undefined);
   }
 
+  async function turn(direction: 'previous' | 'next') {
+    const loadedDestination = direction === 'previous' ? previous : next;
+    if (loadedDestination) {
+      choose(loadedDestination);
+      return;
+    }
+    if (turning) return;
+    setTurning(direction);
+    try {
+      let pageCount = passages.data?.pages.length ?? 0;
+      while (currentLocation.current === location) {
+        const result = await passages.fetchNextPage({ cancelRefetch: false });
+        if (
+          currentLocation.current !== location ||
+          result.isError ||
+          !result.data ||
+          result.data.pages.length <= pageCount
+        )
+          return;
+        pageCount = result.data.pages.length;
+        const ordered = uniqueHadithRows(
+          result.data.pages.flatMap((page) => page.items)
+        );
+        const currentIndex = ordered.findIndex(
+          (item) =>
+            item.id === entryId ||
+            item.sourceEntries?.some(({ id }) => id === entryId)
+        );
+        if (currentIndex >= 0) {
+          const destination =
+            ordered[currentIndex + (direction === 'previous' ? -1 : 1)];
+          if (destination) {
+            choose(destination);
+            return;
+          }
+          if (direction === 'previous') return;
+        }
+        if (!result.hasNextPage) return;
+      }
+    } finally {
+      setTurning(undefined);
+    }
+  }
+
   return (
     <Flex flex="1" minH={0} minW={0} position="relative">
       <ReadingSidebar
         activeTab={tab}
         width={drawerWidth}
+        drawerBottomInset={entry ? '14' : undefined}
         sections={onBookmark ? undefined : ['list']}
         listLabel="Hadiths"
         panelLabel="Hadith sidebar"
@@ -271,41 +473,11 @@ export function HadithReader({
         minH={0}
         minW={0}
         direction="column"
-        css={{ '& [lang="ar"]': { fontFamily: 'ArabicFont' } }}
+        css={[
+          tafsirReadingAppearance.viewport,
+          { '& [lang="ar"]': { fontFamily: hadithArabicFont } },
+        ]}
       >
-        <Flex
-          align="center"
-          justify="space-between"
-          gap="2"
-          wrap="wrap"
-          px="3"
-          py="2"
-          borderBottomWidth="1px"
-          borderColor={border.default}
-        >
-          <Heading as="h2" size="sm">
-            {hadithCollections[source].title}
-          </Heading>
-          <Flex gap="1" wrap="wrap">
-            <Button
-              size="xs"
-              variant="ghost"
-              aria-pressed={language === 'en'}
-              onClick={() => setLanguage('en')}
-            >
-              English
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              lang="ar"
-              aria-pressed={language === 'ar'}
-              onClick={() => setLanguage('ar')}
-            >
-              العربية
-            </Button>
-          </Flex>
-        </Flex>
         {loading ? (
           <Loader flex="1" />
         ) : failed ? (
@@ -337,15 +509,101 @@ export function HadithReader({
           >
             <Stack
               as="article"
-              gap="4"
-              maxW="48rem"
-              mx="auto"
-              px={{ base: '3', md: '8' }}
-              py="5"
+              gap={{ base: '5', md: '7' }}
+              css={tafsirReadingAppearance.page}
+              fontFamily={tafsirReadingAppearance.fontFamily}
+              fontSize={`${pageScale}rem`}
+              pt={{ base: '6', md: '12' }}
+              pb={{ base: '8', md: '12' }}
+              px={{ base: '1', md: '2' }}
               overflowWrap="anywhere"
             >
+              <Stack as="header" gap="3" textAlign="center">
+                <Flex
+                  position="relative"
+                  align="center"
+                  justify="center"
+                  px="8"
+                  minH="8"
+                >
+                  {collectionNumber && (
+                    <Text
+                      fontSize="0.875em"
+                      color={pageOrnament}
+                      letterSpacing="0.06em"
+                      fontVariantNumeric="tabular-nums"
+                    >
+                      Hadith {collectionNumber}
+                    </Text>
+                  )}
+                  <Tooltip
+                    content={switchLanguageLabel}
+                    positioning={{ placement: 'left' }}
+                  >
+                    <IconButton
+                      aria-label={switchLanguageLabel}
+                      variant="ghost"
+                      size="xs"
+                      position="absolute"
+                      insetInlineEnd="0"
+                      color={icon.default}
+                      onClick={() =>
+                        setLanguage(language === 'en' ? 'ar' : 'en')
+                      }
+                    >
+                      <LuLanguages aria-hidden="true" />
+                    </IconButton>
+                  </Tooltip>
+                </Flex>
+                <chakra.h2
+                  fontFamily="inherit"
+                  fontWeight="medium"
+                  fontSize={
+                    displayedLanguage === 'ar'
+                      ? { base: '2.125em', md: '2.5em' }
+                      : { base: '1.5em', md: '2em' }
+                  }
+                  lineHeight="1.35"
+                  textWrap="balance"
+                  lang={displayedLanguage}
+                  dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+                >
+                  {current.title}
+                </chakra.h2>
+                <Flex
+                  align="center"
+                  justify="center"
+                  gapX="3"
+                  gapY="1"
+                  wrap="wrap"
+                >
+                  <Text fontSize="0.875em" color={text.secondary}>
+                    {hadithGrades[entry.grade].en} ·{' '}
+                    <Box as="span" lang="ar" fontSize="1.25em">
+                      {entry.ar.grade || hadithGrades[entry.grade].ar}
+                    </Box>
+                  </Text>
+                </Flex>
+                <Flex
+                  aria-hidden="true"
+                  align="center"
+                  justify="center"
+                  gap="2.5"
+                  mt="1"
+                  color={pageOrnament}
+                >
+                  <Box w="10" borderTopWidth="1px" borderColor="currentColor" />
+                  <Box
+                    boxSize="1.5"
+                    transform="rotate(45deg)"
+                    borderWidth="1px"
+                    borderColor="currentColor"
+                  />
+                  <Box w="10" borderTopWidth="1px" borderColor="currentColor" />
+                </Flex>
+              </Stack>
               {language === 'en' && !entry.en && (
-                <Text role="status" fontSize="sm" color={icon.default}>
+                <Text role="status" fontSize="0.875em" color={icon.default}>
                   {entry.englishStatus === 'pending'
                     ? hadithEnglishStatus.pending
                     : hadithEnglishStatus.unavailable}
@@ -353,7 +611,7 @@ export function HadithReader({
               )}
               {entry.sourceEntries && (
                 <Stack gap="1" aria-label="Hadith source entries">
-                  <Text fontSize="sm" color={icon.default}>
+                  <Text fontSize="0.875em" color={icon.default}>
                     {entry.sourceEntries.length} source entries
                   </Text>
                   <Flex gap="1" wrap="wrap">
@@ -361,6 +619,10 @@ export function HadithReader({
                       <Button
                         key={id}
                         size="xs"
+                        fontSize="0.875em"
+                        whiteSpace="normal"
+                        h="auto"
+                        minH="6"
                         variant={entry.id === id ? 'subtle' : 'ghost'}
                         aria-pressed={entry.id === id}
                         onClick={() => {
@@ -373,21 +635,10 @@ export function HadithReader({
                   </Flex>
                 </Stack>
               )}
-              <Heading
-                as="h3"
-                size="md"
-                lang={displayedLanguage}
-                dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-              >
-                {current.title}
-              </Heading>
-              <Text fontSize="sm" color={text.secondary}>
-                {hadithGrades[entry.grade].en} ·{' '}
-                <span lang="ar">
-                  {entry.ar.grade || hadithGrades[entry.grade].ar}
-                </span>
-              </Text>
               <Box
+                ref={narration}
+                as="blockquote"
+                position="relative"
                 data-reading-line=""
                 data-reading-passage-uuid={entry.id}
                 data-reading-text-offset="0"
@@ -397,144 +648,151 @@ export function HadithReader({
                     ? `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`
                     : undefined
                 }
-                onMouseUp={() => {
-                  const selected = window.getSelection();
-                  if (
-                    activeSource &&
-                    selected?.rangeCount &&
-                    !selected.isCollapsed
-                  )
-                    onPassageSelect?.(
-                      entry.id,
-                      displayedLanguage,
-                      selected.getRangeAt(0).getBoundingClientRect()
-                    );
-                }}
               >
                 <Text
                   data-reading-text=""
                   dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                   lang={displayedLanguage}
                   whiteSpace="pre-wrap"
-                  fontSize={`${(displayedLanguage === 'ar' ? 1.35 : 1) * ((textScale?.[displayedLanguage] ?? 100) / 100)}rem`}
-                  lineHeight="1.9"
+                  fontSize={displayedLanguage === 'ar' ? '1.875em' : '1.125em'}
+                  lineHeight={displayedLanguage === 'ar' ? '1.85' : '1.75'}
                 >
                   {current.text}
                 </Text>
               </Box>
               {current.attribution && (
                 <Text
-                  fontSize="sm"
+                  fontSize={displayedLanguage === 'ar' ? '1.25em' : '0.875em'}
+                  color={text.secondary}
+                  textAlign="end"
                   lang={displayedLanguage}
                   dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                 >
                   {current.attribution}
                 </Text>
               )}
-              {current.explanation && (
-                <Box as="details">
-                  <Box as="summary">Explanation</Box>
-                  <Text
-                    whiteSpace="pre-wrap"
-                    lang={displayedLanguage}
-                    dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+              <Stack gap="0" fontSize="0.9375em" lineHeight="1.75">
+                {current.explanation && (
+                  <HadithPageSection
+                    key={entry.id}
+                    title="Explanation"
+                    defaultOpen
                   >
-                    {current.explanation}
-                  </Text>
-                </Box>
-              )}
-              {current.lessons.length > 0 && (
-                <Box as="details">
-                  <Box as="summary">Benefits</Box>
-                  <Box
-                    as="ul"
-                    ps="6"
-                    lang={displayedLanguage}
-                    dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-                  >
-                    {current.lessons.map((lesson, i) => (
-                      <li key={i}>{lesson}</li>
-                    ))}
-                  </Box>
-                </Box>
-              )}
-              {entry.reference && (
-                <Box as="details">
-                  <Box as="summary">Source references</Box>
-                  <Text dir="rtl" lang="ar" whiteSpace="pre-wrap">
-                    {entry.reference}
-                  </Text>
-                </Box>
-              )}
-              <Flex gap="2" align="center" wrap="wrap">
+                    <Text
+                      whiteSpace="pre-wrap"
+                      lang={displayedLanguage}
+                      dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+                      fontSize={
+                        displayedLanguage === 'ar' ? '1.5em' : undefined
+                      }
+                    >
+                      {current.explanation}
+                    </Text>
+                  </HadithPageSection>
+                )}
+                {current.lessons.length > 0 && (
+                  <HadithPageSection title="Benefits">
+                    <Stack
+                      as="ul"
+                      ps="6"
+                      gap="1"
+                      listStyleType="disc"
+                      lang={displayedLanguage}
+                      dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+                      fontSize={
+                        displayedLanguage === 'ar' ? '1.5em' : undefined
+                      }
+                    >
+                      {current.lessons.map((lesson, i) => (
+                        <li key={i}>{lesson}</li>
+                      ))}
+                    </Stack>
+                  </HadithPageSection>
+                )}
+                {entry.reference && (
+                  <HadithPageSection title="Source references">
+                    <Text
+                      dir="rtl"
+                      lang="ar"
+                      whiteSpace="pre-wrap"
+                      fontSize="1.5em"
+                      lineHeight="1.75"
+                    >
+                      {entry.reference}
+                    </Text>
+                  </HadithPageSection>
+                )}
+              </Stack>
+              <Flex
+                as="footer"
+                gap="2"
+                align="center"
+                justify="space-between"
+                wrap="wrap"
+                borderTopWidth="1px"
+                borderColor={border.default}
+                pt="3"
+              >
                 <Link
-                  fontSize="sm"
+                  fontSize="0.875em"
                   href={`https://hadeethenc.com/${displayedLanguage}/browse/hadith/${entry.id}`}
                   target="_blank"
                   rel="noreferrer"
                 >
                   HadeethEnc {entry.id}
                 </Link>
-                {activeSource &&
-                  onPassageSelect &&
-                  (!activeTool || activeTool === 'text-select') && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      onClick={(event) => {
-                        window.getSelection()?.removeAllRanges();
-                        onPassageSelect(
-                          entry.id,
-                          displayedLanguage,
-                          event.currentTarget.getBoundingClientRect()
-                        );
-                      }}
-                    >
-                      Passage actions
-                    </Button>
-                  )}
-              </Flex>
-              <Flex gap="2">
-                {index > 0 && (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => choose(items[index - 1]!)}
-                  >
-                    Previous
-                  </Button>
-                )}
-                {index >= 0 && (items[index + 1] || passages.hasNextPage) && (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    loading={!items[index + 1] && passages.isFetchingNextPage}
-                    onClick={async () => {
-                      const next = items[index + 1];
-                      if (next) {
-                        choose(next);
-                        return;
-                      }
-                      const result = await passages.fetchNextPage({
-                        cancelRefetch: false,
-                      });
-                      const loaded = uniqueHadithRows(
-                        result.data?.pages.flatMap((page) => page.items) ?? []
-                      )[index + 1];
-                      if (loaded) choose(loaded);
-                    }}
-                  >
-                    {passages.isFetchNextPageError
-                      ? 'Retry next hadith'
-                      : 'Next'}
-                  </Button>
-                )}
               </Flex>
             </Stack>
           </Box>
         ) : (
           <Flex flex="1" align="center" justify="center">
             <Text>No matching hadiths.</Text>
+          </Flex>
+        )}
+        {entry && (
+          <Flex
+            as="nav"
+            aria-label="Hadith navigation"
+            flexShrink={0}
+            minW={0}
+            borderTopWidth="1px"
+            borderColor={border.default}
+          >
+            <Flex
+              css={tafsirReadingAppearance.page}
+              fontFamily={tafsirReadingAppearance.fontFamily}
+              fontSize={`${pageScale}rem`}
+              flex="1"
+              gap="2"
+              py="1"
+              minW={0}
+              h="14"
+            >
+              <HadithTurnButton
+                direction="previous"
+                destination={previous}
+                language={language}
+                disabled={
+                  Boolean(turning && turning !== 'previous') ||
+                  (!previous && !canFindCurrent)
+                }
+                loading={turning === 'previous'}
+                onClick={() => void turn('previous')}
+              />
+              <HadithTurnButton
+                direction="next"
+                destination={next}
+                language={language}
+                disabled={
+                  Boolean(turning && turning !== 'next') ||
+                  (!canFindCurrent &&
+                    (index < 0 || (!next && !passages.hasNextPage)))
+                }
+                retry={!next && passages.isFetchNextPageError}
+                loading={turning === 'next'}
+                onClick={() => void turn('next')}
+              />
+            </Flex>
           </Flex>
         )}
       </Flex>

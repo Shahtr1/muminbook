@@ -31,6 +31,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   useState,
@@ -42,6 +43,7 @@ import { VscFilterFilled } from 'react-icons/vsc';
 import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { hadithArabicFont } from '../../fonts/hadithTypography';
 
 const gradePalettes = {
   sahih: 'green',
@@ -69,6 +71,7 @@ export type HadithGradeFilter = HadithGrade | 'all';
 
 const arabicTitleSize = { base: '19px', md: '21px' };
 const hadithRowHeight = { base: 108, md: 124 };
+const listFadeSize = 10;
 
 function titleLanguage(item: HadithEntry, language: HadithLanguage) {
   return language === 'en' && item.en ? 'en' : 'ar';
@@ -165,7 +168,7 @@ function HadithRow({
         <Text
           lang={displayedLanguage}
           dir={isArabic ? 'rtl' : 'ltr'}
-          fontFamily={isArabic ? 'ArabicFont' : undefined}
+          fontFamily={isArabic ? hadithArabicFont : undefined}
           fontSize={isArabic ? arabicTitleSize : undefined}
         >
           {title}
@@ -210,7 +213,7 @@ function HadithRow({
         lineClamp={isArabic ? 2 : 3}
         lang={displayedLanguage}
         dir={isArabic ? 'rtl' : 'ltr'}
-        fontFamily={isArabic ? 'ArabicFont' : undefined}
+        fontFamily={isArabic ? hadithArabicFont : undefined}
         textAlign="justify"
         w="full"
         lineHeight={isArabic ? '1.35' : '1.4'}
@@ -449,26 +452,39 @@ export function HadithSidebarList({
       : undefined;
   const displayedItems = pinned ? [pinned, ...items] : items;
   const selectedIndex = pinned ? 0 : currentIndex;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scroller = list?.element;
     if (
-      !list ||
       !scroller ||
       scroller.dataset.hadithList !== listKey ||
       selectedIndex < 0
     )
       return;
-    const selected = scroller
-      .querySelector('[aria-current="true"]')
-      ?.getBoundingClientRect();
-    const viewport = scroller.getBoundingClientRect();
-    if (
-      !selected ||
-      selected.top < viewport.top ||
-      selected.bottom > viewport.bottom
-    )
-      list.scrollToRow({ index: selectedIndex, align: 'center' });
-  }, [activeId, list, listKey, selectedIndex]);
+    const reveal = () => {
+      const { clientHeight, scrollHeight, scrollTop } = scroller;
+      if (!clientHeight) return false;
+      const rowTop = selectedIndex * rowHeight;
+      const scrollEnd = Math.max(0, scrollHeight - clientHeight);
+      const visibleTop = scrollTop + (scrollTop > 1 ? listFadeSize : 0);
+      const visibleBottom =
+        scrollTop +
+        clientHeight -
+        (scrollTop < scrollEnd - 1 ? listFadeSize : 0);
+      if (rowTop < visibleTop || rowTop + rowHeight > visibleBottom) {
+        scroller.scrollTop = Math.max(
+          0,
+          Math.min(scrollEnd, rowTop - (clientHeight - rowHeight) / 2)
+        );
+      }
+      return true;
+    };
+    if (reveal()) return;
+    const observer = new ResizeObserver(() => {
+      if (reveal()) observer.disconnect();
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [list, listKey, rowHeight, selectedIndex]);
   const loadIfNearEnd = useCallback(() => {
     if (
       hasNext &&
@@ -540,7 +556,7 @@ export function HadithSidebarList({
           flex="1"
           ps="2"
           scrollElement={list?.element ?? null}
-          fadeSize={10}
+          fadeSize={listFadeSize}
         >
           <List
             key={listKey}

@@ -27,8 +27,11 @@ const en = {
   text: 'English text for the reader fixture.',
   grade: 'Authentic hadith',
   attribution: '',
-  explanation: '',
-  lessons: [],
+  explanation: Array.from(
+    { length: 14 },
+    (_, index) => `Explanation paragraph ${index + 1} for the reader fixture.`
+  ).join('\n\n'),
+  lessons: ['A benefit from the reader fixture.'],
 };
 const record = {
   id: 65065,
@@ -37,6 +40,7 @@ const record = {
   englishStatus: 'available',
   grade: 'sahih',
   topics: [85],
+  reference: 'مرجع الحديث',
   collections: [{ source, number: '51' }],
   sourceEntries: [
     { id: 65065 },
@@ -127,8 +131,38 @@ for (const theme of ['light', 'dark']) {
     };
     const nextPage = Promise.withResolvers<void>();
     let nextPageRequests = 0;
+    let readingTextScale: { en?: number; ar?: number } = {};
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
+      if (
+        pathname === '/suhuf/annotations' &&
+        route.request().method() === 'POST'
+      ) {
+        const annotation = route.request().postDataJSON();
+        return route.fulfill({
+          status: 201,
+          json: {
+            ...annotation,
+            _id: 'hadith-highlight-fixture',
+            uuid: record.id,
+            passage: String(record.id),
+            edition: record.editions.en,
+            label: 'Sunan Abi Dawud 51',
+            kind: 'hadith',
+            status: 'current',
+            offset: 0,
+          },
+        });
+      }
+      if (pathname === '/suhuf/quran-reading-preferences') {
+        if (route.request().method() === 'PATCH') {
+          readingTextScale = {
+            ...readingTextScale,
+            ...route.request().postDataJSON().readingTextScale,
+          };
+        }
+        return route.fulfill({ json: { readingTextScale } });
+      }
       if (pathname === `/books/hadith/${source}`) {
         const order = searchParams.get('order');
         expect(['number', 'number-desc']).toContain(order);
@@ -170,16 +204,107 @@ for (const theme of ['light', 'dark']) {
     const passage = reader.locator('[data-reading-text]');
     await expect(passage).toHaveText(en.text, { timeout: 25_000 });
     await expect(passage).toHaveAttribute('lang', 'en');
-    await expect(passage).toHaveCSS('font-size', '16px');
+    await expect(passage).toHaveCSS('font-size', '18px');
+    await expect(passage).toHaveCSS('font-family', /Georgia/);
+    const heading = reader.getByRole('heading', { name: en.title });
+    await expect(reader.getByRole('heading', { name: book.label })).toHaveCount(
+      0
+    );
+    await expect(
+      reader.getByRole('button', { name: 'Read in Arabic' })
+    ).toBeVisible();
+    const navigation = page.getByRole('navigation', {
+      name: 'Hadith navigation',
+    });
+    const navTop = (await navigation.boundingBox())?.y;
+    await expect(
+      navigation.getByRole('button', { name: 'Previous hadith' })
+    ).toBeDisabled();
+    const explanation = reader.getByText(en.explanation, { exact: true });
+    await expect(explanation).toBeVisible();
+    await reader.getByText('Source references', { exact: true }).click();
+    const reference = reader.getByText(record.reference, { exact: true });
+    await expect(reference).toHaveCSS('font-family', /Amiri/);
+    await expect(reference).toHaveCSS('font-size', '22.5px');
+    await expect(reference).toBeVisible();
+    const fontSize = (element: Element) =>
+      Number.parseFloat(getComputedStyle(element).fontSize);
+    const originalHeadingSize = await heading.evaluate(fontSize);
+    const originalExplanationSize = await explanation.evaluate(fontSize);
+    const originalReferenceSize = await reference.evaluate(fontSize);
+    await page.getByRole('button', { name: 'Increase text size' }).click();
+    await expect
+      .poll(() => heading.evaluate(fontSize))
+      .toBeGreaterThan(originalHeadingSize);
+    await expect
+      .poll(() => explanation.evaluate(fontSize))
+      .toBeGreaterThan(originalExplanationSize);
+    await expect
+      .poll(() => reference.evaluate(fontSize))
+      .toBeGreaterThan(originalReferenceSize);
+    await expect(passage).toHaveCSS('font-size', '19.8px');
+    await reader.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect((await navigation.boundingBox())?.y).toBe(navTop);
+    await expect(
+      navigation.getByRole('button', { name: 'Next hadith' })
+    ).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'Decrease text size' }).click();
+    await expect(passage).toHaveCSS('font-size', '18px');
+    await navigation.getByRole('button', { name: 'Next hadith' }).click();
+    await expect(
+      reader.getByRole('heading', { name: 'Hadith fixture 2' })
+    ).toBeVisible();
+    await navigation.getByRole('button', { name: 'Previous hadith' }).click();
+    await expect(heading).toBeVisible();
     await reader.getByRole('button', { name: /Also in al-Nawawi/ }).click();
     await expect(passage).toHaveText(alternative.en.text);
     await reader.getByRole('button', { name: 'Source entry 1' }).click();
     await expect(passage).toHaveText(en.text);
-    await page.getByRole('button', { name: 'العربية' }).click();
+    await expect(
+      reader.getByRole('button', { name: 'Passage actions' })
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Highlight text' }).click();
+    const highlightRequest = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        new URL(request.url()).pathname === '/suhuf/annotations'
+    );
+    await passage.evaluate((node) => {
+      const range = document.createRange();
+      range.setStart(node.firstChild!, 0);
+      range.setEnd(node.firstChild!, 'English text'.length);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    });
+    expect((await highlightRequest).postDataJSON()).toMatchObject({
+      source,
+      passage: record.id,
+      language: 'en',
+      selectedText: 'English text',
+    });
+    await page
+      .getByRole('button', { name: 'Select text', exact: true })
+      .click();
+    await reader.getByRole('button', { name: 'Read in Arabic' }).click();
     await expect(passage).toHaveText(ar.text);
     await expect(passage).toHaveAttribute('dir', 'rtl');
-    await expect(passage).toHaveCSS('font-family', 'ArabicFont');
-    await page.getByRole('button', { name: 'English', exact: true }).click();
+    await expect(passage).toHaveCSS('font-family', /Amiri/);
+    await expect(passage).toHaveCSS('font-size', '30px');
+    await expect
+      .poll(() =>
+        page.evaluate(
+          async () =>
+            (await document.fonts.load('30px Amiri', 'نص الحديث')).length
+        )
+      )
+      .toBeGreaterThan(0);
+    await reader.screenshot({
+      path: info.outputPath('hadith-book-arabic.png'),
+    });
+    await reader.getByRole('button', { name: 'Read in English' }).click();
+    await reader.screenshot({ path: info.outputPath('hadith-book-page.png') });
 
     const rail = page.getByRole('button', { name: 'Hadiths', exact: true });
     await rail.click();
@@ -267,7 +392,7 @@ for (const theme of ['light', 'dark']) {
     await expect(reason).toHaveCSS('color', secondaryColor);
     await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
       'font-family',
-      'ArabicFont'
+      /Amiri/
     );
     await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
       'font-size',
@@ -289,7 +414,9 @@ for (const theme of ['light', 'dark']) {
     await topics.click();
     await rail.click();
     await expect(endRow).toHaveAttribute('aria-current', 'true');
-    await expect(endRow).toBeInViewport({ ratio: 1 });
+    await expect(
+      endRow.locator('xpath=ancestor::*[@role="listitem"]')
+    ).toBeInViewport({ ratio: 1 });
     await results.evaluate((list) => {
       list.scrollTop = 0;
     });
@@ -329,6 +456,13 @@ for (const theme of ['light', 'dark']) {
       await expect(sidebar).toBeHidden();
       await rail.click();
     }
+    await expect(nextRow).toHaveAttribute('aria-current', 'true');
+    await navigation.getByRole('button', { name: 'Next hadith' }).click();
+    await expect(
+      reader.getByRole('heading', { name: 'Hadith fixture 31' })
+    ).toBeVisible();
+    await navigation.getByRole('button', { name: 'Previous hadith' }).click();
+    if (info.project.name === 'mobile') await rail.click();
     await expect(nextRow).toHaveAttribute('aria-current', 'true');
     await rail.click();
     await rail.click();

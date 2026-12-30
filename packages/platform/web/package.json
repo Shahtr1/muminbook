@@ -24,6 +24,7 @@
     "./reading/divisions/DivisionRowFrame": "./src/reading/divisions/DivisionRowFrame.tsx",
     "./reading/divisions/QuranDivisionListContent": "./src/reading/divisions/QuranDivisionListContent.tsx",
     "./reading/hooks/useJuz": "./src/reading/hooks/useJuz.ts",
+    "./reading/hooks/useReadingSelection": "./src/reading/hooks/useReadingSelection.ts",
     "./reading/hooks/useQuranStructure": "./src/reading/hooks/useQuranStructure.ts",
     "./reading/hooks/useBooks": "./src/reading/hooks/useBooks.ts",
     "./reading/hooks/useSecondaryDivision": "./src/reading/hooks/useSecondaryDivision.ts",

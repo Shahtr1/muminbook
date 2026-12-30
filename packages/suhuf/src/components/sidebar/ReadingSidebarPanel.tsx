@@ -1,4 +1,4 @@
-import { chakra, Flex } from '@chakra-ui/react';
+import { chakra, Flex, type FlexProps } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaHighlighter, FaList, FaTags } from 'react-icons/fa';
@@ -173,6 +173,7 @@ export function ReadingSidebar({
   panelLabel = 'Book sidebar',
   listLabel = 'List',
   onTopicsSelect,
+  drawerBottomInset,
 }: {
   activeTab?: ReadingSidebarTab | 'topics';
   width?: number;
@@ -182,6 +183,7 @@ export function ReadingSidebar({
   panelLabel?: string;
   listLabel?: string;
   onTopicsSelect?: () => void;
+  drawerBottomInset?: FlexProps['bottom'];
 }) {
   const contentId = useId();
   const { border, icon, surface } = useSemanticColors();
@@ -258,7 +260,7 @@ export function ReadingSidebar({
           position="absolute"
           top={0}
           insetInlineStart="100%"
-          h="100%"
+          bottom={drawerBottomInset ?? 0}
           w={
             width === undefined
               ? {
