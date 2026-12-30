@@ -14,7 +14,11 @@ export const XModal = ({
   children,
   footer = null,
   showCloseButton = true,
+  motionPreset = 'scale',
+  backdropStyles,
   contentStyles,
+  positionerStyles,
+  finalFocusEl,
 }: {
   isOpen: boolean;
   onClose?: () => void;
@@ -22,7 +26,11 @@ export const XModal = ({
   children: ReactNode;
   footer?: ReactNode;
   showCloseButton?: boolean;
+  motionPreset?: Dialog.RootProps['motionPreset'];
+  backdropStyles?: SystemStyleObject;
   contentStyles?: SystemStyleObject;
+  positionerStyles?: SystemStyleObject;
+  finalFocusEl?: () => HTMLElement | null;
 }) => {
   const appearance = useContext(WindowAppearanceContext);
   const isMobile = useBreakpointValue({
@@ -34,12 +42,13 @@ export const XModal = ({
     <Dialog.Root
       open={isOpen}
       placement="center"
-      motionPreset="scale"
+      motionPreset={motionPreset}
       scrollBehavior="inside"
       closeOnEscape={Boolean(onClose)}
       closeOnInteractOutside={Boolean(onClose)}
       trapFocus
       preventScroll
+      finalFocusEl={finalFocusEl}
       onOpenChange={(e) => {
         if (!e.open) {
           onClose?.();
@@ -47,9 +56,9 @@ export const XModal = ({
       }}
     >
       <Portal>
-        <Dialog.Backdrop />
+        <Dialog.Backdrop css={backdropStyles} />
 
-        <Dialog.Positioner>
+        <Dialog.Positioner css={positionerStyles}>
           <Dialog.Content
             aria-label={typeof title === 'string' ? title : undefined}
             width={isMobile ? 'calc(100% - 32px)' : undefined}

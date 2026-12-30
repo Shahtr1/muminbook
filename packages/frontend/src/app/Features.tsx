@@ -1,9 +1,10 @@
 import { Sidebar } from '@muminbook/web/ui/sidebar/Sidebar';
 import { Box, Flex, useBreakpointValue } from '@chakra-ui/react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useMatch } from 'react-router-dom';
 import { featureData } from '@/app/navigation/featureData';
 
 export const Features = () => {
+  const isFamilyTree = useMatch('/features/family-tree') !== null;
   const isSmallScreen = useBreakpointValue({
     base: true,
     sm: false,
@@ -27,7 +28,7 @@ export const Features = () => {
         flex="1"
         minW={0}
         minH={0}
-        p={!isSmallScreen ? 5 : undefined}
+        p={!isSmallScreen && !isFamilyTree ? 5 : undefined}
         overflowY="auto"
       >
         <Outlet />

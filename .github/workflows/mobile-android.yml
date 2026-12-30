@@ -34,6 +34,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Run Android integration tests
         id: android-integration
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 36
@@ -41,12 +42,37 @@ jobs:
           target: google_apis
           # Run the WebView with GLES on the headless runner.
           emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
-          script: cd packages/frontend/android && bash gradlew :app:connectedDebugAndroidTest --console=plain
+          script: bash .github/scripts/run-android-integration.sh
       - name: Upload Android integration test reports
-        if: failure() && steps.android-integration.outcome == 'failure'
+        if: steps.android-integration.outcome == 'failure'
         uses: actions/upload-artifact@v7
         with:
           name: android-integration-test-reports
           path: |
             packages/frontend/android/app/build/outputs/androidTest-results/connected/
+            packages/frontend/android/app/build/outputs/connected-diagnostics/
             packages/frontend/android/app/build/reports/androidTests/connected/
+      - name: Retry Android integration after a device disconnect
+        id: android-integration-retry
+        if: steps.android-integration.outcome == 'failure' && steps.android-integration.outputs.transport_lost == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          avd-name: integration-retry
+          emulator-port: 5556
+          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/scripts/run-android-integration.sh
+      - name: Upload Android integration retry reports
+        if: failure() && steps.android-integration-retry.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-integration-retry-reports
+          path: |
+            packages/frontend/android/app/build/outputs/androidTest-results/connected/
+            packages/frontend/android/app/build/outputs/connected-diagnostics/
+            packages/frontend/android/app/build/reports/androidTests/connected/
+      - name: Require Android integration to pass
+        if: steps.android-integration.outcome == 'failure' && steps.android-integration-retry.outcome == 'skipped'
+        run: exit 1

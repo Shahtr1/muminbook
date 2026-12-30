@@ -8,6 +8,7 @@ import type {
 import {
   documentBlock,
   documentBlockText,
+  quranAyahUuid,
   suhufFileTabLimitMessage,
 } from '@muminbook/core';
 import type { ResourceSummary } from '@muminbook/web/files/resources';
@@ -113,20 +114,6 @@ interface QuranReaderJump {
   tabId: string;
   uuid: number;
   revision: number;
-}
-
-export function quranAyahUuid(
-  surahs: Surah[],
-  surahNumber: number,
-  ayah: number
-) {
-  if (!Number.isSafeInteger(ayah) || ayah < 1) return;
-  let previousAyat = 0;
-  for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
-    if (surah.uuid === surahNumber)
-      return ayah <= surah.totalAyat ? previousAyat + ayah : undefined;
-    previousAyat += surah.totalAyat;
-  }
 }
 
 interface WorkspaceData {

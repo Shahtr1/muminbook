@@ -343,7 +343,7 @@ for (const scenario of [
   });
 }
 
-test('Android Sada queues the next surah, reports a failed transfer and retries it', async ({
+test('Android Sada queues the next surah and offers a manual retry after automatic recovery fails', async ({
   page,
 }, info) => {
   await sadaSession(page, {
@@ -409,8 +409,6 @@ test('Android Sada queues the next surah, reports a failed transfer and retries 
             case 'beginBatch':
               return { token: 'test-batch' };
             case 'enqueue':
-              if (html.dataset.failed === options.key)
-                delete html.dataset.failed;
               enqueued.push(options.key);
               html.dataset.enqueued = enqueued.join(',');
               break;
@@ -420,7 +418,9 @@ test('Android Sada queues the next surah, reports a failed transfer and retries 
                   key,
                   html.dataset.completed?.split(',').includes(key)
                     ? { state: 'ready', url: 'file:///saved.mp3' }
-                    : html.dataset.failed === key
+                    : html.dataset.failed === key &&
+                        enqueued.filter((recording) => recording === key)
+                          .length <= 2
                       ? { state: 'failed', reason: 503 }
                       : { state: 'active', progress: 0.25 },
                 ])
@@ -469,14 +469,17 @@ test('Android Sada queues the next surah, reports a failed transfer and retries 
   await html.evaluate((element) => {
     element.dataset.failed = '7:2';
   });
+  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2,7:2');
   await expect(sada.getByText('Audio server returned HTTP 503')).toBeVisible();
   await expect(
     sada.getByRole('img', { name: 'Al-Fatihah downloaded' })
   ).toBeVisible();
-  await click(
-    sada.getByRole('button', { name: 'Retry download for Al-Baqarah' })
-  );
-  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2,7:2');
+  const retry = sada.getByRole('button', {
+    name: 'Retry download for Al-Baqarah',
+  });
+  await expect(retry).toBeEnabled();
+  await click(retry);
+  await expect(html).toHaveAttribute('data-enqueued', '7:1,7:2,7:2,7:2');
   await html.evaluate((element) => {
     element.dataset.completed = '7:1,7:2';
   });

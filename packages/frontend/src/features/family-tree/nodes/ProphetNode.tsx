@@ -1,40 +1,62 @@
-import { Box, Flex } from '@chakra-ui/react';
+import { Grid, chakra } from '@chakra-ui/react';
+import type { Node, NodeProps } from '@xyflow/react';
+import type { createFamilyTree } from '../createFamilyTree';
 import {
   CommonTextNode,
   TreeNode,
 } from '@/features/family-tree/nodes/TreeNode';
+import { ProphetFrame, ProphetFrameTooltip } from './ProphetFrame';
+import {
+  muhammadCard,
+  prophetFrameColor,
+  prophetFrames,
+} from '../prophetFrames';
 
-export const ProphetNode = ({ data }) => {
-  const isBig = data.ulul_azm;
-  const lastProphet = data.uuid === 'muhammad';
+export const ProphetNode = ({
+  data,
+}: NodeProps<Node<ReturnType<typeof createFamilyTree>[number]['data']>>) => {
+  const tone = prophetFrameColor(data.uuid);
+  const { width, height } =
+    data.uuid === 'muhammad' ? muhammadCard : prophetFrames[tone];
   return (
     <TreeNode handles={data.handles}>
-      <Flex
-        borderRadius="sm"
-        bg="node"
-        color="white"
-        w={lastProphet ? '120px' : isBig ? '90px' : '75px'}
-        h={lastProphet ? '60px' : isBig ? '50px' : '40px'}
+      <Grid
+        data-prophet-card={tone}
+        data-featured-prophet={data.uuid === 'muhammad' || undefined}
         position="relative"
-        align="center"
+        bg="green.800"
+        bgGradient="to-br"
+        gradientFrom="green.800"
+        gradientTo="green.900"
+        boxShadow="0 1px 3px rgba(0, 24, 17, 0.24)"
+        color="white"
+        w={`${width}px`}
+        minH={`${height}px`}
+        templateColumns={`${height}px minmax(0, 1fr)`}
       >
-        <Flex w="50%" bg="white" h="100%" position="relative">
-          <img src={`/images/frames/${data.timeline}.png`} />
-          <Box
-            w="65%"
-            h="70%"
-            top="50%"
-            left="50%"
-            transform="translate(-50%, -50%)"
-            bgImage={`url("/images/prophets_and_caliphs/pngs/${data.uuid}.png")`}
-            bgSize="contain"
-            bgRepeat="no-repeat"
-            backgroundPosition="center"
-            position="absolute"
-          />
-        </Flex>
+        <ProphetFrame tone={tone} uuid={data.uuid} />
         <CommonTextNode data={data} onCard />
-      </Flex>
+        {data.openProphet && (
+          <ProphetFrameTooltip tone={tone}>
+            <chakra.button
+              type="button"
+              position="absolute"
+              inset="0"
+              cursor="pointer"
+              aria-haspopup="dialog"
+              aria-label={`About ${data.islamicName || data.arabicName || data.uuid}`}
+              _focusVisible={{
+                outline: '2px solid',
+                outlineColor: 'green.300',
+              }}
+              onClick={(event) => {
+                event.stopPropagation();
+                data.openProphet?.(data.uuid, event.currentTarget);
+              }}
+            />
+          </ProphetFrameTooltip>
+        )}
+      </Grid>
     </TreeNode>
   );
 };
