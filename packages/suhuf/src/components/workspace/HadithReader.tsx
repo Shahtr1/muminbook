@@ -147,9 +147,10 @@ function HadithTurnButton({
       flex="1"
       minW={0}
       h="full"
+      px="2"
       py="2"
       flexDirection={previous ? 'row' : 'row-reverse'}
-      justifyContent="start"
+      justifyContent="flex-start"
       borderRadius="md"
     >
       <Box as="span" flexShrink={0} aria-hidden="true">
@@ -217,7 +218,7 @@ export function HadithReader({
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
   onTextScaleChange?: (change: number) => void;
 }) {
-  const { border, icon, text } = useSemanticColors();
+  const { border, icon, surface, text } = useSemanticColors();
   const [tab, setTab] = useState<
     SuhufReadingFileSettings['sidebar'] | 'topics'
   >(initialListOpen ? 'list' : undefined);
@@ -523,8 +524,8 @@ export function HadithReader({
                   position="relative"
                   align="center"
                   justify="center"
-                  px="8"
-                  minH="8"
+                  px="10"
+                  minH="9"
                 >
                   {collectionNumber && (
                     <Text
@@ -542,11 +543,17 @@ export function HadithReader({
                   >
                     <IconButton
                       aria-label={switchLanguageLabel}
-                      variant="ghost"
-                      size="xs"
+                      variant="outline"
+                      size="sm"
+                      boxSize="9"
+                      borderRadius="md"
+                      borderColor={border.default}
+                      bg={surface.base}
                       position="absolute"
                       insetInlineEnd="0"
-                      color={icon.default}
+                      color={text.primary}
+                      _hover={{ bg: icon.hover }}
+                      css={{ '& svg': { boxSize: '18px' } }}
                       onClick={() =>
                         setLanguage(language === 'en' ? 'ar' : 'en')
                       }
@@ -755,44 +762,40 @@ export function HadithReader({
             aria-label="Hadith navigation"
             flexShrink={0}
             minW={0}
+            w="full"
+            h="14"
+            gap="2"
+            px={{ base: '3', md: '5' }}
+            py="1"
             borderTopWidth="1px"
             borderColor={border.default}
+            fontFamily={tafsirReadingAppearance.fontFamily}
+            fontSize={`${pageScale}rem`}
           >
-            <Flex
-              css={tafsirReadingAppearance.page}
-              fontFamily={tafsirReadingAppearance.fontFamily}
-              fontSize={`${pageScale}rem`}
-              flex="1"
-              gap="2"
-              py="1"
-              minW={0}
-              h="14"
-            >
-              <HadithTurnButton
-                direction="previous"
-                destination={previous}
-                language={language}
-                disabled={
-                  Boolean(turning && turning !== 'previous') ||
-                  (!previous && !canFindCurrent)
-                }
-                loading={turning === 'previous'}
-                onClick={() => void turn('previous')}
-              />
-              <HadithTurnButton
-                direction="next"
-                destination={next}
-                language={language}
-                disabled={
-                  Boolean(turning && turning !== 'next') ||
-                  (!canFindCurrent &&
-                    (index < 0 || (!next && !passages.hasNextPage)))
-                }
-                retry={!next && passages.isFetchNextPageError}
-                loading={turning === 'next'}
-                onClick={() => void turn('next')}
-              />
-            </Flex>
+            <HadithTurnButton
+              direction="previous"
+              destination={previous}
+              language={language}
+              disabled={
+                Boolean(turning && turning !== 'previous') ||
+                (!previous && !canFindCurrent)
+              }
+              loading={turning === 'previous'}
+              onClick={() => void turn('previous')}
+            />
+            <HadithTurnButton
+              direction="next"
+              destination={next}
+              language={language}
+              disabled={
+                Boolean(turning && turning !== 'next') ||
+                (!canFindCurrent &&
+                  (index < 0 || (!next && !passages.hasNextPage)))
+              }
+              retry={!next && passages.isFetchNextPageError}
+              loading={turning === 'next'}
+              onClick={() => void turn('next')}
+            />
           </Flex>
         )}
       </Flex>

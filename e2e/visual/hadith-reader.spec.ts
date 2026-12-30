@@ -264,13 +264,32 @@ for (const theme of ['light', 'dark']) {
     await expect(reader.getByRole('heading', { name: book.label })).toHaveCount(
       0
     );
-    await expect(
-      reader.getByRole('button', { name: 'Read in Arabic' })
-    ).toBeVisible();
+    const languageButton = reader.getByRole('button', {
+      name: 'Read in Arabic',
+    });
+    await expect(languageButton).toBeVisible();
+    await expect(languageButton).toHaveCSS('width', '36px');
+    await expect(languageButton).toHaveCSS('border-top-width', '1px');
+    await expect(languageButton.locator('svg')).toHaveCSS('width', '18px');
     const navigation = page.getByRole('navigation', {
       name: 'Hadith navigation',
     });
     const navTop = (await navigation.boundingBox())?.y;
+    const [previousArrow, nextArrow] = await Promise.all(
+      ['Previous hadith', 'Next hadith'].map((name) =>
+        navigation
+          .getByRole('button', { name, exact: true })
+          .locator('svg')
+          .boundingBox()
+      )
+    );
+    const navBounds = (await navigation.boundingBox())!;
+    const startInset = previousArrow!.x - navBounds.x;
+    const endInset =
+      navBounds.x + navBounds.width - nextArrow!.x - nextArrow!.width;
+    expect(startInset).toBeGreaterThan(12);
+    expect(startInset).toBeLessThan(36);
+    expect(endInset).toBeCloseTo(startInset, 0);
     await expect(
       navigation.getByRole('button', { name: 'Previous hadith' })
     ).toBeDisabled();
