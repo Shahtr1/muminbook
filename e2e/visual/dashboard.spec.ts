@@ -622,6 +622,7 @@ test('the Android Adhan widget opens Prayers without an account', async ({
   await mockAndroidPrayers(page, 'prayers');
   await page.goto('/login');
   await expect(page).toHaveURL('/prayers');
+  await expect(page).toHaveTitle('Prayers');
   await expect(
     page.getByRole('button', { name: 'Prayer settings' })
   ).toBeVisible();
