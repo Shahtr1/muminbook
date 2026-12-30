@@ -27,8 +27,10 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  type Ref,
 } from 'react';
 import type { SuhufPosition, SuhufReadingFileSettings } from '../../types';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
@@ -64,6 +66,9 @@ export function HadithReader({
   bookmarkPending,
   readOnly,
   drawerWidth,
+  bookRoot,
+  initialListOpen,
+  onListOpenChange,
   textScale,
   activeTool,
   onToolSelect,
@@ -82,6 +87,9 @@ export function HadithReader({
   bookmarkPending?: boolean;
   readOnly?: boolean;
   drawerWidth?: number;
+  bookRoot?: Ref<HTMLDivElement>;
+  initialListOpen?: boolean;
+  onListOpenChange?: (open: boolean) => void;
   textScale?: Partial<Record<HadithLanguage, number>>;
   activeTool?: 'text-select' | 'highlight' | 'comment';
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
@@ -90,7 +98,7 @@ export function HadithReader({
   const { border, icon, text } = useSemanticColors();
   const [tab, setTab] = useState<
     SuhufReadingFileSettings['sidebar'] | 'topics'
-  >();
+  >(initialListOpen ? 'list' : undefined);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [grade, setGrade] = useState<HadithGradeFilter>('all');
@@ -134,8 +142,12 @@ export function HadithReader({
       }>(`/books/hadith/${source}?${query}`, { signal });
     },
   });
-  const items = uniqueHadithRows(
-    passages.data?.pages.flatMap((page) => page.items) ?? []
+  const items = useMemo(
+    () =>
+      uniqueHadithRows(
+        passages.data?.pages.flatMap((page) => page.items) ?? []
+      ),
+    [passages.data]
   );
   const detailId = sourceEntryId ?? (selection ? undefined : restoredId);
   const detail = useQuery({
@@ -188,10 +200,17 @@ export function HadithReader({
     }
   }, [entryId, language, activeSource, onPositionChange]);
 
+  function showTab(next: typeof tab) {
+    setTab(next);
+    if ((tab === 'list') !== (next === 'list'))
+      onListOpenChange?.(next === 'list');
+  }
+
   function choose(item: HadithEntry) {
     setSourceEntryId(undefined);
     setSelection(item);
-    setTab(undefined);
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches)
+      showTab(undefined);
   }
 
   return (
@@ -202,8 +221,8 @@ export function HadithReader({
         sections={onBookmark ? undefined : ['list']}
         listLabel="Hadiths"
         panelLabel="Hadith sidebar"
-        onSelect={(next) => setTab(tab === next ? undefined : next)}
-        onTopicsSelect={() => setTab(tab === 'topics' ? undefined : 'topics')}
+        onSelect={(next) => showTab(tab === next ? undefined : next)}
+        onTopicsSelect={() => showTab(tab === 'topics' ? undefined : 'topics')}
       >
         {tab === 'list' ? (
           <HadithSidebarList
@@ -211,15 +230,18 @@ export function HadithReader({
               items,
               source,
               language,
-              activeId: entryId,
+              activeId: sourceEntryId ?? entryId ?? restoredId,
               onSelect: (id) => {
-                const item = items.find((candidate) => candidate.id === id);
+                const item =
+                  items.find((candidate) => candidate.id === id) ??
+                  (entry?.id === id ? entry : undefined);
                 if (item) choose(item);
               },
               nextPageError: passages.isFetchNextPageError,
               onLoadNext: () =>
                 void passages.fetchNextPage({ cancelRefetch: false }),
             }}
+            current={entry}
             grade={grade}
             order={order}
             search={searchInput}
@@ -244,6 +266,7 @@ export function HadithReader({
         ) : null}
       </ReadingSidebar>
       <Flex
+        ref={bookRoot}
         flex="1"
         minH={0}
         minW={0}

@@ -28,8 +28,15 @@ import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { XSearch } from '@muminbook/web/ui/XSearch';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { useEffect, useState, type ReactNode } from 'react';
-import { LuArrowDownUp } from 'react-icons/lu';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { LuArrowDownUp, LuInfo } from 'react-icons/lu';
 import type { IconType } from 'react-icons';
 import { VscFilterFilled } from 'react-icons/vsc';
 import { List, useListCallbackRef, type RowComponentProps } from 'react-window';
@@ -61,6 +68,7 @@ function HadithGradePill({ grade }: { grade: HadithGrade }) {
 export type HadithGradeFilter = HadithGrade | 'all';
 
 const arabicTitleSize = { base: '19px', md: '21px' };
+const hadithRowHeight = { base: 108, md: 124 };
 
 function titleLanguage(item: HadithEntry, language: HadithLanguage) {
   return language === 'en' && item.en ? 'en' : 'ar';
@@ -83,6 +91,13 @@ interface HadithRowProps {
   onLoadNext: () => void;
 }
 
+function isCurrentHadith(item: HadithEntry, activeId?: number) {
+  return (
+    item.id === activeId ||
+    Boolean(item.sourceEntries?.some(({ id }) => id === activeId))
+  );
+}
+
 function HadithRow({
   index,
   style,
@@ -99,7 +114,13 @@ function HadithRow({
   const item = items[index];
   if (!item) {
     return (
-      <Flex style={style} {...ariaAttributes} justify="center" align="center">
+      <Flex
+        style={style}
+        {...ariaAttributes}
+        justify="center"
+        align="center"
+        minH="20"
+      >
         {nextPageError ? (
           <Button variant="ghost" size="xs" onClick={onLoadNext}>
             Retry next page
@@ -135,10 +156,7 @@ function HadithRow({
     <DivisionRowFrame
       style={style}
       ariaAttributes={ariaAttributes}
-      isSelected={
-        item.id === activeId ||
-        Boolean(item.sourceEntries?.some(({ id }) => id === activeId))
-      }
+      isSelected={isCurrentHadith(item, activeId)}
       onClick={() => onSelect(item.id)}
       borderColor={border.default}
       hoverColor={suhufSidebarHover}
@@ -182,19 +200,20 @@ function HadithRow({
           color={icon.default}
           fontSize={{ base: '10px', md: '12px' }}
           lineHeight="1.3"
+          lineClamp={2}
           textAlign="start"
         >
           {reason}
         </Text>
       )}
       <Text
-        lineClamp={3}
+        lineClamp={isArabic ? 2 : 3}
         lang={displayedLanguage}
         dir={isArabic ? 'rtl' : 'ltr'}
         fontFamily={isArabic ? 'ArabicFont' : undefined}
         textAlign="justify"
         w="full"
-        lineHeight={isArabic ? '1.55' : '1.4'}
+        lineHeight={isArabic ? '1.35' : '1.4'}
         fontSize={isArabic ? arabicTitleSize : { base: '10px', md: '13px' }}
         fontWeight={{ base: 'normal', md: 'medium' }}
       >
@@ -228,10 +247,32 @@ const gradeOptions = {
   other: <HadithGradePill grade="other" />,
 } satisfies Record<HadithGradeFilter, ReactNode>;
 
+const gradeDescriptions: Partial<
+  Record<HadithGradeFilter, { label: string; text: string }>
+> = {
+  sahih: {
+    label: 'Sahih',
+    text: 'Authentic. Meets the strict criteria for sound transmission.',
+  },
+  hasan: {
+    label: 'Hasan',
+    text: 'Good. An accepted report graded below Sahih.',
+  },
+  daif: {
+    label: 'Da‘if',
+    text: 'Weak. Falls short of the criteria for Sahih or Hasan.',
+  },
+  other: {
+    label: 'Other grades',
+    text: 'More specific or qualified grades. See the hadith for its exact grade.',
+  },
+};
+
 function HadithListMenu<Value extends string>({
   label,
   title,
   choices,
+  descriptions,
   value,
   defaultValue,
   icon: MenuIcon,
@@ -240,17 +281,24 @@ function HadithListMenu<Value extends string>({
   label: string;
   title: string;
   choices: Record<Value, ReactNode>;
+  descriptions?: Partial<Record<Value, { label: string; text: string }>>;
   value: Value;
   defaultValue: Value;
   icon: IconType;
   onChange: (value: Value) => void;
 }) {
-  const { icon, surface } = useSemanticColors();
+  const { icon, surface, text } = useSemanticColors();
   const [open, setOpen] = useState(false);
+  const [info, setInfo] = useState<string>();
+  const infoId = useId();
+  function changeOpen(next: boolean) {
+    setOpen(next);
+    if (!next) setInfo(undefined);
+  }
   return (
     <Popover.Root
       open={open}
-      onOpenChange={(details) => setOpen(details.open)}
+      onOpenChange={(details) => changeOpen(details.open)}
       positioning={{ placement: 'bottom-end', strategy: 'fixed', gutter: 4 }}
     >
       <Popover.Trigger asChild>
@@ -289,23 +337,62 @@ function HadithListMenu<Value extends string>({
               onValueChange={(details) => {
                 if (!Object.hasOwn(choices, details.value)) return;
                 onChange(details.value as Value);
-                setOpen(false);
+                changeOpen(false);
               }}
             >
-              {Object.entries<ReactNode>(choices).map(([key, name]) => (
-                <RadioGroup.Item
-                  key={key}
-                  value={key}
-                  px="2"
-                  py="1.5"
-                  borderRadius="sm"
-                  _hover={{ bg: suhufSidebarHover }}
-                >
-                  <RadioGroup.ItemHiddenInput />
-                  <RadioGroup.ItemIndicator />
-                  <RadioGroup.ItemText>{name}</RadioGroup.ItemText>
-                </RadioGroup.Item>
-              ))}
+              {Object.entries<ReactNode>(choices).map(([key, name]) => {
+                const description = descriptions?.[key as Value];
+                const expanded = info === key;
+                const descriptionId = `${infoId}-${key}`;
+                return (
+                  <Stack key={key} gap="0">
+                    <Flex align="center">
+                      <RadioGroup.Item
+                        value={key}
+                        flex="1"
+                        px="2"
+                        py="1.5"
+                        borderRadius="sm"
+                        _hover={{ bg: suhufSidebarHover }}
+                      >
+                        <RadioGroup.ItemHiddenInput />
+                        <RadioGroup.ItemIndicator />
+                        <RadioGroup.ItemText>{name}</RadioGroup.ItemText>
+                      </RadioGroup.Item>
+                      {description && (
+                        <chakra.button
+                          type="button"
+                          aria-label={`About ${description.label}`}
+                          title={`About ${description.label}`}
+                          aria-expanded={expanded}
+                          aria-controls={expanded ? descriptionId : undefined}
+                          display="grid"
+                          placeItems="center"
+                          boxSize="24px"
+                          flexShrink={0}
+                          borderRadius="sm"
+                          color={icon.default}
+                          _hover={{ bg: suhufSidebarHover }}
+                          onClick={() => setInfo(expanded ? undefined : key)}
+                        >
+                          <LuInfo size={15} aria-hidden="true" />
+                        </chakra.button>
+                      )}
+                    </Flex>
+                    {description && expanded && (
+                      <Text
+                        id={descriptionId}
+                        fontSize="xs"
+                        color={text.secondary}
+                        px="2"
+                        py="1.5"
+                      >
+                        {description.text}
+                      </Text>
+                    )}
+                  </Stack>
+                );
+              })}
             </RadioGroup.Root>
           </XPopoverContent>
         </Popover.Positioner>
@@ -316,6 +403,7 @@ function HadithListMenu<Value extends string>({
 
 export function HadithSidebarList({
   rows,
+  current,
   grade,
   order,
   search,
@@ -330,6 +418,7 @@ export function HadithSidebarList({
   onRetry,
 }: {
   rows: HadithRowProps;
+  current?: HadithEntry;
   grade: HadithGradeFilter;
   order: HadithSortOrder;
   search: string;
@@ -345,27 +434,66 @@ export function HadithSidebarList({
 }) {
   const [list, setList] = useListCallbackRef(null);
   const listKey = `${rows.source}:${grade}:${order}:${search.trim()}`;
-  const [visible, setVisible] = useState<{ key: string; stop: number }>();
-  const rowHeight = useSafeBreakpointValue({ base: 80, md: 96 }) ?? 80;
-  const { items, language, nextPageError, onLoadNext } = rows;
+  const visible = useRef<{ key: string; stop: number }>(undefined);
+  const rowHeight =
+    useSafeBreakpointValue(hadithRowHeight) ?? hadithRowHeight.base;
+  const { items, activeId, nextPageError, onLoadNext } = rows;
+  const currentIndex = items.findIndex((item) =>
+    isCurrentHadith(item, activeId)
+  );
+  const pinned =
+    currentIndex < 0 &&
+    !search.trim() &&
+    (grade === 'all' || current?.grade === grade)
+      ? current
+      : undefined;
+  const displayedItems = pinned ? [pinned, ...items] : items;
+  const selectedIndex = pinned ? 0 : currentIndex;
   useEffect(() => {
+    const scroller = list?.element;
+    if (
+      !list ||
+      !scroller ||
+      scroller.dataset.hadithList !== listKey ||
+      selectedIndex < 0
+    )
+      return;
+    const selected = scroller
+      .querySelector('[aria-current="true"]')
+      ?.getBoundingClientRect();
+    const viewport = scroller.getBoundingClientRect();
+    if (
+      !selected ||
+      selected.top < viewport.top ||
+      selected.bottom > viewport.bottom
+    )
+      list.scrollToRow({ index: selectedIndex, align: 'center' });
+  }, [activeId, list, listKey, selectedIndex]);
+  const loadIfNearEnd = useCallback(() => {
     if (
       hasNext &&
       !fetching &&
       !nextPageError &&
-      visible?.key === listKey &&
-      visible.stop >= items.length - 4
+      visible.current?.key === listKey &&
+      visible.current.stop >= displayedItems.length - 4
     )
       onLoadNext();
   }, [
     fetching,
     hasNext,
-    items.length,
+    displayedItems.length,
     listKey,
     nextPageError,
     onLoadNext,
-    visible,
   ]);
+  useEffect(loadIfNearEnd, [loadIfNearEnd]);
+  const onRowsRendered = useCallback(
+    ({ stopIndex }: { stopIndex: number }) => {
+      visible.current = { key: listKey, stop: stopIndex };
+      loadIfNearEnd();
+    },
+    [listKey, loadIfNearEnd]
+  );
   return (
     <Flex flex="1" minH={0} direction="column" gap="1">
       <Flex gap="1" align="center" ps="2" pe="1" flexShrink={0}>
@@ -389,6 +517,7 @@ export function HadithSidebarList({
           label="Filter hadith grades"
           title="Hadith grades"
           choices={gradeOptions}
+          descriptions={gradeDescriptions}
           value={grade}
           defaultValue="all"
           icon={VscFilterFilled}
@@ -416,30 +545,17 @@ export function HadithSidebarList({
           <List
             key={listKey}
             listRef={setList}
+            data-hadith-list={listKey}
             aria-label="Hadith results"
             className={suhufScrollbarClassName}
             style={{ height: '100%', width: '100%' }}
             rowComponent={HadithRow}
-            rowProps={rows}
-            rowCount={rows.items.length + (hasNext ? 1 : 0)}
-            rowHeight={(index) => {
-              const item = items[index];
-              if (!item) return rowHeight;
-              return (
-                rowHeight +
-                (titleLanguage(item, language) === 'ar' ? 36 : 0) +
-                (englishFallback(item, language) ? 32 : 0) +
-                (item.sourceEntries ? 18 : 0)
-              );
-            }}
+            rowProps={{ ...rows, items: displayedItems }}
+            rowCount={displayedItems.length + (hasNext ? 1 : 0)}
+            rowHeight={rowHeight}
+            rowKey={(index) => displayedItems[index]?.id ?? 'pending'}
             overscanCount={2}
-            onRowsRendered={({ stopIndex }) => {
-              setVisible((current) =>
-                current?.key === listKey && current.stop === stopIndex
-                  ? current
-                  : { key: listKey, stop: stopIndex }
-              );
-            }}
+            onRowsRendered={onRowsRendered}
           />
         </ScrollFade>
       )}

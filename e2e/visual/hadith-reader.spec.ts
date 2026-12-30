@@ -107,6 +107,7 @@ for (const theme of ['light', 'dark']) {
       [`/books/hadith/${source}/${pending.id}`]: pending,
     };
     const nextPage = Promise.withResolvers<void>();
+    let nextPageRequests = 0;
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
       if (pathname === `/books/hadith/${source}`) {
@@ -117,6 +118,7 @@ for (const theme of ['light', 'dark']) {
             json: { items: [pending], next: null, nextGrade: null },
           });
         if (searchParams.has('after')) {
+          nextPageRequests += 1;
           expect(searchParams.get('after')).toBe(String(firstPage.at(-1)?.id));
           expect(searchParams.get('afterRef')).toBe('82');
           await nextPage.promise;
@@ -131,7 +133,9 @@ for (const theme of ['light', 'dark']) {
         return route.fulfill({
           json: {
             items:
-              order === 'number-desc' ? [...firstPage].reverse() : firstPage,
+              order === 'number-desc'
+                ? firstPage.slice(1).reverse()
+                : firstPage,
             next: order === 'number-desc' ? null : firstPage.at(-1)?.id,
             nextReference: order === 'number-desc' ? null : '82',
           },
@@ -168,6 +172,12 @@ for (const theme of ['light', 'dark']) {
       name: /#51.*Sahih.*Example hadith/,
     });
     await expect(firstRow).toBeVisible();
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
+    await expect(firstRow).toHaveCSS('border-inline-start-width', '0px');
+    await expect(firstRow).not.toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)'
+    );
     await expect(firstRow.getByText('2 source entries')).toBeVisible();
     const secondaryColor = await firstRow
       .getByText('2 source entries')
@@ -244,9 +254,37 @@ for (const theme of ['light', 'dark']) {
       'font-size',
       info.project.name === 'mobile' ? '19px' : '21px'
     );
+    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
+      '-webkit-line-clamp',
+      '2'
+    );
+    await expect(
+      weakRow.locator('xpath=ancestor::*[@role="listitem"]')
+    ).toHaveCSS('height', info.project.name === 'mobile' ? '108px' : '124px');
     await expect(weakRow).not.toContainText('#');
     expect((await search.boundingBox())?.y).toBe(headerTop);
     await expect(filter).toBeVisible();
+
+    const endRow = sidebar.getByRole('button', { name: /^#82.*Sahih/ });
+    await endRow.click();
+    await topics.click();
+    await rail.click();
+    await expect(endRow).toHaveAttribute('aria-current', 'true');
+    await expect(endRow).toBeInViewport({ ratio: 1 });
+    await results.evaluate((list) => {
+      list.scrollTop = 0;
+    });
+    const virtualRows = await results.evaluate((list) => ({
+      rendered: list.querySelectorAll('[role="listitem"]').length,
+      visible: Math.ceil(
+        list.clientHeight /
+          (list.firstElementChild?.getBoundingClientRect().height || 1)
+      ),
+    }));
+    expect(virtualRows.rendered).toBeLessThanOrEqual(virtualRows.visible + 6);
+    expect(nextPageRequests).toBe(1);
+    await firstRow.click();
+    if (info.project.name === 'mobile') await rail.click();
 
     const sort = sidebar.getByRole('button', {
       name: 'Sort hadiths',
@@ -261,9 +299,21 @@ for (const theme of ['light', 'dark']) {
       sorting.getByRole('radio', { name: 'Number ascending' })
     ).toBeChecked();
     await sorting.getByText('Number descending', { exact: true }).click();
+    await expect(firstRow).toHaveAttribute('aria-current', 'true');
+    await expect(firstRow).toBeInViewport({ ratio: 1 });
     await expect(
-      sidebar.getByRole('button', { name: /^#82.*Sahih/ })
-    ).toBeVisible();
+      sidebar.getByText('Current hadith', { exact: true })
+    ).toHaveCount(0);
+    const nextRow = sidebar.getByRole('button', { name: /^#82.*Sahih/ });
+    await nextRow.click();
+    if (info.project.name === 'mobile') {
+      await expect(sidebar).toBeHidden();
+      await rail.click();
+    }
+    await expect(nextRow).toHaveAttribute('aria-current', 'true');
+    await rail.click();
+    await rail.click();
+    await expect(nextRow).toHaveAttribute('aria-current', 'true');
 
     await filter.click();
     const grades = page.getByRole('dialog', { name: 'Hadith grades' });
@@ -289,6 +339,22 @@ for (const theme of ['light', 'dark']) {
     expect(
       pillTops.every((top, index) => index === 0 || top > pillTops[index - 1]!)
     ).toBe(true);
+    await expect(grades.getByRole('button', { name: /^About / })).toHaveCount(
+      4
+    );
+    await expect(
+      grades.getByRole('button', { name: 'About All grades' })
+    ).toHaveCount(0);
+    const hasanInfo = grades.getByRole('button', { name: 'About Hasan' });
+    await hasanInfo.click();
+    await expect(hasanInfo).toHaveAttribute('aria-expanded', 'true');
+    await expect(grades.getByText(/An accepted report/)).toBeVisible();
+    await grades.screenshot({ path: info.outputPath('hadith-grade-info.png') });
+    await expect(
+      grades.getByRole('radio', { name: 'All grades' })
+    ).toBeChecked();
+    await hasanInfo.click();
+    await expect(grades.getByText(/An accepted report/)).toBeHidden();
     await grades.getByText('Da‘if', { exact: true }).click();
     await expect(
       sidebar.getByRole('button', { name: /Example hadith/ })
@@ -300,5 +366,7 @@ for (const theme of ['light', 'dark']) {
     );
     await expect(passage).toHaveAttribute('lang', 'ar');
     await expect(reader.getByText('Da‘if · ضعيف')).toBeVisible();
+    if (info.project.name === 'mobile') await rail.click();
+    await expect(weakRow).toHaveAttribute('aria-current', 'true');
   });
 }

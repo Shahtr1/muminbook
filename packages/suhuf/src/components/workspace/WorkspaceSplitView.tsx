@@ -311,13 +311,27 @@ function PanelContent({
         flex="1"
         minH={0}
         minW={0}
-        ref={bookRoot}
         css={suhufAnnotationControlStyles}
       >
         <HadithReader
           key={source}
           source={source}
           position={position}
+          bookRoot={bookRoot}
+          initialListOpen={
+            !onDestinationSelect &&
+            readingSettings?.sidebar === 'list' &&
+            readingSettings.sidebarOpen
+          }
+          onListOpenChange={
+            onDestinationSelect
+              ? undefined
+              : (open) =>
+                  updateReadingFile(source, () => ({
+                    sidebar: 'list',
+                    sidebarOpen: open,
+                  }))
+          }
           onPositionChange={
             onDestinationSelect ? ignoreHadithPosition : savePosition
           }

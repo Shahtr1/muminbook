@@ -209,13 +209,13 @@ export function ConnectionReader({
         minH={0}
         minW={0}
         position="relative"
-        ref={bookRoot}
         css={suhufAnnotationControlStyles}
       >
         <HadithReader
           key={`${tabId}:${jump.revision}`}
           source={tab.source}
           position={initial}
+          bookRoot={bookRoot}
           onPositionChange={savePosition}
           readOnly
           textScale={{ en: textScale, ar: textScale }}
