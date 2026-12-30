@@ -1,0 +1,624 @@
+{
+  "info": {
+    "name": "HadeethEnc APIs",
+    "description": "Keyless REST API, official bulk exports, and service discovery. Documentation and reuse terms: https://hadeethenc.com/en/api-docs",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "hadeethenc_origin",
+      "value": "https://hadeethenc.com",
+      "type": "string",
+      "description": "HadeethEnc website and API origin."
+    },
+    {
+      "key": "hadeethenc_language",
+      "value": "en",
+      "type": "string",
+      "description": "Translation language. See List languages for supported codes."
+    },
+    {
+      "key": "hadeethenc_category_id",
+      "value": "1",
+      "type": "string",
+      "description": "Topic ID from the category tree."
+    },
+    {
+      "key": "hadeethenc_id",
+      "value": "2962",
+      "type": "string",
+      "description": "Example entry with references to Sahih al-Bukhari 6864 and Sahih Muslim 1678."
+    },
+    {
+      "key": "hadeethenc_english_version",
+      "value": "1.25.0",
+      "type": "string",
+      "description": "Version printed in the English CSV export."
+    }
+  ],
+  "item": [
+    {
+      "name": "REST API v1",
+      "item": [
+        {
+          "name": "List languages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/languages",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "languages"
+              ]
+            },
+            "description": "List language codes and their native names."
+          }
+        },
+        {
+          "name": "List main categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/categories/roots?language={{hadeethenc_language}}",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "roots"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                }
+              ]
+            },
+            "description": "List top-level topics and entry counts."
+          }
+        },
+        {
+          "name": "List all categories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/categories/list?language={{hadeethenc_language}}",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "categories",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                }
+              ]
+            },
+            "description": "List topics with parent IDs for building the category tree."
+          }
+        },
+        {
+          "name": "List entries in a category",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/hadeeths/list?language={{hadeethenc_language}}&category_id={{hadeethenc_category_id}}&page=1&per_page=20",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hadeeths",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{hadeethenc_category_id}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Follow the pagination metadata. An entry can appear in multiple categories."
+          }
+        },
+        {
+          "name": "Get one entry in English",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/hadeeths/one?language={{hadeethenc_language}}&id={{hadeethenc_id}}",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hadeeths",
+                "one"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                },
+                {
+                  "key": "id",
+                  "value": "{{hadeethenc_id}}"
+                }
+              ]
+            },
+            "description": "Read the translation, grade, attribution, explanation, benefits, and Arabic text."
+          }
+        },
+        {
+          "name": "Get one entry with Arabic references",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/hadeeths/one?language=ar&id={{hadeethenc_id}}",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hadeeths",
+                "one"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "ar"
+                },
+                {
+                  "key": "id",
+                  "value": "{{hadeethenc_id}}"
+                }
+              ]
+            },
+            "description": "Read detailed source references and vocabulary for the same provider entry ID."
+          }
+        },
+        {
+          "name": "Get multiple entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/hadeeths/multiple?language={{hadeethenc_language}}&ids=2962,4560",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hadeeths",
+                "multiple"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                },
+                {
+                  "key": "ids",
+                  "value": "2962,4560"
+                }
+              ]
+            },
+            "description": "The API omits IDs unavailable in the requested language."
+          }
+        },
+        {
+          "name": "Search entries",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/api/v1/hadeeths/search?language={{hadeethenc_language}}&phrase=intention",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "hadeeths",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "{{hadeethenc_language}}"
+                },
+                {
+                  "key": "phrase",
+                  "value": "intention"
+                }
+              ]
+            },
+            "description": "Search by a phrase of 3 to 120 characters. No matches return HTTP 204."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bulk exports",
+      "item": [
+        {
+          "name": "Download English SQLite",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/en/browse/download/en/sqlite",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "en",
+                "browse",
+                "download",
+                "en",
+                "sqlite"
+              ]
+            },
+            "description": "The archive contains en.sqlite with entries, categories, and their relationships."
+          }
+        },
+        {
+          "name": "Download Arabic SQLite",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/en/browse/download/ar/sqlite",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "en",
+                "browse",
+                "download",
+                "ar",
+                "sqlite"
+              ]
+            },
+            "description": "Join ar.sqlite by provider entry ID for Arabic references and word meanings."
+          }
+        },
+        {
+          "name": "Download English CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/csv"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/en/browse/download/en/csv",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "en",
+                "browse",
+                "download",
+                "en",
+                "csv"
+              ]
+            },
+            "description": "Read the publisher, update date, and version from the leading metadata."
+          }
+        },
+        {
+          "name": "Download English Excel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "*/*"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/en/browse/download/en",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "en",
+                "browse",
+                "download",
+                "en"
+              ]
+            },
+            "description": "Download the official English spreadsheet."
+          }
+        },
+        {
+          "name": "Check English export version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/en/check/en/v{{hadeethenc_english_version}}",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "en",
+                "check",
+                "en",
+                "v{{hadeethenc_english_version}}"
+              ]
+            },
+            "description": "Check the version from the English CSV. The response is HTML."
+          }
+        }
+      ],
+      "description": "All languages and PDF editions: https://hadeethenc.com/en/home#downloads\n\nUse the English export as the entry list. Match Arabic references by entry ID and check ar_version against the Arabic row version before treating revisions as aligned."
+    },
+    {
+      "name": "Service and MCP",
+      "item": [
+        {
+          "name": "Get API health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/health",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get API catalog",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/linkset+json, application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/.well-known/api-catalog",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                ".well-known",
+                "api-catalog"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get OpenAPI specification",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/openapi.json",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "openapi.json"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get MCP server card",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/.well-known/mcp/server-card.json",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                ".well-known",
+                "mcp",
+                "server-card.json"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Initialize MCP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/mcp/",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "mcp",
+                ""
+              ]
+            },
+            "description": "Use the returned MCP session ID on subsequent requests if the server supplies one.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-06-18\",\n    \"capabilities\": {},\n    \"clientInfo\": {\n      \"name\": \"postman\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "List MCP tools",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json, text/event-stream"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "MCP-Protocol-Version",
+                "value": "2025-06-18"
+              }
+            ],
+            "url": {
+              "raw": "{{hadeethenc_origin}}/mcp/",
+              "host": [
+                "{{hadeethenc_origin}}"
+              ],
+              "path": [
+                "mcp",
+                ""
+              ]
+            },
+            "description": "List the published tools and their argument schemas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\",\n  \"params\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

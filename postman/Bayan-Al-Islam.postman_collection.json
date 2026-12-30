@@ -1,0 +1,134 @@
+{
+  "info": {
+    "name": "Bayan Al Islam APIs",
+    "description": "Localized introductory Islamic content and its source information. Swagger documentation: https://arrawdah.byenah.com/swagger/",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "bayan_api_base",
+      "value": "https://arrawdah.byenah.com",
+      "type": "string",
+      "description": "Bayan Al Islam API host with published Swagger documentation."
+    },
+    {
+      "key": "bayan_language",
+      "value": "en",
+      "type": "string",
+      "description": "Language code for Bayan Al Islam content."
+    },
+    {
+      "key": "bayan_content_id",
+      "value": "5337",
+      "type": "string",
+      "description": "Example content ID from the Bayan Al Islam Swagger documentation."
+    }
+  ],
+  "item": [
+    {
+      "name": "List languages",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{bayan_api_base}}/{{bayan_language}}/Api/languages/list",
+          "host": [
+            "{{bayan_api_base}}"
+          ],
+          "path": [
+            "{{bayan_language}}",
+            "Api",
+            "languages",
+            "list"
+          ]
+        },
+        "description": "Get available language codes."
+      }
+    },
+    {
+      "name": "List content for Muslims",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{bayan_api_base}}/{{bayan_language}}/Api/content/muslims/list",
+          "host": [
+            "{{bayan_api_base}}"
+          ],
+          "path": [
+            "{{bayan_language}}",
+            "Api",
+            "content",
+            "muslims",
+            "list"
+          ]
+        },
+        "description": "Browse the paginated catalog for Muslim readers."
+      }
+    },
+    {
+      "name": "List content for non-Muslims",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{bayan_api_base}}/{{bayan_language}}/Api/content/non-muslims/list",
+          "host": [
+            "{{bayan_api_base}}"
+          ],
+          "path": [
+            "{{bayan_language}}",
+            "Api",
+            "content",
+            "non-muslims",
+            "list"
+          ]
+        },
+        "description": "Browse the paginated introductory catalog for non-Muslim readers."
+      }
+    },
+    {
+      "name": "Get one content item",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{bayan_api_base}}/{{bayan_language}}/Api/id/{{bayan_content_id}}",
+          "host": [
+            "{{bayan_api_base}}"
+          ],
+          "path": [
+            "{{bayan_language}}",
+            "Api",
+            "id",
+            "{{bayan_content_id}}"
+          ]
+        },
+        "description": "Get the selected item and its source information."
+      }
+    }
+  ]
+}
