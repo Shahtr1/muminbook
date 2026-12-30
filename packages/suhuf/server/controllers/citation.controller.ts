@@ -1,6 +1,7 @@
 import type {
   DocumentCitationAddress,
   DocumentCitation,
+  HadithLanguage,
 } from '@muminbook/core';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
@@ -13,7 +14,8 @@ export interface CitationProviders {
   resolvePassage: (
     source: string,
     uuid: number,
-    includeQuotation?: boolean
+    includeQuotation?: boolean,
+    language?: HadithLanguage
   ) => Promise<
     | {
         citation: DocumentCitation;
@@ -39,8 +41,8 @@ export function createPassageCitationHandler({
 }: CitationProviders) {
   return catchErrors(async (req, res) => {
     const userId = await getUserId(req);
-    const { source, uuid } = passageCitationQuery.parse(req.query);
-    const passage = await resolvePassage(source, uuid, true);
+    const { source, uuid, language } = passageCitationQuery.parse(req.query);
+    const passage = await resolvePassage(source, uuid, true, language);
     appAssert(passage, NOT_FOUND, 'The cited passage is unavailable');
     const { relatedAddresses, ...resolved } = passage;
     const files = await findBacklinks(

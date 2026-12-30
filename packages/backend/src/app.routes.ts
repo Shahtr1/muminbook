@@ -11,6 +11,7 @@ import {
   createSuhufRouter,
   createCitationRouter,
   createAnnotationRouter,
+  createHadithRouter,
   completeSuhufOpening,
   detachDeletedFiles,
   deleteSuhuf,
@@ -199,5 +200,6 @@ export function registerRoutes(app: Express) {
 
   // Released clients continue to use the former catalog and division paths.
   app.use('/books/offline', offlineBookRoutes(authenticate()));
+  app.use('/books/hadith', authenticate(), createHadithRouter());
   app.use('/books', authenticate(), booksRoutes);
 }

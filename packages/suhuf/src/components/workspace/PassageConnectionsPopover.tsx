@@ -1,5 +1,6 @@
 import {
   createNameSearch,
+  isHadithCollection,
   quranReferenceSource,
   type DocumentCitation,
 } from '@muminbook/core';
@@ -350,15 +351,19 @@ function SelectionConnections({
   const origin = books.find((book) => book.uuid === selection?.source);
   const uuid = selection?.passage?.uuid;
   const source = selection?.source;
+  const language = selection?.language;
+  const hadith = isHadithCollection(source);
   const isReference = source === quranReferenceSource;
   const lookup = useQuery({
-    queryKey: [...citationQueryKey, source, uuid],
-    queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
+    queryKey: [...citationQueryKey, source, uuid, language],
+    queryFn: ({ signal }) =>
+      getPassageCitation(source!, uuid!, signal, language),
     enabled: Boolean(
       connectionPopoverOpen &&
       uuid &&
       source &&
       (isReference ||
+        hadith ||
         (origin?.sourceMetadata?.provider === 'quran-foundation' &&
           isQuranReadingSource(source)))
     ),
@@ -378,22 +383,25 @@ function SelectionConnections({
   const candidates =
     selection?.passage &&
     (isReference ||
+      hadith ||
       (isQuranReadingSource(selection.source) &&
         origin?.sourceMetadata?.provider === 'quran-foundation'))
       ? eligibleConnectionBooks(books).filter(
           (book) =>
             book.uuid !== selection.source &&
-            book.sourceMetadata?.provider ===
-              (isReference
-                ? 'quran-foundation'
-                : origin?.sourceMetadata?.provider)
+            (hadith
+              ? isHadithCollection(book.uuid)
+              : book.sourceMetadata?.provider ===
+                (isReference
+                  ? 'quran-foundation'
+                  : origin?.sourceMetadata?.provider))
         )
       : [];
   const related = useQueries({
     queries: candidates.map((book) => ({
-      queryKey: [...citationQueryKey, book.uuid, uuid],
+      queryKey: [...citationQueryKey, book.uuid, uuid, language],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getPassageCitation(book.uuid, uuid!, signal),
+        getPassageCitation(book.uuid, uuid!, signal, language),
       enabled: connectionPopoverOpen && Boolean(uuid),
       retry: false,
       meta: fileAvailabilityQueryMeta,
@@ -540,7 +548,9 @@ function SelectionConnections({
                 onApply={(sources) => {
                   if (uuid)
                     open(sources, {
-                      id: `ayah-${uuid}`,
+                      id: hadith
+                        ? `hadith-${language ?? 'en'}-${uuid}`
+                        : `ayah-${uuid}`,
                       uuid,
                       word: 0,
                       offset: 0,
@@ -616,6 +626,7 @@ function DirectAnnotationSelection({
       input: {
         source: selection.source,
         passage: selection.passage.uuid,
+        language: selection.language,
         selectedText,
         textOffset: selection.textOffset,
         color: 'yellow',
@@ -649,6 +660,7 @@ function DirectAnnotationSelection({
     <BookCommentPopover
       source={selection.source}
       passage={selection.passage.uuid}
+      language={selection.language}
       selectedText={selection.selectedText.trim()}
       textOffset={selection.textOffset}
       anchorRect={selection.rect}

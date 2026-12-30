@@ -184,6 +184,10 @@ export function useBookHighlights(
       for (const annotation of current) {
         const parts = partsByPassage.get(annotation.uuid);
         if (!parts) continue;
+        const edition = parts[0]?.closest<HTMLElement>('[data-reading-edition]')
+          ?.dataset.readingEdition;
+        if (edition && !annotation.pending && edition !== annotation.edition)
+          continue;
         // Mounted lines may start partway through the source passage.
         const range = highlightRange(
           parts,

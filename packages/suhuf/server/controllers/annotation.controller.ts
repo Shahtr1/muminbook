@@ -1,7 +1,9 @@
 import {
   bookAnnotationText,
+  hadithEditionLanguage,
   matchBookAnnotationText,
   type DocumentCitation,
+  type HadithLanguage,
 } from '@muminbook/core';
 import {
   BAD_REQUEST,
@@ -28,7 +30,8 @@ import {
 export type ResolveAnnotationPassage = (
   source: string,
   uuid: number,
-  includeQuotation: boolean
+  includeQuotation: boolean,
+  language?: HadithLanguage
 ) => Promise<
   { citation: DocumentCitation; quotationText?: string } | undefined
 >;
@@ -49,7 +52,12 @@ export const createAnnotationHandler = (
       const saved = await SuhufAnnotationModel.findOne(requestFilter).lean();
       if (saved) return res.status(CREATED).json(saved);
     }
-    const resolved = await resolvePassage(input.source, input.passage, true);
+    const resolved = await resolvePassage(
+      input.source,
+      input.passage,
+      true,
+      input.language
+    );
     appAssert(resolved?.quotationText, NOT_FOUND, 'The passage is unavailable');
     const address = resolved.citation.address;
     appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
@@ -123,7 +131,12 @@ export const createBookmarkHandler = (
   catchErrors(async (req, res) => {
     const owner = await getUserId(req);
     const input = createBookmarkSchema.parse(req.body);
-    const resolved = await resolvePassage(input.source, input.passage, false);
+    const resolved = await resolvePassage(
+      input.source,
+      input.passage,
+      false,
+      input.language
+    );
     appAssert(resolved, NOT_FOUND, 'The passage is unavailable');
     const address = resolved.citation.address;
     appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
@@ -175,16 +188,25 @@ export const listAnnotationsHandler = (
       .limit(101)
       .lean();
     const page = annotations.slice(0, 100);
-    const firstBySource = new Map(page.map((item) => [item.source, item.uuid]));
+    function editionKey(item: (typeof page)[number]) {
+      const language = hadithEditionLanguage(item.edition);
+      return language ? `${item.source}:${item.uuid}:${language}` : item.source;
+    }
+    const firstByEditionKey = new Map(
+      page.map((item) => [editionKey(item), item])
+    );
     const editions = new Map(
       await Promise.all(
-        [...firstBySource].map(async ([source, uuid]) => {
-          const current = await resolvePassage(source, uuid, false).catch(
-            () => undefined
-          );
+        [...firstByEditionKey].map(async ([key, item]) => {
+          const current = await resolvePassage(
+            item.source,
+            item.uuid,
+            false,
+            hadithEditionLanguage(item.edition)
+          ).catch(() => undefined);
           const address = current?.citation.address;
           return [
-            source,
+            key,
             address && 'edition' in address ? address.edition : undefined,
           ] as const;
         })
@@ -195,7 +217,7 @@ export const listAnnotationsHandler = (
       items: page.map((annotation) => ({
         ...annotation,
         status:
-          annotation.edition === editions.get(annotation.source)
+          annotation.edition === editions.get(editionKey(annotation))
             ? 'current'
             : 'changed',
       })),

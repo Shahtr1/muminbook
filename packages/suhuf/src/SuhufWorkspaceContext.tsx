@@ -1,5 +1,6 @@
 import type {
   DocumentCitation,
+  HadithLanguage,
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
@@ -71,6 +72,7 @@ import { selectedBookAnnotationText } from './bookAnnotationSelection';
 
 export interface ConnectionSelection {
   source: string;
+  language?: HadithLanguage;
   direction: Direction;
   passage?: Pick<QuranPassage, 'uuid'> &
     Partial<Pick<QuranPassage, 'ayahNumber' | 'divisions'>>;
@@ -176,7 +178,8 @@ interface WorkspaceContext extends WorkspaceData {
     direction: Direction,
     play?: () => void,
     rect?: DOMRect,
-    intent?: 'highlight' | 'comment'
+    intent?: 'highlight' | 'comment',
+    language?: HadithLanguage
   ) => void;
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
@@ -293,13 +296,15 @@ export function SuhufProvider({
       direction: Direction,
       play?: () => void,
       rect?: DOMRect,
-      intent?: 'highlight' | 'comment'
+      intent?: 'highlight' | 'comment',
+      language?: HadithLanguage
     ) => {
       const annotation = intent
         ? selectedBookAnnotationText(passage.uuid)
         : undefined;
       setConnectionSelection({
         source,
+        language,
         passage,
         direction,
         rect: rect ?? selectionRect(),
@@ -760,7 +765,12 @@ export function SuhufProvider({
         } else {
           if (entry.position.uuid === undefined)
             throw new Error('History location is missing a passage');
-          await getPassageCitation(entry.source.source, entry.position.uuid);
+          await getPassageCitation(
+            entry.source.source,
+            entry.position.uuid,
+            undefined,
+            entry.position.id.startsWith('hadith-ar-') ? 'ar' : undefined
+          );
         }
         if (request !== historyRequest.current) return;
         if (

@@ -1,6 +1,8 @@
 import { Button, Flex } from '@chakra-ui/react';
 import {
   QuranDivisionType,
+  isHadithCollection,
+  type HadithLanguage,
   quranAyahUuid,
   type QuranDivisionColors,
   type QuranPassage,
@@ -70,6 +72,7 @@ import {
 import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
+import { HadithReader } from './HadithReader';
 import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
@@ -81,6 +84,8 @@ const EditorViewPanel = lazy(() =>
   }))
 );
 
+function ignoreHadithPosition() {}
+
 function PanelContent({
   panel,
   width,
@@ -90,7 +95,10 @@ function PanelContent({
   panel: SuhufPanel;
   width: number;
   divisionColors?: QuranDivisionColors;
-  onDestinationSelect?: (passage: QuranPassage) => void;
+  onDestinationSelect?: (
+    passage: Pick<QuranPassage, 'uuid'>,
+    language?: HadithLanguage
+  ) => void;
 }) {
   const { surface } = useSemanticColors();
   const {
@@ -139,36 +147,40 @@ function PanelContent({
   const currentBookmark = bookmarkQuery.data?.items.find(
     (item) => item.type === 'bookmark' && item.uuid === currentPassage?.uuid
   );
-  const toggleBookmark = useCallback(async () => {
-    if (!panel.source || !currentPassage || isPending || bookmarkLock.current)
-      return;
-    bookmarkLock.current = true;
-    setBookmarkPending(true);
-    try {
-      const data =
-        bookmarkData ?? (await refetchBookmark({ throwOnError: true })).data;
-      const bookmark = data?.items.find(
-        (item) => item.type === 'bookmark' && item.uuid === currentPassage.uuid
-      );
-      if (bookmark) await deleteBookAnnotation(bookmark._id);
-      else await createBookBookmark(panel.source, currentPassage.uuid);
-      toast.success(bookmark ? 'Bookmark removed' : 'Bookmark added');
-      await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
-    } catch {
-      toast.error(new Error('Could not update this bookmark. Try again.'));
-    } finally {
-      bookmarkLock.current = false;
-      setBookmarkPending(false);
-    }
-  }, [
-    bookmarkData,
-    currentPassage,
-    isPending,
-    panel.source,
-    queryClient,
-    refetchBookmark,
-    toast,
-  ]);
+  const toggleBookmark = useCallback(
+    async (uuid = currentPassage?.uuid, language?: HadithLanguage) => {
+      if (!panel.source || !uuid || isPending || bookmarkLock.current) return;
+      bookmarkLock.current = true;
+      setBookmarkPending(true);
+      try {
+        const data =
+          bookmarkData ?? (await refetchBookmark({ throwOnError: true })).data;
+        const bookmark = data?.items.find(
+          (item) => item.type === 'bookmark' && item.uuid === uuid
+        );
+        if (bookmark) await deleteBookAnnotation(bookmark._id);
+        else if (language)
+          await createBookBookmark(panel.source, uuid, language);
+        else await createBookBookmark(panel.source, uuid);
+        toast.success(bookmark ? 'Bookmark removed' : 'Bookmark added');
+        await queryClient.invalidateQueries({ queryKey: annotationQueryKey });
+      } catch {
+        toast.error(new Error('Could not update this bookmark. Try again.'));
+      } finally {
+        bookmarkLock.current = false;
+        setBookmarkPending(false);
+      }
+    },
+    [
+      bookmarkData,
+      currentPassage,
+      isPending,
+      panel.source,
+      queryClient,
+      refetchBookmark,
+      toast,
+    ]
+  );
   useEffect(() => {
     if (!panel.active || panel.fileType !== 'reading' || onDestinationSelect)
       return;
@@ -290,6 +302,65 @@ function PanelContent({
     panel.scrollPosition,
     legacyPanePositions(panel.direction, identity)
   );
+
+  if (panel.fileType === 'reading' && isHadithCollection(panel.source)) {
+    const source = panel.source;
+    return (
+      <Flex
+        position="relative"
+        flex="1"
+        minH={0}
+        minW={0}
+        ref={bookRoot}
+        css={suhufAnnotationControlStyles}
+      >
+        <HadithReader
+          key={source}
+          source={source}
+          position={position}
+          onPositionChange={
+            onDestinationSelect ? ignoreHadithPosition : savePosition
+          }
+          onPassageSelect={(uuid, language, rect) => {
+            if (onDestinationSelect) onDestinationSelect({ uuid }, language);
+            else
+              selectConnectionPassage(
+                source,
+                { uuid },
+                panel.direction,
+                undefined,
+                rect,
+                activeTool === 'text-select' ? undefined : activeTool,
+                language
+              );
+          }}
+          onBookmark={
+            onDestinationSelect
+              ? undefined
+              : (uuid, language) => void toggleBookmark(uuid, language)
+          }
+          bookmarked={(uuid) =>
+            bookmarkData?.items.some((item) => item.uuid === uuid) ?? false
+          }
+          bookmarkPending={bookmarkPending || isPending}
+          drawerWidth={
+            width ? Math.max(100, Math.min(264, width - 78)) : undefined
+          }
+          textScale={{ en: textScale, ar: textScale }}
+          activeTool={
+            onDestinationSelect || !showReadingToolbars ? undefined : activeTool
+          }
+          onToolSelect={chooseTool}
+          onTextScaleChange={
+            onDestinationSelect || !showReadingToolbars
+              ? undefined
+              : onTextScaleChange
+          }
+        />
+        <BookAnnotationMarkers {...bookMarkers} />
+      </Flex>
+    );
+  }
 
   if (panel.fileType === 'reading' && panel.source) {
     const source = panel.source;
@@ -526,7 +597,11 @@ function LinkDestinationPane({
   const { sourceLink, finishSourceLink } = useSuhufWorkspaceContext();
   const { books } = useBooks();
   const [requestedSource, setRequestedSource] = useState<string>();
-  const [selected, setSelected] = useState<{ source: string; uuid: number }>();
+  const [selected, setSelected] = useState<{
+    source: string;
+    uuid: number;
+    language?: HadithLanguage;
+  }>();
   // Selection previews do not create or replace saved pane tabs.
   const available = eligibleConnectionBooks(books);
   const source =
@@ -534,8 +609,9 @@ function LinkDestinationPane({
       ?.uuid ?? available[0]?.uuid;
   const uuid = selected?.source === source ? selected?.uuid : undefined;
   const result = useQuery({
-    queryKey: [...citationQueryKey, source, uuid],
-    queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
+    queryKey: [...citationQueryKey, source, uuid, selected?.language],
+    queryFn: ({ signal }) =>
+      getPassageCitation(source!, uuid!, signal, selected?.language),
     enabled: Boolean(source && uuid),
     retry: false,
   });
@@ -584,8 +660,8 @@ function LinkDestinationPane({
           }
           width={width}
           divisionColors={divisionColors}
-          onDestinationSelect={(passage) =>
-            setSelected({ source, uuid: passage.uuid })
+          onDestinationSelect={(passage, language) =>
+            setSelected({ source, uuid: passage.uuid, language })
           }
         />
       )}

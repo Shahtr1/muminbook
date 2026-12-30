@@ -10,7 +10,7 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import type { DocumentNode } from '@muminbook/core';
+import { isHadithCollection, type DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
@@ -33,6 +33,7 @@ import { suhufBookTargetStyles } from '../../suhufColors';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 import { suhufAnnotationControlStyles } from '../../suhufIdentity';
+import { HadithReader } from './HadithReader';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -194,13 +195,36 @@ export function ConnectionReader({
   });
   const unavailable =
     tab.kind === 'book' &&
-    (!isQuranReadingSource(tab.source) ||
+    ((!isQuranReadingSource(tab.source) && !isHadithCollection(tab.source)) ||
       !destination ||
       destination.readingStatus === 'unavailable' ||
       destination.readingStatus === 'unsupported');
   if (unavailable)
     return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
   const initial = jump.position ?? position;
+  if (tab.kind === 'book' && isHadithCollection(tab.source)) {
+    return (
+      <Flex
+        flex="1"
+        minH={0}
+        minW={0}
+        position="relative"
+        ref={bookRoot}
+        css={suhufAnnotationControlStyles}
+      >
+        <HadithReader
+          key={`${tabId}:${jump.revision}`}
+          source={tab.source}
+          position={initial}
+          onPositionChange={savePosition}
+          readOnly
+          textScale={{ en: textScale, ar: textScale }}
+          onTextScaleChange={onTextScaleChange}
+        />
+        <BookAnnotationMarkers {...bookMarkers} />
+      </Flex>
+    );
+  }
   return (
     <Flex
       flex="1"

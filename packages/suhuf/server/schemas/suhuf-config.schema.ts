@@ -101,7 +101,7 @@ const panelSchema = z.object({
 export const connectionTargetSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('book'),
-    uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT),
+    uuid: z.number().int().positive(),
   }),
   z.object({
     kind: z.literal('file'),
@@ -112,7 +112,7 @@ export const connectionTargetSchema = z.discriminatedUnion('kind', [
 
 const positionSchema = z.object({
   id: z.string().min(1).max(128),
-  uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
+  uuid: z.number().int().positive().optional(),
   word: z.number().int().nonnegative().max(10_000_000).optional(),
   offset: z.number().nonnegative().max(10_000_000),
 });
@@ -171,7 +171,7 @@ export const suhufConfigSchema = z.object({
       z.string().regex(/^[a-f0-9]{2,1024}$/),
       z.object({
         id: z.string().min(1).max(128),
-        uuid: z.number().int().min(1).max(QURAN_AYAH_COUNT).optional(),
+        uuid: z.number().int().positive().optional(),
         word: z.number().int().nonnegative().max(10_000_000).optional(),
         offset: z.number().nonnegative().max(10_000_000),
       })

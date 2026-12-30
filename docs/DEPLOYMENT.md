@@ -227,8 +227,12 @@ The [backend hosting switch](../packages/frontend/public/backend-hosting.json) e
 ### Schedule Quran content sync
 
 The [Quran content sync workflow](../.github/workflows/quran-import.yml)
-checks the Arabic Quran and Saheeh International, then refreshes the chapter
-recitation catalog when due. To sync manually, select `main` in **Run workflow**.
+checks the Arabic Quran, Saheeh International, and Ibn Kathir, then refreshes
+the chapter recitation catalog when due. A separate job in the same run checks
+the HadeethEnc Arabic and English snapshots using their download URLs and ETags.
+It publishes the hadith library after validation and pairs English translations
+with the matching Arabic revision. That job uses `MONGO_URI`.
+To sync manually, select `main` in **Run workflow**.
 The daily schedule at 02:37 UTC dispatches a run on `main` with GitHub's
 workflow token. Only the dispatched run connects to Atlas or Quran Foundation.
 The workflow uses the [same commands as local recovery](SETUP.md#sync-quran-content).

@@ -170,6 +170,7 @@ export function ReadingSidebar({
   children,
   sections,
   panelLabel = 'Book sidebar',
+  listLabel = 'List',
 }: {
   activeTab?: ReadingSidebarTab;
   width?: number;
@@ -177,6 +178,7 @@ export function ReadingSidebar({
   children: ReactNode;
   sections?: readonly ReadingSidebarTab[];
   panelLabel?: string;
+  listLabel?: string;
 }) {
   const contentId = useId();
   const { border, icon, surface } = useSemanticColors();
@@ -205,6 +207,9 @@ export function ReadingSidebar({
       >
         {sidebarTabs
           .filter(({ id }) => !sections || sections.includes(id))
+          .map((item) =>
+            item.id === 'list' ? { ...item, label: listLabel } : item
+          )
           .map((item) => (
             <Tooltip
               key={item.id}

@@ -16,6 +16,7 @@
     "@muminbook/core": "*",
     "@muminbook/server": "*",
     "mongoose": "^9.13.4",
+    "fflate": "^0.8.4",
     "zod": "^4.6.7",
     "express": "^5.3.0"
   },

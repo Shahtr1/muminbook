@@ -1,5 +1,11 @@
 import { chakra, Flex, Highlight, Text } from '@chakra-ui/react';
-import { bookAnnotationText, matchBookAnnotationText } from '@muminbook/core';
+import {
+  bookAnnotationText,
+  hadithCollections,
+  hadithEditionLanguage,
+  isHadithCollection,
+  matchBookAnnotationText,
+} from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
@@ -63,8 +69,10 @@ function AnnotationMatch({ text, query }: { text: string; query: string }) {
 
 export function BookAnnotationsList({
   mode,
+  source,
 }: {
   mode: 'highlights' | 'comments' | 'bookmarks';
+  source?: string;
 }) {
   const {
     openConnections,
@@ -82,10 +90,11 @@ export function BookAnnotationsList({
     queryKey: [
       ...annotationQueryKey,
       mode === 'bookmarks' ? 'all-bookmarks' : 'all',
+      ...(source ? [source] : []),
     ],
     queryFn: ({ signal, pageParam }) =>
       getBookAnnotations(
-        undefined,
+        source,
         pageParam,
         signal,
         mode === 'bookmarks' ? { type: 'bookmark' } : undefined
@@ -93,7 +102,7 @@ export function BookAnnotationsList({
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const annotations = useVisibleBookAnnotations(query.data);
+  const annotations = useVisibleBookAnnotations(query.data, source);
   const items = useMemo(
     () =>
       annotations.filter((item) =>
@@ -109,10 +118,13 @@ export function BookAnnotationsList({
   const open = useCallback(
     async (annotation: BookAnnotation) => {
       setError('');
+      const language = hadithEditionLanguage(annotation.edition);
       try {
         const current = await getPassageCitation(
           annotation.source,
-          annotation.uuid
+          annotation.uuid,
+          undefined,
+          language
         );
         const address = current.citation.address;
         const sourceText =
@@ -144,6 +156,23 @@ export function BookAnnotationsList({
         }
       } catch {
         setError('Could not open this passage. Try again.');
+        return;
+      }
+      if (isHadithCollection(annotation.source)) {
+        const sources = [
+          {
+            kind: 'book' as const,
+            source: annotation.source,
+            name: hadithCollections[annotation.source].title,
+          },
+        ];
+        const position = {
+          id: `hadith-${language ?? 'en'}-${annotation.uuid}`,
+          uuid: annotation.uuid,
+          offset: 0,
+        };
+        if (!openConnections(sources, position))
+          setConnectionReplacement({ sources, position });
         return;
       }
       const openTab = panels

@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.tools.json && tsc && tsx copy-file.ts",
     "start": "node dist/index.js",
     "quran:sync": "tsx --conditions=development --conditions=muminbook-server-source src/features/books/sync-quran.ts",
+    "hadith:sync": "tsx --conditions=development --conditions=muminbook-server-source src/features/books/sync-hadith.ts",
     "quran:sync:job": "npm run quran:sync -- --all",
     "test": "tsx scripts/run-vitest-sequential.ts",
     "test:watch": "vitest --watch",

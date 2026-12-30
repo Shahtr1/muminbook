@@ -3,6 +3,7 @@ import API from '@muminbook/web/transport';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type {
   DocumentCitation,
+  HadithLanguage,
   QuranDivisionColors,
   QuranRecordingSetId,
 } from '@muminbook/core';
@@ -48,6 +49,7 @@ export const getBookAnnotations = (
 export const createBookAnnotation = (data: {
   source: string;
   passage: number;
+  language?: HadithLanguage;
   selectedText: string;
   textOffset?: number;
   color: BookAnnotation['color'];
@@ -60,8 +62,16 @@ export const updateBookAnnotation = (
 ) => API.patch<BookAnnotation>(`/suhuf/annotations/${id}`, data);
 export const deleteBookAnnotation = (id: string) =>
   API.delete(`/suhuf/annotations/${id}`);
-export const createBookBookmark = (source: string, passage: number) =>
-  API.post<BookAnnotation>('/suhuf/annotations/bookmarks', { source, passage });
+export const createBookBookmark = (
+  source: string,
+  passage: number,
+  language?: HadithLanguage
+) =>
+  API.post<BookAnnotation>('/suhuf/annotations/bookmarks', {
+    source,
+    passage,
+    language,
+  });
 
 export async function getSourceBookmarks(source: string, signal?: AbortSignal) {
   const items: BookAnnotation[] = [];
@@ -78,7 +88,8 @@ export async function getSourceBookmarks(source: string, signal?: AbortSignal) {
 export const getPassageCitation = (
   source: string,
   uuid: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  language?: HadithLanguage
 ) =>
   API.get<{
     citation: DocumentCitation;
@@ -87,9 +98,12 @@ export const getPassageCitation = (
     quotationText?: string;
     files: CitationBacklink[];
     matchesTruncated?: boolean;
-  }>(`/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}`, {
-    signal,
-  });
+  }>(
+    `/suhuf/citations?source=${encodeURIComponent(source)}&uuid=${uuid}${language ? `&language=${language}` : ''}`,
+    {
+      signal,
+    }
+  );
 
 export type QuranReadingPreferences = Partial<QuranDivisionColors> & {
   recordingSetId?: QuranRecordingSetId;

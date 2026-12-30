@@ -1,4 +1,5 @@
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
+import { isHadithCollection } from '@muminbook/core';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import type { ConnectionSource, SuhufLayout, SuhufPanel } from './types';
 
@@ -34,7 +35,7 @@ export function eligibleConnectionBooks(books: readonly BookCatalogEntry[]) {
   return books
     .filter(
       (book) =>
-        isQuranReadingSource(book.uuid) &&
+        (isQuranReadingSource(book.uuid) || isHadithCollection(book.uuid)) &&
         book.readingStatus !== 'unavailable' &&
         book.readingStatus !== 'unsupported'
     )
