@@ -1,0 +1,50 @@
+$kind: http-request
+description: |-
+  GET /pages/lookup
+
+  Get page boundaries for a chapter, juz, page, manzil, hizb, rub el hizb, ruku, or verse range in the selected mushaf.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.get-pages-lookup","service":"content","anyOf":["content.read","content","content.quran.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.quran.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/pages/lookup?chapter_number={{qf_chapter_number}}"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: mushaf
+    value: "1"
+    disabled: true
+    description: Optional mushaf id. Defaults to the system default mushaf.
+  - key: chapter_number
+    value: "{{qf_chapter_number}}"
+    disabled: false
+  - key: juz_number
+    value: "1"
+    disabled: true
+  - key: page_number
+    value: "1"
+    disabled: true
+  - key: manzil_number
+    value: "1"
+    disabled: true
+  - key: rub_el_hizb_number
+    value: "1"
+    disabled: true
+  - key: hizb_number
+    value: "1"
+    disabled: true
+  - key: ruku_number
+    value: "1"
+    disabled: true
+  - key: from
+    value: "{{qf_verse_key}}"
+    disabled: true
+    description: Starting verse key or verse id.
+  - key: to
+    value: 2:12
+    disabled: true
+    description: Ending verse key or verse id.
+auth:
+  type: noauth
+order: 2000

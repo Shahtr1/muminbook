@@ -1,0 +1,17 @@
+$kind: http-request
+description: Fill in a real correction before sending. This request submits feedback to QuranEnc. The translation key, sura, ayah, and note are required.
+url: "{{quranenc_api_base}}/translations/note"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "translation_key": "{{quranenc_translation_key}}",
+      "sura": {{quranenc_sura}},
+      "aya": {{quranenc_ayah}},
+      "note": ""
+    }
+order: 1000

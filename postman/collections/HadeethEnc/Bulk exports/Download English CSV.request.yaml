@@ -1,0 +1,7 @@
+$kind: http-request
+description: Read the publisher, update date, and version from the leading metadata.
+url: "{{hadeethenc_origin}}/en/browse/download/en/csv"
+method: GET
+headers:
+  Accept: text/csv
+order: 3000

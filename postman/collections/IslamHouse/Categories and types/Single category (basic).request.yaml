@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{islamhouse_api_base}}/{{islamhouse_public_key}}/categories/viewitem/5366/ar/json"
+method: GET
+headers:
+  Accept: application/json
+order: 5000

@@ -1,0 +1,9 @@
+$kind: http-request
+description: Get all 114 names by sura number.
+url: "{{quranenc_api_base}}/translations/sowar_names?iso_code={{quranenc_language}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  iso_code: "{{quranenc_language}}"
+order: 5000

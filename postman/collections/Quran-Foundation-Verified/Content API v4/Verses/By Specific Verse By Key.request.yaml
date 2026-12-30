@@ -1,0 +1,66 @@
+$kind: http-request
+description: |-
+  GET /verses/by_key/{verse_key}
+
+  Get a specific ayah with key. Key is combination of surah number and ayah number. 1:1 is first ayah of first surah for example.
+
+  10:5 is 5th ayah of 10th surah.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.verses-by_verse_key","service":"content","anyOf":["content.read","content","content.quran.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.quran.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/verses/by_key/:verse_key"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: language
+    value: "{{qf_language}}"
+    disabled: true
+    description: Language to fetch word-by-word translations in a specific language.
+  - key: words
+    value: "false"
+    disabled: true
+    description: |-
+      Include words of each ayah? Use this to fetch word-by-word translation and transliteration.
+
+      0 or false will not include words.
+
+      1 or true will include the words.
+
+      Default is false.
+  - key: translations
+    value: ""
+    disabled: true
+    description: comma separated ids of translations to load for each ayah. See [/resources/translations](/docs/content_apis_versioned/translations) for available ids. Use translations=57 to include full-ayah transliteration.
+  - key: audio
+    value: "1"
+    disabled: true
+    description: Ayah-by-ayah recitation ID from [/resources/recitations](/docs/content_apis_versioned/recitations). Chapter-reciter IDs from [/resources/chapter_reciters](/docs/content_apis_versioned/chapter-reciters) are not supported.
+  - key: tafsirs
+    value: ""
+    disabled: true
+    description: Comma separated ids of tafsirs to load for each ayah if you want to load tafsirs. See [/resources/tafsirs](/docs/content_apis_versioned/tafsirs) for available ids.
+  - key: word_fields
+    value: ""
+    disabled: true
+    description: Comma-separated list of word-level fields to include in response. [See full field reference](/docs/api/field-reference#word-level-fields).
+  - key: translation_fields
+    value: ""
+    disabled: true
+    description: Comma separated list of translation fields if you want to add more fields for each translation. [See full field reference](/docs/api/field-reference#translation-fields).
+  - key: tafsir_fields
+    value: ""
+    disabled: true
+    description: Comma separated list of tafsir fields if you want to add more fields for each tafsir. [See full field reference](/docs/api/field-reference#tafsir-fields).
+  - key: fields
+    value: ""
+    disabled: true
+    description: Comma-separated list of verse-level fields to include in response. Use `fields=text_uthmani,text_indopak_nastaleeq` to include Arabic text. [See full field reference](/docs/api/field-reference#verse-level-fields).
+pathVariables:
+  - key: verse_key
+    value: "{{qf_verse_key}}"
+    description: "Verse key ( chapter:verse) "
+auth:
+  type: noauth
+order: 9000

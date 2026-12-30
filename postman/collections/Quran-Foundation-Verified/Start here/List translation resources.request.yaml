@@ -1,0 +1,13 @@
+$kind: http-request
+description: List available translations and resource IDs.
+url: "{{qf_api_base}}/content/api/v4/resources/translations?language={{qf_language}}"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  language: "{{qf_language}}"
+auth:
+  type: noauth
+order: 10000

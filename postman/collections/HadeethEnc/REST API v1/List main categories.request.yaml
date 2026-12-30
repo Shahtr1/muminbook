@@ -1,0 +1,9 @@
+$kind: http-request
+description: List top-level topics and entry counts.
+url: "{{hadeethenc_origin}}/api/v1/categories/roots?language={{hadeethenc_language}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+order: 2000

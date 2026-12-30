@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  GET /answers/count_within_range
+
+  Get per-verse counts of published questions within a range. Non-Arabic languages resolve to English upstream. This endpoint preserves the internal range-limit behavior exactly: it rejects ranges where `to_index - from_index > 30`.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.count-answers-within-range","service":"content","anyOf":["content.read","content","content.answers.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.answers.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/answers/count_within_range?from={{qf_verse_key}}&to=2:12"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: from
+    value: "{{qf_verse_key}}"
+    description: Starting ayah key in `chapter:verse` format.
+  - key: to
+    value: 2:12
+    description: Ending ayah key in `chapter:verse` format.
+  - key: language
+    value: "{{qf_language}}"
+    disabled: true
+    description: Requested language. `ar` returns Arabic; every other language resolves to English upstream.
+auth:
+  type: noauth
+order: 3000

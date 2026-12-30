@@ -1,0 +1,13 @@
+$kind: http-request
+description: Fetch the Uthmani text of the same ayah.
+url: "{{qf_api_base}}/content/api/v4/quran/verses/uthmani?verse_key={{qf_verse_key}}"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  verse_key: "{{qf_verse_key}}"
+auth:
+  type: noauth
+order: 5000

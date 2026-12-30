@@ -1,0 +1,7 @@
+$kind: http-request
+description: Download the official English spreadsheet.
+url: "{{hadeethenc_origin}}/en/browse/download/en"
+method: GET
+headers:
+  Accept: "*/*"
+order: 4000

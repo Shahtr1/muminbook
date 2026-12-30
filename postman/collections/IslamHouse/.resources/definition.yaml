@@ -1,0 +1,14 @@
+$kind: collection
+name: IslamHouse APIs
+description: "Official v3 developer examples for books, articles, fatwas, audio, video, authors, and Quran recitations: https://developers.islamhouse.com/"
+variables:
+  - key: "islamhouse_api_base"
+    value: "https://api3.islamhouse.com/v3"
+    description: "IslamHouse REST API base URL."
+  - key: "islamhouse_public_key"
+    value: "paV29H2gm56kvLPy"
+    description: "Public sample key published in the IslamHouse API portal."
+auth:
+  - id: ""
+    type: noauth
+    name: No Auth

@@ -1,0 +1,7 @@
+$kind: http-request
+description: Join ar.sqlite by provider entry ID for Arabic references and word meanings.
+url: "{{hadeethenc_origin}}/en/browse/download/ar/sqlite"
+method: GET
+headers:
+  Accept: "*/*"
+order: 2000

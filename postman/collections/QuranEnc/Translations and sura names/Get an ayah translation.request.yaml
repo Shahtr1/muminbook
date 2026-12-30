@@ -1,0 +1,7 @@
+$kind: http-request
+description: Get a translated ayah with its footnotes.
+url: "{{quranenc_api_base}}/translation/aya/{{quranenc_translation_key}}/{{quranenc_sura}}/{{quranenc_ayah}}"
+method: GET
+headers:
+  Accept: application/json
+order: 2000

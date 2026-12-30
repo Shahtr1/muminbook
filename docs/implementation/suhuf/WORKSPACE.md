@@ -149,7 +149,7 @@ Phase 2 personal links, quotations, source selection mode, interruption guards, 
 
 ## Agreed book-data preparation scope
 
-Use the repository's [Quran Foundation APIs — Verified Postman collection](../../../postman/Quran-Foundation-Verified.postman_collection.json) as the shared request reference. It contains 111 saved requests, including 10 authentication/quick-start examples, aliases, and repeated examples of underlying operations; it is not a list of 111 books or the provider's entire current API surface. Use this repository copy rather than the separate Downloads copy. Verify current documentation and production responses before importing a resource; examples do not establish availability or complete coverage.
+Use the repository's [Quran Foundation APIs — Verified Postman collection](../../../postman/collections/Quran-Foundation-Verified/) as the shared request reference. It contains 111 saved requests, including 10 authentication/quick-start examples, aliases, and repeated examples of underlying operations; it is not a list of 111 books or the provider's entire current API surface. Use this repository copy rather than the separate Downloads copy. Verify current documentation and production responses before importing a resource; examples do not establish availability or complete coverage.
 
 ### Resources and language
 

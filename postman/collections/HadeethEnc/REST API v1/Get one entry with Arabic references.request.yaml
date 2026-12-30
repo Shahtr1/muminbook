@@ -1,0 +1,10 @@
+$kind: http-request
+description: Read detailed source references and vocabulary for the same provider entry ID.
+url: "{{hadeethenc_origin}}/api/v1/hadeeths/one?language=ar&id={{hadeethenc_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: ar
+  id: "{{hadeethenc_id}}"
+order: 6000

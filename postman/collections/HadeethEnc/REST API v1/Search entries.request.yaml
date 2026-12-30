@@ -1,0 +1,10 @@
+$kind: http-request
+description: Search by a phrase of 3 to 120 characters. No matches return HTTP 204.
+url: "{{hadeethenc_origin}}/api/v1/hadeeths/search?language={{hadeethenc_language}}&phrase=intention"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+  phrase: intention
+order: 8000

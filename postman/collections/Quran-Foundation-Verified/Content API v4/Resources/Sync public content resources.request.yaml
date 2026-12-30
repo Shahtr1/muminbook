@@ -1,0 +1,75 @@
+$kind: http-request
+description: |-
+  GET /resources/sync
+
+  Use this endpoint when your app keeps a local copy of public Quran Foundation content and needs to know what changed without downloading everything again.
+
+  A resource is one public content item, such as `quran_core:1`, `mushafs:1`, `translations:19`, `tafsirs:151`, `recitations:10`, `chapter_recitations:159`, `word_by_word_transliterations:60`, or `articles:123`. Chapter-recitation resources are keyed by `Audio::Recitation.id`; their snapshots contain `chapter_audio_file` records and `audio_segment` verse and word timing records. Segment corrections are delivered as row mutations. The legacy `recitations` group remains keyed by ayah-recitation IDs. A full copy, called a snapshot in the API, is the complete current row list for one resource. Mushaf snapshots include metadata, page mappings, and positioned words. Font files and images are not included. The singleton `quran_core:1` contains canonical Uthmani verse text, word-level IndoPak, Uthmani Tajweed, and Imla'i text, Surah metadata, and Juz/Hizb/Rub-el-Hizb boundaries; Mushaf-specific pages and glyphs remain in `mushafs:<id>`.
+
+  `word_by_word_translations` and `word_by_word_transliterations` are separate resource groups. The former contains translation-only rows with record type `word_translation`; the latter contains approved, shareable one-word transliteration resources with record type `word_transliteration`.
+
+  When `next_page_url` or mutation `snapshot_url` is present and non-null, we return a relative `/api/v4/...` API path, such as `/api/v4/resources/sync?cursor=...` or `/api/v4/resources/snapshots/word_by_word_transliterations/60`. Prefix that path with `https://apis-prelive.quran.foundation/content` for prelive or `https://apis.quran.foundation/content` for production. Always use the environment that returned the path, using that environment's credentials.
+
+  Recommended client flow:
+  1. First sync: call with `bootstrap=true` and a `resources` filter.
+  2. Follow `next_page_url` until `has_more` is `false`.
+  3. Fetch every non-null `snapshot_url` and replace the local rows for that resource.
+  4. Store `next_sync_token` from the final page only.
+  5. Later syncs: call with `sync_token` and the same canonical `resources` filter to receive only newer changes.
+
+  Change handling:
+  - `RESOURCE_CREATE` and `RESOURCE_INVALIDATE`: fetch `snapshot_url`, then replace all local rows for that resource.
+  - `RESOURCE_DELETE`: remove or hide the full local resource.
+  - `ROW_CREATE` and `ROW_UPDATE`: upsert one local row using `record_type` and `record_key`.
+  - `ROW_DELETE`: delete one local row using `record_type` and `record_key`.
+  - `RESOURCE_UPDATE`: freshness marker only. Keep existing local rows.
+
+  Separate resource groups with `;`, percent-encoded as `%3B` in the raw query string. An unencoded `;` is treated as a parameter separator, so only the first group is synced.
+
+  Bootstrap example:
+  ```bash
+  curl "https://apis.quran.foundation/content/api/v4/resources/sync?bootstrap=true&resources=chapter_recitations:159%3Bmushafs:1%3Btranslations:19%3Btafsirs:151%3Bword_by_word_transliterations:60&per_page=100" \
+    -H "x-auth-token: $ACCESS_TOKEN" \
+    -H "x-client-id: $CLIENT_ID"
+  ```
+
+  Incremental example:
+  ```bash
+  curl "https://apis.quran.foundation/content/api/v4/resources/sync?sync_token=$SYNC_TOKEN&resources=chapter_recitations:159%3Bmushafs:1%3Btranslations:19%3Btafsirs:151%3Bword_by_word_transliterations:60&per_page=100" \
+    -H "x-auth-token: $ACCESS_TOKEN" \
+    -H "x-client-id: $CLIENT_ID"
+  ```
+
+  Sync responses are not cacheable and return `Cache-Control: no-store`.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.resources-sync","service":"content","anyOf":["content.read","content","content.sync.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.sync.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/resources/sync?resources={{qf_sync_resources}}&bootstrap=true"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: resources
+    value: "{{qf_sync_resources}}"
+    disabled: false
+    description: "Which public content your app wants to track. Required unless `cursor` is supplied. Format: `group:*` or `group:id,id`; groups are separated by semicolons. In a raw query string, percent-encode each `;` as `%3B` (for example `resources=mushafs:1%3Bquran_core:1`); an unencoded `;` is treated as a parameter separator, so only the first group is synced. HTTP clients that encode query parameters, such as `URLSearchParams` or Python `requests`/`httpx` `params`, do this for you. Store sync tokens per canonical/normalized resource filter."
+  - key: bootstrap
+    value: "true"
+    disabled: false
+    description: Set to `true` for first sync. The response pages current public resources as `RESOURCE_CREATE` changes with `snapshot_url` values.
+  - key: sync_token
+    value: ""
+    disabled: true
+    description: Opaque checkpoint returned by the final bootstrap or incremental page. Send it on the next sync with the same canonical `resources` filter.
+  - key: cursor
+    value: ""
+    disabled: true
+    description: Opaque pagination cursor from `next_page_url`. Use the returned relative path and do not construct cursors manually. Prefix the returned `/api/v4/...` path with `https://apis-prelive.quran.foundation/content` for prelive or `https://apis.quran.foundation/content` for production. Always use the environment that returned the path, using that environment's credentials.
+  - key: per_page
+    value: "50"
+    disabled: true
+    description: Maximum changes or bootstrap resources per page. Defaults to 50 and cannot exceed 100.
+auth:
+  type: noauth
+order: 12000

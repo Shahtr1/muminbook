@@ -1,0 +1,7 @@
+$kind: http-request
+description: Browse the paginated catalog for Muslim readers.
+url: "{{bayan_api_base}}/{{bayan_language}}/Api/content/muslims/list"
+method: GET
+headers:
+  Accept: application/json
+order: 2000

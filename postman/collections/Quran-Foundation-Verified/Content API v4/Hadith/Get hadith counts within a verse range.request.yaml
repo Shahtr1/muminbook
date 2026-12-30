@@ -1,0 +1,27 @@
+$kind: http-request
+description: |-
+  GET /hadith_references/count_within_range
+
+  Get a map of verse keys to hadith counts within an inclusive ayah range. The optional `language` query parameter is accepted for parity with internal consumers, but the count response itself is language-independent.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.hadith-count-within-range","service":"content","anyOf":["content.read","content","content.hadith.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.hadith.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/hadith_references/count_within_range?from={{qf_verse_key}}&to=2:12"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: from
+    value: "{{qf_verse_key}}"
+    description: Starting ayah key in `chapter:verse` format.
+  - key: to
+    value: 2:12
+    description: Ending ayah key in `chapter:verse` format.
+  - key: language
+    value: "{{qf_language}}"
+    disabled: true
+    description: Optional language code. The response data is not language-dependent.
+auth:
+  type: noauth
+order: 3000

@@ -1,0 +1,7 @@
+$kind: http-request
+description: Check the version from the English CSV. The response is HTML.
+url: "{{hadeethenc_origin}}/en/check/en/v{{hadeethenc_english_version}}"
+method: GET
+headers:
+  Accept: text/html
+order: 5000

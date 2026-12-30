@@ -1,0 +1,6 @@
+$kind: collection
+description: |-
+  All languages and PDF editions: https://hadeethenc.com/en/home#downloads
+
+  Use the English export as the entry list. Match Arabic references by entry ID and check ar_version against the Arabic row version before treating revisions as aligned.
+order: 2000

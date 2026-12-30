@@ -1,0 +1,53 @@
+$kind: http-request
+description: |-
+  GET /quran/verses/{script}
+
+  Stream the complete Quran text in the requested script. Use the structural filters to limit results to a chapter, juz, hizb, rub el hizb, manzil, ruku, or page.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.quran-verses-by-script","service":"content","anyOf":["content.read","content","content.quran.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.quran.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/quran/verses/:script"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: chapter_number
+    value: "{{qf_chapter_number}}"
+    disabled: true
+    description: Filter verses to a specific surah.
+  - key: juz_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a specific juz.
+  - key: page_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a Madani Mushaf page.
+  - key: hizb_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a specific hizb.
+  - key: rub_el_hizb_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a specific rub el hizb.
+  - key: manzil_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a specific manzil.
+  - key: ruku_number
+    value: "1"
+    disabled: true
+    description: Filter verses to a specific ruku.
+  - key: verse_key
+    value: "{{qf_verse_key}}"
+    disabled: true
+    description: Fetch a single ayah by its `chapter:verse` key.
+pathVariables:
+  - key: script
+    value: "{{qf_script}}"
+    description: "Script identifier for the response payload. Supported values: `uthmani`, `uthmani_simple`, `text_uthmani_simple`, `uthmani_tajweed`, `text_uthmani_tajweed`, `indopak`, `text_indopak`, `indopak_nastaleeq`, `text_indopak_nastaleeq`, `imlaei`, `text_imlaei`, `imlaei_simple`, `text_imlaei_simple`, `qpc_hafs`, `text_qpc_hafs`, `qpc_nastaleeq`, `text_qpc_nastaleeq`, `code_v1`, `v1`, `code_v2`, `v2`, `v1_image`. Unsupported values fall back to the Uthmani text payload."
+auth:
+  type: noauth
+order: 1000
