@@ -1,8 +1,7 @@
-import { chakra, Flex, Icon } from '@chakra-ui/react';
+import { chakra, Flex } from '@chakra-ui/react';
 
 import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { FaComments, FaHighlighter, FaList } from 'react-icons/fa';
-import { LuTags } from 'react-icons/lu';
+import { FaComments, FaHighlighter, FaList, FaTags } from 'react-icons/fa';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import { useId, useSyncExternalStore, type ReactNode } from 'react';
 import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
@@ -45,7 +44,7 @@ const sidebarTabs = [
   },
   { label: 'Bookmarks', id: 'bookmarks', icon: BookmarksIcon },
 ] as const;
-const topicsTab = { label: 'Topics', id: 'topics', icon: LuTags } as const;
+const topicsTab = { label: 'Topics', id: 'topics', icon: FaTags } as const;
 
 export const ReadingSidebarPanel = ({
   panel,
@@ -245,9 +244,7 @@ export function ReadingSidebar({
                   else onSelect(item.id);
                 }}
               >
-                <Icon boxSize={3} asChild>
-                  <item.icon />
-                </Icon>
+                <item.icon aria-hidden="true" focusable="false" />
               </chakra.button>
             </Tooltip>
           ))}

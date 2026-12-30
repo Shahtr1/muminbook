@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 const path = '/suhuf/hadith-visual';
+const quranPath = '/suhuf/hadith-rail-quran-visual';
 const source = 'sunan-abi-dawud';
 const book = {
   uuid: source,
@@ -93,7 +94,10 @@ for (const theme of ['light', 'dark']) {
       '/auth/csrf': { csrfToken: 'hadith-visual-token' },
       '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
       '/windows': [],
-      '/books': [book],
+      '/books': [
+        book,
+        { uuid: 'indopak', label: 'Quran', order: 2, readingStatus: 'ready' },
+      ],
       '/books/surahs': [],
       '/books/juz': [],
       '/books/quran-structure': divisionTotals,
@@ -102,6 +106,21 @@ for (const theme of ['light', 'dark']) {
       '/suhuf/annotations': { items: [], nextCursor: null },
       [path]: workspace,
       [`${path}/config`]: workspace,
+      [quranPath]: {
+        ...workspace,
+        _id: 'hadith-rail-quran-visual',
+        title: 'Quran reader',
+        config: {
+          panels: [
+            {
+              direction: 'left',
+              active: true,
+              fileType: 'reading',
+              source: 'indopak',
+            },
+          ],
+        },
+      },
       [`/books/hadith/${source}/${record.id}`]: record,
       [`/books/hadith/${source}/${alternative.id}`]: alternative,
       [`/books/hadith/${source}/${pending.id}`]: pending,
@@ -368,5 +387,35 @@ for (const theme of ['light', 'dark']) {
     await expect(reader.getByText('Da‘if · ضعيف')).toBeVisible();
     if (info.project.name === 'mobile') await rail.click();
     await expect(weakRow).toHaveAttribute('aria-current', 'true');
+
+    const railLabels = [
+      'Hadiths',
+      'Topics',
+      'Comments',
+      'Highlights',
+      'Bookmarks',
+    ];
+    const measureRail = async (labels: string[]) =>
+      Promise.all(
+        labels.map(async (label) => {
+          const button = page
+            .getByRole('region', { name: 'Left pane' })
+            .getByRole('button', { name: label, exact: true });
+          const icon = button.locator('svg');
+          const iconSize = info.project.name === 'mobile' ? '13px' : '15px';
+          await expect(icon).toHaveCSS('width', iconSize);
+          await expect(icon).toHaveCSS('height', iconSize);
+          const { width, height } = (await button.boundingBox())!;
+          return { width, height };
+        })
+      );
+    const [hadiths, topicsControl, ...hadithButtons] =
+      await measureRail(railLabels);
+    expect(topicsControl).toEqual(hadiths);
+    await page.goto(quranPath, { waitUntil: 'domcontentloaded' });
+    expect(await measureRail(['List', ...railLabels.slice(2)])).toEqual([
+      hadiths,
+      ...hadithButtons,
+    ]);
   });
 }
