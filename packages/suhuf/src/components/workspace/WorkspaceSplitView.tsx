@@ -314,9 +314,9 @@ function PanelContent({
         css={suhufAnnotationControlStyles}
       >
         <HadithReader
-          key={source}
+          key={`${source}:${pendingJump?.revision ?? jumpRevision}`}
           source={source}
-          position={position}
+          position={pendingJump?.position ?? position}
           bookRoot={bookRoot}
           initialListOpen={
             !onDestinationSelect &&
@@ -486,11 +486,11 @@ function PanelContent({
             scrollbarClassName={suhufScrollbarClassName}
             initialPosition={
               jump
-                ? {
+                ? (('position' in jump ? jump.position : undefined) ?? {
                     id: `ayah-${jump.uuid}`,
                     uuid: jump.uuid,
                     offset: 0,
-                  }
+                  })
                 : navigationRevision === 0
                   ? position
                   : undefined

@@ -9,6 +9,7 @@ import type {
 import {
   documentBlock,
   documentBlockText,
+  isHadithCollection,
   quranAyahUuid,
   suhufFileTabLimitMessage,
 } from '@muminbook/core';
@@ -92,6 +93,7 @@ function selectionRect() {
   return { x, y, width, height };
 }
 import {
+  bookTabId,
   closePaneTab,
   fileTabId,
   focusPane,
@@ -111,10 +113,11 @@ import { useFileWorkspaceGuard } from './hooks/useFileWorkspaceGuard';
 import { getFileWorkspace } from './suhuf.service';
 import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuard';
 
-interface QuranReaderJump {
+interface ReaderJump {
   direction: Direction;
   tabId: string;
   uuid: number;
+  position?: SuhufPosition;
   revision: number;
 }
 
@@ -184,7 +187,8 @@ interface WorkspaceContext extends WorkspaceData {
   clearConnectionSelection: () => void;
   layout: SuhufLayout;
   panels: SuhufPanel[];
-  readerJump?: QuranReaderJump;
+  readerJump?: ReaderJump;
+  navigateToBookPassage: (source: string, position: SuhufPosition) => void;
   canNavigateToAyah: (origin: string, surah: number, ayah: number) => boolean;
   navigateToAyah: (origin: string, surah: number, ayah: number) => void;
   clearReaderJump: (revision: number) => void;
@@ -391,7 +395,7 @@ export function SuhufProvider({
     readingFiles[key] = { ...migrated, ...readingFiles[key] };
   }
   const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
-  const [readerJump, setReaderJump] = useState<QuranReaderJump>();
+  const [readerJump, setReaderJump] = useState<ReaderJump>();
   const jumpSequence = useRef(0);
   const clearReaderJump = useCallback((revision: number) => {
     setReaderJump((current) =>
@@ -399,6 +403,61 @@ export function SuhufProvider({
     );
   }, []);
   const openFile = useOpenFile(suhuf._id, updateConfig);
+
+  const navigateToBookPassage = useCallback(
+    (source: string, position: SuhufPosition) => {
+      const uuid = position.uuid;
+      if (
+        !uuid ||
+        (!isQuranReadingSource(source) && !isHadithCollection(source))
+      )
+        return;
+      runAfterInterruption(() => {
+        const current = currentConfig();
+        const panels = getWorkspacePanels(current);
+        const findTab = (panel: SuhufPanel | undefined) =>
+          panel?.tabs?.find(
+            (tab) => tab.fileType === 'reading' && tab.source === source
+          );
+        const existing =
+          findTab(panels.find((panel) => panel.active)) ??
+          panels.map(findTab).find(Boolean);
+        const tabId = existing?.id ?? bookTabId(source);
+        const destination = openWorkspaceTab(
+          current,
+          { id: tabId, fileType: 'reading', source },
+          {
+            unavailableFileIds: suhuf.unavailableFileIds,
+          }
+        );
+        if (!destination) {
+          toast.error({ message: suhufFileTabLimitMessage });
+          return;
+        }
+        const { direction, patch } = destination;
+        const panel = getWorkspacePanels(
+          patch ? { ...current, ...patch } : current
+        ).find((panel) => panel.direction === direction);
+        if (!panel) return;
+        recordPosition(positionKey(sourcePositionIdentity(panel)), position);
+        if (patch) updateConfig(patch);
+        setReaderJump({
+          direction,
+          tabId,
+          uuid,
+          position,
+          revision: ++jumpSequence.current,
+        });
+      });
+    },
+    [
+      currentConfig,
+      recordPosition,
+      suhuf.unavailableFileIds,
+      toast,
+      updateConfig,
+    ]
+  );
 
   const resolveAyahTarget = useCallback(
     (origin: string, surahNumber: number, ayah: number) => {
@@ -826,6 +885,7 @@ export function SuhufProvider({
     readerJump,
     canNavigateToAyah,
     navigateToAyah,
+    navigateToBookPassage,
     clearReaderJump,
     recitationAyah: config?.recitationAyah,
     getPendingRecitationAyah,

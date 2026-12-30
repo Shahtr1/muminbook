@@ -136,6 +136,60 @@ for (const theme of ['light', 'dark']) {
       const { pathname, searchParams } = new URL(route.request().url());
       if (
         pathname === '/suhuf/annotations' &&
+        route.request().method() === 'GET'
+      ) {
+        return route.fulfill({
+          json: {
+            items:
+              searchParams.get('type') === 'bookmark'
+                ? []
+                : [
+                    {
+                      _id: 'c'.repeat(24),
+                      source,
+                      uuid: alternative.id,
+                      passage: String(alternative.id),
+                      edition: alternative.editions.ar,
+                      kind: 'hadith',
+                      label: 'Sunan Abi Dawud 51',
+                      selectedText: ar.text,
+                      comment: 'Compare this Arabic wording',
+                      color: 'yellow',
+                      offset: 0,
+                      status: 'current',
+                      createdAt: '2026-01-01T00:00:00Z',
+                      updatedAt: '2026-01-01T00:00:00Z',
+                    },
+                  ],
+            nextCursor: null,
+          },
+        });
+      }
+      if (
+        pathname === '/suhuf/citations' &&
+        searchParams.get('uuid') === String(alternative.id)
+      ) {
+        expect(searchParams.get('language')).toBe('ar');
+        return route.fulfill({
+          json: {
+            citation: {
+              address: {
+                source,
+                edition: alternative.editions.ar,
+                kind: 'hadith',
+                passage: String(alternative.id),
+              },
+              label: 'Sunan Abi Dawud 51',
+            },
+            uuid: alternative.id,
+            title: book.label,
+            quotationText: ar.text,
+            files: [],
+          },
+        });
+      }
+      if (
+        pathname === '/suhuf/annotations' &&
         route.request().method() === 'POST'
       ) {
         const annotation = route.request().postDataJSON();
@@ -521,6 +575,18 @@ for (const theme of ['light', 'dark']) {
     await expect(reader.getByText('Da‘if · ضعيف')).toBeVisible();
     if (info.project.name === 'mobile') await rail.click();
     await expect(weakRow).toHaveAttribute('aria-current', 'true');
+    await page.getByRole('button', { name: 'Comments', exact: true }).click();
+    await sidebar
+      .getByRole('button', { name: /Compare this Arabic wording/ })
+      .click();
+    await expect(passage).toHaveAttribute('lang', 'ar');
+    await expect(passage.locator('xpath=..')).toHaveAttribute(
+      'data-reading-passage-uuid',
+      String(alternative.id)
+    );
+    await expect(
+      page.getByRole('button', { name: 'Expand bottom panel' })
+    ).toBeVisible();
 
     const railLabels = [
       'Hadiths',

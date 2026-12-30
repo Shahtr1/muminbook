@@ -1,7 +1,6 @@
 import { chakra, Flex, Highlight, Text } from '@chakra-ui/react';
 import {
   bookAnnotationText,
-  hadithCollections,
   hadithEditionLanguage,
   isHadithCollection,
   matchBookAnnotationText,
@@ -74,14 +73,7 @@ export function BookAnnotationsList({
   mode: 'highlights' | 'comments' | 'bookmarks';
   source?: string;
 }) {
-  const {
-    openConnections,
-    setConnectionReplacement,
-    panels,
-    surahs,
-    suhuf,
-    navigateToAyah,
-  } = useSuhufWorkspaceContext();
+  const { navigateToBookPassage } = useSuhufWorkspaceContext();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const [error, setError] = useState('');
@@ -158,68 +150,15 @@ export function BookAnnotationsList({
         setError('Could not open this passage. Try again.');
         return;
       }
-      if (isHadithCollection(annotation.source)) {
-        const sources = [
-          {
-            kind: 'book' as const,
-            source: annotation.source,
-            name: hadithCollections[annotation.source].title,
-          },
-        ];
-        const position = {
-          id: `hadith-${language ?? 'en'}-${annotation.uuid}`,
-          uuid: annotation.uuid,
-          offset: 0,
-        };
-        if (!openConnections(sources, position))
-          setConnectionReplacement({ sources, position });
-        return;
-      }
-      const openTab = panels
-        .flatMap((panel) => panel.tabs ?? [])
-        .find(
-          (tab) =>
-            tab.fileType === 'reading' && tab.source === annotation.source
-        );
-      let previous = 0;
-      for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
-        if (annotation.uuid <= previous + surah.totalAyat) {
-          if (openTab) {
-            navigateToAyah(
-              `${suhuf._id}:${openTab.id}`,
-              surah.uuid,
-              annotation.uuid - previous
-            );
-            return;
-          }
-          break;
-        }
-        previous += surah.totalAyat;
-      }
-      const sources = [
-        {
-          kind: 'book' as const,
-          source: annotation.source,
-          name: annotation.label.split(' · ')[0],
-        },
-      ];
-      const position = {
-        id: `ayah-${annotation.uuid}`,
+      navigateToBookPassage(annotation.source, {
+        id: isHadithCollection(annotation.source)
+          ? `hadith-${language ?? 'en'}-${annotation.uuid}`
+          : `ayah-${annotation.uuid}`,
         uuid: annotation.uuid,
-        word: 0,
         offset: 0,
-      };
-      if (!openConnections(sources, position))
-        setConnectionReplacement({ sources, position });
+      });
     },
-    [
-      navigateToAyah,
-      openConnections,
-      panels,
-      setConnectionReplacement,
-      suhuf._id,
-      surahs,
-    ]
+    [navigateToBookPassage]
   );
 
   const remove = useCallback(

@@ -683,6 +683,113 @@ test('annotation controls remain clickable beyond the book text margin', async (
   ).toContainText('Check this interpretation.');
 });
 
+test('sidebar annotations open in their main reader and leave Connections closed', async ({
+  page,
+}) => {
+  await setup(
+    page,
+    'dark',
+    {
+      layout: { isBottomTabOpen: false },
+      panels: [
+        {
+          direction: 'left',
+          active: true,
+          fileType: 'reading',
+          source: 'indopak',
+        },
+        {
+          direction: 'right',
+          active: false,
+          fileType: 'reading',
+          source: 'ibn-kathir',
+          activeTabId: 'saved-tafsir',
+          tabs: [
+            { id: 'saved-tafsir', fileType: 'reading', source: 'ibn-kathir' },
+          ],
+        },
+      ],
+    },
+    true
+  );
+  const annotations = [
+    {
+      source: 'sahih',
+      label: 'Saheeh International · 1:3',
+      uuid: 3,
+      comment: 'Verify this translation',
+    },
+    { source: 'ibn-kathir', label: 'Ibn Kathir · 1:4', uuid: 4, comment: '' },
+  ].map((item, index) => ({
+    ...item,
+    _id: String(index + 1).repeat(24),
+    edition: 'annotation-fixture',
+    kind: 'ayah',
+    passage: String(item.uuid),
+    selectedText: 'Selected words',
+    offset: 0,
+    color: 'yellow',
+    status: 'current',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  }));
+  await page.route('**/suhuf/annotations?**', (route) => {
+    const source = new URL(route.request().url()).searchParams.get('source');
+    return route.fulfill({
+      json: {
+        items: annotations.filter((item) => !source || source === item.source),
+        nextCursor: null,
+      },
+    });
+  });
+  await page.route('**/suhuf/citations?**', (route) => {
+    const source = new URL(route.request().url()).searchParams.get('source');
+    const item = annotations.find((entry) => entry.source === source);
+    if (!item) return route.fallback();
+    return route.fulfill({
+      json: {
+        citation: {
+          address: {
+            source: item.source,
+            edition: item.edition,
+            kind: item.kind,
+            passage: item.passage,
+          },
+          label: item.label,
+        },
+        title: item.label,
+        uuid: item.uuid,
+        quotationText: item.selectedText,
+        files: [],
+      },
+    });
+  });
+  const pane = page.getByRole('region', { name: 'Left pane' });
+  await pane.getByRole('button', { name: 'Comments', exact: true }).click();
+  await pane.getByRole('button', { name: /Verify this translation/ }).click();
+  await expect(
+    pane.getByRole('tab', { name: 'Saheeh International' })
+  ).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    pane.locator('[data-reading-passage-uuid="3"]').first()
+  ).toBeVisible();
+  await pane.getByRole('button', { name: 'Highlights', exact: true }).click();
+  await pane
+    .getByRole('button', { name: /Ibn Kathir.*Selected words/ })
+    .click();
+  const right = page.getByRole('region', { name: 'Right pane' });
+  await expect(right.getByRole('tab', { name: /Ibn Kathir/ })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(
+    right.locator('[data-reading-passage-uuid="4"]').first()
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Expand bottom panel' })
+  ).toBeVisible();
+});
+
 for (const theme of ['light', 'dark'] as const) {
   test(`shows saved annotations without deletion controls in Connections in ${theme}`, async ({
     page,
