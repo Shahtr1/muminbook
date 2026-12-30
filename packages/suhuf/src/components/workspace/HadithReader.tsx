@@ -57,6 +57,7 @@ import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { hadithArabicFont } from '../../fonts/hadithTypography';
+import { englishHadithReferences } from '../../hadithReferences';
 import { highlightRange } from './hooks/useBookHighlights';
 
 type HadithListCursor = { id: number; grade?: HadithGrade; reference?: string };
@@ -75,11 +76,13 @@ function uniqueHadithRows(items: HadithEntry[]) {
 
 function HadithPageSection({
   title,
+  language,
   children,
   open,
   onOpenChange,
 }: {
   title: string;
+  language?: HadithLanguage;
   children: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -96,6 +99,8 @@ function HadithPageSection({
     >
       <Flex
         as="summary"
+        lang={language}
+        dir={language === 'ar' ? 'rtl' : undefined}
         align="center"
         justify="space-between"
         gap="3"
@@ -272,6 +277,7 @@ export function HadithReader({
     );
   });
   const viewport = useRef<HTMLDivElement>(null);
+  const positionReady = useRef(false);
   const article = useRef<HTMLDivElement>(null);
   const restore = useRef({
     entryId: undefined as number | undefined,
@@ -331,6 +337,13 @@ export function HadithReader({
     language === 'en' ? 'Read in Arabic' : 'Read in English';
   const pageScale = (textScale?.[displayedLanguage] ?? 100) / 100;
   const current = entry?.[displayedLanguage];
+  const englishReferences = useMemo(
+    () =>
+      displayedLanguage === 'en' && entry?.reference
+        ? englishHadithReferences(entry.reference)
+        : [],
+    [displayedLanguage, entry?.reference]
+  );
   const entryId = entry?.id;
   const activeSource = entry?.collections.some(
     (collection) => collection.source === source
@@ -392,6 +405,7 @@ export function HadithReader({
   useLayoutEffect(() => {
     if (entryId === undefined || !viewport.current) return;
     const scroller = viewport.current;
+    positionReady.current = false;
     const previous = restore.current;
     // Reapplying the layout effect for the same entry must preserve the jump.
     if (previous.entryId !== undefined && previous.entryId !== entryId) {
@@ -400,27 +414,33 @@ export function HadithReader({
       previous.entryId = entryId;
     }
     const { offset, annotation: target } = restore.current;
-    scroller.scrollTop = offset;
-    if (!target) return;
-    const parts = [...scroller.querySelectorAll('[data-reading-text]')].filter(
-      (part) => annotationHadithSection(part) === target.section
-    );
-    const range = highlightRange(
-      parts,
-      target.selectedText,
-      target.anchorOffset ?? target.textOffset
-    );
-    if (!range) return;
-    // Native details can lay out after the reader mounts.
-    const scrollToAnnotation = () => {
-      const rect = range.getBoundingClientRect();
-      if (rect.height)
-        scroller.scrollTop +=
-          rect.top - scroller.getBoundingClientRect().top - 24;
+    const restorePosition = () => {
+      if (!scroller.clientHeight) return false;
+      scroller.scrollTop = offset;
+      if (target) {
+        const parts = [
+          ...scroller.querySelectorAll('[data-reading-text]'),
+        ].filter((part) => annotationHadithSection(part) === target.section);
+        const range = highlightRange(
+          parts,
+          target.selectedText,
+          target.anchorOffset ?? target.textOffset
+        );
+        const rect = range?.getBoundingClientRect();
+        if (rect?.height)
+          scroller.scrollTop +=
+            rect.top - scroller.getBoundingClientRect().top - 24;
+      }
+      positionReady.current = true;
+      return true;
     };
-    scrollToAnnotation();
-    const frame = requestAnimationFrame(scrollToAnnotation);
-    return () => cancelAnimationFrame(frame);
+    if (restorePosition()) return;
+    // A Connections tab can mount before its panel is visible.
+    const observer = new ResizeObserver(() => {
+      if (restorePosition()) observer.disconnect();
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
   }, [entryId]);
 
   const saveJumpSettings = useEffectEvent(() => {
@@ -434,7 +454,7 @@ export function HadithReader({
   });
 
   useEffect(() => {
-    if (entryId !== undefined && activeSource) {
+    if (entryId !== undefined && activeSource && positionReady.current) {
       onPositionChange({
         id: `hadith-${language}-${entryId}`,
         uuid: entryId,
@@ -457,6 +477,22 @@ export function HadithReader({
     activeTool && activeTool !== 'text-select'
       ? `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`
       : undefined;
+
+  function renderArabicReference(reference: string) {
+    return (
+      <Text
+        data-reading-text=""
+        cursor={annotationCursor}
+        dir="rtl"
+        lang="ar"
+        whiteSpace="pre-wrap"
+        fontSize="1.5em"
+        lineHeight="1.75"
+      >
+        {reference}
+      </Text>
+    );
+  }
 
   function showTab(next: typeof tab) {
     if (tab === next) return;
@@ -609,12 +645,14 @@ export function HadithReader({
             minW={0}
             overflowY="auto"
             css={{ overflowAnchor: 'none' }}
-            onScroll={() =>
+            onScroll={(event) =>
               activeSource &&
+              positionReady.current &&
+              event.currentTarget.clientHeight > 0 &&
               onPositionChange({
                 id: `hadith-${language}-${entry.id}`,
                 uuid: entry.id,
-                offset: viewport.current?.scrollTop ?? 0,
+                offset: event.currentTarget.scrollTop,
               })
             }
           >
@@ -845,26 +883,52 @@ export function HadithReader({
                 )}
                 {entry.reference && (
                   <HadithPageSection
-                    title="Source references"
+                    title={
+                      displayedLanguage === 'ar'
+                        ? 'المراجع'
+                        : 'Source references'
+                    }
+                    language={displayedLanguage}
                     open={sections.references ?? false}
                     onOpenChange={(open) => changeSection('references', open)}
                   >
+                    {englishReferences.length > 0 && (
+                      <Stack
+                        as="ul"
+                        gap="1"
+                        ps="6"
+                        listStyleType="disc"
+                        lang="en"
+                      >
+                        {englishReferences.map((reference, index) => (
+                          <li key={index}>{reference}</li>
+                        ))}
+                      </Stack>
+                    )}
                     <Box
                       position="relative"
                       {...annotationAnchor}
                       data-reading-hadith-section="references"
                     >
-                      <Text
-                        data-reading-text=""
-                        cursor={annotationCursor}
-                        dir="rtl"
-                        lang="ar"
-                        whiteSpace="pre-wrap"
-                        fontSize="1.5em"
-                        lineHeight="1.75"
-                      >
-                        {entry.reference}
-                      </Text>
+                      {englishReferences.length === 0 &&
+                        displayedLanguage === 'en' && (
+                          <Text color={text.secondary}>
+                            References available in Arabic
+                          </Text>
+                        )}
+                      {englishReferences.length > 0 ? (
+                        <chakra.details
+                          mt="3"
+                          open={jumpSection === 'references' || undefined}
+                        >
+                          <chakra.summary cursor="pointer">
+                            Original Arabic references
+                          </chakra.summary>
+                          {renderArabicReference(entry.reference)}
+                        </chakra.details>
+                      ) : (
+                        renderArabicReference(entry.reference)
+                      )}
                     </Box>
                   </HadithPageSection>
                 )}

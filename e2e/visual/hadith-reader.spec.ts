@@ -111,11 +111,16 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
     layout: {
       isBottomTabOpen: false,
       bottomTab: tabs[0].id,
-      connectionTabs: [{ kind: 'book', source, name: book.label }],
+      connectionTabs: [book, other].map(({ uuid, label }) => ({
+        kind: 'book',
+        source: uuid,
+        name: label,
+      })),
     },
   };
   const tallRecord = {
     ...record,
+    reference: 'صحيح البخاري (1/12) (18).\nشرح آخر (1/3).',
     en: {
       ...en,
       text: Array(40).fill(en.text).join('\n\n'),
@@ -135,6 +140,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
     en: { ...tallRecord.en, title: 'Another hadith fixture' },
   };
   const annotations: BookAnnotation[] = [];
+  let holdPositionSaves = false;
   await page.route('http://localhost:4005/**', async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     const fixtures: Record<string, unknown> = {
@@ -253,7 +259,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
         const patch: SuhufConfig = route.request().postDataJSON();
         if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
         if (patch.panels) config.panels = patch.panels;
-        if (patch.positions)
+        if (patch.positions && !holdPositionSaves)
           config.positions = { ...config.positions, ...patch.positions };
         if (patch.readingFiles)
           config.readingFiles = {
@@ -278,6 +284,20 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
     .getByRole('tabpanel', { name: book.label, exact: true })
     .and(page.locator('[role="tabpanel"]:not([data-suhuf-pane] *)'));
   const connectedText = connection.getByRole('region', { name: 'Book text' });
+  async function selectConnection(name: string) {
+    const tab = header.getByRole('tab', { name, exact: true });
+    if (await tab.isVisible()) {
+      await tab.click();
+    } else {
+      await header
+        .getByRole('button', { name: 'More bottom panel tabs' })
+        .click();
+      await page
+        .getByRole('dialog', { name: 'More bottom panel tabs' })
+        .getByRole('button', { name, exact: true })
+        .click();
+    }
+  }
   const mainExplanation = mainText
     .locator('details')
     .filter({ hasText: 'Explanation' });
@@ -354,10 +374,35 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await expect(connectedText).toHaveJSProperty('scrollTop', 235);
   await expect(connectedExplanation).toHaveJSProperty('open', true);
   await expect(benefits).toHaveJSProperty('open', true);
+  holdPositionSaves = true;
+  await connectedText.evaluate((element) => {
+    element.scrollTop = 295;
+    element.dispatchEvent(new Event('scroll'));
+  });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  holdPositionSaves = false;
+  await expect(connectedText).toHaveJSProperty('scrollTop', 295);
+  await expect(mainText).toHaveJSProperty('scrollTop', 315);
+  await selectConnection(other.label);
+  await expect(connectedText).toBeHidden();
+  await selectConnection(book.label);
+  await expect(connectedText).toHaveJSProperty('scrollTop', 295);
 
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await main.getByRole('button', { name: 'Hadiths', exact: true }).click();
   await mainText.getByRole('button', { name: 'Read in English' }).click();
+  await mainText.getByText('Source references', { exact: true }).click();
+  await expect(
+    mainText.getByText('Sahih al-Bukhari · Vol. 1, p. 12, hadith 18')
+  ).toBeVisible();
+  await mainText
+    .getByText('Original Arabic references', { exact: true })
+    .click();
+  await expect(mainText.getByText(tallRecord.reference)).toHaveAttribute(
+    'lang',
+    'ar'
+  );
+  await mainText.getByText('Source references', { exact: true }).click();
   await mainExplanation.locator('summary').click();
   const excerpt = 'Explanation paragraph 14';
   const explanationText = mainExplanation.locator('[data-reading-text]');
