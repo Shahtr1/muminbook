@@ -77,12 +77,14 @@ function uniqueHadithRows(items: HadithEntry[]) {
 function HadithPageSection({
   title,
   language,
+  headingFontSize,
   children,
   open,
   onOpenChange,
 }: {
   title: string;
   language?: HadithLanguage;
+  headingFontSize: string;
   children: ReactNode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -107,7 +109,8 @@ function HadithPageSection({
         py="3"
         cursor="pointer"
         listStyleType="none"
-        fontSize="1.1em"
+        fontSize={headingFontSize}
+        lineHeight="1.35"
         fontWeight="semibold"
         onClick={(event) => {
           event.preventDefault();
@@ -213,6 +216,7 @@ export function HadithReader({
   activeTool,
   onToolSelect,
   onTextScaleChange,
+  renderConnectionTools,
 }: {
   source: HadithCollection;
   position?: SuhufPosition;
@@ -241,6 +245,7 @@ export function HadithReader({
   activeTool?: 'text-select' | 'highlight' | 'comment';
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
   onTextScaleChange?: (change: number) => void;
+  renderConnectionTools?: (position: ReactNode) => ReactNode;
 }) {
   const { border, icon, surface, text } = useSemanticColors();
   const [tab, setTab] = useState<HadithReaderSettings['sidebar']>(() => {
@@ -336,6 +341,8 @@ export function HadithReader({
   const switchLanguageLabel =
     language === 'en' ? 'Read in Arabic' : 'Read in English';
   const pageScale = (textScale?.[displayedLanguage] ?? 100) / 100;
+  const bodyFontSize = `${pageScale * (displayedLanguage === 'ar' ? 1.875 : 1.25)}rem`;
+  const headingFontSize = `${pageScale * (displayedLanguage === 'ar' ? 2.25 : 1.5)}rem`;
   const current = entry?.[displayedLanguage];
   const englishReferences = useMemo(
     () =>
@@ -486,7 +493,6 @@ export function HadithReader({
         dir="rtl"
         lang="ar"
         whiteSpace="pre-wrap"
-        fontSize="1.5em"
         lineHeight="1.75"
       >
         {reference}
@@ -662,7 +668,8 @@ export function HadithReader({
               gap={{ base: '5', md: '7' }}
               css={tafsirReadingAppearance.page}
               fontFamily={tafsirReadingAppearance.fontFamily}
-              fontSize={`${pageScale}rem`}
+              fontSize={bodyFontSize}
+              lineHeight="1.75"
               pt={{ base: '6', md: '12' }}
               pb={{ base: '8', md: '12' }}
               px={{ base: '1', md: '2' }}
@@ -678,7 +685,6 @@ export function HadithReader({
                 >
                   {collectionNumber && (
                     <Text
-                      fontSize="0.875em"
                       color={pageOrnament}
                       letterSpacing="0.06em"
                       fontVariantNumeric="tabular-nums"
@@ -719,11 +725,7 @@ export function HadithReader({
                 <chakra.h2
                   fontFamily="inherit"
                   fontWeight="medium"
-                  fontSize={
-                    displayedLanguage === 'ar'
-                      ? { base: '2em', md: '2.25em' }
-                      : { base: '1.3em', md: '1.5em' }
-                  }
+                  fontSize={headingFontSize}
                   lineHeight="1.35"
                   textWrap="balance"
                   lang={displayedLanguage}
@@ -738,9 +740,9 @@ export function HadithReader({
                   gapY="1"
                   wrap="wrap"
                 >
-                  <Text fontSize="0.875em" color={text.secondary}>
+                  <Text color={text.secondary}>
                     {hadithGrades[entry.grade].en} ·{' '}
-                    <Box as="span" lang="ar" fontSize="1.25em">
+                    <Box as="span" lang="ar">
                       {entry.ar.grade || hadithGrades[entry.grade].ar}
                     </Box>
                   </Text>
@@ -764,7 +766,7 @@ export function HadithReader({
                 </Flex>
               </Stack>
               {language === 'en' && !entry.en && (
-                <Text role="status" fontSize="0.875em" color={icon.default}>
+                <Text role="status" color={icon.default}>
                   {entry.englishStatus === 'pending'
                     ? hadithEnglishStatus.pending
                     : hadithEnglishStatus.unavailable}
@@ -772,7 +774,7 @@ export function HadithReader({
               )}
               {entry.sourceEntries && (
                 <Stack gap="1" aria-label="Hadith source entries">
-                  <Text fontSize="0.875em" color={icon.default}>
+                  <Text color={icon.default}>
                     {entry.sourceEntries.length} source entries
                   </Text>
                   <Flex gap="1" wrap="wrap">
@@ -780,7 +782,7 @@ export function HadithReader({
                       <Button
                         key={id}
                         size="xs"
-                        fontSize="0.875em"
+                        fontSize="inherit"
                         whiteSpace="normal"
                         h="auto"
                         minH="6"
@@ -808,7 +810,6 @@ export function HadithReader({
                   dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
                   lang={displayedLanguage}
                   whiteSpace="pre-wrap"
-                  fontSize={displayedLanguage === 'ar' ? '1.875em' : '1.125em'}
                   lineHeight={displayedLanguage === 'ar' ? '1.85' : '1.75'}
                 >
                   {current.text}
@@ -816,7 +817,6 @@ export function HadithReader({
               </Box>
               {current.attribution && (
                 <Text
-                  fontSize={displayedLanguage === 'ar' ? '1.25em' : '0.875em'}
                   color={text.secondary}
                   textAlign="end"
                   lang={displayedLanguage}
@@ -825,10 +825,11 @@ export function HadithReader({
                   {current.attribution}
                 </Text>
               )}
-              <Stack gap="0" fontSize="0.9375em" lineHeight="1.75">
+              <Stack gap="0">
                 {current.explanation && (
                   <HadithPageSection
                     title="Explanation"
+                    headingFontSize={headingFontSize}
                     open={sections.explanation ?? true}
                     onOpenChange={(open) => changeSection('explanation', open)}
                   >
@@ -843,9 +844,6 @@ export function HadithReader({
                         whiteSpace="pre-wrap"
                         lang={displayedLanguage}
                         dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-                        fontSize={
-                          displayedLanguage === 'ar' ? '1.5em' : undefined
-                        }
                       >
                         {current.explanation}
                       </Text>
@@ -855,6 +853,7 @@ export function HadithReader({
                 {Boolean(current.lessons?.length) && (
                   <HadithPageSection
                     title="Benefits"
+                    headingFontSize={headingFontSize}
                     open={sections.benefits ?? false}
                     onOpenChange={(open) => changeSection('benefits', open)}
                   >
@@ -869,9 +868,6 @@ export function HadithReader({
                       listStyleType="disc"
                       lang={displayedLanguage}
                       dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-                      fontSize={
-                        displayedLanguage === 'ar' ? '1.5em' : undefined
-                      }
                     >
                       {current.lessons.map((lesson, i) => (
                         <li key={i} data-reading-text="">
@@ -889,6 +885,7 @@ export function HadithReader({
                         : 'Source references'
                     }
                     language={displayedLanguage}
+                    headingFontSize={headingFontSize}
                     open={sections.references ?? false}
                     onOpenChange={(open) => changeSection('references', open)}
                   >
@@ -944,7 +941,6 @@ export function HadithReader({
                 pt="3"
               >
                 <Link
-                  fontSize="0.875em"
                   href={`https://hadeethenc.com/${displayedLanguage}/browse/hadith/${entry.id}`}
                   target="_blank"
                   rel="noreferrer"
@@ -1002,7 +998,17 @@ export function HadithReader({
           </Flex>
         )}
       </Flex>
-      {(activeTool || onTextScaleChange) && (
+      {renderConnectionTools && entry ? (
+        renderConnectionTools(
+          <Text
+            fontSize={{ base: '10px', md: '12px' }}
+            color={icon.default}
+            py="1"
+          >
+            #{collectionNumber ?? entry.id}
+          </Text>
+        )
+      ) : !renderConnectionTools && (activeTool || onTextScaleChange) ? (
         <ReadingToolSidebar
           activeTool={activeTool}
           readOnly={readOnly}
@@ -1027,7 +1033,7 @@ export function HadithReader({
               : undefined
           }
         />
-      )}
+      ) : null}
     </Flex>
   );
 }

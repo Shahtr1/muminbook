@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
+import { useReadingTextScale } from '../../hooks/useReadingTextScale';
 import {
   getDocument,
   fileAvailabilityQueryMeta,
@@ -27,8 +27,7 @@ import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
-import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
-import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
+import { ConnectionReadingTools } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
@@ -190,7 +189,6 @@ export function ConnectionReader({
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const bookRoot = useRef<HTMLDivElement>(null);
   const bookMarkers = useBookHighlights(
     tab.kind === 'book' ? tab.source : undefined,
@@ -198,9 +196,10 @@ export function ConnectionReader({
     { canDelete: false }
   );
   const destination = books.find((book) => book.uuid === tab.source);
-  const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
-    area: 'connections',
-  });
+  const { textScale, onTextScaleChange } = useReadingTextScale(
+    tab.source,
+    'connections'
+  );
   const unavailable =
     tab.kind === 'book' &&
     ((!isQuranReadingSource(tab.source) && !isHadithCollection(tab.source)) ||
@@ -239,6 +238,14 @@ export function ConnectionReader({
           readOnly
           textScale={{ en: textScale, ar: textScale }}
           onTextScaleChange={onTextScaleChange}
+          renderConnectionTools={(position) => (
+            <ConnectionReadingTools
+              position={position}
+              textScale={textScale}
+              onTextScaleChange={onTextScaleChange}
+              renderMobileTools={renderMobileTools}
+            />
+          )}
         />
         <BookAnnotationMarkers {...bookMarkers} />
       </Flex>
@@ -285,19 +292,12 @@ export function ConnectionReader({
                 transparentErrors
                 toolbarOrientation="vertical"
                 renderReadingTools={() => (
-                  <Box
-                    display={{ base: 'none', md: 'block' }}
-                    alignSelf="flex-end"
-                    flexShrink={0}
-                  >
-                    <ReadingToolSidebar
-                      readOnly
-                      compactButtons
-                      passageStore={passageStore}
-                      textScale={textScale}
-                      onTextScaleChange={onTextScaleChange}
-                    />
-                  </Box>
+                  <ConnectionReadingTools
+                    passageStore={passageStore}
+                    textScale={textScale}
+                    onTextScaleChange={onTextScaleChange}
+                    renderMobileTools={renderMobileTools}
+                  />
                 )}
                 textScale={textScale}
                 onTextScaleChange={onTextScaleChange}
@@ -342,18 +342,6 @@ export function ConnectionReader({
               />
             </Flex>
             <BookAnnotationMarkers {...bookMarkers} />
-            {renderMobileTools(
-              <Box display={{ base: 'block', md: 'none' }}>
-                <ConnectionReadingToolsToggle
-                  passageStore={passageStore}
-                  textScale={textScale}
-                  onTextScaleChange={onTextScaleChange}
-                  alignWithWorkspaceHeader
-                  open={mobileToolsOpen}
-                  onOpenChange={setMobileToolsOpen}
-                />
-              </Box>
-            )}
           </Flex>
         </>
       ) : (

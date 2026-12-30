@@ -51,7 +51,7 @@ export const hadithCollectionIds = Object.keys(
 export function isHadithCollection(
   source: unknown
 ): source is HadithCollection {
-  return typeof source === 'string' && Object.hasOwn(hadithCollections, source);
+  return hadithCollectionIds.some((id) => id === source);
 }
 
 export const hadithGrades = {

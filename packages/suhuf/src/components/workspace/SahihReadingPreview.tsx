@@ -1,11 +1,14 @@
 import { Box, Flex } from '@chakra-ui/react';
 import { QuranDivisionType, READING_TEXT_SCALE } from '@muminbook/core';
-import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
-import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
+import {
+  ConnectionReadingTools,
+  ConnectionReadingToolsToggle,
+} from './ConnectionReadingToolsToggle';
 import { EnglishContent } from '@muminbook/web/reading/components/content/EnglishContent';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { suhufAyahBackgrounds, suhufBookTargetStyles } from '../../suhufColors';
@@ -80,7 +83,9 @@ export function SahihReadingPreview({
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [passageStore] = useState(createReadingPassageStore);
   const [expanded, setExpanded] = useState(true);
-  const [toolsOpen, setToolsOpen] = useState(false);
+  const [mobileToolsSlot, setMobileToolsSlot] = useState<HTMLDivElement | null>(
+    null
+  );
   const [selection, setSelection] = useState<FootnoteSelection>();
   const [textScale, setTextScale] = useState<number>(
     READING_TEXT_SCALE.default
@@ -137,17 +142,16 @@ export function SahihReadingPreview({
           </Box>
         </Box>
         {footnotesPosition === 'right' && (
-          <Box display={{ base: 'none', md: 'block' }} alignSelf="flex-end">
-            <ReadingToolSidebar
-              readOnly
-              compactButtons
-              passageStore={passageStore}
-              textScale={textScale}
-              onTextScaleChange={(change) =>
-                setTextScale((current) => current + change)
-              }
-            />
-          </Box>
+          <ConnectionReadingTools
+            passageStore={passageStore}
+            textScale={textScale}
+            onTextScaleChange={(change) =>
+              setTextScale((current) => current + change)
+            }
+            renderMobileTools={(controls) =>
+              mobileToolsSlot ? createPortal(controls, mobileToolsSlot) : null
+            }
+          />
         )}
         <SahihFootnotes
           position={footnotesPosition}
@@ -162,17 +166,11 @@ export function SahihReadingPreview({
         />
       </Box>
       {footnotesPosition === 'right' && (
-        <Flex display={{ base: 'flex', md: 'none' }} justify="flex-end">
-          <ConnectionReadingToolsToggle
-            open={toolsOpen}
-            onOpenChange={setToolsOpen}
-            passageStore={passageStore}
-            textScale={textScale}
-            onTextScaleChange={(change) =>
-              setTextScale((current) => current + change)
-            }
-          />
-        </Flex>
+        <Flex
+          ref={setMobileToolsSlot}
+          display={{ base: 'flex', md: 'none' }}
+          justify="flex-end"
+        />
       )}
     </Box>
   );

@@ -51,7 +51,7 @@ import {
 } from './workspaceAppearance';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
 import { useQuranRecitation } from '../../hooks/useQuranRecitation';
-import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
+import { useReadingTextScale } from '../../hooks/useReadingTextScale';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
@@ -120,9 +120,7 @@ function PanelContent({
   const readingSettings = panel.source
     ? readingFiles[readingFileKey(panel.source)]
     : undefined;
-  const { textScale, onTextScaleChange } = useReadingTextScale(panel.source, {
-    legacyScale: readingSettings?.textScale,
-  });
+  const { textScale, onTextScaleChange } = useReadingTextScale(panel.source);
   const [passageStore] = useState(createReadingPassageStore);
   const currentPassage = useSyncExternalStore(
     passageStore.subscribe,

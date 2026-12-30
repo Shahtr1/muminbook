@@ -81,7 +81,7 @@ const firstPage = [
 
 test('restores each hadith reader and reopens saved annotations and bookmarks', async ({
   page,
-}) => {
+}, info) => {
   test.setTimeout(120_000);
   await mockNunitoSans(page);
   const other = {
@@ -261,11 +261,11 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
         if (patch.panels) config.panels = patch.panels;
         if (patch.positions && !holdPositionSaves)
           config.positions = { ...config.positions, ...patch.positions };
-        if (patch.readingFiles)
-          config.readingFiles = {
-            ...config.readingFiles,
-            ...patch.readingFiles,
-          };
+        if (patch.readingFiles) {
+          const saved = (config.readingFiles ??= {});
+          for (const [key, fields] of Object.entries(patch.readingFiles))
+            saved[key] = { ...saved[key], ...fields };
+        }
       }
       return route.fulfill({
         json: { _id: 'hadith-visual', title: 'Hadith reader', config },
@@ -563,6 +563,31 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await expect
     .poll(() => mainText.evaluate((element) => element.scrollTop))
     .toBeGreaterThan(1000);
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  const connectionNarration = connectedText.locator(
+    'blockquote [data-reading-text]'
+  );
+  await expect(narration).toHaveCSS('font-size', '20px');
+  await expect(explanationText).toHaveCSS('font-size', '20px');
+  await expect(connectionNarration).toHaveCSS('font-size', '20px');
+  await main.getByRole('button', { name: 'Increase text size' }).click();
+  await expect(narration).toHaveCSS('font-size', '22px');
+  await expect(explanationText).toHaveCSS('font-size', '22px');
+  await expect(connectionNarration).toHaveCSS('font-size', '20px');
+  const connectionMenu = page.getByRole('button', {
+    name: 'Connection reading controls',
+  });
+  if (info.project.name === 'mobile') await connectionMenu.click();
+  else await expect(connectionMenu).toBeHidden();
+  const connectionTools = page.getByRole('navigation', {
+    name: 'Connection reading tools',
+  });
+  await expect(connectionTools.getByText('#52', { exact: true })).toBeVisible();
+  await connectionTools
+    .getByRole('button', { name: 'Decrease text size' })
+    .click();
+  await expect(connectionNarration).toHaveCSS('font-size', '18px');
+  await expect(narration).toHaveCSS('font-size', '22px');
 });
 
 for (const theme of ['light', 'dark']) {
@@ -575,7 +600,7 @@ for (const theme of ['light', 'dark']) {
       (mode) => localStorage.setItem('chakra-ui-color-mode', mode),
       theme
     );
-    const workspace = {
+    const workspace: { _id: string; title: string; config: SuhufConfig } = {
       _id: 'hadith-visual',
       title: 'Hadith reader',
       config: {
@@ -621,7 +646,6 @@ for (const theme of ['light', 'dark']) {
     };
     const nextPage = Promise.withResolvers<void>();
     let nextPageRequests = 0;
-    let readingTextScale: { en?: number; ar?: number } = {};
     await page.route('http://localhost:4005/**', async (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
       if (
@@ -698,14 +722,15 @@ for (const theme of ['light', 'dark']) {
           },
         });
       }
-      if (pathname === '/suhuf/quran-reading-preferences') {
-        if (route.request().method() === 'PATCH') {
-          readingTextScale = {
-            ...readingTextScale,
-            ...route.request().postDataJSON().readingTextScale,
-          };
-        }
-        return route.fulfill({ json: { readingTextScale } });
+      if (
+        pathname === `${path}/config` &&
+        route.request().method() === 'PATCH'
+      ) {
+        const patch: SuhufConfig = route.request().postDataJSON();
+        const saved = (workspace.config.readingFiles ??= {});
+        for (const [key, fields] of Object.entries(patch.readingFiles ?? {}))
+          saved[key] = { ...saved[key], ...fields };
+        return route.fulfill({ json: workspace });
       }
       if (pathname === `/books/hadith/${source}`) {
         const order = searchParams.get('order');
@@ -748,7 +773,7 @@ for (const theme of ['light', 'dark']) {
     const passage = reader.locator('blockquote [data-reading-text]');
     await expect(passage).toHaveText(en.text, { timeout: 25_000 });
     await expect(passage).toHaveAttribute('lang', 'en');
-    await expect(passage).toHaveCSS('font-size', '18px');
+    await expect(passage).toHaveCSS('font-size', '20px');
     await expect(passage).toHaveCSS('font-family', /Georgia/);
     const heading = reader.getByRole('heading', { name: en.title });
     await expect(reader.getByRole('heading', { name: book.label })).toHaveCount(
@@ -788,11 +813,16 @@ for (const theme of ['light', 'dark']) {
     await reader.getByText('Source references', { exact: true }).click();
     const reference = reader.getByText(record.reference, { exact: true });
     await expect(reference).toHaveCSS('font-family', /Amiri/);
-    await expect(reference).toHaveCSS('font-size', '22.5px');
+    await expect(reference).toHaveCSS('font-size', '20px');
     await expect(reference).toBeVisible();
     const fontSize = (element: Element) =>
       Number.parseFloat(getComputedStyle(element).fontSize);
     const originalHeadingSize = await heading.evaluate(fontSize);
+    const explanationHeading = reader.getByText('Explanation', { exact: true });
+    await expect(explanationHeading).toHaveCSS(
+      'font-size',
+      `${originalHeadingSize}px`
+    );
     expect(
       originalHeadingSize / (await passage.evaluate(fontSize))
     ).toBeLessThanOrEqual(1.34);
@@ -808,7 +838,9 @@ for (const theme of ['light', 'dark']) {
     await expect
       .poll(() => reference.evaluate(fontSize))
       .toBeGreaterThan(originalReferenceSize);
-    await expect(passage).toHaveCSS('font-size', '19.8px');
+    await expect(passage).toHaveCSS('font-size', '22px');
+    await expect(explanation).toHaveCSS('font-size', '22px');
+    await expect(explanationHeading).toHaveCSS('font-size', '26.4px');
     await reader.evaluate((element) => {
       element.scrollTop = element.scrollHeight;
     });
@@ -817,7 +849,7 @@ for (const theme of ['light', 'dark']) {
       navigation.getByRole('button', { name: 'Next hadith' })
     ).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Decrease text size' }).click();
-    await expect(passage).toHaveCSS('font-size', '18px');
+    await expect(passage).toHaveCSS('font-size', '20px');
     await navigation.getByRole('button', { name: 'Next hadith' }).click();
     await expect(
       reader.getByRole('heading', { name: 'Hadith fixture 2' })

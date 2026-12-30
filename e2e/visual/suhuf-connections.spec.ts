@@ -3,6 +3,7 @@ import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
 import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
 import {
   documentCitations,
   type DocumentNode,
@@ -324,8 +325,11 @@ async function setup(
         };
       if (patch.connectionHistory)
         config.connectionHistory = patch.connectionHistory;
-      if (patch.readingFiles)
-        config.readingFiles = { ...config.readingFiles, ...patch.readingFiles };
+      if (patch.readingFiles) {
+        const saved = (config.readingFiles ??= {});
+        for (const [key, fields] of Object.entries(patch.readingFiles))
+          saved[key] = { ...saved[key], ...fields };
+      }
       if (patch.panels) config.panels = patch.panels;
       if (patch.layout?.connectionTabs) revision += 1;
       return route.fulfill({
@@ -787,6 +791,15 @@ test('reader annotation lists stay scoped to the open book', async ({
   await page.reload();
   const left = page.getByRole('region', { name: 'Left pane' });
   const right = page.getByRole('region', { name: 'Right pane' });
+  const leftHighlight = left.getByRole('button', { name: 'Highlight text' });
+  const rightComment = right.getByRole('button', { name: 'Add a comment' });
+  await leftHighlight.click();
+  await expect(leftHighlight).toHaveAttribute('aria-pressed', 'true');
+  await expect(rightComment).toHaveAttribute('aria-pressed', 'false');
+  await rightComment.click();
+  await expect(rightComment).toHaveAttribute('aria-pressed', 'true');
+  await expect(leftHighlight).toHaveAttribute('aria-pressed', 'true');
+  await left.getByRole('tab', { name: 'Saheeh International' }).click();
   const divisions = right.getByRole('button', { name: 'List', exact: true });
   await expect(right).not.toHaveAttribute('data-active-pane');
   await divisions.click();
@@ -3678,12 +3691,13 @@ test('Connections omits related book wording without covering its actions', asyn
   });
 });
 
-test('Persists separate book text sizes for the main reader and Connections', async ({
+test('Persists separate book text sizes for both work panes and Connections', async ({
   page,
 }, info) => {
   const state = await setup(page, 'dark', {
     layout: {
       isBottomTabOpen: true,
+      isSplit: true,
       connectionTabs: [
         { kind: 'book', source: 'sahih', name: 'Saheeh International' },
       ],
@@ -3696,6 +3710,12 @@ test('Persists separate book text sizes for the main reader and Connections', as
         fileType: 'reading',
         source: 'sahih',
       },
+      {
+        direction: 'right',
+        active: false,
+        fileType: 'reading',
+        source: 'ibn-kathir',
+      },
     ],
     positions: {
       [positionKey(['connections', 'book', 'sahih'])]: {
@@ -3706,6 +3726,8 @@ test('Persists separate book text sizes for the main reader and Connections', as
     },
   });
   const main = page.getByRole('region', { name: 'Left pane', exact: true });
+  const other = page.getByRole('region', { name: 'Right pane', exact: true });
+  const tafsirText = other.locator('[data-reading-text]').first();
   const connection = page
     .getByTestId('suhuf-bottom-panel-header')
     .locator('..')
@@ -3725,15 +3747,20 @@ test('Persists separate book text sizes for the main reader and Connections', as
     (element) => getComputedStyle(element).fontSize
   );
   await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await expect(tafsirText).toHaveCSS('font-size', '20px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
   await expect(mainText).not.toHaveCSS('font-size', initialSize);
   const largerSize = await mainText.evaluate(
     (element) => getComputedStyle(element).fontSize
   );
   await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await expect(tafsirText).toHaveCSS('font-size', '20px');
   await expect
-    .poll(() => state.preferences().readingTextScale)
-    .toEqual({ en: 110 });
+    .poll(() => state.config.readingFiles?.[readingFileKey('sahih')]?.textScale)
+    .toBe(110);
+  await other.getByRole('button', { name: 'Increase text size' }).click();
+  await expect(tafsirText).toHaveCSS('font-size', '22px');
+  await expect(mainText).toHaveCSS('font-size', largerSize);
   if (mobile) await menu.click();
   await expect(tools).toBeVisible();
   await tools.getByRole('button', { name: 'Decrease text size' }).click();
@@ -3743,11 +3770,12 @@ test('Persists separate book text sizes for the main reader and Connections', as
     (element) => getComputedStyle(element).fontSize
   );
   await expect
-    .poll(() => state.preferences())
-    .toMatchObject({
-      readingTextScale: { en: 110 },
-      connectionTextScale: { en: 90 },
-    });
+    .poll(
+      () =>
+        state.config.readingFiles?.[readingFileKey('sahih', 'connections')]
+          ?.textScale
+    )
+    .toBe(90);
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await expect(tools).toBeHidden();
@@ -3772,6 +3800,7 @@ test('Persists separate book text sizes for the main reader and Connections', as
   );
   await page.reload();
   await expect(mainText).toHaveCSS('font-size', largerSize);
+  await expect(tafsirText).toHaveCSS('font-size', '22px');
   await expect(connectionText).toHaveCSS('font-size', smallerSize);
   if (mobile) await menu.click();
   await expect(tools).toBeVisible();

@@ -464,7 +464,8 @@ for (const { mode, synced, title } of scenarios) {
       await expect
         .poll(
           () =>
-            colors.readingTextScale?.ar === 110 &&
+            workspace.config!.readingFiles?.[readingFileKey('indopak')]
+              ?.textScale === 110 &&
             Object.values(workspace.config!.readingFiles ?? {}).some(
               (file) => file.sidebarOpen
             )

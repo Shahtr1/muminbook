@@ -94,6 +94,7 @@ export const ReadingToolSidebar = ({
   onToolSelect,
   activeTool = 'text-select',
   passageStore,
+  position,
   renderPosition,
   textScale,
   onTextScaleChange,
@@ -108,6 +109,7 @@ export const ReadingToolSidebar = ({
   onToolSelect?: (id: string) => void;
   activeTool?: 'text-select' | 'comment' | 'highlight';
   passageStore?: ReadingPassageStore;
+  position?: ReactNode;
   renderPosition?: (passage: QuranPassage) => ReactNode;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
@@ -295,19 +297,22 @@ export const ReadingToolSidebar = ({
             </chakra.button>
           </Tooltip>
         ))}
-        {passageStore && (
+        {(passageStore || position) && (
           <Box
             display={readOnly ? 'grid' : 'contents'}
             placeItems="center"
             minW={readOnly ? readOnlyControlWidth : undefined}
             px={readOnly ? 1 : undefined}
           >
-            <ReadingPositionIndicator
-              passageStore={passageStore}
-              color={iconColor}
-              orientation={orientation}
-              renderPosition={renderPosition}
-            />
+            {position ??
+              (passageStore && (
+                <ReadingPositionIndicator
+                  passageStore={passageStore}
+                  color={iconColor}
+                  orientation={orientation}
+                  renderPosition={renderPosition}
+                />
+              ))}
           </Box>
         )}
       </Flex>
