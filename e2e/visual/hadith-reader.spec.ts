@@ -240,6 +240,10 @@ for (const theme of ['light', 'dark']) {
       'font-family',
       'ArabicFont'
     );
+    await expect(weakRow.getByText(pending.ar.title)).toHaveCSS(
+      'font-size',
+      info.project.name === 'mobile' ? '19px' : '21px'
+    );
     await expect(weakRow).not.toContainText('#');
     expect((await search.boundingBox())?.y).toBe(headerTop);
     await expect(filter).toBeVisible();

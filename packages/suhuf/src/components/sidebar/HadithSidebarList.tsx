@@ -45,6 +45,12 @@ const gradePalettes = {
 
 export type HadithGradeFilter = HadithGrade | 'all';
 
+const arabicTitleSize = { base: '19px', md: '21px' };
+
+function titleLanguage(item: HadithEntry, language: HadithLanguage) {
+  return language === 'en' && item.en ? 'en' : 'ar';
+}
+
 function englishFallback(item: HadithEntry, language: HadithLanguage) {
   if (language !== 'en' || item.en) return;
   return item.englishStatus === 'pending'
@@ -106,7 +112,8 @@ function HadithRow({
   const number = item.collections.find(
     (collection) => collection.source === source
   )?.number;
-  const displayedLanguage = language === 'en' && item.en ? 'en' : 'ar';
+  const displayedLanguage = titleLanguage(item, language);
+  const isArabic = displayedLanguage === 'ar';
   const title = item[displayedLanguage]?.title ?? item.ar.title;
   const reason = englishFallback(item, language);
   return (
@@ -124,9 +131,9 @@ function HadithRow({
       tooltip={
         <Text
           lang={displayedLanguage}
-          dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-          fontFamily={displayedLanguage === 'ar' ? 'ArabicFont' : undefined}
-          fontSize={displayedLanguage === 'ar' ? 'sm' : undefined}
+          dir={isArabic ? 'rtl' : 'ltr'}
+          fontFamily={isArabic ? 'ArabicFont' : undefined}
+          fontSize={isArabic ? arabicTitleSize : undefined}
         >
           {title}
         </Text>
@@ -177,16 +184,12 @@ function HadithRow({
       <Text
         lineClamp={3}
         lang={displayedLanguage}
-        dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-        fontFamily={displayedLanguage === 'ar' ? 'ArabicFont' : undefined}
+        dir={isArabic ? 'rtl' : 'ltr'}
+        fontFamily={isArabic ? 'ArabicFont' : undefined}
         textAlign="justify"
         w="full"
-        lineHeight="1.4"
-        fontSize={
-          displayedLanguage === 'ar'
-            ? { base: '12px', md: '15px' }
-            : { base: '10px', md: '13px' }
-        }
+        lineHeight={isArabic ? '1.55' : '1.4'}
+        fontSize={isArabic ? arabicTitleSize : { base: '10px', md: '13px' }}
         fontWeight={{ base: 'normal', md: 'medium' }}
       >
         {title}
@@ -416,6 +419,7 @@ export function HadithSidebarList({
               if (!item) return rowHeight;
               return (
                 rowHeight +
+                (titleLanguage(item, language) === 'ar' ? 36 : 0) +
                 (englishFallback(item, language) ? 32 : 0) +
                 (item.sourceEntries ? 18 : 0)
               );
