@@ -683,68 +683,87 @@ test('annotation controls remain clickable beyond the book text margin', async (
   ).toContainText('Check this interpretation.');
 });
 
-test('sidebar annotations open in their main reader and leave Connections closed', async ({
+test('reader annotation lists stay scoped to the open book', async ({
   page,
 }) => {
+  const books = [
+    {
+      source: 'sahih',
+      label: 'Saheeh International',
+      uuid: 3,
+      name: 'Translation',
+    },
+    { source: 'ibn-kathir', label: 'Ibn Kathir', uuid: 4, name: 'Tafsir' },
+  ];
   await setup(
     page,
     'dark',
     {
-      layout: { isBottomTabOpen: false },
+      layout: { isBottomTabOpen: false, isSplit: true },
       panels: [
         {
           direction: 'left',
           active: true,
           fileType: 'reading',
-          source: 'indopak',
+          source: 'sahih',
         },
         {
           direction: 'right',
           active: false,
           fileType: 'reading',
           source: 'ibn-kathir',
-          activeTabId: 'saved-tafsir',
-          tabs: [
-            { id: 'saved-tafsir', fileType: 'reading', source: 'ibn-kathir' },
-          ],
         },
       ],
     },
     true
   );
-  const annotations = [
-    {
-      source: 'sahih',
-      label: 'Saheeh International · 1:3',
-      uuid: 3,
-      comment: 'Verify this translation',
-    },
-    { source: 'ibn-kathir', label: 'Ibn Kathir · 1:4', uuid: 4, comment: '' },
-  ].map((item, index) => ({
-    ...item,
-    _id: String(index + 1).repeat(24),
-    edition: 'annotation-fixture',
-    kind: 'ayah',
-    passage: String(item.uuid),
-    selectedText: 'Selected words',
-    offset: 0,
-    color: 'yellow',
-    status: 'current',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
-  }));
+  const annotations = books.flatMap((book, index) =>
+    ['Comments', 'Highlights', 'Bookmarks'].map((mode, offset) => ({
+      ...book,
+      _id: String(index * 3 + offset + 1).repeat(24),
+      label: `${book.label} · 1:${book.uuid}`,
+      edition: 'annotation-fixture',
+      kind: 'ayah',
+      passage: String(book.uuid),
+      selectedText: mode === 'Bookmarks' ? '' : `${book.name} ${mode} text`,
+      comment: mode === 'Comments' ? `${book.name} note` : '',
+      type: mode === 'Bookmarks' ? 'bookmark' : 'annotation',
+      offset: 0,
+      color: 'yellow',
+      status: 'current',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    }))
+  );
+  const requested = new Set<string>();
+  let opening: 'Comments' | 'Highlights' | 'Bookmarks' = 'Comments';
   await page.route('**/suhuf/annotations?**', (route) => {
-    const source = new URL(route.request().url()).searchParams.get('source');
+    const params = new URL(route.request().url()).searchParams;
+    requested.add(
+      `${params.get('source')}:${params.get('type') ?? 'annotations'}`
+    );
     return route.fulfill({
       json: {
-        items: annotations.filter((item) => !source || source === item.source),
+        // Include both sources to exercise the client guard as well as request scoping.
+        items: annotations.filter(
+          (item) =>
+            params.get('type') !== 'bookmark' || item.type === 'bookmark'
+        ),
         nextCursor: null,
       },
     });
   });
   await page.route('**/suhuf/citations?**', (route) => {
     const source = new URL(route.request().url()).searchParams.get('source');
-    const item = annotations.find((entry) => entry.source === source);
+    const isBookmark = opening === 'Bookmarks';
+    const item = annotations.find(
+      (entry) =>
+        entry.source === source &&
+        (isBookmark
+          ? entry.type === 'bookmark'
+          : entry.type !== 'bookmark' &&
+            Boolean(entry.comment) === (opening === 'Comments'))
+    );
     if (!item) return route.fallback();
     return route.fulfill({
       json: {
@@ -764,29 +783,60 @@ test('sidebar annotations open in their main reader and leave Connections closed
       },
     });
   });
-  const pane = page.getByRole('region', { name: 'Left pane' });
-  await pane.getByRole('button', { name: 'Comments', exact: true }).click();
-  await pane.getByRole('button', { name: /Verify this translation/ }).click();
-  await expect(
-    pane.getByRole('tab', { name: 'Saheeh International' })
-  ).toHaveAttribute('aria-selected', 'true');
-  await expect(
-    pane.locator('[data-reading-passage-uuid="3"]').first()
-  ).toBeVisible();
-  await pane.getByRole('button', { name: 'Highlights', exact: true }).click();
-  await pane
-    .getByRole('button', { name: /Ibn Kathir.*Selected words/ })
-    .click();
+
+  await page.reload();
+  const left = page.getByRole('region', { name: 'Left pane' });
   const right = page.getByRole('region', { name: 'Right pane' });
-  await expect(right.getByRole('tab', { name: /Ibn Kathir/ })).toHaveAttribute(
-    'aria-selected',
-    'true'
-  );
+  const divisions = right.getByRole('button', { name: 'List', exact: true });
+  await expect(right).not.toHaveAttribute('data-active-pane');
+  await divisions.click();
+  await expect(divisions).toHaveAttribute('aria-pressed', 'true');
+  await expect(right).toHaveAttribute('data-active-pane', '');
+  for (const [index, { source, label, uuid }] of books.entries()) {
+    const pane = index === 0 ? left : right;
+    const other = index === 0 ? right : left;
+    const sidebar = pane.getByRole('region', { name: 'Book sidebar' });
+    for (const mode of ['Comments', 'Highlights', 'Bookmarks'] as const) {
+      opening = mode;
+      await other.getByRole('tab').click();
+      await expect(pane).not.toHaveAttribute('data-active-pane');
+      await pane.getByRole('button', { name: mode, exact: true }).click();
+      await expect(sidebar.getByRole('listitem')).toHaveCount(1);
+      await expect(pane).toHaveAttribute('data-active-pane', '');
+      const item = sidebar.getByRole('button', {
+        name: new RegExp(`^${label} .*1:${uuid}`),
+      });
+      await expect(item).toBeVisible();
+      expect(
+        requested.has(
+          `${source}:${mode === 'Bookmarks' ? 'bookmark' : 'annotations'}`
+        )
+      ).toBe(true);
+      await other.getByRole('tab').click();
+      await expect(pane).not.toHaveAttribute('data-active-pane');
+      await item.click();
+      await expect(pane).toHaveAttribute('data-active-pane', '');
+      await expect(pane.getByRole('tab', { name: label })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+      await expect(
+        pane.locator(`[data-reading-passage-uuid="${uuid}"]`).first()
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Expand bottom panel' })
+      ).toBeVisible();
+    }
+  }
+  await divisions.click();
+  const surah = right.getByRole('button', { name: /1. Al-Fatihah/ });
+  await expect(surah).toBeVisible();
+  await left.getByRole('tab', { name: 'Saheeh International' }).click();
+  await expect(right).not.toHaveAttribute('data-active-pane');
+  await surah.click();
+  await expect(right).toHaveAttribute('data-active-pane', '');
   await expect(
-    right.locator('[data-reading-passage-uuid="4"]').first()
-  ).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: 'Expand bottom panel' })
+    right.locator('[data-reading-passage-uuid="1"]').first()
   ).toBeVisible();
 });
 

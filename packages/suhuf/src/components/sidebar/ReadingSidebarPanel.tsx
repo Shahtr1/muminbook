@@ -9,8 +9,6 @@ import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type { SuhufPanel } from '../../types';
-import { CommentsListContent } from './CommentsListContent';
-import { HighlightsListContent } from './HighlightsListContent';
 import { BookAnnotationsList } from './BookAnnotationsList';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
@@ -141,11 +139,15 @@ export const ReadingSidebarPanel = ({
           />
         );
       case 'comments':
-        return <CommentsListContent />;
       case 'highlights':
-        return <HighlightsListContent />;
       case 'bookmarks':
-        return <BookAnnotationsList key="bookmarks" mode="bookmarks" />;
+        return panel.source ? (
+          <BookAnnotationsList
+            key={`${panel.source}:${activeTab}`}
+            source={panel.source}
+            mode={activeTab}
+          />
+        ) : null;
       default:
         return null;
     }

@@ -716,13 +716,28 @@ function WorkspacePane({
     );
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
-  const focus = (event: { target: EventTarget }) => {
-    if (sourceLink) return;
-    if (
-      event.target instanceof Element &&
-      event.target.closest('[data-pane-tab-control]')
-    )
-      return;
+  const canFocus = (event: {
+    target: EventTarget;
+    currentTarget: EventTarget;
+  }) =>
+    !sourceLink &&
+    !panel.active &&
+    event.target instanceof Element &&
+    event.currentTarget instanceof Element &&
+    event.currentTarget.contains(event.target) &&
+    !event.target.closest('[data-pane-tab-control]');
+  const isAction = (target: EventTarget) =>
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"]'
+      )
+    );
+  const focus = (event: {
+    target: EventTarget;
+    currentTarget: EventTarget;
+  }) => {
+    if (!canFocus(event) || isAction(event.target)) return;
     focusPanel(panel.direction);
   };
   return (
@@ -744,6 +759,12 @@ function WorkspacePane({
       borderTopColor={panel.active ? suhufActiveAccent : surface.gutter}
       onFocus={focus}
       onPointerDown={focus}
+      onClickCapture={(event) => {
+        if (canFocus(event) && isAction(event.target)) {
+          // Let the control finish its click before changing pane focus.
+          window.setTimeout(() => focusPanel(panel.direction), 0);
+        }
+      }}
     >
       {sourceLink && sourceLink.direction !== panel.direction ? (
         sourceLink.kind === 'document' ? (

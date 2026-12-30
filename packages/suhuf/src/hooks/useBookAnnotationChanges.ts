@@ -53,11 +53,9 @@ export function useCreateBookAnnotation(save = createBookAnnotation) {
         return;
       const { id } = variables;
       const saved = { ...result, status: 'current' as const, optimisticId: id };
-      for (const key of [
-        [...annotationQueryKey, 'all'],
+      client.setQueryData<AnnotationPages>(
         [...annotationQueryKey, saved.source],
-      ]) {
-        client.setQueryData<AnnotationPages>(key, (data) => {
+        (data) => {
           if (
             !data?.pages.length ||
             data.pages.some((page) =>
@@ -73,8 +71,8 @@ export function useCreateBookAnnotation(save = createBookAnnotation) {
               ...remaining,
             ],
           };
-        });
-      }
+        }
+      );
       void client.invalidateQueries({ queryKey: annotationQueryKey });
     },
   });
@@ -153,7 +151,11 @@ export function useVisibleBookAnnotations(
   return useMemo(() => {
     const edits = new Map(pendingEdits.map((edit) => [edit.id, edit.comment]));
     const saved = (data?.pages.flatMap((page) => page.items ?? []) ?? [])
-      .filter((item) => !pendingDeletes.includes(item._id))
+      .filter(
+        (item) =>
+          (!source || item.source === source) &&
+          !pendingDeletes.includes(item._id)
+      )
       .map((item) => {
         const comment = edits.get(item._id);
         return comment !== undefined

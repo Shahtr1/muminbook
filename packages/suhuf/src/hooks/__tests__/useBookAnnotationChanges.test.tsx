@@ -20,7 +20,7 @@ vi.mock('../../suhuf.service', () => ({
 
 function setup() {
   const client = new QueryClient();
-  const listKey = [...annotationQueryKey, 'all'];
+  const listKey = [...annotationQueryKey, 'indopak'];
   const passageKey = [...annotationQueryKey, 'bookmarks', 'indopak'];
   const list = {
     pages: [{ items: [{ _id: 'saved', comment: 'Original' }] }],

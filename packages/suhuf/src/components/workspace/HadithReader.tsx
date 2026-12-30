@@ -464,7 +464,7 @@ export function HadithReader({
             onRetry={() => void passages.refetch()}
           />
         ) : tab && tab !== 'topics' ? (
-          <BookAnnotationsList mode={tab} source={source} />
+          <BookAnnotationsList key={tab} mode={tab} source={source} />
         ) : null}
       </ReadingSidebar>
       <Flex
@@ -560,8 +560,8 @@ export function HadithReader({
                   fontWeight="medium"
                   fontSize={
                     displayedLanguage === 'ar'
-                      ? { base: '2.125em', md: '2.5em' }
-                      : { base: '1.5em', md: '2em' }
+                      ? { base: '2em', md: '2.25em' }
+                      : { base: '1.3em', md: '1.5em' }
                   }
                   lineHeight="1.35"
                   textWrap="balance"

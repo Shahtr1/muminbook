@@ -71,7 +71,7 @@ export function BookAnnotationsList({
   source,
 }: {
   mode: 'highlights' | 'comments' | 'bookmarks';
-  source?: string;
+  source: string;
 }) {
   const { navigateToBookPassage } = useSuhufWorkspaceContext();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
@@ -79,11 +79,10 @@ export function BookAnnotationsList({
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<BookAnnotation>();
   const query = useInfiniteQuery({
-    queryKey: [
-      ...annotationQueryKey,
-      mode === 'bookmarks' ? 'all-bookmarks' : 'all',
-      ...(source ? [source] : []),
-    ],
+    queryKey:
+      mode === 'bookmarks'
+        ? [...annotationQueryKey, 'bookmark-pages', source]
+        : [...annotationQueryKey, source],
     queryFn: ({ signal, pageParam }) =>
       getBookAnnotations(
         source,

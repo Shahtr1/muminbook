@@ -284,6 +284,9 @@ for (const theme of ['light', 'dark']) {
     const fontSize = (element: Element) =>
       Number.parseFloat(getComputedStyle(element).fontSize);
     const originalHeadingSize = await heading.evaluate(fontSize);
+    expect(
+      originalHeadingSize / (await passage.evaluate(fontSize))
+    ).toBeLessThanOrEqual(1.34);
     const originalExplanationSize = await explanation.evaluate(fontSize);
     const originalReferenceSize = await reference.evaluate(fontSize);
     await page.getByRole('button', { name: 'Increase text size' }).click();
