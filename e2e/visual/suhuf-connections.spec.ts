@@ -4140,10 +4140,20 @@ for (const mode of ['light', 'dark']) {
     ).toEqual(contentBounds);
     const toolbarBox = (await toolbar.boundingBox())!;
     if (!mobile) {
-      expect(toolbarBox.y + toolbarBox.height).toBeCloseTo(
-        contentBounds!.y + contentBounds!.height,
-        0
-      );
+      const bottomInset =
+        contentBounds!.y +
+        contentBounds!.height -
+        toolbarBox.y -
+        toolbarBox.height;
+      expect(bottomInset).toBeGreaterThanOrEqual(3);
+      expect(bottomInset).toBeLessThanOrEqual(6);
+      const larger = (await toolbar
+        .getByRole('button', { name: 'Increase text size' })
+        .boundingBox())!;
+      const smaller = (await toolbar
+        .getByRole('button', { name: 'Decrease text size' })
+        .boundingBox())!;
+      expect(smaller.y - larger.y - larger.height).toBeGreaterThanOrEqual(3);
     } else {
       expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(
         (await menu.boundingBox())!.y

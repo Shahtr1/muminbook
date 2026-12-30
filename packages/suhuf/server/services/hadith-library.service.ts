@@ -465,6 +465,7 @@ export async function resolveHadithCitation(
   const english = language === 'ar' ? undefined : entry.en;
   const edition = english ? entry.editions.en : entry.editions.ar;
   if (!edition) return;
+  const text = english ?? entry.ar;
   const title = hadithCollections[source].title;
   const reference = entry.collections.find(
     (collection) => collection.source === source
@@ -478,6 +479,13 @@ export async function resolveHadithCitation(
     },
     uuid: id,
     title,
-    ...(includeQuotation && { quotationText: (english ?? entry.ar).text }),
+    ...(includeQuotation && {
+      quotationText: text.text,
+      annotationSections: {
+        explanation: text.explanation,
+        benefits: text.lessons?.join(' '),
+        references: entry.reference,
+      },
+    }),
   };
 }

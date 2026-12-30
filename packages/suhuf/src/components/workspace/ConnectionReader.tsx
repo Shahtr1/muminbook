@@ -34,6 +34,7 @@ import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 import { suhufAnnotationControlStyles } from '../../suhufIdentity';
 import { HadithReader } from './HadithReader';
+import { readingFileKey } from '../../workspaceTabs';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -161,8 +162,15 @@ export function ConnectionReader({
   books: BookCatalogEntry[];
   renderMobileTools: (controls: ReactNode) => ReactNode;
 }) {
-  const { suhuf, surahs, quranStructure, connectionJump, clearConnectionJump } =
-    useSuhufWorkspaceContext();
+  const {
+    suhuf,
+    surahs,
+    quranStructure,
+    connectionJump,
+    clearConnectionJump,
+    readingFiles,
+    updateReadingFile,
+  } = useSuhufWorkspaceContext();
   const identity = connectionPositionIdentity(tab);
   const { position, savePosition } = useWorkspacePosition(identity);
   const target = suhuf.config?.connectionTargets?.[positionKey(identity)];
@@ -205,6 +213,7 @@ export function ConnectionReader({
   if (tab.kind === 'book' && isHadithCollection(tab.source)) {
     return (
       <Flex
+        ref={bookRoot}
         flex="1"
         minH={0}
         minW={0}
@@ -215,7 +224,17 @@ export function ConnectionReader({
           key={`${tabId}:${jump.revision}`}
           source={tab.source}
           position={initial}
-          bookRoot={bookRoot}
+          preferPositionLanguage={jump.revision > 0}
+          settings={
+            readingFiles[readingFileKey(tab.source, 'connections')]?.hadith
+          }
+          onSettingsChange={(edit) =>
+            updateReadingFile(
+              tab.source,
+              (saved) => ({ hadith: edit(saved.hadith ?? {}) }),
+              'connections'
+            )
+          }
           onPositionChange={savePosition}
           readOnly
           textScale={{ en: textScale, ar: textScale }}

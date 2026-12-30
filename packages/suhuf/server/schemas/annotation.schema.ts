@@ -1,4 +1,5 @@
 import {
+  hadithSections,
   isHadithCollection,
   QURAN_AYAH_COUNT,
   validateBookComment,
@@ -23,6 +24,7 @@ export const createAnnotationSchema = z
     source,
     passage,
     language: z.enum(['en', 'ar']).optional(),
+    section: z.enum(hadithSections).optional(),
     selectedText: z.string().min(1).max(2000),
     textOffset: z.number().int().nonnegative().optional(),
     color: z.literal('yellow'),
@@ -31,7 +33,8 @@ export const createAnnotationSchema = z
   })
   .refine(
     (input) =>
-      isHadithCollection(input.source) || input.passage <= QURAN_AYAH_COUNT
+      isHadithCollection(input.source) ||
+      (!input.section && input.passage <= QURAN_AYAH_COUNT)
   );
 
 export const createBookmarkSchema = z

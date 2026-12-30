@@ -1,5 +1,9 @@
 import { Button, Flex, Popover, Portal } from '@chakra-ui/react';
-import { validateBookComment, type HadithLanguage } from '@muminbook/core';
+import {
+  validateBookComment,
+  type HadithLanguage,
+  type HadithSection,
+} from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useRef, useState } from 'react';
 import {
@@ -15,6 +19,7 @@ export function BookCommentPopover({
   language,
   selectedText,
   textOffset,
+  section,
   anchorRect,
   label = '',
   onClose,
@@ -25,6 +30,7 @@ export function BookCommentPopover({
   language?: HadithLanguage;
   selectedText: string;
   textOffset?: number;
+  section?: HadithSection;
   anchorRect: { x: number; y: number; width: number; height: number };
   label?: string;
   onClose: () => void;
@@ -53,6 +59,7 @@ export function BookCommentPopover({
           language,
           selectedText,
           textOffset,
+          section,
           color: 'yellow',
           comment: normalized,
           requestId: submission.current.id,

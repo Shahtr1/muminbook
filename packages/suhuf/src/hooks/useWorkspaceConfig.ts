@@ -6,6 +6,8 @@ export function useWorkspaceConfig(id: string) {
   const { mutate, mutateAsync } = useUpdateSuhufConfig(id);
   const localPositions = useRef<Record<string, SuhufPosition>>({});
   const dirtyPositions = useRef<Record<string, SuhufPosition>>({});
+  const timedPositions = useRef(new Set<string>());
+  const positionTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pendingAyah = useRef<number>(undefined);
   const ayahTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -27,6 +29,7 @@ export function useWorkspaceConfig(id: string) {
         if (!position) continue;
         positions[key] = position;
         delete dirtyPositions.current[key];
+        timedPositions.current.delete(key);
       }
       if (!Object.keys(positions).length) return saveConfig(patch, waitForSave);
       const next = {
@@ -47,10 +50,28 @@ export function useWorkspaceConfig(id: string) {
     [mutate, mutateAsync, saveConfig]
   );
 
-  const recordPosition = useCallback((key: string, position: SuhufPosition) => {
-    localPositions.current[key] = position;
-    dirtyPositions.current[key] = position;
-  }, []);
+  const recordPosition = useCallback(
+    (key: string, position: SuhufPosition, saveWhenIdle?: boolean) => {
+      const previous = localPositions.current[key];
+      if (
+        previous?.id === position.id &&
+        previous.uuid === position.uuid &&
+        previous.word === position.word &&
+        previous.offset === position.offset
+      )
+        return;
+      localPositions.current[key] = position;
+      dirtyPositions.current[key] = position;
+      if (!saveWhenIdle) return;
+      timedPositions.current.add(key);
+      clearTimeout(positionTimer.current);
+      positionTimer.current = setTimeout(
+        () => savePositions([...timedPositions.current]),
+        350
+      );
+    },
+    [savePositions]
+  );
 
   const takeRecitationAyah = useCallback(() => {
     clearTimeout(ayahTimer.current);
@@ -74,6 +95,7 @@ export function useWorkspaceConfig(id: string) {
 
   useEffect(() => {
     const flushPositions = () => {
+      clearTimeout(positionTimer.current);
       const recitationAyah = takeRecitationAyah();
       savePositions(
         undefined,

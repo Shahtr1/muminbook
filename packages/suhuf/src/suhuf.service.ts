@@ -4,6 +4,7 @@ import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type {
   DocumentCitation,
   HadithLanguage,
+  HadithSection,
   QuranDivisionColors,
   QuranRecordingSetId,
 } from '@muminbook/core';
@@ -28,6 +29,7 @@ export interface BookAnnotation {
   selectedText: string;
   offset: number;
   textOffset?: number;
+  section?: HadithSection;
   color: 'yellow';
   comment: string;
   createdAt: string;
@@ -52,6 +54,7 @@ export const createBookAnnotation = (data: {
   language?: HadithLanguage;
   selectedText: string;
   textOffset?: number;
+  section?: HadithSection;
   color: BookAnnotation['color'];
   comment: string;
   requestId?: string;
@@ -96,6 +99,7 @@ export const getPassageCitation = (
     uuid: number;
     title: string;
     quotationText?: string;
+    annotationSections?: Partial<Record<HadithSection, string>>;
     files: CitationBacklink[];
     matchesTruncated?: boolean;
   }>(

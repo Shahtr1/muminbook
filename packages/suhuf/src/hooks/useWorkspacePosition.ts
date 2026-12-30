@@ -20,7 +20,8 @@ export function useWorkspacePosition(
     findSavedPosition(positions, identity, legacyIdentities) ??
     (legacyOffset ? { id: 'legacy-offset', offset: legacyOffset } : undefined);
   const savePosition = useCallback(
-    (next: Parameters<typeof recordPosition>[1]) => recordPosition(key, next),
+    (next: Parameters<typeof recordPosition>[1]) =>
+      recordPosition(key, next, next.id.startsWith('hadith-')),
     [key, recordPosition]
   );
 

@@ -16,7 +16,13 @@ import type {
 export const maxPaneTabs = 50;
 export const bookTabId = (source: string) => `book:${source}`;
 export const fileTabId = (id: string) => `file:${id}`;
-export const readingFileKey = (source: string) => positionKey(['book', source]);
+export const readingFileKey = (
+  source: string,
+  area: 'main' | 'connections' = 'main'
+) =>
+  positionKey(
+    area === 'connections' ? ['connections', 'book', source] : ['book', source]
+  );
 
 export function getActivePaneTab(panel: SuhufPanel) {
   return panel.tabs?.find(({ id }) => id === panel.activeTabId);
@@ -311,7 +317,12 @@ export function positionsForTabsBeingLeft(
   const positions = current.flatMap((panel, index) => {
     const nextPanel = next[index];
     if (!panel.activeTabId || !nextPanel) return [];
-    return panel.activeTabId !== nextPanel?.activeTabId ||
+    const hidesRightPane =
+      config?.layout?.isSplit &&
+      patch.layout?.isSplit === false &&
+      panel.direction === 'right';
+    return hidesRightPane ||
+      panel.activeTabId !== nextPanel.activeTabId ||
       positionKey(sourcePositionIdentity(panel)) !==
         positionKey(sourcePositionIdentity(nextPanel))
       ? [positionKey(sourcePositionIdentity(panel))]

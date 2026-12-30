@@ -307,6 +307,7 @@ function PanelContent({
     const source = panel.source;
     return (
       <Flex
+        ref={bookRoot}
         position="relative"
         flex="1"
         minH={0}
@@ -317,19 +318,20 @@ function PanelContent({
           key={`${source}:${pendingJump?.revision ?? jumpRevision}`}
           source={source}
           position={pendingJump?.position ?? position}
-          bookRoot={bookRoot}
+          preferPositionLanguage={Boolean(pendingJump)}
+          annotationTarget={pendingJump?.annotation}
+          settings={onDestinationSelect ? undefined : readingSettings?.hadith}
           initialListOpen={
             !onDestinationSelect &&
             readingSettings?.sidebar === 'list' &&
             readingSettings.sidebarOpen
           }
-          onListOpenChange={
+          onSettingsChange={
             onDestinationSelect
               ? undefined
-              : (open) =>
-                  updateReadingFile(source, () => ({
-                    sidebar: 'list',
-                    sidebarOpen: open,
+              : (edit) =>
+                  updateReadingFile(source, (saved) => ({
+                    hadith: edit(saved.hadith ?? {}),
                   }))
           }
           onPositionChange={

@@ -2,6 +2,7 @@ import {
   bookAnnotationText,
   hadithEditionLanguage,
   matchBookAnnotationText,
+  type HadithSection,
   type DocumentCitation,
   type HadithLanguage,
 } from '@muminbook/core';
@@ -33,7 +34,12 @@ export type ResolveAnnotationPassage = (
   includeQuotation: boolean,
   language?: HadithLanguage
 ) => Promise<
-  { citation: DocumentCitation; quotationText?: string } | undefined
+  | {
+      citation: DocumentCitation;
+      quotationText?: string;
+      annotationSections?: Partial<Record<HadithSection, string>>;
+    }
+  | undefined
 >;
 
 export const createAnnotationHandler = (
@@ -61,7 +67,11 @@ export const createAnnotationHandler = (
     appAssert(resolved?.quotationText, NOT_FOUND, 'The passage is unavailable');
     const address = resolved.citation.address;
     appAssert('edition' in address, BAD_REQUEST, 'Select a book passage');
-    const text = bookAnnotationText(resolved.quotationText, address.kind);
+    const sectionText = input.section
+      ? resolved.annotationSections?.[input.section]
+      : resolved.quotationText;
+    appAssert(sectionText, NOT_FOUND, 'The passage section is unavailable');
+    const text = bookAnnotationText(sectionText, address.kind);
     const match = matchBookAnnotationText(
       text,
       input.selectedText,
@@ -88,6 +98,7 @@ export const createAnnotationHandler = (
       selectedText: text.slice(match.offset, match.end),
       offset: match.offset,
       textOffset: input.textOffset,
+      ...(input.section && { section: input.section }),
       color: input.color,
       comment: input.comment,
       requestId: input.requestId,

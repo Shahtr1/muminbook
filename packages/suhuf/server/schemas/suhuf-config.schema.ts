@@ -6,6 +6,7 @@ import {
   QURAN_AYAH_COUNT,
   READING_TEXT_SCALE,
   QuranDivisionType,
+  hadithSortOrders,
 } from '@muminbook/core';
 
 export const readingLayoutSchema = z.object({
@@ -162,6 +163,27 @@ export const suhufConfigSchema = z.object({
         sidebarOpen: z.boolean().optional(),
         division: divisionSchema.optional(),
         divisionFilter: z.nativeEnum(QuranDivisionType).optional(),
+        hadith: z
+          .object({
+            language: z.enum(['en', 'ar']).optional(),
+            sidebar: z
+              .enum(['list', 'topics', 'comments', 'highlights', 'bookmarks'])
+              .nullable()
+              .optional(),
+            search: z.string().max(120).optional(),
+            grade: z
+              .enum(['all', 'sahih', 'hasan', 'daif', 'other'])
+              .optional(),
+            order: z.enum(hadithSortOrders).optional(),
+            sections: z
+              .object({
+                explanation: z.boolean().optional(),
+                benefits: z.boolean().optional(),
+                references: z.boolean().optional(),
+              })
+              .optional(),
+          })
+          .optional(),
       })
     )
     .refine((files) => Object.keys(files).length <= 100)

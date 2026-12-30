@@ -1,5 +1,6 @@
 import mongoose, { Schema } from 'mongoose';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
+import { hadithSections, type HadithSection } from '@muminbook/core';
 
 export interface SuhufAnnotation extends mongoose.Document {
   owner: PrimaryId;
@@ -12,6 +13,7 @@ export interface SuhufAnnotation extends mongoose.Document {
   selectedText: string;
   offset: number;
   textOffset?: number;
+  section?: HadithSection;
   color: 'yellow';
   comment: string;
   requestId?: string;
@@ -32,6 +34,7 @@ const schema = new Schema<SuhufAnnotation>(
     selectedText: { type: String, required: true },
     offset: { type: Number, required: true },
     textOffset: Number,
+    section: { type: String, enum: hadithSections },
     color: { type: String, required: true },
     comment: { type: String, default: '' },
     requestId: String,

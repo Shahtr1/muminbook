@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { matchBookAnnotationText } from '@muminbook/core';
+import type { BookAnnotation } from '../../packages/suhuf/src/suhuf.service';
+import type { SuhufConfig, SuhufPanel } from '../../packages/suhuf/src/types';
+import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 const path = '/suhuf/hadith-visual';
@@ -74,6 +78,447 @@ const firstPage = [
     en: { ...en, title: `Hadith fixture ${index + 2}` },
   })),
 ];
+
+test('restores each hadith reader and reopens saved annotations and bookmarks', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await mockNunitoSans(page);
+  const other = {
+    ...book,
+    uuid: 'sunan-ibn-majah',
+    label: 'Sunan Ibn Majah',
+    order: 2,
+  };
+  const tabs = [book, other].map(({ uuid, label }) => ({
+    id: `book:${uuid}`,
+    fileType: 'reading' as const,
+    source: uuid,
+    name: label,
+  }));
+  const panels: SuhufPanel[] = [
+    {
+      direction: 'left',
+      active: true,
+      fileType: 'reading',
+      source,
+      tabs,
+      activeTabId: tabs[0].id,
+    },
+  ];
+  const config: SuhufConfig = {
+    panels,
+    layout: {
+      isBottomTabOpen: false,
+      bottomTab: tabs[0].id,
+      connectionTabs: [{ kind: 'book', source, name: book.label }],
+    },
+  };
+  const tallRecord = {
+    ...record,
+    en: {
+      ...en,
+      text: Array(40).fill(en.text).join('\n\n'),
+      lessons: [...en.lessons, 'A second benefit to discuss.'],
+    },
+    ar: {
+      ...ar,
+      text: Array(40).fill(ar.text).join('\n\n'),
+      explanation: ar.text,
+    },
+  };
+  const second = {
+    ...tallRecord,
+    id: 65075,
+    collections: [{ source, number: '52' }],
+    sourceEntries: undefined,
+    en: { ...tallRecord.en, title: 'Another hadith fixture' },
+  };
+  const annotations: BookAnnotation[] = [];
+  await page.route('http://localhost:4005/**', async (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    const fixtures: Record<string, unknown> = {
+      '/auth/csrf': { csrfToken: 'hadith-visual-token' },
+      '/user': { _id: 'reader', email: 'reader@example.test', roles: ['user'] },
+      '/windows': [],
+      '/books': [book, other],
+      '/books/surahs': [],
+      '/books/juz': [],
+      '/books/quran-structure': divisionTotals,
+      '/books/quran-recitations': [],
+      '/suhuf/quran-reading-preferences': {},
+      [`/books/hadith/${source}`]: { items: [tallRecord, second], next: null },
+      [`/books/hadith/${source}/${record.id}`]: tallRecord,
+      [`/books/hadith/${source}/${second.id}`]: second,
+      [`/books/hadith/${other.uuid}`]: {
+        items: [
+          { ...record, collections: [{ source: other.uuid, number: '1' }] },
+        ],
+        next: null,
+      },
+    };
+    if (
+      pathname === '/suhuf/annotations' &&
+      route.request().method() === 'GET'
+    ) {
+      return route.fulfill({
+        json: {
+          items: annotations.filter(
+            (item) =>
+              item.source === searchParams.get('source') &&
+              (searchParams.get('type') !== 'bookmark' ||
+                item.type === 'bookmark')
+          ),
+          nextCursor: null,
+        },
+      });
+    }
+    if (
+      pathname === '/suhuf/citations' ||
+      pathname.startsWith('/suhuf/annotations')
+    ) {
+      const input =
+        route.request().method() === 'POST'
+          ? route.request().postDataJSON()
+          : undefined;
+      const uuid = input?.passage ?? Number(searchParams.get('uuid'));
+      const entry = [tallRecord, second].find((item) => item.id === uuid);
+      if (!entry) return route.fulfill({ status: 404, json: {} });
+      const language =
+        (input?.language ?? searchParams.get('language')) === 'ar'
+          ? 'ar'
+          : 'en';
+      const text = entry[language];
+      const annotationSections = {
+        explanation: text.explanation,
+        benefits: text.lessons.join(' '),
+        references: entry.reference,
+      };
+      const label = `${book.label} ${entry.collections[0].number}`;
+      const address = {
+        source,
+        edition: entry.editions[language],
+        kind: 'hadith',
+        passage: String(uuid),
+      };
+      if (pathname === '/suhuf/citations') {
+        return route.fulfill({
+          json: {
+            citation: { address, label },
+            uuid,
+            title: book.label,
+            quotationText: text.text,
+            annotationSections,
+            files: [],
+          },
+        });
+      }
+      const bookmark = pathname.endsWith('/bookmarks');
+      const content = input.section
+        ? annotationSections[input.section as keyof typeof annotationSections]
+        : text.text;
+      const match = matchBookAnnotationText(
+        content,
+        input.selectedText ?? '',
+        input.textOffset
+      );
+      if (!bookmark && match.status !== 'matched')
+        return route.fulfill({
+          status: 400,
+          json: { message: 'Selected words do not match this edition' },
+        });
+      const annotation: BookAnnotation = {
+        ...input,
+        ...address,
+        _id: String(annotations.length + 1).repeat(24),
+        uuid,
+        label,
+        selectedText:
+          match.status === 'matched'
+            ? content.slice(match.offset, match.end)
+            : '',
+        offset: match.status === 'matched' ? match.offset : 0,
+        color: 'yellow',
+        comment: input.comment ?? '',
+        type: bookmark ? 'bookmark' : 'annotation',
+        status: 'current',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z',
+      };
+      annotations.push(annotation);
+      return route.fulfill({ status: 201, json: annotation });
+    }
+    if (pathname === path || pathname === `${path}/config`) {
+      if (route.request().method() === 'PATCH') {
+        const patch: SuhufConfig = route.request().postDataJSON();
+        if (patch.layout) config.layout = { ...config.layout, ...patch.layout };
+        if (patch.panels) config.panels = patch.panels;
+        if (patch.positions)
+          config.positions = { ...config.positions, ...patch.positions };
+        if (patch.readingFiles)
+          config.readingFiles = {
+            ...config.readingFiles,
+            ...patch.readingFiles,
+          };
+      }
+      return route.fulfill({
+        json: { _id: 'hadith-visual', title: 'Hadith reader', config },
+      });
+    }
+    return Object.hasOwn(fixtures, pathname)
+      ? route.fulfill({ json: fixtures[pathname] })
+      : route.fallback();
+  });
+
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  const main = page.getByRole('region', { name: 'Left pane', exact: true });
+  const mainText = main.getByRole('region', { name: 'Book text' });
+  const header = page.getByTestId('suhuf-bottom-panel-header');
+  const connection = page
+    .getByRole('tabpanel', { name: book.label, exact: true })
+    .and(page.locator('[role="tabpanel"]:not([data-suhuf-pane] *)'));
+  const connectedText = connection.getByRole('region', { name: 'Book text' });
+  const mainExplanation = mainText
+    .locator('details')
+    .filter({ hasText: 'Explanation' });
+  const connectedExplanation = connectedText
+    .locator('details')
+    .filter({ hasText: 'Explanation' });
+
+  await expect(
+    mainText.locator('blockquote [data-reading-text]')
+  ).toHaveAttribute('lang', 'en');
+  await mainText.getByRole('button', { name: 'Read in Arabic' }).click();
+  await mainExplanation.locator('summary').click();
+  await expect(mainExplanation).toHaveJSProperty('open', false);
+  await main.getByRole('button', { name: 'Hadiths', exact: true }).click();
+  await main.getByPlaceholder('Search hadiths').fill('fixture');
+  await main.getByPlaceholder('Search hadiths').press('Enter');
+  await expect
+    .poll(
+      () => config.readingFiles?.[positionKey(['book', source])]?.hadith?.search
+    )
+    .toBe('fixture');
+  // Return the reading surface to a known offset after the auto-scroll to the accordion.
+  await mainText.evaluate((element) => {
+    element.scrollTop = 315;
+  });
+  await main.getByRole('tab', { name: other.label, exact: true }).click();
+  const mainKey = positionKey(['reading', source, 'surah', 1]);
+  await expect.poll(() => config.positions?.[mainKey]?.offset).toBe(315);
+  await main.getByRole('tab', { name: book.label, exact: true }).click();
+  await expect(mainText).toHaveJSProperty('scrollTop', 315);
+  await expect(main.getByPlaceholder('Search hadiths')).toHaveValue('fixture');
+
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  await expect(
+    connectedText.locator('blockquote [data-reading-text]')
+  ).toHaveAttribute('lang', 'en');
+  await expect(connectedExplanation).toHaveJSProperty('open', true);
+  await connection.getByRole('button', { name: 'Next hadith' }).click();
+  await expect(
+    connectedText.getByRole('heading', { name: second.en.title })
+  ).toBeVisible();
+  const benefits = connectedText
+    .locator('details')
+    .filter({ hasText: 'Benefits' });
+  await benefits.locator('summary').click();
+  await expect(benefits).toHaveJSProperty('open', true);
+  await connectedText.evaluate((element) => {
+    element.scrollTop = 235;
+  });
+  await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+  const connectionsKey = positionKey(['connections', 'book', source]);
+  await expect
+    .poll(() => config.positions?.[connectionsKey])
+    .toEqual({
+      id: `hadith-en-${second.id}`,
+      uuid: second.id,
+      offset: 235,
+    });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(
+    mainText.locator('blockquote [data-reading-text]')
+  ).toHaveAttribute('lang', 'ar');
+  await expect(mainText).toHaveJSProperty('scrollTop', 315);
+  await expect(mainExplanation).toHaveJSProperty('open', false);
+  await expect(main.getByPlaceholder('Search hadiths')).toHaveValue('fixture');
+  await header.getByRole('button', { name: 'Expand bottom panel' }).click();
+  await expect(
+    connectedText.getByRole('heading', { name: second.en.title })
+  ).toBeVisible();
+  await expect(
+    connectedText.locator('blockquote [data-reading-text]')
+  ).toHaveAttribute('lang', 'en');
+  await expect(connectedText).toHaveJSProperty('scrollTop', 235);
+  await expect(connectedExplanation).toHaveJSProperty('open', true);
+  await expect(benefits).toHaveJSProperty('open', true);
+
+  await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
+  await main.getByRole('button', { name: 'Hadiths', exact: true }).click();
+  await mainText.getByRole('button', { name: 'Read in English' }).click();
+  await mainExplanation.locator('summary').click();
+  const excerpt = 'Explanation paragraph 14';
+  const explanationText = mainExplanation.locator('[data-reading-text]');
+  async function selectWords(
+    locator: typeof mainText,
+    words: string,
+    last = false
+  ) {
+    await locator.evaluate(
+      (element, { selected, last }) => {
+        const node = element.firstChild as Text;
+        const start = last
+          ? node.data.lastIndexOf(selected)
+          : node.data.indexOf(selected);
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + selected.length);
+        const viewport = element.closest('[aria-label="Book text"]')!;
+        viewport.scrollTop +=
+          range.getBoundingClientRect().top -
+          viewport.getBoundingClientRect().top -
+          50;
+        window.getSelection()?.removeAllRanges();
+        window.getSelection()?.addRange(range);
+      },
+      { selected: words, last }
+    );
+  }
+  function visibleMark(words: string, kind: 'highlight' | 'comment') {
+    return page.evaluate(
+      ({ selected, type }) =>
+        [...CSS.highlights.entries()].flatMap(([name, ranges]) =>
+          name.endsWith(`-${type}`)
+            ? [...ranges].flatMap((range) => {
+                const viewport = range.startContainer.parentElement?.closest(
+                  '[aria-label="Book text"]'
+                );
+                if (!viewport || range.toString() !== selected) return [];
+                const bounds = viewport.getBoundingClientRect();
+                const rect = range.getBoundingClientRect();
+                return [
+                  {
+                    visible:
+                      rect.height > 0 &&
+                      rect.top >= bounds.top &&
+                      rect.bottom <= bounds.bottom,
+                    scrollTop: viewport.scrollTop,
+                    rangeTop: rect.top - bounds.top,
+                    rangeBottom: rect.bottom - bounds.bottom,
+                  },
+                ];
+              })
+            : []
+        ),
+      { selected: words, type: kind }
+    );
+  }
+  await main.getByRole('button', { name: 'Highlight text' }).click();
+  await selectWords(explanationText, excerpt);
+  await expect
+    .poll(() => annotations[0])
+    .toMatchObject({
+      uuid: record.id,
+      section: 'explanation',
+      selectedText: excerpt,
+    });
+  await expect
+    .poll(() => visibleMark(excerpt, 'highlight'))
+    .toContainEqual(expect.objectContaining({ visible: true }));
+  await mainExplanation.locator('summary').click();
+  await expect.poll(() => visibleMark(excerpt, 'highlight')).toEqual([]);
+  await main.getByRole('button', { name: 'Highlights', exact: true }).click();
+  const savedHighlight = main.getByRole('button', {
+    name: new RegExp(`^${book.label}.*${excerpt}`),
+  });
+  await savedHighlight.click();
+  await expect(mainExplanation).toHaveJSProperty('open', true);
+  await expect
+    .poll(() => visibleMark(excerpt, 'highlight'))
+    .toContainEqual(expect.objectContaining({ visible: true }));
+
+  const mainBenefits = mainText
+    .locator('details')
+    .filter({ hasText: 'Benefits' });
+  await mainBenefits.locator('summary').click();
+  await main.getByRole('button', { name: 'Add a comment' }).click();
+  const benefit = tallRecord.en.lessons[1];
+  await selectWords(mainBenefits.getByText(benefit, { exact: true }), benefit);
+  await page
+    .getByRole('textbox', { name: 'Private comment' })
+    .fill('Discuss this benefit');
+  await page.getByRole('button', { name: 'Save comment' }).click();
+  await expect
+    .poll(() => annotations[1])
+    .toMatchObject({
+      uuid: record.id,
+      section: 'benefits',
+      selectedText: benefit,
+      comment: 'Discuss this benefit',
+    });
+  await mainBenefits.locator('summary').click();
+  await main.getByRole('button', { name: 'Comments', exact: true }).click();
+  await main.getByRole('button', { name: /Discuss this benefit/ }).click();
+  await expect(mainBenefits).toHaveJSProperty('open', true);
+  await expect
+    .poll(() => visibleMark(benefit, 'comment'))
+    .toContainEqual(expect.objectContaining({ visible: true }));
+
+  await main.getByRole('button', { name: 'Next hadith' }).click();
+  await main.getByRole('button', { name: 'Bookmark passage' }).click();
+  await expect
+    .poll(() => annotations[2])
+    .toMatchObject({ uuid: second.id, type: 'bookmark' });
+  await main.getByRole('button', { name: 'Previous hadith' }).click();
+  await main.getByRole('button', { name: 'Bookmarks', exact: true }).click();
+  await main
+    .getByRole('button', { name: `${book.label} 52`, exact: true })
+    .click();
+  await expect(
+    mainText.getByRole('heading', { name: second.en.title })
+  ).toBeInViewport();
+  await expect(mainText).toHaveJSProperty('scrollTop', 0);
+  await expect(
+    main.getByRole('button', { name: 'Remove bookmark' })
+  ).toBeVisible();
+
+  await main.getByRole('button', { name: 'Highlight text' }).click();
+  const narration = mainText.locator('blockquote [data-reading-text]');
+  await selectWords(narration, en.text, true);
+  await expect
+    .poll(() => annotations[3])
+    .toMatchObject({
+      uuid: second.id,
+      selectedText: en.text,
+      textOffset: 39 * (en.text.length + 1),
+    });
+  const markedOffset = await mainText.evaluate((element) => element.scrollTop);
+  await main.getByRole('button', { name: 'Previous hadith' }).click();
+  await main.getByRole('button', { name: 'Next hadith' }).click();
+  await mainText.evaluate((element, offset) => {
+    element.scrollTop = offset;
+  }, markedOffset);
+  await expect
+    .poll(() => visibleMark(en.text, 'highlight'))
+    .toContainEqual(expect.objectContaining({ visible: true }));
+  await mainText.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await main.getByRole('button', { name: 'Highlights', exact: true }).click();
+  await main
+    .getByRole('button', {
+      name: new RegExp(`^${book.label} 52 .*English text`),
+    })
+    .click();
+  await expect
+    .poll(() => visibleMark(en.text, 'highlight'))
+    .toContainEqual(expect.objectContaining({ visible: true }));
+  await expect
+    .poll(() => mainText.evaluate((element) => element.scrollTop))
+    .toBeGreaterThan(1000);
+});
 
 for (const theme of ['light', 'dark']) {
   test(`Hadith reader rail and editions in ${theme}`, async ({
@@ -255,7 +700,7 @@ for (const theme of ['light', 'dark']) {
 
     await page.goto(path, { waitUntil: 'domcontentloaded' });
     const reader = page.getByRole('region', { name: 'Book text' });
-    const passage = reader.locator('[data-reading-text]');
+    const passage = reader.locator('blockquote [data-reading-text]');
     await expect(passage).toHaveText(en.text, { timeout: 25_000 });
     await expect(passage).toHaveAttribute('lang', 'en');
     await expect(passage).toHaveCSS('font-size', '18px');

@@ -70,6 +70,12 @@ export const hadithSortOrders = [
 ] as const;
 export type HadithSortOrder = (typeof hadithSortOrders)[number];
 export type HadithLanguage = 'en' | 'ar';
+export const hadithSections = [
+  'explanation',
+  'benefits',
+  'references',
+] as const;
+export type HadithSection = (typeof hadithSections)[number];
 
 export function hadithEditionLanguage(
   edition: string

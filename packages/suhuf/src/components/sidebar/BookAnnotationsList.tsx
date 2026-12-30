@@ -110,6 +110,8 @@ export function BookAnnotationsList({
     async (annotation: BookAnnotation) => {
       setError('');
       const language = hadithEditionLanguage(annotation.edition);
+      const hadith = isHadithCollection(annotation.source);
+      let anchorOffset: number | undefined;
       try {
         const current = await getPassageCitation(
           annotation.source,
@@ -118,16 +120,19 @@ export function BookAnnotationsList({
           language
         );
         const address = current.citation.address;
+        const quotation = annotation.section
+          ? current.annotationSections?.[annotation.section]
+          : current.quotationText;
         const sourceText =
-          'edition' in address && current.quotationText
-            ? bookAnnotationText(current.quotationText, address.kind)
+          'edition' in address && quotation
+            ? bookAnnotationText(quotation, address.kind)
             : undefined;
         const end = annotation.offset + annotation.selectedText.length;
         const matches =
           sourceText?.slice(annotation.offset, end) === annotation.selectedText;
         const matchesLegacy =
           sourceText !== undefined &&
-          current.quotationText?.slice(annotation.offset, end) ===
+          quotation?.slice(annotation.offset, end) ===
             annotation.selectedText &&
           matchBookAnnotationText(sourceText, annotation.selectedText)
             .status === 'matched';
@@ -145,17 +150,41 @@ export function BookAnnotationsList({
           );
           return;
         }
+        if (hadith && annotation.type !== 'bookmark') {
+          const start = matches
+            ? annotation.offset
+            : matchBookAnnotationText(
+                sourceText ?? '',
+                annotation.selectedText
+              );
+          const offset =
+            typeof start === 'number'
+              ? start
+              : start.status === 'matched'
+                ? start.offset
+                : 0;
+          anchorOffset = sourceText
+            ?.slice(0, offset)
+            .replace(/[ \t\r\n\f]+/gu, ' ')
+            .trimStart().length;
+        }
       } catch {
         setError('Could not open this passage. Try again.');
         return;
       }
-      navigateToBookPassage(annotation.source, {
-        id: isHadithCollection(annotation.source)
-          ? `hadith-${language ?? 'en'}-${annotation.uuid}`
-          : `ayah-${annotation.uuid}`,
-        uuid: annotation.uuid,
-        offset: 0,
-      });
+      navigateToBookPassage(
+        annotation.source,
+        {
+          id: hadith
+            ? `hadith-${language ?? 'en'}-${annotation.uuid}`
+            : `ayah-${annotation.uuid}`,
+          uuid: annotation.uuid,
+          offset: 0,
+        },
+        hadith && annotation.type !== 'bookmark'
+          ? { ...annotation, anchorOffset }
+          : undefined
+      );
     },
     [navigateToBookPassage]
   );

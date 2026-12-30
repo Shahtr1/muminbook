@@ -1,6 +1,7 @@
 import type {
   DocumentCitation,
   HadithLanguage,
+  HadithSection,
   QuranDivisionType,
   QuranRecordingSetId,
   QuranStructure,
@@ -68,7 +69,7 @@ import {
   moveConnectionHistory,
 } from './connectionHistory';
 import { getDocument } from '@muminbook/web/files/resources';
-import { getPassageCitation } from './suhuf.service';
+import { getPassageCitation, type BookAnnotation } from './suhuf.service';
 import { selectedBookAnnotationText } from './bookAnnotationSelection';
 
 export interface ConnectionSelection {
@@ -81,6 +82,7 @@ export interface ConnectionSelection {
   play?: () => void;
   selectedText?: string;
   textOffset?: number;
+  section?: HadithSection;
   intent?: 'highlight' | 'comment';
 }
 
@@ -118,6 +120,12 @@ interface ReaderJump {
   tabId: string;
   uuid: number;
   position?: SuhufPosition;
+  annotation?: Pick<
+    BookAnnotation,
+    'selectedText' | 'section' | 'textOffset'
+  > & {
+    anchorOffset?: number;
+  };
   revision: number;
 }
 
@@ -188,7 +196,11 @@ interface WorkspaceContext extends WorkspaceData {
   layout: SuhufLayout;
   panels: SuhufPanel[];
   readerJump?: ReaderJump;
-  navigateToBookPassage: (source: string, position: SuhufPosition) => void;
+  navigateToBookPassage: (
+    source: string,
+    position: SuhufPosition,
+    annotation?: ReaderJump['annotation']
+  ) => void;
   canNavigateToAyah: (origin: string, surah: number, ayah: number) => boolean;
   navigateToAyah: (origin: string, surah: number, ayah: number) => void;
   clearReaderJump: (revision: number) => void;
@@ -199,10 +211,15 @@ interface WorkspaceContext extends WorkspaceData {
   readingFiles: Record<string, SuhufReadingFileSettings>;
   updateReadingFile: (
     source: string,
-    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
+    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings,
+    area?: 'main' | 'connections'
   ) => void;
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
-  recordPosition: (key: string, position: SuhufPosition) => void;
+  recordPosition: (
+    key: string,
+    position: SuhufPosition,
+    saveWhenIdle?: boolean
+  ) => void;
   getLocalPosition: (key: string) => SuhufPosition | undefined;
   toggleSplit: () => void;
   toggleLeftSidebar: () => void;
@@ -317,6 +334,7 @@ export function SuhufProvider({
           ? annotation?.text
           : window.getSelection()?.toString() || undefined,
         textOffset: annotation?.textOffset,
+        section: annotation?.section,
         intent,
       });
       setConnectionPopoverOpen(true);
@@ -405,7 +423,11 @@ export function SuhufProvider({
   const openFile = useOpenFile(suhuf._id, updateConfig);
 
   const navigateToBookPassage = useCallback(
-    (source: string, position: SuhufPosition) => {
+    (
+      source: string,
+      position: SuhufPosition,
+      annotation?: ReaderJump['annotation']
+    ) => {
       const uuid = position.uuid;
       if (
         !uuid ||
@@ -439,13 +461,18 @@ export function SuhufProvider({
           patch ? { ...current, ...patch } : current
         ).find((panel) => panel.direction === direction);
         if (!panel) return;
-        recordPosition(positionKey(sourcePositionIdentity(panel)), position);
+        recordPosition(
+          positionKey(sourcePositionIdentity(panel)),
+          position,
+          isHadithCollection(source)
+        );
         if (patch) updateConfig(patch);
         setReaderJump({
           direction,
           tabId,
           uuid,
           position,
+          annotation,
           revision: ++jumpSequence.current,
         });
       });
@@ -546,10 +573,11 @@ export function SuhufProvider({
 
   function updateReadingFile(
     source: string,
-    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings
+    edit: (settings: SuhufReadingFileSettings) => SuhufReadingFileSettings,
+    area?: 'main' | 'connections'
   ) {
     const current = currentConfig();
-    const key = readingFileKey(source);
+    const key = readingFileKey(source, area);
     const settings = {
       ...legacyReadingFiles(current)[key],
       ...current?.readingFiles?.[key],

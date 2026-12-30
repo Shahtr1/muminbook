@@ -26,6 +26,30 @@ it('accepts bookmark sidebar settings and rejects object filters', () => {
   ).toBe(false);
 });
 
+it('accepts hadith reader preferences for both workspace areas', () => {
+  const readingFiles = {
+    ab: {
+      hadith: {
+        language: 'ar',
+        sidebar: 'topics',
+        search: 'prayer',
+        grade: 'sahih',
+        order: 'number-desc',
+        sections: { explanation: false, benefits: true, references: true },
+      },
+    },
+    cd: { hadith: { language: 'en', sidebar: null } },
+  };
+  expect(suhufConfigSchema.parse({ readingFiles }).readingFiles).toEqual(
+    readingFiles
+  );
+  expect(
+    suhufConfigSchema.safeParse({
+      readingFiles: { ab: { hadith: { language: 'fr' } } },
+    }).success
+  ).toBe(false);
+});
+
 const valid = {
   source: 'sahih',
   passage: 1,

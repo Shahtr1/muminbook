@@ -3,7 +3,10 @@ import { matchBookAnnotationText } from '@muminbook/core';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useEffect, useId, useState, type RefObject } from 'react';
 import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
-import { annotationTextNodes } from '../../../bookAnnotationSelection';
+import {
+  annotationHadithSection,
+  annotationTextNodes,
+} from '../../../bookAnnotationSelection';
 import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
 import { suhufAnnotationBackgrounds } from '../../../suhufColors';
 import type { ConnectionSelection } from '../../../SuhufWorkspaceContext';
@@ -114,7 +117,7 @@ export function useBookHighlights(
   }: {
     draft?: Pick<
       ConnectionSelection,
-      'passage' | 'selectedText' | 'textOffset'
+      'passage' | 'selectedText' | 'textOffset' | 'section'
     >;
     canDelete?: boolean;
   } = {}
@@ -173,6 +176,7 @@ export function useBookHighlights(
       for (const part of viewport.querySelectorAll(
         '[data-reading-passage-uuid][data-reading-text-offset] [data-reading-text]'
       )) {
+        if (part.closest('details:not([open])')) continue;
         const passage = part.closest<HTMLElement>(
           '[data-reading-passage-uuid]'
         );
@@ -182,8 +186,12 @@ export function useBookHighlights(
         else partsByPassage.set(uuid, [part]);
       }
       for (const annotation of current) {
-        const parts = partsByPassage.get(annotation.uuid);
-        if (!parts) continue;
+        const parts = partsByPassage
+          .get(annotation.uuid)
+          ?.filter(
+            (part) => annotationHadithSection(part) === annotation.section
+          );
+        if (!parts?.length) continue;
         const edition = parts[0]?.closest<HTMLElement>('[data-reading-edition]')
           ?.dataset.readingEdition;
         if (edition && !annotation.pending && edition !== annotation.edition)
@@ -228,15 +236,18 @@ export function useBookHighlights(
       }
       const draftText = draft?.selectedText?.trim();
       if (draft?.passage && draftText) {
-        const parts = partsByPassage.get(draft.passage.uuid);
+        const parts = partsByPassage
+          .get(draft.passage.uuid)
+          ?.filter((part) => annotationHadithSection(part) === draft.section);
         const alreadyMarked = current.some(
           (annotation) =>
             annotation.comment &&
             annotation.uuid === draft.passage?.uuid &&
+            annotation.section === draft.section &&
             annotation.selectedText === draftText &&
             annotation.textOffset === draft.textOffset
         );
-        if (parts && !alreadyMarked) {
+        if (parts?.length && !alreadyMarked) {
           const range = highlightRange(parts, draftText, draft.textOffset);
           if (range)
             grouped.set('comment', [...(grouped.get('comment') ?? []), range]);
@@ -318,7 +329,7 @@ export function useBookHighlights(
           subtree: true,
           characterData: true,
           attributes: true,
-          attributeFilter: ['style', 'class'],
+          attributeFilter: ['style', 'class', 'open'],
         });
         resizeObserver.observe(viewport);
       } else {

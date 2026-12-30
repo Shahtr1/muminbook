@@ -5,6 +5,7 @@ import {
   isDocumentAddress,
   isHadithCollection,
   type HadithLanguage,
+  type HadithSection,
   quranReferenceSource,
   type DocumentCitation,
   type DocumentCitationAddress,
@@ -43,6 +44,7 @@ type ResolvedCitation = {
   title: string;
   relatedAddresses?: DocumentCitationAddress[];
   quotationText?: string;
+  annotationSections?: Partial<Record<HadithSection, string>>;
 };
 
 function quranReference(ayah: {

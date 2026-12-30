@@ -1,6 +1,10 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type {
   DocumentCitation,
+  HadithGrade,
+  HadithLanguage,
+  HadithSection,
+  HadithSortOrder,
   QuranDivisionType,
   QuranRecordingSetId,
 } from '@muminbook/core';
@@ -117,6 +121,16 @@ export interface SuhufReadingFileSettings {
   sidebarOpen?: boolean;
   division?: QuranDivisionSelection;
   divisionFilter?: QuranDivisionType;
+  hadith?: HadithReaderSettings;
+}
+
+export interface HadithReaderSettings {
+  language?: HadithLanguage;
+  sidebar?: NonNullable<SuhufReadingFileSettings['sidebar']> | 'topics' | null;
+  search?: string;
+  grade?: HadithGrade | 'all';
+  order?: HadithSortOrder;
+  sections?: Partial<Record<HadithSection, boolean>>;
 }
 
 export interface SuhufConfig {

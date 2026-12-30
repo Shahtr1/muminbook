@@ -2,6 +2,7 @@ import type {
   DocumentCitationAddress,
   DocumentCitation,
   HadithLanguage,
+  HadithSection,
 } from '@muminbook/core';
 import { NOT_FOUND, OK } from '@muminbook/server/constants/http';
 import type { PrimaryId } from '@muminbook/server/constants/ids';
@@ -22,6 +23,7 @@ export interface CitationProviders {
         uuid: number;
         title: string;
         quotationText?: string;
+        annotationSections?: Partial<Record<HadithSection, string>>;
         relatedAddresses?: DocumentCitationAddress[];
       }
     | undefined

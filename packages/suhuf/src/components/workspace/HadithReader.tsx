@@ -15,6 +15,7 @@ import {
   type HadithEntry,
   type HadithGrade,
   type HadithLanguage,
+  type HadithSection,
   type HadithSortOrder,
 } from '@muminbook/core';
 import API from '@muminbook/web/transport';
@@ -28,12 +29,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
-  type Ref,
 } from 'react';
 import {
   LuArrowLeft,
@@ -41,7 +42,9 @@ import {
   LuChevronDown,
   LuLanguages,
 } from 'react-icons/lu';
-import type { SuhufPosition, SuhufReadingFileSettings } from '../../types';
+import type { HadithReaderSettings, SuhufPosition } from '../../types';
+import type { BookAnnotation } from '../../suhuf.service';
+import { annotationHadithSection } from '../../bookAnnotationSelection';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebar } from '../sidebar/ReadingSidebarPanel';
 import { BookAnnotationsList } from '../sidebar/BookAnnotationsList';
@@ -54,6 +57,7 @@ import highlightCursor from '../icons/highlight-cursor.svg?url';
 import commentCursor from '../icons/comment-cursor.svg?url';
 import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { hadithArabicFont } from '../../fonts/hadithTypography';
+import { highlightRange } from './hooks/useBookHighlights';
 
 type HadithListCursor = { id: number; grade?: HadithGrade; reference?: string };
 
@@ -72,16 +76,18 @@ function uniqueHadithRows(items: HadithEntry[]) {
 function HadithPageSection({
   title,
   children,
-  defaultOpen,
+  open,
+  onOpenChange,
 }: {
   title: string;
   children: ReactNode;
-  defaultOpen?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) {
   const { border, icon } = useSemanticColors();
   return (
     <chakra.details
-      open={defaultOpen}
+      open={open}
       borderTopWidth="1px"
       borderColor={border.default}
       css={{
@@ -98,6 +104,10 @@ function HadithPageSection({
         listStyleType="none"
         fontSize="1.1em"
         fontWeight="semibold"
+        onClick={(event) => {
+          event.preventDefault();
+          onOpenChange(!open);
+        }}
         css={{ '&::-webkit-details-marker': { display: 'none' } }}
       >
         {title}
@@ -189,9 +199,11 @@ export function HadithReader({
   bookmarkPending,
   readOnly,
   drawerWidth,
-  bookRoot,
   initialListOpen,
-  onListOpenChange,
+  settings,
+  onSettingsChange,
+  preferPositionLanguage,
+  annotationTarget,
   textScale,
   activeTool,
   onToolSelect,
@@ -210,32 +222,62 @@ export function HadithReader({
   bookmarkPending?: boolean;
   readOnly?: boolean;
   drawerWidth?: number;
-  bookRoot?: Ref<HTMLDivElement>;
   initialListOpen?: boolean;
-  onListOpenChange?: (open: boolean) => void;
+  settings?: HadithReaderSettings;
+  onSettingsChange?: (
+    edit: (settings: HadithReaderSettings) => HadithReaderSettings
+  ) => void;
+  preferPositionLanguage?: boolean;
+  annotationTarget?: Pick<
+    BookAnnotation,
+    'selectedText' | 'section' | 'textOffset'
+  > & { anchorOffset?: number };
   textScale?: Partial<Record<HadithLanguage, number>>;
   activeTool?: 'text-select' | 'highlight' | 'comment';
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
   onTextScaleChange?: (change: number) => void;
 }) {
   const { border, icon, surface, text } = useSemanticColors();
-  const [tab, setTab] = useState<
-    SuhufReadingFileSettings['sidebar'] | 'topics'
-  >(initialListOpen ? 'list' : undefined);
-  const [searchInput, setSearchInput] = useState('');
-  const [search, setSearch] = useState('');
-  const [grade, setGrade] = useState<HadithGradeFilter>('all');
-  const [order, setOrder] = useState<HadithSortOrder>('number');
+  const [tab, setTab] = useState<HadithReaderSettings['sidebar']>(() => {
+    if (preferPositionLanguage && !readOnly) return null;
+    if (settings?.sidebar !== undefined) return settings.sidebar;
+    return initialListOpen ? 'list' : null;
+  });
+  const [searchInput, setSearchInput] = useState(settings?.search ?? '');
+  const [search, setSearch] = useState(settings?.search ?? '');
+  const [grade, setGrade] = useState<HadithGradeFilter>(
+    settings?.grade ?? 'all'
+  );
+  const [order, setOrder] = useState<HadithSortOrder>(
+    settings?.order ?? 'number'
+  );
+  const [sections, setSections] = useState(() => ({
+    ...settings?.sections,
+    ...(annotationTarget?.section && { [annotationTarget.section]: true }),
+  }));
+  const pendingJumpLanguage = useRef(preferPositionLanguage);
+  const [jumpSection] = useState(annotationTarget?.section);
   const [selection, setSelection] = useState<HadithEntry>();
   const [sourceEntryId, setSourceEntryId] = useState<number>();
   const [turning, setTurning] = useState<'previous' | 'next'>();
   const [restoredId] = useState(position?.uuid);
-  const [language, setLanguage] = useState<HadithLanguage>(
-    position?.id.startsWith('hadith-ar-') ? 'ar' : 'en'
-  );
+  const [language, setLanguage] = useState<HadithLanguage>(() => {
+    if (preferPositionLanguage) {
+      if (position?.id.startsWith('hadith-ar-')) return 'ar';
+      if (position?.id.startsWith('hadith-en-')) return 'en';
+    }
+    return (
+      settings?.language ??
+      (position?.id.startsWith('hadith-ar-') ? 'ar' : 'en')
+    );
+  });
   const viewport = useRef<HTMLDivElement>(null);
-  const narration = useRef<HTMLDivElement>(null);
-  const restoreOffset = useRef(position?.offset ?? 0);
+  const article = useRef<HTMLDivElement>(null);
+  const restore = useRef({
+    entryId: undefined as number | undefined,
+    offset: position?.offset ?? 0,
+    annotation: annotationTarget,
+  });
   const passages = useInfiniteQuery({
     queryKey: ['hadith-list', source, search, grade, order],
     staleTime: 60_000,
@@ -299,10 +341,14 @@ export function HadithReader({
     ({ source: collection }) => collection === source
   )?.number;
   useReadingSelection(
-    narration,
+    article,
     Boolean(activeSource && onPassageSelect),
     (range) => {
-      if (entryId !== undefined)
+      if (
+        entryId !== undefined &&
+        range.startContainer.parentElement?.closest('[data-reading-text]') &&
+        range.endContainer.parentElement?.closest('[data-reading-text]')
+      )
         onPassageSelect?.(
           entryId,
           displayedLanguage,
@@ -334,8 +380,9 @@ export function HadithReader({
       if (next === search) return;
       setSelection((current) => current ?? entry);
       setSearch(next);
+      onSettingsChange?.((saved) => ({ ...saved, search: next }));
     },
-    [entry, search]
+    [entry, onSettingsChange, search]
   );
 
   useLayoutEffect(() => {
@@ -344,9 +391,47 @@ export function HadithReader({
 
   useLayoutEffect(() => {
     if (entryId === undefined || !viewport.current) return;
-    viewport.current.scrollTop = restoreOffset.current;
-    restoreOffset.current = 0;
+    const scroller = viewport.current;
+    const previous = restore.current;
+    // Reapplying the layout effect for the same entry must preserve the jump.
+    if (previous.entryId !== undefined && previous.entryId !== entryId) {
+      restore.current = { entryId, offset: 0, annotation: undefined };
+    } else {
+      previous.entryId = entryId;
+    }
+    const { offset, annotation: target } = restore.current;
+    scroller.scrollTop = offset;
+    if (!target) return;
+    const parts = [...scroller.querySelectorAll('[data-reading-text]')].filter(
+      (part) => annotationHadithSection(part) === target.section
+    );
+    const range = highlightRange(
+      parts,
+      target.selectedText,
+      target.anchorOffset ?? target.textOffset
+    );
+    if (!range) return;
+    // Native details can lay out after the reader mounts.
+    const scrollToAnnotation = () => {
+      const rect = range.getBoundingClientRect();
+      if (rect.height)
+        scroller.scrollTop +=
+          rect.top - scroller.getBoundingClientRect().top - 24;
+    };
+    scrollToAnnotation();
+    const frame = requestAnimationFrame(scrollToAnnotation);
+    return () => cancelAnimationFrame(frame);
   }, [entryId]);
+
+  const saveJumpSettings = useEffectEvent(() => {
+    onSettingsChange?.((saved) => ({
+      ...saved,
+      language,
+      ...(jumpSection && {
+        sections: { ...saved.sections, [jumpSection]: true },
+      }),
+    }));
+  });
 
   useEffect(() => {
     if (entryId !== undefined && activeSource) {
@@ -355,20 +440,43 @@ export function HadithReader({
         uuid: entryId,
         offset: viewport.current?.scrollTop ?? 0,
       });
+      if (pendingJumpLanguage.current) {
+        pendingJumpLanguage.current = false;
+        saveJumpSettings();
+      }
     }
   }, [entryId, language, activeSource, onPositionChange]);
 
+  const annotationAnchor = {
+    'data-reading-line': '',
+    'data-reading-passage-uuid': entryId,
+    'data-reading-text-offset': 0,
+    'data-reading-edition': entry?.editions[displayedLanguage],
+  };
+  const annotationCursor =
+    activeTool && activeTool !== 'text-select'
+      ? `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`
+      : undefined;
+
   function showTab(next: typeof tab) {
+    if (tab === next) return;
     setTab(next);
-    if ((tab === 'list') !== (next === 'list'))
-      onListOpenChange?.(next === 'list');
+    onSettingsChange?.((saved) => ({ ...saved, sidebar: next }));
+  }
+
+  function changeSection(section: HadithSection, open: boolean) {
+    setSections({ ...sections, [section]: open });
+    onSettingsChange?.((saved) => ({
+      ...saved,
+      sections: { ...saved.sections, [section]: open },
+    }));
   }
 
   function choose(item: HadithEntry) {
     setSourceEntryId(undefined);
     setSelection(item);
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches)
-      showTab(undefined);
+      showTab(null);
   }
 
   async function turn(direction: 'previous' | 'next') {
@@ -418,14 +526,14 @@ export function HadithReader({
   return (
     <Flex flex="1" minH={0} minW={0} position="relative">
       <ReadingSidebar
-        activeTab={tab}
+        activeTab={tab ?? undefined}
         width={drawerWidth}
         drawerBottomInset={entry ? '14' : undefined}
         sections={onBookmark ? undefined : ['list']}
         listLabel="Hadiths"
         panelLabel="Hadith sidebar"
-        onSelect={(next) => showTab(tab === next ? undefined : next)}
-        onTopicsSelect={() => showTab(tab === 'topics' ? undefined : 'topics')}
+        onSelect={(next) => showTab(tab === next ? null : next)}
+        onTopicsSelect={() => showTab(tab === 'topics' ? null : 'topics')}
       >
         {tab === 'list' ? (
           <HadithSidebarList
@@ -453,10 +561,12 @@ export function HadithReader({
             onGradeChange={(next) => {
               setSelection((current) => current ?? entry);
               setGrade(next);
+              onSettingsChange?.((saved) => ({ ...saved, grade: next }));
             }}
             onOrderChange={(next) => {
               setSelection((current) => current ?? entry);
               setOrder(next);
+              onSettingsChange?.((saved) => ({ ...saved, order: next }));
             }}
             loading={passages.isPending}
             failed={passages.isError}
@@ -469,7 +579,6 @@ export function HadithReader({
         ) : null}
       </ReadingSidebar>
       <Flex
-        ref={bookRoot}
         flex="1"
         minH={0}
         minW={0}
@@ -499,6 +608,7 @@ export function HadithReader({
             minH={0}
             minW={0}
             overflowY="auto"
+            css={{ overflowAnchor: 'none' }}
             onScroll={() =>
               activeSource &&
               onPositionChange({
@@ -510,6 +620,7 @@ export function HadithReader({
           >
             <Stack
               as="article"
+              ref={article}
               gap={{ base: '5', md: '7' }}
               css={tafsirReadingAppearance.page}
               fontFamily={tafsirReadingAppearance.fontFamily}
@@ -554,9 +665,14 @@ export function HadithReader({
                       color={text.primary}
                       _hover={{ bg: icon.hover }}
                       css={{ '& svg': { boxSize: '18px' } }}
-                      onClick={() =>
-                        setLanguage(language === 'en' ? 'ar' : 'en')
-                      }
+                      onClick={() => {
+                        const nextLanguage = language === 'en' ? 'ar' : 'en';
+                        setLanguage(nextLanguage);
+                        onSettingsChange?.((saved) => ({
+                          ...saved,
+                          language: nextLanguage,
+                        }));
+                      }}
                     >
                       <LuLanguages aria-hidden="true" />
                     </IconButton>
@@ -643,18 +759,11 @@ export function HadithReader({
                 </Stack>
               )}
               <Box
-                ref={narration}
                 as="blockquote"
                 position="relative"
-                data-reading-line=""
-                data-reading-passage-uuid={entry.id}
-                data-reading-text-offset="0"
-                data-reading-edition={entry.editions[displayedLanguage]}
-                cursor={
-                  activeTool && activeTool !== 'text-select'
-                    ? `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`
-                    : undefined
-                }
+                {...annotationAnchor}
+                data-reading-hadith-section=""
+                cursor={annotationCursor}
               >
                 <Text
                   data-reading-text=""
@@ -681,26 +790,42 @@ export function HadithReader({
               <Stack gap="0" fontSize="0.9375em" lineHeight="1.75">
                 {current.explanation && (
                   <HadithPageSection
-                    key={entry.id}
                     title="Explanation"
-                    defaultOpen
+                    open={sections.explanation ?? true}
+                    onOpenChange={(open) => changeSection('explanation', open)}
                   >
-                    <Text
-                      whiteSpace="pre-wrap"
-                      lang={displayedLanguage}
-                      dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
-                      fontSize={
-                        displayedLanguage === 'ar' ? '1.5em' : undefined
-                      }
+                    <Box
+                      position="relative"
+                      {...annotationAnchor}
+                      data-reading-hadith-section="explanation"
                     >
-                      {current.explanation}
-                    </Text>
+                      <Text
+                        data-reading-text=""
+                        cursor={annotationCursor}
+                        whiteSpace="pre-wrap"
+                        lang={displayedLanguage}
+                        dir={displayedLanguage === 'ar' ? 'rtl' : 'ltr'}
+                        fontSize={
+                          displayedLanguage === 'ar' ? '1.5em' : undefined
+                        }
+                      >
+                        {current.explanation}
+                      </Text>
+                    </Box>
                   </HadithPageSection>
                 )}
-                {current.lessons.length > 0 && (
-                  <HadithPageSection title="Benefits">
+                {Boolean(current.lessons?.length) && (
+                  <HadithPageSection
+                    title="Benefits"
+                    open={sections.benefits ?? false}
+                    onOpenChange={(open) => changeSection('benefits', open)}
+                  >
                     <Stack
                       as="ul"
+                      position="relative"
+                      {...annotationAnchor}
+                      data-reading-hadith-section="benefits"
+                      cursor={annotationCursor}
                       ps="6"
                       gap="1"
                       listStyleType="disc"
@@ -711,22 +836,36 @@ export function HadithReader({
                       }
                     >
                       {current.lessons.map((lesson, i) => (
-                        <li key={i}>{lesson}</li>
+                        <li key={i} data-reading-text="">
+                          {lesson}
+                        </li>
                       ))}
                     </Stack>
                   </HadithPageSection>
                 )}
                 {entry.reference && (
-                  <HadithPageSection title="Source references">
-                    <Text
-                      dir="rtl"
-                      lang="ar"
-                      whiteSpace="pre-wrap"
-                      fontSize="1.5em"
-                      lineHeight="1.75"
+                  <HadithPageSection
+                    title="Source references"
+                    open={sections.references ?? false}
+                    onOpenChange={(open) => changeSection('references', open)}
+                  >
+                    <Box
+                      position="relative"
+                      {...annotationAnchor}
+                      data-reading-hadith-section="references"
                     >
-                      {entry.reference}
-                    </Text>
+                      <Text
+                        data-reading-text=""
+                        cursor={annotationCursor}
+                        dir="rtl"
+                        lang="ar"
+                        whiteSpace="pre-wrap"
+                        fontSize="1.5em"
+                        lineHeight="1.75"
+                      >
+                        {entry.reference}
+                      </Text>
+                    </Box>
                   </HadithPageSection>
                 )}
               </Stack>

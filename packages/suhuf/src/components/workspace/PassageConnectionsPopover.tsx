@@ -600,13 +600,14 @@ function DirectAnnotationSelection({
       const current = selectedBookAnnotationText(selection.passage.uuid);
       if (
         current?.text === selectedText &&
-        current.textOffset === selection.textOffset
+        current.textOffset === selection.textOffset &&
+        current.section === selection.section
       )
         window.getSelection()?.removeAllRanges();
       return;
     }
     setConnectionPopoverOpen(false);
-    const key = `${selection.source}:${selection.passage.uuid}:${selection.textOffset}:${selectedText}`;
+    const key = `${selection.source}:${selection.passage.uuid}:${selection.language}:${selection.section}:${selection.textOffset}:${selectedText}`;
     const now = Date.now();
     if (
       recentHighlight.current?.key === key &&
@@ -617,7 +618,8 @@ function DirectAnnotationSelection({
     const current = selectedBookAnnotationText(selection.passage.uuid);
     if (
       current?.text === selectedText &&
-      current.textOffset === selection.textOffset
+      current.textOffset === selection.textOffset &&
+      current.section === selection.section
     )
       window.getSelection()?.removeAllRanges();
     void create({
@@ -629,6 +631,7 @@ function DirectAnnotationSelection({
         language: selection.language,
         selectedText,
         textOffset: selection.textOffset,
+        section: selection.section,
         color: 'yellow',
         comment: '',
         requestId: crypto.randomUUID(),
@@ -663,6 +666,7 @@ function DirectAnnotationSelection({
       language={selection.language}
       selectedText={selection.selectedText.trim()}
       textOffset={selection.textOffset}
+      section={selection.section}
       anchorRect={selection.rect}
       label={label}
       onClose={() => {

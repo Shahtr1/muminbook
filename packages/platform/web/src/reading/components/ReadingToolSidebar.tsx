@@ -132,6 +132,7 @@ export const ReadingToolSidebar = ({
   const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   const horizontal = orientation === 'horizontal';
+  const compactVerticalTools = readOnly && compactButtons && !horizontal;
   const readOnlyControlWidth = {
     base: `${readOnlyReadingControlWidth.base}px`,
     md: `${readOnlyReadingControlWidth.md}px`,
@@ -224,6 +225,8 @@ export const ReadingToolSidebar = ({
       borderWidth={rail ? 0 : '1px'}
       borderColor={border.default}
       m={readOnly ? 0 : '3px'}
+      me={compactVerticalTools ? '1' : undefined}
+      mb={compactVerticalTools ? '1' : undefined}
     >
       <Flex
         h="100%"
@@ -233,6 +236,7 @@ export const ReadingToolSidebar = ({
         css={[
           rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 },
           readOnly && { w: 'auto', gap: 0, p: 0, borderWidth: 0 },
+          compactVerticalTools && { gap: '1', py: '1' },
           background
             ? {
                 bg: background,
@@ -283,6 +287,7 @@ export const ReadingToolSidebar = ({
                     minH: readOnlyControlWidth,
                   },
                 readOnly && !compactButtons && rail?.horizontalButton,
+                compactVerticalTools && { minW: { mdDown: '28px' } },
               ]}
               onClick={item.onClick}
             >

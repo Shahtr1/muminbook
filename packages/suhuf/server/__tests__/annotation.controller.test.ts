@@ -54,6 +54,60 @@ beforeEach(() => {
   next = vi.fn();
 });
 
+it.each([true, false])(
+  'checks hadith section text before saving (available: %s)',
+  async (available) => {
+    const text = 'A repeated phrase.\n\nA repeated phrase.';
+    const source = 'sahih-bukhari';
+    const resolve = vi.fn(async () => ({
+      citation: {
+        address: {
+          source,
+          kind: 'hadith',
+          passage: '65065',
+          edition: 'hadeethenc:en:1:fixture',
+        },
+        label: 'Sahih al-Bukhari 18',
+      },
+      quotationText: 'Narration text',
+      annotationSections: available ? { explanation: text } : {},
+    }));
+    request.body = {
+      source,
+      passage: 65065,
+      language: 'en',
+      section: 'explanation',
+      selectedText: 'A repeated phrase.',
+      textOffset: 'A repeated phrase. '.length,
+      color: 'yellow',
+      comment: '',
+    };
+    vi.mocked(SuhufAnnotationModel.create).mockResolvedValue({
+      _id: 'saved',
+    } as never);
+    await createAnnotationHandler(resolve)(
+      request as Request,
+      response as Response,
+      next
+    );
+    expect(resolve).toHaveBeenCalledWith(source, 65065, true, 'en');
+    if (!available) {
+      expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalled();
+      return;
+    }
+    expect(SuhufAnnotationModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        owner,
+        section: 'explanation',
+        selectedText: 'A repeated phrase.',
+        offset: text.lastIndexOf('A repeated phrase.'),
+      })
+    );
+    expect(response.status).toHaveBeenCalledWith(201);
+  }
+);
+
 it('saves a private bookmark for the resolved passage without copying source text', async () => {
   const lean = vi.fn().mockResolvedValue({ _id: 'bookmark', type: 'bookmark' });
   vi.mocked(SuhufAnnotationModel.findOneAndUpdate).mockReturnValue({
