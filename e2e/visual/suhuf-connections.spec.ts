@@ -71,17 +71,17 @@ test('scales headings, plain text and formatted text in document Connections', a
         )
       )
     );
-  await expect(large).toHaveCSS('font-size', '19.2px');
+  await expect(large).toHaveCSS('font-size', '22.4px');
   const before = await sizes();
   if (hasTouch)
     await page
       .getByRole('button', { name: 'Connection reading controls' })
       .click();
   await page.getByRole('button', { name: 'Increase text size' }).click();
-  await expect(large).toHaveCSS('font-size', '22.4px');
+  await expect(large).toHaveCSS('font-size', '25.6px');
   const after = await sizes();
   before.forEach((value, index) =>
-    expect(after[index] / value).toBeCloseTo(70 / 60)
+    expect(after[index] / value).toBeCloseTo(80 / 70)
   );
 });
 
@@ -4185,7 +4185,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   );
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.6}px`
+    `${parseFloat(initialSize) * 0.7}px`
   );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
@@ -4195,7 +4195,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   );
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.6}px`
+    `${parseFloat(initialSize) * 0.7}px`
   );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await expect
@@ -4209,7 +4209,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
   await tools.getByRole('button', { name: 'Increase text size' }).click();
   await expect(connectionText).toHaveCSS(
     'font-size',
-    `${parseFloat(initialSize) * 0.7}px`
+    `${parseFloat(initialSize) * 0.8}px`
   );
   await expect(mainText).toHaveCSS('font-size', largerSize);
   const smallerSize = await connectionText.evaluate(
@@ -4221,7 +4221,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
         state.config.readingFiles?.[readingFileKey('sahih', 'connections')]
           ?.textScale
     )
-    .toBe(70);
+    .toBe(80);
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await expect(tools).toBeHidden();
