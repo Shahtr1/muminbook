@@ -1,5 +1,9 @@
 import { Flex } from '@chakra-ui/react';
-import { XSearch } from '@muminbook/web/ui/XSearch';
+import { ScrollFade } from '@muminbook/web/ui/ScrollFade';
+import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
+import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
+import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
+import { WorkspaceSidebarSearch } from './WorkspaceSidebarSearch';
 import { useState } from 'react';
 import { BooksTree } from '@muminbook/web/reading/components/BooksTree';
 import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
@@ -26,24 +30,43 @@ export function SuhufLibraryBooks({
   activeBookId?: string;
   onSelect: (source: string) => void;
 }) {
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState<string>();
   return (
-    <Flex direction="column" gap="2" minW={0}>
-      <XSearch
-        size="xs"
-        placeholder="Search books"
-        inputAriaLabel="Search books"
+    <>
+      <WorkspaceSidebarSearch
+        label="Search Library"
+        closeLabel="Close library search"
         value={search}
         onChange={setSearch}
+        renderHeading={(searchButton) => (
+          <WorkspaceSidebarHeading
+            title="Library"
+            icon={<LibraryHeadingIcon />}
+            actions={<Flex ms="auto">{searchButton}</Flex>}
+          />
+        )}
       />
-      <BooksTree
-        search={search}
-        showRoot={false}
-        appearance={suhufBookTreeAppearance}
-        bookIcon={SidebarBookIcon}
-        activeBookId={activeBookId}
-        onSelect={onSelect}
-      />
-    </Flex>
+      <ScrollFade
+        flex="1"
+        viewportProps={{
+          className: suhufScrollbarClassName,
+          overflowX: 'hidden',
+          overscrollBehaviorY: 'contain',
+          pe: 1,
+        }}
+      >
+        <BooksTree
+          search={search}
+          showRoot={false}
+          appearance={suhufBookTreeAppearance}
+          bookIcon={SidebarBookIcon}
+          activeBookId={activeBookId}
+          onSelect={(source) => {
+            onSelect(source);
+            setSearch(undefined);
+          }}
+        />
+      </ScrollFade>
+    </>
   );
 }

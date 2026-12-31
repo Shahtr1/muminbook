@@ -14,9 +14,7 @@ import {
   suhufFileTreeAppearance,
   suhufWindowAppearance,
 } from '../../suhufIdentity';
-import { WorkspaceSidebarHeading } from './WorkspaceSidebarHeading';
 import { SuhufLibraryBooks } from './LibrarySidebarContent';
-import { LibraryHeadingIcon } from '../icons/LibraryHeadingIcon';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { PersonalFilesHeading } from './PersonalFilesHeading';
 import { PersonalFileSearchResults } from './PersonalFileSearchResults';
@@ -224,10 +222,6 @@ export function SuhufTreePreview() {
           w="210px"
           bg={{ base: suhufColors.frame.light, _dark: suhufColors.frame.dark }}
         >
-          <WorkspaceSidebarHeading
-            title="Library"
-            icon={<LibraryHeadingIcon />}
-          />
           <QueryClientProvider client={bookClient}>
             <SuhufLibraryBooks
               activeBookId={activeBook}

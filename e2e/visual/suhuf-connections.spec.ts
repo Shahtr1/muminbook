@@ -98,7 +98,14 @@ test('searches the Library and waits for workspace marks before showing tafsir',
     panels: [{ direction: 'left', active: true, fileType: 'none' }],
   });
   const library = page.getByRole('region', { name: 'Library sidebar' });
-  const search = library.getByRole('textbox', { name: 'Search books' });
+  const searchButton = library.getByRole('button', { name: 'Search Library' });
+  const search = library.getByRole('textbox', { name: 'Search Library' });
+  await expect(search).toHaveCount(0);
+  await searchButton.click();
+  await expect(search).toBeFocused();
+  await expect(library.getByRole('heading', { name: 'Library' })).toHaveCount(
+    0
+  );
   await search.fill('  ibN ');
   await expect(
     library.getByRole('button', { name: 'Arabic Quran' })
@@ -112,6 +119,14 @@ test('searches the Library and waits for workspace marks before showing tafsir',
   await expect(
     library.getByRole('button', { name: 'Arabic Quran' })
   ).toBeVisible();
+  await search.fill('ibn');
+  await library.getByRole('button', { name: 'Close library search' }).click();
+  await expect(searchButton).toBeFocused();
+  await expect(
+    library.getByRole('button', { name: 'Arabic Quran' })
+  ).toBeVisible();
+  await searchButton.click();
+  await search.fill('ibn');
 
   const gate = Promise.withResolvers<void>();
   const bookmarks = Promise.withResolvers<void>();
@@ -162,6 +177,7 @@ test('searches the Library and waits for workspace marks before showing tafsir',
     });
   });
   await library.getByRole('button', { name: 'Ibn Kathir' }).click();
+  await expect(search).toHaveCount(0);
   try {
     await expect(
       page.getByRole('status', { name: 'Loading reading annotations' })
