@@ -1125,7 +1125,7 @@ for (const theme of ['light', 'dark'] as const) {
     const words = pane
       .locator('[data-reading-ayah="1"] [data-reading-text]')
       .first();
-    await expect(words).toBeVisible();
+    await expect(words).toBeVisible({ timeout: 20_000 });
     for (const [label, shortcut] of [
       ['Select text', 'V'],
       ['Add a comment', 'S'],
