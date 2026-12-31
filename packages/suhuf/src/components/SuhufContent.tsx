@@ -140,6 +140,41 @@ export const SuhufContent = ({
     </Flex>
   );
 
+  function renderWorkspaceHeader() {
+    if (isReaderMaximized) {
+      const playback = hasRecitableQuranTab(panels)
+        ? recitationPlayer?.transport
+        : undefined;
+
+      return (
+        <MaximizedReadingControls
+          title={suhuf.title}
+          playback={playback}
+          splitControl={splitControl}
+          toolbarsControl={
+            hasReadingPane && (
+              <ReadingToolbarsToggle
+                visible={showReadingToolbars}
+                onToggle={toggleReadingToolbars}
+              />
+            )
+          }
+          onRestore={() => setMaximizedArea(null)}
+        />
+      );
+    }
+
+    if (maximizedArea === 'bottom-panel') {
+      return null;
+    }
+
+    if (renderHeader) {
+      return renderHeader(headerControls);
+    }
+
+    return <Flex flexShrink={0}>{headerControls}</Flex>;
+  }
+
   return (
     <SuhufRecitationContext.Provider
       value={
@@ -160,30 +195,7 @@ export const SuhufContent = ({
         overflow="hidden"
         css={suhufScrollbarStyles}
       >
-        {isReaderMaximized ? (
-          <MaximizedReadingControls
-            title={suhuf.title}
-            playback={
-              hasRecitableQuranTab(panels)
-                ? recitationPlayer?.transport
-                : undefined
-            }
-            splitControl={splitControl}
-            toolbarsControl={
-              hasReadingPane && (
-                <ReadingToolbarsToggle
-                  visible={showReadingToolbars}
-                  onToggle={toggleReadingToolbars}
-                />
-              )
-            }
-            onRestore={() => setMaximizedArea(null)}
-          />
-        ) : maximizedArea === 'bottom-panel' ? null : renderHeader ? (
-          renderHeader(headerControls)
-        ) : (
-          <Flex flexShrink={0}>{headerControls}</Flex>
-        )}
+        {renderWorkspaceHeader()}
         <WorkspaceLayout
           divisionColors={colors}
           renderTabBarActions={renderTabBarActions}
