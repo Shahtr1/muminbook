@@ -19,7 +19,7 @@ export const createGetWindowsHandler = (
       } catch (error) {
         // A missing edition or interrupted provisioning must not prevent access to existing windows.
         console.warn(
-          'Example Study provisioning will retry',
+          'Guided Study provisioning will retry',
           error instanceof Error ? error.name : 'Unknown error'
         );
       }

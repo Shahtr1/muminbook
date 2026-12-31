@@ -1,22 +1,21 @@
 import mongoose, { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  ensureExampleStudy,
-  listOwnedSuhufData,
-} from '@muminbook/suhuf-server';
+import { isHadithCollection } from '@muminbook/core';
+import { ensureGuidedStudy, listOwnedSuhufData } from '@muminbook/suhuf-server';
 import {
   createRootFolder,
   provisionStudyResources,
   findDocumentBacklinks,
   listOwnedExplorerData,
 } from '@muminbook/explorer-server';
+import { booksCatalog } from '../../books/seed/booksCatalog.js';
 
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
-describe.skipIf(!mongoUri)('Example Study across Suhuf and Explorer', () => {
+describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
   beforeAll(async () => {
     await mongoose.connect(mongoUri!, {
-      dbName: `muminbook_example_workflow_${randomUUID().replace(/-/g, '')}`,
+      dbName: `muminbook_guided_workflow_${randomUUID().replace(/-/g, '')}`,
     });
   });
   afterAll(async () => {
@@ -30,16 +29,20 @@ describe.skipIf(!mongoUri)('Example Study across Suhuf and Explorer', () => {
     const address = (source: string, uuid: number) => ({
       source,
       edition: 'fixture-edition',
-      kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+      kind: isHadithCollection(source)
+        ? 'hadith'
+        : source === 'ibn-kathir'
+          ? 'commentary'
+          : 'ayah',
       passage: String(uuid),
     });
-    const services: Parameters<typeof ensureExampleStudy>[1] = {
+    const services: Parameters<typeof ensureGuidedStudy>[1] = {
       resolvePassage: async (source: string, uuid: number) => ({
         uuid,
         title: source,
         citation: {
           address: address(source, uuid),
-          label: `${source} · 1:${uuid}`,
+          label: `${source} · ${uuid}`,
         },
         quotationText: `Fixture text for ${source} ${uuid}`,
       }),
@@ -55,21 +58,45 @@ describe.skipIf(!mongoUri)('Example Study across Suhuf and Explorer', () => {
         return true;
       },
     };
-    await ensureExampleStudy(owner, services);
-    await ensureExampleStudy(owner, services);
+    await ensureGuidedStudy(owner, services);
+    await ensureGuidedStudy(owner, services);
     expect(windows.size).toBe(1);
     const resources: unknown[] = [];
     for await (const resource of listOwnedExplorerData(owner))
       resources.push(resource);
-    expect(resources).toHaveLength(8);
+    expect(resources).toHaveLength(9);
     const workspaces: unknown[] = [];
     for await (const workspace of listOwnedSuhufData(owner))
       workspaces.push(workspace);
-    expect(workspaces).toHaveLength(1);
-    const matches = await findDocumentBacklinks(owner, address('sahih', 5));
+    expect(workspaces).toEqual([
+      expect.objectContaining({ title: 'Calling Upon Allah' }),
+    ]);
+    const passages = new Map<string, number>([
+      ['indopak', 193],
+      ['sahih', 193],
+      ['ibn-kathir', 193],
+      ['sahih-bukhari', 3232],
+      ['sahih-muslim', 3232],
+      ['sunan-abi-dawud', 5496],
+      ['jami-al-tirmidhi', 5496],
+      ['sunan-al-nasai', 5479],
+      ['sunan-ibn-majah', 5496],
+    ]);
+    expect(new Set(passages.keys())).toEqual(
+      new Set(booksCatalog.map(({ uuid }) => uuid))
+    );
+    for (const [source, uuid] of passages) {
+      expect(
+        await findDocumentBacklinks(owner, address(source, uuid))
+      ).not.toEqual([]);
+    }
+    const matches = await findDocumentBacklinks(owner, address('sahih', 193));
     expect(new Set(matches.map(({ id }) => id)).size).toBeGreaterThanOrEqual(4);
     expect(
-      await findDocumentBacklinks(new Types.ObjectId(), address('sahih', 5))
+      matches.filter(({ name }) => name === 'Supplication in the Sunnah')
+    ).toHaveLength(2);
+    expect(
+      await findDocumentBacklinks(new Types.ObjectId(), address('sahih', 193))
     ).toEqual([]);
   });
 });

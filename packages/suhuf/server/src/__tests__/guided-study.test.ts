@@ -6,19 +6,23 @@ import {
   configureProductLimits,
   documentCitations,
   documentLocationMatches,
+  hadithCollectionIds,
   isDocumentAddress,
+  isHadithCollection,
 } from '@muminbook/core';
 import {
-  buildExampleConfig,
-  buildExampleDocuments,
+  buildStudyConfig,
+  buildStudyDocuments,
   studyFileNames,
+  studyPassageIds,
   type StudyPassage,
-} from '../seed/example-study.js';
+  type StudySources,
+} from '../seed/guided-study.js';
 import {
-  ensureExampleStudy,
-  type ExampleStudyServices,
-} from '../services/example-study.service.js';
-import { ExampleStudyModel } from '../models/example-study.model.js';
+  ensureGuidedStudy,
+  type GuidedStudyServices,
+} from '../services/guided-study.service.js';
+import { GuidedStudyModel } from '../models/guided-study.model.js';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import SuhufModel from '../models/suhuf.model.js';
 import { deleteSuhuf } from '../services/workspace.service.js';
@@ -30,35 +34,54 @@ function passage(source: string, uuid: number): StudyPassage {
       address: {
         source,
         edition: 'test-edition',
-        kind: source === 'ibn-kathir' ? 'commentary' : 'ayah',
+        kind: isHadithCollection(source)
+          ? 'hadith'
+          : source === 'ibn-kathir'
+            ? 'commentary'
+            : 'ayah',
         passage: String(uuid),
       },
-      label: `${source} · 1:${uuid}`,
+      label: `${source} · ${uuid}`,
     },
     quotationText: `Fixture wording for ${source} ${uuid}`,
     uuid,
     title: source,
   };
 }
-const sources = {
-  arabic: passage('indopak', 5),
-  worship: passage('sahih', 5),
-  guidance: passage('sahih', 6),
-  path: passage('sahih', 7),
-  commentary: passage('ibn-kathir', 5),
-  guidanceCommentary: passage('ibn-kathir', 6),
-};
+const sources = Object.fromEntries(
+  Object.entries(studyPassageIds).map(([source, uuid]) => [
+    source,
+    passage(source, uuid),
+  ])
+) as StudySources;
 
 it('builds complete, repeatable study documents with exact quotations and valid reciprocal destinations', () => {
   const ids = studyFileNames.map(() => String(new Types.ObjectId()));
-  const documents = buildExampleDocuments(ids, sources);
-  expect(documents).toEqual(buildExampleDocuments(ids, sources));
+  const documents = buildStudyDocuments(ids, sources);
+  expect(documents).toEqual(buildStudyDocuments(ids, sources));
   const references = documents.flatMap(({ draft }) =>
     documentCitations(draft.content)
   );
-  expect(
-    references.some(({ text }) => text === sources.worship.quotationText)
-  ).toBe(true);
+  const books = references.flatMap(({ citation: { address } }) =>
+    'edition' in address ? [address.source] : []
+  );
+  expect(new Set(books)).toEqual(
+    new Set(['indopak', 'sahih', 'ibn-kathir', ...hadithCollectionIds])
+  );
+  for (const source of [
+    sources.indopak,
+    sources.sahih,
+    sources['sahih-bukhari'],
+    sources['sunan-abi-dawud'],
+    sources['sunan-al-nasai'],
+  ]) {
+    expect(references).toContainEqual(
+      expect.objectContaining({
+        citation: expect.objectContaining(source.citation),
+        text: source.quotationText,
+      })
+    );
+  }
   for (const {
     citation: { address },
   } of references) {
@@ -70,18 +93,18 @@ it('builds complete, repeatable study documents with exact quotations and valid 
         documentLocationMatches(destination.draft.content, address.location)
       ).toBe(true);
   }
-  expect(documents).toHaveLength(6);
+  expect(documents.map(({ name }) => name)).toEqual([...studyFileNames]);
+  const config = buildStudyConfig(String(new Types.ObjectId()), ids, sources);
+  expect(config.layout?.connectionTabs).toHaveLength(4);
   expect(
-    buildExampleConfig(String(new Types.ObjectId()), ids, sources).layout
-      ?.connectionTabs
-  ).toHaveLength(3);
+    config.connectionHistory?.entries.map(({ source }) => source.source)
+  ).toEqual(['ibn-kathir', 'sahih']);
+  expect(Object.values(config.positions ?? {})).toContainEqual(
+    expect.objectContaining({ id: 'ayah-193', uuid: 193 })
+  );
   try {
     configureProductLimits({ maxSuhufFileTabs: 1 });
-    const config = buildExampleConfig(
-      String(new Types.ObjectId()),
-      ids,
-      sources
-    );
+    const config = buildStudyConfig(String(new Types.ObjectId()), ids, sources);
     expect(config.panels.flatMap((panel) => panel.tabs ?? [])).toHaveLength(1);
     expect(config.layout?.isSplit).toBe(false);
   } finally {
@@ -90,13 +113,13 @@ it('builds complete, repeatable study documents with exact quotations and valid 
 });
 
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
-describe.skipIf(!mongoUri)('private Example Study provisioning', () => {
+describe.skipIf(!mongoUri)('private Guided Study provisioning', () => {
   beforeAll(async () => {
     await mongoose.connect(mongoUri!, {
-      dbName: `muminbook_example_study_${randomUUID().replace(/-/g, '')}`,
+      dbName: `muminbook_guided_study_${randomUUID().replace(/-/g, '')}`,
     });
     await Promise.all([
-      ExampleStudyModel.init(),
+      GuidedStudyModel.init(),
       SuhufModel.init(),
       SuhufAnnotationModel.init(),
     ]);
@@ -108,11 +131,11 @@ describe.skipIf(!mongoUri)('private Example Study provisioning', () => {
   function services() {
     const windows = new Set<string>();
     const result = {
-      resolvePassage: vi.fn(async (source: string, uuid: number) =>
-        passage(source, uuid)
+      resolvePassage: vi.fn<GuidedStudyServices['resolvePassage']>(
+        async (source, uuid) => passage(source, uuid)
       ),
       provisionFiles: vi
-        .fn<ExampleStudyServices['provisionFiles']>()
+        .fn<GuidedStudyServices['provisionFiles']>()
         .mockResolvedValue(undefined),
       openWindow: vi.fn(
         async (_workspace: Types.ObjectId, window: Types.ObjectId) => {
@@ -127,39 +150,40 @@ describe.skipIf(!mongoUri)('private Example Study provisioning', () => {
     };
     return result;
   }
-  it('retries partial provisioning with the same IDs, preserves edits, and never recreates a deleted example', async () => {
+  it('retries partial provisioning with the same IDs, preserves edits and never recreates a deleted study', async () => {
     const owner = new Types.ObjectId();
     const other = new Types.ObjectId();
     const host = services();
     host.provisionFiles.mockRejectedValueOnce(new Error('interrupted'));
-    await expect(ensureExampleStudy(owner, host)).rejects.toThrow(
-      'interrupted'
-    );
-    const marker = await ExampleStudyModel.findById(owner).lean();
+    await expect(ensureGuidedStudy(owner, host)).rejects.toThrow('interrupted');
+    const marker = await GuidedStudyModel.findById(owner).lean();
     expect(marker?.completedAt).toBeUndefined();
-    await ensureExampleStudy(owner, host);
+    await ensureGuidedStudy(owner, host);
     expect(host.provisionFiles.mock.calls[0]).toEqual(
       host.provisionFiles.mock.calls[1]
     );
     expect(await SuhufModel.countDocuments({ userId: owner })).toBe(1);
-    expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(4);
+    expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(5);
+    expect(
+      await SuhufAnnotationModel.findOne({ owner, type: 'bookmark' }).lean()
+    ).toMatchObject({ source: 'indopak', uuid: 193 });
     await SuhufModel.updateOne(
       { _id: marker!.workspaceId },
       { title: 'My own notes' }
     );
-    await ensureExampleStudy(owner, host);
+    await ensureGuidedStudy(owner, host);
     expect((await SuhufModel.findById(marker!.workspaceId))?.title).toBe(
       'My own notes'
     );
-    await ensureExampleStudy(other, host);
-    expect((await ExampleStudyModel.findById(other))?.fileIds).not.toEqual(
+    await ensureGuidedStudy(other, host);
+    expect((await GuidedStudyModel.findById(other))?.fileIds).not.toEqual(
       marker?.fileIds
     );
     await deleteSuhuf(marker!.workspaceId, owner);
-    await ensureExampleStudy(owner, host);
+    await ensureGuidedStudy(owner, host);
     expect(await SuhufModel.countDocuments({ userId: owner })).toBe(0);
     await deleteOwnedSuhufData(owner);
-    expect(await ExampleStudyModel.findById(owner)).toBeNull();
+    expect(await GuidedStudyModel.findById(owner)).toBeNull();
     expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(0);
     expect(await SuhufModel.countDocuments({ userId: other })).toBe(1);
   });
@@ -167,13 +191,13 @@ describe.skipIf(!mongoUri)('private Example Study provisioning', () => {
     const owner = new Types.ObjectId();
     const host = services();
     host.hasCapacity.mockResolvedValueOnce(false);
-    await ensureExampleStudy(owner, host);
+    await ensureGuidedStudy(owner, host);
     expect(host.resolvePassage).not.toHaveBeenCalled();
-    host.resolvePassage.mockResolvedValueOnce(
-      undefined as unknown as StudyPassage
+    host.resolvePassage.mockImplementation(async (source, uuid) =>
+      source === 'sunan-al-nasai' ? undefined : passage(source, uuid)
     );
-    await ensureExampleStudy(owner, host);
-    expect(await ExampleStudyModel.findById(owner)).toBeNull();
+    await ensureGuidedStudy(owner, host);
+    expect(await GuidedStudyModel.findById(owner)).toBeNull();
     expect(host.provisionFiles).not.toHaveBeenCalled();
   });
 
@@ -181,15 +205,15 @@ describe.skipIf(!mongoUri)('private Example Study provisioning', () => {
     const owner = new Types.ObjectId();
     const host = services();
     await Promise.all([
-      ensureExampleStudy(owner, host),
-      ensureExampleStudy(owner, host),
+      ensureGuidedStudy(owner, host),
+      ensureGuidedStudy(owner, host),
     ]);
     expect(host.provisionFiles).toHaveBeenCalledOnce();
     expect(host.openWindow).toHaveBeenCalledOnce();
     expect(await SuhufModel.countDocuments({ userId: owner })).toBe(1);
-    expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(4);
+    expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(5);
     expect(
-      (await ExampleStudyModel.findById(owner))?.provisioningToken
+      (await GuidedStudyModel.findById(owner))?.provisioningToken
     ).toBeUndefined();
   });
 });
