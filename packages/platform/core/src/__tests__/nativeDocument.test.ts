@@ -103,7 +103,7 @@ it('reads quotations, replacement links, and inline links in document order', ()
             marks: [
               { type: 'bold' },
               { type: documentSourceLink },
-            { type: documentSourceLink, attrs: { ...replacement } },
+              { type: documentSourceLink, attrs: { ...replacement } },
             ],
           },
           { type: 'text', text: 'Plain words' },
