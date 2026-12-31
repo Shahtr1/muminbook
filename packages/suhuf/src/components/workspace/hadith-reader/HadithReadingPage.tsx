@@ -10,6 +10,7 @@ import { useRef } from 'react';
 import { annotationCursor as getAnnotationCursor } from '../../icons/annotationCursor';
 import { suhufScrollbarClassName } from '../../scrollbar/SuhufScrollbar';
 import { tafsirReadingAppearance } from '../tafsirReadingAppearance';
+import { HadithLanguageButton } from './HadithLanguageButton';
 import { HadithPageHeader } from './HadithPageHeader';
 import { HadithPageNotes } from './HadithPageNotes';
 import type {
@@ -87,6 +88,20 @@ export function HadithReadingPage({
       css={{ overflowAnchor: 'none' }}
       onScroll={saveScrollPosition}
     >
+      <Flex
+        position="sticky"
+        top="2"
+        zIndex={1}
+        h="0"
+        pe="3"
+        justify="end"
+        pointerEvents="none"
+      >
+        <HadithLanguageButton
+          switchLanguageLabel={switchLanguageLabel}
+          onSwitchLanguage={switchLanguage}
+        />
+      </Flex>
       <Stack
         as="article"
         ref={article}
@@ -104,8 +119,6 @@ export function HadithReadingPage({
           entry={entry}
           current={current}
           displayedLanguage={displayedLanguage}
-          switchLanguageLabel={switchLanguageLabel}
-          onSwitchLanguage={switchLanguage}
           collectionNumber={collectionNumber}
           headingFontSize={headingFontSize}
         />

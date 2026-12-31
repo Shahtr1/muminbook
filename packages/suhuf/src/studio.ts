@@ -251,9 +251,9 @@ export const suhufStudio = {
       category: 'layout',
       name: 'Suhuf file and book trees',
       variants:
-        'File actions, nested folders, book covers and open spreads, scroll fades',
+        'File actions, nested folders, framed book icons, active book accents, scroll fades',
       description:
-        'Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
+        'Select a book to see its active accent and open-book icon. Select a folder or file to try its actions, or resize My Files to see which actions fit. When Suhuf reopens with a file active, its file actions are available as soon as My Files loads.',
       usage:
         '<PersonalFilesHeading selected={resource} searchValue={search} onSearchChange={setSearch} onSelectRoot={clearSelection} onAction={runAction} />',
       Preview: SuhufTreePreview,

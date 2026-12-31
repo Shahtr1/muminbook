@@ -1,12 +1,10 @@
-import { Box, chakra, Flex, IconButton, Stack, Text } from '@chakra-ui/react';
+import { Box, chakra, Flex, Stack, Text } from '@chakra-ui/react';
 import {
   hadithGrades,
   type HadithEntry,
   type HadithLanguage,
 } from '@muminbook/core';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { Tooltip } from '@muminbook/web/ui/tooltip';
-import { LuLanguages } from 'react-icons/lu';
 
 const pageOrnament = { base: '#86643f', _dark: '#ad926c' };
 
@@ -14,20 +12,16 @@ export function HadithPageHeader({
   entry,
   current,
   displayedLanguage,
-  switchLanguageLabel,
-  onSwitchLanguage,
   collectionNumber,
   headingFontSize,
 }: {
   entry: HadithEntry;
   current: HadithEntry['ar'];
   displayedLanguage: HadithLanguage;
-  switchLanguageLabel: string;
-  onSwitchLanguage: () => void;
   collectionNumber?: string;
   headingFontSize: string;
 }) {
-  const { border, surface, text, icon } = useSemanticColors();
+  const { text } = useSemanticColors();
   return (
     <Stack as="header" gap="3" textAlign="center">
       <Flex
@@ -46,28 +40,6 @@ export function HadithPageHeader({
             Hadith {collectionNumber}
           </Text>
         )}
-        <Tooltip
-          content={switchLanguageLabel}
-          positioning={{ placement: 'left' }}
-        >
-          <IconButton
-            aria-label={switchLanguageLabel}
-            variant="outline"
-            size="sm"
-            boxSize="9"
-            borderRadius="md"
-            borderColor={border.default}
-            bg={surface.base}
-            position="absolute"
-            insetInlineEnd="0"
-            color={text.primary}
-            _hover={{ bg: icon.hover }}
-            css={{ '& svg': { boxSize: '18px' } }}
-            onClick={onSwitchLanguage}
-          >
-            <LuLanguages aria-hidden="true" />
-          </IconButton>
-        </Tooltip>
       </Flex>
       <chakra.h2
         fontFamily="inherit"

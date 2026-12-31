@@ -38,7 +38,7 @@ export interface HadithReaderProps {
   activeTool?: 'text-select' | 'highlight' | 'comment';
   onToolSelect?: (tool: 'text-select' | 'highlight' | 'comment') => void;
   onTextScaleChange?: (change: number) => void;
-  renderConnectionTools?: (position: ReactNode) => ReactNode;
+  renderConnectionTools?: () => ReactNode;
 }
 
 export type HadithTurnDirection = 'previous' | 'next';

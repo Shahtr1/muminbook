@@ -4784,6 +4784,9 @@ for (const mode of ['light', 'dark'] as const) {
         'width',
         '20px'
       );
+      const bookIconFrame = book.locator('[data-book-state]').locator('..');
+      await expect(bookIconFrame).toHaveCSS('width', '30px');
+      await expect(bookIconFrame).toHaveCSS('border-inline-start-width', '1px');
       await expect(book.locator('[data-book-state]')).toHaveCSS(
         'color',
         mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
@@ -4858,6 +4861,7 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'light' ? 'rgb(31, 31, 31)' : 'rgb(215, 215, 215)'
       );
       await expect(book).toHaveCSS('background-color', selectedBackground);
+      await expect(bookIconFrame).toHaveCSS('border-inline-start-width', '2px');
       await expect(
         library
           .getByRole('button', { name: 'Sahih Muslim' })

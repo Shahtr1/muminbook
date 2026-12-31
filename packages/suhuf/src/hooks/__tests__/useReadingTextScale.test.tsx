@@ -49,7 +49,7 @@ it.each(sources)(
     const initial = result.current.main.textScale;
     const connectionsInitial = result.current.connections.textScale;
     expect(initial).toBe(source === 'indopak' ? 120 : 110);
-    expect(connectionsInitial).toBe(source === 'indopak' ? 100 : 90);
+    expect(connectionsInitial).toBe(source === 'indopak' ? 70 : 90);
     act(() => {
       result.current.main.onTextScaleChange?.(10);
       result.current.main.onTextScaleChange?.(10);

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
+import { hadithCollectionIds } from '../../packages/platform/core/src/reading/hadithCatalog';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import type { QuranReadingPreferences } from '../../packages/suhuf/src/services/suhuf.service';
 import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
@@ -3599,6 +3600,150 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
     .toEqual([{ kind: 'file', name: 'Reading notes', source: 'b'.repeat(24) }]);
 });
 
+test('Connections scrolls across every supported book', async ({
+  page,
+}, info) => {
+  test.setTimeout(150_000);
+  const sources = ['indopak', 'sahih', 'ibn-kathir', ...hadithCollectionIds];
+  const config: SuhufConfig = {
+    layout: { isBottomTabOpen: true, connectionTabs: [] },
+    positions: {},
+  };
+  await setup(page, 'dark', config);
+  await page.route('**/books', (route) =>
+    route.fulfill({
+      json: sources.map((uuid, order) => ({
+        uuid,
+        label: uuid,
+        order,
+        readingStatus: 'ready',
+      })),
+    })
+  );
+  const longText = 'A reading fixture with enough text to scroll. '.repeat(140);
+  const hadithText = {
+    title: 'Scroll fixture',
+    text: longText,
+    grade: '',
+    attribution: '',
+    explanation: '',
+    lessons: [],
+  };
+  await page.route('**/books/hadith/**', (route) => {
+    const [, source, id] =
+      new URL(route.request().url()).pathname.match(
+        /\/books\/hadith\/([^/]+)(?:\/(\d+))?/
+      ) ?? [];
+    const entry = {
+      id: 1,
+      ar: hadithText,
+      en: hadithText,
+      englishStatus: 'available',
+      grade: 'sahih',
+      topics: [],
+      reference: '',
+      collections: [{ source, number: '3942' }],
+      editions: { ar: 'fixture', en: 'fixture' },
+    };
+    return route.fulfill({ json: id ? entry : { items: [entry], next: null } });
+  });
+  await page.route('**/books/ibn-kathir?*', (route) =>
+    route.fulfill({
+      json: {
+        data: [
+          {
+            _id: '1',
+            uuid: 1,
+            surahId: 'opening',
+            ayahNumber: 1,
+            passage: {
+              uuid: 1,
+              ayahNumber: 1,
+              divisions: { surah: 1, juz: 1, manzil: 1, hizb: 1, ruku: 1 },
+              starts: [],
+            },
+            content: {
+              text: '<p>' + longText + '</p>',
+              tafsir: { from: '1:1', to: '1:1', endUuid: 1, passageId: 1 },
+            },
+          },
+        ],
+        hasNext: false,
+        hasPrevious: false,
+        nextCursor: null,
+        prevCursor: null,
+        anchorUuid: 1,
+      },
+    })
+  );
+
+  const measurements = [];
+  for (const source of sources) {
+    const hadith = hadithCollectionIds.some(
+      (collection) => collection === source
+    );
+    config.layout!.connectionTabs = [{ kind: 'book', source, name: source }];
+    config.layout!.bottomTab = 'book:' + source;
+    config.positions = {
+      [positionKey(['connections', 'book', source])]: {
+        id: hadith ? 'hadith-en-1' : 'ayah-1',
+        uuid: 1,
+        offset: 0,
+      },
+    };
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const panel = page.getByRole('tabpanel', { name: source, exact: true });
+    const text = panel.getByRole('region', { name: 'Book text' });
+    await expect(text).toBeVisible();
+    await expect
+      .poll(() =>
+        text.evaluate((element) => element.scrollHeight - element.clientHeight)
+      )
+      .toBeGreaterThan(160);
+    const measurement = await text.evaluate(async (element) => {
+      const startOffset = element.scrollTop;
+      const frameIntervals: number[] = [];
+      let lastFrame = await new Promise<number>(requestAnimationFrame);
+      for (let frame = 0; frame < 8; frame++) {
+        element.scrollTop += 20;
+        const now = await new Promise<number>(requestAnimationFrame);
+        frameIntervals.push(now - lastFrame);
+        lastFrame = now;
+      }
+      return {
+        distance: element.scrollTop - startOffset,
+        maxFrameMs: Math.max(...frameIntervals),
+      };
+    });
+    expect(measurement.distance, source).toBeGreaterThan(100);
+    if (hadith) {
+      await expect(
+        panel.getByRole('region', { name: 'Hadith sidebar' })
+      ).toHaveCount(0);
+      await expect(
+        panel.getByRole('navigation', { name: 'Hadith navigation' })
+      ).toHaveCount(0);
+      await expect(
+        text.getByRole('button', { name: 'Read in Arabic' })
+      ).toBeInViewport();
+      const mobileTools = page.getByRole('button', {
+        name: 'Connection reading controls',
+      });
+      if (info.project.name === 'mobile') await mobileTools.click();
+      const rail = page.getByRole('navigation', {
+        name: 'Connection reading tools',
+      });
+      await expect(rail).toBeVisible();
+      await expect(rail.getByText('#3942')).toHaveCount(0);
+    }
+    measurements.push({ source, ...measurement });
+  }
+  await info.attach('connections-scroll', {
+    body: JSON.stringify(measurements, null, 2),
+    contentType: 'application/json',
+  });
+});
+
 test('Connections keeps long Document results inside the picker', async ({
   page,
 }) => {
@@ -3803,14 +3948,20 @@ test('Persists separate book text sizes for both work panes and Connections', as
   const initialSize = await mainText.evaluate(
     (element) => getComputedStyle(element).fontSize
   );
-  await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await expect(connectionText).toHaveCSS(
+    'font-size',
+    `${parseFloat(initialSize) * 0.7}px`
+  );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
   await expect(mainText).not.toHaveCSS('font-size', initialSize);
   const largerSize = await mainText.evaluate(
     (element) => getComputedStyle(element).fontSize
   );
-  await expect(connectionText).toHaveCSS('font-size', initialSize);
+  await expect(connectionText).toHaveCSS(
+    'font-size',
+    `${parseFloat(initialSize) * 0.7}px`
+  );
   await expect(tafsirText).toHaveCSS('font-size', '20px');
   await expect
     .poll(() => state.config.readingFiles?.[readingFileKey('sahih')]?.textScale)
@@ -3820,8 +3971,11 @@ test('Persists separate book text sizes for both work panes and Connections', as
   await expect(mainText).toHaveCSS('font-size', largerSize);
   if (mobile) await menu.click();
   await expect(tools).toBeVisible();
-  await tools.getByRole('button', { name: 'Decrease text size' }).click();
-  await expect(connectionText).not.toHaveCSS('font-size', initialSize);
+  await tools.getByRole('button', { name: 'Increase text size' }).click();
+  await expect(connectionText).toHaveCSS(
+    'font-size',
+    `${parseFloat(initialSize) * 0.8}px`
+  );
   await expect(mainText).toHaveCSS('font-size', largerSize);
   const smallerSize = await connectionText.evaluate(
     (element) => getComputedStyle(element).fontSize
@@ -3832,7 +3986,7 @@ test('Persists separate book text sizes for both work panes and Connections', as
         state.config.readingFiles?.[readingFileKey('sahih', 'connections')]
           ?.textScale
     )
-    .toBe(90);
+    .toBe(80);
   const header = page.getByTestId('suhuf-bottom-panel-header');
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   await expect(tools).toBeHidden();
@@ -4278,7 +4432,7 @@ for (const mode of ['light', 'dark']) {
     expect(decreaseBox.y + decreaseBox.height).toBeLessThanOrEqual(
       referenceBox.y + 1
     );
-    expect(toolbarBox.width).toBeLessThanOrEqual(mobile ? 48 : 36);
+    expect(toolbarBox.width).toBeCloseTo(34, 0);
     await expect(increase).toHaveCSS(
       'font-size',
       info.project.name === 'mobile' ? '12px' : '14px'

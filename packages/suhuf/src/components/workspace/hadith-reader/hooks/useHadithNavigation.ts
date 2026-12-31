@@ -35,11 +35,13 @@ export function useHadithNavigation({
   settings,
   onSettingsChange,
   onChoose,
+  showNavigation = true,
 }: Pick<
   HadithReaderProps,
   'source' | 'position' | 'settings' | 'onSettingsChange'
 > & {
   onChoose: () => void;
+  showNavigation?: boolean;
 }) {
   const [searchInput, setSearchInput] = useState(settings?.search ?? '');
   const [search, setSearch] = useState(settings?.search ?? '');
@@ -53,9 +55,10 @@ export function useHadithNavigation({
   const [sourceEntryId, setSourceEntryId] = useState<number>();
   const [turning, setTurning] = useState<HadithTurnDirection>();
   const [restoredId] = useState(position?.uuid);
-  const passages = useInfiniteQuery(
-    hadithListOptions({ source, search, grade, order })
-  );
+  const passages = useInfiniteQuery({
+    ...hadithListOptions({ source, search, grade, order }),
+    enabled: showNavigation || restoredId === undefined,
+  });
   const items = useMemo(
     () =>
       uniqueHadithRows(

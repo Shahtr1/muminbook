@@ -16,7 +16,6 @@ import {
 
 type ConnectionReadingToolsProps = {
   passageStore?: ReadingPassageStore;
-  position?: ReactNode;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
 };
@@ -37,8 +36,10 @@ export function ConnectionReadingTools({
         display={{ base: 'none', md: 'block' }}
         alignSelf="flex-end"
         flexShrink={0}
+        me="1"
+        mb="1"
       >
-        <ReadingToolSidebar readOnly compactButtons {...tools} />
+        <ReadingToolSidebar readOnly {...tools} />
       </Box>
       {renderMobileTools(
         <Box display={{ base: 'block', md: 'none' }}>
@@ -56,7 +57,6 @@ export function ConnectionReadingTools({
 
 export function ConnectionReadingToolsToggle({
   passageStore,
-  position,
   open,
   onOpenChange,
   alignWithWorkspaceHeader = false,
@@ -73,7 +73,7 @@ export function ConnectionReadingToolsToggle({
   );
   const styles = useWorkspaceActionStyles();
   const triggerId = useId();
-  if (!passage && !position) return null;
+  if ((passageStore && !passage) || !onTextScaleChange) return null;
   const ToolbarIcon = open ? ReadingToolbarsIcon : HiddenReadingToolbarsIcon;
   return (
     <Popover.Root
@@ -126,9 +126,7 @@ export function ConnectionReadingToolsToggle({
           >
             <ReadingToolSidebar
               readOnly
-              compactButtons
               passageStore={passageStore}
-              position={position}
               textScale={textScale}
               onTextScaleChange={onTextScaleChange}
             />

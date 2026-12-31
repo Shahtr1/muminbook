@@ -4,6 +4,8 @@ import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceCo
 import { readingFileKey } from '../workspace/workspaceTabs';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 
+const connectionsDefaultTextScale = 70;
+
 export function useReadingTextScale(
   source?: string,
   area: 'main' | 'connections' = 'main'
@@ -16,10 +18,14 @@ export function useReadingTextScale(
       ? 'ar'
       : 'en';
   const preferences = useQuranReadingPreferences();
+  const defaultScale =
+    area === 'connections'
+      ? connectionsDefaultTextScale
+      : READING_TEXT_SCALE.default;
   const sharedScale =
     (area === 'connections'
       ? preferences.connectionTextScale
-      : preferences.readingTextScale)?.[language] ?? READING_TEXT_SCALE.default;
+      : preferences.readingTextScale)?.[language] ?? defaultScale;
   const savedScale = source
     ? readingFiles[readingFileKey(source, area)]?.textScale
     : undefined;

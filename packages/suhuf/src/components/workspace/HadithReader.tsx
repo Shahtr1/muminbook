@@ -30,6 +30,7 @@ export function HadithReader(props: HadithReaderProps) {
     settings: props.settings,
     onSettingsChange: props.onSettingsChange,
     onChoose: closeSidebarOnTouch,
+    showNavigation: !readOnly,
   });
   const { entry, loading, failed, retry, chooseSourceEntry } = navigation;
   const displayedLanguage = language === 'en' && entry?.en ? 'en' : 'ar';
@@ -90,13 +91,15 @@ export function HadithReader(props: HadithReaderProps) {
 
   return (
     <Flex flex="1" minH={0} minW={0} position="relative">
-      <HadithReaderSidebar
-        source={source}
-        width={drawerWidth}
-        showAnnotations={Boolean(onBookmark)}
-        navigation={navigation}
-        preferences={preferences}
-      />
+      {!readOnly && (
+        <HadithReaderSidebar
+          source={source}
+          width={drawerWidth}
+          showAnnotations={Boolean(onBookmark)}
+          navigation={navigation}
+          preferences={preferences}
+        />
+      )}
       <Flex
         flex="1"
         minH={0}
@@ -108,7 +111,7 @@ export function HadithReader(props: HadithReaderProps) {
         ]}
       >
         {renderReadingPage()}
-        {entry && (
+        {entry && !readOnly && (
           <HadithPageNavigation
             navigation={navigation}
             language={language}
@@ -118,7 +121,6 @@ export function HadithReader(props: HadithReaderProps) {
       </Flex>
       <HadithReaderTools
         entry={entry}
-        collectionNumber={collectionNumber}
         entryIsInCollection={Boolean(activeSource)}
         displayedLanguage={displayedLanguage}
         activeTool={activeTool}

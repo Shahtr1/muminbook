@@ -238,9 +238,8 @@ export function ConnectionReader({
           readOnly
           textScale={{ en: textScale, ar: textScale }}
           onTextScaleChange={onTextScaleChange}
-          renderConnectionTools={(position) => (
+          renderConnectionTools={() => (
             <ConnectionReadingTools
-              position={position}
               textScale={textScale}
               onTextScaleChange={onTextScaleChange}
               renderMobileTools={renderMobileTools}

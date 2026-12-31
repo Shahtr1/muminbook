@@ -323,6 +323,9 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await mainText.evaluate((element) => {
     element.scrollTop = 315;
   });
+  await expect(
+    mainText.getByRole('button', { name: 'Read in English' })
+  ).toBeInViewport();
   await main.getByRole('tab', { name: other.label, exact: true }).click();
   const mainKey = positionKey(['reading', source, 'surah', 1]);
   await expect.poll(() => config.positions?.[mainKey]?.offset).toBe(315);
@@ -335,9 +338,19 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
     connectedText.locator('blockquote [data-reading-text]')
   ).toHaveAttribute('lang', 'en');
   await expect(connectedExplanation).toHaveJSProperty('open', true);
-  await connection.getByRole('button', { name: 'Next hadith' }).click();
   await expect(
-    connectedText.getByRole('heading', { name: second.en.title })
+    connection.getByRole('region', { name: 'Hadith sidebar' })
+  ).toHaveCount(0);
+  await expect(
+    connection.getByRole('navigation', { name: 'Hadith navigation' })
+  ).toHaveCount(0);
+  const connectionLanguage = connectedText.getByRole('button', {
+    name: 'Read in Arabic',
+  });
+  const beforeScroll = (await connectionLanguage.boundingBox())!;
+
+  await expect(
+    connectedText.getByRole('heading', { name: tallRecord.en.title })
   ).toBeVisible();
   const benefits = connectedText
     .locator('details')
@@ -347,13 +360,19 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await connectedText.evaluate((element) => {
     element.scrollTop = 235;
   });
+  await expect(connectedText).toHaveJSProperty('scrollTop', 235);
+  await expect(connectionLanguage).toBeInViewport();
+  expect((await connectionLanguage.boundingBox())!.y).toBeCloseTo(
+    beforeScroll.y,
+    0
+  );
   await header.getByRole('button', { name: 'Collapse bottom panel' }).click();
   const connectionsKey = positionKey(['connections', 'book', source]);
   await expect
     .poll(() => config.positions?.[connectionsKey])
     .toEqual({
-      id: `hadith-en-${second.id}`,
-      uuid: second.id,
+      id: `hadith-en-${tallRecord.id}`,
+      uuid: tallRecord.id,
       offset: 235,
     });
 
@@ -366,7 +385,7 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   await expect(main.getByPlaceholder('Search hadiths')).toHaveValue('fixture');
   await header.getByRole('button', { name: 'Expand bottom panel' }).click();
   await expect(
-    connectedText.getByRole('heading', { name: second.en.title })
+    connectedText.getByRole('heading', { name: tallRecord.en.title })
   ).toBeVisible();
   await expect(
     connectedText.locator('blockquote [data-reading-text]')
@@ -569,11 +588,11 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   );
   await expect(narration).toHaveCSS('font-size', '20px');
   await expect(explanationText).toHaveCSS('font-size', '20px');
-  await expect(connectionNarration).toHaveCSS('font-size', '20px');
+  await expect(connectionNarration).toHaveCSS('font-size', '14px');
   await main.getByRole('button', { name: 'Increase text size' }).click();
   await expect(narration).toHaveCSS('font-size', '22px');
   await expect(explanationText).toHaveCSS('font-size', '22px');
-  await expect(connectionNarration).toHaveCSS('font-size', '20px');
+  await expect(connectionNarration).toHaveCSS('font-size', '14px');
   const connectionMenu = page.getByRole('button', {
     name: 'Connection reading controls',
   });
@@ -582,11 +601,13 @@ test('restores each hadith reader and reopens saved annotations and bookmarks', 
   const connectionTools = page.getByRole('navigation', {
     name: 'Connection reading tools',
   });
-  await expect(connectionTools.getByText('#52', { exact: true })).toBeVisible();
+  await expect(connectionTools.getByText('#52', { exact: true })).toHaveCount(
+    0
+  );
   await connectionTools
-    .getByRole('button', { name: 'Decrease text size' })
+    .getByRole('button', { name: 'Increase text size' })
     .click();
-  await expect(connectionNarration).toHaveCSS('font-size', '18px');
+  await expect(connectionNarration).toHaveCSS('font-size', '16px');
   await expect(narration).toHaveCSS('font-size', '22px');
 });
 
