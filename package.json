@@ -81,6 +81,17 @@
     },
     "@chakra-ui/cli": {
       "zod": "^4.6.7"
+    },
+    "@commitlint/is-ignored": {
+      "semver": "7.8.6"
+    },
+    "@babel/core": {
+      "semver": "6.3.2"
+    },
+    "read-pkg": {
+      "normalize-package-data": {
+        "semver": "5.7.3"
+      }
     }
   },
   "keywords": [

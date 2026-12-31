@@ -53,7 +53,7 @@
     "build:server": "tsc"
   },
   "dependencies": {
-    "mongoose": "^9.13.4",
+    "mongoose": "^9.13.5",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
