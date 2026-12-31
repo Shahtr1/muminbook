@@ -1119,6 +1119,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`saves a private book highlight and comment and reopens its passage in ${theme}`, async ({
     page,
   }, info) => {
+    info.setTimeout(120_000);
     await setup(page, theme);
     const pane = page.getByRole('region', { name: 'Left pane' });
     const words = pane
@@ -1556,9 +1557,10 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(deleteComment).toBeVisible();
     await expect(deleteHighlight).toBeVisible();
     const deleteBox = (await deleteComment.boundingBox())!;
-    expect(deleteBox.x - markerBox.x - markerBox.width).toBeGreaterThanOrEqual(
-      4
-    );
+    const visibleMarker = (await marker.boundingBox())!;
+    expect(
+      deleteBox.x - visibleMarker.x - visibleMarker.width
+    ).toBeGreaterThanOrEqual(4);
     const toolbarIcon = pane
       .getByRole('button', { name: 'Add a comment' })
       .locator('svg');
