@@ -11,7 +11,7 @@ import {
   saveAndroidSadaTimings,
 } from './androidSadaText';
 import { useSyncExternalStore } from 'react';
-import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
+import { hasAndroidDownloadWork } from '../platform/android/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import {
   androidDownloadLibraryKey,

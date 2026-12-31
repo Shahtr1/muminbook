@@ -6,13 +6,13 @@ import type {
   Surah,
 } from '@muminbook/web/reading/types';
 import API from '@muminbook/web/transport';
-import { enqueueAndroidDownload } from '../platform/androidDownloadQueue';
-import { androidDownloadNotification } from '../platform/androidDownloadNotifications';
+import { enqueueAndroidDownload } from '../platform/android/androidDownloadQueue';
+import { androidDownloadNotification } from '../platform/android/androidDownloadNotifications';
 import {
   readAndroidReadingData,
   removeAndroidReadingData,
   writeAndroidReadingData,
-} from '../platform/androidReadingDatabase';
+} from '../platform/android/androidReadingDatabase';
 
 export const protectedBooks = ['indopak', 'sahih'] as const;
 export const offlineBookSources = [

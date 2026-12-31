@@ -5,12 +5,12 @@ import { AndroidQiblaContext } from '@/features/dashboard/hooks/useOpenAndroidQi
 import {
   androidDownloadStatusKey,
   onAndroidDownloadsCancelled,
-} from '../sada/androidDownloads';
-import { usePrepareAndroidOfflineBooks } from '../suhuf/useAndroidOfflineBooks';
+} from '../../sada/androidDownloads';
+import { usePrepareAndroidOfflineBooks } from '../../suhuf/useAndroidOfflineBooks';
 import {
   opensQiblaAtLaunch,
   useAndroidWidgetNavigation,
-} from './useAndroidWidgetNavigation';
+} from './hooks/useAndroidWidgetNavigation';
 
 export function AndroidAppIntegration({ children }: { children: ReactNode }) {
   usePrepareAndroidOfflineBooks();

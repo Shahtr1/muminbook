@@ -1,8 +1,8 @@
 import { Button, Flex, Heading, Stack } from '@chakra-ui/react';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { MuminbookWordmark } from '../icons/MuminbookWordmark';
+import { MuminbookWordmark } from '../../icons/MuminbookWordmark';
 import { AndroidQuickActions } from './AndroidQuickActions';
-import { DarkModeToggle } from './DarkModeToggle';
+import { DarkModeToggle } from '../DarkModeToggle';
 
 export function AndroidOfflineHome({
   online,

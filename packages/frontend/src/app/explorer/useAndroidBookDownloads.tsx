@@ -12,7 +12,7 @@ import {
   LuTrash2,
 } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
-import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
+import { hasAndroidDownloadWork } from '../platform/android/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import {
@@ -27,7 +27,7 @@ import {
   closeOfflineTab,
   offlineWorkspaceQuery,
 } from '../suhuf/androidOfflineWorkspace';
-import { removeAndroidReadingBook } from '../platform/androidReadingDatabase';
+import { removeAndroidReadingBook } from '../platform/android/androidReadingDatabase';
 import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
 import {
   offlineEditionsKey,

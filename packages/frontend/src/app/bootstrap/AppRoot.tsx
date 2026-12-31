@@ -6,10 +6,10 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { RingingAppearanceSync } from '@/features/prayers/RingingAppearanceSync';
 import queryClient from '@/lib/api/queryClient';
-import App from './App';
-import { AndroidLoadingMark, MuminbookMark } from './icons/MuminbookMark';
-import { GuardedNavigation } from './navigation/GuardedNavigation';
-import { isAndroidApp, isNativeApp } from './platform/platform';
+import App from '../App';
+import { AndroidLoadingMark, MuminbookMark } from '../icons/MuminbookMark';
+import { GuardedNavigation } from '../navigation/GuardedNavigation';
+import { isAndroidApp, isNativeApp } from '../platform/platform';
 
 const LocalQueryDevtools = import.meta.env.LOCAL_QUERY_DEVTOOLS
   ? lazy(() => import('./LocalQueryDevtools'))

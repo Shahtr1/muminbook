@@ -8,7 +8,7 @@ import type {
   Recitation,
   SadaDownloadGroup,
 } from '@muminbook/sada';
-import { enqueueAndroidDownload } from '../platform/androidDownloadQueue';
+import { enqueueAndroidDownload } from '../platform/android/androidDownloadQueue';
 import { removeAndroidSadaTimings } from './androidSadaText';
 
 export interface RecordingDownload {

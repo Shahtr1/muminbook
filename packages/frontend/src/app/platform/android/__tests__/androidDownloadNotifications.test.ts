@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { androidDownloadNotification } from './androidDownloadNotifications';
+import { androidDownloadNotification } from '../androidDownloadNotifications';
 
 const bridge = vi.hoisted(() => ({
   request: vi.fn<() => Promise<void>>(),
@@ -7,7 +7,7 @@ const bridge = vi.hoisted(() => ({
 }));
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => bridge }));
-vi.mock('./platform', () => ({ isAndroidApp: true }));
+vi.mock('../../platform', () => ({ isAndroidApp: true }));
 
 afterEach(() => {
   vi.clearAllMocks();

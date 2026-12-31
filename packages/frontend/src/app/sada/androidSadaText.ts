@@ -12,7 +12,7 @@ import {
   readAndroidReadingData,
   removeAndroidReadingData,
   writeAndroidReadingData,
-} from '../platform/androidReadingDatabase';
+} from '../platform/android/androidReadingDatabase';
 import {
   offlineSurahStart,
   readOfflineEdition,

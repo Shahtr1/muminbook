@@ -3,7 +3,7 @@ import { queryOptions } from '@tanstack/react-query';
 import {
   readAndroidReadingData,
   writeAndroidReadingData,
-} from '../platform/androidReadingDatabase';
+} from '../platform/android/androidReadingDatabase';
 import type { OfflineBookSource } from './androidOfflineBooks';
 
 const workspaceKey = 'workspace:offline-library';

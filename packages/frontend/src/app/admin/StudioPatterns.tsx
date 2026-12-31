@@ -21,7 +21,7 @@ import {
 } from '@/features/dashboard/DashboardPrayerCards';
 import { DashboardSadaTile } from '@/features/dashboard/Dashboard';
 import { suhufIdentity } from '@muminbook/suhuf';
-import { AndroidQuickActions } from '../platform/AndroidQuickActions';
+import { AndroidQuickActions } from '../platform/android/AndroidQuickActions';
 import { CaliphMedallion } from '@/features/family-tree/nodes/CaliphNode';
 import { FamilyTreeSearch } from '@/features/family-tree/FamilyTreeSearch';
 import { ProphetFrameLegend } from '@/features/family-tree/FamilyTreeLegend';

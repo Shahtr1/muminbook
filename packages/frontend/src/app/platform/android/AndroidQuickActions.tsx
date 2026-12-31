@@ -8,8 +8,8 @@ import { Link } from 'react-router-dom';
 import { PrayerLantern } from '@/features/prayers/icons/PrayerLantern';
 import { QiblaDialIcon } from '@/features/dashboard/icons/QiblaDialIcon';
 import { useOpenAndroidQibla } from '@/features/dashboard/hooks/useOpenAndroidQibla';
-import { androidSadaDownloadsPath } from '../sada/sadaPaths';
-import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
+import { androidSadaDownloadsPath } from '../../sada/sadaPaths';
+import { androidSuhufDownloadsPath } from '../../suhuf/androidSuhufPaths';
 
 const shortcuts = [
   {

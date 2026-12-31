@@ -7,17 +7,17 @@ import {
   startAndroidDownloads,
   waitForSadaDownload,
   type DownloadStatus,
-} from '../sada/androidDownloads';
+} from '../../../sada/androidDownloads';
 import {
   loadAndroidSadaRecording,
   prepareAndroidSadaDownloads,
-} from '../sada/androidSadaText';
+} from '../../../sada/androidSadaText';
 import {
   getOfflineTransfers,
   saveOfflineEdition,
-} from '../suhuf/androidOfflineBooks';
-import { hasAndroidDownloadWork } from './androidDownloadQueue';
-import { writeAndroidReadingData } from './androidReadingDatabase';
+} from '../../../suhuf/androidOfflineBooks';
+import { hasAndroidDownloadWork } from '../androidDownloadQueue';
+import { writeAndroidReadingData } from '../androidReadingDatabase';
 
 const bridge = vi.hoisted(() => ({
   status: vi.fn(),
@@ -30,15 +30,15 @@ const api = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => bridge }));
 vi.mock('@muminbook/web/transport', () => ({ default: api }));
-vi.mock('../suhuf/useAndroidOfflineBooks', () => ({}));
-vi.mock('./androidDownloadNotifications', () => ({
+vi.mock('../../../suhuf/useAndroidOfflineBooks', () => ({}));
+vi.mock('../androidDownloadNotifications', () => ({
   androidDownloadNotification: () => ({
     requestPermission: vi.fn(),
     progress: vi.fn(),
     finish: vi.fn(),
   }),
 }));
-vi.mock('./androidReadingDatabase', () => ({
+vi.mock('../androidReadingDatabase', () => ({
   readAndroidReadingData: vi.fn(),
   removeAndroidReadingData: vi.fn(),
   writeAndroidReadingData: vi.fn(async () => {}),

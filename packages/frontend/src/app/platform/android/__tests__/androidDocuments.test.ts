@@ -1,6 +1,6 @@
 import { getNativeDocumentExport } from '@muminbook/web/files/documentExport';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { configureAndroidDocumentExport } from './androidDocuments';
+import { configureAndroidDocumentExport } from '../androidDocuments';
 
 const { bridge, notification } = vi.hoisted(() => ({
   bridge: { saveText: vi.fn(), printPdf: vi.fn() },
@@ -12,7 +12,7 @@ const { bridge, notification } = vi.hoisted(() => ({
 }));
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => bridge }));
-vi.mock('./androidDownloadNotifications', () => ({
+vi.mock('../androidDownloadNotifications', () => ({
   androidDownloadNotification: () => notification,
 }));
 

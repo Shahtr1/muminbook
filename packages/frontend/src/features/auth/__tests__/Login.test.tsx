@@ -14,7 +14,7 @@ vi.mock('@/app/platform/platform', () => ({
     return session.android;
   },
 }));
-vi.mock('@/app/platform/AndroidQuickActions', () => ({
+vi.mock('@/app/platform/android/AndroidQuickActions', () => ({
   AndroidQuickActions: () => null,
 }));
 vi.mock('@/app/platform/useOnline', () => ({ useOnline: () => true }));

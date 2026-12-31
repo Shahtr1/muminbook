@@ -1,5 +1,5 @@
 import { registerPlugin } from '@capacitor/core';
-import { isAndroidApp } from './platform';
+import { isAndroidApp } from '../platform';
 
 const notifications = registerPlugin<{
   request(): Promise<void>;

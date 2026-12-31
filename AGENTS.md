@@ -58,7 +58,11 @@ Import across workspaces through their public package exports. App workspaces de
 
 # File placement
 
-Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and SVG UI icons in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
+Keep code and assets in the workspace package that owns them. Organize folders inside a workspace by the feature or responsibility they own. Within each module, use established folders such as `components/`, `hooks/`, `icons/`, and `__tests__/` as they are needed. Keep tests with the module they exercise. Keep icon components and SVG UI icons in the owning module's `icons/` folder and import them from there.
+
+When refactoring a module, keep entry points and files that other modules import at easy-to-find paths. Group supporting files in a named folder when they work together, and have callers use the module's entry point. Create an npm workspace when the code needs its own package boundary. For example, [`lib/api/apiClient.ts`](packages/frontend/src/lib/api/apiClient.ts) is the host API entry point, and [`lib/api/client/`](packages/frontend/src/lib/api/client) holds its transport, CSRF, and session recovery implementation.
+
+Keep [`main.tsx`](packages/frontend/src/main.tsx) as the browser entry point and put its React startup components in [`app/bootstrap/`](packages/frontend/src/app/bootstrap). Put shared Android platform integration in [`app/platform/android/`](packages/frontend/src/app/platform/android) and keep feature-specific Android behavior with its owning feature or integration.
 
 For frontend routing, keep URL declarations in the relevant Android-only, signed-in, admin, auth, or legal group under [`app/routes/`](packages/frontend/src/app/routes). Assemble the groups and their shared layouts and guards in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
 

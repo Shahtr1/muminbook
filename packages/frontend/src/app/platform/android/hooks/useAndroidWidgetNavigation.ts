@@ -4,9 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import {
   androidSadaDownloadsPath,
   androidSadaWidgetPath,
-} from '../sada/sadaPaths';
-import { isAndroidApp } from './platform';
-import { stageSadaWidgetControl } from '../sada/sadaWidgetControl';
+} from '../../../sada/sadaPaths';
+import { isAndroidApp } from '../../platform';
+import { stageSadaWidgetControl } from '../../../sada/sadaWidgetControl';
 
 type WidgetDestination = {
   destination?: string;

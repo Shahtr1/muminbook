@@ -1,6 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { isNativeApp } from '@/app/platform/platform';
-import { withBackendStartup } from './backendConnection';
+import { withBackendStartup } from '../backendConnection';
 
 const nativeTimeout = 65_000;
 const safeMethods = new Set(['get', 'head', 'options']);

@@ -1,8 +1,8 @@
 import { Alert, Button, Stack, Text } from '@chakra-ui/react';
 import { useMutation } from '@tanstack/react-query';
 import API from '@/lib/api/apiClient';
-import { androidDownloadNotification } from '@/app/platform/androidDownloadNotifications';
-import { androidDocuments } from '@/app/platform/androidDocuments';
+import { androidDownloadNotification } from '@/app/platform/android/androidDownloadNotifications';
+import { androidDocuments } from '@/app/platform/android/androidDocuments';
 import { isAndroidApp } from '@/app/platform/platform';
 
 export function ProfileDownloads({

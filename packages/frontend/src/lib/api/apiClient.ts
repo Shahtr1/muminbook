@@ -1,7 +1,7 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
-import { apiOptions } from './apiTransport';
-import { createCsrfProtection } from './csrfProtection';
-import { createSessionRecovery } from './sessionRecovery';
+import { apiOptions } from './client/apiTransport';
+import { createCsrfProtection } from './client/csrfProtection';
+import { createSessionRecovery } from './client/sessionRecovery';
 
 const refreshClient = axios.create(apiOptions);
 const API = axios.create(apiOptions);
