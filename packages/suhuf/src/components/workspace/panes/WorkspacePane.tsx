@@ -25,24 +25,6 @@ export function WorkspacePane({
 }) {
   const { focusPanel, sourceLink, finishSourceLink, panels } =
     useSuhufWorkspaceContext();
-  const tabs = panels.flatMap((pane) => pane.tabs ?? []);
-  const documents = [getActivePaneTab(panel), ...tabs]
-    .flatMap((tab) =>
-      tab?.fileType === 'user' && tab.source && tab.source !== sourceLink?.file
-        ? [
-            {
-              _id: tab.source,
-              name: tab.name ?? 'Document',
-              type: 'file' as const,
-              fileFormat: 'document' as const,
-            },
-          ]
-        : []
-    )
-    .filter(
-      (file, index, files) =>
-        files.findIndex((other) => other._id === file._id) === index
-    );
   const { surface } = useSemanticColors();
   const [pane, width] = useParentWidth();
   const canFocus = (event: {
@@ -69,6 +51,66 @@ export function WorkspacePane({
     if (!canFocus(event) || isAction(event.target)) return;
     focusPanel(panel.direction);
   };
+  function renderPaneContent() {
+    if (!sourceLink || sourceLink.direction === panel.direction) {
+      return (
+        <PaneTabs panel={panel}>
+          <WorkspacePaneContent
+            key={panel.activeTabId}
+            panel={panel}
+            width={width}
+            divisionColors={divisionColors}
+          />
+        </PaneTabs>
+      );
+    }
+
+    if (sourceLink.kind === 'document') {
+      const tabs = panels.flatMap((pane) => pane.tabs ?? []);
+      const openDocuments = [getActivePaneTab(panel), ...tabs]
+        .flatMap((tab) =>
+          tab?.fileType === 'user' &&
+          tab.source &&
+          tab.source !== sourceLink.file
+            ? [
+                {
+                  _id: tab.source,
+                  name: tab.name ?? 'Document',
+                  type: 'file' as const,
+                  fileFormat: 'document' as const,
+                },
+              ]
+            : []
+        )
+        .filter(
+          (file, index, files) =>
+            files.findIndex((other) => other._id === file._id) === index
+        );
+
+      return (
+        <DocumentLinkDestination
+          selectedText={sourceLink.text}
+          openDocuments={openDocuments}
+          limitMessage={
+            panel.activeTabId
+              ? 'The selected Document temporarily takes the place of this pane?s active tab.'
+              : undefined
+          }
+          onAdd={finishSourceLink}
+          onCancel={() => finishSourceLink()}
+        />
+      );
+    }
+
+    return (
+      <BookLinkDestinationPane
+        panel={panel}
+        width={width}
+        divisionColors={divisionColors}
+      />
+    );
+  }
+
   return (
     <Flex
       as="section"
@@ -95,36 +137,7 @@ export function WorkspacePane({
         }
       }}
     >
-      {sourceLink && sourceLink.direction !== panel.direction ? (
-        sourceLink.kind === 'document' ? (
-          <DocumentLinkDestination
-            selectedText={sourceLink.text}
-            openDocuments={documents}
-            limitMessage={
-              panel.activeTabId
-                ? 'The selected Document temporarily takes the place of this pane’s active tab.'
-                : undefined
-            }
-            onAdd={finishSourceLink}
-            onCancel={() => finishSourceLink()}
-          />
-        ) : (
-          <BookLinkDestinationPane
-            panel={panel}
-            width={width}
-            divisionColors={divisionColors}
-          />
-        )
-      ) : (
-        <PaneTabs panel={panel}>
-          <WorkspacePaneContent
-            key={panel.activeTabId}
-            panel={panel}
-            width={width}
-            divisionColors={divisionColors}
-          />
-        </PaneTabs>
-      )}
+      {renderPaneContent()}
     </Flex>
   );
 }
