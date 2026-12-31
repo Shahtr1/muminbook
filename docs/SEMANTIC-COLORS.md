@@ -29,7 +29,7 @@ Returned values can be Chakra token names such as `gray.50` or CSS colors from a
 ## How the hook picks a color
 
 1. It reads the current light or dark mode from `useColorMode()`.
-2. It reads the active window app's appearance from React context. The app router selects that appearance using the current URL and the window app registrations. Having a window open in the bottom bar while you browse Library is still normal page mode. [Routes](../packages/frontend/src/app/routes.tsx) · [Window app registrations](../packages/frontend/src/app/hooks/useWindowApps.ts)
+2. It reads the active window app's appearance from React context. The app router selects that appearance using the current URL and the window app registrations. Having a window open in the bottom bar while you browse Library is still normal page mode. [Routes](../packages/frontend/src/app/routes.tsx) · [Window app registrations](../packages/frontend/src/app/windows/hooks/useWindowApps.ts)
 3. It returns groups for `surface`, `text`, `icon`, `border`, `state`, `overlay`, and `brand`, plus the current window flag as `isWin`. A window app can supply colors for the frame, content area, icons, divider, and gutter. Any omitted role uses the regular theme. [Hook source](../packages/platform/web/src/ui/theme/hooks/useSemanticColors.ts)
 
 | `surface.base` | Light     | Dark       |

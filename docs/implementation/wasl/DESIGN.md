@@ -4,7 +4,7 @@ Wasl is Muminbook's window app for instant calls between approved members. Launc
 
 Plan native Wasl support for Android. Defer iPhone app development and support until the Android app is ready to publish.
 
-The logo uses the Arabic wordmark **وصل** by itself. Use **Wasl** for the English app name in navigation, accessible labels, and Admin. Use English for controls and messages, and display the app name without a subtitle. Register Wasl's own icon and window appearance through the shared shell, following the [Sada integration](../../../packages/frontend/src/app/hooks/useWindowApps.ts).
+The logo uses the Arabic wordmark **وصل** by itself. Use **Wasl** for the English app name in navigation, accessible labels, and Admin. Use English for controls and messages, and display the app name without a subtitle. Register Wasl's own icon and window appearance through the shared shell, following the [Sada integration](../../../packages/frontend/src/app/sada/hooks/useSadaWindowApp.ts).
 
 ## Access and approval
 

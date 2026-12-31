@@ -102,6 +102,10 @@ This policy governs the validation instructions below: maintain their required t
 
 Follow the repository's Prettier and ESLint configuration. Run `npm run format` from the repository root to format changes before handing them off. This writes the formatting changes, including Playwright specs and Markdown. Let CI run `npm run format:check` and `npm run lint`; do not repeat those checks locally.
 
+# Deprecated APIs
+
+Never introduce or carry forward deprecated APIs in code you add, change, or move. Check the installed version's type declarations and migration guidance when choosing a replacement. Preserve the behavior callers rely on when migrating an existing use.
+
 # Frontend component naming
 
 Prefix the component and filename with `X` when creating a local wrapper that adapts a Chakra UI primitive. Follow existing names such as `XModal.tsx` for Chakra's `Dialog`, `XDivider.tsx` for `Separator`, and `XRadioCard.tsx` for `RadioCard.Item`.
@@ -179,6 +183,8 @@ Every app owns the styling of its UI components. Define each component's app-spe
 Apply DRY and keep a single source of truth for each UI pattern. Reuse a component for shared structure and behavior, or reuse a style, recipe, or token when only the appearance is shared. Apply requested changes to a reusable component at its source so they reach every instance. Add a variant only when the user explicitly requests one.
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
+
+Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Compose the registrations in [`useWindowApps`](packages/frontend/src/app/windows/hooks/useWindowApps.ts) using the shared [`WindowApp` contract](packages/frontend/src/app/windows/types.ts).
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
 
