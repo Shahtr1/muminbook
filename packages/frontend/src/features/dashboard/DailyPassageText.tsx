@@ -1,4 +1,4 @@
-import { Box, Button, Text } from '@chakra-ui/react';
+import { Box, Text } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { LuChevronDown } from 'react-icons/lu';
 
@@ -34,19 +34,6 @@ export function DailyPassageText({
     return () => observer.disconnect();
   }, []);
 
-  function scrollToTranslation() {
-    const scroller = viewport.current;
-    const target = translation.current;
-    if (!scroller || !target) return;
-
-    scroller.focus({ preventScroll: true });
-    scroller.scrollBy({
-      top:
-        target.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top,
-    });
-  }
-
   return (
     <Box className="dashboard-ayah-scroll-area">
       <Box
@@ -69,14 +56,10 @@ export function DailyPassageText({
         </Box>
       </Box>
       {translationBelow && (
-        <Button
-          className="dashboard-pill dashboard-ayah-scroll-cue"
-          variant="plain"
-          onClick={scrollToTranslation}
-        >
+        <Text className="dashboard-ayah-scroll-cue">
           Scroll to translation
           <LuChevronDown aria-hidden="true" />
-        </Button>
+        </Text>
       )}
     </Box>
   );

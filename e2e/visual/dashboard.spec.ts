@@ -67,13 +67,18 @@ for (const mode of ['light', 'dark'] as const) {
     const viewport = card.getByRole('region', {
       name: 'Quran passage and translation',
     });
-    const cue = card.getByRole('button', { name: 'Scroll to translation' });
+    const cue = card.getByText('Scroll to translation', { exact: true });
     const translation = card.getByText(ayah.translation);
 
     await expect(cue).toBeVisible();
     const footer = (await card.locator('footer').boundingBox())!;
     const cueBox = (await cue.boundingBox())!;
+    const viewportBox = (await viewport.boundingBox())!;
+    expect(cueBox.y).toBeGreaterThanOrEqual(viewportBox.y + viewportBox.height);
     expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(footer.y);
+    await expect(
+      card.getByRole('button', { name: 'Scroll to translation' })
+    ).toHaveCount(0);
     const screenshot = info.outputPath('translation-scroll-cue.png');
     await card.screenshot({ path: screenshot });
     await info.attach('Quran translation scroll cue', {
@@ -81,7 +86,7 @@ for (const mode of ['light', 'dark'] as const) {
       contentType: 'image/png',
     });
     await expect(translation).not.toBeInViewport();
-    await cue.press('Enter');
+    await viewport.press('End');
     await expect(translation).toBeInViewport();
     await expect(cue).toHaveCount(0);
     await expect(viewport).toBeFocused();

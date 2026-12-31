@@ -323,23 +323,20 @@
   gap: 12px;
 }
 .dashboard-ayah-scroll-area {
-  position: relative;
   display: flex;
+  flex-direction: column;
   flex: 1;
   min-height: 0;
 }
-.dashboard-card .dashboard-ayah-scroll-cue {
-  position: absolute;
-  inset-inline-end: 12px;
-  inset-block-end: 0;
-  background: var(--dashboard-accent);
-  color: var(--dashboard-fill);
-  font-size: 0.8rem;
-}
-.dashboard-card .dashboard-ayah-scroll-cue:hover {
-  background: var(--dashboard-accent);
-  color: var(--dashboard-fill);
-  text-decoration: underline;
+.dashboard-ayah-scroll-cue {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 4px;
+  margin-block-start: 4px;
+  color: color-mix(in srgb, var(--dashboard-ink) 65%, var(--dashboard-fill));
+  font-size: 0.75rem;
+  line-height: 1.25;
 }
 .dashboard-ayah-text {
   flex: 1;
