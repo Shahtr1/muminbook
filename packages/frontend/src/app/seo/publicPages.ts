@@ -1,7 +1,6 @@
 import { muminbookMotto } from '../brand.ts';
 
 export const siteName = 'Muminbook';
-export const siteOrigin = 'https://muminbook.com';
 export const signInPath = '/login';
 
 export const publicPages = [

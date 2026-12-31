@@ -1,4 +1,6 @@
+import { siteOrigin } from '@/app/brand';
 import { isNativeApp } from '@/app/platform/platform';
+import { backendStartupPolicy } from './backendStartupPolicy';
 
 const apiUrl = import.meta.env.VITE_API_URL;
 let apiOrigin: string | undefined;
@@ -7,14 +9,9 @@ try {
 } catch {
   // A missing or relative API URL opts out of hosted startup checks.
 }
-const productionOrigin = 'https://muminbook.com';
-const settingsPath = '/backend-hosting.json';
 const settingsUrl = isNativeApp
-  ? `${productionOrigin}${settingsPath}`
-  : settingsPath;
-// Activity in this client indicates when a check is useful, even if other clients kept Render active.
-const expectedIdleTime = 14 * 60_000;
-const startupWait = 90_000;
+  ? `${siteOrigin}${backendStartupPolicy.settingsPath}`
+  : backendStartupPolicy.settingsPath;
 
 const listeners = new Set<() => void>();
 let showStartupWait = false;
@@ -72,21 +69,27 @@ function wakeUpEnabled() {
   if (import.meta.env.MODE === 'mobile-local') return Promise.resolve(false);
   const productionClient =
     import.meta.env.PROD &&
-    (isNativeApp || window.location.origin === productionOrigin);
+    (isNativeApp || window.location.origin === siteOrigin);
   if (!apiOrigin || (!productionClient && import.meta.env.MODE !== 'test')) {
     return Promise.resolve(false);
   }
 
   if (settings && settings.expires > Date.now()) return settings.enabled;
 
-  const enabled = fetchJson(settingsUrl, 1500).then(
+  const enabled = fetchJson(
+    settingsUrl,
+    backendStartupPolicy.settingsTimeoutMs
+  ).then(
     (config) => config?.wakeUpEnabled === true && config.apiOrigin === apiOrigin
   );
-  settings = { enabled, expires: Date.now() + 5 * 60_000 };
+  settings = {
+    enabled,
+    expires: Date.now() + backendStartupPolicy.settingsCacheMs,
+  };
   return enabled;
 }
 
-function checkBackend(timeout = 8_000) {
+function checkBackend(timeout: number = backendStartupPolicy.probeTimeoutMs) {
   probe ??= fetchJson(`${apiUrl.replace(/\/$/, '')}/`, timeout)
     .then((body) => {
       if (body?.status !== 'healthy') return false;
@@ -100,15 +103,18 @@ function checkBackend(timeout = 8_000) {
 }
 
 async function waitForBackend() {
-  const deadline = Date.now() + startupWait;
-  const timer = setTimeout(() => setStartupWaitVisible(true), 3000);
+  const { startupTimeoutMs, feedbackDelayMs, probeTimeoutMs, probeIntervalMs } =
+    backendStartupPolicy;
+  const deadline = Date.now() + startupTimeoutMs;
+  const timer = setTimeout(() => setStartupWaitVisible(true), feedbackDelayMs);
   try {
     while (navigator.onLine && Date.now() < deadline) {
-      if (await checkBackend(Math.min(8_000, deadline - Date.now()))) return;
+      if (await checkBackend(Math.min(probeTimeoutMs, deadline - Date.now())))
+        return;
       const remaining = deadline - Date.now();
       if (remaining <= 0 || !navigator.onLine) break;
       await new Promise((resolve) =>
-        setTimeout(resolve, Math.min(2500, remaining))
+        setTimeout(resolve, Math.min(probeIntervalMs, remaining))
       );
     }
     throw new BackendStartupError();
@@ -129,7 +135,7 @@ export async function warmBackend() {
   if (
     navigator.onLine &&
     (await wakeUpEnabled()) &&
-    Date.now() - lastResponse >= expectedIdleTime
+    Date.now() - lastResponse >= backendStartupPolicy.idleThresholdMs
   ) {
     await checkBackend();
   }
@@ -140,7 +146,8 @@ export async function withBackendStartup<T>(
   canRetry?: (error: unknown) => boolean
 ) {
   if (!navigator.onLine || !(await wakeUpEnabled())) return send(false);
-  if (Date.now() - lastResponse >= expectedIdleTime) await waitForStartup();
+  if (Date.now() - lastResponse >= backendStartupPolicy.idleThresholdMs)
+    await waitForStartup();
 
   try {
     const response = await send(true);
