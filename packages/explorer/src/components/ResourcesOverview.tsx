@@ -3,9 +3,9 @@ import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Link } from 'react-router-dom';
 import { BsPinAngleFill } from 'react-icons/bs';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { useTogglePinResource } from '../hooks/useTogglePinResource';
-import type { Resource } from '../types';
+import type { Resource } from '../files/types';
 
 export function ResourcesOverview({
   pinned,

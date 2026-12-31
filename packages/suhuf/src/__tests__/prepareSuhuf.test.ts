@@ -18,6 +18,18 @@ const session: Suhuf = {
   config: {
     panels: [
       {
+        activeTabId: 'book:indopak',
+        tabs: [
+          {
+            id: 'book:indopak',
+            fileType: 'reading',
+            source: 'indopak',
+            division: {
+              divisionType: QuranDivisionType.Juz,
+              divisionNumber: 3,
+            },
+          },
+        ],
         direction: 'left',
         active: true,
         fileType: 'reading',
@@ -25,6 +37,14 @@ const session: Suhuf = {
         division: { divisionType: QuranDivisionType.Juz, divisionNumber: 3 },
       },
       {
+        activeTabId: 'file:my-files/draft.txt',
+        tabs: [
+          {
+            id: 'file:my-files/draft.txt',
+            fileType: 'user',
+            source: 'my-files/draft.txt',
+          },
+        ],
         direction: 'right',
         active: false,
         fileType: 'user',

@@ -1,0 +1,7 @@
+$kind: http-request
+description: Use 0 for all versions or a Unix timestamp for updates since that time.
+url: "{{quranenc_api_base}}/translations/versions/0"
+method: GET
+headers:
+  Accept: application/json
+order: 7000

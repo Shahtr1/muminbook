@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{quranenc_api_base}}/translations/languages"
+method: GET
+headers:
+  Accept: application/json
+order: 3000

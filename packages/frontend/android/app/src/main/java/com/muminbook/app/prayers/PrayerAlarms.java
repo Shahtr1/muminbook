@@ -21,8 +21,6 @@ import org.json.JSONException;
 final class PrayerAlarms {
     static final String FIRE = "com.muminbook.app.prayers.FIRE";
     static final String CHANNEL = "prayer-reminders-ringing-v1";
-    private static final String PREVIOUS_CHANNEL = "prayer-reminders-vibrate";
-    private static final String LEGACY_CHANNEL = "azan-playback";
     private static final int REQUEST = 40;
     private static final long LATE_LIMIT = 5 * 60 * 1000;
 
@@ -43,8 +41,6 @@ final class PrayerAlarms {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
         var manager = context.getSystemService(NotificationManager.class);
         var channel = manager.getNotificationChannel(CHANNEL);
-        if (channel == null) channel = manager.getNotificationChannel(PREVIOUS_CHANNEL);
-        if (channel == null) channel = manager.getNotificationChannel(LEGACY_CHANNEL);
         return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 

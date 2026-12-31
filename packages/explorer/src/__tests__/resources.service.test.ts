@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import * as resourcesService from '../resources.service';
+import * as resourcesService from '../files/resources.service';
 
 // Mock the API client
 vi.mock('@muminbook/web/transport', () => ({

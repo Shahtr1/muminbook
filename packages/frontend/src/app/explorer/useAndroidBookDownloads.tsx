@@ -12,7 +12,7 @@ import {
   LuTrash2,
 } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
-import { hasAndroidDownloadWork } from '../platform/androidDownloadQueue';
+import { hasAndroidDownloadWork } from '../platform/android/androidDownloadQueue';
 import { isAndroidApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import {
@@ -22,18 +22,18 @@ import {
   offlineBookNames,
   saveOfflineEdition,
   type OfflineBookSource,
-} from '../suhuf/androidOfflineBooks';
+} from '../window-apps/suhuf/androidOfflineBooks';
 import {
   closeOfflineTab,
   offlineWorkspaceQuery,
-} from '../suhuf/androidOfflineWorkspace';
-import { removeAndroidReadingBook } from '../platform/androidReadingDatabase';
-import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
+} from '../window-apps/suhuf/androidOfflineWorkspace';
+import { removeAndroidReadingBook } from '../platform/android/androidReadingDatabase';
+import { androidSuhufDownloadsPath } from '../window-apps/suhuf/androidSuhufPaths';
 import {
   offlineEditionsKey,
   useAndroidOfflineEditions,
   useOfflineBookTransfers,
-} from '../suhuf/useAndroidOfflineBooks';
+} from '../window-apps/suhuf/hooks/useAndroidOfflineBooks';
 
 export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
   const { data: editions = [] } = useAndroidOfflineEditions();
@@ -69,7 +69,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
     if (!confirmed) return;
     try {
       await finishOfflineEditionTransfer(IBN_KATHIR_SOURCE);
-      const workspace = await client.fetchQuery(offlineWorkspaceQuery);
+      const workspace = await client.query(offlineWorkspaceQuery);
       const next = closeOfflineTab(workspace, IBN_KATHIR_SOURCE);
       const settings = { ...next.settings };
       delete settings[IBN_KATHIR_SOURCE];

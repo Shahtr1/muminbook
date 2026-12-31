@@ -4,7 +4,7 @@ import { documentCitations, type NativeDocument } from '@muminbook/core';
 import { quranAyat } from '../../packages/backend/src/features/books/__tests__/fixtures/quran-ayat';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
 import { mockSuhuf } from './suhuf-fixture';
 import {
   studyAnnotations,
@@ -32,7 +32,14 @@ export async function mockStudy(
   const config: SuhufConfig = {
     layout: { isSplit: true, isBottomTabOpen: false },
     panels: [
-      { direction: 'left', active: true, fileType: 'reading', source },
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source,
+        activeTabId: `book:${source}`,
+        tabs: [{ id: `book:${source}`, fileType: 'reading', source }],
+      },
       {
         direction: 'right',
         active: false,

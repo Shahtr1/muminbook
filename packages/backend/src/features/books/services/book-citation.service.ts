@@ -3,11 +3,15 @@ import {
   documentCitationKey,
   isQuranReferenceAddress,
   isDocumentAddress,
+  isHadithCollection,
+  type HadithLanguage,
+  type HadithSection,
   quranReferenceSource,
   type DocumentCitation,
   type DocumentCitationAddress,
   type QuranReferenceAddress,
 } from '@muminbook/core';
+import { resolveHadithCitation } from '@muminbook/suhuf-server';
 import BookModel from '../models/book.model.js';
 import {
   IBN_KATHIR_SYNC_STATE_ID,
@@ -40,6 +44,7 @@ type ResolvedCitation = {
   title: string;
   relatedAddresses?: DocumentCitationAddress[];
   quotationText?: string;
+  annotationSections?: Partial<Record<HadithSection, string>>;
 };
 
 function quranReference(ayah: {
@@ -52,9 +57,12 @@ function quranReference(ayah: {
 export async function resolveBookCitation(
   source: string,
   uuid: number,
-  includeQuotation = false
+  includeQuotation = false,
+  language?: HadithLanguage
 ): Promise<ResolvedCitation | undefined> {
   if (!Number.isSafeInteger(uuid) || uuid < 1) return;
+  if (isHadithCollection(source))
+    return resolveHadithCitation(source, uuid, includeQuotation, language);
   if (source === quranReferenceSource) {
     const state = await QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
       .select('generation')
@@ -209,7 +217,9 @@ export async function verifyBookCitation(address: DocumentCitationAddress) {
   }
   const current = await resolveBookCitation(
     address.source,
-    Number(address.passage)
+    Number(address.passage),
+    false,
+    address.edition.startsWith('hadeethenc:ar:') ? 'ar' : undefined
   );
   return Boolean(
     current &&

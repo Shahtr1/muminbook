@@ -4,11 +4,6 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": [
-    "copy-file.ts",
-    "scripts/**/*.ts",
-    "vitest.config.ts",
-    "vitest.setup.ts"
-  ],
+  "include": ["scripts/**/*.ts", "vitest.config.ts", "vitest.setup.ts"],
   "exclude": ["node_modules", "dist"]
 }

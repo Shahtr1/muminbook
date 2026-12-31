@@ -21,7 +21,7 @@ import {
   recordingSetKey,
   reciterStyle,
   type Recitation,
-} from '../catalog';
+} from '../library/catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import type { SadaPlaylist } from '../sadaWorkspace';
 import { RecitationDetails } from './RecitationDetails';

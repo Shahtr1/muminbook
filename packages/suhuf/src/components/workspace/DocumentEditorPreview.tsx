@@ -3,7 +3,7 @@ import type { DocumentCitation, DocumentNode } from '@muminbook/core';
 import { useState } from 'react';
 import { DocumentEditor } from './DocumentEditor';
 import { LinkDestinationControls } from './LinkDestinationControls';
-import { DocumentLinkDestination } from './DocumentLinkDestination';
+import { DocumentLinkPicker } from './DocumentLinkPicker';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 
@@ -123,7 +123,7 @@ export function DocumentEditorPreview({
           }
         />
         {link?.kind === 'document' ? (
-          <DocumentLinkDestination
+          <DocumentLinkPicker
             selectedText={link.text}
             openDocuments={[
               {

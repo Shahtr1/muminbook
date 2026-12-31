@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { mockNunitoSans } from '../visual/fixtures/mock-nunito-sans';
 import { recitationMedia } from '../visual/fixtures/recitation-media';
@@ -47,7 +47,14 @@ export async function mockSuhuf(
     title,
     config: {
       panels: [
-        { active: true, direction: 'left', fileType: 'reading', source },
+        {
+          active: true,
+          direction: 'left',
+          fileType: 'reading',
+          source,
+          activeTabId: 'book:' + source,
+          tabs: [{ id: 'book:' + source, fileType: 'reading', source }],
+        },
       ],
       positions: {
         [positionKey(['reading', source, 'surah', 1])]: {

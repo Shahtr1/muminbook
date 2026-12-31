@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import API from '@muminbook/web/transport';
 import { useToast } from '@muminbook/web/ui/toast/toast';
-import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
+import { useExplorerOpenActions } from '../routing/ExplorerRoutesProvider';
 
 export function useBookFavourites() {
   const { accountId } = useExplorerOpenActions();

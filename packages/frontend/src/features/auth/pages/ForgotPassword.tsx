@@ -16,7 +16,7 @@ import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { XAlert } from '@muminbook/web/ui/XAlert';
 import { sendPasswordResetEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendWaitMessage } from '@/app/shell/BackendWaitMessage';
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');

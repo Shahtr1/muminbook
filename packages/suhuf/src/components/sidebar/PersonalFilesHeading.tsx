@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Icon } from '@chakra-ui/react';
+import { chakra, Flex, Icon } from '@chakra-ui/react';
 import { useLayoutEffect, useRef } from 'react';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
@@ -149,49 +149,54 @@ export function PersonalFilesHeading({
       selected={!selected}
       onSelect={onSelectRoot}
       actions={
-        <Flex flex="1 1 auto" minW="0" justify="end" align="center" gap="1">
-          <Tooltip content="Search My Files">
-            <chakra.button
-              ref={searchButton}
-              type="button"
-              aria-label="Search My Files"
-              css={actionStyles}
-              boxSize="26px"
-              flexShrink={0}
-              onClick={() => onSearchChange('')}
-            >
-              <Icon boxSize="15px" asChild>
-                <SearchFilesIcon />
-              </Icon>
-            </chakra.button>
-          </Tooltip>
-          <Box w="full" minW="26px" maxW={selected ? '110px' : '82px'}>
-            <ResponsiveActionBar
-              label="My Files actions"
-              overflowLabel="More file actions"
-              actions={actions}
-              maxVisible={3}
-              buttonSize={26}
-              appearance={{
-                iconButton: {
-                  unstyled: true,
-                  css: { ...actionStyles, '& svg': { boxSize: '15px' } },
-                },
-                popoverButton: {
-                  color: text.primary,
-                  fontSize: 'text13',
-                  borderRadius: 'sm',
-                  css: {
-                    '--suhuf-file-action-icon': actionStyles.color,
-                    _hover: {
-                      bg: suhufSidebarHover,
-                      '--suhuf-file-action-icon': icon.active,
-                    },
+        <Flex
+          flex="1 1 auto"
+          minW="54px"
+          maxW={selected ? '138px' : '110px'}
+          marginInlineStart="auto"
+        >
+          <ResponsiveActionBar
+            leadingButton={
+              <Tooltip content="Search My Files">
+                <chakra.button
+                  ref={searchButton}
+                  type="button"
+                  aria-label="Search My Files"
+                  css={actionStyles}
+                  boxSize="26px"
+                  flexShrink={0}
+                  onClick={() => onSearchChange('')}
+                >
+                  <Icon boxSize="15px" asChild>
+                    <SearchFilesIcon />
+                  </Icon>
+                </chakra.button>
+              </Tooltip>
+            }
+            label="My Files actions"
+            overflowLabel="More file actions"
+            actions={actions}
+            maxVisible={3}
+            buttonSize={26}
+            appearance={{
+              iconButton: {
+                unstyled: true,
+                css: { ...actionStyles, '& svg': { boxSize: '15px' } },
+              },
+              popoverButton: {
+                color: text.primary,
+                fontSize: 'text13',
+                borderRadius: 'sm',
+                css: {
+                  '--suhuf-file-action-icon': actionStyles.color,
+                  _hover: {
+                    bg: suhufSidebarHover,
+                    '--suhuf-file-action-icon': icon.active,
                   },
                 },
-              }}
-            />
-          </Box>
+              },
+            }}
+          />
         </Flex>
       }
     />

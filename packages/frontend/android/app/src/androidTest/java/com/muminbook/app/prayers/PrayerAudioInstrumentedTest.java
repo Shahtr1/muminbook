@@ -61,21 +61,11 @@ public class PrayerAudioInstrumentedTest {
     }
 
     @Test
-    public void migratesGlobalSilentAndPhoneModesForEnabledPrayers() throws Exception {
-        var old = new JSONObject("{\"enabled\":[\"FAJR\",\"ISHA\"],\"defaultSound\":\"silent\"}");
-        var migrated = PrayerSettings.read(old);
-        assertEquals(PrayerSettings.Mode.VIBRATE, migrated.modeFor(Prayer.FAJR));
-        assertEquals(PrayerSettings.Mode.VIBRATE, migrated.modeFor(Prayer.ISHA));
-        assertEquals(PrayerSettings.Mode.OFF, migrated.modeFor(Prayer.DHUHR));
-        assertEquals(PrayerSettings.DEFAULT_AZAN, migrated.azanSound());
-        assertEquals(PrayerSettings.DEFAULT_FAJR_AZAN, migrated.fajrAzanSound());
-        assertEquals(PrayerSettings.SYSTEM_TONE, migrated.phoneSound());
-        assertEquals(migrated, PrayerSettings.read(migrated.json()));
-
-        old.put("defaultSound", "system-alarm");
-        var phone = PrayerSettings.read(old);
-        assertEquals(PrayerSettings.Mode.PHONE, phone.modeFor(Prayer.FAJR));
-        assertEquals("system-alarm", phone.phoneSound());
+    public void ignoresRetiredGlobalReminderSettings() throws Exception {
+        var settings = PrayerSettings.read(new JSONObject("{\"enabled\":[\"FAJR\"],\"defaultSound\":\"silent\"}"));
+        assertEquals(PrayerSettings.Mode.OFF, settings.modeFor(Prayer.FAJR));
+        assertEquals(PrayerSettings.DEFAULT_AZAN, settings.azanSound());
+        assertEquals(settings, PrayerSettings.read(settings.json()));
     }
 
     @Test

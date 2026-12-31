@@ -1,5 +1,9 @@
 import { chakra, Flex, Highlight, Text } from '@chakra-ui/react';
-import { bookAnnotationText, matchBookAnnotationText } from '@muminbook/core';
+import {
+  bookAnnotationText,
+  hadithEditionLanguage,
+  isHadithCollection,
+} from '@muminbook/core';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { NoMatchingResults } from '@muminbook/web/ui/NoMatchingResults';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
@@ -24,7 +28,7 @@ import { LuPencil } from 'react-icons/lu';
 import { EditBookComment } from '../workspace/EditBookComment';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import {
   useDeleteBookAnnotation,
   useVisibleBookAnnotations,
@@ -35,7 +39,7 @@ import {
   getBookAnnotations,
   getPassageCitation,
   type BookAnnotation,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 
 function passageReference(label: string) {
   return label.split(' · ').at(-1) ?? label;
@@ -63,29 +67,24 @@ function AnnotationMatch({ text, query }: { text: string; query: string }) {
 
 export function BookAnnotationsList({
   mode,
+  source,
 }: {
   mode: 'highlights' | 'comments' | 'bookmarks';
+  source: string;
 }) {
-  const {
-    openConnections,
-    setConnectionReplacement,
-    panels,
-    surahs,
-    suhuf,
-    navigateToAyah,
-  } = useSuhufWorkspaceContext();
+  const { navigateToBookPassage } = useSuhufWorkspaceContext();
   const { mutateAsync: deleteAnnotation } = useDeleteBookAnnotation();
   const toast = useXToast();
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<BookAnnotation>();
   const query = useInfiniteQuery({
-    queryKey: [
-      ...annotationQueryKey,
-      mode === 'bookmarks' ? 'all-bookmarks' : 'all',
-    ],
+    queryKey:
+      mode === 'bookmarks'
+        ? [...annotationQueryKey, 'bookmark-pages', source]
+        : [...annotationQueryKey, source],
     queryFn: ({ signal, pageParam }) =>
       getBookAnnotations(
-        undefined,
+        source,
         pageParam,
         signal,
         mode === 'bookmarks' ? { type: 'bookmark' } : undefined
@@ -93,7 +92,7 @@ export function BookAnnotationsList({
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const annotations = useVisibleBookAnnotations(query.data);
+  const annotations = useVisibleBookAnnotations(query.data, source);
   const items = useMemo(
     () =>
       annotations.filter((item) =>
@@ -109,31 +108,33 @@ export function BookAnnotationsList({
   const open = useCallback(
     async (annotation: BookAnnotation) => {
       setError('');
+      const language = hadithEditionLanguage(annotation.edition);
+      const hadith = isHadithCollection(annotation.source);
+      let anchorOffset: number | undefined;
       try {
         const current = await getPassageCitation(
           annotation.source,
-          annotation.uuid
+          annotation.uuid,
+          undefined,
+          language
         );
         const address = current.citation.address;
+        const quotation = annotation.section
+          ? current.annotationSections?.[annotation.section]
+          : current.quotationText;
         const sourceText =
-          'edition' in address && current.quotationText
-            ? bookAnnotationText(current.quotationText, address.kind)
+          'edition' in address && quotation
+            ? bookAnnotationText(quotation, address.kind)
             : undefined;
         const end = annotation.offset + annotation.selectedText.length;
         const matches =
           sourceText?.slice(annotation.offset, end) === annotation.selectedText;
-        const matchesLegacy =
-          sourceText !== undefined &&
-          current.quotationText?.slice(annotation.offset, end) ===
-            annotation.selectedText &&
-          matchBookAnnotationText(sourceText, annotation.selectedText)
-            .status === 'matched';
         if (
           !('edition' in address) ||
           address.edition !== annotation.edition ||
           (annotation.type === 'bookmark'
             ? address.passage !== annotation.passage
-            : !matches && !matchesLegacy)
+            : !matches)
         ) {
           setError(
             annotation.type === 'bookmark'
@@ -142,55 +143,31 @@ export function BookAnnotationsList({
           );
           return;
         }
+        if (hadith && annotation.type !== 'bookmark') {
+          anchorOffset = sourceText
+            ?.slice(0, annotation.offset)
+            .replace(/[ \t\r\n\f]+/gu, ' ')
+            .trimStart().length;
+        }
       } catch {
         setError('Could not open this passage. Try again.');
         return;
       }
-      const openTab = panels
-        .flatMap((panel) => panel.tabs ?? [])
-        .find(
-          (tab) =>
-            tab.fileType === 'reading' && tab.source === annotation.source
-        );
-      let previous = 0;
-      for (const surah of [...surahs].sort((a, b) => a.uuid - b.uuid)) {
-        if (annotation.uuid <= previous + surah.totalAyat) {
-          if (openTab) {
-            navigateToAyah(
-              `${suhuf._id}:${openTab.id}`,
-              surah.uuid,
-              annotation.uuid - previous
-            );
-            return;
-          }
-          break;
-        }
-        previous += surah.totalAyat;
-      }
-      const sources = [
+      navigateToBookPassage(
+        annotation.source,
         {
-          kind: 'book' as const,
-          source: annotation.source,
-          name: annotation.label.split(' · ')[0],
+          id: hadith
+            ? `hadith-${language ?? 'en'}-${annotation.uuid}`
+            : `ayah-${annotation.uuid}`,
+          uuid: annotation.uuid,
+          offset: 0,
         },
-      ];
-      const position = {
-        id: `ayah-${annotation.uuid}`,
-        uuid: annotation.uuid,
-        word: 0,
-        offset: 0,
-      };
-      if (!openConnections(sources, position))
-        setConnectionReplacement({ sources, position });
+        hadith && annotation.type !== 'bookmark'
+          ? { ...annotation, anchorOffset }
+          : undefined
+      );
     },
-    [
-      navigateToAyah,
-      openConnections,
-      panels,
-      setConnectionReplacement,
-      suhuf._id,
-      surahs,
-    ]
+    [navigateToBookPassage]
   );
 
   const remove = useCallback(

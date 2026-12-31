@@ -1,0 +1,13 @@
+$kind: http-request
+description: Fetch the verse in qf_verse_key. The default is 2:9.
+url: "{{qf_api_base}}/content/api/v4/quran/verses/indopak_nastaleeq?verse_key={{qf_verse_key}}"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  verse_key: "{{qf_verse_key}}"
+auth:
+  type: noauth
+order: 2000

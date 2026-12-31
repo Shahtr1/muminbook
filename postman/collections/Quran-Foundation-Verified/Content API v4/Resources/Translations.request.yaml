@@ -1,0 +1,16 @@
+$kind: http-request
+description: "GET /resources/translations\n\nGet list of available translations. Use `language` query to get translated names of authors in specific language(e.g language=ur will send translation names in Urdu). \n\nFor list of available language see [/resources/languages](/docs/content_apis_versioned/languages) endpoint.\n\nDocumented scopes: {\"contractVersion\":\"content-scopes/v1\",\"contractSha256\":\"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d\",\"contractStatus\":\"approved\",\"routeId\":\"content.v4.translations\",\"service\":\"content\",\"anyOf\":[\"content.read\",\"content\",\"content.translations.read\"],\"legacyAnyOf\":[\"content.read\",\"content\"],\"granularAnyOf\":[\"content.translations.read\"],\"deprecatedForNewClients\":[\"content.read\",\"content\"],\"quotaBuckets\":[\"content.read\",\"content\"],\"rateLimitPolicyId\":\"preserve-existing-content-read-policy\",\"responseBoundary\":\"endpoint-family-not-data-isolation\",\"transport\":{\"note\":\"Both headers are required together. These are not OAuth2 bearer credentials.\",\"headers\":[\"x-auth-token\",\"x-client-id\"]}}"
+url: "{{qf_api_base}}/content/api/v4/resources/translations"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: language
+    value: "{{qf_language}}"
+    disabled: true
+    description: ISO language code to return translated names in that language when available; defaults to English otherwise.
+auth:
+  type: noauth
+order: 3000

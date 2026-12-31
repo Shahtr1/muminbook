@@ -3,7 +3,7 @@ import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { registerInterruptionGuard } from '@muminbook/web/navigation/interruptionGuard';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 
@@ -27,6 +27,22 @@ export function SourceLinkInterruptionGuard() {
       setOpen(false);
     };
   }, [sourceLink]);
+  useEffect(() => {
+    if (!sourceLink) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) finishSourceLink();
+    }
+    function confirmLeave(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener('keydown', cancel);
+    window.addEventListener('beforeunload', confirmLeave);
+    return () => {
+      window.removeEventListener('keydown', cancel);
+      window.removeEventListener('beforeunload', confirmLeave);
+    };
+  }, [sourceLink, finishSourceLink]);
+
   function answer(cancelSelection: boolean) {
     const done = resolve.current;
     resolve.current = undefined;

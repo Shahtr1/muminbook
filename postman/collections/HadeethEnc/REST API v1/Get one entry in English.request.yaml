@@ -1,0 +1,10 @@
+$kind: http-request
+description: Read the translation, grade, attribution, explanation, benefits, and Arabic text.
+url: "{{hadeethenc_origin}}/api/v1/hadeeths/one?language={{hadeethenc_language}}&id={{hadeethenc_id}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+  id: "{{hadeethenc_id}}"
+order: 5000

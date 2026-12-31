@@ -3,7 +3,10 @@ import { validateBookComment } from '@muminbook/core';
 import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { useState } from 'react';
 import { useEditBookComment } from '../../hooks/useBookAnnotationChanges';
-import { updateBookAnnotation, type BookAnnotation } from '../../suhuf.service';
+import {
+  updateBookAnnotation,
+  type BookAnnotation,
+} from '../../services/suhuf.service';
 import { BookCommentField } from './BookCommentField';
 
 export function EditBookComment({

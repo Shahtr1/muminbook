@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { createResource } from '../resources.service';
+import { createResource } from '../files/resources.service';
 
 export const useCreateResource = () => {
   const toast = useXToast();

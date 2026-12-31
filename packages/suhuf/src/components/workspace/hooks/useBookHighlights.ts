@@ -2,11 +2,17 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { matchBookAnnotationText } from '@muminbook/core';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
-import { annotationTextNodes } from '../../../bookAnnotationSelection';
+import {
+  annotationQueryKey,
+  getBookAnnotations,
+} from '../../../services/suhuf.service';
+import {
+  annotationHadithSection,
+  annotationTextNodes,
+} from '../../../bookAnnotationSelection';
 import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
 import { suhufAnnotationBackgrounds } from '../../../suhufColors';
-import type { ConnectionSelection } from '../../../SuhufWorkspaceContext';
+import type { ConnectionSelection } from '../../../workspace/workspaceTypes';
 import {
   suhufReadingRailControlGap,
   suhufReadingRailControlSize,
@@ -114,7 +120,7 @@ export function useBookHighlights(
   }: {
     draft?: Pick<
       ConnectionSelection,
-      'passage' | 'selectedText' | 'textOffset'
+      'passage' | 'selectedText' | 'textOffset' | 'section'
     >;
     canDelete?: boolean;
   } = {}
@@ -152,6 +158,12 @@ export function useBookHighlights(
         annotation.type !== 'bookmark'
     );
     if (!current.length && !draft) return;
+    const annotationIndexes = new Map<number, number[]>();
+    for (const [index, annotation] of current.entries()) {
+      const indexes = annotationIndexes.get(annotation.uuid);
+      if (indexes) indexes.push(index);
+      else annotationIndexes.set(annotation.uuid, [index]);
+    }
     const style = document.createElement('style');
     style.textContent = `
       ::highlight(suhuf-${id}-highlight) { background-color: ${suhufAnnotationBackgrounds.highlight}; }
@@ -167,8 +179,8 @@ export function useBookHighlights(
       const grouped = new Map<'highlight' | 'comment', Range[]>();
       const visibleMarkers: BookAnnotationMarker[] = [];
       if (!viewport) return;
-      const textRect = viewport.getBoundingClientRect();
-      const scrollTop = viewport.scrollTop;
+      let viewportPosition:
+        { textRect: DOMRect; scrollTop: number } | undefined;
       const partsByPassage = new Map<number, Element[]>();
       for (const part of viewport.querySelectorAll(
         '[data-reading-passage-uuid][data-reading-text-offset] [data-reading-text]'
@@ -177,13 +189,30 @@ export function useBookHighlights(
           '[data-reading-passage-uuid]'
         );
         const uuid = Number(passage?.dataset.readingPassageUuid);
+        if (!annotationIndexes.has(uuid) && uuid !== draft?.passage?.uuid)
+          continue;
+        if (part.closest('details:not([open])')) continue;
         const parts = partsByPassage.get(uuid);
         if (parts) parts.push(part);
         else partsByPassage.set(uuid, [part]);
       }
-      for (const annotation of current) {
-        const parts = partsByPassage.get(annotation.uuid);
-        if (!parts) continue;
+      // Virtualized readers replace their visible lines during scrolling.
+      // Visit only annotations whose passages are mounted, in their saved order.
+      const mountedIndexes = [...partsByPassage.keys()]
+        .flatMap((uuid) => annotationIndexes.get(uuid) ?? [])
+        .sort((first, second) => first - second);
+      for (const index of mountedIndexes) {
+        const annotation = current[index];
+        const parts = partsByPassage
+          .get(annotation.uuid)
+          ?.filter(
+            (part) => annotationHadithSection(part) === annotation.section
+          );
+        if (!parts?.length) continue;
+        const edition = parts[0]?.closest<HTMLElement>('[data-reading-edition]')
+          ?.dataset.readingEdition;
+        if (edition && !annotation.pending && edition !== annotation.edition)
+          continue;
         // Mounted lines may start partway through the source passage.
         const range = highlightRange(
           parts,
@@ -192,7 +221,9 @@ export function useBookHighlights(
         );
         if (!range) continue;
         const kind = annotation.comment ? 'comment' : 'highlight';
-        grouped.set(kind, [...(grouped.get(kind) ?? []), range]);
+        const ranges = grouped.get(kind);
+        if (ranges) ranges.push(range);
+        else grouped.set(kind, [range]);
         if (!canDelete && !annotation.comment) continue;
         const parent = range.startContainer.parentElement;
         const container = parent?.closest<HTMLElement>('[data-reading-line]');
@@ -212,6 +243,10 @@ export function useBookHighlights(
           window.getComputedStyle(parent).direction === 'rtl'
             ? rect.right
             : rect.left;
+        const { textRect, scrollTop } = (viewportPosition ??= {
+          textRect: viewport.getBoundingClientRect(),
+          scrollTop: viewport.scrollTop,
+        });
         visibleMarkers.push({
           id: annotation._id,
           comment: annotation.comment,
@@ -224,39 +259,49 @@ export function useBookHighlights(
       }
       const draftText = draft?.selectedText?.trim();
       if (draft?.passage && draftText) {
-        const parts = partsByPassage.get(draft.passage.uuid);
+        const parts = partsByPassage
+          .get(draft.passage.uuid)
+          ?.filter((part) => annotationHadithSection(part) === draft.section);
         const alreadyMarked = current.some(
           (annotation) =>
             annotation.comment &&
             annotation.uuid === draft.passage?.uuid &&
+            annotation.section === draft.section &&
             annotation.selectedText === draftText &&
             annotation.textOffset === draft.textOffset
         );
-        if (parts && !alreadyMarked) {
+        if (parts?.length && !alreadyMarked) {
           const range = highlightRange(parts, draftText, draft.textOffset);
-          if (range)
-            grouped.set('comment', [...(grouped.get('comment') ?? []), range]);
+          if (range) {
+            const ranges = grouped.get('comment');
+            if (ranges) ranges.push(range);
+            else grouped.set('comment', [range]);
+          }
         }
       }
       // Calculate in scroll-content coordinates, then anchor each control to its
       // rendered line. Scrolling moves the line and control together naturally.
-      const nextMarkers = positionAnnotationMarkers(
-        visibleMarkers,
-        controlSize,
-        controlGap,
-        {
-          left: 0,
-          right: viewport.clientWidth,
-        },
-        canDelete
-      ).map((marker) => {
-        const row = marker.container.getBoundingClientRect();
-        return {
-          ...marker,
-          x: marker.x - (row.left - textRect.left),
-          y: marker.y - (row.top - textRect.top + scrollTop),
-        };
-      });
+      const measuredViewport = viewportPosition;
+      const nextMarkers = measuredViewport
+        ? positionAnnotationMarkers(
+            visibleMarkers,
+            controlSize,
+            controlGap,
+            {
+              left: 0,
+              right: viewport.clientWidth,
+            },
+            canDelete
+          ).map((marker) => {
+            const { textRect, scrollTop } = measuredViewport;
+            const row = marker.container.getBoundingClientRect();
+            return {
+              ...marker,
+              x: marker.x - (row.left - textRect.left),
+              y: marker.y - (row.top - textRect.top + scrollTop),
+            };
+          })
+        : [];
       setMarkers((previous) =>
         previous.length === nextMarkers.length &&
         previous.every((marker, index) => {
@@ -314,7 +359,7 @@ export function useBookHighlights(
           subtree: true,
           characterData: true,
           attributes: true,
-          attributeFilter: ['style', 'class'],
+          attributeFilter: ['style', 'class', 'open'],
         });
         resizeObserver.observe(viewport);
       } else {

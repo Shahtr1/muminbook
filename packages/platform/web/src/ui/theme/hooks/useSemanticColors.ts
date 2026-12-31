@@ -1,4 +1,4 @@
-import { useColorMode } from '../ColorMode';
+import { useColorMode } from '../appearance/hooks/useColorMode';
 import { useContext, useMemo } from 'react';
 import { WindowAppearanceContext } from '../WindowAppearanceContext';
 

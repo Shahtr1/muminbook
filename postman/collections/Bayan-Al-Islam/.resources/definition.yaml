@@ -1,0 +1,17 @@
+$kind: collection
+name: Bayan Al Islam APIs
+description: "Localized introductory Islamic content and its source information. Swagger documentation: https://arrawdah.byenah.com/swagger/"
+variables:
+  - key: "bayan_api_base"
+    value: "https://arrawdah.byenah.com"
+    description: "Bayan Al Islam API host with published Swagger documentation."
+  - key: "bayan_language"
+    value: "en"
+    description: "Language code for Bayan Al Islam content."
+  - key: "bayan_content_id"
+    value: "5337"
+    description: "Example content ID from the Bayan Al Islam Swagger documentation."
+auth:
+  - id: ""
+    type: noauth
+    name: No Auth

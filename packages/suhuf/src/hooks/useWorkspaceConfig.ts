@@ -1,11 +1,22 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SuhufConfig, SuhufPosition } from '../types';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 
 export function useWorkspaceConfig(id: string) {
   const { mutate, mutateAsync } = useUpdateSuhufConfig(id);
+  const recoveryKey = `suhuf:hadith-positions:${id}`;
+  const [recoveredPositions] = useState<Record<string, SuhufPosition>>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(recoveryKey) ?? '{}');
+    } catch {
+      return {};
+    }
+  });
   const localPositions = useRef<Record<string, SuhufPosition>>({});
   const dirtyPositions = useRef<Record<string, SuhufPosition>>({});
+  const hadithPositionKeys = useRef(new Set<string>());
+  const timedPositions = useRef(new Set<string>());
+  const positionTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pendingAyah = useRef<number>(undefined);
   const ayahTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -27,6 +38,7 @@ export function useWorkspaceConfig(id: string) {
         if (!position) continue;
         positions[key] = position;
         delete dirtyPositions.current[key];
+        timedPositions.current.delete(key);
       }
       if (!Object.keys(positions).length) return saveConfig(patch, waitForSave);
       const next = {
@@ -47,10 +59,29 @@ export function useWorkspaceConfig(id: string) {
     [mutate, mutateAsync, saveConfig]
   );
 
-  const recordPosition = useCallback((key: string, position: SuhufPosition) => {
-    localPositions.current[key] = position;
-    dirtyPositions.current[key] = position;
-  }, []);
+  const recordPosition = useCallback(
+    (key: string, position: SuhufPosition, saveWhenIdle?: boolean) => {
+      const previous = localPositions.current[key];
+      if (
+        previous?.id === position.id &&
+        previous.uuid === position.uuid &&
+        previous.word === position.word &&
+        previous.offset === position.offset
+      )
+        return;
+      localPositions.current[key] = position;
+      dirtyPositions.current[key] = position;
+      if (!saveWhenIdle) return;
+      hadithPositionKeys.current.add(key);
+      timedPositions.current.add(key);
+      clearTimeout(positionTimer.current);
+      positionTimer.current = setTimeout(
+        () => savePositions([...timedPositions.current]),
+        350
+      );
+    },
+    [savePositions]
+  );
 
   const takeRecitationAyah = useCallback(() => {
     clearTimeout(ayahTimer.current);
@@ -73,7 +104,13 @@ export function useWorkspaceConfig(id: string) {
   );
 
   useEffect(() => {
+    try {
+      sessionStorage.removeItem(recoveryKey);
+    } catch {
+      // Workspace saves still work when the browser blocks session storage.
+    }
     const flushPositions = () => {
+      clearTimeout(positionTimer.current);
       const recitationAyah = takeRecitationAyah();
       savePositions(
         undefined,
@@ -83,14 +120,29 @@ export function useWorkspaceConfig(id: string) {
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden') flushPositions();
     };
-    document.addEventListener('visibilitychange', flushWhenHidden);
-    window.addEventListener('pagehide', flushPositions);
-    return () => {
-      document.removeEventListener('visibilitychange', flushWhenHidden);
-      window.removeEventListener('pagehide', flushPositions);
+    const flushOnPageHide = () => {
+      const positions = Object.fromEntries(
+        [...hadithPositionKeys.current].map((key) => [
+          key,
+          localPositions.current[key],
+        ])
+      );
+      try {
+        if (Object.keys(positions).length)
+          sessionStorage.setItem(recoveryKey, JSON.stringify(positions));
+      } catch {
+        // The server save remains available.
+      }
       flushPositions();
     };
-  }, [savePositions, takeRecitationAyah]);
+    document.addEventListener('visibilitychange', flushWhenHidden);
+    window.addEventListener('pagehide', flushOnPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', flushWhenHidden);
+      window.removeEventListener('pagehide', flushOnPageHide);
+      flushPositions();
+    };
+  }, [recoveryKey, savePositions, takeRecitationAyah]);
 
   return {
     saveConfig,
@@ -98,6 +150,7 @@ export function useWorkspaceConfig(id: string) {
     recordPosition,
     recordRecitationAyah,
     getPendingRecitationAyah,
-    getLocalPosition: (key: string) => localPositions.current[key],
+    getLocalPosition: (key: string) =>
+      localPositions.current[key] ?? recoveredPositions[key],
   };
 }

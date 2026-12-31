@@ -125,7 +125,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/explorer/server/services/__tests__).
+Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/explorer/server/src/services/__tests__).
 
 ### Example Backend Test
 
@@ -418,7 +418,7 @@ After running coverage:
 
 ### Coverage Goals
 
-Both the frontend and backend suites enforce 60% coverage for statements, branches, functions, and lines.
+The coverage target is above 70% for statements, branches, functions, and lines in every workspace suite. The backend and shared Core enforce a 71% global floor. The frontend enforces a 70.1% global floor. The frontend and backend also enforce 71% for selected critical files. Check all four metrics in the CI report and address gaps with behavior tests that cover failures and boundary cases.
 
 **Priority Areas:**
 

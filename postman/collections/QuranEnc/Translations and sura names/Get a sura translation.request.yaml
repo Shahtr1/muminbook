@@ -1,0 +1,7 @@
+$kind: http-request
+description: Get the translation and footnotes for every ayah in one sura.
+url: "{{quranenc_api_base}}/translation/sura/{{quranenc_translation_key}}/{{quranenc_sura}}"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

@@ -3,11 +3,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useUpdateSuhufConfig } from '../useUpdateSuhufConfig';
 import { useSuhuf } from '../useSuhuf';
-import * as services from '../../suhuf.service';
+import * as services from '../../services/suhuf.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import React from 'react';
 
-vi.mock('../../suhuf.service', () => ({
+vi.mock('../../services/suhuf.service', () => ({
   updateSuhufConfig: vi.fn(),
   getSuhuf: vi.fn(),
 }));

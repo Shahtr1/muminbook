@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
   isAllowedPackageImport,
   workspaceDependencyViolations,
+  workspaceLayoutViolations,
 } from './workspace-boundaries.mjs';
 
 test('hosts compose apps through public exports', () => {
@@ -40,9 +41,9 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
     }
   }
   for (const source of [
-    'admin/server',
-    'explorer/server',
-    'suhuf/server',
+    'admin/server/src',
+    'explorer/server/src',
+    'suhuf/server/src',
     'platform/server/src',
   ]) {
     for (const app of [
@@ -64,12 +65,15 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
     false
   );
   assert.equal(
-    isAllowedPackageImport('admin/server', '@muminbook/server/requestOwner'),
+    isAllowedPackageImport(
+      'admin/server/src',
+      '@muminbook/server/requestOwner'
+    ),
     true
   );
   assert.equal(
     isAllowedPackageImport(
-      'admin/server',
+      'admin/server/src',
       '@muminbook/server/src/requestOwner'
     ),
     false
@@ -78,6 +82,10 @@ test('apps and platform packages cannot import sibling apps or hosts', () => {
 
 test('workspace manifests only declare allowed dependency directions', () => {
   assert.deepEqual(workspaceDependencyViolations(), []);
+});
+
+test('every npm workspace follows the source, exports, and test layout', () => {
+  assert.deepEqual(workspaceLayoutViolations(), []);
 });
 
 test('Suhuf shared dialog integration uses public browser exports', () => {

@@ -1,0 +1,7 @@
+$kind: http-request
+description: The documented example uses the Chinese translation of Al-Fatihah ayah 1. Sura and ayah numbers each use three digits.
+url: https://d.quranenc.com/data/audio/chinese_suliman/001001.mp3
+method: GET
+headers:
+  Accept: audio/mpeg
+order: 3000

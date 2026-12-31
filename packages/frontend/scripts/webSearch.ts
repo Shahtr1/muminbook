@@ -1,10 +1,9 @@
 import type { Plugin } from 'vite';
-import { muminbookMotto } from '../src/app/brand.ts';
+import { muminbookMotto, siteOrigin } from '../src/app/brand.ts';
 import {
   publicPages,
   signInPath,
   siteName,
-  siteOrigin,
 } from '../src/app/seo/publicPages.ts';
 
 const shareImage = `${siteOrigin}/images/social/muminbook.jpg`;

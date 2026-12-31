@@ -6,8 +6,8 @@ import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanc
 import { useState } from 'react';
 import type { QuranRecitationStyle } from '@muminbook/core';
 import { previewRecitations, sampleQueue } from '../previewCatalog';
-import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
-import { initialPlayback } from '../playback';
+import { SadaPlaybackProvider } from '../playback/SadaPlaybackProvider';
+import { initialPlayback } from '../playback/playback';
 import { sadaWindowAppearance } from '../sadaIdentity';
 import { SadaWidget, type SadaWidgetAppearance } from './SadaWidget';
 import { SadaWindow } from './SadaWindow';
@@ -21,7 +21,7 @@ import {
   SadaDownloadLibrary,
   SadaDownloadSettings,
 } from './SadaDownloads';
-import type { SadaDownloads } from '../downloads';
+import type { SadaDownloads } from '../library/downloads';
 import { SadaReciterStyles } from './SadaBrowseTabs';
 import { SadaLibrary } from './SadaLibrary';
 import { SadaOnlineAccess } from './SadaOnlineAccess';

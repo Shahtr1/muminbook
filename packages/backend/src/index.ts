@@ -2,7 +2,7 @@
 import './config/loadEnv.js';
 
 import connectToDatabase from './config/db.js';
-import { initializeFileOwnership } from '@muminbook/suhuf-server';
+import { ensureWorkspaceFileOwnershipIndex } from '@muminbook/suhuf-server';
 import { NODE_ENV, PORT } from './constants/env.js';
 import app from './app.js';
 import { log } from './utils/log.js';
@@ -13,12 +13,13 @@ import initBooks from './features/books/seed/initBooks.js';
 import initQuranCatalogs from './features/books/seed/initQuranCatalogs.js';
 import { initQuranDashboard } from './features/books/seed/initQuranDashboard.js';
 import { startAccountDeletionCleanup } from './features/account/services/account-deletion.service.js';
+import { purgeAccountData } from './bootstrap/accountData.js';
 
 const initServer = async () => {
   await connectToDatabase();
-  await initializeFileOwnership();
+  await ensureWorkspaceFileOwnershipIndex();
 
-  startAccountDeletionCleanup();
+  startAccountDeletionCleanup(purgeAccountData);
 
   await initBooks();
   await initQuranCatalogs();

@@ -8,13 +8,13 @@ import {
   emptyTrash,
   restoreAllFromTrash,
   restoreFromTrash,
-} from '../../../resources.service';
+} from '../../../files/resources.service';
 import { useDeleteResource } from '../useDeleteResource';
 import { useEmptyTrashResource } from '../useEmptyTrashResource';
 import { useRestoreAllResource } from '../useRestoreAllResource';
 import { useRestoreFromTrashResource } from '../useRestoreFromTrashResource';
 
-vi.mock('../../../resources.service', () => ({
+vi.mock('../../../files/resources.service', () => ({
   deleteResource: vi.fn(),
   emptyTrash: vi.fn(),
   restoreAllFromTrash: vi.fn(),

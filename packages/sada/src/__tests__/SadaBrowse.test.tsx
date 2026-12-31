@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import {
   fireEvent,
   render,
@@ -7,8 +7,8 @@ import {
   within,
 } from '@testing-library/react';
 import { SadaBrowse } from '../components/SadaBrowse';
-import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
-import { useSadaPlayback } from '../hooks/useSadaPlayback';
+import { SadaPlaybackProvider } from '../playback/SadaPlaybackProvider';
+import { useSadaPlayback } from '../playback/hooks/useSadaPlayback';
 import { defaultSadaWorkspace } from '../sadaWorkspace';
 import { previewRecitations } from '../previewCatalog';
 

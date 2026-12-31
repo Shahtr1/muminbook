@@ -1,0 +1,7 @@
+$kind: http-request
+description: List language codes and their native names.
+url: "{{hadeethenc_origin}}/api/v1/languages"
+method: GET
+headers:
+  Accept: application/json
+order: 1000

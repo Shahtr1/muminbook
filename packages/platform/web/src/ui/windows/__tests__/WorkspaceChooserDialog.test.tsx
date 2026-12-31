@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { DesignProvider } from '../../theme/Provider';
+import { DesignProvider } from '../../theme/DesignProvider';
 import {
   WorkspaceChooserDialog,
   type WorkspaceChooserDialogProps,

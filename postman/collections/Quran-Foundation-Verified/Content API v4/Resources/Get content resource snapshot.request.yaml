@@ -1,0 +1,52 @@
+$kind: http-request
+description: |-
+  GET /resources/snapshots/{resource_group}/{id}
+
+  Use this endpoint to fetch a full copy of one public content resource. The API calls this full copy a snapshot.
+
+  A snapshot returns all current rows for one resource in `records`. For example, a Mushaf snapshot returns metadata, page mappings, and positioned words. Font files and images are not included. A translation snapshot returns all current translation rows for that translation resource. A tafsir row can cover a range of verses, given by `start_verse_id` and `end_verse_id`, so a tafsir snapshot may not have one row per verse. To show tafsir for a verse, use the row with non-empty `text` whose range contains that verse's ID. See [Tafsir Records](/docs/tutorials/content-sync/full-copies-and-recovery#tafsir-records) for details. Production word-by-word transliteration resource `60` currently contains 77,429 records. Its snapshot returns approved, shareable one-word transliteration rows ordered by `word_id` and then `id`. Its exact row fields are `id`, `resource_content_id`, `resource_id`, `word_id`, `language_id`, `language_name`, `text`, and `updated_at`. In this group, `resource_id == resource_content_id == ResourceContent.id` identifies the owning resource, while `word_id` is the normalized Word owner ID. A legacy `recitations` snapshot returns ayah audio file rows plus compatible chapter audio file and audio segment rows. A `chapter_recitations` snapshot, keyed by `Audio::Recitation.id`, returns chapter audio file rows and associated audio segment verse and word timings. Chapter-file and segment mutations may also be emitted through the legacy group for backward compatibility. The singleton `quran_core:1` snapshot contains 114 chapters, 6,236 canonical Uthmani verses, 83,665 word records with IndoPak, Uthmani Tajweed, and Imla'i text, 30 Juz, 60 Hizb, and 240 Rub-el-Hizb boundary records, ordered by chapter number, verse index, word verse/position, and boundary number. Its `resource_content_id` is `null`; records use `record_type` (`chapter`, `verse`, `word`, `juz`, `hizb`, `rub_el_hizb`) and `id`. `chapters.pages` and other Mushaf-specific layout remain in `mushafs:<id>`. Use of the canonical text remains subject to the Developer Terms and attribution requirements.
+
+  Typical client flow:
+  1. Call [GET /resources/sync](../resources-sync/).
+  2. If a change has a non-null `snapshot_url`, call this endpoint using that change's `resource_group` and `resource_id`.
+  3. Delete existing local rows for that one resource.
+  4. Insert the returned `records` as the new local copy.
+  5. Continue applying later sync changes normally.
+
+  Example:
+  ```bash
+  curl "https://apis.quran.foundation/content/api/v4/resources/snapshots/word_by_word_transliterations/60" \
+    -H "x-auth-token: $ACCESS_TOKEN" \
+    -H "x-client-id: $CLIENT_ID"
+  ```
+
+  Snapshots are current at fetch time and are not tied to a specific sync sequence.
+
+  Snapshot responses include a weak `ETag`. Treat it as an opaque version token: store it and send it in `If-None-Match` when you fetch the same snapshot again. If the snapshot has not changed, the API returns `304 Not Modified` with no body, which means your copy is current. The `quran_core:1` snapshot is cached on our servers, so repeat downloads and `304` checks are fast, although the first request after a data update or deploy can still take around 10 seconds. The `ETag` is not a checksum of the body: for `quran_core:1`, a hash of the downloaded bytes will not match it, responses with the same `ETag` can differ in `sync_sequence`, and the `ETag` can change after a deploy even when the content did not.
+
+  Snapshot responses return `Cache-Control: no-store`, which tells intermediary and shared HTTP caches not to store them. Your own backend or proxy may keep a copy under the conditions in [Can I cache snapshots on my own server?](/docs/tutorials/faq#can-i-cache-snapshots-on-my-own-server).
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.resources-snapshot","service":"content","anyOf":["content.read","content","content.sync.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.sync.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/resources/snapshots/:resource_group/:id"
+method: GET
+headers:
+  - key: Accept
+    value: application/json
+  - key: x-auth-token
+    value: "{{qf_app_access_token}}"
+  - key: x-client-id
+    value: "{{qf_client_id}}"
+  - key: If-None-Match
+    value: ""
+    disabled: true
+    description: ETag from a previous response for this snapshot. If the snapshot has not changed, the API returns `304 Not Modified` with no body.
+pathVariables:
+  - key: resource_group
+    value: "{{qf_snapshot_group}}"
+    description: Public content group. Supported values are `articles`, `chapter_recitations`, `mushafs`, `quran_core`, `recitations`, `tafsirs`, `translations`, `word_by_word_translations`, and `word_by_word_transliterations`.
+  - key: id
+    value: "{{qf_snapshot_id}}"
+    description: Resource ID within the selected group, such as singleton Quran core `1`, Mushaf `1`, translation resource `19`, tafsir resource `151`, word-by-word transliteration resource `60`, or `Audio::Recitation.id` `159` for a chapter recitation.
+auth:
+  type: noauth
+order: 13000

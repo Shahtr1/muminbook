@@ -229,6 +229,7 @@ function ActionMenuEntries({
 
 export function ResponsiveActionBar({
   actions,
+  leadingButton,
   label,
   overflowLabel,
   maxVisible,
@@ -238,6 +239,7 @@ export function ResponsiveActionBar({
   appearance,
 }: {
   actions: readonly Entry[];
+  leadingButton?: ReactNode;
   label: string;
   overflowLabel: string;
   maxVisible: number;
@@ -253,7 +255,11 @@ export function ResponsiveActionBar({
     );
   };
   const [ref, width] = useParentWidth();
-  const slots = Math.floor((width + gap) / (buttonSize + gap));
+  const reservedSlots = leadingButton ? 1 : 0;
+  const slots = Math.max(
+    0,
+    Math.floor((width + gap) / (buttonSize + gap)) - reservedSlots
+  );
   const capacity = Math.min(maxVisible, slots);
   const hasOverflow = actions.length > capacity;
   const visibleCount = hasOverflow
@@ -329,6 +335,11 @@ export function ResponsiveActionBar({
       justify={align === 'start' ? 'flex-start' : 'flex-end'}
       gap={`${gap}px`}
     >
+      {leadingButton && (
+        <Flex boxSize={`${buttonSize}px`} flexShrink={0}>
+          {leadingButton}
+        </Flex>
+      )}
       {visibleEntries.map((entry) =>
         'actions' in entry ? (
           <ActionPopover

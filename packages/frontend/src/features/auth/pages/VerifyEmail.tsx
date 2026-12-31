@@ -13,7 +13,7 @@ import { DarkModeToggle } from '@/app/platform/DarkModeToggle';
 import { MuminbookWordmark } from '@/app/icons/MuminbookWordmark';
 import { verifyEmail } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendWaitMessage } from '@/app/shell/BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 import { AUTH } from '@/features/auth/useAuth';
 

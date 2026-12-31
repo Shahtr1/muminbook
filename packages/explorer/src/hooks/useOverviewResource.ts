@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getOverview } from '../resources.service';
+import { getOverview } from '../files/resources.service';
 
 const Overview = 'overview';
 

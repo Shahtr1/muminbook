@@ -35,10 +35,8 @@ import {
   reactivateAccount,
   requestLifecycleCode,
 } from '../services/account-lifecycle.service.js';
-import {
-  purgeAccountData,
-  requestAccountDeletion,
-} from '../services/account-deletion.service.js';
+import { requestAccountDeletion } from '../services/account-deletion.service.js';
+import { purgeAccountData } from '../../../bootstrap/accountData.js';
 import {
   confirmBackupForRecovery,
   replacePrimaryEmail,
@@ -97,15 +95,43 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
 
     const account = await UserModel.findById(user._id).orFail();
     const session = await SessionModel.findOne({ userId: user._id }).orFail();
+    expect(session.sessionVersion).toEqual(expect.any(String));
+    expect(session.sessionVersion).toBe(account.sessionVersion);
+    expect(account.accountStatusChangedAt).toBeInstanceOf(Date);
     expect(account.lastSignInAt).toBeInstanceOf(Date);
     expect(account.lastSignInAt!.getTime()).toBeGreaterThanOrEqual(
       session.createdAt.getTime()
     );
     await expect(getAdminUser(user._id.toString())).resolves.toMatchObject({
       accountStatus: 'active',
-      accountStatusChangedAt: account.createdAt,
+      accountStatusChangedAt: account.accountStatusChangedAt,
       lastSignInAt: account.lastSignInAt,
     });
+  }, 15_000);
+
+  it('requires a fresh sign-in for unversioned sessions', async () => {
+    const email = 'versioned-session@example.test';
+    const { user } = await createAccount({ ...accountDetails, email });
+    await UserModel.updateOne(
+      { _id: user._id },
+      { $unset: { sessionVersion: '' } }
+    );
+    await SessionModel.deleteMany({ userId: user._id });
+    const unversioned = await SessionModel.create({ userId: user._id });
+    await expect(
+      isCurrentSessionVersion(user._id, unversioned.sessionVersion)
+    ).resolves.toBe(false);
+
+    await loginUser({ email, password: choosePassword });
+
+    const current = await SessionModel.findOne({
+      userId: user._id,
+      _id: { $ne: unversioned._id },
+    }).orFail();
+    expect(current.sessionVersion).toEqual(expect.any(String));
+    await expect(
+      isCurrentSessionVersion(user._id, current.sessionVersion)
+    ).resolves.toBe(true);
   }, 15_000);
 
   it('saves app views and sorting independently for the signed-in account', async () => {
@@ -179,7 +205,7 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     });
   });
 
-  it('sorts matching accounts before pagination and honors the legacy status date', async () => {
+  it('sorts matching accounts before pagination and uses the saved status date', async () => {
     const createdAt = new Date('2026-01-01T12:00:00Z');
     await UserModel.collection.insertMany(
       Array.from({ length: 26 }, (_, index) => ({
@@ -187,6 +213,7 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
         firstname: `Reader ${String(25 - index).padStart(2, '0')}`,
         email: `table-sort-${index}@example.test`,
         createdAt: new Date(createdAt.getTime() + index * 60_000),
+        accountStatusChangedAt: new Date(createdAt.getTime() + index * 60_000),
         verified: true,
       }))
     );
@@ -222,11 +249,11 @@ describe.skipIf(!mongoUri)('account workflows against MongoDB', () => {
     expect(signedUp.users.some(({ email }) => email.startsWith(search))).toBe(
       true
     );
-    const legacyDate = await listAdminUsers({
+    const statusDate = await listAdminUsers({
       search: '2026-01-01',
       searchField: 'accountStatusChangedAt',
     });
-    expect(legacyDate.users.some(({ email }) => email.startsWith(search))).toBe(
+    expect(statusDate.users.some(({ email }) => email.startsWith(search))).toBe(
       true
     );
     const invalidDate = await listAdminUsers({

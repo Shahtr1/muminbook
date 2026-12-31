@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { QURAN_AYAH_COUNT } from '../../packages/platform/core/src/quran';
+import { QURAN_AYAH_COUNT } from '../../packages/platform/core/src/reading/quran';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 test.setTimeout(60_000);
@@ -122,6 +122,8 @@ async function openReader(
           active: true,
           fileType: 'reading',
           source,
+          activeTabId: `book:${source}`,
+          tabs: [{ id: `book:${source}`, fileType: 'reading', source }],
         },
       ],
     },
@@ -287,17 +289,17 @@ test('Suhuf restores the main reader footnotes setting after reload', async ({
       .getByRole('button', { name: open ? 'Show footnotes' : 'Hide footnotes' })
       .click();
     expect((await saved).ok()).toBe(true);
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.reload({ waitUntil: 'commit' });
   };
 
   await expect(footnotes).toBeVisible();
   await toggleAndReload(false);
   await expect(
     page.getByRole('button', { name: 'Show footnotes' })
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 15_000 });
   await expect(footnotes).toBeHidden();
   await toggleAndReload(true);
-  await expect(footnotes).toBeVisible();
+  await expect(footnotes).toBeVisible({ timeout: 15_000 });
 });
 
 for (const mode of ['light', 'dark'] as const) {

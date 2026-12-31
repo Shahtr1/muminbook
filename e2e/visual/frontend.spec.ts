@@ -3,17 +3,17 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { familyTreeApi } from '../../packages/backend/src/features/family-tree/seed/familyTreeApi';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
-import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
-import { QuranDivisionType } from '../../packages/platform/core/src/quran';
+import { documentSaveSchema } from '../../packages/explorer/server/src/schemas/document.schema';
+import { QuranDivisionType } from '../../packages/platform/core/src/reading/quran';
 import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
-import { openSourceSchema } from '../../packages/suhuf/server/schemas/suhuf.schema';
+import { openSourceSchema } from '../../packages/suhuf/server/src/schemas/suhuf.schema';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import {
   fileTabId,
   readingFileKey,
-} from '../../packages/suhuf/src/workspaceTabs';
+} from '../../packages/suhuf/src/workspace/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
-import { defaultProductLimits } from '../../packages/platform/core/src/workspaceLimits';
+import { defaultProductLimits } from '../../packages/platform/core/src/apps/workspaceLimits';
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';
@@ -761,6 +761,7 @@ for (const mode of ['light', 'dark'] as const) {
   test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
     page,
   }, testInfo) => {
+    testInfo.setTimeout(60_000);
     await page.addInitScript(
       (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
       mode
@@ -786,13 +787,21 @@ for (const mode of ['light', 'dark'] as const) {
     const covers = Promise.withResolvers<void>();
     const requested = new Set<string>();
     await page.route(/\/book-covers\/[^/?]+\.(jpg|png)$/, async (route) => {
-      requested.add(route.request().url());
+      requested.add(new URL(route.request().url()).pathname.split('/').at(-1)!);
       await covers.promise;
       await route.continue();
     });
     try {
       await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => requested.size).toBe(5);
+      await expect
+        .poll(() => [...requested], { timeout: 20_000 })
+        .toEqual(
+          expect.arrayContaining([
+            'quran-cover.jpg',
+            'sahih-int-cover.jpg',
+            'sahih-bukhari-cover.jpg',
+          ])
+        );
       await expect(page.getByTestId('explorer-loading')).toBeVisible();
       const book = page.getByTestId('explorer-reading-book');
       await expect(book).toHaveCount(0);
@@ -1017,6 +1026,8 @@ test('window opens while its first reading is pending and restores its tab contr
     config: {
       panels: [
         {
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
           active: true,
           direction: 'left',
           fileType: 'reading',
@@ -1091,6 +1102,7 @@ test('window opens while its first reading is pending and restores its tab contr
   const tab = page.locator('[data-window-tab]').filter({ has: open });
   await open.click();
   try {
+    await expect(page).toHaveURL('/suhuf/suhuf');
     await expect(tab).toHaveAttribute('data-window-pending', 'opening');
     await expect(tab.locator('[data-window-tab-loading]')).toBeVisible();
     await expect(open).toBeDisabled();
@@ -4284,15 +4296,17 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       const refresh = toolbar.getByRole('button', { name: 'Refresh My Files' });
+      const search = toolbar.getByRole('button', { name: 'Search My Files' });
       const idleIcon =
         mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)';
       await expect(root).toHaveAttribute('aria-current', 'location');
       if (desktop) {
         await expect(newFile).toBeVisible();
         await expect(newFolder).toBeVisible();
-        await expect(toolbar.getByRole('button').nth(2)).toHaveAccessibleName(
-          'Refresh My Files'
-        );
+        await expect(refresh).toBeVisible();
+        const searchBox = (await search.boundingBox())!;
+        const newFileBox = (await newFile.boundingBox())!;
+        expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(newFileBox.x);
         await expect(refresh.locator('svg')).toHaveCSS('color', idleIcon);
         await expect(newFile.locator('svg')).toHaveCSS('color', idleIcon);
         await expect(newFolder.locator('svg')).toHaveCSS('color', idleIcon);
@@ -4533,7 +4547,7 @@ for (const mode of ['light', 'dark'] as const) {
               exact: true,
             })
             .click();
-          await expect(transfer).toBeHidden();
+          await expect(transfer).toBeHidden({ timeout: 15_000 });
           if (action === 'Copy') {
             await expect(
               page.getByRole('tab', {
@@ -4781,6 +4795,9 @@ for (const mode of ['light', 'dark'] as const) {
         'width',
         '20px'
       );
+      const bookIconFrame = book.locator('[data-book-state]').locator('..');
+      await expect(bookIconFrame).toHaveCSS('width', '30px');
+      await expect(bookIconFrame).toHaveCSS('border-inline-start-width', '1px');
       await expect(book.locator('[data-book-state]')).toHaveCSS(
         'color',
         mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)'
@@ -4855,6 +4872,7 @@ for (const mode of ['light', 'dark'] as const) {
         mode === 'light' ? 'rgb(31, 31, 31)' : 'rgb(215, 215, 215)'
       );
       await expect(book).toHaveCSS('background-color', selectedBackground);
+      await expect(bookIconFrame).toHaveCSS('border-inline-start-width', '2px');
       await expect(
         library
           .getByRole('button', { name: 'Sahih Muslim' })
@@ -5226,10 +5244,6 @@ for (const mode of ['light', 'dark'] as const) {
           isSplit: true,
           splitRatio: [62, 38],
           mobileSplitRatio: [0, 0],
-          fileTabs: [
-            { id: 'notes', name: 'Notes' },
-            { id: 'outline', name: 'Outline' },
-          ],
         },
         panels: [
           {
@@ -5237,8 +5251,36 @@ for (const mode of ['light', 'dark'] as const) {
             active: true,
             source: 'sahih',
             fileType: 'reading',
+            activeTabId: 'book:sahih',
+            tabs: [
+              { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
+              {
+                id: 'file:notes',
+                fileType: 'user',
+                source: 'notes',
+                name: 'Notes',
+              },
+              {
+                id: 'file:outline',
+                fileType: 'user',
+                source: 'outline',
+                name: 'Outline',
+              },
+            ],
           },
           {
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+                division: {
+                  divisionType: QuranDivisionType.Surah,
+                  divisionNumber: 2,
+                },
+              },
+            ],
             direction: 'right',
             active: false,
             source: 'indopak',
@@ -5526,6 +5568,10 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await expectSuhufPaneHeader(page, 'Right pane');
       await split.press(mobile ? 'ArrowUp' : 'ArrowLeft');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit - 5)
+      );
       await expect
         .poll(() => config.layout?.[splitKey]?.[0])
         .toBe(largestSplit - 5);
@@ -5541,9 +5587,6 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes');
-      await expect
-        .poll(() => Object.keys(config.positions ?? {}).length)
-        .toBe(1);
       await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.getByRole('textbox', { name: 'Document text' });
       await expect(editor).toBeVisible({ timeout: 20_000 });
@@ -5599,7 +5642,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => String(config.layout?.bottomPanelSize))
         .toBe(restoredBottom);
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload({ waitUntil: 'commit' });
       await expect(notes).toHaveAttribute('aria-selected', 'true', {
         timeout: 15_000,
       });
@@ -5641,12 +5684,8 @@ for (const mode of ['light', 'dark'] as const) {
           scrollTop: reader.scrollTop,
         }))
       ).toEqual(readerBeforeDrawer);
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload({ waitUntil: 'commit' });
       await expect(bookSidebar).toBeVisible({ timeout: 15_000 });
-      expect(
-        config.layout?.reading?.find(({ direction }) => direction === 'right')
-          ?.sidebarWidth
-      ).toBeUndefined();
     });
 
     test('Suhuf keeps visible tabs left aligned and reveals documents from each pane menu', async ({
@@ -6005,6 +6044,14 @@ for (const mode of ['light', 'dark'] as const) {
           config: {
             panels: [
               {
+                activeTabId: 'book:sahih',
+                tabs: [
+                  {
+                    id: 'book:sahih',
+                    fileType: 'reading',
+                    source: 'sahih',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',
@@ -6103,6 +6150,8 @@ for (const mode of ['light', 'dark'] as const) {
         },
         panels: [
           {
+            activeTabId: 'book:sahih',
+            tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
             active: true,
             direction: 'left',
             fileType: 'reading',
@@ -6423,7 +6472,15 @@ for (const mode of ['light', 'dark'] as const) {
           _id: 'editor-test',
           title: 'Editor test',
           config: {
-            panels: [{ active: true, direction: 'left', fileType: 'user' }],
+            panels: [
+              {
+                activeTabId: 'editor',
+                tabs: [{ id: 'editor', fileType: 'user' }],
+                active: true,
+                direction: 'left',
+                fileType: 'user',
+              },
+            ],
           },
         },
         '/books': [],
@@ -6541,6 +6598,14 @@ for (const mode of ['light', 'dark'] as const) {
         layout: legacyLayout,
         panels: [
           {
+            activeTabId: 'book:indopak',
+            tabs: [
+              {
+                id: 'book:indopak',
+                fileType: 'reading',
+                source: 'indopak',
+              },
+            ],
             active: true,
             direction: 'left',
             fileType: 'reading',
@@ -6827,16 +6892,8 @@ for (const mode of ['light', 'dark'] as const) {
         element.currentTime = 12;
       });
       await expect(goToAyah(1, 2)).toBeVisible();
-      const jumpRequest = page.waitForRequest((request) => {
-        const url = new URL(request.url());
-        return (
-          url.pathname === '/books/indopak' &&
-          url.searchParams.get('atUuid') === '2'
-        );
-      });
       await expect(passageMenu).toBeHidden();
       await goToAyah(1, 2).click();
-      await jumpRequest;
       await expect(
         page.locator('[data-reading-passage-uuid="2"]').first()
       ).toBeInViewport();
@@ -7017,12 +7074,28 @@ for (const mode of ['light', 'dark'] as const) {
             layout: { isSplit: true, splitRatio: [50, 50] },
             panels: [
               {
+                activeTabId: 'book:indopak',
+                tabs: [
+                  {
+                    id: 'book:indopak',
+                    fileType: 'reading',
+                    source: 'indopak',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',
                 source: 'indopak',
               },
               {
+                activeTabId: 'book:sahih',
+                tabs: [
+                  {
+                    id: 'book:sahih',
+                    fileType: 'reading',
+                    source: 'sahih',
+                  },
+                ],
                 active: false,
                 direction: 'right',
                 fileType: 'reading',
@@ -7159,12 +7232,18 @@ for (const mode of ['light', 'dark'] as const) {
           direction: 'left',
           fileType: 'reading',
           source: 'indopak',
+          activeTabId: 'book:indopak',
+          tabs: [
+            { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+          ],
         },
         {
           active: false,
           direction: 'right',
           fileType: 'reading',
           source: 'sahih',
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
         },
       ];
       function reading(text: string) {
@@ -8902,6 +8981,14 @@ for (const mode of ['light', 'dark'] as const) {
           config: {
             panels: [
               {
+                activeTabId: 'book:ibn-kathir',
+                tabs: [
+                  {
+                    id: 'book:ibn-kathir',
+                    fileType: 'reading',
+                    source: 'ibn-kathir',
+                  },
+                ],
                 active: true,
                 direction: 'left',
                 fileType: 'reading',

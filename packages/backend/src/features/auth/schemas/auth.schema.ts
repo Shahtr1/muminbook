@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { validateUserText } from '@muminbook/core';
 import GenderType from '../../account/genderType.js';
 
-export const emailSchema = z.string().email().min(1).max(255);
+export const emailSchema = z.email().min(1).max(255);
 const passwordSchema = z.string().min(6).max(255);
 const newPasswordSchema = passwordSchema.refine(
   (value) => Buffer.byteLength(value, 'utf8') <= 72,

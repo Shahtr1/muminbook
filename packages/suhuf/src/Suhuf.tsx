@@ -1,19 +1,10 @@
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-
-import { useSuhuf } from './hooks/useSuhuf';
-import { SuhufProvider } from './SuhufWorkspaceContext';
 import { SuhufContent } from './components/SuhufContent';
-import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
-import { useJuz } from '@muminbook/web/reading/hooks/useJuz';
-import {
-  useHizb,
-  useManzil,
-  useRuku,
-} from '@muminbook/web/reading/hooks/useSecondaryDivision';
-import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
-import { getVisibleWorkspacePanels } from './workspaceTabs';
+import { suhufBookReaders } from './workspace/suhufBookReaders';
+import { SuhufWorkspaceProvider } from './workspace/SuhufWorkspaceProvider';
+import { useSuhufWorkspaceData } from './workspace/hooks/useSuhufWorkspaceData';
 
 export const Suhuf = ({
   suhufId,
@@ -27,53 +18,18 @@ export const Suhuf = ({
   onQuranReciterChanged,
   recitationPlayer,
 }: SuhufPresentation & { suhufId: string | undefined }) => {
-  const {
-    data: suhuf,
-    isPending: isSuhufLoading,
-    isError: isSuhufError,
-  } = useSuhuf(suhufId);
-
-  const {
-    quranStructure,
-    isPending: isStructureLoading,
-    isError: isStructureError,
-  } = useQuranStructure();
-
-  const {
-    surahs,
-    isPending: isSurahsLoading,
-    isError: isSurahsError,
-  } = useSurahs();
-
-  const { juzList, isPending: isJuzLoading, isError: isJuzError } = useJuz();
-
-  const { manzils } = useManzil(quranStructure?.manzil ?? []);
-  const { hizbs } = useHizb(quranStructure?.hizb ?? []);
-  const { rukus } = useRuku(quranStructure?.ruku ?? []);
-  const config = suhuf?.config;
-  const hasReadingPane = getVisibleWorkspacePanels(
-    config,
-    suhuf?.unavailableFileIds
-  )
-    .slice(0, config?.layout?.isSplit ? 2 : 1)
-    .some(({ fileType }) => fileType === 'reading');
-
-  if (
-    isSuhufLoading ||
-    (hasReadingPane && (isSurahsLoading || isJuzLoading || isStructureLoading))
-  )
-    return <Loader height={workspaceHeight} />;
-
-  if (
-    isSuhufError ||
-    (hasReadingPane && (isSurahsError || isJuzError || isStructureError))
-  )
+  const data = useSuhufWorkspaceData(suhufId);
+  if (data.status === 'loading') return <Loader height={workspaceHeight} />;
+  if (data.status === 'error')
     return <SomethingWentWrong height={workspaceHeight} />;
 
+  const { suhuf, surahs, juzList, manzils, hizbs, rukus, quranStructure } =
+    data;
   return (
-    <SuhufProvider
+    <SuhufWorkspaceProvider
       key={suhuf._id}
       suhuf={suhuf}
+      bookReaderStrategies={suhufBookReaders}
       surahs={surahs}
       juzList={juzList}
       manzils={manzils}
@@ -92,6 +48,6 @@ export const Suhuf = ({
         onFocusModeChange={onFocusModeChange}
         recitationPlayer={recitationPlayer}
       />
-    </SuhufProvider>
+    </SuhufWorkspaceProvider>
   );
 };

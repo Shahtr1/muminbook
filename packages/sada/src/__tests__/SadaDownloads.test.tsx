@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import {
   DownloadAction,
@@ -6,9 +6,9 @@ import {
   SadaDownloadSettings,
 } from '../components/SadaDownloads';
 import { SadaTrackRow } from '../components/SadaTrackRow';
-import type { SadaDownloads } from '../downloads';
-import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
-import { quranChapters } from '../quranChapters';
+import type { SadaDownloads } from '../library/downloads';
+import { SadaPlaybackProvider } from '../playback/SadaPlaybackProvider';
+import { quranChapters } from '../library/quranChapters';
 import { SadaWindow } from '../components/SadaWindow';
 import { defaultSadaWorkspace } from '../sadaWorkspace';
 

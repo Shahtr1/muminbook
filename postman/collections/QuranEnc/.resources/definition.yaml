@@ -1,0 +1,23 @@
+$kind: collection
+name: QuranEnc APIs
+description: "Keyless API for Quran translations and related resources. Documentation: https://quranenc.com/en/home/api"
+variables:
+  - key: "quranenc_api_base"
+    value: "https://quranenc.com/api/v1"
+    description: "QuranEnc REST API base URL."
+  - key: "quranenc_language"
+    value: "en"
+    description: "Language filter and locale for example requests."
+  - key: "quranenc_translation_key"
+    value: "english_saheeh"
+    description: "Translation key from the translations catalog."
+  - key: "quranenc_sura"
+    value: "1"
+    description: "Sura number for translation requests."
+  - key: "quranenc_ayah"
+    value: "1"
+    description: "Ayah number within the selected sura."
+auth:
+  - id: ""
+    type: noauth
+    name: No Auth

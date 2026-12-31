@@ -1,0 +1,23 @@
+$kind: collection
+name: HadeethEnc APIs
+description: "Keyless REST API, official bulk exports, and service discovery. Documentation and reuse terms: https://hadeethenc.com/en/api-docs"
+variables:
+  - key: "hadeethenc_origin"
+    value: "https://hadeethenc.com"
+    description: "HadeethEnc website and API origin."
+  - key: "hadeethenc_language"
+    value: "en"
+    description: "Translation language. See List languages for supported codes."
+  - key: "hadeethenc_category_id"
+    value: "1"
+    description: "Topic ID from the category tree."
+  - key: "hadeethenc_id"
+    value: "2962"
+    description: "Example entry with references to Sahih al-Bukhari 6864 and Sahih Muslim 1678."
+  - key: "hadeethenc_english_version"
+    value: "1.25.0"
+    description: "Version printed in the English CSV export."
+auth:
+  - id: ""
+    type: noauth
+    name: No Auth

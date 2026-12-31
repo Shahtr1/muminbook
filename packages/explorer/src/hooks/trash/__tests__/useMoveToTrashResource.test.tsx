@@ -2,13 +2,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useMoveToTrashResource } from '../useMoveToTrashResource';
-import * as services from '../../../resources.service';
+import * as services from '../../../files/resources.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
-vi.mock('../../../resources.service', () => ({
+vi.mock('../../../files/resources.service', () => ({
   moveToTrash: vi.fn(),
 }));
 
@@ -61,7 +61,7 @@ describe('useMoveToTrashResource', () => {
     it('invalidates open-file availability and nested folders after Explorer trashes a folder', async () => {
       const workspaceKey = ['workspace', 'open-files'];
       const nestedKey = ['resources', 'my-files/Study/Notes'];
-      await testQueryClient.prefetchQuery({
+      await testQueryClient.query({
         queryKey: workspaceKey,
         queryFn: async () => [],
         meta: fileAvailabilityQueryMeta,

@@ -1,7 +1,7 @@
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
-} from '../hooks/useSadaPlayback';
+} from '../playback/hooks/useSadaPlayback';
 import {
   LuRepeat,
   LuRepeat1,
@@ -9,7 +9,7 @@ import {
   LuVolume2,
   LuVolumeX,
 } from '../icons/SadaIcons';
-import { repeatLabels, repeats, shuffledQueue } from '../playback';
+import { repeatLabels, repeats, shuffledQueue } from '../playback/playback';
 import { memo } from 'react';
 import { XSlider } from '@muminbook/web/ui/forms/XSlider';
 import { SadaAction } from './SadaAction';

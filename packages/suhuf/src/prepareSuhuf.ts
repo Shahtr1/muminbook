@@ -1,4 +1,8 @@
-import { InfiniteQueryObserver, type QueryClient } from '@tanstack/react-query';
+import {
+  InfiniteQueryObserver,
+  noop,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { QuranDivisionType } from '@muminbook/core';
 import {
   getReadingPanelParams,
@@ -9,22 +13,24 @@ import { quranStructureOptions } from '@muminbook/web/reading/hooks/useQuranStru
 import { bookCatalogOptions } from '@muminbook/web/reading/hooks/useBooks';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { suhufOptions } from './hooks/useSuhuf';
-import { getWorkspacePanels } from './workspaceTabs';
+import { getWorkspacePanels } from './workspace/workspaceTabs';
 import {
-  findSavedPosition,
-  legacyPanePositions,
+  positionKey,
   panelPositionIdentity,
-} from './workspacePositionKey';
+} from './workspace/workspacePositionKey';
 
 /** Load the workspace and the initial content in its visible panels. */
 export async function prepareSuhuf(queryClient: QueryClient, id: string) {
-  void queryClient.prefetchQuery(bookCatalogOptions);
+  void queryClient.query(bookCatalogOptions).catch(noop);
   const navigation = Promise.all([
-    queryClient.prefetchQuery(quranStructureOptions),
-    queryClient.prefetchQuery(surahsOptions),
-    queryClient.prefetchQuery(juzOptions),
+    queryClient.query(quranStructureOptions).then(noop, noop),
+    queryClient.query(surahsOptions).then(noop, noop),
+    queryClient.query(juzOptions).then(noop, noop),
   ]);
-  const { config } = await queryClient.ensureQueryData(suhufOptions(id));
+  const { config } = await queryClient.query({
+    ...suhufOptions(id),
+    staleTime: 'static',
+  });
   const panelCount = config?.layout?.isSplit ? 2 : 1;
 
   await Promise.all(
@@ -39,7 +45,10 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
           panel.source,
           panel.division,
           panel.division?.divisionType === QuranDivisionType.Ruku
-            ? await queryClient.ensureQueryData(quranStructureOptions)
+            ? await queryClient.query({
+                ...quranStructureOptions,
+                staleTime: 'static',
+              })
             : undefined
         );
         if (!params) return navigation;
@@ -47,11 +56,7 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
         const identity = panelPositionIdentity(panel);
         const options = readingPagesOptions({
           ...params,
-          resumeUuid: findSavedPosition(
-            config?.positions,
-            identity,
-            legacyPanePositions(panel.direction, identity)
-          )?.uuid,
+          resumeUuid: config?.positions?.[positionKey(identity)]?.uuid,
         });
         // Keep the shared first-page request alive through the reader's initial mount.
         const observer = new InfiniteQueryObserver(queryClient, options);
@@ -59,7 +64,7 @@ export async function prepareSuhuf(queryClient: QueryClient, id: string) {
         try {
           await Promise.all([
             navigation,
-            queryClient.ensureInfiniteQueryData(options),
+            queryClient.infiniteQuery({ ...options, staleTime: 'static' }),
           ]);
         } finally {
           unsubscribe();

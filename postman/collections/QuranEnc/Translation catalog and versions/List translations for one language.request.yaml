@@ -1,0 +1,9 @@
+$kind: http-request
+description: Filter the catalog by content language.
+url: "{{quranenc_api_base}}/translations/list/{{quranenc_language}}?localization={{quranenc_language}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  localization: "{{quranenc_language}}"
+order: 2000

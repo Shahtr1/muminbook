@@ -1,0 +1,67 @@
+$kind: collection
+name: Quran Foundation APIs - Verified
+description: |-
+  Contains 111 requests verified with the production Muminbook credentials. Includes 101 Content endpoints and 10 Quick Start requests.
+
+  Fill in the local values of qf_client_id and qf_client_secret in Variables.
+
+  Send Start here > Get app access token (Content). The post-response script saves the token in qf_app_access_token.
+
+  Set qf_verse_key, qf_chapter_number, qf_translation_id, and qf_tafsir_id to reuse the requests. Open Params to enable additional filters.
+
+  API reference: https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/content-apis/
+variables:
+  - key: "qf_client_id"
+    value: ""
+    description: "Production Client ID from the Quran Foundation Developer Console."
+  - key: "qf_client_secret"
+    value: ""
+    description: "Production Client Secret. Enter it as a local value in Postman."
+  - key: "qf_api_base"
+    value: "https://apis.quran.foundation"
+    description: "Quran Foundation production API origin."
+  - key: "qf_oauth_base"
+    value: "https://oauth2.quran.foundation"
+    description: "Quran Foundation production OAuth origin."
+  - key: "qf_app_scope"
+    value: "content"
+    description: "Content scopes approved for this app, separated with spaces. Existing clients may use content."
+  - key: "qf_app_access_token"
+    value: ""
+    description: "Set by Get app access token (Content)."
+  - key: "qf_chapter_number"
+    value: "2"
+    description: "Surah number for chapter-based Quran requests."
+  - key: "qf_verse_key"
+    value: "2:9"
+    description: "Verse key in surah:ayah format."
+  - key: "qf_translation_id"
+    value: "20"
+    description: "Translation resource ID. 20 selects Saheeh International."
+  - key: "qf_tafsir_id"
+    value: "169"
+    description: "Tafsir resource ID. 169 selects Ibn Kathir (Abridged)."
+  - key: "qf_script"
+    value: "indopak_nastaleeq"
+    description: "Script for the generic Quran scripture endpoint."
+  - key: "qf_language"
+    value: "en"
+    description: "Language for resource names and metadata."
+  - key: "qf_recitation_id"
+    value: "7"
+    description: "Ayah recitation ID from the recitations catalog."
+  - key: "qf_sync_resources"
+    value: "translations:20"
+    description: "Resource selector for the first public Content Sync request."
+  - key: "qf_snapshot_group"
+    value: "translations"
+    description: "Resource group for a snapshot."
+  - key: "qf_snapshot_id"
+    value: "20"
+    description: "Resource ID within the selected snapshot group."
+  - key: "qf_footnote_id"
+    value: "312379"
+    description: "Footnote ID from the Saheeh International translation of Al-Fatihah."
+  - key: "qf_question_id"
+    value: "564"
+    description: "Quran Answers question ID returned for ayah 2:9."

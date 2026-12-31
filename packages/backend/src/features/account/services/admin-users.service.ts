@@ -34,30 +34,12 @@ const accountFields = {
 } as const;
 
 function withAccountStatus<
-  T extends Pick<
-    UserDocument,
-    | 'accountStatus'
-    | 'accountStatusChangedAt'
-    | 'deletionRequestedAt'
-    | 'createdAt'
-  >,
+  T extends Pick<UserDocument, 'accountStatus' | 'deletionRequestedAt'>,
 >(user: T) {
-  const {
-    accountStatus,
-    accountStatusChangedAt,
-    deletionRequestedAt,
-    ...account
-  } = user;
+  const { accountStatus, deletionRequestedAt, ...account } = user;
   return {
     ...account,
     accountStatus: accountStatus ?? 'active',
-    accountStatusChangedAt:
-      accountStatusChangedAt ??
-      (accountStatus === 'deleting'
-        ? deletionRequestedAt
-        : accountStatus == null
-          ? account.createdAt
-          : undefined),
   };
 }
 
@@ -154,7 +136,7 @@ export async function listAdminUsers(
     const field = {
       createdAt: 'createdAt',
       lastSignInAt: 'lastSignInAt',
-      accountStatusChangedAt: 'statusDate',
+      accountStatusChangedAt: 'accountStatusChangedAt',
     }[query.searchField];
     columnFilters.push({
       $match: validDate
@@ -169,41 +151,16 @@ export async function listAdminUsers(
     access: { accessStatus: direction, _id: direction },
     createdAt: { createdAt: direction, _id: direction },
     lastSignInAt: { lastSignInAt: direction, _id: direction },
-    accountStatusChangedAt: { statusDate: direction, _id: direction },
-  } satisfies Record<string, PipelineStage.Sort['$sort']>;
-  const statusDate: PipelineStage.Set = {
-    $set: {
-      statusDate: {
-        $ifNull: [
-          '$accountStatusChangedAt',
-          {
-            $switch: {
-              branches: [
-                {
-                  case: { $eq: ['$accountStatus', 'deleting'] },
-                  then: '$deletionRequestedAt',
-                },
-                {
-                  case: { $eq: [{ $ifNull: ['$accountStatus', null] }, null] },
-                  then: '$createdAt',
-                },
-              ],
-              default: null,
-            },
-          },
-        ],
-      },
+    accountStatusChangedAt: {
+      accountStatusChangedAt: direction,
+      _id: direction,
     },
-  };
+  } satisfies Record<string, PipelineStage.Sort['$sort']>;
   const needsRoles = Boolean(query.role || accessSearch);
-  const needsStatusDate =
-    sortField === 'accountStatusChangedAt' ||
-    query.searchField === 'accountStatusChangedAt';
   const users = await UserModel.aggregate<
     Pick<UserDocument, keyof typeof accountFields | '_id'> & { roles: string[] }
   >([
     { $match: filter },
-    ...(needsStatusDate ? [statusDate] : []),
     ...(sortField === 'access'
       ? [{ $set: { accessStatus: { $ifNull: ['$accountStatus', 'active'] } } }]
       : []),

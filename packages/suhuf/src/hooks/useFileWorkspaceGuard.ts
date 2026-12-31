@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import { ModalContext } from '@muminbook/web/ui/modals/ModalContext';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { getFileWorkspace } from '../suhuf.service';
+import { getFileWorkspace } from '../services/suhuf.service';
 
 export function useFileWorkspaceGuard(
   suhufId: string,

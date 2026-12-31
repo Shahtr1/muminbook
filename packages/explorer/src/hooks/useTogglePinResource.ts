@@ -4,8 +4,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { togglePin } from '../resources.service';
-import type { Resource } from '../types';
+import { togglePin } from '../files/resources.service';
+import type { Resource } from '../files/types';
 
 const pinMutation = { mutationKey: ['explorer', 'toggle-pin'], exact: true };
 

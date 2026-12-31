@@ -9,7 +9,7 @@ import { suhufWindowAppearance } from '../../suhufIdentity';
 import {
   createAyahSelectionStore,
   SuhufRecitationContext,
-} from '../../SuhufRecitationContext';
+} from '../../recitation/SuhufRecitationContext';
 import { MaximizedReadingControls } from './MaximizedReadingControls';
 import { WorkspaceAction } from './WorkspaceAction';
 import { ReadingToolbarsToggle } from './ReadingToolbarsToggle';

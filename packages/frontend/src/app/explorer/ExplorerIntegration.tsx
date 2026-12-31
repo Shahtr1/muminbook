@@ -5,7 +5,7 @@ import {
   ExplorerRoutesProvider,
 } from '@muminbook/explorer';
 import { getBookWorkspaces, suhufIdentity } from '@muminbook/suhuf';
-import { useOpenLibrarySource } from '../suhuf/hooks/useOpenLibrarySource';
+import { useOpenLibrarySource } from '../window-apps/suhuf/hooks/useOpenLibrarySource';
 import useAuth from '@/features/auth/useAuth';
 import { useAndroidBookDownloads } from './useAndroidBookDownloads';
 
