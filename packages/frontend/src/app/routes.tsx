@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { usePreloadLibraryBookCovers } from './explorer/hooks/usePreloadLibraryBookCovers';
-import { useWindowApps } from './windows/hooks/useWindowApps';
+import { useWindowApps } from './routes/hooks/useWindowApps';
 import { isAndroidApp } from './platform/platform';
 import { SignedInLayout } from './routes/SignedInLayout';
 import { usePresentedWindowLocation } from './windows/hooks/usePresentedWindowLocation';

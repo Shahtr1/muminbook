@@ -1,3 +1,4 @@
+import { useUpdatePlaybackSessions } from '@muminbook/sada';
 import { ModalProvider } from '@muminbook/web/ui/modals/ModalProvider';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { matchPath } from 'react-router-dom';
@@ -10,17 +11,15 @@ import { getWindowAppForPath } from '../windows/getWindowAppForPath';
 import type { WindowApp } from '../windows/types';
 import { explorerRoute } from './signed-in.routes';
 
-export function SignedInLayout({
-  pathname,
-  windowApps,
-  animateWindow,
-  preparingPath,
-}: {
+type SignedInLayoutProps = {
   pathname: string;
   windowApps: Partial<Record<string, WindowApp>>;
   animateWindow: boolean;
   preparingPath?: string;
-}) {
+};
+
+export function SignedInLayout(props: SignedInLayoutProps) {
+  const { pathname, windowApps } = props;
   const windowApp = getWindowAppForPath(windowApps, pathname);
   const appearance = windowApp
     ? {
@@ -29,20 +28,7 @@ export function SignedInLayout({
           windowApp.appearance?.loadingIcon ?? windowApp.identity.icon,
       }
     : undefined;
-  const explorerBasePath = `/${explorerRoute}`;
-
-  const shell = (
-    <ExplorerIntegration basePath={explorerBasePath}>
-      <AppContainer
-        windowApps={windowApps}
-        animateWindow={animateWindow}
-        preparingPath={preparingPath}
-        nonWindowAnalyticsApp={
-          matchPath(`${explorerBasePath}/*`, pathname) ? 'explorer' : undefined
-        }
-      />
-    </ExplorerIntegration>
-  );
+  const shell = <SignedInShell {...props} />;
 
   return (
     <WindowAppearanceContext.Provider value={appearance}>
@@ -56,5 +42,33 @@ export function SignedInLayout({
         </RequireSession>
       </ModalProvider>
     </WindowAppearanceContext.Provider>
+  );
+}
+
+function SignedInShell({
+  pathname,
+  windowApps,
+  animateWindow,
+  preparingPath,
+}: SignedInLayoutProps) {
+  const updatePlaybackSessions = useUpdatePlaybackSessions();
+  const explorerBasePath = `/${explorerRoute}`;
+
+  return (
+    <ExplorerIntegration basePath={explorerBasePath}>
+      <AppContainer
+        windowApps={windowApps}
+        animateWindow={animateWindow}
+        preparingPath={preparingPath}
+        nonWindowAnalyticsApp={
+          matchPath(`${explorerBasePath}/*`, pathname) ? 'explorer' : undefined
+        }
+        clearPlayback={(sessionId) => {
+          updatePlaybackSessions((id) =>
+            id === sessionId ? { type: 'reset' } : undefined
+          );
+        }}
+      />
+    </ExplorerIntegration>
   );
 }

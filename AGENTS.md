@@ -184,7 +184,7 @@ Apply DRY and keep a single source of truth for each UI pattern. Reuse a compone
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
-Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Compose the registrations in [`useWindowApps`](packages/frontend/src/app/windows/hooks/useWindowApps.ts) using the shared [`WindowApp` contract](packages/frontend/src/app/windows/types.ts).
+Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Compose the registrations at the route entry point in [`useWindowApps`](packages/frontend/src/app/routes/hooks/useWindowApps.ts) using the shared [`WindowApp` contract](packages/frontend/src/app/windows/types.ts). Pass registrations and host callbacks to the window shell so it can work with the same contract for every app.
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
 

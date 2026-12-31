@@ -1839,7 +1839,7 @@ test('window close confirmations use the foreground app from the header and tab 
   await expect(study).toHaveCount(0);
 });
 
-test('Sada minimizes to the previous page and can reopen the active session', async ({
+test('Sada preserves playback on minimize and clears it on close', async ({
   page,
 }, info) => {
   test.skip(info.project.name !== 'desktop');
@@ -1890,6 +1890,11 @@ test('Sada minimizes to the previous page and can reopen the active session', as
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page).toHaveURL('/dashboard?from=sada#previous');
   await expect(tab).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Sada', exact: true }).click();
+  await expect(row).toBeVisible();
+  await expect(row).not.toHaveAttribute('aria-current', 'true');
+  await expect(pause).toHaveCount(0);
 });
 
 test('Sada opens its shared window and tab while restoring a saved view', async ({

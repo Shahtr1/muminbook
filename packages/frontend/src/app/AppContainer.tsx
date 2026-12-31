@@ -3,7 +3,6 @@ import { runAfterInterruption } from '@muminbook/web/navigation/interruptionGuar
 import { Flex } from '@chakra-ui/react';
 import { Outlet } from 'react-router-dom';
 import type { AnalyticsApp } from '@muminbook/core';
-import { useUpdatePlaybackSessions } from '@muminbook/sada';
 import useAuth from '@/features/auth/useAuth';
 import { Navbar } from '@/app/navigation/Navbar';
 import { WindowNavbar } from '@/app/navigation/WindowNavbar';
@@ -29,18 +28,19 @@ export const AppContainer = ({
   animateWindow,
   preparingPath,
   nonWindowAnalyticsApp,
+  clearPlayback,
 }: {
   windowApps: Partial<Record<string, WindowApp>>;
   animateWindow: boolean;
   preparingPath?: string;
   nonWindowAnalyticsApp?: AnalyticsApp;
+  clearPlayback: (sessionId: string) => void;
 }) => {
   const { surface } = useSemanticColors();
   const waitingForBackend = useSyncExternalStore(
     subscribeToBackend,
     isWaitingForBackend
   );
-  const updatePlaybackSessions = useUpdatePlaybackSessions();
   const {
     tabs,
     activeWindowId,
@@ -51,11 +51,7 @@ export const AppContainer = ({
     openWindow,
     minimizeWindow,
     closeWindow,
-  } = useWindowNavigation(windowApps, preparingPath, (sessionId) => {
-    updatePlaybackSessions((id) =>
-      id === sessionId ? { type: 'reset' } : undefined
-    );
-  });
+  } = useWindowNavigation(windowApps, preparingPath, clearPlayback);
   const { user } = useAuth({ enabled: false });
   useAppUsage(user?._id, windowApp?.analyticsApp ?? nonWindowAnalyticsApp);
   const { frameRef, tabBarRef, leaveWindow } = useWindowTransition(
