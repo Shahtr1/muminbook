@@ -16,6 +16,12 @@ import {
 } from '@muminbook/explorer-server';
 import { booksCatalog } from '../../books/seed/booksCatalog.js';
 
+async function collectRows(rows: AsyncIterable<unknown>) {
+  const result: unknown[] = [];
+  for await (const row of rows) result.push(row);
+  return result;
+}
+
 const mongoUri = process.env.MUMINBOOK_ACCOUNT_TEST_MONGO_URI;
 describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
   beforeAll(async () => {
@@ -65,13 +71,9 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
     await ensureGuidedStudy(owner, services);
     await ensureGuidedStudy(owner, services);
     expect(windows.size).toBe(1);
-    const resources: unknown[] = [];
-    for await (const resource of listOwnedExplorerData(owner))
-      resources.push(resource);
+    const resources = await collectRows(listOwnedExplorerData(owner));
     expect(resources).toHaveLength(9);
-    const workspaces: unknown[] = [];
-    for await (const workspace of listOwnedSuhufData(owner))
-      workspaces.push(workspace);
+    const workspaces = await collectRows(listOwnedSuhufData(owner));
     expect(workspaces).toEqual([
       expect.objectContaining({
         title: 'The Nearness of Allah — A Study of Ibn Kathir',
@@ -106,11 +108,9 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
     ).toEqual([]);
     expect(workspaceId).toBeDefined();
     await deleteSuhuf(workspaceId!, owner);
-    expect(await Array.fromAsync(listOwnedSuhufData(owner))).toEqual([]);
-    expect(await Array.fromAsync(listOwnedSuhufAnnotations(owner))).toEqual([]);
-    expect(await Array.fromAsync(listOwnedExplorerData(owner))).toEqual(
-      resources
-    );
+    expect(await collectRows(listOwnedSuhufData(owner))).toEqual([]);
+    expect(await collectRows(listOwnedSuhufAnnotations(owner))).toEqual([]);
+    expect(await collectRows(listOwnedExplorerData(owner))).toEqual(resources);
     expect(await findDocumentBacklinks(owner, address('sahih', 193))).toEqual(
       matches
     );
