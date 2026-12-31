@@ -2,9 +2,10 @@ import { Button, Flex, Stack, Text } from '@chakra-ui/react';
 import { createNameSearch, getSurahSearchAliases } from '@muminbook/core';
 import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
 import type { Surah } from '@muminbook/web/reading/types';
+import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
-import { XTable } from '@muminbook/web/ui/table/XTable';
+import { XTable, type XTableColumn } from '@muminbook/web/ui/table/XTable';
 import { useRef, useState } from 'react';
 import { useFamilyTreeReferenceColors } from './FamilyTreeReferenceDialog';
 import { FamilyTreeArabicName } from './FamilyTreeArabicName';
@@ -26,6 +27,7 @@ export function FamilyTreeSurahs({
   const { surahs, isPending, isPaused, isError, isFetching, refetch } =
     useSurahs();
   const [query, setQuery] = useState('');
+  const compact = useSafeBreakpointValue({ base: true, md: false }) ?? false;
   const tableScroll = useRef<HTMLDivElement>(null);
   const { accent, accentSurface, accentBorder, text } =
     useFamilyTreeReferenceColors();
@@ -65,6 +67,7 @@ export function FamilyTreeSurahs({
       />
       <XTable
         flex={1}
+        tableProps={{ w: 'full' }}
         borderColor={accentBorder}
         scrollLabel="Surah list"
         rows={rows}
@@ -83,8 +86,8 @@ export function FamilyTreeSurahs({
             px: { base: 2.5, md: 4 },
             textAlign: 'center',
           },
-          '& th:nth-of-type(3), & td:nth-of-type(3)': {
-            display: { base: 'none', md: 'table-cell' },
+          '& th:last-of-type > div': {
+            justifyContent: { base: 'center', md: 'flex-start' },
           },
         }}
         columns={[
@@ -92,7 +95,7 @@ export function FamilyTreeSurahs({
             id: 'number',
             label: 'Number',
             header: '#',
-            width: '3rem',
+            width: { base: '2.5rem', md: '3rem' },
             render: (row) => <Text color={text.secondary}>{row.uuid}</Text>,
           },
           {
@@ -100,7 +103,7 @@ export function FamilyTreeSurahs({
             label: 'Surah',
             render: (row) => (
               <Stack gap={0}>
-                <Flex wrap="wrap" align="center" gapX={3}>
+                <Flex wrap="wrap" align="center" gapX={{ base: 2, md: 3 }}>
                   <Text fontWeight="semibold">
                     {row.transliteration || row.name}
                   </Text>
@@ -114,27 +117,37 @@ export function FamilyTreeSurahs({
                   {isRevelationPlace(row.revelationPlace) && (
                     <SurahRevelation place={row.revelationPlace} />
                   )}
-                  <Text color={text.secondary} fontSize="xs" hideFrom="md">
-                    {row.meaning}
-                  </Text>
+                  {compact && (
+                    <Text color={text.secondary} fontSize="xs">
+                      {row.meaning}
+                    </Text>
+                  )}
                 </Flex>
               </Stack>
             ),
           },
-          {
-            id: 'meaning',
-            label: 'Meaning',
-            render: (row) => <Text color={text.secondary}>{row.meaning}</Text>,
-          },
+          ...(compact
+            ? []
+            : [
+                {
+                  id: 'meaning',
+                  label: 'Meaning',
+                  render: (row) => (
+                    <Text color={text.secondary}>{row.meaning}</Text>
+                  ),
+                } satisfies XTableColumn<Surah>,
+              ]),
           {
             id: 'open',
             label: 'Open in Suhuf',
-            width: '8.5rem',
+            header: compact ? 'Open' : undefined,
+            width: { base: '4rem', md: '8.5rem' },
             render: (row) => (
               <Button
                 size="sm"
                 variant="ghost"
                 minW="10"
+                minH={{ base: 10, md: 'auto' }}
                 color={accent}
                 _hover={{ bg: accentSurface }}
                 aria-label={`Open ${row.transliteration || row.name} in Suhuf`}

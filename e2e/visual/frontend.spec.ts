@@ -8024,9 +8024,36 @@ for (const mode of ['light', 'dark'] as const) {
       await surahs.focus();
       await page.keyboard.press('Enter');
       const tableDialog = page.getByRole('dialog', { name: 'Surahs' });
-      await expect(
-        tableDialog.getByRole('columnheader', { name: 'Open in Suhuf' })
-      ).toBeVisible();
+      const compactSurahTable = page.viewportSize()!.width < 768;
+      const openColumn = tableDialog.getByRole('columnheader', {
+        name: compactSurahTable ? 'Open' : 'Open in Suhuf',
+        exact: true,
+      });
+      await expect(openColumn).toBeVisible();
+      await expect(tableDialog.getByRole('columnheader')).toHaveCount(
+        compactSurahTable ? 3 : 4
+      );
+      const surahList = tableDialog.getByRole('region', { name: 'Surah list' });
+      if (compactSurahTable) {
+        const bodyRow = tableDialog.getByRole('row').nth(1);
+        await expect(
+          bodyRow.getByText('The Opening', { exact: true })
+        ).toBeVisible();
+        const action = bodyRow.getByRole('button', {
+          name: 'Open Al-Faatiha in Suhuf',
+        });
+        await expect(action).toBeInViewport();
+        const listBox = (await surahList.boundingBox())!;
+        const openBox = (await openColumn.boundingBox())!;
+        expect(
+          Math.abs(openBox.x + openBox.width - listBox.x - listBox.width)
+        ).toBeLessThan(16);
+        await expect
+          .poll(() =>
+            surahList.evaluate((list) => list.scrollWidth - list.clientWidth)
+          )
+          .toBe(0);
+      }
       await expect(tableDialog.getByRole('row').nth(1)).toContainText(
         'Al-Faatiha'
       );
@@ -8056,7 +8083,6 @@ for (const mode of ['light', 'dark'] as const) {
       });
       await closeSurahs.click({ trial: true });
       await reviewScreenshot(page, `family-tree-surahs-${mode}.png`);
-      const surahList = tableDialog.getByRole('region', { name: 'Surah list' });
       await expect(tableDialog.getByText('114 surahs')).toBeVisible();
       await expect(
         tableDialog.getByRole('button', { name: 'Next' })
