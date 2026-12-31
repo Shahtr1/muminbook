@@ -33,6 +33,7 @@ export function WorkspaceLayout({
 }) {
   const { layout, updateLayout, maximizedArea, sourceLink } =
     useSuhufWorkspaceContext();
+
   useEffect(() => {
     if (!historyOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -41,34 +42,44 @@ export function WorkspaceLayout({
     window.addEventListener('keydown', closeOnEscape);
     return () => window.removeEventListener('keydown', closeOnEscape);
   }, [historyOpen, onCloseHistory]);
+
   const { surface } = useSemanticColors();
   const [workspace, width] = useParentWidth();
   const [panes, paneSize] = useWorkspacePaneSize();
+
   const bottomId = useId();
+
   const open = Boolean(layout.isBottomTabOpen);
+
   const narrowScreen =
     useSafeBreakpointValue({ base: true, sm: false }) ?? false;
+
   const paneMinimum =
     useSafeBreakpointValue(workspacePaneMinWidth) ?? workspacePaneMinWidth.base;
+
   const stacked =
     narrowScreen ||
     (paneSize.width > 0 && paneSize.width < paneMinimum * 2 + workspaceGutter);
+
   const upperMinimum =
     stacked && (layout.isSplit || sourceLink)
       ? workspacePaneMinHeight * 2 + workspaceGutter
       : workspacePaneMinHeight;
+
   const minimumHeight =
     maximizedArea === 'bottom-panel'
       ? workspacePaneMinHeight
       : maximizedArea === 'reader'
         ? upperMinimum
         : upperMinimum + workspacePaneMinHeight + workspaceGutter;
+
   const { min, max } = workspaceResizeRange(
     paneSize.height,
     workspacePaneMinHeight,
     upperMinimum,
     65
   );
+
   const size = Math.max(min, Math.min(max, layout.bottomPanelSize ?? 25));
 
   return (

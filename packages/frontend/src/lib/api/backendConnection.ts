@@ -3,12 +3,14 @@ import { isNativeApp } from '@/app/platform/platform';
 import { backendStartupPolicy } from './backendStartupPolicy';
 
 const apiUrl = import.meta.env.VITE_API_URL;
+
 let apiOrigin: string | undefined;
 try {
   apiOrigin = new URL(apiUrl).origin;
 } catch {
   // A missing or relative API URL opts out of hosted startup checks.
 }
+
 const settingsUrl = isNativeApp
   ? `${siteOrigin}${backendStartupPolicy.settingsPath}`
   : backendStartupPolicy.settingsPath;
@@ -67,9 +69,11 @@ async function fetchJson(url: string, timeout: number) {
 
 function wakeUpEnabled() {
   if (import.meta.env.MODE === 'mobile-local') return Promise.resolve(false);
+
   const productionClient =
     import.meta.env.PROD &&
     (isNativeApp || window.location.origin === siteOrigin);
+
   if (!apiOrigin || (!productionClient && import.meta.env.MODE !== 'test')) {
     return Promise.resolve(false);
   }

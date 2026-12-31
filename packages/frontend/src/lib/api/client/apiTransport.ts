@@ -26,6 +26,7 @@ export const apiOptions = {
     if (isNativeApp && config.timeout && config.timeout < nativeTimeout) {
       return adapter(config);
     }
+
     const send = async (startupEnabled: boolean) => {
       if (config.signal?.aborted) throw new axios.CanceledError();
       const response = await adapter(config);
@@ -42,6 +43,7 @@ export const apiOptions = {
       }
       return response;
     };
+
     return withBackendStartup(
       send,
       isSafeMethod(config.method) ? isGatewayError : undefined

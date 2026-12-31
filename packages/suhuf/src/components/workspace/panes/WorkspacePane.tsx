@@ -29,8 +29,11 @@ export function WorkspacePane({
     finishSourceLink: finishLinkSelection,
     panels: workspacePanes,
   } = useSuhufWorkspaceContext();
+
   const { surface } = useSemanticColors();
+
   const [paneRef, width] = useParentWidth();
+
   const canFocus = (event: {
     target: EventTarget;
     currentTarget: EventTarget;
@@ -41,6 +44,7 @@ export function WorkspacePane({
     event.currentTarget instanceof Element &&
     event.currentTarget.contains(event.target) &&
     !event.target.closest('[data-pane-tab-control]');
+
   const isAction = (target: EventTarget) =>
     target instanceof Element &&
     Boolean(
@@ -48,6 +52,7 @@ export function WorkspacePane({
         'button, a[href], input, select, textarea, summary, [role="button"], [role="tab"], [role="menuitem"], [role="option"]'
       )
     );
+
   const focus = (event: {
     target: EventTarget;
     currentTarget: EventTarget;
@@ -55,6 +60,7 @@ export function WorkspacePane({
     if (!canFocus(event) || isAction(event.target)) return;
     focusPanel(pane.direction);
   };
+
   function renderTabsOrLinkPicker() {
     const isPaneWithSelectedText = linkSelection?.direction === pane.direction;
     if (!linkSelection || isPaneWithSelectedText) {

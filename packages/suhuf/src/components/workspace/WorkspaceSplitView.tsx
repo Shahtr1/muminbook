@@ -22,36 +22,48 @@ export function WorkspaceSplitView({
 }) {
   const { layout, panels, updateLayout, maximizedArea, sourceLink } =
     useSuhufWorkspaceContext();
+
   const [split, { width, height }] = useWorkspacePaneSize(
     stacked ? 'height' : 'width'
   );
+
   const primaryId = useId();
+
   const ratioKey = stacked ? 'mobileSplitRatio' : 'splitRatio';
+
   const [selectionSizes, setSelectionSizes] = useState<{
     request: NonNullable<typeof sourceLink>;
     ratios: Partial<Record<'mobileSplitRatio' | 'splitRatio', number>>;
   }>();
+
   useEffect(() => {
     if (!sourceLink) setSelectionSizes(undefined);
   }, [sourceLink]);
+
   const [first, second] = layout[ratioKey] ?? [];
+
   const normalSize =
     Number.isFinite(first) && Number.isFinite(second) && first + second > 0
       ? Math.round((100 * first) / (first + second))
       : stacked
         ? 50
         : 75;
+
   const saved =
     sourceLink && selectionSizes?.request === sourceLink
       ? (selectionSizes.ratios[ratioKey] ?? normalSize)
       : normalSize;
+
   const minimum = stacked ? workspacePaneMinHeight : paneMinimum;
+
   const { min, max } = workspaceResizeRange(
     stacked ? height : width,
     minimum,
     minimum
   );
+
   const size = Math.max(min, Math.min(max, saved));
+
   const secondPanel = layout.isSplit || sourceLink ? panels[1] : undefined;
 
   return (

@@ -21,6 +21,7 @@ for (const client of [API, refreshClient]) {
 }
 
 refreshClient.interceptors.response.use((response) => response.data);
+
 API.interceptors.response.use(
   (response) => response.data,
   session.handleResponseError

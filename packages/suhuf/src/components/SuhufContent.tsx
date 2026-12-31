@@ -52,12 +52,16 @@ export const SuhufContent = ({
     setMaximizedArea,
     onQuranReciterChanged,
   } = useSuhufWorkspaceContext();
+
   const { colors, save, recordingSetId, loading } =
     useQuranReadingPreferences();
+
   const hasMaximizedArea = maximizedArea !== null;
   const isReaderMaximized = maximizedArea === 'reader';
+
   const [selectionStore] = useState(createAyahSelectionStore);
   const [historyOpen, setHistoryOpen] = useState(false);
+
   useLayoutEffect(() => {
     if (!hasMaximizedArea) return;
     onFocusModeChange?.(true);
@@ -76,6 +80,7 @@ export const SuhufContent = ({
   );
 
   const SplitIcon = isSmallScreen ? SplitVerticalSVG : SplitHorizontalSVG;
+
   const splitControl = (
     <WorkspaceLayoutToggle
       label="Toggle split"
