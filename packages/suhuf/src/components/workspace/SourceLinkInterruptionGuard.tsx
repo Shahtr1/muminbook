@@ -27,6 +27,22 @@ export function SourceLinkInterruptionGuard() {
       setOpen(false);
     };
   }, [sourceLink]);
+  useEffect(() => {
+    if (!sourceLink) return;
+    function cancel(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) finishSourceLink();
+    }
+    function confirmLeave(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    window.addEventListener('keydown', cancel);
+    window.addEventListener('beforeunload', confirmLeave);
+    return () => {
+      window.removeEventListener('keydown', cancel);
+      window.removeEventListener('beforeunload', confirmLeave);
+    };
+  }, [sourceLink, finishSourceLink]);
+
   function answer(cancelSelection: boolean) {
     const done = resolve.current;
     resolve.current = undefined;
