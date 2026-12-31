@@ -2,7 +2,7 @@ import { ChakraProvider, defaultSystem } from '@chakra-ui/react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { XSearch } from '../XSearch';
-import { AppearanceProvider } from '../theme/ColorMode';
+import { AppearanceProvider } from '../theme/appearance/AppearanceProvider';
 
 afterEach(cleanup);
 

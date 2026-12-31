@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ResponsiveActionBar } from '../ResponsiveActionBar';
-import { AppearanceProvider } from '../theme/ColorMode';
+import { AppearanceProvider } from '../theme/appearance/AppearanceProvider';
 
 vi.mock('../hooks/useParentWidth', () => ({
   useParentWidth: () => [null, 34],

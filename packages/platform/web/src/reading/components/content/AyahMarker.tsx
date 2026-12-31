@@ -1,5 +1,5 @@
 import { Box, chakra } from '@chakra-ui/react';
-import { useColorModeValue } from '../../../ui/theme/ColorMode';
+import { useColorModeValue } from '../../../ui/theme/appearance/hooks/useColorMode';
 import { toArabicNumeral } from '../../toArabicNumeral';
 import type { SourceAyahMarker } from '../../types';
 

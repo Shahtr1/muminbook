@@ -87,7 +87,7 @@
     "./ui/sidebar/SidebarTabBar": "./src/ui/sidebar/SidebarTabBar.tsx",
     "./ui/table/XTable": "./src/ui/table/XTable.tsx",
     "./ui/table/TablePagination": "./src/ui/table/TablePagination.tsx",
-    "./ui/theme/ColorMode": "./src/ui/theme/ColorMode.tsx",
+    "./ui/theme/ColorMode": "./src/ui/theme/appearance/index.ts",
     "./ui/theme/DesignProvider": "./src/ui/theme/DesignProvider.tsx",
     "./ui/theme/WindowAppearanceContext": "./src/ui/theme/WindowAppearanceContext.ts",
     "./ui/theme/WindowTabAppearance": "./src/ui/theme/WindowTabAppearance.ts",

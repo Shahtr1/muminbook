@@ -1,6 +1,6 @@
 import { ChakraProvider } from '@chakra-ui/react';
 import { useEffect, type ReactNode } from 'react';
-import { AppearanceProvider } from './ColorMode';
+import { AppearanceProvider } from './appearance/AppearanceProvider';
 import system from './system';
 import './fonts.css';
 

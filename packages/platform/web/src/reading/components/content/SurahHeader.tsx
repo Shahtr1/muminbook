@@ -1,6 +1,6 @@
 import { Box, chakra } from '@chakra-ui/react';
 import { useState } from 'react';
-import { useColorModeValue } from '../../../ui/theme/ColorMode';
+import { useColorModeValue } from '../../../ui/theme/appearance/hooks/useColorMode';
 import { Tooltip } from '../../../ui/tooltip';
 import { SurahTitleFrame } from '../../icons/SurahTitleFrame';
 import { AyahMarker } from './AyahMarker';

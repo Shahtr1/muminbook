@@ -8,7 +8,7 @@ import {
 import { useSemanticColors } from '../useSemanticColors';
 
 const { colorMode } = vi.hoisted(() => ({ colorMode: vi.fn() }));
-vi.mock('../../ColorMode', () => ({
+vi.mock('../../appearance/hooks/useColorMode', () => ({
   useColorMode: () => ({ colorMode: colorMode() }),
 }));
 

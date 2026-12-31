@@ -1,6 +1,6 @@
 import { Tooltip } from '../../../ui/tooltip';
 import type { ListRootProps } from '@chakra-ui/react';
-import { useColorMode } from '../../../ui/theme/ColorMode';
+import { useColorMode } from '../../../ui/theme/appearance/hooks/useColorMode';
 import type { CSSProperties, ReactNode } from 'react';
 import React, { useMemo } from 'react';
 import { Box, Flex, List, Text } from '@chakra-ui/react';

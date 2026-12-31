@@ -1,14 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from 'react';
-
-type ColorMode = 'light' | 'dark';
-type Appearance = ColorMode | 'system';
+import { useEffect, useState } from 'react';
+import type { Appearance, ColorMode } from '../appearanceContext';
 
 const webKey = 'chakra-ui-color-mode';
 export const appearanceKey = 'muminbook-appearance';
@@ -24,31 +15,12 @@ function getDeviceMode(): ColorMode {
   return window.matchMedia?.(darkPreference).matches ? 'dark' : 'light';
 }
 
-const AppearanceContext = createContext<{
-  colorMode: ColorMode;
-  preference: Appearance;
-  setColorMode: (appearance: Appearance) => void;
-} | null>(null);
-
-export function AppearanceProvider({
-  children,
-  native = false,
-}: {
-  children: ReactNode;
-  native?: boolean;
-}) {
+export function useAppearancePreference(native: boolean) {
   const [preference, setPreference] = useState(() =>
     getInitialPreference(native)
   );
   const [systemMode, setSystemMode] = useState(getDeviceMode);
   const colorMode = preference === 'system' ? systemMode : preference;
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle('dark', colorMode === 'dark');
-    root.classList.toggle('light', colorMode === 'light');
-    root.style.colorScheme = colorMode;
-  }, [colorMode]);
 
   useEffect(() => {
     if (!native) return;
@@ -73,26 +45,5 @@ export function AppearanceProvider({
     setPreference(mode);
   }
 
-  return (
-    <AppearanceContext.Provider value={{ colorMode, preference, setColorMode }}>
-      {children}
-    </AppearanceContext.Provider>
-  );
-}
-
-export function useColorMode() {
-  const appearance = useContext(AppearanceContext);
-  if (!appearance) throw new Error('Missing AppearanceProvider');
-  const { colorMode, preference, setColorMode } = appearance;
-  return {
-    colorMode,
-    preference,
-    setColorMode,
-    toggleColorMode: () =>
-      setColorMode(colorMode === 'light' ? 'dark' : 'light'),
-  };
-}
-
-export function useColorModeValue<T, U>(light: T, dark: U) {
-  return useColorMode().colorMode === 'dark' ? dark : light;
+  return { colorMode, preference, setColorMode };
 }
