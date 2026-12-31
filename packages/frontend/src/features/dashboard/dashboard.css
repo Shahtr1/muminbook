@@ -322,6 +322,25 @@
   min-height: 0;
   gap: 12px;
 }
+.dashboard-ayah-scroll-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.dashboard-card .dashboard-ayah-scroll-cue {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-end: 0;
+  background: var(--dashboard-accent);
+  color: var(--dashboard-fill);
+  font-size: 0.8rem;
+}
+.dashboard-card .dashboard-ayah-scroll-cue:hover {
+  background: var(--dashboard-accent);
+  color: var(--dashboard-fill);
+  text-decoration: underline;
+}
 .dashboard-ayah-text {
   flex: 1;
   min-height: 0;

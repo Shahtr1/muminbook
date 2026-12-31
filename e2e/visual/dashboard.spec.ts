@@ -34,6 +34,65 @@ const dailyPassages = {
 };
 
 for (const mode of ['light', 'dark'] as const) {
+  test(`dashboard cues a hidden Quran translation in ${mode} mode`, async ({
+    page,
+  }, info) => {
+    const ayah = dailyPassages.ayah.ayat[0];
+    const shortTranslation = 'Short prayer translation fixture.';
+    await sadaSession(page, {
+      '/books/quran-dashboard': {
+        ...dailyPassages,
+        ayah: {
+          ...dailyPassages.ayah,
+          ayat: [{ ...ayah, text: Array(12).fill(ayah.text).join(' ') }],
+        },
+        dua: {
+          ...dailyPassages.dua,
+          ayat: [
+            {
+              ...dailyPassages.dua.ayat[0],
+              text: ayah.text,
+              translation: shortTranslation,
+            },
+          ],
+        },
+      },
+    });
+    await page.addInitScript(
+      (theme) => localStorage.setItem('chakra-ui-color-mode', theme),
+      mode
+    );
+    await page.goto('/dashboard');
+    const card = page.locator('[data-dashboard-card="ayah"]');
+    const viewport = card.getByRole('region', {
+      name: 'Quran passage and translation',
+    });
+    const cue = card.getByRole('button', { name: 'Scroll to translation' });
+    const translation = card.getByText(ayah.translation);
+
+    await expect(cue).toBeVisible();
+    const footer = (await card.locator('footer').boundingBox())!;
+    const cueBox = (await cue.boundingBox())!;
+    expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(footer.y);
+    const screenshot = info.outputPath('translation-scroll-cue.png');
+    await card.screenshot({ path: screenshot });
+    await info.attach('Quran translation scroll cue', {
+      path: screenshot,
+      contentType: 'image/png',
+    });
+    await expect(translation).not.toBeInViewport();
+    await cue.press('Enter');
+    await expect(translation).toBeInViewport();
+    await expect(cue).toHaveCount(0);
+    await expect(viewport).toBeFocused();
+
+    await viewport.evaluate((element) => (element.scrollTop = 0));
+    await expect(cue).toBeVisible();
+    await card.getByRole('button', { name: 'Daily Dua' }).click();
+    await expect(card.getByText(shortTranslation)).toBeInViewport();
+    await expect(cue).toHaveCount(0);
+  });
+
   test(`dashboard greeting and bounded tiles fit in ${mode} mode`, async ({
     page,
   }, info) => {
