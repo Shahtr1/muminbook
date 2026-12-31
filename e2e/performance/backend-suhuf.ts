@@ -10,7 +10,7 @@ import {
 import mongoose from 'mongoose';
 import cron from 'node-cron';
 import { quranAyat } from '../../packages/backend/src/features/books/__tests__/fixtures/quran-ayat.js';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey.js';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey.js';
 import { documentCitations, type NativeDocument } from '@muminbook/core';
 import {
   studyAnnotations,

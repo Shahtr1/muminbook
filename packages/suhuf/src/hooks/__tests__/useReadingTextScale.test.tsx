@@ -2,12 +2,12 @@ import { hadithCollectionIds, READING_TEXT_SCALE } from '@muminbook/core';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { SuhufReadingFileSettings } from '../../types';
-import { readingFileKey } from '../../workspaceTabs';
+import { readingFileKey } from '../../workspace/workspaceTabs';
 import { useReadingTextScale } from '../useReadingTextScale';
 
 let readingFiles: Record<string, SuhufReadingFileSettings>;
 
-vi.mock('../../SuhufWorkspaceContext', () => ({
+vi.mock('../../workspace/SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     readingFiles,
     updateReadingFile: (

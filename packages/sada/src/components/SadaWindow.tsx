@@ -22,15 +22,15 @@ import {
   recordingSearchFields,
   recordingSetKey,
   type Recitation,
-} from '../catalog';
+} from '../library/catalog';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
   useSadaPlayback,
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
-} from '../hooks/useSadaPlayback';
+} from '../playback/hooks/useSadaPlayback';
 import { LuChevronDown, LuListOrdered, LuX } from '../icons/SadaIcons';
-import { playbackFeedback } from '../playback';
+import { playbackFeedback } from '../playback/playback';
 import type {
   SadaPlaylist,
   SadaWorkspace,
@@ -45,10 +45,10 @@ import { RecitationDetails, RecitationMark } from './RecitationDetails';
 import './sada.css';
 import { sadaName } from '../sadaName';
 import { SadaNowPlayingAyat } from './SadaNowPlayingAyat';
-import type { OfflineSadaText } from '../hooks/useSadaNowPlayingAyah';
+import type { OfflineSadaText } from '../playback/hooks/useSadaNowPlayingAyah';
 import { SadaDownloadLibrary } from './SadaDownloads';
 import { SadaOnlineAccess } from './SadaOnlineAccess';
-import type { SadaDownloads } from '../downloads';
+import type { SadaDownloads } from '../library/downloads';
 
 type PlaylistSelection = {
   id: string;

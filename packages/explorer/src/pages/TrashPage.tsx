@@ -1,4 +1,4 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { useLocation } from 'react-router-dom';
 import { useTrashResource } from '../hooks/trash/useTrashResource';
 import { FolderView } from './FolderView';

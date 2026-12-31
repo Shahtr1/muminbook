@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { XAlert } from '@muminbook/web/ui/XAlert';
 import { resetPassword } from '@/features/auth/auth.service';
-import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendWaitMessage } from '@/app/shell/BackendWaitMessage';
 
 export const ResetPasswordForm = ({ code }) => {
   const [password, setPassword] = useState('');

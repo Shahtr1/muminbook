@@ -8,7 +8,7 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 const mocks = vi.hoisted(() => ({
   start: vi.fn(),
   setRecitationAyah: vi.fn(),
-  fetchQuery: vi.fn(),
+  fetchRecording: vi.fn(),
   recitationAyah: undefined as number | undefined,
   playback: undefined as
     { origin: string; surah: number; status: 'playing' } | undefined,
@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../SuhufRecitationContext', () => ({
   useSuhufRecitationPlayer: () => ({ start: mocks.start, ...mocks.playback }),
 }));
-vi.mock('../../SuhufWorkspaceContext', () => ({
+vi.mock('../../workspace/SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     suhuf: { _id: 'suhuf-1' },
     surahs: [
@@ -50,7 +50,7 @@ vi.mock('../useQuranReadingPreferences', () => ({
 vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
   chapterRecitation: (recordingSetId: string, surah: number) => ({
     queryKey: ['chapter-recitation', recordingSetId, surah],
-    queryFn: vi.fn(),
+    queryFn: () => mocks.fetchRecording(recordingSetId, surah),
   }),
   loadQuranChapterAudio: vi.fn(),
   quranChapterRecordingId: (id: string, surah: number) => `${id}:${surah}`,
@@ -58,11 +58,8 @@ vi.mock('@muminbook/web/reading/api/quranRecitations', () => ({
 
 function setup() {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
   });
-  vi.spyOn(queryClient, 'fetchQuery').mockImplementation(
-    mocks.fetchQuery as never
-  );
   function wrapper({ children }: { children: ReactNode }) {
     return createElement(
       QueryClientProvider,
@@ -70,7 +67,7 @@ function setup() {
       children
     );
   }
-  return { queryClient, wrapper };
+  return { wrapper };
 }
 
 beforeEach(() => {
@@ -78,7 +75,7 @@ beforeEach(() => {
   mocks.recitationAyah = undefined;
   mocks.playback = undefined;
   mocks.preferencesLoading = false;
-  mocks.fetchQuery.mockResolvedValue({
+  mocks.fetchRecording.mockResolvedValue({
     timings: [{ ayah: 2, startMs: 32_000, endMs: 40_000 }],
   });
 });
@@ -172,7 +169,7 @@ it('keeps live recitation ahead of the saved ayah across repeated reopens', asyn
     await act(async () => {});
     reader.unmount();
   }
-  expect(mocks.fetchQuery).not.toHaveBeenCalled();
+  expect(mocks.fetchRecording).not.toHaveBeenCalled();
   expect(mocks.start).not.toHaveBeenCalled();
 });
 
@@ -180,7 +177,7 @@ it('keeps the latest ayah when an earlier chapter request completes late', async
   const earlier = Promise.withResolvers<{
     timings: { ayah: number; startMs: number }[];
   }>();
-  mocks.fetchQuery.mockReturnValueOnce(earlier.promise);
+  mocks.fetchRecording.mockReturnValueOnce(earlier.promise);
   const { wrapper } = setup();
   const { result } = renderHook(
     () => useQuranRecitation('book:indopak', 'indopak'),
@@ -211,7 +208,7 @@ it('keeps the latest ayah when an earlier chapter request completes late', async
 });
 
 it('does not save or cue a non-opening ayah when its timing is unavailable', async () => {
-  mocks.fetchQuery.mockResolvedValueOnce({ timings: [] });
+  mocks.fetchRecording.mockResolvedValueOnce({ timings: [] });
   const { wrapper } = setup();
   const { result } = renderHook(
     () => useQuranRecitation('book:indopak', 'indopak'),
@@ -232,10 +229,7 @@ it('does not save or cue a non-opening ayah when its timing is unavailable', asy
 it('prefetches only the latest visible chapter after scrolling settles', async () => {
   vi.useFakeTimers();
   try {
-    const { queryClient, wrapper } = setup();
-    const prefetch = vi
-      .spyOn(queryClient, 'prefetchQuery')
-      .mockResolvedValue(undefined);
+    const { wrapper } = setup();
     const store = createReadingPassageStore();
     const show = (surah: number) =>
       store.setPassage({
@@ -254,13 +248,11 @@ it('prefetches only the latest visible chapter after scrolling settles', async (
       show(2);
       vi.advanceTimersByTime(120);
     });
-    expect(prefetch).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ queryKey: ['chapter-recitation', '7', 2] })
-    );
+    expect(mocks.fetchRecording).toHaveBeenCalledExactlyOnceWith('7', 2);
     act(() => show(1));
     unmount();
     act(() => vi.advanceTimersByTime(120));
-    expect(prefetch).toHaveBeenCalledTimes(1);
+    expect(mocks.fetchRecording).toHaveBeenCalledTimes(1);
     expect(mocks.start).not.toHaveBeenCalled();
   } finally {
     vi.useRealTimers();

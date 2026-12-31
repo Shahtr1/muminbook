@@ -2,7 +2,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 
 import { useSuhuf } from './hooks/useSuhuf';
-import { SuhufProvider } from './SuhufWorkspaceContext';
+import { SuhufProvider } from './workspace/SuhufWorkspaceContext';
 import { SuhufContent } from './components/SuhufContent';
 import { useSurahs } from '@muminbook/web/reading/hooks/useSurahs';
 import { useJuz } from '@muminbook/web/reading/hooks/useJuz';
@@ -13,7 +13,7 @@ import {
 } from '@muminbook/web/reading/hooks/useSecondaryDivision';
 import { useQuranStructure } from '@muminbook/web/reading/hooks/useQuranStructure';
 import type { SuhufPresentation } from './types';
-import { getVisibleWorkspacePanels } from './workspaceTabs';
+import { getVisibleWorkspacePanels } from './workspace/workspaceTabs';
 
 export const Suhuf = ({
   suhufId,

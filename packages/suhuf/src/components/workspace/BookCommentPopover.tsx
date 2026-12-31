@@ -10,7 +10,10 @@ import {
   nextPendingAnnotationId,
   useCreateBookAnnotation,
 } from '../../hooks/useBookAnnotationChanges';
-import { createBookAnnotation, type BookAnnotation } from '../../suhuf.service';
+import {
+  createBookAnnotation,
+  type BookAnnotation,
+} from '../../services/suhuf.service';
 import { BookCommentField } from './BookCommentField';
 
 export function BookCommentPopover({

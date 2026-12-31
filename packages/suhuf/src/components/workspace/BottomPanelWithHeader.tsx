@@ -10,7 +10,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { BottomPanelToggle } from './BottomPanelToggle';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
@@ -18,7 +18,7 @@ import {
   activeConnectionSource,
   connectionId,
   defaultConnectionTabs,
-} from '../../connections';
+} from '../../connections/connections';
 import { ConnectionReader, ConnectionsPrompt } from './ConnectionReader';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { useWorkspaceTabBar } from './hooks/useWorkspaceTabBar';

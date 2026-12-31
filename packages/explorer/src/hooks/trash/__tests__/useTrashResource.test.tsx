@@ -11,14 +11,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock must be defined before imports
-vi.mock('../../../resources.service', () => ({
+vi.mock('../../../files/resources.service', () => ({
   getTrash: vi.fn(),
 }));
 
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useTrashResource } from '../useTrashResource';
-import * as api from '../../../resources.service';
+import * as api from '../../../files/resources.service';
 
 // 🧪 Comprehensive mock data
 const mockTrashData = [

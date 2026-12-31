@@ -3,17 +3,17 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { familyTreeApi } from '../../packages/backend/src/features/family-tree/seed/familyTreeApi';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
-import { documentSaveSchema } from '../../packages/explorer/server/schemas/document.schema';
-import { QuranDivisionType } from '../../packages/platform/core/src/quran';
+import { documentSaveSchema } from '../../packages/explorer/server/src/schemas/document.schema';
+import { QuranDivisionType } from '../../packages/platform/core/src/reading/quran';
 import type { NativeDocument } from '../../packages/platform/core/src/nativeDocument';
-import { openSourceSchema } from '../../packages/suhuf/server/schemas/suhuf.schema';
+import { openSourceSchema } from '../../packages/suhuf/server/src/schemas/suhuf.schema';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import {
   fileTabId,
   readingFileKey,
-} from '../../packages/suhuf/src/workspaceTabs';
+} from '../../packages/suhuf/src/workspace/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
-import { defaultProductLimits } from '../../packages/platform/core/src/workspaceLimits';
+import { defaultProductLimits } from '../../packages/platform/core/src/apps/workspaceLimits';
 import { isSadaMedia, recitationMedia } from './fixtures/recitation-media';
 
 const date = '2026-12-08T12:00:00Z';

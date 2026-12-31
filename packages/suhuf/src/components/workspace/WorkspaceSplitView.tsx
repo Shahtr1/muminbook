@@ -24,7 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { WelcomePanel } from '../panels/WelcomePanel';
@@ -38,11 +38,14 @@ import {
 import { suhufAyahBackgrounds } from '../../suhufColors';
 import { FilePreview } from './FilePreview';
 import { PaneTabs } from './PaneTabs';
-import { getActivePaneTab, readingFileKey } from '../../workspaceTabs';
+import {
+  getActivePaneTab,
+  readingFileKey,
+} from '../../workspace/workspaceTabs';
 import {
   legacyPanePositions,
   panelPositionIdentity,
-} from '../../workspacePositionKey';
+} from '../../workspace/workspacePositionKey';
 import {
   workspaceFrame,
   workspacePaneBasis,
@@ -60,7 +63,7 @@ import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { LinkDestinationControls } from './LinkDestinationControls';
 import { linkDestinationSurfaces } from './linkDestinationAppearance';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { eligibleConnectionBooks } from '../../connections';
+import { eligibleConnectionBooks } from '../../connections/connections';
 import {
   annotationQueryKey,
   citationQueryKey,
@@ -68,7 +71,7 @@ import {
   deleteBookAnnotation,
   getPassageCitation,
   getSourceBookmarks,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 import { DocumentLinkDestination } from './DocumentLinkDestination';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';

@@ -3,7 +3,7 @@ import { XModal } from '@muminbook/web/ui/modals/XModal';
 import { registerInterruptionGuard } from '@muminbook/web/navigation/interruptionGuard';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
 

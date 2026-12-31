@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { SadaPlaybackProvider } from '../../SadaPlaybackProvider';
-import { initialPlayback } from '../../playback';
-import { useSadaPlaybackDispatch } from '../useSadaPlayback';
+import { SadaPlaybackProvider } from '../../playback/SadaPlaybackProvider';
+import { initialPlayback } from '../../playback/playback';
+import { useSadaPlaybackDispatch } from '../../playback/hooks/useSadaPlayback';
 import {
   useSadaNowPlayingAyah,
   type OfflineSadaText,
-} from '../useSadaNowPlayingAyah';
+} from '../../playback/hooks/useSadaNowPlayingAyah';
 
 const { getReading, getRecording, getSurahs } = vi.hoisted(() => ({
   getReading: vi.fn(),

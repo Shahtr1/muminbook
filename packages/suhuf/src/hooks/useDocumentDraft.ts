@@ -1,6 +1,6 @@
 import type { DocumentNode, NativeDocument } from '@muminbook/core';
 import { getDocument, saveDocument } from '@muminbook/web/files/resources';
-import { citationQueryKey } from '../suhuf.service';
+import { citationQueryKey } from '../services/suhuf.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 

@@ -2,14 +2,17 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { matchBookAnnotationText } from '@muminbook/core';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useEffect, useId, useState, type RefObject } from 'react';
-import { annotationQueryKey, getBookAnnotations } from '../../../suhuf.service';
+import {
+  annotationQueryKey,
+  getBookAnnotations,
+} from '../../../services/suhuf.service';
 import {
   annotationHadithSection,
   annotationTextNodes,
 } from '../../../bookAnnotationSelection';
 import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
 import { suhufAnnotationBackgrounds } from '../../../suhufColors';
-import type { ConnectionSelection } from '../../../SuhufWorkspaceContext';
+import type { ConnectionSelection } from '../../../workspace/SuhufWorkspaceContext';
 import {
   suhufReadingRailControlGap,
   suhufReadingRailControlSize,

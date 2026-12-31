@@ -1,9 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { noop, useQueryClient } from '@tanstack/react-query';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 import { recitableQuranSource } from '../recitationSource';
 
@@ -122,9 +122,9 @@ export function useQuranRecitation(
       clearTimeout(timer);
       if (current)
         timer = setTimeout(() => {
-          void queryClient.prefetchQuery(
-            chapterRecitation(recordingSetId, current)
-          );
+          void queryClient
+            .query(chapterRecitation(recordingSetId, current))
+            .catch(noop);
         }, 120);
     };
     const unsubscribe = passageStore.subscribe(schedule);
@@ -184,7 +184,7 @@ export function useQuranRecitation(
       setError(undefined);
       try {
         const recording =
-          recordingInCache ?? (await queryClient.fetchQuery(options));
+          recordingInCache ?? (await queryClient.query(options));
         if (selection !== request.current || current?.isCurrent() === false)
           return;
         const timing = recording.timings.find(
@@ -199,9 +199,9 @@ export function useQuranRecitation(
         start(queue, index, (timing?.startMs ?? 0) / 1000, origin, paused);
         const next = queue[index + 1];
         if (next)
-          void queryClient.prefetchQuery(
-            chapterRecitation(recordingSetId, next.surah)
-          );
+          void queryClient
+            .query(chapterRecitation(recordingSetId, next.surah))
+            .catch(noop);
       } catch {
         if (selection === request.current && current?.isCurrent() !== false)
           setError('Could not load the recitation. Tap the ayah to retry.');

@@ -8,6 +8,6 @@ export { useIsMyFilesEmpty } from './hooks/useIsMyFilesEmpty';
 export {
   ExplorerRoutesProvider,
   type ExplorerBookDownloads,
-} from './ExplorerRoutesProvider';
+} from './routing/ExplorerRoutesProvider';
 export { BookWorkspacesDialog } from './components/BookWorkspacesDialog';
 export { useExplorerFileTreeAppearance } from './hooks/useExplorerFileTreeAppearance';

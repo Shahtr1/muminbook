@@ -8,7 +8,7 @@ import { Box, Grid } from '@chakra-ui/react';
 import { useEffect } from 'react';
 import { getBookCover, preloadBookCovers } from './bookCovers';
 import { LibraryScrollCue } from './LibraryScrollCue';
-import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
+import { useExplorerOpenActions } from '../routing/ExplorerRoutesProvider';
 import { useBookFavourites } from '../hooks/useBookFavourites';
 import { ResponsiveActionBar } from '@muminbook/web/ui/ResponsiveActionBar';
 import { FavouriteStar } from '../components/icons/FavouriteStar';

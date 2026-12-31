@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test';
 import {
   QURAN_AYAH_COUNT,
   type TranslationFootnote,
-} from '../../packages/platform/core/src/quran';
+} from '../../packages/platform/core/src/reading/quran';
 import { apiMutation } from '../auth/api-mutation';
 
 const apiOrigin = 'http://localhost:4005';

@@ -22,7 +22,7 @@ import { XRadioCard } from '@muminbook/web/ui/forms/XRadioCard';
 import { XAlert } from '@muminbook/web/ui/XAlert';
 import { register } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendWaitMessage } from '@/app/shell/BackendWaitMessage';
 
 const Register = () => {
   const navigate = useNavigate();

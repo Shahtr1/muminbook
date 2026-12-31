@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { matchBookAnnotationText } from '@muminbook/core';
-import type { BookAnnotation } from '../../packages/suhuf/src/suhuf.service';
+import type { BookAnnotation } from '../../packages/suhuf/src/services/suhuf.service';
 import type { SuhufConfig, SuhufPanel } from '../../packages/suhuf/src/types';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 const path = '/suhuf/hadith-visual';

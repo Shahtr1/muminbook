@@ -4,7 +4,7 @@ import { documentCitations, type NativeDocument } from '@muminbook/core';
 import { quranAyat } from '../../packages/backend/src/features/books/__tests__/fixtures/quran-ayat';
 import { surahsApi } from '../../packages/backend/src/features/books/seed/surahsApi';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
 import { mockSuhuf } from './suhuf-fixture';
 import {
   studyAnnotations,

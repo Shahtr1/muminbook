@@ -1,5 +1,5 @@
-import { featuredPlaylists, type Recitation } from './catalog';
-import { quranChapters } from './quranChapters';
+import { featuredPlaylists, type Recitation } from './library/catalog';
+import { quranChapters } from './library/quranChapters';
 
 const sampleDurations: Partial<Record<number, readonly number[]>> = {
   1: [48, 52, 56, 45, 43],

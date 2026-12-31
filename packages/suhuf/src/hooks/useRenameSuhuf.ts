@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { renameSuhuf } from '../suhuf.service';
+import { renameSuhuf } from '../services/suhuf.service';
 
 export const renameSuhufMutationKey = ['suhuf', 'rename'] as const;
 

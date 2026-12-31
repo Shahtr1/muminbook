@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
 import {
   findSavedPosition,
   positionKey,
   type PositionIdentity,
-} from '../workspacePositionKey';
+} from '../workspace/workspacePositionKey';
 
 export function useWorkspacePosition(
   identity: PositionIdentity,

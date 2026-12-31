@@ -11,11 +11,11 @@ import {
   recordingSetKey,
   reciterStyle,
   type Recitation,
-} from '../catalog';
+} from '../library/catalog';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
-} from '../hooks/useSadaPlayback';
+} from '../playback/hooks/useSadaPlayback';
 import { LuPencil } from '../icons/SadaIcons';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import {
@@ -28,7 +28,7 @@ import { PlaylistEditor } from './PlaylistEditor';
 import { SadaAction } from './SadaAction';
 import { RecitationList } from './RecitationList';
 import { SadaLibrary } from './SadaLibrary';
-import type { SadaDownloads } from '../downloads';
+import type { SadaDownloads } from '../library/downloads';
 import { DownloadAction, recordingDownloadGroup } from './SadaDownloads';
 import { SadaBrowseTabs, SadaReciterStyles } from './SadaBrowseTabs';
 

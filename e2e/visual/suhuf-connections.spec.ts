@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createNameSearch } from '../../packages/platform/core/src/nameSearch';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import type { QuranReadingPreferences } from '../../packages/suhuf/src/suhuf.service';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import type { QuranReadingPreferences } from '../../packages/suhuf/src/services/suhuf.service';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
+import { readingFileKey } from '../../packages/suhuf/src/workspace/workspaceTabs';
 import {
   documentCitations,
   type DocumentNode,

@@ -5,7 +5,7 @@ import { quranRecitationCatalog } from '@muminbook/web/reading/api/quranRecitati
 import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
-} from '../suhuf.service';
+} from '../services/suhuf.service';
 import { defaultQuranDivisionColors } from '../quranDivisionColors';
 
 const queryKey = ['suhuf', 'quran-reading-preferences'];

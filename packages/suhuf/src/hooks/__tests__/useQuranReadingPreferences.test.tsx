@@ -5,10 +5,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import {
   getQuranReadingPreferences,
   saveQuranReadingPreferences,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 import { useQuranReadingPreferences } from '../useQuranReadingPreferences';
 
-vi.mock('../../suhuf.service', () => ({
+vi.mock('../../services/suhuf.service', () => ({
   getQuranReadingPreferences: vi.fn(),
   saveQuranReadingPreferences: vi.fn(),
 }));

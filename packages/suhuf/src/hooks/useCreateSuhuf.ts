@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { createSuhuf } from '../suhuf.service';
+import { createSuhuf } from '../services/suhuf.service';
 
 export const createSuhufMutationKey = ['suhuf', 'create'] as const;
 

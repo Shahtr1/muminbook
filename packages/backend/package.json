@@ -6,7 +6,7 @@
   "scripts": {
     "backend": "tsx watch --clear-screen=false --conditions=development --conditions=muminbook-server-source src/index.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.tools.json",
-    "build": "tsc -p tsconfig.tools.json && tsc && tsx copy-file.ts",
+    "build": "tsc -p tsconfig.tools.json && tsc && tsx scripts/copy-file.ts",
     "start": "node dist/index.js",
     "quran:sync": "tsx --conditions=development --conditions=muminbook-server-source src/features/books/sync-quran.ts",
     "hadith:sync": "tsx --conditions=development --conditions=muminbook-server-source src/features/books/sync-hadith.ts",

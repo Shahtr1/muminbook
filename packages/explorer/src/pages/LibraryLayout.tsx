@@ -1,8 +1,8 @@
 import { Flex } from '@chakra-ui/react';
 import { matchPath, Outlet, useLocation } from 'react-router-dom';
 import { ExplorerHeader } from '../components/ExplorerHeader';
-import { useExplorerHistory } from '../hooks/useExplorerHistory';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerHistory } from '../routing/hooks/useExplorerHistory';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 
 function ExplorerOutlet() {
   const history = useExplorerHistory();

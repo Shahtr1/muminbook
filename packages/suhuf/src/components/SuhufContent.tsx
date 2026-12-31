@@ -6,7 +6,7 @@ import { SplitVerticalSVG } from '@muminbook/web/ui/icons/sidebar/SplitVerticalS
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
 import type { SuhufPresentation } from '../types';
 import { WorkspaceLayout } from './workspace/WorkspaceLayout';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 import { useLayoutEffect, useState } from 'react';
 import {

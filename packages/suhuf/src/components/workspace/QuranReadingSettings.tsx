@@ -22,7 +22,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { LuSettings } from 'react-icons/lu';
 import { useRef, useState } from 'react';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
-import type { QuranReadingPreferences } from '../../suhuf.service';
+import type { QuranReadingPreferences } from '../../services/suhuf.service';
 import { QuranReciterSelect } from './QuranReciterSelect';
 import { workspaceWindowHeaderAction } from './workspaceAppearance';
 

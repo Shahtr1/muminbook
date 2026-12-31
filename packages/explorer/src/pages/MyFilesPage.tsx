@@ -1,4 +1,4 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { useLocation } from 'react-router-dom';
 import { useResources } from '@muminbook/web/files/hooks/useResources';
 import { FolderView } from './FolderView';

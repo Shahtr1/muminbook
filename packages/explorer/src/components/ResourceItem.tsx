@@ -1,4 +1,4 @@
-import type { ResourceActions, ResourceItemData } from '../types';
+import type { ResourceActions, ResourceItemData } from '../files/types';
 import { Folder } from './Folder';
 import { File } from './File';
 

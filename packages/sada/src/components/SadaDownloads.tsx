@@ -13,9 +13,9 @@ import {
   recordingSetKey,
   reciterStyle,
   type Recitation,
-} from '../catalog';
+} from '../library/catalog';
 import { SadaBrowseSearch } from './SadaBrowseSearch';
-import { quranChapters } from '../quranChapters';
+import { quranChapters } from '../library/quranChapters';
 import { ReciterBackIcon } from '../icons/ReciterBackIcon';
 import { RecitationList } from './RecitationList';
 import { RecitationDetails } from './RecitationDetails';
@@ -24,12 +24,12 @@ import type {
   SadaDownloadEntry,
   SadaDownloadGroup,
   SadaDownloads as Downloads,
-} from '../downloads';
+} from '../library/downloads';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
   useUpdatePlaybackSessions,
-} from '../hooks/useSadaPlayback';
+} from '../playback/hooks/useSadaPlayback';
 import { useSadaPalette } from '../hooks/useSadaPalette';
 import {
   LuCheck,

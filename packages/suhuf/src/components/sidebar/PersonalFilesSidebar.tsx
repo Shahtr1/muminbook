@@ -13,7 +13,7 @@ import { useResources } from '@muminbook/web/files/hooks/useResources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import { FileTree } from '@muminbook/web/ui/file-tree/FileTree';
 import { ResourceFolderContents } from '@muminbook/web/ui/file-tree/ResourceFolderContents';
 import { suhufFileTreeAppearance } from '../../suhufIdentity';

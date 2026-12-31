@@ -5,7 +5,7 @@ import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import type { IconType } from 'react-icons';
-import type { Resource } from '../types';
+import type { Resource } from '../files/types';
 
 export function ExplorerDetails({
   open,

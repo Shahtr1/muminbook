@@ -2,8 +2,8 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { Direction } from '../../types';
-import { legacyPanePositions } from '../../workspacePositionKey';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { legacyPanePositions } from '../../workspace/workspacePositionKey';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 
 const DocumentFile = lazy(() =>
   import('./DocumentFile').then(({ DocumentFile }) => ({

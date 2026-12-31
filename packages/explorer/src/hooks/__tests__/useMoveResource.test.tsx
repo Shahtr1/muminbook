@@ -3,11 +3,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { useMoveResource } from '../useMoveResource';
-import * as services from '../../resources.service';
+import * as services from '../../files/resources.service';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import React from 'react';
 
-vi.mock('../../resources.service', () => ({
+vi.mock('../../files/resources.service', () => ({
   moveResource: vi.fn(),
 }));
 

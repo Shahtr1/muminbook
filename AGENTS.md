@@ -44,7 +44,7 @@ Keep all changes for the current task on the branch the user designated. Ask bef
 
 # Workspace ownership
 
-Keep Admin, Suhuf, and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
+Keep app code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and server code in `server/src/` when the app has a nested server workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
 
 Reuse the platform workspace that matches the code's purpose.
 
@@ -57,6 +57,8 @@ Keep app-specific behavior with its owner. For example, reuse the platform file 
 Import across workspaces through their public package exports. App workspaces depend on platform packages and receive host services through their public integration APIs. The hosts compose the apps and register navigation, authentication, and UI Studio contributions. Each app owns the previews, icons, and tokens that describe its design. UI Studio consumes registered contributions through its generic interface. Follow the import and dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
 
 # File placement
+
+Use the same workspace root layout throughout the repository. Keep `package.json` and build configuration at the workspace root, implementation in `src/`, workspace tooling in `scripts/`, and compiled output in `dist/`. Keep native projects and static public files at the locations their build tools expect. Put a test in the `__tests__/` folder of the feature or module it exercises. Point package exports to source in `src/` or compiled output in `dist/` and keep public import paths stable when moving their implementation. The checks run by `npm run lint:boundaries` cover workspace entry points, layout, and dependency direction.
 
 Keep code and assets in the workspace package that owns them. Organize folders inside a workspace by the feature or responsibility they own. Within each module, use established folders such as `components/`, `hooks/`, `icons/`, and `__tests__/` as they are needed. Keep tests with the module they exercise. Keep icon components and SVG UI icons in the owning module's `icons/` folder and import them from there.
 

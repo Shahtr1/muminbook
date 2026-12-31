@@ -1,14 +1,17 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useWorkspacePosition } from '../useWorkspacePosition';
-import { legacyPanePositions, positionKey } from '../../workspacePositionKey';
+import {
+  legacyPanePositions,
+  positionKey,
+} from '../../workspace/workspacePositionKey';
 
 const { recordPosition, getLocalPosition, positions } = vi.hoisted(() => ({
   recordPosition: vi.fn(),
   getLocalPosition: vi.fn(),
   positions: {} as Record<string, { id: string; offset: number }>,
 }));
-vi.mock('../../SuhufWorkspaceContext', () => ({
+vi.mock('../../workspace/SuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     suhuf: { config: { positions } },
     recordPosition,

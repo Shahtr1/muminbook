@@ -4,9 +4,9 @@ import {
   QURAN_AYAH_COUNT,
   QuranDivisionType,
   type QuranDivisionColors,
-} from '../../packages/platform/core/src/quran';
+} from '../../packages/platform/core/src/reading/quran';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { readingFileKey } from '../../packages/suhuf/src/workspace/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 import { recitationMedia } from './fixtures/recitation-media';
 

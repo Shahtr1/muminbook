@@ -5,7 +5,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { updateSuhufConfig } from '../suhuf.service';
+import { updateSuhufConfig } from '../services/suhuf.service';
 import type { Suhuf, SuhufConfig } from '../types';
 
 type Save = {

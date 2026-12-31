@@ -9,8 +9,8 @@ import {
 } from '@muminbook/core';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useRef } from 'react';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
-import { getPassageCitation } from '../suhuf.service';
+import { useSuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
+import { getPassageCitation } from '../services/suhuf.service';
 import type { ConnectionSource, Direction } from '../types';
 import { getDocument, getFileDetails } from '@muminbook/web/files/resources';
 

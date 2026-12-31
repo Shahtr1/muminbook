@@ -10,7 +10,7 @@ import {
   LuListTree,
 } from 'react-icons/lu';
 import { useCreateResource } from '../../hooks/useCreateResource';
-import type { ExplorerView } from '../../types';
+import type { ExplorerView } from '../../files/types';
 import { XBreadCrumb } from '../XBreadCrumb';
 import { AddMenu } from './AddMenu';
 import { ExplorerPanelToggle } from './ExplorerPanelToggle';

@@ -1,4 +1,4 @@
-import type { Resource } from '../types';
+import type { Resource } from '../files/types';
 import { useQueryClient } from '@tanstack/react-query';
 
 export const useCachedResource = (id, path) => {

@@ -16,7 +16,7 @@ import {
 } from '../scrollbar/SuhufScrollbar';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import {
   ConnectionFileIcon,
   IncomingDocumentLinkIcon,

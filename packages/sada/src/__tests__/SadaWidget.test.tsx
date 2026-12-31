@@ -1,6 +1,6 @@
 import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { render, screen } from '@testing-library/react';
-import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
+import { SadaPlaybackProvider } from '../playback/SadaPlaybackProvider';
 import { SadaWidget } from '../components/SadaWidget';
 
 function renderWidget(showIdle = false) {

@@ -1,6 +1,6 @@
 import { Box, chakra } from '@chakra-ui/react';
 import { useColorModeValue } from '../../../ui/theme/appearance/hooks/useColorMode';
-import { toArabicNumeral } from '../../toArabicNumeral';
+import { toArabicNumeral } from '../../formatting/toArabicNumeral';
 import type { SourceAyahMarker } from '../../types';
 
 export function AyahMarker({

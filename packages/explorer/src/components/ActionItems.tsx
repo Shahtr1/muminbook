@@ -1,4 +1,4 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { TrashSVG } from '@muminbook/web/ui/icons/TrashSVG';
 import { Menu } from '@chakra-ui/react';
 import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';

@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { startTransition, Suspense, use, useState } from 'react';
 import { expect, it, vi } from 'vitest';
-import { SadaPlaybackProvider } from '../../SadaPlaybackProvider';
-import { initialPlayback } from '../../playback';
+import { SadaPlaybackProvider } from '../../playback/SadaPlaybackProvider';
+import { initialPlayback } from '../../playback/playback';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackSelector,
-} from '../useSadaPlayback';
+} from '../../playback/hooks/useSadaPlayback';
 
 it('keeps the visible session stable when progress arrives during a suspended session switch', async () => {
   const destination = Promise.withResolvers<void>();

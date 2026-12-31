@@ -125,7 +125,7 @@ export default defineConfig({
 
 ### Test Structure
 
-Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/explorer/server/services/__tests__).
+Tests live beside their feature code in `__tests__` directories. See the [auth tests](../packages/backend/src/features/auth/__tests__) and the [Explorer service tests](../packages/explorer/server/src/services/__tests__).
 
 ### Example Backend Test
 

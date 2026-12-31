@@ -43,7 +43,7 @@ import {
   LuLanguages,
 } from 'react-icons/lu';
 import type { HadithReaderSettings, SuhufPosition } from '../../types';
-import type { BookAnnotation } from '../../suhuf.service';
+import type { BookAnnotation } from '../../services/suhuf.service';
 import { annotationHadithSection } from '../../bookAnnotationSelection';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { ReadingSidebar } from '../sidebar/ReadingSidebarPanel';

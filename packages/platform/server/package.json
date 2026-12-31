@@ -5,20 +5,20 @@
   "type": "module",
   "exports": {
     "./constants/appErrorCode": {
-      "muminbook-server-source": "./src/constants/appErrorCode.ts",
-      "default": "./dist/constants/appErrorCode.js"
+      "muminbook-server-source": "./src/http/appErrorCode.ts",
+      "default": "./dist/http/appErrorCode.js"
     },
     "./constants/http": {
-      "muminbook-server-source": "./src/constants/http.ts",
-      "default": "./dist/constants/http.js"
+      "muminbook-server-source": "./src/http/status.ts",
+      "default": "./dist/http/status.js"
     },
     "./constants/ids": {
       "muminbook-server-source": "./src/constants/ids.ts",
       "default": "./dist/constants/ids.js"
     },
     "./requestOwner": {
-      "muminbook-server-source": "./src/requestOwner.ts",
-      "default": "./dist/requestOwner.js"
+      "muminbook-server-source": "./src/http/requestOwner.ts",
+      "default": "./dist/http/requestOwner.js"
     },
     "./schemas/book-passage.schema": {
       "muminbook-server-source": "./src/schemas/book-passage.schema.ts",
@@ -29,16 +29,16 @@
       "default": "./dist/schemas/name.schema.js"
     },
     "./utils/AppError": {
-      "muminbook-server-source": "./src/utils/AppError.ts",
-      "default": "./dist/utils/AppError.js"
+      "muminbook-server-source": "./src/http/AppError.ts",
+      "default": "./dist/http/AppError.js"
     },
     "./utils/appAssert": {
-      "muminbook-server-source": "./src/utils/appAssert.ts",
-      "default": "./dist/utils/appAssert.js"
+      "muminbook-server-source": "./src/http/appAssert.ts",
+      "default": "./dist/http/appAssert.js"
     },
     "./utils/catchErrors": {
-      "muminbook-server-source": "./src/utils/catchErrors.ts",
-      "default": "./dist/utils/catchErrors.js"
+      "muminbook-server-source": "./src/http/catchErrors.ts",
+      "default": "./dist/http/catchErrors.js"
     },
     "./utils/sanitizeName": {
       "muminbook-server-source": "./src/utils/sanitizeName.ts",

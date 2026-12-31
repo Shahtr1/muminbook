@@ -23,13 +23,13 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import {
   connectionId,
   eligibleConnectionBooks,
   maxConnectionTabs,
   mergeConnectionTabs,
-} from '../../connections';
+} from '../../connections/connections';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
@@ -46,7 +46,7 @@ import {
   citationQueryKey,
   getPassageCitation,
   type CitationBacklink,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 import {
   nextPendingAnnotationId,
   useCreateBookAnnotation,

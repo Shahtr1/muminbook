@@ -6,13 +6,13 @@ import {
   annotationQueryKey,
   deleteBookAnnotation,
   updateBookAnnotation,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 import {
   useDeleteBookAnnotation,
   useEditBookComment,
 } from '../useBookAnnotationChanges';
 
-vi.mock('../../suhuf.service', () => ({
+vi.mock('../../services/suhuf.service', () => ({
   annotationQueryKey: ['suhuf-annotations'],
   deleteBookAnnotation: vi.fn(async () => undefined),
   updateBookAnnotation: vi.fn(async () => ({ comment: 'Edited' })),

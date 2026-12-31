@@ -1,7 +1,7 @@
 import { apiMutation } from '../auth/api-mutation';
 import { expect, test } from '@playwright/test';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { readingFileKey } from '../../packages/suhuf/src/workspace/workspaceTabs';
 
 test('restores independent surah and juz selections in split panes', async ({
   page,

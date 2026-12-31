@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { QURAN_AYAH_COUNT } from '../../packages/platform/core/src/quran';
+import { QURAN_AYAH_COUNT } from '../../packages/platform/core/src/reading/quran';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 
 test.setTimeout(60_000);

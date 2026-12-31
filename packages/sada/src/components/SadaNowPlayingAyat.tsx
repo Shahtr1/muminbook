@@ -3,7 +3,7 @@ import {
   useSadaNowPlayingAyah,
   type SadaAyah,
   type OfflineSadaText,
-} from '../hooks/useSadaNowPlayingAyah';
+} from '../playback/hooks/useSadaNowPlayingAyah';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 

@@ -4,7 +4,7 @@ import {
   useSadaPalette,
   type SadaPaletteOverrides,
 } from '../hooks/useSadaPalette';
-import { useSadaPlaybackTransport } from '../hooks/useSadaPlayback';
+import { useSadaPlaybackTransport } from '../playback/hooks/useSadaPlayback';
 import { LuArrowUpRight } from '../icons/SadaIcons';
 import { SadaAction } from './SadaAction';
 import { RecitationDetails, RecitationMark } from './RecitationDetails';

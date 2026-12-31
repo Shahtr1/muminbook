@@ -17,7 +17,7 @@
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { getTrash } from '../../resources.service';
+import { getTrash } from '../../files/resources.service';
 
 const TRASH_QUERY_KEY = 'trash';
 

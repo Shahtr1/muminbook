@@ -4,7 +4,7 @@ import { Tooltip } from '@muminbook/web/ui/tooltip';
 import { FaComments, FaHighlighter, FaList, FaTags } from 'react-icons/fa';
 import { BookmarksIcon } from '../icons/BookmarksIcon';
 import { useId, useSyncExternalStore, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 
 import { QuranDivisionListContent } from '@muminbook/web/reading/divisions/QuranDivisionListContent';
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
@@ -21,7 +21,7 @@ import {
   suhufWindowAppearance,
 } from '../../suhufIdentity';
 import { suhufColors } from '../../suhufColors';
-import { readingFileKey } from '../../workspaceTabs';
+import { readingFileKey } from '../../workspace/workspaceTabs';
 import type { SuhufReadingFileSettings } from '../../types';
 import { workspaceFrame } from '../workspace/workspaceAppearance';
 

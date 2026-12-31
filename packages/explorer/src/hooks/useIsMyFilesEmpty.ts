@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { isMyFilesEmpty } from '../resources.service';
+import { isMyFilesEmpty } from '../files/resources.service';
 
 export const useIsMyFilesEmpty = () => {
   const { data, ...rest } = useQuery({

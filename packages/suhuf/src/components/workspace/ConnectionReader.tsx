@@ -12,14 +12,14 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { isHadithCollection, type DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import {
   connectionPositionIdentity,
   positionKey,
-} from '../../workspacePositionKey';
+} from '../../workspace/workspacePositionKey';
 import type { ConnectionSource, SuhufPosition } from '../../types';
-import { connectionId } from '../../connections';
+import { connectionId } from '../../connections/connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
@@ -33,7 +33,7 @@ import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 import { suhufAnnotationControlStyles } from '../../suhufIdentity';
 import { HadithReader } from './HadithReader';
-import { readingFileKey } from '../../workspaceTabs';
+import { readingFileKey } from '../../workspace/workspaceTabs';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (

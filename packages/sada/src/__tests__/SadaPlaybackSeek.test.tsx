@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { afterEach, expect, it, vi } from 'vitest';
-import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
+import { SadaPlaybackProvider } from '../playback/SadaPlaybackProvider';
 import { SadaPlaybackSeek } from '../components/SadaPlaybackSeek';
 import {
   useSadaPlaybackDispatch,
   useSadaPlaybackTransport,
-} from '../hooks/useSadaPlayback';
-import { initialPlayback, type PlaybackAction } from '../playback';
+} from '../playback/hooks/useSadaPlayback';
+import { initialPlayback, type PlaybackAction } from '../playback/playback';
 import { previewRecitations } from '../previewCatalog';
 
 afterEach(() => vi.unstubAllGlobals());

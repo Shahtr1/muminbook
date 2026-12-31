@@ -3,7 +3,7 @@ import { createNameSearch, normalizeSearchText } from '../nameSearch.js';
 import {
   getReciterSearchAliases,
   getSurahSearchAliases,
-} from '../quranSearch.js';
+} from '../reading/quranSearch.js';
 
 it.each(['Anaam', "An'aam", 'Al Anaam', 'Al-An‘ām', 'الأنعام'])(
   'finds the displayed surah name using %s',

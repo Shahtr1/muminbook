@@ -15,8 +15,8 @@ import {
   useNavigate,
   useOutletContext,
 } from 'react-router-dom';
-import type { useExplorerHistory } from '../hooks/useExplorerHistory';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import type { useExplorerHistory } from '../routing/hooks/useExplorerHistory';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 
 export function XBreadCrumb() {
   const { explorerPath, getResourcePath } = useExplorerRoutes();

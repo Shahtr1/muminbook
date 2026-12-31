@@ -1,6 +1,6 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
-import { getSuhuf } from '../suhuf.service';
+import { getSuhuf } from '../services/suhuf.service';
 
 export function isSavingWorkspace(
   client: ReturnType<typeof useQueryClient>,

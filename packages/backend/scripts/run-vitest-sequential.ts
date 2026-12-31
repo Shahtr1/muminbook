@@ -4,7 +4,12 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const rootDir = process.cwd();
-const sourceDirectories = ['src', '../suhuf/server', '../explorer/server'];
+const sourceDirectories = [
+  'src',
+  '../admin/server/src',
+  '../explorer/server/src',
+  '../suhuf/server/src',
+];
 const require = createRequire(import.meta.url);
 const vitest = join(
   dirname(require.resolve('vitest/package.json')),

@@ -29,7 +29,7 @@ import { LuPencil } from 'react-icons/lu';
 import { EditBookComment } from '../workspace/EditBookComment';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
 import {
   useDeleteBookAnnotation,
   useVisibleBookAnnotations,
@@ -40,7 +40,7 @@ import {
   getBookAnnotations,
   getPassageCitation,
   type BookAnnotation,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 
 function passageReference(label: string) {
   return label.split(' · ').at(-1) ?? label;

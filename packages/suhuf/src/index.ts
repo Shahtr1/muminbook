@@ -20,13 +20,13 @@ export {
   getSuhuf,
   updateSuhufConfig,
   getBookWorkspaces,
-} from './suhuf.service';
+} from './services/suhuf.service';
 export {
   openWorkspaceTab,
   fileTabId,
   bookTabId,
   getWorkspacePanels,
-} from './workspaceTabs';
+} from './workspace/workspaceTabs';
 export { createSuhufMutationKey, useCreateSuhuf } from './hooks/useCreateSuhuf';
 export { renameSuhufMutationKey, useRenameSuhuf } from './hooks/useRenameSuhuf';
 export { suhufColors } from './suhufColors';

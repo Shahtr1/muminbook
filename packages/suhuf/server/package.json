@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     ".": {
-      "muminbook-server-source": "./index.ts",
+      "muminbook-server-source": "./src/index.ts",
       "default": "./dist/index.js"
     }
   },

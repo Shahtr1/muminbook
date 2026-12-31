@@ -12,7 +12,7 @@ import {
   getBookAnnotations,
   updateBookAnnotation,
   type BookAnnotation,
-} from '../suhuf.service';
+} from '../services/suhuf.service';
 
 type AnnotationPages = InfiniteData<
   Omit<Awaited<ReturnType<typeof getBookAnnotations>>, 'items'> & {

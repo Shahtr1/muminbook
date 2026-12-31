@@ -1,4 +1,4 @@
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { ExplorerSearch } from './toolbar/ExplorerSearch';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
@@ -14,7 +14,7 @@ import {
 } from 'react-router-dom';
 import { FavouriteStar } from './icons/FavouriteStar';
 import { LuDownload } from 'react-icons/lu';
-import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
+import { useExplorerOpenActions } from '../routing/ExplorerRoutesProvider';
 
 const libraryViews = [
   {

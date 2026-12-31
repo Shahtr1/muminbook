@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { positionKey } from '../../packages/suhuf/src/workspacePositionKey';
+import { positionKey } from '../../packages/suhuf/src/workspace/workspacePositionKey';
 import type { SuhufConfig } from '../../packages/suhuf/src/types';
 import { mockNunitoSans } from '../visual/fixtures/mock-nunito-sans';
 import { recitationMedia } from '../visual/fixtures/recitation-media';

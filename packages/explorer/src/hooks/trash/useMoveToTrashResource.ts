@@ -1,8 +1,8 @@
-import { useExplorerRoutes } from '../useExplorerRoutes';
+import { useExplorerRoutes } from '../../routing/hooks/useExplorerRoutes';
 import { invalidateFileAvailability } from '@muminbook/web/files/resources';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { moveToTrash } from '../../resources.service';
+import { moveToTrash } from '../../files/resources.service';
 import { useLocation } from 'react-router-dom';
 
 export const useMoveToTrashResource = () => {

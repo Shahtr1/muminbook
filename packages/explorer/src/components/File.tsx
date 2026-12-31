@@ -1,5 +1,5 @@
 import type { FlexProps } from '@chakra-ui/react';
-import type { ResourceItemData, ResourceActions } from '../types';
+import type { ResourceItemData, ResourceActions } from '../files/types';
 import { useEffect, useState } from 'react';
 import { Flex, Text, useBreakpointValue } from '@chakra-ui/react';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
