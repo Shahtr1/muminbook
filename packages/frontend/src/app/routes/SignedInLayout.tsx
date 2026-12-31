@@ -6,7 +6,7 @@ import { AppContainer } from '../shell/AppContainer';
 import { ExplorerIntegration } from '../explorer/ExplorerIntegration';
 import { isAndroidApp } from '../platform/platform';
 import { RequireSession } from './RequireSession';
-import { AppPlaybackProvider } from '../sada/AppPlaybackProvider';
+import { AppPlaybackProvider } from '../window-apps/sada/AppPlaybackProvider';
 import { getWindowAppForPath } from '../windows/getWindowAppForPath';
 import { explorerRoute, type SignedInLayoutProps } from './signed-in.routes';
 

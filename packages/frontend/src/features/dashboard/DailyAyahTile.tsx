@@ -5,7 +5,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useOpenLibrarySource } from '@/app/suhuf/hooks/useOpenLibrarySource';
+import { useOpenLibrarySource } from '@/app/window-apps/suhuf/hooks/useOpenLibrarySource';
 import { DashboardTile } from './DashboardTile';
 
 type DailyPassage = {

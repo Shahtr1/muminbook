@@ -2,11 +2,11 @@ import { useQueryClient } from '@tanstack/react-query';
 import { isAndroidApp } from '../platform/platform';
 import { AppRoutes } from '../routes';
 import { SignedInLayout } from '../routes/SignedInLayout';
-import { AppPlaybackProvider } from '../sada/AppPlaybackProvider';
-import { SadaRoute } from '../sada/SadaRoute';
-import { useSadaWindowApp } from '../sada/hooks/useSadaWindowApp';
-import { SuhufRoute } from '../suhuf/SuhufRoute';
-import { useSuhufWindowApp } from '../suhuf/hooks/useSuhufWindowApp';
+import { AppPlaybackProvider } from '../window-apps/sada/AppPlaybackProvider';
+import { SadaRoute } from '../window-apps/sada/SadaRoute';
+import { useSadaWindowApp } from '../window-apps/sada/hooks/useSadaWindowApp';
+import { SuhufRoute } from '../window-apps/suhuf/SuhufRoute';
+import { useSuhufWindowApp } from '../window-apps/suhuf/hooks/useSuhufWindowApp';
 import { windowsQueryKey } from '../windows/window.service';
 
 export function AppRouteComposition() {

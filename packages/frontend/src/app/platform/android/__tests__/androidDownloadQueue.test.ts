@@ -7,15 +7,15 @@ import {
   startAndroidDownloads,
   waitForSadaDownload,
   type DownloadStatus,
-} from '../../../sada/androidDownloads';
+} from '../../../window-apps/sada/androidDownloads';
 import {
   loadAndroidSadaRecording,
   prepareAndroidSadaDownloads,
-} from '../../../sada/androidSadaText';
+} from '../../../window-apps/sada/androidSadaText';
 import {
   getOfflineTransfers,
   saveOfflineEdition,
-} from '../../../suhuf/androidOfflineBooks';
+} from '../../../window-apps/suhuf/androidOfflineBooks';
 import { hasAndroidDownloadWork } from '../androidDownloadQueue';
 import { writeAndroidReadingData } from '../androidReadingDatabase';
 
@@ -30,7 +30,7 @@ const api = vi.hoisted(() => ({ get: vi.fn() }));
 
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => bridge }));
 vi.mock('@muminbook/web/transport', () => ({ default: api }));
-vi.mock('../../../suhuf/useAndroidOfflineBooks', () => ({}));
+vi.mock('../../../window-apps/suhuf/hooks/useAndroidOfflineBooks', () => ({}));
 vi.mock('../androidDownloadNotifications', () => ({
   androidDownloadNotification: () => ({
     requestPermission: vi.fn(),

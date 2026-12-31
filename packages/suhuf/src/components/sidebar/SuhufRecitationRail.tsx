@@ -1,5 +1,5 @@
 import { Stack } from '@chakra-ui/react';
-import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
+import { useSuhufRecitationPlayer } from '../../recitation/SuhufRecitationContext';
 
 export function SuhufRecitationRail() {
   const player = useSuhufRecitationPlayer();

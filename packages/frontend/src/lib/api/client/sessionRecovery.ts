@@ -2,15 +2,15 @@ import type { AxiosError, AxiosInstance, AxiosResponse } from 'axios';
 import { CapacitorCookies } from '@capacitor/core';
 import { navigate } from '@/app/navigation/navigation.service';
 import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
-import { androidSadaDownloadsPath } from '@/app/sada/sadaPaths';
-import { androidSuhufDownloadsPath } from '@/app/suhuf/androidSuhufPaths';
+import { androidSadaDownloadsPath } from '@/app/window-apps/sada/sadaPaths';
+import { androidSuhufDownloadsPath } from '@/app/window-apps/suhuf/androidSuhufPaths';
 import { BackendStartupError } from '../backendConnection';
 import queryClient from '../queryClient';
 
 async function pauseDeviceDownloads() {
   try {
     const { pauseAndroidDownloads } =
-      await import('@/app/sada/androidDownloads');
+      await import('@/app/window-apps/sada/androidDownloads');
     await pauseAndroidDownloads();
   } catch {
     // A storage failure must not prevent signing out.

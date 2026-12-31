@@ -102,7 +102,7 @@ export const sadaStudio = {
         'Light and dark glass dock · Browse · Reciters · Playlists · Now Playing · Recitation list',
       description:
         'Browse Surahs, Reciters, and Playlists. Open Create playlist to filter by reciter, Surah, and style, resize the lists, and reorder the selection. See playback progress in Browse and seek or switch recordings in Now Playing. The sample selector exposes the retry state.',
-      usage: '<SadaWindow nowPlaying={nowPlaying} queueOpen={queueOpen} … />',
+      usage: '<SadaWindow nowPlaying={nowPlaying} listOpen={listOpen} … />',
       Preview: SadaWindowPreview,
     },
     {

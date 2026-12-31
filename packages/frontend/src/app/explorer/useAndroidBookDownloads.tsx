@@ -22,18 +22,18 @@ import {
   offlineBookNames,
   saveOfflineEdition,
   type OfflineBookSource,
-} from '../suhuf/androidOfflineBooks';
+} from '../window-apps/suhuf/androidOfflineBooks';
 import {
   closeOfflineTab,
   offlineWorkspaceQuery,
-} from '../suhuf/androidOfflineWorkspace';
+} from '../window-apps/suhuf/androidOfflineWorkspace';
 import { removeAndroidReadingBook } from '../platform/android/androidReadingDatabase';
-import { androidSuhufDownloadsPath } from '../suhuf/androidSuhufPaths';
+import { androidSuhufDownloadsPath } from '../window-apps/suhuf/androidSuhufPaths';
 import {
   offlineEditionsKey,
   useAndroidOfflineEditions,
   useOfflineBookTransfers,
-} from '../suhuf/useAndroidOfflineBooks';
+} from '../window-apps/suhuf/hooks/useAndroidOfflineBooks';
 
 export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
   const { data: editions = [] } = useAndroidOfflineEditions();
@@ -69,7 +69,7 @@ export function useAndroidBookDownloads(): ExplorerBookDownloads | undefined {
     if (!confirmed) return;
     try {
       await finishOfflineEditionTransfer(IBN_KATHIR_SOURCE);
-      const workspace = await client.fetchQuery(offlineWorkspaceQuery);
+      const workspace = await client.query(offlineWorkspaceQuery);
       const next = closeOfflineTab(workspace, IBN_KATHIR_SOURCE);
       const settings = { ...next.settings };
       delete settings[IBN_KATHIR_SOURCE];

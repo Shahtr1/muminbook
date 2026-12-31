@@ -18,7 +18,7 @@ vi.mock('@/app/platform/platform', () => ({
     return mocks.android;
   },
 }));
-vi.mock('@/app/sada/androidDownloads', () => ({
+vi.mock('@/app/window-apps/sada/androidDownloads', () => ({
   pauseAndroidDownloads: mocks.pause,
 }));
 vi.mock('@capacitor/core', () => ({

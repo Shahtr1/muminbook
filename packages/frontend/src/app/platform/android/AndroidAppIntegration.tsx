@@ -5,8 +5,8 @@ import { AndroidQiblaContext } from '@/features/dashboard/hooks/useOpenAndroidQi
 import {
   androidDownloadStatusKey,
   onAndroidDownloadsCancelled,
-} from '../../sada/androidDownloads';
-import { usePrepareAndroidOfflineBooks } from '../../suhuf/useAndroidOfflineBooks';
+} from '../../window-apps/sada/androidDownloads';
+import { usePrepareAndroidOfflineBooks } from '../../window-apps/suhuf/hooks/useAndroidOfflineBooks';
 import {
   opensQiblaAtLaunch,
   useAndroidWidgetNavigation,

@@ -8,7 +8,10 @@ import { isAndroidApp, isNativeApp } from '../platform/platform';
 import { useOnline } from '../platform/useOnline';
 import { AndroidOfflineHome } from '../platform/android/AndroidOfflineHome';
 import { AndroidQuickActions } from '../platform/android/AndroidQuickActions';
-import { androidSadaDownloadsPath, sadaRoute } from '../sada/sadaPaths';
+import {
+  androidSadaDownloadsPath,
+  sadaRoute,
+} from '../window-apps/sada/sadaPaths';
 import { BackendWaitMessage } from '../shell/BackendWaitMessage';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 

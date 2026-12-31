@@ -18,11 +18,11 @@ import { WorkspaceLayoutToggle } from './workspace/WorkspaceLayoutToggle';
 import {
   createAyahSelectionStore,
   SuhufRecitationContext,
-} from '../SuhufRecitationContext';
+} from '../recitation/SuhufRecitationContext';
 import { useQuranReadingPreferences } from '../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './workspace/QuranReadingSettings';
 import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
-import { hasRecitableQuranTab } from '../recitationSource';
+import { hasRecitableQuranTab } from '../recitation/recitationSource';
 import { SourceLinkInterruptionGuard } from './workspace/SourceLinkInterruptionGuard';
 import { SidebarRightIcon } from './icons/SidebarRightIcon';
 

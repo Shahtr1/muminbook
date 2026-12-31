@@ -20,8 +20,8 @@ import { useState, type ComponentProps } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { muminbookSearchPlaceholder } from '@/app/brand';
 import useAuth from '@/features/auth/useAuth';
-import { sadaRoute } from '../sada/sadaPaths';
-import { useOpenLibrarySource } from '../suhuf/hooks/useOpenLibrarySource';
+import { sadaRoute } from '../window-apps/sada/sadaPaths';
+import { useOpenLibrarySource } from '../window-apps/suhuf/hooks/useOpenLibrarySource';
 
 type Result = { key: string; label: string; detail?: string; open: () => void };
 

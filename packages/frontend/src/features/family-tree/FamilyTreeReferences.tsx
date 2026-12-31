@@ -1,4 +1,4 @@
-import { useOpenLibrarySource } from '@/app/suhuf/hooks/useOpenLibrarySource';
+import { useOpenLibrarySource } from '@/app/window-apps/suhuf/hooks/useOpenLibrarySource';
 import { QuranDivisionType, quranAyahUuid } from '@muminbook/core';
 import { surahsOptions } from '@muminbook/web/reading/hooks/useSurahs';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';

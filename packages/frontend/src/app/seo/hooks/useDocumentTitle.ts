@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getPageTitleFromPath } from '../../navigation/getPageTitleFromPath';
 import { isNativeApp } from '../../platform/platform';
-import { androidSuhufDownloadsPath } from '../../suhuf/androidSuhufPaths';
+import { androidSuhufDownloadsPath } from '../../window-apps/suhuf/androidSuhufPaths';
 import { getPublicPage } from '../publicPages';
 
 export function useDocumentTitle() {

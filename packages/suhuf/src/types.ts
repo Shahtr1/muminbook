@@ -9,7 +9,7 @@ import type {
   QuranRecordingSetId,
 } from '@muminbook/core';
 import type { ReactNode } from 'react';
-import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
+import type { SuhufRecitationPlayer } from './recitation/SuhufRecitationContext';
 
 export interface SuhufPresentation {
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;

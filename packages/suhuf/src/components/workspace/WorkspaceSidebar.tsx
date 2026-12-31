@@ -9,10 +9,10 @@ import { useSuhufSidebar } from '../../hooks/useSuhufSidebar';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
-import { useSuhufRecitationPlayer } from '../../SuhufRecitationContext';
+import { useSuhufRecitationPlayer } from '../../recitation/SuhufRecitationContext';
 import { SuhufRecitationRail } from '../sidebar/SuhufRecitationRail';
 import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
-import { hasRecitableQuranTab } from '../../recitationSource';
+import { hasRecitableQuranTab } from '../../recitation/recitationSource';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import {

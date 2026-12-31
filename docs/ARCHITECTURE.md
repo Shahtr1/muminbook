@@ -66,6 +66,8 @@ The front and backend hosts choose concrete apps and cross-workspace services ne
 
 The frontend registers app hooks explicitly so React can call them in a stable order. Apps with static behavior can supply plain registration objects. Tests can supply their own window contributions, routers, or data strategies while exercising the same routing and lifecycle code used in production.
 
+Frontend adapters for Sada and Suhuf live together under [`app/window-apps/`](../packages/frontend/src/app/window-apps). Each app's reusable code stays in its own workspace, and [`app/windows/`](../packages/frontend/src/app/windows) contains the shared window contract and behavior.
+
 ---
 
 ## 🎯 System Architecture

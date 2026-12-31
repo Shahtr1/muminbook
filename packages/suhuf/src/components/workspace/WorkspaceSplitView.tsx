@@ -53,7 +53,7 @@ import {
   workspaceResizeRange,
 } from './workspaceAppearance';
 import { useWorkspacePaneSize } from '../../hooks/useWorkspacePaneSize';
-import { useQuranRecitation } from '../../hooks/useQuranRecitation';
+import { useQuranRecitation } from '../../recitation/hooks/useQuranRecitation';
 import { useReadingTextScale } from '../../hooks/useReadingTextScale';
 import { AyahJumpPopover } from './AyahJumpPopover';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
@@ -402,6 +402,9 @@ function PanelContent({
       selectDivision(panel.direction, division);
     };
     const jump = onDestinationSelect ? destinationJump : pendingJump;
+    const jumpPosition = onDestinationSelect
+      ? undefined
+      : pendingJump?.position;
     const destinationSurfaces = onDestinationSelect
       ? linkDestinationSurfaces(surface)
       : undefined;
@@ -489,7 +492,7 @@ function PanelContent({
             scrollbarClassName={suhufScrollbarClassName}
             initialPosition={
               jump
-                ? (('position' in jump ? jump.position : undefined) ?? {
+                ? (jumpPosition ?? {
                     id: `ayah-${jump.uuid}`,
                     uuid: jump.uuid,
                     offset: 0,

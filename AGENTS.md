@@ -70,7 +70,7 @@ Give each reusable React provider its own file named after the component. Keep r
 
 Keep [`main.tsx`](packages/frontend/src/main.tsx) as the browser entry point and put its React startup components in [`app/bootstrap/`](packages/frontend/src/app/bootstrap). Put shared Android platform integration in [`app/platform/android/`](packages/frontend/src/app/platform/android) and keep feature-specific Android behavior with its owning feature or integration.
 
-For frontend routing, keep URL declarations in the relevant Android-only, signed-in, admin, auth, or legal group under [`app/routes/`](packages/frontend/src/app/routes). Assemble the groups and their shared layouts and guards in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+For frontend routing, keep URL declarations in the relevant Android-only, signed-in, admin, auth, or legal group under [`app/routes/`](packages/frontend/src/app/routes). Assemble the groups and their shared layouts and guards in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`SuhufRoute.tsx`](packages/frontend/src/app/window-apps/suhuf/SuhufRoute.tsx).
 
 For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
 
@@ -188,7 +188,7 @@ Apply DRY and keep a single source of truth for each UI pattern. Reuse a compone
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
 
-Keep each window app's host registration in the matching app integration folder. Have it use the owning app's public exports for its appearance and behavior. Select installed apps and supply their routes and [`WindowApp` strategies](packages/frontend/src/app/windows/types.ts) in [`AppRouteComposition`](packages/frontend/src/app/bootstrap/AppRouteComposition.tsx). Keep the router and window shell dependent on the supplied contracts.
+Keep each window app's frontend host integration under [`app/window-apps/<app>/`](packages/frontend/src/app/window-apps). Keep route entry components focused on route parameters, providers, and selecting a screen. Put host screens in `components/` and their state, navigation, and lifecycle hooks in `hooks/`. Keep reusable app behavior in its owning workspace, grouped by feature, and shared window behavior in [`app/windows/`](packages/frontend/src/app/windows). Select installed apps and supply their routes and [`WindowApp` strategies](packages/frontend/src/app/windows/types.ts) in [`AppRouteComposition`](packages/frontend/src/app/bootstrap/AppRouteComposition.tsx). Keep the router and window shell dependent on the supplied contracts.
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
 

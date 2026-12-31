@@ -6,13 +6,13 @@ export {
   offlineSuhufTitle,
   type OfflineBookSettings,
 } from './components/workspace/OfflineLibrary';
-export { useSuhufPlaybackAppearance } from './hooks/useSuhufPlaybackAppearance';
-export { useSuhufRecitationSource } from './hooks/useSuhufRecitationSource';
-export type { SuhufRecitationPlayer } from './SuhufRecitationContext';
+export { useSuhufPlaybackAppearance } from './recitation/hooks/useSuhufPlaybackAppearance';
+export { useSuhufRecitationSource } from './recitation/hooks/useSuhufRecitationSource';
+export type { SuhufRecitationPlayer } from './recitation/SuhufRecitationContext';
 export {
   usePendingSuhufAyah,
   useSuhufRecitationPlayer,
-} from './SuhufRecitationContext';
+} from './recitation/SuhufRecitationContext';
 export { SuhufNavigationIcon } from './components/icons/SuhufNavigationIcon';
 export { prepareSuhuf } from './prepareSuhuf';
 export {

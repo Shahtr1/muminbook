@@ -5,7 +5,7 @@ import { createElement, type ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { SuhufRecitationRail } from '../SuhufRecitationRail';
 
-vi.mock('../../../SuhufRecitationContext', () => ({
+vi.mock('../../../recitation/SuhufRecitationContext', () => ({
   useSuhufRecitationPlayer: () => ({ widget: 'player controls' }),
 }));
 
