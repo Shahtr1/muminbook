@@ -45,6 +45,7 @@ vi.mock('@/app/navigation/navigation.service', () => ({
 
 describe('apiClient', () => {
   let API: typeof import('../apiClient').default;
+  let postInBackground: typeof import('../apiClient').postInBackground;
   let createOptions;
   let responseSuccessHandler;
   let responseErrorHandler;
@@ -52,8 +53,7 @@ describe('apiClient', () => {
   let retryAfterCsrfFailure;
 
   beforeAll(async () => {
-    // Initialize both clients before reading their registered interceptors.
-    ({ default: API } = await import('../apiClient'));
+    ({ default: API, postInBackground } = await import('../apiClient'));
     createOptions = mockAxiosCreate.mock.calls[0]?.[0];
     [[attachToken]] = mockAxiosInstance.interceptors.request.use.mock.calls;
     [[, retryAfterCsrfFailure]] =
@@ -157,6 +157,25 @@ describe('apiClient', () => {
   });
 
   describe('Token Refresh Flow', () => {
+    it('keeps the web session when the replay fails after a successful refresh', async () => {
+      const queryClient = (await import('../queryClient')).default;
+      const { navigate } = await import('@/app/navigation/navigation.service');
+      vi.mocked(queryClient.clear).mockClear();
+      vi.mocked(navigate).mockClear();
+      const failure = new Error('Replay failed');
+      mockAxiosInstance.post.mockResolvedValueOnce({});
+      mockAxiosInstance.mockRejectedValueOnce(failure);
+
+      await expect(
+        responseErrorHandler({
+          config: { url: '/user' },
+          response: { status: 401, data: { errorCode: 'InvalidAccessToken' } },
+        })
+      ).rejects.toBe(failure);
+      expect(queryClient.clear).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it('preserves the intended destination when refresh fails on the sign-in page', async () => {
       history.replaceState({ redirectUrl: '/sada' }, '', '/login');
       const { navigate } = await import('@/app/navigation/navigation.service');
@@ -304,5 +323,14 @@ describe('apiClient', () => {
     });
     expect(write.headers.get('X-CSRF-Token')).toBe('fresh');
     expect(mockAxiosInstance).toHaveBeenCalledWith(write);
+
+    const signal = new AbortController().signal;
+    await postInBackground('/test', { saved: true }, signal);
+    expect(mockAxiosInstance.get).toHaveBeenCalledTimes(2);
+    expect(mockAxiosInstance.post).toHaveBeenCalledExactlyOnceWith(
+      '/test',
+      { saved: true },
+      { headers: { 'X-CSRF-Token': 'fresh' }, signal }
+    );
   });
 });
