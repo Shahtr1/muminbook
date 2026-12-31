@@ -1,3 +1,4 @@
+import type { BookReaderStrategy } from '../components/workspace/panes/workspacePaneTypes';
 import type { QuranRecordingSetId } from '@muminbook/core';
 import type { ReactNode } from 'react';
 import { useWorkspaceCitations } from './hooks/useWorkspaceCitations';
@@ -10,11 +11,13 @@ import type { WorkspaceContext, WorkspaceData } from './workspaceTypes';
 
 export function SuhufWorkspaceProvider({
   children,
+  bookReaderStrategies,
   onQuranReciterChanged,
   onOpenExistingSuhuf,
   ...data
 }: WorkspaceData & {
   children: ReactNode;
+  bookReaderStrategies: readonly BookReaderStrategy[];
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
@@ -28,6 +31,7 @@ export function SuhufWorkspaceProvider({
   const readerNavigation = useWorkspaceReaderNavigation(data, settings);
   const panes = useWorkspacePanes(data.suhuf, settings, onOpenExistingSuhuf);
   const value: WorkspaceContext = {
+    bookReaderStrategies,
     ...data,
     ...connections,
     ...citations,

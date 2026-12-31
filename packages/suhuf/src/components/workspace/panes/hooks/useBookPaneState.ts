@@ -1,7 +1,6 @@
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useReadingTextScale } from '../../../../hooks/useReadingTextScale';
-import { useQuranRecitation } from '../../../../recitation/hooks/useQuranRecitation';
 import type { SuhufPanel } from '../../../../types';
 import { useSuhufWorkspaceContext } from '../../../../workspace/hooks/useSuhufWorkspaceContext';
 import { readingFileKey } from '../../../../workspace/workspaceTabs';
@@ -54,12 +53,6 @@ export function useBookPaneState(
           : undefined,
     }
   );
-  const recitation = useQuranRecitation(
-    selectingDestination ? null : panel.activeTabId,
-    panel.source,
-    panel.active,
-    passageStore
-  );
   const [jumpRevision, setJumpRevision] = useState(0);
   const pendingJump =
     readerJump?.direction === panel.direction &&
@@ -85,7 +78,6 @@ export function useBookPaneState(
     passageStore,
     pendingJump,
     readingSettings,
-    recitation,
     textScale,
   };
 }

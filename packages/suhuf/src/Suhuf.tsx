@@ -2,6 +2,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { SuhufContent } from './components/SuhufContent';
 import type { SuhufPresentation } from './types';
+import { suhufBookReaders } from './workspace/suhufBookReaders';
 import { SuhufWorkspaceProvider } from './workspace/SuhufWorkspaceProvider';
 import { useSuhufWorkspaceData } from './workspace/hooks/useSuhufWorkspaceData';
 
@@ -28,6 +29,7 @@ export const Suhuf = ({
     <SuhufWorkspaceProvider
       key={suhuf._id}
       suhuf={suhuf}
+      bookReaderStrategies={suhufBookReaders}
       surahs={surahs}
       juzList={juzList}
       manzils={manzils}

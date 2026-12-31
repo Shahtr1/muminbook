@@ -1,3 +1,4 @@
+import type { BookReaderStrategy } from '../components/workspace/panes/workspacePaneTypes';
 import type {
   DocumentCitation,
   HadithLanguage,
@@ -70,6 +71,7 @@ export interface WorkspaceData {
 }
 
 export interface WorkspaceContext extends WorkspaceData {
+  bookReaderStrategies: readonly BookReaderStrategy[];
   sourceLink?: SourceLinkRequest;
   beginSourceLink: (request: SourceLinkRequest) => void;
   finishSourceLink: (citation?: DocumentCitation) => void;

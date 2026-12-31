@@ -1,16 +1,17 @@
-import { isHadithCollection } from '@muminbook/core';
-import { WorkspaceHadithPane } from './WorkspaceHadithPane';
-import { WorkspaceQuranPane } from './WorkspaceQuranPane';
+import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
+import { useSuhufWorkspaceContext } from '../../../workspace/hooks/useSuhufWorkspaceContext';
 import { useBookPaneState } from './hooks/useBookPaneState';
 import type { BookPaneProps } from './workspacePaneTypes';
 
 export function WorkspaceBookPane(props: BookPaneProps) {
+  const { bookReaderStrategies } = useSuhufWorkspaceContext();
   const { panel, source, onDestinationSelect } = props;
   const reader = useBookPaneState(panel, source, Boolean(onDestinationSelect));
+  const readerProps = { ...props, reader };
 
-  if (isHadithCollection(source)) {
-    return <WorkspaceHadithPane {...props} source={source} reader={reader} />;
+  for (const renderBookReader of bookReaderStrategies) {
+    const content = renderBookReader(readerProps);
+    if (content) return content;
   }
-
-  return <WorkspaceQuranPane {...props} reader={reader} />;
+  return <SomethingWentWrong flex="1" minH={0} minW={0} />;
 }

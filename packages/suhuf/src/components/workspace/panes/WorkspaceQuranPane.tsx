@@ -1,3 +1,4 @@
+import { useQuranRecitation } from '../../../recitation/hooks/useQuranRecitation';
 import { Button, Flex } from '@chakra-ui/react';
 import { quranAyahUuid, QuranDivisionType } from '@muminbook/core';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
@@ -55,10 +56,15 @@ export function WorkspaceQuranPane({
     passageStore,
     pendingJump,
     readingSettings,
-    recitation,
     textScale,
     toggleBookmark,
   } = reader;
+  const recitation = useQuranRecitation(
+    onDestinationSelect ? null : panel.activeTabId,
+    source,
+    panel.active,
+    passageStore
+  );
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [navigationRevision, setNavigationRevision] = useState(0);

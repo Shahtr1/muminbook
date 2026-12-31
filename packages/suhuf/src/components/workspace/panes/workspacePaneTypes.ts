@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type {
   HadithLanguage,
   QuranDivisionColors,
@@ -25,3 +26,7 @@ export interface BookPaneProps
 export interface BookReaderProps extends BookPaneProps {
   reader: ReturnType<typeof useBookPaneState>;
 }
+
+export type BookReaderStrategy = (
+  props: BookReaderProps
+) => ReactElement | undefined;
