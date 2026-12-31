@@ -28,7 +28,7 @@ import type {
   SuhufPanel,
   SuhufPosition,
   SuhufReadingFileSettings,
-  WorkspaceFocusMode,
+  MaximizedWorkspaceArea,
 } from '../types';
 
 export interface ConnectionSelection {
@@ -171,6 +171,6 @@ export interface WorkspaceContext extends WorkspaceData {
   ) => void;
   selectDivisionFilter: (direction: Direction, type: QuranDivisionType) => void;
   moveTab: (direction: Direction) => void;
-  focusMode: WorkspaceFocusMode;
-  setFocusMode: (mode: WorkspaceFocusMode) => void;
+  maximizedArea: MaximizedWorkspaceArea;
+  setMaximizedArea: (area: MaximizedWorkspaceArea) => void;
 }

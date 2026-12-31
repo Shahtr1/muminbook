@@ -9,7 +9,7 @@ import type {
   Direction,
   Suhuf,
   SuhufPanel,
-  WorkspaceFocusMode,
+  MaximizedWorkspaceArea,
 } from '../../types';
 import {
   findSavedPosition,
@@ -32,9 +32,9 @@ import {
 import type { WorkspaceContext } from '../workspaceTypes';
 import type { useWorkspaceSettings } from './useWorkspaceSettings';
 
-type WorkspaceFocus =
-  | { mode: 'reader'; showToolbars: boolean }
-  | { mode: Exclude<WorkspaceFocusMode, 'reader'> };
+type WorkspaceMaximization =
+  | { area: 'reader'; showToolbars: boolean }
+  | { area: Exclude<MaximizedWorkspaceArea, 'reader'> };
 
 export function useWorkspacePanes(
   suhuf: Suhuf,
@@ -68,8 +68,8 @@ export function useWorkspacePanes(
   | 'selectTab'
   | 'closeTab'
   | 'moveTab'
-  | 'focusMode'
-  | 'setFocusMode'
+  | 'maximizedArea'
+  | 'setMaximizedArea'
   | 'selectDivision'
   | 'selectDivisionFilter'
 > {
@@ -78,7 +78,9 @@ export function useWorkspacePanes(
     suhuf._id,
     onOpenExistingSuhuf
   );
-  const [focus, setFocus] = useState<WorkspaceFocus>({ mode: null });
+  const [maximization, setMaximization] = useState<WorkspaceMaximization>({
+    area: null,
+  });
   const openFile = useOpenFile(suhuf._id, updateConfig);
   function openPersonalFile(
     file: ResourceSummary,
@@ -169,10 +171,11 @@ export function useWorkspacePanes(
       updateLayout({
         isBottomTabOpen: !currentConfig()?.layout?.isBottomTabOpen,
       }),
-    showReadingToolbars: focus.mode !== 'reader' || focus.showToolbars,
+    showReadingToolbars:
+      maximization.area !== 'reader' || maximization.showToolbars,
     toggleReadingToolbars: () =>
-      setFocus((current) =>
-        current.mode === 'reader'
+      setMaximization((current) =>
+        current.area === 'reader'
           ? { ...current, showToolbars: !current.showToolbars }
           : current
       ),
@@ -239,11 +242,11 @@ export function useWorkspacePanes(
         updateConfig(move.patch);
       });
     },
-    focusMode: focus.mode,
-    setFocusMode: (mode) =>
-      setFocus((current) => {
-        if (current.mode === mode) return current;
-        return mode === 'reader' ? { mode, showToolbars: false } : { mode };
+    maximizedArea: maximization.area,
+    setMaximizedArea: (area) =>
+      setMaximization((current) => {
+        if (current.area === area) return current;
+        return area === 'reader' ? { area, showToolbars: false } : { area };
       }),
     selectDivision: (direction, division) => {
       const source = getVisibleWorkspacePanels(

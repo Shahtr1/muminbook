@@ -41,8 +41,8 @@ export const BottomPanelWithHeader = ({
     layout,
     panels,
     updateLayout,
-    focusMode,
-    setFocusMode,
+    maximizedArea,
+    setMaximizedArea,
     connectionMatches,
     clearConnectionMatches,
     openConnections,
@@ -84,7 +84,7 @@ export const BottomPanelWithHeader = ({
   const selected = activeSource ? connectionId(activeSource) : '';
   const matches =
     connectionMatches?.sourceId === selected ? connectionMatches : undefined;
-  const maximized = focusMode === 'bottom';
+  const maximized = maximizedArea === 'bottom-panel';
   const expanded = open || maximized;
   const select = selectConnectionSource;
 
@@ -213,7 +213,7 @@ export const BottomPanelWithHeader = ({
           <WorkspaceAction
             label={maximized ? 'Restore bottom panel' : 'Maximize bottom panel'}
             icon={maximized ? LuMinimize : LuMaximize}
-            onClick={() => setFocusMode(maximized ? null : 'bottom')}
+            onClick={() => setMaximizedArea(maximized ? null : 'bottom-panel')}
           />
           <Box
             aria-hidden="true"
@@ -226,7 +226,7 @@ export const BottomPanelWithHeader = ({
             expanded={expanded}
             controls={contentId}
             onToggle={() => {
-              if (maximized) setFocusMode(null);
+              if (maximized) setMaximizedArea(null);
               updateLayout({ isBottomTabOpen: !expanded });
             }}
           />

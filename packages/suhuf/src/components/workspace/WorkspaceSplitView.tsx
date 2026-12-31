@@ -819,7 +819,7 @@ export function WorkspaceSplitView({
     layout,
     panels,
     updateLayout,
-    focusMode,
+    maximizedArea,
     sourceLink,
     finishSourceLink,
   } = useSuhufWorkspaceContext();
@@ -875,7 +875,7 @@ export function WorkspaceSplitView({
     <Flex
       ref={split}
       w="100%"
-      display={focusMode === 'bottom' ? 'none' : 'flex'}
+      display={maximizedArea === 'bottom-panel' ? 'none' : 'flex'}
       flex="1"
       minW={0}
       minH={0}

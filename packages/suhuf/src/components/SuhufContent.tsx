@@ -48,20 +48,21 @@ export const SuhufContent = ({
     suhuf,
     canNavigateToAyah,
     navigateToAyah,
-    focusMode,
-    setFocusMode,
+    maximizedArea,
+    setMaximizedArea,
     onQuranReciterChanged,
   } = useSuhufWorkspaceContext();
   const { colors, save, recordingSetId, loading } =
     useQuranReadingPreferences();
-  const focused = focusMode !== null;
+  const hasMaximizedArea = maximizedArea !== null;
+  const isReaderMaximized = maximizedArea === 'reader';
   const [selectionStore] = useState(createAyahSelectionStore);
   const [historyOpen, setHistoryOpen] = useState(false);
   useLayoutEffect(() => {
-    if (!focused) return;
+    if (!hasMaximizedArea) return;
     onFocusModeChange?.(true);
     return () => onFocusModeChange?.(false);
-  }, [focused, onFocusModeChange]);
+  }, [hasMaximizedArea, onFocusModeChange]);
 
   const isSmallScreen = useBreakpointValue({
     base: true,
@@ -79,7 +80,7 @@ export const SuhufContent = ({
     <WorkspaceLayoutToggle
       label="Toggle split"
       pressed={layout.isSplit}
-      inWindowHeader={focusMode !== 'reader'}
+      inWindowHeader={!isReaderMaximized}
       icon={SplitIcon}
       onToggle={toggleSplit}
     />
@@ -108,7 +109,7 @@ export const SuhufContent = ({
             return result;
           }}
         />
-        <MaximizeReadingAction onClick={() => setFocusMode('reader')} />
+        <MaximizeReadingAction onClick={() => setMaximizedArea('reader')} />
         <Flex
           gap={headerGap}
           align="center"
@@ -159,7 +160,7 @@ export const SuhufContent = ({
         overflow="hidden"
         css={suhufScrollbarStyles}
       >
-        {focusMode === 'reader' ? (
+        {isReaderMaximized ? (
           <MaximizedReadingControls
             title={suhuf.title}
             playback={
@@ -176,9 +177,9 @@ export const SuhufContent = ({
                 />
               )
             }
-            onRestore={() => setFocusMode(null)}
+            onRestore={() => setMaximizedArea(null)}
           />
-        ) : focusMode === 'bottom' ? null : renderHeader ? (
+        ) : maximizedArea === 'bottom-panel' ? null : renderHeader ? (
           renderHeader(headerControls)
         ) : (
           <Flex flexShrink={0}>{headerControls}</Flex>

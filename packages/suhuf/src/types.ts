@@ -24,7 +24,7 @@ export interface SuhufPresentation {
 }
 
 export type Direction = 'left' | 'right';
-export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
+export type MaximizedWorkspaceArea = 'reader' | 'bottom-panel' | null;
 
 export interface SourceLinkRequest {
   kind?: 'book' | 'document';

@@ -31,7 +31,7 @@ export function WorkspaceLayout({
   historyOpen?: boolean;
   onCloseHistory?: () => void;
 }) {
-  const { layout, updateLayout, focusMode, sourceLink } =
+  const { layout, updateLayout, maximizedArea, sourceLink } =
     useSuhufWorkspaceContext();
   useEffect(() => {
     if (!historyOpen) return;
@@ -58,9 +58,9 @@ export function WorkspaceLayout({
       ? workspacePaneMinHeight * 2 + workspaceGutter
       : workspacePaneMinHeight;
   const minimumHeight =
-    focusMode === 'bottom'
+    maximizedArea === 'bottom-panel'
       ? workspacePaneMinHeight
-      : focusMode === 'reader'
+      : maximizedArea === 'reader'
         ? upperMinimum
         : upperMinimum + workspacePaneMinHeight + workspaceGutter;
   const { min, max } = workspaceResizeRange(
@@ -85,7 +85,7 @@ export function WorkspaceLayout({
       isolation="isolate"
       position="relative"
     >
-      {!focusMode && (
+      {!maximizedArea && (
         <WorkspaceSidebar workspaceWidth={width} paneMinimum={paneMinimum} />
       )}
       <Flex flex="1" minW={`${paneMinimum}px`} minH={0} overflowY="auto">
@@ -101,7 +101,7 @@ export function WorkspaceLayout({
             paneMinimum={paneMinimum}
             divisionColors={divisionColors}
           />
-          {!focusMode && open && (
+          {!maximizedArea && open && (
             <WorkspaceResizeHandle
               label="Resize bottom panel"
               controls={bottomId}
@@ -115,9 +115,9 @@ export function WorkspaceLayout({
           )}
           <Flex
             id={bottomId}
-            display={focusMode === 'reader' ? 'none' : 'flex'}
+            display={maximizedArea === 'reader' ? 'none' : 'flex'}
             flex={
-              focusMode === 'bottom'
+              maximizedArea === 'bottom-panel'
                 ? '1'
                 : open
                   ? workspacePaneBasis(size)
@@ -125,7 +125,7 @@ export function WorkspaceLayout({
             }
             minH={0}
             direction="column"
-            mt={open || focusMode ? undefined : `${workspaceGutter}px`}
+            mt={open || maximizedArea ? undefined : `${workspaceGutter}px`}
             {...workspaceFrame}
             borderColor={surface.gutter}
           >
