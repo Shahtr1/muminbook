@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../SuhufRecitationContext', () => ({
   useSuhufRecitationPlayer: () => ({ start: mocks.start, ...mocks.playback }),
 }));
-vi.mock('../../../workspace/SuhufWorkspaceContext', () => ({
+vi.mock('../../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     suhuf: { _id: 'suhuf-1' },
     surahs: [

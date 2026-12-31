@@ -10,7 +10,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 import { BottomPanelToggle } from './BottomPanelToggle';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';

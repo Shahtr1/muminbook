@@ -1,34 +1,29 @@
 import type { Recitation } from '../library/catalog';
+import type {
+  PlaybackAction,
+  PlaybackState,
+  PlaybackStatus,
+  PlaybackTransportAction,
+  RepeatMode,
+} from './playbackTypes';
 
-export type PlaybackStatus = 'paused' | 'playing' | 'buffering' | 'failed';
+export { repeats } from './playbackTypes';
+export type {
+  PlaybackAction,
+  PlaybackState,
+  PlaybackStatus,
+  PlaybackTransportAction,
+  RepeatMode,
+} from './playbackTypes';
+
 export const playbackFeedback: Partial<Record<PlaybackStatus, string>> = {
   failed: 'Unavailable',
 };
-export const repeats = ['off', 'all', 'current'] as const;
-export type RepeatMode = (typeof repeats)[number];
 export const repeatLabels: Record<RepeatMode, string> = {
   off: 'No repeat',
   all: 'Repeat all',
   current: 'Repeat one',
 };
-
-export interface PlaybackState {
-  queue: readonly Recitation[];
-  queueReciter?: string;
-  originalQueue?: readonly Recitation[];
-  index: number;
-  position: number;
-  status: PlaybackStatus;
-  repeat: RepeatMode;
-  volume: number;
-  muted: boolean;
-  origin?: string;
-  mediaRevision?: number;
-  mediaDuration?: number;
-  seekRequest?: { position: number };
-  finished?: boolean;
-  cued?: boolean;
-}
 
 export const initialPlayback: PlaybackState = {
   queue: [],
@@ -39,26 +34,6 @@ export const initialPlayback: PlaybackState = {
   volume: 75,
   muted: false,
 };
-
-export type PlaybackAction =
-  | {
-      type: 'start';
-      queue: readonly Recitation[];
-      index: number;
-      queueReciter?: string;
-      origin?: string;
-      position?: number;
-      paused?: boolean;
-    }
-  | { type: 'select' | 'seek' | 'volume'; value: number }
-  | { type: 'repeat'; value: RepeatMode }
-  | { type: 'removeRecordings'; ids: ReadonlySet<string> }
-  | { type: 'shuffle'; queue?: readonly Recitation[] }
-  | { type: 'mediaTime' | 'mediaDuration'; value: number }
-  | { type: 'ended' | 'failed' | 'waiting' | 'pause' | 'reset' }
-  | { type: 'previous' | 'next' | 'toggle' | 'toggleMute' | 'ready' | 'tick' };
-
-export type PlaybackTransportAction = 'previous' | 'next' | 'toggle';
 
 export function playbackTransportIndex(
   { queue, index, position, repeat }: PlaybackState,

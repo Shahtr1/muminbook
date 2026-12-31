@@ -1,18 +1,10 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useLayoutEffect,
-  useState,
-} from 'react';
+import { useCallback, useContext, useLayoutEffect, useState } from 'react';
 import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/with-selector';
 import type { PlaybackAction, PlaybackState } from '../playback';
-import { defaultPlaybackSession } from '../playbackSessions';
-import { PlaybackStore } from '../playbackStore';
-
-export const PlaybackSessionContext = createContext(defaultPlaybackSession);
-
-export const SadaPlaybackContext = createContext<PlaybackStore | null>(null);
+import {
+  SadaPlaybackContext,
+  SadaPlaybackSessionContext,
+} from '../SadaPlaybackContext';
 
 function shallowEqual(first: unknown, second: unknown) {
   if (Object.is(first, second)) return true;
@@ -43,7 +35,7 @@ export function useSadaPlaybackSelector<T>(
   sessionId?: string
 ) {
   const playback = useContext(SadaPlaybackContext);
-  const currentSession = useContext(PlaybackSessionContext);
+  const currentSession = useContext(SadaPlaybackSessionContext);
   const session = sessionId ?? currentSession;
   if (!playback) throw new Error('SadaPlaybackProvider is required');
   const getSnapshot = useCallback(
@@ -64,7 +56,7 @@ export function useSadaPlaybackSelector<T>(
 
 export function useSadaPlaybackDispatch(sessionId?: string) {
   const playback = useContext(SadaPlaybackContext);
-  const currentSession = useContext(PlaybackSessionContext);
+  const currentSession = useContext(SadaPlaybackSessionContext);
   const session = sessionId ?? currentSession;
   if (!playback) throw new Error('SadaPlaybackProvider is required');
   return useCallback(
@@ -170,7 +162,7 @@ export function useSadaPlaybackSeek(sessionId?: string) {
 
 export function useSadaPlaybackPosition(sessionId?: string) {
   const playback = useContext(SadaPlaybackContext);
-  const currentSession = useContext(PlaybackSessionContext);
+  const currentSession = useContext(SadaPlaybackSessionContext);
   const session = sessionId ?? currentSession;
   if (!playback) throw new Error('SadaPlaybackProvider is required');
   const [sample, setSample] = useState(() => ({

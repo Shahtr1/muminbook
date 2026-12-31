@@ -1,6 +1,6 @@
 import { READING_TEXT_SCALE } from '@muminbook/core';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
-import { useSuhufWorkspaceContext } from '../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceContext';
 import { readingFileKey } from '../workspace/workspaceTabs';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 

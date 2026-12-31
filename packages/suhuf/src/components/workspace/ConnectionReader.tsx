@@ -12,7 +12,7 @@ import { createReadingPassageStore } from '@muminbook/web/reading/readingPassage
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { isHadithCollection, type DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import {
   connectionPositionIdentity,

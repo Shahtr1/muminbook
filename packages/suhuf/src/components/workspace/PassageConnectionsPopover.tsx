@@ -23,7 +23,7 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import {
   connectionId,
   eligibleConnectionBooks,

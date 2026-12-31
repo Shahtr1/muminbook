@@ -3,7 +3,7 @@ import { lazy, Suspense } from 'react';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import type { Direction } from '../../types';
 import { legacyPanePositions } from '../../workspace/workspacePositionKey';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 
 const DocumentFile = lazy(() =>
   import('./DocumentFile').then(({ DocumentFile }) => ({

@@ -1,7 +1,7 @@
 import { Box, Flex, Tabs } from '@chakra-ui/react';
 import { useBooks } from '@muminbook/web/reading/hooks/useBooks';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { getActivePaneTab } from '../../workspace/workspaceTabs';
 import { PanelHeader } from '../panels/PanelHeader';

@@ -11,7 +11,7 @@ import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { useId } from 'react';
 import { useSuhufRecitationPlayer } from '../../recitation/SuhufRecitationContext';
 import { SuhufRecitationRail } from '../sidebar/SuhufRecitationRail';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { hasRecitableQuranTab } from '../../recitation/recitationSource';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';

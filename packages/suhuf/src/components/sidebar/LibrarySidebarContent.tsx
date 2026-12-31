@@ -1,5 +1,5 @@
 import { BooksTree } from '@muminbook/web/reading/components/BooksTree';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { suhufBookTreeAppearance } from '../../suhufIdentity';
 import { SidebarBookIcon } from '../icons/SidebarBookIcon';
 

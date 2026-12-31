@@ -11,7 +11,7 @@ const { recordPosition, getLocalPosition, positions } = vi.hoisted(() => ({
   getLocalPosition: vi.fn(),
   positions: {} as Record<string, { id: string; offset: number }>,
 }));
-vi.mock('../../workspace/SuhufWorkspaceContext', () => ({
+vi.mock('../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     suhuf: { config: { positions } },
     recordPosition,

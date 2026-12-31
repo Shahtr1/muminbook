@@ -3,7 +3,7 @@ import type { AyahContent } from '@muminbook/web/reading/types';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSuhufRecitationPlayer } from '../SuhufRecitationContext';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { useQuranReadingPreferences } from '../../hooks/useQuranReadingPreferences';
 import { recitableQuranSource } from '../recitationSource';
 

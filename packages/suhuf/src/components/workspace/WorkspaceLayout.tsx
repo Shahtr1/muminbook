@@ -4,7 +4,7 @@ import { useParentWidth } from '@muminbook/web/ui/hooks/useParentWidth';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useEffect, useId, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { BottomPanelWithHeader } from './BottomPanelWithHeader';
 import { WorkspaceResizeHandle } from './WorkspaceResizeHandle';
 import { WorkspaceSidebar } from './WorkspaceSidebar';

@@ -24,7 +24,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import type { SuhufPanel } from '../../types';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import { WelcomePanel } from '../panels/WelcomePanel';

@@ -10,7 +10,7 @@ import type { Direction, SuhufPosition } from '../../types';
 import { useEffect } from 'react';
 import { DocumentEditor } from './DocumentEditor';
 import { DocumentConflictReview } from './DocumentConflictReview';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
 import { DocumentBacklinks } from './DocumentBacklinks';
 

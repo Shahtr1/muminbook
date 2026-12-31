@@ -1,7 +1,5 @@
-export {
-  SadaPlaybackProvider,
-  SadaPlaybackSession,
-} from './playback/SadaPlaybackProvider';
+export { SadaPlaybackProvider } from './playback/SadaPlaybackProvider';
+export { SadaPlaybackSession } from './playback/SadaPlaybackSession';
 export type {
   SystemPlayback,
   SystemPlaybackCommand,

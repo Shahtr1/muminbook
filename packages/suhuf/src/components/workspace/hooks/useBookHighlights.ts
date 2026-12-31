@@ -12,7 +12,7 @@ import {
 } from '../../../bookAnnotationSelection';
 import { useVisibleBookAnnotations } from '../../../hooks/useBookAnnotationChanges';
 import { suhufAnnotationBackgrounds } from '../../../suhufColors';
-import type { ConnectionSelection } from '../../../workspace/SuhufWorkspaceContext';
+import type { ConnectionSelection } from '../../../workspace/workspaceTypes';
 import {
   suhufReadingRailControlGap,
   suhufReadingRailControlSize,

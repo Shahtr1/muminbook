@@ -68,6 +68,8 @@ When refactoring a module, keep entry points and files that other modules import
 
 Give each reusable React provider its own file named after the component. Keep related context, hooks, and state or persistence logic in the same owning module, with separate files when their responsibilities warrant it. When multiple apps need the same behavior, reuse or extend the appropriate shared platform package and expose the shared code through its public exports.
 
+Keep large or shared types and interfaces in a named type file within the feature that owns them. Keep small types used by a single function or component near that implementation. Apply the same naming and separation across window apps, with providers composing feature hooks and components.
+
 Keep [`main.tsx`](packages/frontend/src/main.tsx) as the browser entry point and put its React startup components in [`app/bootstrap/`](packages/frontend/src/app/bootstrap). Put shared Android platform integration in [`app/platform/android/`](packages/frontend/src/app/platform/android) and keep feature-specific Android behavior with its owning feature or integration.
 
 For frontend routing, keep URL declarations in the relevant Android-only, signed-in, admin, auth, or legal group under [`app/routes/`](packages/frontend/src/app/routes). Assemble the groups and their shared layouts and guards in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`SuhufRoute.tsx`](packages/frontend/src/app/window-apps/suhuf/SuhufRoute.tsx).

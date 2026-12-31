@@ -30,7 +30,7 @@ vi.mock(import('../../../services/suhuf.service'), async (importOriginal) => ({
   getPassageCitation: vi.fn(),
   createBookAnnotation: vi.fn(),
 }));
-vi.mock('../../../workspace/SuhufWorkspaceContext', () => ({
+vi.mock('../../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: mocks.useContext,
 }));
 vi.mock('@muminbook/web/reading/hooks/useBooks', () => ({

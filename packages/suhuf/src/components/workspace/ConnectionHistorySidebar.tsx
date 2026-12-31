@@ -4,7 +4,7 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import type { Surah } from '@muminbook/web/reading/types';
 import { useEffect, useState } from 'react';
 import { LuArrowLeft, LuArrowRight, LuHistory, LuX } from 'react-icons/lu';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { connectionHistoryAge } from '../../connections/connectionHistory';
 import type { ConnectionHistory, ConnectionHistoryEntry } from '../../types';
 import {

@@ -33,7 +33,6 @@ export default defineConfig({
         'src/features/auth/ResetPasswordForm.tsx',
         'src/features/reading/divisions/*.tsx',
         '../suhuf/src/Suhuf.tsx',
-        '../suhuf/src/workspace/SuhufWorkspaceContext.tsx',
         '../platform/web/src/ui/!(ProgressiveImage).tsx',
         '../{platform/web,suhuf,explorer}/src/**/components/**',
         '../{platform/web,suhuf}/src/**/pages/**',

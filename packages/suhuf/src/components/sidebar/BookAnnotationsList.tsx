@@ -29,7 +29,7 @@ import { LuPencil } from 'react-icons/lu';
 import { EditBookComment } from '../workspace/EditBookComment';
 import { suhufSidebarHover } from '../../suhufIdentity';
 import { WorkspaceAction } from '../workspace/WorkspaceAction';
-import { useSuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import {
   useDeleteBookAnnotation,
   useVisibleBookAnnotations,

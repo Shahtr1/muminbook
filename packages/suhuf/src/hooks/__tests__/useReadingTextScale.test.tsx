@@ -7,7 +7,7 @@ import { useReadingTextScale } from '../useReadingTextScale';
 
 let readingFiles: Record<string, SuhufReadingFileSettings>;
 
-vi.mock('../../workspace/SuhufWorkspaceContext', () => ({
+vi.mock('../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: () => ({
     readingFiles,
     updateReadingFile: (

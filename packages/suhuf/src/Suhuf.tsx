@@ -2,7 +2,7 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { SuhufContent } from './components/SuhufContent';
 import type { SuhufPresentation } from './types';
-import { SuhufProvider } from './workspace/SuhufWorkspaceContext';
+import { SuhufWorkspaceProvider } from './workspace/SuhufWorkspaceProvider';
 import { useSuhufWorkspaceData } from './workspace/hooks/useSuhufWorkspaceData';
 
 export const Suhuf = ({
@@ -25,7 +25,7 @@ export const Suhuf = ({
   const { suhuf, surahs, juzList, manzils, hizbs, rukus, quranStructure } =
     data;
   return (
-    <SuhufProvider
+    <SuhufWorkspaceProvider
       key={suhuf._id}
       suhuf={suhuf}
       surahs={surahs}
@@ -46,6 +46,6 @@ export const Suhuf = ({
         onFocusModeChange={onFocusModeChange}
         recitationPlayer={recitationPlayer}
       />
-    </SuhufProvider>
+    </SuhufWorkspaceProvider>
   );
 };
