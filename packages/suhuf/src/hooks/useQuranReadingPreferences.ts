@@ -8,13 +8,15 @@ import {
 } from '../services/suhuf.service';
 import { defaultQuranDivisionColors } from '../quranDivisionColors';
 
-const queryKey = ['suhuf', 'quran-reading-preferences'];
+import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceContext';
 
 export function useQuranReadingPreferences() {
+  const { suhuf } = useSuhufWorkspaceContext();
+  const queryKey = ['suhuf', suhuf._id, 'quran-reading-preferences'];
   const client = useQueryClient();
   const query = useQuery({
     queryKey,
-    queryFn: getQuranReadingPreferences,
+    queryFn: () => getQuranReadingPreferences(suhuf._id),
     retry: false,
     staleTime: 60_000,
   });
@@ -26,8 +28,10 @@ export function useQuranReadingPreferences() {
     sets[0];
   const save = useMutation({
     mutationKey: queryKey,
-    scope: { id: 'suhuf-quran-reading-preferences' },
-    mutationFn: saveQuranReadingPreferences,
+    scope: { id: `suhuf-quran-reading-preferences:${suhuf._id}` },
+    mutationFn: (
+      preferences: Parameters<typeof saveQuranReadingPreferences>[1]
+    ) => saveQuranReadingPreferences(suhuf._id, preferences),
     onSuccess: async (preferences) => {
       await client.cancelQueries({ queryKey, exact: true });
       client.setQueryData(queryKey, preferences);

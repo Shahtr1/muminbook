@@ -33,7 +33,7 @@ export function WorkspaceQuranPane(props: BookReaderProps) {
   const {
     activeTool,
     bookMarkers,
-    bookRoot,
+    setBookRoot,
     chooseTool,
     currentPassage,
     currentBookmark,
@@ -70,7 +70,7 @@ export function WorkspaceQuranPane(props: BookReaderProps) {
   return (
     <Flex flex="1" minH={0} minW={0} position="relative">
       <Flex
-        ref={bookRoot}
+        ref={setBookRoot}
         flex="1"
         minH={0}
         minW={0}

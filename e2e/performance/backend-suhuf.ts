@@ -156,9 +156,15 @@ async function seedReader(
       )._id as string;
     const file = await createFile('Benchmark notes');
     const target = await createFile('Supporting notes');
+    await mongoose
+      .model('Suhuf')
+      .updateOne(
+        { _id: workspace },
+        { $set: { studyFileIds: [file, target] } }
+      );
     const { citation } = await ok(
       await client.get('/suhuf/citations', {
-        params: { source: 'indopak', uuid: 30 },
+        params: { workspaceId: workspace, source: 'indopak', uuid: 30 },
       })
     );
     const document = studyDocument();
@@ -192,6 +198,7 @@ async function seedReader(
     await mongoose.model('SuhufAnnotation').insertMany(
       Array.from({ length: studyAnnotations }, (_, i) => ({
         owner: user._id,
+        workspaceId: workspace,
         ...citation.address,
         passage: String(i + 1),
         uuid: i + 1,
@@ -282,7 +289,9 @@ async function studyAndSave(reader: Reader, round: number, samples: Sample[]) {
   );
   assert.equal(document.content.content?.length, studyLines + 1);
   const cited = await measure(samples, 'citation-lookup', () =>
-    client.get('/suhuf/citations', { params: { source: 'indopak', uuid: 30 } })
+    client.get('/suhuf/citations', {
+      params: { workspaceId: workspace, source: 'indopak', uuid: 30 },
+    })
   );
   assert(
     cited.files.filter(({ id }) => id === study.file).length >= studyMatches
@@ -299,7 +308,9 @@ async function studyAndSave(reader: Reader, round: number, samples: Sample[]) {
   );
   assert.equal(saved.revision, document.revision + 1);
   const replacement = await measure(samples, 'replacement-lookup', () =>
-    client.get('/suhuf/citations', { params: { source: 'indopak', uuid } })
+    client.get('/suhuf/citations', {
+      params: { workspaceId: workspace, source: 'indopak', uuid },
+    })
   );
   saved.content.content!.at(-1)!.attrs!.replacement = replacement.citation;
   const repaired: NativeDocument = await measure(
@@ -320,13 +331,19 @@ async function studyAndSave(reader: Reader, round: number, samples: Sample[]) {
     quranAyat[29].ayah
   );
   const annotations = await measure(samples, 'annotation-page', () =>
-    client.get('/suhuf/annotations', { params: { source: 'indopak' } })
+    client.get('/suhuf/annotations', {
+      params: { workspaceId: workspace, source: 'indopak' },
+    })
   );
   assert.equal(annotations.items.length, 100);
   assert(annotations.nextCursor);
   const next = await measure(samples, 'annotation-next', () =>
     client.get('/suhuf/annotations', {
-      params: { source: 'indopak', cursor: annotations.nextCursor },
+      params: {
+        workspaceId: workspace,
+        source: 'indopak',
+        cursor: annotations.nextCursor,
+      },
     })
   );
   assert.equal(next.items.length, 100);
@@ -341,6 +358,7 @@ async function studyAndSave(reader: Reader, round: number, samples: Sample[]) {
     () =>
       client.post('/suhuf/annotations', {
         headers,
+        params: { workspaceId: workspace },
         data: {
           source: 'indopak',
           passage: uuid,
@@ -355,13 +373,17 @@ async function studyAndSave(reader: Reader, round: number, samples: Sample[]) {
   const edited = await measure(samples, 'annotation-edit', () =>
     client.patch(`/suhuf/annotations/${annotation._id}`, {
       headers,
+      params: { workspaceId: workspace },
       data: { comment: 'Revised private note' },
     })
   );
   assert.equal(edited.comment, 'Revised private note');
   assert.equal(edited.selectedText, annotation.selectedText);
   const deleted = await measure(samples, 'annotation-delete', () =>
-    client.delete(`/suhuf/annotations/${annotation._id}`, { headers })
+    client.delete(`/suhuf/annotations/${annotation._id}`, {
+      headers,
+      params: { workspaceId: workspace },
+    })
   );
   assert.equal(deleted.deleted, true);
   const history = {

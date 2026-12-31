@@ -5,7 +5,6 @@ import {
 } from '@muminbook/explorer-server';
 import {
   deleteOwnedSuhufData,
-  getQuranReadingPreferences,
   listOwnedSuhufAnnotations,
   listOwnedSuhufData,
 } from '@muminbook/suhuf-server';
@@ -18,11 +17,6 @@ export const accountExportSections: readonly AccountExportSection[] = [
   { name: 'explorer', kind: 'rows', read: listOwnedExplorerData },
   { name: 'suhuf', kind: 'rows', read: listOwnedSuhufData },
   { name: 'suhufAnnotations', kind: 'rows', read: listOwnedSuhufAnnotations },
-  {
-    name: 'quranReadingPreferences',
-    kind: 'value',
-    read: getQuranReadingPreferences,
-  },
   { name: 'sadaWindow', kind: 'value', read: getSadaWindow },
   { name: 'favouriteBooks', kind: 'value', read: listFavouriteBooks },
 ];

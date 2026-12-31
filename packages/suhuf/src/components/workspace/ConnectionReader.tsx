@@ -59,8 +59,14 @@ function DocumentReader({
   targetBlockId,
   targetOffset,
   onPositionChange,
+  textScale,
+  onTextScaleChange,
+  renderMobileTools,
 }: {
   source: string;
+  textScale: number;
+  onTextScaleChange?: (change: number) => void;
+  renderMobileTools: (controls: ReactNode) => ReactNode;
   position?: SuhufPosition;
   targetBlockId?: string;
   targetOffset?: number;
@@ -128,7 +134,7 @@ function DocumentReader({
       minH={0}
       minW={0}
       display="flex"
-      flexDirection="column"
+      flexDirection="row"
     >
       <DocumentReadOnlyContent
         content={document.data.content}
@@ -136,6 +142,7 @@ function DocumentReader({
         onCitationOpen={(address, rect) => void followCitation(address, rect)}
         reader={{
           viewport,
+          textScale,
           targetBlockId,
           targetOffset,
           jumpToTarget: position?.id.startsWith('block-'),
@@ -147,6 +154,11 @@ function DocumentReader({
             });
           },
         }}
+      />
+      <ConnectionReadingTools
+        textScale={textScale}
+        onTextScaleChange={onTextScaleChange}
+        renderMobileTools={renderMobileTools}
       />
     </Box>
   );
@@ -189,8 +201,9 @@ export function ConnectionReader({
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
-  const bookRoot = useRef<HTMLDivElement>(null);
+  const [bookRoot, setBookRoot] = useState<HTMLDivElement | null>(null);
   const bookMarkers = useBookHighlights(
+    suhuf._id,
     tab.kind === 'book' ? tab.source : undefined,
     bookRoot,
     { canDelete: false }
@@ -209,10 +222,14 @@ export function ConnectionReader({
   if (unavailable)
     return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
   const initial = jump.position ?? position;
+  if (bookMarkers.failed)
+    return <SomethingWentWrong transparent onRetry={bookMarkers.retry} />;
+  if (bookMarkers.pending)
+    return <Loader role="status" aria-label="Loading reading annotations" />;
   if (tab.kind === 'book' && isHadithCollection(tab.source)) {
     return (
       <Flex
-        ref={bookRoot}
+        ref={setBookRoot}
         flex="1"
         minH={0}
         minW={0}
@@ -263,6 +280,9 @@ export function ConnectionReader({
           key={jump.revision}
           source={tab.source}
           position={initial}
+          textScale={textScale}
+          onTextScaleChange={onTextScaleChange}
+          renderMobileTools={renderMobileTools}
           targetBlockId={target?.kind === 'file' ? target.blockId : undefined}
           targetOffset={target?.kind === 'file' ? target.offset : undefined}
           onPositionChange={savePosition}
@@ -278,7 +298,7 @@ export function ConnectionReader({
             direction="column"
           >
             <Flex
-              ref={bookRoot}
+              ref={setBookRoot}
               flex="1"
               minH={0}
               minW={0}

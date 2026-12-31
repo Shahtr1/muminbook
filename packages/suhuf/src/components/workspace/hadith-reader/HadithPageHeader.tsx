@@ -30,15 +30,13 @@ export function HadithPageHeader({
         px="10"
         minH="9"
       >
-        {collectionNumber && (
-          <Text
-            color={pageOrnament}
-            letterSpacing="0.06em"
-            fontVariantNumeric="tabular-nums"
-          >
-            {arabic ? 'الحديث' : 'Hadith'} {collectionNumber}
-          </Text>
-        )}
+        <Text
+          color={pageOrnament}
+          letterSpacing="0.06em"
+          fontVariantNumeric="tabular-nums"
+        >
+          {arabic ? 'الحديث' : 'Hadith'} {collectionNumber}
+        </Text>
       </Flex>
       <chakra.h2
         fontFamily="inherit"

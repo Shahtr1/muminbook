@@ -12,7 +12,6 @@ export { completeSuhufOpening } from './services/opening-workspace.service.js';
 export { ensureGuidedStudy } from './services/guided-study.service.js';
 export { detachDeletedFiles } from './services/workspace-files.service.js';
 export { default as WindowType } from './windowType.js';
-export { getQuranReadingPreferences } from './services/quran-reading-preferences.service.js';
 export {
   deleteOwnedSuhufData,
   listOwnedSuhufData,

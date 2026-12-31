@@ -7,6 +7,10 @@ import {
 
 function lineOffsets(editor: Editor, canvas: HTMLElement) {
   const origin = canvas.getBoundingClientRect().top;
+  const scale =
+    Number(
+      getComputedStyle(canvas).getPropertyValue('--document-text-scale')
+    ) || 1;
   const rows: {
     top: number;
     height: number;
@@ -37,7 +41,7 @@ function lineOffsets(editor: Editor, canvas: HTMLElement) {
     )?.attrs.fontSize;
     const fontSize =
       typeof markedSize === 'number'
-        ? markedSize
+        ? markedSize * scale
         : Number.parseFloat(computed.fontSize) || 16;
     const numberHeight =
       typeof markedSize === 'number'

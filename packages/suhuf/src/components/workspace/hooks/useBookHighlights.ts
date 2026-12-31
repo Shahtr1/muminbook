@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { matchBookAnnotationText } from '@muminbook/core';
 import { useSafeBreakpointValue } from '@muminbook/web/ui/hooks/useSafeBreakpointValue';
-import { useEffect, useId, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useId, useState } from 'react';
 import {
   annotationQueryKey,
   getBookAnnotations,
@@ -111,9 +111,49 @@ export function highlightRange(
   return range;
 }
 
+export function visibleHighlight(
+  parts: Element[],
+  text: string,
+  textOffset?: number
+) {
+  const range = highlightRange(parts, text, textOffset);
+  if (range || textOffset === undefined)
+    return { ranges: range ? [range] : [], start: range };
+
+  // A long ayah or tafsir passage can span more rows than the viewport mounts.
+  const normalize = (value: string) =>
+    value.replace(/[ \t\r\n\f]+/gu, ' ').trim();
+  const selected = normalize(text);
+  const selectionEnd = textOffset + selected.length;
+  const ranges: Range[] = [];
+  let start: Range | undefined;
+  for (const part of parts) {
+    const rawOffset = part.closest<HTMLElement>('[data-reading-text-offset]')
+      ?.dataset.readingTextOffset;
+    if (rawOffset === undefined) continue;
+    const offset = Number(rawOffset);
+    const fragment = normalize(
+      annotationTextNodes(part)
+        .map((node) => node.data)
+        .join('')
+    );
+    const from = Math.max(offset, textOffset);
+    const to = Math.min(offset + fragment.length, selectionEnd);
+    if (to <= from) continue;
+    const visibleText = selected.slice(from - textOffset, to - textOffset);
+    if (fragment.slice(from - offset, to - offset) !== visibleText) continue;
+    const visible = highlightRange([part], visibleText, from);
+    if (!visible) continue;
+    ranges.push(visible);
+    if (from === textOffset) start = visible;
+  }
+  return { ranges, start };
+}
+
 export function useBookHighlights(
+  workspaceId: string,
   source: string | undefined,
-  root: RefObject<HTMLElement | null>,
+  root: HTMLElement | null,
   {
     draft,
     canDelete = true,
@@ -133,23 +173,36 @@ export function useBookHighlights(
   const controlGap =
     useSafeBreakpointValue(suhufReadingRailControlGap) ??
     suhufReadingRailControlGap.base;
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: [...annotationQueryKey, source],
-      queryFn: ({ signal, pageParam }) =>
-        getBookAnnotations(source!, pageParam, signal),
-      initialPageParam: undefined as string | undefined,
-      getNextPageParam: (last) => last.nextCursor ?? undefined,
-      enabled: Boolean(source),
-    });
+  const query = useInfiniteQuery({
+    queryKey: [...annotationQueryKey(workspaceId), source],
+    queryFn: ({ signal, pageParam }) =>
+      getBookAnnotations(workspaceId, source!, pageParam, signal),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: Boolean(source),
+  });
+  const {
+    data,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+  } = query;
   const annotations = useVisibleBookAnnotations(data, source);
   useEffect(() => {
-    if (source && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, source]);
+    if (source && hasNextPage && !isFetchingNextPage && !isFetchNextPageError)
+      void fetchNextPage();
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    source,
+  ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const registry = typeof CSS === 'undefined' ? undefined : CSS.highlights;
-    const element = root.current;
+    const element = root;
     if (!element || !source || !registry || !('Highlight' in window)) return;
     const current = annotations.filter(
       (annotation) =>
@@ -214,17 +267,17 @@ export function useBookHighlights(
         if (edition && !annotation.pending && edition !== annotation.edition)
           continue;
         // Mounted lines may start partway through the source passage.
-        const range = highlightRange(
+        const { ranges, start: range } = visibleHighlight(
           parts,
           annotation.selectedText,
           annotation.textOffset
         );
-        if (!range) continue;
+        if (!ranges.length) continue;
         const kind = annotation.comment ? 'comment' : 'highlight';
-        const ranges = grouped.get(kind);
-        if (ranges) ranges.push(range);
-        else grouped.set(kind, [range]);
-        if (!canDelete && !annotation.comment) continue;
+        const existing = grouped.get(kind);
+        if (existing) existing.push(...ranges);
+        else grouped.set(kind, ranges);
+        if (!range || (!canDelete && !annotation.comment)) continue;
         const parent = range.startContainer.parentElement;
         const container = parent?.closest<HTMLElement>('[data-reading-line]');
         if (!parent || !container || !(range.startContainer instanceof Text))
@@ -365,7 +418,7 @@ export function useBookHighlights(
       } else {
         setMarkers((previous) => (previous.length ? [] : previous));
       }
-      schedule();
+      render();
     };
     const viewportObserver = new MutationObserver(bindViewport);
     viewportObserver.observe(element, { childList: true, subtree: true });
@@ -392,5 +445,16 @@ export function useBookHighlights(
     root,
     source,
   ]);
-  return { markers, controlSize, controlGap, canModify: canDelete };
+  return {
+    markers,
+    controlSize,
+    controlGap,
+    canModify: canDelete,
+    pending: Boolean(source && (query.isPending || hasNextPage)),
+    failed: query.isLoadingError || isFetchNextPageError,
+    retry: () => {
+      if (isFetchNextPageError) void fetchNextPage();
+      else void query.refetch();
+    },
+  };
 }

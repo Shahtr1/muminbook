@@ -11,7 +11,7 @@ import {
   useCreateBookAnnotation,
 } from '../../hooks/useBookAnnotationChanges';
 import {
-  createBookAnnotation,
+  type createBookAnnotation,
   type BookAnnotation,
 } from '../../services/suhuf.service';
 import { BookCommentField } from './BookCommentField';
@@ -26,7 +26,7 @@ export function BookCommentPopover({
   anchorRect,
   label = '',
   onClose,
-  onSave = createBookAnnotation,
+  onSave,
 }: {
   source: string;
   passage: number;
@@ -37,7 +37,9 @@ export function BookCommentPopover({
   anchorRect: { x: number; y: number; width: number; height: number };
   label?: string;
   onClose: () => void;
-  onSave?: typeof createBookAnnotation;
+  onSave?: (
+    input: Parameters<typeof createBookAnnotation>[1]
+  ) => Promise<BookAnnotation>;
 }) {
   const { mutate: create, isPending: saving } = useCreateBookAnnotation(onSave);
   const [comment, setComment] = useState('');

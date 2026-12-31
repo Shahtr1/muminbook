@@ -14,9 +14,10 @@ import FileType from '../fileType.js';
 import type { SuhufDocument } from '../models/suhuf.model.js';
 import { suhufConfigSchema } from '../schemas/suhuf-config.schema.js';
 
-export const studyTitle = 'Calling Upon Allah';
+export const studyTitle = 'The Nearness of Allah — A Study of Ibn Kathir';
+export const studyFolderName = 'The Nearness of Allah';
 export const studyFileNames = [
-  studyTitle,
+  studyFolderName,
   'Supplication in the Sunnah',
   'Questions for a Teacher',
   'Reflection and Practice',

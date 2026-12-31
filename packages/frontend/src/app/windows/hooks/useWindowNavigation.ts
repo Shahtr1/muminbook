@@ -183,6 +183,7 @@ export function useWindowNavigation(
         },
         delete: async () => {
           await deleteWindow({ id: _id, contentQueryKey });
+          app.onDeleted?.(typeId._id);
           // A list refresh from an overlapping close can still include this ID.
           locallyClosedWindows.current.add(_id);
           knownWindows.current.delete(_id);

@@ -74,6 +74,18 @@ describe('useExplorerHistory', () => {
     expect(result.current.history.canGoForward).toBe(false);
   });
 
+  it('keeps Back when two Explorer pushes arrive in one render', async () => {
+    const { result } = renderHistory();
+    act(() => {
+      result.current.navigate(study);
+      result.current.navigate(trash);
+    });
+    expect(result.current.history.canGoBack).toBe(true);
+    act(() => result.current.history.move(-1));
+    await waitFor(() => expect(result.current.location.pathname).toBe(study));
+    expect(result.current.history.canGoForward).toBe(true);
+  });
+
   it('ignores an arrow click from a view that is still showing an older entry', () => {
     const { result } = renderHistory();
     act(() => result.current.navigate(study));

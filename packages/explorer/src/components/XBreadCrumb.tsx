@@ -112,7 +112,7 @@ export function XBreadCrumb() {
             return (
               <Breadcrumb.Item key={path} gap={1}>
                 {index > 0 && (
-                  <Breadcrumb.Separator>
+                  <Breadcrumb.Separator as="span">
                     <ChevronRightIcon />
                   </Breadcrumb.Separator>
                 )}

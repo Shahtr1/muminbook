@@ -16,12 +16,14 @@ export function DocumentCanvas({
   rows,
   activeLine,
   shading,
+  textScale = 100,
   children,
 }: {
   rows: LineGuides['rows'];
   activeLine?: number;
   canvas: RefObject<HTMLDivElement | null>;
   shading: boolean;
+  textScale?: number;
   children: ReactNode;
 }) {
   const { border, surface, text, brand, overlay } = useSemanticColors();
@@ -42,6 +44,7 @@ export function DocumentCanvas({
       flexDirection="column"
       color={text.primary}
       css={{
+        '--document-text-scale': textScale / 100,
         '--document-gutter': `max(3rem, ${gutterWidth}px)`,
         ...Object.fromEntries(
           documentTextColors.map(({ value, light }) => [
@@ -72,6 +75,7 @@ export function DocumentCanvas({
           cursor: 'text',
           overflowWrap: 'anywhere',
           whiteSpace: 'pre-wrap',
+          fontSize: 'calc(1rem * var(--document-text-scale))',
           lineHeight: '1.65',
           caretColor: brand.primary,
         },
@@ -80,6 +84,12 @@ export function DocumentCanvas({
           boxShadow: 'none',
         },
         ...typography,
+        ...(textScale !== 100 && {
+          '& .tiptap [style*="--document-mark-font-size"]': {
+            fontSize:
+              'calc(var(--document-mark-font-size) * var(--document-text-scale)) !important',
+          },
+        }),
       }}
     >
       <Box

@@ -17,6 +17,7 @@ import {
   buildStudyConfig,
   buildStudyDocuments,
   studyTitle,
+  studyFolderName,
   studyFileNames,
   studyPassageIds,
   type StudyPassage,
@@ -122,7 +123,7 @@ async function populateGuidedStudy(
     })
   );
   // Write the text of both anchored destinations before saving their incoming links.
-  await services.provisionFiles(owner, marker.folderId, studyTitle, [
+  await services.provisionFiles(owner, marker.folderId, studyFolderName, [
     ...documents.slice(1, 5),
     documents[6],
     documents[5],
@@ -148,9 +149,15 @@ async function populateGuidedStudy(
       throw new Error('Study annotation source unavailable');
     const fullText = bookAnnotationText(passage.quotationText, address.kind);
     const selected =
-      address.kind === 'ayah'
+      address.source === 'indopak'
         ? fullText
-        : fullText.trimStart().split('\n')[0].slice(0, 180).trimEnd();
+            .trim()
+            .split(/[ \t\r\n\f]+/u)
+            .slice(0, 4)
+            .join(' ')
+        : address.kind === 'ayah'
+          ? fullText
+          : fullText.trimStart().split('\n')[0].slice(0, 180).trimEnd();
     const input = createAnnotationSchema.parse({
       source: address.source,
       passage: passage.uuid,
@@ -163,7 +170,11 @@ async function populateGuidedStudy(
     if (match.status !== 'matched')
       throw new Error('Study annotation could not be resolved');
     await SuhufAnnotationModel.updateOne(
-      { _id: { $eq: marker.annotationIds[index] }, owner: { $eq: owner } },
+      {
+        _id: { $eq: marker.annotationIds[index] },
+        owner: { $eq: owner },
+        workspaceId: { $eq: marker.workspaceId },
+      },
       {
         $setOnInsert: {
           source: address.source,
@@ -171,7 +182,7 @@ async function populateGuidedStudy(
           kind: address.kind,
           passage: address.passage,
           uuid: passage.uuid,
-          label: `${passage.citation.label} (${studyTitle})`,
+          label: passage.citation.label,
           selectedText: fullText.slice(match.offset, match.end),
           offset: match.offset,
           textOffset: input.textOffset,
@@ -191,12 +202,14 @@ async function populateGuidedStudy(
   await SuhufAnnotationModel.updateOne(
     {
       owner: { $eq: owner },
+      workspaceId: { $eq: marker.workspaceId },
       source: { $eq: address.source },
       uuid: { $eq: bookmark.uuid },
-      type: 'bookmark',
+      type: { $eq: 'bookmark' },
     },
     {
       $setOnInsert: {
+        type: 'bookmark',
         edition: address.edition,
         kind: address.kind,
         passage: address.passage,
@@ -218,6 +231,7 @@ async function populateGuidedStudy(
         title: studyTitle,
         config,
         fileIds: workspaceFileIds(config),
+        studyFileIds: ids,
         createdAt: new Date(),
         updatedAt: new Date(),
       },

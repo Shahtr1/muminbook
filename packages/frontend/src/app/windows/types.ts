@@ -91,6 +91,7 @@ export type WindowApp = WindowRegistration &
     | {
         singleton?: undefined;
         contentQueryKey: (id: string) => QueryKey;
+        onDeleted?: (id: string) => void;
         rename: (id: string, title: string) => void | Promise<unknown>;
       }
   );

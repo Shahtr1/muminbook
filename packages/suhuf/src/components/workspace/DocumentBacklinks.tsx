@@ -40,12 +40,25 @@ export function DocumentBacklinks({
   fileId: string;
   content: DocumentNode;
 }) {
-  const { openConnections, setConnectionReplacement } =
+  const { openConnections, setConnectionReplacement, panels, layout, suhuf } =
     useSuhufWorkspaceContext();
   const followCitation = useFollowBookCitation();
+  const fileIds = new Set([
+    ...(suhuf.studyFileIds ?? []),
+    ...panels.flatMap(({ tabs }) =>
+      (tabs ?? []).flatMap((tab) =>
+        tab.fileType === 'user' && tab.source ? [tab.source] : []
+      )
+    ),
+    ...(layout.connectionTabs ?? []).flatMap((tab) =>
+      tab.kind === 'file' ? [tab.source] : []
+    ),
+  ]);
   return (
     <DocumentBacklinksMenu
       fileId={fileId}
+      workspaceId={suhuf._id}
+      fileIds={fileIds}
       content={content}
       onFollow={(address) => void followCitation(address)}
       onOpen={(sources, position) => {
@@ -58,6 +71,8 @@ export function DocumentBacklinks({
 
 export function DocumentBacklinksMenu({
   fileId,
+  workspaceId,
+  fileIds,
   content,
   onOpen,
   onFollow,
@@ -68,6 +83,8 @@ export function DocumentBacklinksMenu({
   onOpen: (sources: ConnectionSource[], position: SuhufPosition) => void;
   onFollow?: (address: DocumentAddress) => void;
   loadBacklinks?: typeof getDocumentBacklinks;
+  workspaceId?: string;
+  fileIds?: ReadonlySet<string>;
 }) {
   const [open, setOpen] = useState(false);
   const outgoing = new Map<
@@ -89,13 +106,15 @@ export function DocumentBacklinksMenu({
       });
   }
   const backlinks = useQuery({
-    queryKey: ['suhuf-document-backlinks', fileId],
+    queryKey: ['suhuf', workspaceId, 'suhuf-document-backlinks', fileId],
     queryFn: ({ signal }) => loadBacklinks(fileId, signal),
     enabled: open || outgoing.size === 0,
     staleTime: 0,
     retry: false,
   });
-  const incoming = Array.isArray(backlinks.data) ? backlinks.data : [];
+  const incoming = Array.isArray(backlinks.data)
+    ? backlinks.data.filter(({ id }) => !fileIds || fileIds.has(id))
+    : [];
   const invalidResponse = backlinks.isSuccess && !Array.isArray(backlinks.data);
   const hasLinks =
     open ||

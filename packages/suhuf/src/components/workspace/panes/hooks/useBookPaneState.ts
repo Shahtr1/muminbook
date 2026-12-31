@@ -1,5 +1,5 @@
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { useReadingTextScale } from '../../../../hooks/useReadingTextScale';
 import type { SuhufPanel } from '../../../../types';
 import { useSuhufWorkspaceContext } from '../../../../workspace/hooks/useSuhufWorkspaceContext';
@@ -14,6 +14,7 @@ export function useBookPaneState(
   selectingDestination: boolean
 ) {
   const {
+    suhuf,
     readingFiles,
     readerJump,
     clearReaderJump,
@@ -29,6 +30,7 @@ export function useBookPaneState(
     passageStore.getPassage
   );
   const bookmarks = useBookPaneBookmarks(
+    suhuf._id,
     source,
     currentPassage,
     !selectingDestination,
@@ -39,8 +41,9 @@ export function useBookPaneState(
     panel.active && !selectingDestination,
     setConnectionPopoverOpen
   );
-  const bookRoot = useRef<HTMLDivElement>(null);
+  const [bookRoot, setBookRoot] = useState<HTMLDivElement | null>(null);
   const bookMarkers = useBookHighlights(
+    suhuf._id,
     selectingDestination ? undefined : source,
     bookRoot,
     {
@@ -70,7 +73,7 @@ export function useBookPaneState(
     ...bookmarks,
     activeTool,
     bookMarkers,
-    bookRoot,
+    setBookRoot,
     chooseTool,
     currentPassage,
     jumpRevision,

@@ -7,6 +7,7 @@ import type {
   connectionTargetSchema,
   divisionSchema,
 } from '../schemas/suhuf-config.schema.js';
+import type { quranReadingPreferencesSchema } from '../schemas/quran-reading-preferences.schema.js';
 import type { z } from 'zod';
 
 export interface SuhufDocument extends mongoose.Document {
@@ -14,6 +15,8 @@ export interface SuhufDocument extends mongoose.Document {
   userId: PrimaryId;
   title: string;
   fileIds: string[];
+  studyFileIds?: string[];
+  readingPreferences?: z.infer<typeof quranReadingPreferencesSchema>;
   opening?: boolean;
   tabsRevision: number;
   config: {
@@ -101,6 +104,8 @@ const suhufSchema = new mongoose.Schema<SuhufDocument>(
       default: 'Untitled Suhuf',
     },
     fileIds: { type: [String], default: [] },
+    studyFileIds: { type: [String], default: undefined },
+    readingPreferences: { type: Object },
     opening: Boolean,
     tabsRevision: { type: Number, default: 0 },
     config: {

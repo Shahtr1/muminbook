@@ -1,4 +1,5 @@
 import {
+  clearSuhufPositionRecovery,
   createSuhufMutationKey,
   prepareSuhuf,
   renameSuhufMutationKey,
@@ -47,5 +48,6 @@ export function useSuhufWindowApp(onRenamed: () => void | Promise<void>) {
     renamingIds,
     creatingTitle: creation?.title,
     contentQueryKey: (id) => ['suhuf', id],
+    onDeleted: clearSuhufPositionRecovery,
   } satisfies WindowApp;
 }

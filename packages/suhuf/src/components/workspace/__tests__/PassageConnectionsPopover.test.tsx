@@ -60,6 +60,7 @@ type Destination = { sources: ConnectionSource[]; position: SuhufPosition };
 function setup(selectedText?: string) {
   const client = new QueryClient();
   const state = {
+    suhuf: { _id: 'study' },
     connectionSelection: {
       source: 'indopak',
       direction: 'left',

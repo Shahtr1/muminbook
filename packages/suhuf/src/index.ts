@@ -37,3 +37,4 @@ export {
   suhufWindowAppearance,
 } from './suhufIdentity';
 export { default as suhufLogoSrc } from './components/icons/suhuf-welcome-mark.svg?no-inline';
+export { clearSuhufPositionRecovery } from './hooks/useWorkspaceConfig';

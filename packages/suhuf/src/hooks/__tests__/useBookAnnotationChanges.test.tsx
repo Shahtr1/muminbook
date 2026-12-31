@@ -1,3 +1,5 @@
+import { SuhufWorkspaceContext } from '../../workspace/SuhufWorkspaceContext';
+import type { WorkspaceContext } from '../../workspace/workspaceTypes';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -18,7 +20,11 @@ import {
 } from '../useBookAnnotationChanges';
 
 vi.mock('../../services/suhuf.service', () => ({
-  annotationQueryKey: ['suhuf-annotations'],
+  annotationQueryKey: (workspaceId: string) => [
+    'suhuf',
+    workspaceId,
+    'annotations',
+  ],
   createBookAnnotation: vi.fn(),
   deleteBookAnnotation: vi.fn(async () => undefined),
   updateBookAnnotation: vi.fn(async () => ({ comment: 'Edited' })),
@@ -47,8 +53,8 @@ const annotation: BookAnnotation = {
 
 function setup() {
   const client = new QueryClient();
-  const listKey = [...annotationQueryKey, 'indopak'];
-  const passageKey = [...annotationQueryKey, 'bookmarks', 'indopak'];
+  const listKey = [...annotationQueryKey('study'), 'indopak'];
+  const passageKey = [...annotationQueryKey('study'), 'bookmarks', 'indopak'];
   const list = {
     pages: [{ items: [{ _id: 'saved', comment: 'Original' }] }],
     pageParams: [undefined],
@@ -56,17 +62,65 @@ function setup() {
   const passage = { items: [{ _id: 'saved' }], nextCursor: null };
   client.setQueryData(listKey, list);
   client.setQueryData(passageKey, passage);
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  );
-  return { client, listKey, passageKey, passage, wrapper };
+  const workspace =
+    (id: string) =>
+    ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>
+        <SuhufWorkspaceContext.Provider
+          value={{ suhuf: { _id: id } } as WorkspaceContext}
+        >
+          {children}
+        </SuhufWorkspaceContext.Provider>
+      </QueryClientProvider>
+    );
+  return {
+    client,
+    listKey,
+    passageKey,
+    passage,
+    wrapper: workspace('study'),
+    workspace,
+  };
 }
+
+it('keeps a pending mark and its eventual cache update inside one Suhuf', async () => {
+  const { client, listKey, wrapper, workspace } = setup();
+  const page = { pages: [{ items: [] }], pageParams: [undefined] };
+  client.setQueryData(listKey, page);
+  const otherKey = [...annotationQueryKey('other'), 'indopak'];
+  client.setQueryData(otherKey, page);
+  const wait = Promise.withResolvers<BookAnnotation>();
+  vi.mocked(createBookAnnotation).mockReturnValueOnce(wait.promise);
+  const first = renderHook(
+    () => ({
+      create: useCreateBookAnnotation(),
+      items: useVisibleBookAnnotations(client.getQueryData(listKey), 'indopak'),
+    }),
+    { wrapper }
+  );
+  const other = renderHook(
+    () => useVisibleBookAnnotations(client.getQueryData(otherKey), 'indopak'),
+    { wrapper: workspace('other') }
+  );
+  act(() =>
+    first.result.current.create.mutate({
+      input: annotationInput,
+      id: nextPendingAnnotationId(),
+      label: '1:1',
+    })
+  );
+  await waitFor(() => expect(first.result.current.items).toHaveLength(1));
+  expect(other.result.current).toEqual([]);
+  wait.resolve(annotation);
+  await waitFor(() => expect(first.result.current.items[0]?._id).toBe('saved'));
+  expect(client.getQueryData(otherKey)).toEqual(page);
+});
 
 it('removes an item from the list and invalidates the toolbar lookup without crashing', async () => {
   const { client, listKey, passageKey, passage, wrapper } = setup();
   const { result } = renderHook(useDeleteBookAnnotation, { wrapper });
   await act(() => result.current.mutateAsync('saved'));
-  expect(deleteBookAnnotation).toHaveBeenCalledWith('saved');
+  expect(deleteBookAnnotation).toHaveBeenCalledWith('study', 'saved');
   expect(client.getQueryData(listKey)).toMatchObject({
     pages: [{ items: [] }],
   });
@@ -80,7 +134,7 @@ it('edits a comment while a bookmark status lookup is cached', async () => {
   await act(() =>
     result.current.mutateAsync({ id: 'saved', comment: 'Edited' })
   );
-  expect(updateBookAnnotation).toHaveBeenCalledWith('saved', {
+  expect(updateBookAnnotation).toHaveBeenCalledWith('study', 'saved', {
     comment: 'Edited',
   });
   expect(client.getQueryData(listKey)).toMatchObject({

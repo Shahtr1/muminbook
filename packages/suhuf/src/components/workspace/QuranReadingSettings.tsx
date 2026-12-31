@@ -124,11 +124,11 @@ export function QuranReadingSettings({
                   borderRadius="full"
                   bg={surface.content}
                 >
-                  Global
+                  This Suhuf
                 </Text>
               </Flex>
               <Popover.Description mt="1" fontSize="xs" color={icon.default}>
-                Applies to all your Suhuf workspaces.
+                Applies to the Quran readers in this workspace.
               </Popover.Description>
             </Popover.Header>
             <Popover.Body

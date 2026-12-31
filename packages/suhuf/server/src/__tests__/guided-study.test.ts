@@ -26,6 +26,7 @@ import { GuidedStudyModel } from '../models/guided-study.model.js';
 import { SuhufAnnotationModel } from '../models/annotation.model.js';
 import SuhufModel from '../models/suhuf.model.js';
 import { deleteSuhuf } from '../services/workspace.service.js';
+import { openSource } from '../services/open-source.service.js';
 import { deleteOwnedSuhufData } from '../services/account-workspaces.service.js';
 
 function passage(source: string, uuid: number): StudyPassage {
@@ -180,8 +181,26 @@ describe.skipIf(!mongoUri)('private Guided Study provisioning', () => {
       marker?.fileIds
     );
     await deleteSuhuf(marker!.workspaceId, owner);
+    expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(0);
+    expect(await GuidedStudyModel.findById(owner).lean()).not.toHaveProperty(
+      'fileIds'
+    );
     await ensureGuidedStudy(owner, host);
     expect(await SuhufModel.countDocuments({ userId: owner })).toBe(0);
+    const fileId = String(marker!.fileIds[0]);
+    const reopened = await openSource(
+      owner,
+      { kind: 'file', source: fileId },
+      async () => new Types.ObjectId(),
+      async () => new Map([[fileId, false]])
+    );
+    expect(reopened.existing).toBe(false);
+    expect(reopened.suhufId).not.toBe(String(marker!.workspaceId));
+    expect(
+      await SuhufAnnotationModel.countDocuments({
+        workspaceId: reopened.suhufId,
+      })
+    ).toBe(0);
     await deleteOwnedSuhufData(owner);
     expect(await GuidedStudyModel.findById(owner)).toBeNull();
     expect(await SuhufAnnotationModel.countDocuments({ owner })).toBe(0);

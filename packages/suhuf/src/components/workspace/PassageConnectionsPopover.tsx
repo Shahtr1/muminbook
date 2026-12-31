@@ -341,6 +341,7 @@ function SelectionConnections({
   }) => void;
 }) {
   const {
+    suhuf,
     connectionSelection: selection,
     connectionPopoverOpen,
     setConnectionPopoverOpen,
@@ -355,9 +356,9 @@ function SelectionConnections({
   const hadith = isHadithCollection(source);
   const isReference = source === quranReferenceSource;
   const lookup = useQuery({
-    queryKey: [...citationQueryKey, source, uuid, language],
+    queryKey: ['suhuf', suhuf._id, ...citationQueryKey, source, uuid, language],
     queryFn: ({ signal }) =>
-      getPassageCitation(source!, uuid!, signal, language),
+      getPassageCitation(source!, uuid!, signal, language, suhuf._id),
     enabled: Boolean(
       connectionPopoverOpen &&
       uuid &&

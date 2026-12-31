@@ -129,7 +129,7 @@ it('rejects notes open in another workspace and never writes a tab for an aborte
       'right',
       controller.signal
     )
-  ).rejects.toThrow('open in Research');
+  ).rejects.toThrow('already open in another Suhuf');
   const opening = result.current.openCitationDocument(
     note,
     citation,

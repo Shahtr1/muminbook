@@ -2,9 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { SuhufConfig, SuhufPosition } from '../types';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 
+const positionRecoveryKey = (id: string) => `suhuf:hadith-positions:${id}`;
+
+export function clearSuhufPositionRecovery(id: string) {
+  try {
+    sessionStorage.removeItem(positionRecoveryKey(id));
+  } catch {
+    // Storage can be blocked by the browser.
+  }
+}
+
 export function useWorkspaceConfig(id: string) {
   const { mutate, mutateAsync } = useUpdateSuhufConfig(id);
-  const recoveryKey = `suhuf:hadith-positions:${id}`;
+  const recoveryKey = positionRecoveryKey(id);
   const [recoveredPositions] = useState<Record<string, SuhufPosition>>(() => {
     try {
       return JSON.parse(sessionStorage.getItem(recoveryKey) ?? '{}');
@@ -104,11 +114,7 @@ export function useWorkspaceConfig(id: string) {
   );
 
   useEffect(() => {
-    try {
-      sessionStorage.removeItem(recoveryKey);
-    } catch {
-      // Workspace saves still work when the browser blocks session storage.
-    }
+    clearSuhufPositionRecovery(id);
     const flushPositions = () => {
       clearTimeout(positionTimer.current);
       const recitationAyah = takeRecitationAyah();
@@ -142,7 +148,7 @@ export function useWorkspaceConfig(id: string) {
       window.removeEventListener('pagehide', flushOnPageHide);
       flushPositions();
     };
-  }, [recoveryKey, savePositions, takeRecitationAyah]);
+  }, [id, recoveryKey, savePositions, takeRecitationAyah]);
 
   return {
     saveConfig,

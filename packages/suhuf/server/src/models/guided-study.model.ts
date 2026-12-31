@@ -15,7 +15,7 @@ export interface GuidedStudy {
 
 const objectId = mongoose.Schema.Types.ObjectId;
 export const GuidedStudyModel = mongoose.model<GuidedStudy>(
-  'SuhufGuidedStudy',
+  'SuhufIbnKathirStudy',
   new mongoose.Schema<GuidedStudy>({
     _id: { type: objectId, required: true },
     workspaceId: { type: objectId, required: true },

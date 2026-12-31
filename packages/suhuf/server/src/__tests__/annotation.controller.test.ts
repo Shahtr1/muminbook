@@ -1,3 +1,4 @@
+import SuhufModel from '../models/suhuf.model.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import type { Request, Response, NextFunction } from 'express';
@@ -13,8 +14,10 @@ import {
 
 vi.mock('@muminbook/server/requestOwner');
 vi.mock('../models/annotation.model.js');
+vi.mock('../models/suhuf.model.js');
 
 const owner = new mongoose.Types.ObjectId();
+const workspaceId = new mongoose.Types.ObjectId().toHexString();
 const citation = {
   citation: {
     address: {
@@ -35,6 +38,7 @@ let next: NextFunction;
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getUserId).mockResolvedValue(owner);
+  vi.mocked(SuhufModel.exists).mockResolvedValue({ _id: workspaceId });
   request = {
     body: {
       source: 'sahih',
@@ -43,7 +47,7 @@ beforeEach(() => {
       color: 'yellow',
       comment: 'Review this wording',
     },
-    query: { source: 'sahih' },
+    query: { workspaceId, source: 'sahih' },
     params: { id: new mongoose.Types.ObjectId().toHexString() },
   };
   response = {
@@ -122,6 +126,7 @@ it('saves a private bookmark for the resolved passage without copying source tex
   expect(SuhufAnnotationModel.findOneAndUpdate).toHaveBeenCalledWith(
     expect.objectContaining({
       owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
       source: { $eq: 'sahih' },
       uuid: { $eq: 1 },
     }),
@@ -152,7 +157,12 @@ it('filters bookmarks by owner, source, and passage before pagination', async ()
   const limit = vi.fn(() => ({ lean }));
   const sort = vi.fn(() => ({ limit }));
   vi.mocked(SuhufAnnotationModel.find).mockReturnValue({ sort } as never);
-  request.query = { source: 'sahih', passage: '1', type: 'bookmark' };
+  request.query = {
+    workspaceId,
+    source: 'sahih',
+    passage: '1',
+    type: 'bookmark',
+  };
   await listAnnotationsHandler(resolvePassage)(
     request as Request,
     response as Response,
@@ -160,6 +170,7 @@ it('filters bookmarks by owner, source, and passage before pagination', async ()
   );
   expect(SuhufAnnotationModel.find).toHaveBeenCalledWith({
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
     source: { $eq: 'sahih' },
     uuid: { $eq: 1 },
     type: { $eq: 'bookmark' },
@@ -214,6 +225,7 @@ it('returns a previous save for the same owner and request before creating anyth
   );
   expect(SuhufAnnotationModel.findOne).toHaveBeenCalledWith({
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
     requestId: { $eq: requestId },
   });
   expect(resolvePassage).not.toHaveBeenCalled();
@@ -341,6 +353,7 @@ it('lists only owned annotations and marks an older edition for review', async (
   );
   expect(SuhufAnnotationModel.find).toHaveBeenCalledWith({
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
     source: { $eq: 'sahih' },
   });
   expect(response.json).toHaveBeenCalledWith({
@@ -384,6 +397,7 @@ it('deletes by annotation id and owner together', async () => {
   expect(SuhufAnnotationModel.deleteOne).toHaveBeenCalledWith({
     _id: { $eq: request.params!.id },
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
   });
 });
 
@@ -398,7 +412,10 @@ it('pages all owned books by a validated cursor without exposing other accounts'
   const limit = vi.fn(() => ({ lean }));
   const sort = vi.fn(() => ({ limit }));
   vi.mocked(SuhufAnnotationModel.find).mockReturnValue({ sort } as never);
-  request.query = { cursor: new mongoose.Types.ObjectId().toHexString() };
+  request.query = {
+    workspaceId,
+    cursor: new mongoose.Types.ObjectId().toHexString(),
+  };
   await listAnnotationsHandler(resolvePassage)(
     request as Request,
     response as Response,
@@ -406,6 +423,7 @@ it('pages all owned books by a validated cursor without exposing other accounts'
   );
   expect(SuhufAnnotationModel.find).toHaveBeenCalledWith({
     owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
     _id: { $lt: request.query.cursor },
   });
   expect(limit).toHaveBeenCalledWith(101);
@@ -426,7 +444,11 @@ it('updates only an annotation owned by the signed-in account', async () => {
   } as never);
   await updateAnnotationHandler(request as Request, response as Response, next);
   expect(SuhufAnnotationModel.findOneAndUpdate).toHaveBeenCalledWith(
-    { _id: { $eq: request.params!.id }, owner: { $eq: owner } },
+    {
+      _id: { $eq: request.params!.id },
+      owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
+    },
     { $set: { comment: 'A revised question' } },
     { returnDocument: 'after' }
   );
@@ -441,7 +463,11 @@ it('allows clearing a comment while updating the annotation color', async () => 
   await updateAnnotationHandler(request as Request, response as Response, next);
 
   expect(SuhufAnnotationModel.findOneAndUpdate).toHaveBeenCalledWith(
-    { _id: { $eq: request.params!.id }, owner: { $eq: owner } },
+    {
+      _id: { $eq: request.params!.id },
+      owner: { $eq: owner },
+      workspaceId: { $eq: workspaceId },
+    },
     { $set: { color: 'yellow', comment: '' } },
     { returnDocument: 'after' }
   );
@@ -456,4 +482,52 @@ it.each([
   await updateAnnotationHandler(request as Request, response as Response, next);
   expect(SuhufAnnotationModel.findOneAndUpdate).not.toHaveBeenCalled();
   expect(next).toHaveBeenCalledWith(expect.any(Error));
+});
+
+it('rejects an annotation request without a workspace or for an unowned workspace', async () => {
+  request.query = {};
+  await listAnnotationsHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(next).toHaveBeenCalled();
+  expect(SuhufAnnotationModel.find).not.toHaveBeenCalled();
+
+  vi.mocked(SuhufModel.exists).mockResolvedValueOnce(null);
+  request.query = { workspaceId };
+  await createAnnotationHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufModel.exists).toHaveBeenCalledWith({
+    _id: { $eq: workspaceId },
+    userId: { $eq: owner },
+  });
+  expect(SuhufAnnotationModel.create).not.toHaveBeenCalled();
+});
+
+it('removes an annotation if deletion wins while the save is in flight', async () => {
+  const id = new mongoose.Types.ObjectId();
+  vi.mocked(SuhufAnnotationModel.create).mockResolvedValue({
+    _id: id,
+  } as never);
+  vi.mocked(SuhufModel.exists)
+    .mockResolvedValueOnce({ _id: workspaceId })
+    .mockResolvedValueOnce(null);
+  await createAnnotationHandler(resolvePassage)(
+    request as Request,
+    response as Response,
+    next
+  );
+  expect(SuhufAnnotationModel.deleteOne).toHaveBeenCalledWith({
+    _id: { $eq: id },
+    owner: { $eq: owner },
+    workspaceId: { $eq: workspaceId },
+  });
+  expect(next).toHaveBeenCalledWith(
+    expect.objectContaining({ statusCode: 404 })
+  );
+  expect(response.json).not.toHaveBeenCalled();
 });

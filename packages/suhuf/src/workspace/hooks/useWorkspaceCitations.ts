@@ -59,9 +59,7 @@ export function useWorkspaceCitations(
     const owner = await getFileWorkspace(file._id, signal);
     signal.throwIfAborted();
     if (owner && owner.suhufId !== suhuf._id) {
-      throw new Error(
-        `This Document is open in ${owner.title}. Close its tab there or choose another Document.`
-      );
+      throw new Error('This Document is already open in another Suhuf.');
     }
 
     const config = currentConfig();

@@ -13,13 +13,11 @@ export function SuhufWorkspaceProvider({
   children,
   bookReaderStrategies,
   onQuranReciterChanged,
-  onOpenExistingSuhuf,
   ...data
 }: WorkspaceData & {
   children: ReactNode;
   bookReaderStrategies: readonly BookReaderStrategy[];
   onQuranReciterChanged?: (recordingSetId: QuranRecordingSetId) => void;
-  onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
 }) {
   const settings = useWorkspaceSettings(data.suhuf);
   const connections = useWorkspaceConnections(settings);
@@ -29,7 +27,7 @@ export function SuhufWorkspaceProvider({
     connections.setConnectionPopoverOpen
   );
   const readerNavigation = useWorkspaceReaderNavigation(data, settings);
-  const panes = useWorkspacePanes(data.suhuf, settings, onOpenExistingSuhuf);
+  const panes = useWorkspacePanes(data.suhuf, settings);
   const value: WorkspaceContext = {
     bookReaderStrategies,
     ...data,

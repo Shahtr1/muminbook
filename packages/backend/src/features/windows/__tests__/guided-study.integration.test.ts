@@ -2,7 +2,12 @@ import mongoose, { Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { isHadithCollection } from '@muminbook/core';
-import { ensureGuidedStudy, listOwnedSuhufData } from '@muminbook/suhuf-server';
+import {
+  deleteSuhuf,
+  ensureGuidedStudy,
+  listOwnedSuhufAnnotations,
+  listOwnedSuhufData,
+} from '@muminbook/suhuf-server';
 import {
   createRootFolder,
   provisionStudyResources,
@@ -26,6 +31,7 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
     const owner = new Types.ObjectId();
     await createRootFolder(owner);
     const windows = new Set<string>();
+    let workspaceId: Types.ObjectId | undefined;
     const address = (source: string, uuid: number) => ({
       source,
       edition: 'fixture-edition',
@@ -50,11 +56,9 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
         provisionStudyResources(user, folder, name, files, async () => true),
       hasCapacity: async () => true,
       hasWindow: async (window: Types.ObjectId) => windows.has(String(window)),
-      openWindow: async (
-        _workspace: Types.ObjectId,
-        window: Types.ObjectId
-      ) => {
+      openWindow: async (workspace: Types.ObjectId, window: Types.ObjectId) => {
         windows.add(String(window));
+        workspaceId = workspace;
         return true;
       },
     };
@@ -69,7 +73,9 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
     for await (const workspace of listOwnedSuhufData(owner))
       workspaces.push(workspace);
     expect(workspaces).toEqual([
-      expect.objectContaining({ title: 'Calling Upon Allah' }),
+      expect.objectContaining({
+        title: 'The Nearness of Allah — A Study of Ibn Kathir',
+      }),
     ]);
     const passages = new Map<string, number>([
       ['indopak', 193],
@@ -98,5 +104,15 @@ describe.skipIf(!mongoUri)('Guided Study across Suhuf and Explorer', () => {
     expect(
       await findDocumentBacklinks(new Types.ObjectId(), address('sahih', 193))
     ).toEqual([]);
+    expect(workspaceId).toBeDefined();
+    await deleteSuhuf(workspaceId!, owner);
+    expect(await Array.fromAsync(listOwnedSuhufData(owner))).toEqual([]);
+    expect(await Array.fromAsync(listOwnedSuhufAnnotations(owner))).toEqual([]);
+    expect(await Array.fromAsync(listOwnedExplorerData(owner))).toEqual(
+      resources
+    );
+    expect(await findDocumentBacklinks(owner, address('sahih', 193))).toEqual(
+      matches
+    );
   });
 });

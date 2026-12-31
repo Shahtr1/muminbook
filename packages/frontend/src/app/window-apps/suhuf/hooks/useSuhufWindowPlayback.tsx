@@ -17,7 +17,7 @@ import { useCallback } from 'react';
 import { SuhufRailPlayback } from '../components/SuhufRailPlayback';
 import { suhufPlaybackSessionId } from '../suhufPlaybackSessionId';
 
-export function useSuhufWindowPlayback() {
+export function useSuhufWindowPlayback(workspaceId?: string) {
   const playback = useSadaPlaybackSelector((state) => ({
     origin: state.origin,
     surah: state.queue[state.index]?.surah,
@@ -57,7 +57,8 @@ export function useSuhufWindowPlayback() {
       updatePlaybackSessions((session, state) => {
         const current = state.queue[state.index];
         if (
-          !session.startsWith(suhufPlaybackSessionId()) ||
+          !workspaceId ||
+          session !== suhufPlaybackSessionId(workspaceId) ||
           !state.origin ||
           !current?.recordingSetId ||
           current.recordingSetId === recordingSetId
@@ -84,7 +85,7 @@ export function useSuhufWindowPlayback() {
         };
       });
     },
-    [queryClient, updatePlaybackSessions]
+    [queryClient, updatePlaybackSessions, workspaceId]
   );
 
   const recitationPlayer: SuhufRecitationPlayer = {
