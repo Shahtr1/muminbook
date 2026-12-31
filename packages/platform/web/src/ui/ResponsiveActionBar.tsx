@@ -304,6 +304,13 @@ export function ResponsiveActionBar({
       minW={`${buttonSize}px`}
       flexShrink={0}
       position="relative"
+      {...(disclosure && {
+        display: 'inline-flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '1px',
+      })}
       onClick={action?.onSelect}
     >
       {icon}
@@ -314,10 +321,13 @@ export function ResponsiveActionBar({
           aria-hidden="true"
           data-action-group-chevron={disclosure ? '' : undefined}
           data-action-checked={action?.pressed ? '' : undefined}
-          position="absolute"
-          insetInlineEnd="0"
-          bottom="0"
-          style={{ width: 10, height: 10 }}
+          position={disclosure ? undefined : 'absolute'}
+          insetInlineEnd={disclosure ? undefined : '0'}
+          bottom={disclosure ? undefined : '0'}
+          style={
+            disclosure ? { width: 7, height: 7 } : { width: 10, height: 10 }
+          }
+          flexShrink={0}
           pointerEvents="none"
         />
       )}

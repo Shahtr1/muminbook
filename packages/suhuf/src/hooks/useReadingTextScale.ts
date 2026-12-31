@@ -4,7 +4,7 @@ import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceCo
 import { readingFileKey } from '../workspace/workspaceTabs';
 import { useQuranReadingPreferences } from './useQuranReadingPreferences';
 
-export const connectionsDefaultTextScale = 70;
+export const connectionsDefaultTextScale = 80;
 
 export function useReadingTextScale(
   source?: string,

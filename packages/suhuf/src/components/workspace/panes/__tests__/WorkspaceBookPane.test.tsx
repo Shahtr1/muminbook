@@ -11,7 +11,13 @@ const { useSuhufWorkspaceContext } = vi.hoisted(() => ({
 vi.mock('../../../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext,
 }));
-vi.mock('../hooks/useBookPaneState', () => ({ useBookPaneState: () => ({}) }));
+vi.mock('../hooks/useBookPaneState', () => ({
+  useBookPaneState: () => ({
+    bookMarkers: { failed: false, pending: false },
+    bookmarkError: false,
+    isPending: false,
+  }),
+}));
 vi.mock('../WorkspaceHadithPane', () => ({
   WorkspaceHadithPane: () => <div>Hadith reader</div>,
 }));

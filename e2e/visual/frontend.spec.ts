@@ -3658,6 +3658,16 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       const bold = tools.getByRole('button', { name: 'Bold', exact: true });
+      const expectCenteredChevron = async () => {
+        const chevron = format.locator('[data-action-group-chevron]');
+        await expect(chevron).toBeVisible();
+        const iconBox = (await format.locator('svg').first().boundingBox())!;
+        const chevronBox = (await chevron.boundingBox())!;
+        expect(chevronBox.x + chevronBox.width / 2).toBeCloseTo(
+          iconBox.x + iconBox.width / 2
+        );
+        expect(chevronBox.y - iconBox.y - iconBox.height).toBeCloseTo(1);
+      };
       if (info.project.name === 'desktop') {
         await expect(bold).toBeVisible();
         await expect(format).toHaveCount(0);
@@ -3676,6 +3686,7 @@ for (const mode of ['light', 'dark'] as const) {
         await page.setViewportSize({ ...viewport, width: 610 });
         await expect(bold).toHaveCount(0);
         await expect(format).toBeVisible();
+        await expectCenteredChevron();
         await expect(
           tools.getByRole('button', { name: 'Undo', exact: true })
         ).toBeVisible();
@@ -3704,6 +3715,7 @@ for (const mode of ['light', 'dark'] as const) {
         await expect(bold).toBeVisible();
       } else {
         await expect(format).toHaveCSS('width', '28px');
+        await expectCenteredChevron();
         expect((await tools.boundingBox())!.height).toBeLessThanOrEqual(36);
         await format.click();
         const formatMenu = page.getByRole('dialog', {
