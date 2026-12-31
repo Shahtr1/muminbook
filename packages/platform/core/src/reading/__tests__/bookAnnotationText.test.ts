@@ -3,7 +3,7 @@ import {
   bookAnnotationText,
   matchBookAnnotationText,
   tafsirBlocks,
-} from '../bookAnnotationText';
+} from '../bookAnnotationText.js';
 
 it('extracts visible tafsir text and classifies headings and Arabic passages', () => {
   const html =

@@ -3,7 +3,7 @@ import {
   maxBookCommentLength,
   validateBookComment,
   validateUserText,
-} from '../userText';
+} from '../userText.js';
 
 const options = { label: 'Title', maxLength: 5 };
 

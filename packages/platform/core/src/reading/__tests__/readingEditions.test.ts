@@ -3,8 +3,8 @@ import {
   hadithCollectionIds,
   hadithEditionLanguage,
   isHadithCollection,
-} from '../hadithCatalog';
-import { supportedQuranRecitationStyle } from '../quranRecitations';
+} from '../hadithCatalog.js';
+import { supportedQuranRecitationStyle } from '../quranRecitations.js';
 
 it('recognizes registered Hadith editions and retains the edition language', () => {
   expect(hadithCollectionIds.every(isHadithCollection)).toBe(true);
