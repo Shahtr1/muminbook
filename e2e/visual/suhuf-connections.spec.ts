@@ -3493,14 +3493,21 @@ test('Suhuf finds nested folders and documents in My Files and Connections', asy
     exact: true,
   });
   const actions = files.getByRole('group', { name: 'My Files actions' });
-  await expect(
-    actions.getByRole('button', { name: 'Search My Files' })
-  ).toHaveCount(0);
+  const actionButtons = actions.getByRole('button');
+  await expect(actionButtons.first()).toHaveAccessibleName('Search My Files');
+  const nextAction = actionButtons.nth(1);
+  await expect(nextAction).toBeVisible();
   await expect(searchButton).toBeVisible();
   const triggerBox = (await searchButton.boundingBox())!;
+  const nextActionBox = (await nextAction.boundingBox())!;
+  const lastActionBox = (await actionButtons.last().boundingBox())!;
   const actionsBox = (await actions.boundingBox())!;
   const filesBox = (await files.boundingBox())!;
-  expect(actionsBox.x - (triggerBox.x + triggerBox.width)).toBeCloseTo(4, 0);
+  expect(nextActionBox.x - (triggerBox.x + triggerBox.width)).toBeCloseTo(2, 0);
+  expect(lastActionBox.x + lastActionBox.width).toBeCloseTo(
+    actionsBox.x + actionsBox.width,
+    0
+  );
   expect(
     filesBox.x + filesBox.width - (actionsBox.x + actionsBox.width)
   ).toBeLessThan(20);
