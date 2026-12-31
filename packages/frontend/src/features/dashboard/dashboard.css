@@ -333,7 +333,7 @@
   align-items: center;
   align-self: flex-end;
   gap: 4px;
-  margin-block-start: 4px;
+  margin-block-start: 3px;
   color: color-mix(in srgb, var(--dashboard-ink) 65%, var(--dashboard-fill));
   font-size: 0.75rem;
   line-height: 1.25;
@@ -520,6 +520,12 @@
 
 .dashboard-grid[data-compact] .dashboard-ayah-body {
   gap: 6px;
+}
+
+.dashboard-ayah-body:has(.dashboard-ayah-scroll-cue),
+.dashboard-grid[data-compact]
+  .dashboard-ayah-body:has(.dashboard-ayah-scroll-cue) {
+  gap: 3px;
 }
 
 .dashboard-grid[data-compact] .dashboard-ayah-arabic {

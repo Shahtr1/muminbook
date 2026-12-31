@@ -74,8 +74,8 @@ for (const mode of ['light', 'dark'] as const) {
     const footer = (await card.locator('footer').boundingBox())!;
     const cueBox = (await cue.boundingBox())!;
     const viewportBox = (await viewport.boundingBox())!;
-    expect(cueBox.y).toBeGreaterThanOrEqual(viewportBox.y + viewportBox.height);
-    expect(cueBox.y + cueBox.height).toBeLessThanOrEqual(footer.y);
+    expect(cueBox.y - viewportBox.y - viewportBox.height).toBeCloseTo(3);
+    expect(footer.y - cueBox.y - cueBox.height).toBeCloseTo(3);
     await expect(
       card.getByRole('button', { name: 'Scroll to translation' })
     ).toHaveCount(0);
