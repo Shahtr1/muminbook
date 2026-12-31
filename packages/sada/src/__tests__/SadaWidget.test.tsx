@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { render, screen } from '@testing-library/react';
 import { SadaPlaybackProvider } from '../SadaPlaybackProvider';
 import { SadaWidget } from '../components/SadaWidget';

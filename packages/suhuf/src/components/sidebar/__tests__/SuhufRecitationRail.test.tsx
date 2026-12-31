@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';

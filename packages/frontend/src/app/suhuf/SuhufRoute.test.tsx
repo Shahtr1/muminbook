@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { quranRecitationCatalog } from '@muminbook/web/reading/api/quranRecitations';
 import {
   SadaPlaybackProvider,

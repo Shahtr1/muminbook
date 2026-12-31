@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import {
   act,

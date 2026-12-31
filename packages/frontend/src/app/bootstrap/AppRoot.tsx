@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { DefaultLoadingIconContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { ToastRegion } from '@muminbook/web/ui/toast/toast';
 import { QueryClientProvider } from '@tanstack/react-query';

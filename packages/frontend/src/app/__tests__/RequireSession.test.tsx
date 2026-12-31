@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { RequireSession } from '../RequireSession';
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import { BackendStartupError } from '@/lib/api/backendConnection';
 
 const session = vi.hoisted(() => ({ useAuth: vi.fn(), platform: 'web' }));

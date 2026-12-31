@@ -1,4 +1,4 @@
-import { DesignProvider } from '../../ui/theme/Provider';
+import { DesignProvider } from '../../ui/theme/DesignProvider';
 import { QuranDivisionType } from '@muminbook/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
