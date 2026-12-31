@@ -5,8 +5,7 @@ import { suhufAyahBackgrounds } from '../../../suhufColors';
 import { suhufAnnotationControlStyles } from '../../../suhufIdentity';
 import { useSuhufWorkspaceContext } from '../../../workspace/hooks/useSuhufWorkspaceContext';
 import { BookmarksIcon } from '../../icons/BookmarksIcon';
-import commentCursor from '../../icons/comment-cursor.svg?url';
-import highlightCursor from '../../icons/highlight-cursor.svg?url';
+import { annotationCursor } from '../../icons/annotationCursor';
 import { suhufScrollbarClassName } from '../../scrollbar/SuhufScrollbar';
 import { ReadingSidebarPanel } from '../../sidebar/ReadingSidebarPanel';
 import { BookAnnotationMarkers } from '../BookAnnotationMarkers';
@@ -59,12 +58,12 @@ export function WorkspaceQuranPane(props: BookReaderProps) {
     ? linkDestinationSurfaces(surface)
     : undefined;
 
-  const annotationCursor =
+  const annotationCursorStyles =
     activeTool === 'text-select' || onDestinationSelect
       ? undefined
       : {
           '& [data-reading-text], & [data-reading-text] *': {
-            cursor: `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`,
+            cursor: annotationCursor(activeTool),
           },
         };
 
@@ -75,7 +74,7 @@ export function WorkspaceQuranPane(props: BookReaderProps) {
         flex="1"
         minH={0}
         minW={0}
-        css={[suhufAnnotationControlStyles, annotationCursor]}
+        css={[suhufAnnotationControlStyles, annotationCursorStyles]}
       >
         <ReadingViewPanel
           activeTool={activeTool}

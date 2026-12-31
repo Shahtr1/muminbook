@@ -7,8 +7,7 @@ import {
 import { useReadingSelection } from '@muminbook/web/reading/hooks/useReadingSelection';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { useRef } from 'react';
-import commentCursor from '../../icons/comment-cursor.svg?url';
-import highlightCursor from '../../icons/highlight-cursor.svg?url';
+import { annotationCursor as getAnnotationCursor } from '../../icons/annotationCursor';
 import { suhufScrollbarClassName } from '../../scrollbar/SuhufScrollbar';
 import { tafsirReadingAppearance } from '../tafsirReadingAppearance';
 import { HadithPageHeader } from './HadithPageHeader';
@@ -72,7 +71,7 @@ export function HadithReadingPage({
   };
   const annotationCursor =
     activeTool && activeTool !== 'text-select'
-      ? `url("${activeTool === 'highlight' ? highlightCursor : commentCursor}") 3 21, crosshair`
+      ? getAnnotationCursor(activeTool)
       : undefined;
 
   return (
