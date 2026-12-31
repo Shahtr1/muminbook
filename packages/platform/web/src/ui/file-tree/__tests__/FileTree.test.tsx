@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Resource } from '../../../files/types';
-import { AppearanceProvider } from '../../theme/ColorMode';
+import { AppearanceProvider } from '../../theme/appearance/AppearanceProvider';
 import { FileTree, type FileTreeFolderContentsProps } from '../FileTree';
 
 const resource = {

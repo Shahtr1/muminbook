@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import {
   cleanup,
   fireEvent,
@@ -8,9 +8,9 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SadaNowPlayingAyat } from '../components/SadaNowPlayingAyat';
-import { useSadaNowPlayingAyah } from '../hooks/useSadaNowPlayingAyah';
+import { useSadaNowPlayingAyah } from '../playback/hooks/useSadaNowPlayingAyah';
 
-vi.mock('../hooks/useSadaNowPlayingAyah', () => ({
+vi.mock('../playback/hooks/useSadaNowPlayingAyah', () => ({
   useSadaNowPlayingAyah: vi.fn(),
 }));
 const retry = vi.fn();

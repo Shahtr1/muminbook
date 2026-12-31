@@ -6,9 +6,9 @@ export const bookPageSchema = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(40),
 
-    category: z.nativeEnum(QuranCategoryType).optional(),
+    category: z.enum(QuranCategoryType).optional(),
 
-    divisionType: z.nativeEnum(QuranDivisionType).optional(),
+    divisionType: z.enum(QuranDivisionType).optional(),
 
     // Anchor for Surah/Juz/etc
     divisionNumber: z.coerce.number().int().optional(),
@@ -31,14 +31,14 @@ export const bookPageSchema = z
         data.beforeUuid !== undefined)
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'atUuid requires context and a standalone ayah ID',
         path: ['atUuid'],
       });
     }
     if (data.divisionNumber !== undefined && !data.divisionType) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'divisionType is required when divisionNumber is provided',
         path: ['divisionType'],
       });
@@ -46,7 +46,7 @@ export const bookPageSchema = z
 
     if (data.afterUuid !== undefined && data.beforeUuid !== undefined) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Cannot use afterUuid and beforeUuid together',
         path: ['afterUuid'],
       });
@@ -57,7 +57,7 @@ export const bookPageSchema = z
       (data.afterUuid !== undefined || data.beforeUuid !== undefined)
     ) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'Cannot use divisionNumber together with afterUuid/beforeUuid',
         path: ['divisionNumber'],
       });

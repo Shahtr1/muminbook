@@ -1,4 +1,5 @@
 import { Box, Flex, Heading, Stack, Text } from '@chakra-ui/react';
+import { READING_TEXT_SCALE } from '@muminbook/core';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { AyahContent } from '@muminbook/web/reading/types';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
@@ -19,6 +20,7 @@ export function SahihFootnotes({
   expanded,
   onToggle,
   position = 'bottom',
+  textScale = READING_TEXT_SCALE.default,
 }: {
   ayat: AyahContent[];
   passageStore: ReadingPassageStore;
@@ -26,6 +28,7 @@ export function SahihFootnotes({
   expanded: boolean;
   onToggle: () => void;
   position?: 'bottom' | 'right';
+  textScale?: number;
 }) {
   const { surface, text } = useSemanticColors();
   const passage = useSyncExternalStore(
@@ -71,13 +74,14 @@ export function SahihFootnotes({
         px="3"
         pt="2"
         pb="2"
+        fontSize={`${(0.875 * textScale) / 100}rem`}
       >
         <Flex align="baseline" gap="2">
-          <Heading as="h2" size="xs">
+          <Heading as="h2" fontSize="inherit">
             Footnotes
           </Heading>
           {location && (
-            <Text fontSize="xs" color={text.secondary}>
+            <Text fontSize="0.86em" color={text.secondary}>
               {location.divisions.surah}:{location.ayahNumber}
             </Text>
           )}
@@ -110,7 +114,6 @@ export function SahihFootnotes({
                   align="start"
                   flexShrink={0}
                   gap="2"
-                  fontSize="sm"
                 >
                   <Text
                     as="span"
@@ -146,9 +149,7 @@ export function SahihFootnotes({
               );
             })
           ) : (
-            <Text fontSize="sm" color={text.secondary}>
-              No footnotes for this ayah.
-            </Text>
+            <Text color={text.secondary}>No footnotes for this ayah.</Text>
           )}
         </Stack>
       </Box>

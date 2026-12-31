@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{islamhouse_api_base}}/{{islamhouse_public_key}}/mainsite/get-authors-data/author/showall/countdesc/ar/1/20/json"
+method: GET
+headers:
+  Accept: application/json
+order: 3000

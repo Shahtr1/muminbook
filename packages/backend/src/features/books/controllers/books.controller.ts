@@ -1,6 +1,11 @@
 import catchErrors from '@muminbook/server/utils/catchErrors';
 import { OK } from '@muminbook/server/constants/http';
-import { IBN_KATHIR_SOURCE, type BookReadingStatus } from '@muminbook/core';
+import {
+  IBN_KATHIR_SOURCE,
+  isHadithCollection,
+  type BookReadingStatus,
+} from '@muminbook/core';
+import { getHadithCatalog } from '@muminbook/suhuf-server';
 import BookModel from '../models/book.model.js';
 import { SyncedQuranTranslationModel } from '../models/synced-quran-translation.model.js';
 import { SyncedTafsirModel } from '../models/synced-tafsir.model.js';
@@ -15,7 +20,7 @@ import {
 } from '../models/quran-sync.model.js';
 
 export const getBooksHandler = catchErrors(async (_req, res) => {
-  const [books, synced, sahihState, tafsir] = await Promise.all([
+  const [books, synced, sahihState, tafsir, hadithLibrary] = await Promise.all([
     BookModel.find().sort({ order: 1 }).lean(),
     QuranSyncStateModel.findById(QURAN_SYNC_STATE_ID)
       .select('generation')
@@ -26,6 +31,7 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
     QuranSyncStateModel.findById(IBN_KATHIR_SYNC_STATE_ID)
       .select('generation')
       .lean(),
+    getHadithCatalog(),
   ]);
   const quranReady = Boolean(synced?.generation);
   const [translationPreview, tafsirPreview, quranPreview] = await Promise.all([
@@ -76,6 +82,10 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
             quranReady && sahihState?.generation ? 'ready' : 'unavailable';
         }
         if (book.uuid === IBN_KATHIR_SOURCE) readingStatus = 'ready';
+        if (isHadithCollection(book.uuid))
+          readingStatus = hadithLibrary?.collections.includes(book.uuid)
+            ? 'ready'
+            : 'unavailable';
         const pageText =
           book.uuid === 'sahih'
             ? (translationPreview?.text ?? '')
@@ -83,7 +93,9 @@ export const getBooksHandler = catchErrors(async (_req, res) => {
               ? (tafsirPreview?.text ?? '')
               : book.uuid === 'indopak' && quranPreview?.length
                 ? quranPreview.map(({ ayah }) => ayah).join(' ')
-                : book.pageText;
+                : isHadithCollection(book.uuid)
+                  ? (hadithLibrary?.previews?.[book.uuid] ?? book.pageText)
+                  : book.pageText;
         return { ...book, pageText, readingStatus };
       })
   );

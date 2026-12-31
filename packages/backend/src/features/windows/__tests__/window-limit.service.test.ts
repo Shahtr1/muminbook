@@ -19,13 +19,13 @@ it('serializes opening requests for the same account so only one can take the la
   const firstOpening = new Promise<void>((resolve) => {
     release = resolve;
   });
-  let suhufWindows = 3;
-  countDocuments.mockImplementation(async () => suhufWindows);
+  let storedWindows = 3;
+  countDocuments.mockImplementation(async () => storedWindows);
   const open = () =>
     withWindowOpening(owner, async () => {
-      await assertWindowSlot(owner, true);
+      await assertWindowSlot(owner, 1);
       await firstOpening;
-      suhufWindows++;
+      storedWindows++;
     });
 
   const results = Promise.allSettled([open(), open()]);
@@ -37,5 +37,5 @@ it('serializes opening requests for the same account so only one can take the la
       reason: expect.objectContaining({ statusCode: 409 }),
     },
   ]);
-  expect(suhufWindows).toBe(4);
+  expect(storedWindows).toBe(4);
 });

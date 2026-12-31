@@ -27,12 +27,8 @@ it('accepts a session only when its version matches the user’s current version
   });
 });
 
-it('checks legacy sessions against users who have no session version', async () => {
-  vi.mocked(UserModel.exists).mockResolvedValueOnce({ _id: userId });
-  await expect(isCurrentSessionVersion(userId)).resolves.toBe(true);
-  expect(UserModel.exists).toHaveBeenLastCalledWith({
-    _id: userId,
-    sessionVersion: null,
-    accountStatus: { $in: ['active', null] },
-  });
+it('rejects unversioned sessions without looking up the user', async () => {
+  vi.mocked(UserModel.exists).mockClear();
+  await expect(isCurrentSessionVersion(userId)).resolves.toBe(false);
+  expect(UserModel.exists).not.toHaveBeenCalled();
 });

@@ -1,6 +1,6 @@
 import { useCallback, type CSSProperties, type ReactNode } from 'react';
 import { List, type RowComponentProps } from 'react-window';
-import type { Recitation } from '../catalog';
+import type { Recitation } from '../library/catalog';
 
 export const recitationRowHeight = 57;
 

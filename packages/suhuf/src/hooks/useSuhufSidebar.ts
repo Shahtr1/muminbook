@@ -1,5 +1,5 @@
 import { sidebarMenuData } from '../components/sidebar/sidebarMenuData';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceContext';
 
 export function useSuhufSidebar() {
   const { layout, updateLayout } = useSuhufWorkspaceContext();

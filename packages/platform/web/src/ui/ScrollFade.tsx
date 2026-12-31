@@ -82,12 +82,29 @@ export function ScrollFade({
       );
     };
 
+    let frame = 0;
+    let needsResize = false;
+    const schedule = (resize: boolean) => {
+      needsResize ||= resize;
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (needsResize) {
+          needsResize = false;
+          measureSize();
+        } else {
+          measure();
+        }
+      });
+    };
+    const onScroll = () => schedule(false);
+    const onResize = () => schedule(true);
     measureSize();
-    scroller.addEventListener('scroll', measure, { passive: true });
-    const observer = new ResizeObserver(measureSize);
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    const observer = new ResizeObserver(onResize);
     observer.observe(scroller);
     if (inner) observer.observe(inner);
-    const mutations = scrollElement && new MutationObserver(measureSize);
+    const mutations = scrollElement && new MutationObserver(onResize);
     mutations?.observe(scroller, {
       childList: true,
       subtree: true,
@@ -97,7 +114,8 @@ export function ScrollFade({
     return () => {
       mutations?.disconnect();
       observer.disconnect();
-      scroller.removeEventListener('scroll', measure);
+      scroller.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
     };
   }, [horizontal, scrollElement]);
 

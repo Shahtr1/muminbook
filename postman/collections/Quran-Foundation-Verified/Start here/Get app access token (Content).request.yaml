@@ -1,0 +1,29 @@
+$kind: http-request
+description: Uses Basic Auth with the production client ID and secret. A successful response saves the access token in qf_app_access_token.
+url: "{{qf_oauth_base}}/oauth2/token"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/x-www-form-urlencoded
+body:
+  type: urlencoded
+  content:
+    grant_type: client_credentials
+    scope: "{{qf_app_scope}}"
+auth:
+  type: basic
+  credentials:
+    username: "{{qf_client_id}}"
+    password: "{{qf_client_secret}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      let payload = {};
+      try { payload = pm.response.json(); } catch (_) {}
+      const success = pm.response.code === 200 && typeof payload.access_token === "string" && payload.access_token.length > 0;
+      if (success) {
+        pm.collectionVariables.set("qf_app_access_token", payload.access_token);
+      }
+      pm.test("Received an access token", function () { pm.expect(success).to.equal(true); });
+    language: text/javascript
+order: 1000

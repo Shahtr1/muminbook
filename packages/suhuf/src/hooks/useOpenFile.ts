@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { useUpdateSuhufConfig } from './useUpdateSuhufConfig';
 import { useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { bookTabId, openWorkspaceTab } from '../workspaceTabs';
+import { bookTabId, openWorkspaceTab } from '../workspace/workspaceTabs';
 
 export const useOpenFile = (
   suhufId: string | undefined,

@@ -25,7 +25,7 @@ export async function saveSadaWindow(
   if (patch.open === undefined) return updateSadaWindow(userId, patch);
   return withWindowOpening(userId, async () => {
     const current = await getSadaWindow(userId);
-    if (patch.open && !current.open) await assertWindowSlot(userId, false);
+    if (patch.open && !current.open) await assertWindowSlot(userId);
     return updateSadaWindow(
       userId,
       patch,

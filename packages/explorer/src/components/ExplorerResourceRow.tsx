@@ -2,7 +2,7 @@ import { Box, chakra, Grid, Text } from '@chakra-ui/react';
 import { FileSVG } from '@muminbook/web/ui/icons/FileSVG';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
-import type { ExplorerView, Resource, ResourceActions } from '../types';
+import type { ExplorerView, Resource, ResourceActions } from '../files/types';
 import { ResourcesActionItems } from './ResourcesActionItems';
 import { ItemToolbar } from './toolbar/ItemToolbar';
 

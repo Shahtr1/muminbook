@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { ExplorerRoutesProvider } from '../../ExplorerRoutesProvider';
-import { useExplorerRoutes } from '../useExplorerRoutes';
+import { ExplorerRoutesProvider } from '../../routing/ExplorerRoutesProvider';
+import { useExplorerRoutes } from '../../routing/hooks/useExplorerRoutes';
 
 it('resolves resource routes under a base path supplied by the host', () => {
   const { result } = renderHook(useExplorerRoutes, {

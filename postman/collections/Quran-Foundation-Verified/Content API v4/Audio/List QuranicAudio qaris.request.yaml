@@ -1,0 +1,25 @@
+$kind: http-request
+description: |-
+  GET /audio/qaris
+
+  Get the list of QuranicAudio recitations (qaris), ordered by priority and then by name.
+
+  This is part of the QuranicAudio API (`/audio/qaris`, `/audio/sections` and `/audio/surahs`). Its IDs are QuranicAudio recitation IDs, the same ID space as [/resources/chapter_reciters](/docs/content_apis_versioned/chapter-reciters). They are not ayah-by-ayah recitation IDs from [/resources/recitations](/docs/content_apis_versioned/recitations).
+
+  The list can include recitations that are not available through the detail endpoints (`/audio/qaris/{id}` and the routes below it); those return 404. Use [/resources/chapter_reciters](/docs/content_apis_versioned/chapter-reciters) for the recitations available for surah audio.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.supplemental.audio.qaris","service":"content","anyOf":["content.read","content","content.audio.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.audio.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/audio/qaris"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: filter_reciter
+    value: "1"
+    disabled: true
+    description: Only return recitations by this reciter ID (`reciter_id` in [/resources/chapter_reciters](/docs/content_apis_versioned/chapter-reciters)).
+auth:
+  type: noauth
+order: 3000

@@ -1,3 +1,12 @@
+import { hadithSections } from '@muminbook/core';
+
+export function annotationHadithSection(part: Element) {
+  const value = part
+    .closest('[data-reading-hadith-section]')
+    ?.getAttribute('data-reading-hadith-section');
+  return hadithSections.find((section) => section === value);
+}
+
 export function annotationTextNodes(part: Element) {
   const nodes: Text[] = [];
   const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT, {
@@ -21,17 +30,32 @@ export function selectedBookAnnotationText(uuid: number) {
   )?.closest('[aria-label="Book text"]');
   if (!viewport?.contains(end)) return;
 
-  const parts = viewport.querySelectorAll(
+  const hadith = (
+    start instanceof Element ? start : start.parentElement
+  )?.closest('[data-reading-hadith-section]');
+  if (hadith && !hadith.contains(end)) return;
+  const section = hadith ? annotationHadithSection(hadith) : undefined;
+
+  const parts = (hadith ?? viewport).querySelectorAll(
     '[data-reading-passage-uuid] [data-reading-text]'
   );
   const selected: string[] = [];
   let textOffset: number | undefined;
+  let precedingText = '';
   for (const part of parts) {
-    if (!range.intersectsNode(part)) continue;
+    if (!range.intersectsNode(part)) {
+      if (hadith && !selected.length)
+        precedingText +=
+          annotationTextNodes(part)
+            .map((node) => node.data)
+            .join('') + ' ';
+      continue;
+    }
     let words = '';
     let prefix = 0;
     let localStart: number | undefined;
-    for (const node of annotationTextNodes(part)) {
+    const nodes = annotationTextNodes(part);
+    for (const node of nodes) {
       if (range.intersectsNode(node)) {
         const from = node === start ? range.startOffset : 0;
         const to = node === end ? range.endOffset : node.length;
@@ -47,10 +71,16 @@ export function selectedBookAnnotationText(uuid: number) {
     if (anchor?.dataset.readingPassageUuid !== String(uuid)) return;
     const base = anchor.dataset.readingTextOffset;
     if (base === undefined) return;
-    if (!selected.length && localStart !== undefined)
-      textOffset = Number(base) + localStart;
+    if (!selected.length && localStart !== undefined) {
+      const localText = nodes.map((node) => node.data).join('');
+      textOffset = hadith
+        ? (precedingText + localText.slice(0, localStart))
+            .replace(/[ \t\r\n\f]+/gu, ' ')
+            .trimStart().length
+        : Number(base) + localStart;
+    }
     selected.push(words);
   }
   const text = selected.join(' ').trim();
-  return text ? { text, textOffset } : undefined;
+  return text ? { text, textOffset, ...(section && { section }) } : undefined;
 }

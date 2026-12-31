@@ -44,7 +44,7 @@ Keep all changes for the current task on the branch the user designated. Ask bef
 
 # Workspace ownership
 
-Keep Admin, Suhuf, and Explorer code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and its routes, models, services, and backend tests in its nested `server/` workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
+Keep app code, assets, styles, and tests in the app that owns them. Put browser code in the app's `src/` directory and server code in `server/src/` when the app has a nested server workspace. Use `packages/frontend` and `packages/backend` for Muminbook's shell, authentication, account operations, and integration with those apps.
 
 Reuse the platform workspace that matches the code's purpose.
 
@@ -56,11 +56,23 @@ Keep app-specific behavior with its owner. For example, reuse the platform file 
 
 Import across workspaces through their public package exports. App workspaces depend on platform packages and receive host services through their public integration APIs. The hosts compose the apps and register navigation, authentication, and UI Studio contributions. Each app owns the previews, icons, and tokens that describe its design. UI Studio consumes registered contributions through its generic interface. Follow the import and dependency rules checked by `npm run lint:boundaries`. See the [repository map](docs/ARCHITECTURE.md#repository-map).
 
+Choose concrete implementations in the host's composition root. Pass replaceable app behavior, external services, and cross-workspace integrations through typed props, parameters, or provider contracts. Use a strategy or registry when behavior varies by app, data source, or platform. Keep stable helpers and feature-owned implementation with their callers. Test replaceable boundaries with injected implementations and cover the production wiring at the integration boundary.
+
 # File placement
 
-Keep code and assets in the workspace package that owns them. Place files alongside the feature or module they serve, using dedicated folders for each kind of file. Keep icon components and SVG UI icons in an `icons/` folder within their owning package, feature, or module. Import icons from that folder wherever they are used.
+Use the same workspace root layout throughout the repository. Keep `package.json` and build configuration at the workspace root, implementation in `src/`, workspace tooling in `scripts/`, and compiled output in `dist/`. Keep native projects and static public files at the locations their build tools expect. Put a test in the `__tests__/` folder of the feature or module it exercises. Point package exports to source in `src/` or compiled output in `dist/` and keep public import paths stable when moving their implementation. The checks run by `npm run lint:boundaries` cover workspace entry points, layout, and dependency direction.
 
-For frontend routing, keep URL declarations in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`app/suhuf/SuhufRoute.tsx`](packages/frontend/src/app/suhuf/SuhufRoute.tsx).
+Keep code and assets in the workspace package that owns them. Organize folders inside a workspace by the feature or responsibility they own. Within each module, use established folders such as `components/`, `hooks/`, `icons/`, and `__tests__/` as they are needed. Keep tests with the module they exercise. Keep icon components and SVG UI icons in the owning module's `icons/` folder and import them from there.
+
+When refactoring a module, keep entry points and files that other modules import at easy-to-find paths. Group supporting files in a named folder when they work together, and have callers use the module's entry point. Create an npm workspace when the code needs its own package boundary. For example, [`lib/api/apiClient.ts`](packages/frontend/src/lib/api/apiClient.ts) is the host API entry point, and [`lib/api/client/`](packages/frontend/src/lib/api/client) holds its transport, CSRF, and session recovery implementation.
+
+Give each reusable React provider its own file named after the component. Keep related context, hooks, and state or persistence logic in the same owning module, with separate files when their responsibilities warrant it. When multiple apps need the same behavior, reuse or extend the appropriate shared platform package and expose the shared code through its public exports.
+
+Keep large or shared types and interfaces in a named type file within the feature that owns them. Keep small types used by a single function or component near that implementation. Apply the same naming and separation across window apps, with providers composing feature hooks and components.
+
+Keep [`main.tsx`](packages/frontend/src/main.tsx) as the browser entry point and put its React startup components in [`app/bootstrap/`](packages/frontend/src/app/bootstrap). Put shared Android platform integration in [`app/platform/android/`](packages/frontend/src/app/platform/android) and keep feature-specific Android behavior with its owning feature or integration.
+
+For frontend routing, keep URL declarations in the relevant Android-only, signed-in, admin, auth, or legal group under [`app/routes/`](packages/frontend/src/app/routes). Assemble the groups and their shared layouts and guards in [`app/routes.tsx`](packages/frontend/src/app/routes.tsx). Put app-specific route components in the matching integration folder, as with [`SuhufRoute.tsx`](packages/frontend/src/app/window-apps/suhuf/SuhufRoute.tsx).
 
 For backend routing, define feature endpoints in the owning workspace's route files. Mount feature routers and assign their authentication middleware in [`app.routes.ts`](packages/backend/src/app.routes.ts).
 
@@ -68,7 +80,7 @@ For backend routing, define feature endpoints in the owning workspace's route fi
 
 Use the same feature layout in the host backend and each app's server workspace. Group Express routers in `routes/`, request handlers in `controllers/`, business logic in `services/`, database models in `models/`, and request validation in `schemas/`. Use `.route.ts`, `.controller.ts`, `.service.ts`, `.model.ts`, and `.schema.ts` for those files. Create folders as the feature needs them. Keep seed code in `seed/` and tests under `__tests__/` alongside their feature or module.
 
-Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`. Keep existing API paths as compatibility aliases when released clients still use them.
+Group related endpoints under the feature's router and keep authentication at the host mount. Match resource names across the UI and API. Library is the Explorer section and Books is the catalog, so the book catalog, book pages, and Quran division endpoints belong under `/books`.
 
 # Security checks
 
@@ -95,6 +107,12 @@ This policy governs the validation instructions below: maintain their required t
 # Formatting and linting
 
 Follow the repository's Prettier and ESLint configuration. Run `npm run format` from the repository root to format changes before handing them off. This writes the formatting changes, including Playwright specs and Markdown. Let CI run `npm run format:check` and `npm run lint`; do not repeat those checks locally.
+
+# Deprecated APIs and retired formats
+
+Never introduce or carry forward deprecated APIs in code you add, change, or move. Check the installed version's type declarations and migration guidance when choosing a replacement. Preserve the behavior callers rely on when migrating an existing use.
+
+Use one current format for each API, persisted record, and client configuration across the frontend, backend, and native apps. Remove retired routes, fields, readers, writers, aliases, and fallbacks along with their call sites and tests. Confirm how to handle existing data before removing its only reader.
 
 # Frontend component naming
 
@@ -144,7 +162,9 @@ Review coverage for important behavior whenever you add or change it. Prioritize
 
 Use unit tests for changed behavior and integration tests for the boundaries it crosses, including HTTP, database storage, and native bridges. Exercise a real implementation at the boundary when a mock would accept a payload the receiving code rejects.
 
-Maintain tests for the relevant workspace coverage suites and their configured thresholds. Let CI run the suites and produce coverage reports. Use Playwright for behavior that needs a real browser, and keep assertions focused on observable behavior.
+Keep measured statement, branch, function, and line coverage above 70% in each workspace coverage suite, even when its configured CI failure threshold is lower. Review all four percentages in the CI report, with particular attention to branches. When an existing suite is below the target, add coverage for meaningful behavior and report the remaining gap explicitly. Do not lower thresholds or narrow coverage scope to meet the target.
+
+Review recent changes in the affected apps for untested user-facing behavior and data integrity risks. Use Playwright for behavior that needs a real browser and Android instrumentation for native bridge behavior. Keep assertions focused on observable behavior and let CI produce the coverage reports.
 
 # Performance testing
 
@@ -173,6 +193,8 @@ Every app owns the styling of its UI components. Define each component's app-spe
 Apply DRY and keep a single source of truth for each UI pattern. Reuse a component for shared structure and behavior, or reuse a style, recipe, or token when only the appearance is shared. Apply requested changes to a reusable component at its source so they reach every instance. Add a variant only when the user explicitly requests one.
 
 Register app-specific window appearance with the owning app. The foreground app controls the visible window shell, including the header, every tab in the bar, active highlights, action icons, labels, tooltips, and interaction styles. Apply its design to tabs for inactive apps too. Keep each tab's own app icon and title for identification. On Muminbook pages, use the Muminbook theme for the entire bar. Keep action behavior and navigation in the shell, and give future shell regions and controls an app registration option as you build them.
+
+Keep each window app's frontend host integration under [`app/window-apps/<app>/`](packages/frontend/src/app/window-apps). Keep route entry components focused on route parameters, providers, and selecting a screen. Put host screens in `components/` and their state, navigation, and lifecycle hooks in `hooks/`. Keep reusable app behavior in its owning workspace, grouped by feature, and shared window behavior in [`app/windows/`](packages/frontend/src/app/windows). Select installed apps and supply their routes and [`WindowApp` strategies](packages/frontend/src/app/windows/types.ts) in [`AppRouteComposition`](packages/frontend/src/app/bootstrap/AppRouteComposition.tsx). Keep the router and window shell dependent on the supplied contracts.
 
 Keep the shared tab bar transparent and borderless by default. On narrow screens, let tabs scroll horizontally so titles and controls have room.
 

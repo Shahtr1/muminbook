@@ -94,6 +94,7 @@ export const ReadingToolSidebar = ({
   onToolSelect,
   activeTool = 'text-select',
   passageStore,
+  position,
   renderPosition,
   textScale,
   onTextScaleChange,
@@ -102,12 +103,12 @@ export const ReadingToolSidebar = ({
   showEditingTools = !readOnly,
   background,
   leadingActions,
-  compactButtons = false,
   bookmarkAction,
 }: {
   onToolSelect?: (id: string) => void;
   activeTool?: 'text-select' | 'comment' | 'highlight';
   passageStore?: ReadingPassageStore;
+  position?: ReactNode;
   renderPosition?: (passage: QuranPassage) => ReactNode;
   textScale?: number;
   onTextScaleChange?: (change: number) => void;
@@ -120,7 +121,6 @@ export const ReadingToolSidebar = ({
     content: ReactNode;
     onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   }[];
-  compactButtons?: boolean;
   bookmarkAction?: {
     saved: boolean;
     disabled?: boolean;
@@ -132,6 +132,7 @@ export const ReadingToolSidebar = ({
   const rail = useContext(WindowAppearanceContext)?.readerRail;
 
   const horizontal = orientation === 'horizontal';
+  const horizontalReadOnlyTools = readOnly && horizontal;
   const readOnlyControlWidth = {
     base: `${readOnlyReadingControlWidth.base}px`,
     md: `${readOnlyReadingControlWidth.md}px`,
@@ -232,7 +233,12 @@ export const ReadingToolSidebar = ({
         flexDir={horizontal ? 'row' : 'column'}
         css={[
           rail?.surface ?? { w: '28px', bg: bgColor, gap: 2, py: 2 },
-          readOnly && { w: 'auto', gap: 0, p: 0, borderWidth: 0 },
+          horizontalReadOnlyTools && {
+            w: 'auto',
+            gap: 0,
+            p: 0,
+            borderWidth: 0,
+          },
           background
             ? {
                 bg: background,
@@ -276,13 +282,12 @@ export const ReadingToolSidebar = ({
                   focusVisibleRing: 'inside',
                   cursor: 'pointer',
                 },
-                readOnly &&
-                  !compactButtons && {
-                    w: readOnlyControlWidth,
-                    h: readOnlyControlWidth,
-                    minH: readOnlyControlWidth,
-                  },
-                readOnly && !compactButtons && rail?.horizontalButton,
+                horizontalReadOnlyTools && {
+                  w: readOnlyControlWidth,
+                  h: readOnlyControlWidth,
+                  minH: readOnlyControlWidth,
+                },
+                horizontalReadOnlyTools && rail?.horizontalButton,
               ]}
               onClick={item.onClick}
             >
@@ -290,19 +295,22 @@ export const ReadingToolSidebar = ({
             </chakra.button>
           </Tooltip>
         ))}
-        {passageStore && (
+        {(passageStore || position) && (
           <Box
-            display={readOnly ? 'grid' : 'contents'}
+            display={horizontalReadOnlyTools ? 'grid' : 'contents'}
             placeItems="center"
-            minW={readOnly ? readOnlyControlWidth : undefined}
-            px={readOnly ? 1 : undefined}
+            minW={horizontalReadOnlyTools ? readOnlyControlWidth : undefined}
+            px={horizontalReadOnlyTools ? 1 : undefined}
           >
-            <ReadingPositionIndicator
-              passageStore={passageStore}
-              color={iconColor}
-              orientation={orientation}
-              renderPosition={renderPosition}
-            />
+            {position ??
+              (passageStore && (
+                <ReadingPositionIndicator
+                  passageStore={passageStore}
+                  color={iconColor}
+                  orientation={orientation}
+                  renderPosition={renderPosition}
+                />
+              ))}
           </Box>
         )}
       </Flex>

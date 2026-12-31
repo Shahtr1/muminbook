@@ -14,7 +14,10 @@ import { createNameSearch, type DocumentNode } from '@muminbook/core';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import { WindowAppearanceContext } from '@muminbook/web/ui/theme/WindowAppearanceContext';
 import { suhufWindowAppearance } from '../../suhufIdentity';
-import { connectionId, defaultConnectionTabs } from '../../connections';
+import {
+  connectionId,
+  defaultConnectionTabs,
+} from '../../connections/connections';
 import { ConnectionSourcesPopover } from './ConnectionSourcesPopover';
 import { CitationDocumentChooser } from './CitationDocumentChooser';
 import { BottomPanelToggle } from './BottomPanelToggle';

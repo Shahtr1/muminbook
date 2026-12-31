@@ -1,0 +1,10 @@
+$kind: http-request
+description: The API omits IDs unavailable in the requested language.
+url: "{{hadeethenc_origin}}/api/v1/hadeeths/multiple?language={{hadeethenc_language}}&ids=2962,4560"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+  ids: 2962,4560
+order: 7000

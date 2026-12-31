@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ModalContext } from '@muminbook/web/ui/modals/ModalContext';
-import { getFileWorkspace } from '../../suhuf.service';
+import { getFileWorkspace } from '../../services/suhuf.service';
 import { useFileWorkspaceGuard } from '../useFileWorkspaceGuard';
 
 const { error } = vi.hoisted(() => ({ error: vi.fn() }));
-vi.mock('../../suhuf.service', () => ({ getFileWorkspace: vi.fn() }));
+vi.mock('../../services/suhuf.service', () => ({ getFileWorkspace: vi.fn() }));
 vi.mock('@muminbook/web/ui/toast/useXToast', () => ({
   useXToast: () => ({ error }),
 }));

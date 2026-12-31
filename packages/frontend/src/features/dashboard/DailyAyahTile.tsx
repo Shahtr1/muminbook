@@ -5,8 +5,9 @@ import { Loader } from '@muminbook/web/ui/Loader';
 import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useOpenLibrarySource } from '@/app/suhuf/hooks/useOpenLibrarySource';
+import { useOpenLibrarySource } from '@/app/window-apps/suhuf/hooks/useOpenLibrarySource';
 import { DashboardTile } from './DashboardTile';
+import { DailyPassageText } from './DailyPassageText';
 
 type DailyPassage = {
   surah: number;
@@ -92,24 +93,7 @@ export function DailyAyahTile({ date }: { date: Date }) {
           />
         ) : (
           <>
-            <Box
-              className="dashboard-ayah-text"
-              key={view}
-              tabIndex={0}
-              data-dashboard-scroll
-              aria-label="Quran passage and translation"
-            >
-              <Box className="dashboard-ayah-arabic" lang="ar" dir="rtl">
-                {passage.ayat.map(({ uuid, text }) => (
-                  <Text key={uuid}>{text}</Text>
-                ))}
-              </Box>
-              <Box className="dashboard-ayah-translation" lang="en">
-                {passage.ayat.map(({ uuid, translation }) => (
-                  <Text key={uuid}>{translation}</Text>
-                ))}
-              </Box>
-            </Box>
+            <DailyPassageText key={view} ayat={passage.ayat} />
             <Box as="footer" className="dashboard-ayah-footer">
               <Text>
                 {passage.name} {passage.surah}:{passage.firstAyah}

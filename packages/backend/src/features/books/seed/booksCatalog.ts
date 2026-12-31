@@ -1,6 +1,11 @@
 import type { BookDocument } from '../models/book.model.js';
 
-import { IBN_KATHIR_RESOURCE_ID, IBN_KATHIR_SOURCE } from '@muminbook/core';
+import {
+  hadithCollectionIds,
+  hadithCollections,
+  IBN_KATHIR_RESOURCE_ID,
+  IBN_KATHIR_SOURCE,
+} from '@muminbook/core';
 
 export const booksCatalog = [
   {
@@ -72,10 +77,7 @@ export const booksCatalog = [
       'This collection is not merely a historical record but a living guide, connecting readers directly to the prophetic example. Through these narrations, generations of scholars and students have sought clarity, guidance, and a deeper understanding of faith.\n\n' +
       'To study Sahih al-Bukhari is to sit in the company of the Messenger ﷺ through authentic narration — learning from his wisdom, observing his character, and striving to embody the values he taught.',
     description:
-      'The most authentic collection of Hadith compiled by Imam al-Bukhari.\n' +
-      'It contains sayings, actions, and approvals of Prophet Muhammad ﷺ,\n' +
-      'painstakingly verified to ensure authenticity and reliability.\n' +
-      'Essential for every serious student of Islamic knowledge.',
+      'Compiled by Imam al-Bukhari. The Arabic hadiths, available English translations, and explanations in Suhuf are provided by HadeethEnc.',
     author: 'Imam Muhammad ibn Ismail al-Bukhari',
   },
   {
@@ -92,11 +94,22 @@ export const booksCatalog = [
       'The strength of Sahih Muslim lies not only in authenticity but also in its ability to present the teachings of the Prophet ﷺ with clarity and depth. Through its chapters, readers encounter reminders that nurture faith, refine character, and strengthen one’s connection with Allah.\n\n' +
       'Studying Sahih Muslim is an invitation to reflect deeply upon the prophetic tradition — to learn, to understand, and to strive toward a life shaped by wisdom, mercy, and sincere devotion.',
     description:
-      'One of the most important and authentic Hadith compilations\n' +
-      'by Imam Muslim ibn al-Hajjaj.\n' +
-      'Second only to Sahih al-Bukhari in authenticity,\n' +
-      'it offers profound insights into the teachings and practices\n' +
-      'of the Prophet Muhammad ﷺ.',
+      'Compiled by Imam Muslim ibn al-Hajjaj. The Arabic hadiths, available English translations, and explanations in Suhuf are provided by HadeethEnc.',
     author: 'Imam Muslim ibn al-Hajjaj',
   },
+  ...hadithCollectionIds
+    .filter((source) => source !== 'sahih-bukhari' && source !== 'sahih-muslim')
+    .map((uuid) => {
+      const book = hadithCollections[uuid];
+      return {
+        uuid,
+        label: book.title,
+        author: book.compiler,
+        image: book.cover,
+        coverColor: book.color,
+        pageText: '',
+        description: `Arabic hadiths and available English translations from ${book.title}, provided by HadeethEnc.`,
+        descriptionOrigin: 'editorial' as const,
+      };
+    }),
 ] satisfies Partial<BookDocument>[];

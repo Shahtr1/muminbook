@@ -1,19 +1,28 @@
 import { Button, Flex, Popover, Portal } from '@chakra-ui/react';
-import { validateBookComment } from '@muminbook/core';
+import {
+  validateBookComment,
+  type HadithLanguage,
+  type HadithSection,
+} from '@muminbook/core';
 import { XPopoverContent } from '@muminbook/web/ui/XPopoverContent';
 import { useRef, useState } from 'react';
 import {
   nextPendingAnnotationId,
   useCreateBookAnnotation,
 } from '../../hooks/useBookAnnotationChanges';
-import { createBookAnnotation, type BookAnnotation } from '../../suhuf.service';
+import {
+  createBookAnnotation,
+  type BookAnnotation,
+} from '../../services/suhuf.service';
 import { BookCommentField } from './BookCommentField';
 
 export function BookCommentPopover({
   source,
   passage,
+  language,
   selectedText,
   textOffset,
+  section,
   anchorRect,
   label = '',
   onClose,
@@ -21,8 +30,10 @@ export function BookCommentPopover({
 }: {
   source: string;
   passage: number;
+  language?: HadithLanguage;
   selectedText: string;
   textOffset?: number;
+  section?: HadithSection;
   anchorRect: { x: number; y: number; width: number; height: number };
   label?: string;
   onClose: () => void;
@@ -48,8 +59,10 @@ export function BookCommentPopover({
         input: {
           source,
           passage,
+          language,
           selectedText,
           textOffset,
+          section,
           color: 'yellow',
           comment: normalized,
           requestId: submission.current.id,

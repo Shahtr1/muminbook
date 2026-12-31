@@ -1,5 +1,5 @@
 import { explorerScrollbarClassName } from './scrollbar/ExplorerScrollbar';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { Button, Flex, Input, Text, Field } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { XModal } from '@muminbook/web/ui/modals/XModal';

@@ -18,7 +18,7 @@ import {
   updateNavigationPath,
 } from '@/app/navigation/updateNavigationPath';
 import { useWindowAudioActivity } from '@muminbook/web/ui/windows/hooks/useWindowAudioActivity';
-import type { WindowApp, WindowTab } from '../types';
+import type { WindowApp, WindowAppRegistry, WindowTab } from '../types';
 import { getWindowAppForPath } from '../getWindowAppForPath';
 import { useDeleteWindow } from './useDeleteWindow';
 import { useWindows } from './useWindows';
@@ -26,7 +26,7 @@ import { useWindows } from './useWindows';
 type TabMutation = 'closing' | 'renaming';
 
 export function useWindowNavigation(
-  windowApps: Partial<Record<string, WindowApp>>,
+  windowApps: WindowAppRegistry,
   preparingPath?: string,
   clearPlayback?: (sessionId: string) => void
 ) {

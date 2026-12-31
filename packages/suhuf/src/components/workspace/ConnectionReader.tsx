@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { useReadingTextScale } from '../../hooks/useQuranReadingPreferences';
+import { useReadingTextScale } from '../../hooks/useReadingTextScale';
 import {
   getDocument,
   fileAvailabilityQueryMeta,
@@ -10,16 +10,16 @@ import { SomethingWentWrong } from '@muminbook/web/ui/SomethingWentWrong';
 import { ReadingViewPanel } from '@muminbook/web/reading/components/ReadingViewPanel';
 import { createReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
-import type { DocumentNode } from '@muminbook/core';
+import { isHadithCollection, type DocumentNode } from '@muminbook/core';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import { useWorkspacePosition } from '../../hooks/useWorkspacePosition';
 import {
   connectionPositionIdentity,
   positionKey,
-} from '../../workspacePositionKey';
+} from '../../workspace/workspacePositionKey';
 import type { ConnectionSource, SuhufPosition } from '../../types';
-import { connectionId } from '../../connections';
+import { connectionId } from '../../connections/connections';
 import { isQuranReadingSource } from '@muminbook/web/reading/api/readingPagesOptions';
 import { DocumentReadOnlyContent } from './DocumentReadOnlyContent';
 import { sahihReadingAppearance } from './sahihReadingAppearance';
@@ -27,12 +27,13 @@ import { tafsirReadingAppearance } from './tafsirReadingAppearance';
 import { suhufScrollbarClassName } from '../scrollbar/SuhufScrollbar';
 import { SahihFootnotes, type FootnoteSelection } from './SahihFootnotes';
 import { useFollowBookCitation } from '../../hooks/useFollowBookCitation';
-import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
-import { ConnectionReadingToolsToggle } from './ConnectionReadingToolsToggle';
+import { ConnectionReadingTools } from './ConnectionReadingToolsToggle';
 import { suhufBookTargetStyles } from '../../suhufColors';
 import { useBookHighlights } from './hooks/useBookHighlights';
 import { BookAnnotationMarkers } from './BookAnnotationMarkers';
 import { suhufAnnotationControlStyles } from '../../suhufIdentity';
+import { HadithReader } from './HadithReader';
+import { readingFileKey } from '../../workspace/workspaceTabs';
 
 export function ConnectionsPrompt({ children }: { children: ReactNode }) {
   return (
@@ -160,8 +161,15 @@ export function ConnectionReader({
   books: BookCatalogEntry[];
   renderMobileTools: (controls: ReactNode) => ReactNode;
 }) {
-  const { suhuf, surahs, quranStructure, connectionJump, clearConnectionJump } =
-    useSuhufWorkspaceContext();
+  const {
+    suhuf,
+    surahs,
+    quranStructure,
+    connectionJump,
+    clearConnectionJump,
+    readingFiles,
+    updateReadingFile,
+  } = useSuhufWorkspaceContext();
   const identity = connectionPositionIdentity(tab);
   const { position, savePosition } = useWorkspacePosition(identity);
   const target = suhuf.config?.connectionTargets?.[positionKey(identity)];
@@ -181,7 +189,6 @@ export function ConnectionReader({
   const [footnoteSelection, setFootnoteSelection] =
     useState<FootnoteSelection>();
   const [footnotesOpen, setFootnotesOpen] = useState(false);
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const bookRoot = useRef<HTMLDivElement>(null);
   const bookMarkers = useBookHighlights(
     tab.kind === 'book' ? tab.source : undefined,
@@ -189,18 +196,60 @@ export function ConnectionReader({
     { canDelete: false }
   );
   const destination = books.find((book) => book.uuid === tab.source);
-  const { textScale, onTextScaleChange } = useReadingTextScale(tab.source, {
-    area: 'connections',
-  });
+  const { textScale, onTextScaleChange } = useReadingTextScale(
+    tab.source,
+    'connections'
+  );
   const unavailable =
     tab.kind === 'book' &&
-    (!isQuranReadingSource(tab.source) ||
+    ((!isQuranReadingSource(tab.source) && !isHadithCollection(tab.source)) ||
       !destination ||
       destination.readingStatus === 'unavailable' ||
       destination.readingStatus === 'unsupported');
   if (unavailable)
     return <ConnectionsPrompt>This source is unavailable</ConnectionsPrompt>;
   const initial = jump.position ?? position;
+  if (tab.kind === 'book' && isHadithCollection(tab.source)) {
+    return (
+      <Flex
+        ref={bookRoot}
+        flex="1"
+        minH={0}
+        minW={0}
+        position="relative"
+        css={suhufAnnotationControlStyles}
+      >
+        <HadithReader
+          key={`${tabId}:${jump.revision}`}
+          source={tab.source}
+          position={initial}
+          preferPositionLanguage={jump.revision > 0}
+          settings={
+            readingFiles[readingFileKey(tab.source, 'connections')]?.hadith
+          }
+          onSettingsChange={(edit) =>
+            updateReadingFile(
+              tab.source,
+              (saved) => ({ hadith: edit(saved.hadith ?? {}) }),
+              'connections'
+            )
+          }
+          onPositionChange={savePosition}
+          readOnly
+          textScale={{ en: textScale, ar: textScale }}
+          onTextScaleChange={onTextScaleChange}
+          renderConnectionTools={() => (
+            <ConnectionReadingTools
+              textScale={textScale}
+              onTextScaleChange={onTextScaleChange}
+              renderMobileTools={renderMobileTools}
+            />
+          )}
+        />
+        <BookAnnotationMarkers {...bookMarkers} />
+      </Flex>
+    );
+  }
   return (
     <Flex
       flex="1"
@@ -242,19 +291,12 @@ export function ConnectionReader({
                 transparentErrors
                 toolbarOrientation="vertical"
                 renderReadingTools={() => (
-                  <Box
-                    display={{ base: 'none', md: 'block' }}
-                    alignSelf="flex-end"
-                    flexShrink={0}
-                  >
-                    <ReadingToolSidebar
-                      readOnly
-                      compactButtons
-                      passageStore={passageStore}
-                      textScale={textScale}
-                      onTextScaleChange={onTextScaleChange}
-                    />
-                  </Box>
+                  <ConnectionReadingTools
+                    passageStore={passageStore}
+                    textScale={textScale}
+                    onTextScaleChange={onTextScaleChange}
+                    renderMobileTools={renderMobileTools}
+                  />
                 )}
                 textScale={textScale}
                 onTextScaleChange={onTextScaleChange}
@@ -288,6 +330,7 @@ export function ConnectionReader({
                           <SahihFootnotes
                             position="right"
                             ayat={ayat}
+                            textScale={textScale}
                             passageStore={passageStore}
                             selection={footnoteSelection}
                             expanded={footnotesOpen}
@@ -299,18 +342,6 @@ export function ConnectionReader({
               />
             </Flex>
             <BookAnnotationMarkers {...bookMarkers} />
-            {renderMobileTools(
-              <Box display={{ base: 'block', md: 'none' }}>
-                <ConnectionReadingToolsToggle
-                  passageStore={passageStore}
-                  textScale={textScale}
-                  onTextScaleChange={onTextScaleChange}
-                  alignWithWorkspaceHeader
-                  open={mobileToolsOpen}
-                  onOpenChange={setMobileToolsOpen}
-                />
-              </Box>
-            )}
           </Flex>
         </>
       ) : (

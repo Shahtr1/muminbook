@@ -1,6 +1,6 @@
 import { createNameSearch } from '@muminbook/core';
 import { explorerScrollbarClassName } from '../components/scrollbar/ExplorerScrollbar';
-import { useExplorerOpenActions } from '../ExplorerRoutesProvider';
+import { useExplorerOpenActions } from '../routing/ExplorerRoutesProvider';
 import { Alert, Box, Button, chakra, Flex, Grid, Text } from '@chakra-ui/react';
 import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { Loader } from '@muminbook/web/ui/Loader';
@@ -23,7 +23,7 @@ import {
   ExplorerToolbar,
   type ExplorerSort,
 } from '../components/toolbar/ExplorerToolbar';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { useOverviewResource } from '../hooks/useOverviewResource';
 import { useAccessTracker } from '../hooks/useAccessTracker';
 import { useMoveToTrashResource } from '../hooks/trash/useMoveToTrashResource';
@@ -34,7 +34,7 @@ import type {
   Resource,
   ResourceActions,
   ResourceItemData,
-} from '../types';
+} from '../files/types';
 
 const categories = [
   { value: 'all', label: 'All files', icon: LuFolderOpen },

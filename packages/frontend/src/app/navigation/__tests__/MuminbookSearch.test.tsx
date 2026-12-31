@@ -26,7 +26,7 @@ vi.mock('@/features/auth/useAuth', () => ({
     user: mocks.account.id ? { _id: mocks.account.id } : undefined,
   }),
 }));
-vi.mock('../../suhuf/hooks/useOpenLibrarySource', () => ({
+vi.mock('../../window-apps/suhuf/hooks/useOpenLibrarySource', () => ({
   useOpenLibrarySource: () => mocks.open,
 }));
 

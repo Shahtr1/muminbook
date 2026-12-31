@@ -45,25 +45,17 @@ record PrayerSettings(
         }
         var modes = new EnumMap<Prayer, Mode>(Prayer.class);
         var configured = data.optJSONObject("reminderModes");
-        String legacySound = data.optString("defaultSound", DEFAULT_AZAN);
-        Mode legacyMode = PrayerSound.SILENT.id.equals(legacySound) ? Mode.VIBRATE
-            : isPhoneSound(legacySound) ? Mode.PHONE : Mode.AZAN;
-        var legacyEnabled = data.optJSONArray("enabled");
-        for (Prayer prayer : DAILY) {
-            if (configured != null) {
+        if (configured != null) {
+            for (Prayer prayer : DAILY) {
                 Mode mode = Mode.valueOf(configured.optString(prayer.name(), Mode.OFF.name()));
                 if (mode != Mode.OFF) modes.put(prayer, mode);
-            } else if (legacyEnabled != null) {
-                for (int i = 0; i < legacyEnabled.length(); i++) {
-                    if (prayer.name().equals(legacyEnabled.optString(i))) modes.put(prayer, legacyMode);
-                }
             }
         }
         return new PrayerSettings(location, CalculationMethod.valueOf(data.optString("method", "NORTH_AMERICA")),
             data.optBoolean("hanafi"), modes,
-            data.optString("azanSound", legacyMode == Mode.AZAN ? legacySound : DEFAULT_AZAN),
+            data.optString("azanSound", DEFAULT_AZAN),
             data.optString("fajrAzanSound", DEFAULT_FAJR_AZAN),
-            data.optString("phoneSound", legacyMode == Mode.PHONE ? legacySound : SYSTEM_TONE));
+            data.optString("phoneSound", SYSTEM_TONE));
     }
 
     static boolean isPhoneSound(String id) {

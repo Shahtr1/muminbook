@@ -33,7 +33,7 @@ test('limits functional E2E to smoke and Explorer for isolated Explorer tests', 
 test('runs all functional E2E for dependencies shared with Reading and Suhuf', () => {
   for (const path of [
     'packages/explorer/src/Explorer.tsx',
-    'packages/explorer/server/routes/files.route.ts',
+    'packages/explorer/server/src/routes/resource.route.ts',
     'packages/platform/web/src/reading/Reader.tsx',
     'packages/backend/src/features/reading/routes/reading.route.ts',
   ]) {
@@ -129,7 +129,7 @@ test('isolates visual and native changes while retaining PR smoke', () => {
 test('unions frontend and backend requirements across a mixed change', () => {
   const paths = [
     'packages/platform/web/src/reading/Reader.tsx',
-    'packages/suhuf/server/routes/files.route.ts',
+    'packages/suhuf/server/src/routes/suhuf.route.ts',
   ];
   assert.deepEqual(selectJobs(paths), {
     core: false,

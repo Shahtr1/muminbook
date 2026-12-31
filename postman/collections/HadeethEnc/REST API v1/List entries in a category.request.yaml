@@ -1,0 +1,12 @@
+$kind: http-request
+description: Follow the pagination metadata. An entry can appear in multiple categories.
+url: "{{hadeethenc_origin}}/api/v1/hadeeths/list?language={{hadeethenc_language}}&category_id={{hadeethenc_category_id}}&page=1&per_page=20"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+  category_id: "{{hadeethenc_category_id}}"
+  page: "1"
+  per_page: "20"
+order: 4000

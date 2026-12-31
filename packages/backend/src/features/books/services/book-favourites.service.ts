@@ -25,7 +25,7 @@ export async function setFavouriteBook(
     saved
       ? { $addToSet: { favouriteBooks: source } }
       : { $pull: { favouriteBooks: { $eq: source } } },
-    { new: true }
+    { returnDocument: 'after' }
   )
     .select('+favouriteBooks')
     .lean();

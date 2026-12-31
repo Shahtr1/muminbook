@@ -1,8 +1,8 @@
-export { Admin } from './Admin';
+export { Admin } from './shell/Admin';
 export { AdminConfigPage } from './config/AdminConfigPage';
-export { AdminFamilyTree } from './AdminFamilyTree';
-export { Forbidden } from './Forbidden';
-export { SuperBoard } from './SuperBoard';
+export { AdminFamilyTree } from './family-tree/AdminFamilyTree';
+export { Forbidden } from './shell/Forbidden';
+export { SuperBoard } from './analytics/SuperBoard';
 export { SuperBoardAnalytics } from './analytics/SuperBoardAnalytics';
 export { PerformanceDashboard } from './performance/PerformanceDashboard';
 export { AdminInvitationsPage } from './users/AdminInvitationsPage';

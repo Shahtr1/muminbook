@@ -1,9 +1,9 @@
-import { useExplorerRoutes } from './useExplorerRoutes';
-import type { Resource } from '../types';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
+import type { Resource } from '../files/types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useLocation } from 'react-router-dom';
-import { renameResource } from '../resources.service';
+import { renameResource } from '../files/resources.service';
 
 const sanitizeName = (value = '') => value.replace(/\s+/g, ' ').trim();
 

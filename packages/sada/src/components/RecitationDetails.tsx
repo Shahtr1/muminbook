@@ -1,4 +1,4 @@
-import type { Recitation } from '../catalog';
+import type { Recitation } from '../library/catalog';
 import type { ReactNode } from 'react';
 
 export function RecitationMark({ track }: { track?: Recitation }) {

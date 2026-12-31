@@ -1,11 +1,15 @@
 import type { QuranDivisionSelection } from '@muminbook/web/reading/types';
 import type {
   DocumentCitation,
+  HadithGrade,
+  HadithLanguage,
+  HadithSection,
+  HadithSortOrder,
   QuranDivisionType,
   QuranRecordingSetId,
 } from '@muminbook/core';
 import type { ReactNode } from 'react';
-import type { SuhufRecitationPlayer } from './SuhufRecitationContext';
+import type { SuhufRecitationPlayer } from './recitation/SuhufRecitationContext';
 
 export interface SuhufPresentation {
   onOpenExistingSuhuf?: (id: string, fileId: string, name: string) => void;
@@ -20,7 +24,7 @@ export interface SuhufPresentation {
 }
 
 export type Direction = 'left' | 'right';
-export type WorkspaceFocusMode = 'reader' | 'bottom' | null;
+export type MaximizedWorkspaceArea = 'reader' | 'bottom-panel' | null;
 
 export interface SourceLinkRequest {
   kind?: 'book' | 'document';
@@ -44,14 +48,11 @@ export interface SuhufTab {
   name?: string;
   division?: QuranDivisionSelection;
   divisionFilter?: QuranDivisionType;
-  scrollPosition?: number;
 }
 
 export interface SuhufPanel {
-  fileId?: string;
   source?: string;
   fileType: 'reading' | 'user' | 'none';
-  scrollPosition?: number;
   active: boolean;
   direction: Direction;
   division?: QuranDivisionSelection;
@@ -71,14 +72,6 @@ export interface SuhufLayout {
   mobileSplitRatio?: number[];
   sidebarWidth?: number;
   bottomPanelSize?: number;
-  fileTabs?: { id: string; name: string }[];
-  activeFileTab?: string | null;
-  reading?: {
-    direction: Direction;
-    sidebar: string;
-    sidebarOpen?: boolean;
-    sidebarWidth?: number;
-  }[];
 }
 
 export interface ConnectionSource {
@@ -117,6 +110,16 @@ export interface SuhufReadingFileSettings {
   sidebarOpen?: boolean;
   division?: QuranDivisionSelection;
   divisionFilter?: QuranDivisionType;
+  hadith?: HadithReaderSettings;
+}
+
+export interface HadithReaderSettings {
+  language?: HadithLanguage;
+  sidebar?: NonNullable<SuhufReadingFileSettings['sidebar']> | 'topics' | null;
+  search?: string;
+  grade?: HadithGrade | 'all';
+  order?: HadithSortOrder;
+  sections?: Partial<Record<HadithSection, boolean>>;
 }
 
 export interface SuhufConfig {

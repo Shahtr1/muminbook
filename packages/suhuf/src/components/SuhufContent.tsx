@@ -6,7 +6,7 @@ import { SplitVerticalSVG } from '@muminbook/web/ui/icons/sidebar/SplitVerticalS
 import { SplitHorizontalSVG } from '@muminbook/web/ui/icons/sidebar/SplitHorizontalSVG';
 import type { SuhufPresentation } from '../types';
 import { WorkspaceLayout } from './workspace/WorkspaceLayout';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceContext';
 import { suhufScrollbarStyles } from './scrollbar/SuhufScrollbar';
 import { useLayoutEffect, useState } from 'react';
 import {
@@ -18,11 +18,11 @@ import { WorkspaceLayoutToggle } from './workspace/WorkspaceLayoutToggle';
 import {
   createAyahSelectionStore,
   SuhufRecitationContext,
-} from '../SuhufRecitationContext';
+} from '../recitation/SuhufRecitationContext';
 import { useQuranReadingPreferences } from '../hooks/useQuranReadingPreferences';
 import { QuranReadingSettings } from './workspace/QuranReadingSettings';
 import { PassageConnectionsPopover } from './workspace/PassageConnectionsPopover';
-import { hasRecitableQuranTab } from '../recitationSource';
+import { hasRecitableQuranTab } from '../recitation/recitationSource';
 import { SourceLinkInterruptionGuard } from './workspace/SourceLinkInterruptionGuard';
 import { SidebarRightIcon } from './icons/SidebarRightIcon';
 
@@ -48,20 +48,25 @@ export const SuhufContent = ({
     suhuf,
     canNavigateToAyah,
     navigateToAyah,
-    focusMode,
-    setFocusMode,
+    maximizedArea,
+    setMaximizedArea,
     onQuranReciterChanged,
   } = useSuhufWorkspaceContext();
+
   const { colors, save, recordingSetId, loading } =
     useQuranReadingPreferences();
-  const focused = focusMode !== null;
+
+  const hasMaximizedArea = maximizedArea !== null;
+  const isReaderMaximized = maximizedArea === 'reader';
+
   const [selectionStore] = useState(createAyahSelectionStore);
   const [historyOpen, setHistoryOpen] = useState(false);
+
   useLayoutEffect(() => {
-    if (!focused) return;
+    if (!hasMaximizedArea) return;
     onFocusModeChange?.(true);
     return () => onFocusModeChange?.(false);
-  }, [focused, onFocusModeChange]);
+  }, [hasMaximizedArea, onFocusModeChange]);
 
   const isSmallScreen = useBreakpointValue({
     base: true,
@@ -75,11 +80,12 @@ export const SuhufContent = ({
   );
 
   const SplitIcon = isSmallScreen ? SplitVerticalSVG : SplitHorizontalSVG;
+
   const splitControl = (
     <WorkspaceLayoutToggle
       label="Toggle split"
       pressed={layout.isSplit}
-      inWindowHeader={focusMode !== 'reader'}
+      inWindowHeader={!isReaderMaximized}
       icon={SplitIcon}
       onToggle={toggleSplit}
     />
@@ -108,7 +114,7 @@ export const SuhufContent = ({
             return result;
           }}
         />
-        <MaximizeReadingAction onClick={() => setFocusMode('reader')} />
+        <MaximizeReadingAction onClick={() => setMaximizedArea('reader')} />
         <Flex
           gap={headerGap}
           align="center"
@@ -139,6 +145,41 @@ export const SuhufContent = ({
     </Flex>
   );
 
+  function renderWorkspaceHeader() {
+    if (isReaderMaximized) {
+      const playback = hasRecitableQuranTab(panels)
+        ? recitationPlayer?.transport
+        : undefined;
+
+      return (
+        <MaximizedReadingControls
+          title={suhuf.title}
+          playback={playback}
+          splitControl={splitControl}
+          toolbarsControl={
+            hasReadingPane && (
+              <ReadingToolbarsToggle
+                visible={showReadingToolbars}
+                onToggle={toggleReadingToolbars}
+              />
+            )
+          }
+          onRestore={() => setMaximizedArea(null)}
+        />
+      );
+    }
+
+    if (maximizedArea === 'bottom-panel') {
+      return null;
+    }
+
+    if (renderHeader) {
+      return renderHeader(headerControls);
+    }
+
+    return <Flex flexShrink={0}>{headerControls}</Flex>;
+  }
+
   return (
     <SuhufRecitationContext.Provider
       value={
@@ -159,30 +200,7 @@ export const SuhufContent = ({
         overflow="hidden"
         css={suhufScrollbarStyles}
       >
-        {focusMode === 'reader' ? (
-          <MaximizedReadingControls
-            title={suhuf.title}
-            playback={
-              hasRecitableQuranTab(panels)
-                ? recitationPlayer?.transport
-                : undefined
-            }
-            splitControl={splitControl}
-            toolbarsControl={
-              hasReadingPane && (
-                <ReadingToolbarsToggle
-                  visible={showReadingToolbars}
-                  onToggle={toggleReadingToolbars}
-                />
-              )
-            }
-            onRestore={() => setFocusMode(null)}
-          />
-        ) : focusMode === 'bottom' ? null : renderHeader ? (
-          renderHeader(headerControls)
-        ) : (
-          <Flex flexShrink={0}>{headerControls}</Flex>
-        )}
+        {renderWorkspaceHeader()}
         <WorkspaceLayout
           divisionColors={colors}
           renderTabBarActions={renderTabBarActions}

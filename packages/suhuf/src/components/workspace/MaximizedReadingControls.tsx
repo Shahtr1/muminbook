@@ -3,11 +3,11 @@ import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColo
 import { PlaybackTransport } from '@muminbook/web/ui/PlaybackControls';
 import { useState, type ReactNode } from 'react';
 import { LuMaximize, LuMinimize } from 'react-icons/lu';
-import { useSuhufPlaybackAppearance } from '../../hooks/useSuhufPlaybackAppearance';
+import { useSuhufPlaybackAppearance } from '../../recitation/hooks/useSuhufPlaybackAppearance';
 import {
   usePendingSuhufAyah,
   type SuhufRecitationPlayer,
-} from '../../SuhufRecitationContext';
+} from '../../recitation/SuhufRecitationContext';
 import { CollapsibleWorkspaceBar } from './CollapsibleWorkspaceBar';
 import { WorkspaceAction } from './WorkspaceAction';
 import { workspaceWindowHeaderAction } from './workspaceAppearance';

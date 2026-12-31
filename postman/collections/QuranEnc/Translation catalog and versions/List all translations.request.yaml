@@ -1,0 +1,9 @@
+$kind: http-request
+description: Get translation keys, versions, localized descriptions, and available download links.
+url: "{{quranenc_api_base}}/translations/list?localization={{quranenc_language}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  localization: "{{quranenc_language}}"
+order: 1000

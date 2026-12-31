@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{quranenc_api_base}}/translations/updates?key={{quranenc_translation_key}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  key: "{{quranenc_translation_key}}"
+order: 6000

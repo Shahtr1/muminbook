@@ -1,5 +1,5 @@
-import { chakra, Popover, Portal } from '@chakra-ui/react';
-import { useId, useSyncExternalStore } from 'react';
+import { Box, chakra, Popover, Portal } from '@chakra-ui/react';
+import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import type { ReadingPassageStore } from '@muminbook/web/reading/readingPassageStore';
 import { ReadingToolSidebar } from '@muminbook/web/reading/components/ReadingToolSidebar';
 import { Tooltip } from '@muminbook/web/ui/tooltip';
@@ -14,6 +14,47 @@ import {
   workspaceHeaderEndInset,
 } from './workspaceAppearance';
 
+type ConnectionReadingToolsProps = {
+  passageStore?: ReadingPassageStore;
+  textScale?: number;
+  onTextScaleChange?: (change: number) => void;
+};
+
+const subscribeWithoutPassage = () => () => {};
+const getNoPassage = () => undefined;
+
+export function ConnectionReadingTools({
+  renderMobileTools,
+  ...tools
+}: ConnectionReadingToolsProps & {
+  renderMobileTools: (controls: ReactNode) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Box
+        display={{ base: 'none', md: 'block' }}
+        alignSelf="flex-end"
+        flexShrink={0}
+        me="1"
+        mb="1"
+      >
+        <ReadingToolSidebar readOnly {...tools} />
+      </Box>
+      {renderMobileTools(
+        <Box display={{ base: 'block', md: 'none' }}>
+          <ConnectionReadingToolsToggle
+            {...tools}
+            alignWithWorkspaceHeader
+            open={open}
+            onOpenChange={setOpen}
+          />
+        </Box>
+      )}
+    </>
+  );
+}
+
 export function ConnectionReadingToolsToggle({
   passageStore,
   open,
@@ -21,21 +62,18 @@ export function ConnectionReadingToolsToggle({
   alignWithWorkspaceHeader = false,
   textScale,
   onTextScaleChange,
-}: {
-  passageStore: ReadingPassageStore;
+}: ConnectionReadingToolsProps & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   alignWithWorkspaceHeader?: boolean;
-  textScale?: number;
-  onTextScaleChange?: (change: number) => void;
 }) {
   const passage = useSyncExternalStore(
-    passageStore.subscribe,
-    passageStore.getPassage
+    passageStore?.subscribe ?? subscribeWithoutPassage,
+    passageStore?.getPassage ?? getNoPassage
   );
   const styles = useWorkspaceActionStyles();
   const triggerId = useId();
-  if (!passage) return null;
+  if ((passageStore && !passage) || !onTextScaleChange) return null;
   const ToolbarIcon = open ? ReadingToolbarsIcon : HiddenReadingToolbarsIcon;
   return (
     <Popover.Root
@@ -88,7 +126,6 @@ export function ConnectionReadingToolsToggle({
           >
             <ReadingToolSidebar
               readOnly
-              compactButtons
               passageStore={passageStore}
               textScale={textScale}
               onTextScaleChange={onTextScaleChange}

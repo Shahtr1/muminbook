@@ -6,7 +6,7 @@ import {
   useState,
   type Dispatch,
 } from 'react';
-import type { PlaybackAction, PlaybackState } from '../playback';
+import type { PlaybackAction, PlaybackState } from '../playback/playback';
 import { useReportWindowAudio } from '@muminbook/web/ui/windows/hooks/useWindowAudioActivity';
 
 export const StreamedRecitation = memo(

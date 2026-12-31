@@ -1,0 +1,35 @@
+$kind: http-request
+description: |-
+  GET /translations/{resource_id}/by_juz/{juz_number}
+
+  Get list of translations for a specific Juz.
+
+  Documented scopes: {"contractVersion":"content-scopes/v1","contractSha256":"898e0a33b9584385f2a34a8cbb85edd890af54135d5e8bc150552dc7d5623a1d","contractStatus":"approved","routeId":"content.v4.list-juz-translations","service":"content","anyOf":["content.read","content","content.translations.read"],"legacyAnyOf":["content.read","content"],"granularAnyOf":["content.translations.read"],"deprecatedForNewClients":["content.read","content"],"quotaBuckets":["content.read","content"],"rateLimitPolicyId":"preserve-existing-content-read-policy","responseBoundary":"endpoint-family-not-data-isolation","transport":{"note":"Both headers are required together. These are not OAuth2 bearer credentials.","headers":["x-auth-token","x-client-id"]}}
+url: "{{qf_api_base}}/content/api/v4/translations/:resource_id/by_juz/:juz_number"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  - key: fields
+    value: ""
+    disabled: true
+    description: "Comma-separated list of extra translation fields to include. Supported values: chapter_id, verse_number, verse_key, juz_number, hizb_number, rub_el_hizb_number, page_number, ruku_number, manzil_number, resource_name, language_name, language_id, id."
+  - key: page
+    value: "1"
+    disabled: true
+    description: For paginating within the result
+  - key: per_page
+    value: "10"
+    disabled: true
+    description: records per api call, you can get maximum 50 records.
+pathVariables:
+  - key: resource_id
+    value: "{{qf_translation_id}}"
+    description: Translation resource ID
+  - key: juz_number
+    value: "1"
+auth:
+  type: noauth
+order: 3000

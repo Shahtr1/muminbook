@@ -76,7 +76,11 @@ export const createAccount = async (data: CreateAccountParams) => {
     ? await getSignupInvitation(email, data.invitationCode)
     : undefined;
 
+  const sessionVersion = randomUUID();
   const user = await UserModel.create({
+    sessionVersion,
+    accountStatus: 'active',
+    accountStatusChangedAt: new Date(),
     firstname: data.firstname,
     lastname: data.lastname,
     dateOfBirth: data.dateOfBirth,
@@ -123,6 +127,7 @@ export const createAccount = async (data: CreateAccountParams) => {
   const session = await SessionModel.create({
     userId: userId,
     userAgent: data.userAgent,
+    sessionVersion,
   });
 
   const refreshToken = signToken(
@@ -193,10 +198,30 @@ export const loginUser = async ({
     'This account is being deleted'
   );
   const role = await getSessionRole(userId);
+  let sessionVersion = user.sessionVersion;
+  if (!sessionVersion) {
+    const activeAccount = {
+      _id: userId,
+      password: { $eq: user.password },
+      accountStatus: { $in: ['active', null] as const },
+    };
+    const initialized = await UserModel.findOneAndUpdate(
+      { ...activeAccount, sessionVersion: { $eq: null } },
+      { $set: { sessionVersion: randomUUID() } },
+      { returnDocument: 'after' }
+    );
+    sessionVersion = (initialized ?? (await UserModel.findOne(activeAccount)))
+      ?.sessionVersion;
+    appAssert(
+      sessionVersion,
+      UNAUTHORIZED,
+      'The account changed. Sign in and try again'
+    );
+  }
   const session = await SessionModel.create({
     userId,
     userAgent,
-    sessionVersion: user.sessionVersion,
+    sessionVersion,
   });
 
   const sessionInfo: RefreshTokenPayload = {

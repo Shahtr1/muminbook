@@ -63,11 +63,12 @@ describe('API security middleware', () => {
       });
     }
 
-    const accepted = await fetch(`${baseUrl}/auth/logout`, {
+    const accepted = await fetch(`${baseUrl}/auth/refresh/logout`, {
       method: 'POST',
       headers: { Cookie: cookie, 'X-CSRF-Token': csrfToken },
     });
     expect(accepted.status).toBe(200);
+    expect(accepted.headers.get('RateLimit-Policy')).toContain('q=120; w=60');
   });
 
   it('serves health checks and blocks token initialization without the header', async () => {
@@ -110,7 +111,9 @@ describe('API security middleware', () => {
     const sessionId = new Types.ObjectId();
     const session = vi
       .spyOn(SessionModel, 'findOne')
-      .mockResolvedValue(new SessionModel({ userId, _id: sessionId }));
+      .mockResolvedValue(
+        new SessionModel({ userId, _id: sessionId, sessionVersion: 'current' })
+      );
     const account = vi
       .spyOn(UserModel, 'exists')
       .mockResolvedValue({ _id: userId });

@@ -222,6 +222,7 @@ export function OfflineBookReader({
           ? (ayat) => (
               <SahihFootnotes
                 ayat={ayat}
+                textScale={textScale}
                 passageStore={store}
                 selection={footnote}
                 expanded={settings.footnotesOpen ?? false}

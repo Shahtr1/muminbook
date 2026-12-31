@@ -19,10 +19,10 @@ import { XDivider } from '@muminbook/web/ui/XDivider';
 import { login } from '@/features/auth/auth.service';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { isAndroidApp, isNativeApp } from '@/app/platform/platform';
-import { AndroidQuickActions } from '@/app/platform/AndroidQuickActions';
-import { AndroidOfflineHome } from '@/app/platform/AndroidOfflineHome';
+import { AndroidQuickActions } from '@/app/platform/android/AndroidQuickActions';
+import { AndroidOfflineHome } from '@/app/platform/android/AndroidOfflineHome';
 import { useOnline } from '@/app/platform/useOnline';
-import { BackendWaitMessage } from '@/app/BackendWaitMessage';
+import { BackendWaitMessage } from '@/app/shell/BackendWaitMessage';
 import { warmBackend } from '@/lib/api/backendConnection';
 import { muminbookMotto } from '@/app/brand';
 

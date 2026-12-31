@@ -1,9 +1,9 @@
 import { PlaybackSeek } from '@muminbook/web/ui/PlaybackControls';
-import { formatTime } from '../catalog';
+import { formatTime } from '../library/catalog';
 import {
   useSadaPlaybackPosition,
   useSadaPlaybackSeek,
-} from '../hooks/useSadaPlayback';
+} from '../playback/hooks/useSadaPlayback';
 
 export function SadaPlaybackSeek({
   sessionId,

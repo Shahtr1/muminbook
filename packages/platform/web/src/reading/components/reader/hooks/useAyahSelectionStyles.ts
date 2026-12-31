@@ -1,5 +1,5 @@
 import type { SystemStyleObject } from '@chakra-ui/react';
-import { useColorModeValue } from '../../../../ui/theme/ColorMode';
+import { useColorModeValue } from '../../../../ui/theme/appearance/hooks/useColorMode';
 import { useSemanticColors } from '../../../../ui/theme/hooks/useSemanticColors';
 
 export type AyahSelectionBackgrounds = {

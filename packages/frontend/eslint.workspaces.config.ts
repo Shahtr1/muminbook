@@ -9,7 +9,8 @@ const workspaceImports = {
   create(context) {
     const filename = context.physicalFilename;
     const parts = relative(packagesDirectory, filename).split(/[\\/]/);
-    const source = parts.slice(0, parts[0] === 'platform' ? 3 : 2).join('/');
+    const isNestedWorkspace = parts[0] === 'platform' || parts[1] === 'server';
+    const source = parts.slice(0, isNestedWorkspace ? 3 : 2).join('/');
     const scope = resolve(packagesDirectory, source);
     function check(specifier) {
       if (!specifier) return;
@@ -67,7 +68,8 @@ export default [
     files: [
       'packages/{frontend,backend}/src/**/*.{ts,tsx}',
       'packages/platform/{web,server,core}/src/**/*.{ts,tsx}',
-      'packages/{admin,explorer,suhuf}/{src,server}/**/*.{ts,tsx}',
+      'packages/{admin,explorer,suhuf}/src/**/*.{ts,tsx}',
+      'packages/{admin,explorer,suhuf}/server/src/**/*.{ts,tsx}',
       'packages/sada/src/**/*.{ts,tsx}',
     ],
     plugins: { workspace: { rules: { imports: workspaceImports } } },

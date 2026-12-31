@@ -95,6 +95,8 @@ export type WindowApp = WindowRegistration &
       }
   );
 
+export type WindowAppRegistry = Readonly<Partial<Record<string, WindowApp>>>;
+
 export interface WindowTab {
   id: string;
   identity: WindowAppIdentity;

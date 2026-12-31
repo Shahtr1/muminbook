@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{quranenc_api_base}}/translations/isocodes"
+method: GET
+headers:
+  Accept: application/json
+order: 4000

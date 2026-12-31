@@ -1,0 +1,9 @@
+$kind: http-request
+description: List topics with parent IDs for building the category tree.
+url: "{{hadeethenc_origin}}/api/v1/categories/list?language={{hadeethenc_language}}"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  language: "{{hadeethenc_language}}"
+order: 3000

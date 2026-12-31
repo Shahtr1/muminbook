@@ -1,0 +1,9 @@
+$kind: http-request
+description: Request the ayah with footnote markers removed from the translated text.
+url: "{{quranenc_api_base}}/translation/aya/{{quranenc_translation_key}}/{{quranenc_sura}}/{{quranenc_ayah}}?without_footnotes_symbols=true"
+method: GET
+headers:
+  Accept: application/json
+queryParams:
+  without_footnotes_symbols: "true"
+order: 3000

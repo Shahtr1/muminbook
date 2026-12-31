@@ -14,7 +14,7 @@ import {
   connectionId,
   eligibleConnectionBooks,
   maxConnectionTabs,
-} from '../../connections';
+} from '../../connections/connections';
 import type { ConnectionSource } from '../../types';
 import { useWorkspaceActionStyles } from './hooks/useWorkspaceActionStyles';
 import { DocumentPickerResults } from '../sidebar/DocumentPickerResults';

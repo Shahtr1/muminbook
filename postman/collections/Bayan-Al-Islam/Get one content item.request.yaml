@@ -1,0 +1,7 @@
+$kind: http-request
+description: Get the selected item and its source information.
+url: "{{bayan_api_base}}/{{bayan_language}}/Api/id/{{bayan_content_id}}"
+method: GET
+headers:
+  Accept: application/json
+order: 4000

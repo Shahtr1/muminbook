@@ -1,8 +1,7 @@
-const bookCovers = import.meta.glob<string>('./book-covers/*.{jpg,png}', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+const bookCovers = import.meta.glob<string>(
+  ['./book-covers/*.jpg', './book-covers/*.png'],
+  { eager: true, query: '?url', import: 'default' }
+);
 
 const requestedCovers = new Set<string>();
 

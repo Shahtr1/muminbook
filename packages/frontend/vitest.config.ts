@@ -2,6 +2,14 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import * as path from 'path';
 
+const criticalCoverage = {
+  perFile: true,
+  lines: 71,
+  functions: 71,
+  branches: 71,
+  statements: 71,
+} as const;
+
 export default defineConfig({
   plugins: [react()],
   test: {
@@ -22,14 +30,17 @@ export default defineConfig({
         '*.config.ts',
         'src/**/components/**',
         'src/**/pages/**',
-        'src/app/{AppContainer,Features}.tsx',
+        'src/app/Features.tsx',
+        'src/app/shell/AppContainer.tsx',
         'src/app/navigation/{Navbar,NavItem,NavMenuItem}.tsx',
         'src/app/navigation/menus/**',
         'src/features/{account,dashboard,family-tree,legal}/**/*.tsx',
-        '../admin/src/{Admin,AdminFamilyTree,Forbidden,SuperBoard}.tsx',
+        '../admin/src/shell/{Admin,Forbidden}.tsx',
+        '../admin/src/family-tree/AdminFamilyTree.tsx',
+        '../admin/src/analytics/SuperBoard.tsx',
         'src/features/auth/ResetPasswordForm.tsx',
         'src/features/reading/divisions/*.tsx',
-        '../suhuf/src/{Suhuf,SuhufWorkspaceContext}.tsx',
+        '../suhuf/src/Suhuf.tsx',
         '../platform/web/src/ui/!(ProgressiveImage).tsx',
         '../{platform/web,suhuf,explorer}/src/**/components/**',
         '../{platform/web,suhuf}/src/**/pages/**',
@@ -44,10 +55,16 @@ export default defineConfig({
         'ios/**',
       ],
       thresholds: {
-        lines: 60,
-        functions: 60,
-        branches: 60,
-        statements: 60,
+        lines: 70.1,
+        functions: 70.1,
+        branches: 70.1,
+        statements: 70.1,
+        'src/lib/api/client/*.ts': criticalCoverage,
+        'src/app/window-apps/suhuf/androidOfflineBooks.ts': criticalCoverage,
+        'src/features/apps/hooks/useAppsDashboardConfig.ts': criticalCoverage,
+        '../sada/src/components/StreamedRecitation.tsx': criticalCoverage,
+        '../suhuf/src/bookAnnotationSelection.ts': criticalCoverage,
+        '../admin/src/config/AdminConfigPage.tsx': criticalCoverage,
       },
     },
     include: [

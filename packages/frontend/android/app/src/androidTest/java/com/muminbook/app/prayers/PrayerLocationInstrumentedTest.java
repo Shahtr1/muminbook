@@ -71,14 +71,7 @@ public class PrayerLocationInstrumentedTest {
                         error => window.prayerLocationTestResult = { error: String(error.message ?? error) }
                     );
                     """);
-                var location = new Location(LocationManager.GPS_PROVIDER);
-                location.setLatitude(48.85);
-                location.setLongitude(2.35);
-                location.setAccuracy(10);
-                location.setTime(System.currentTimeMillis());
-                location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
-                manager.setTestProviderLocation(LocationManager.GPS_PROVIDER, location);
-                var result = new JSONObject(awaitValue(app, "window.prayerLocationTestResult", "null", 35_000));
+                var result = awaitMockGpsResult(app, manager);
                 assertTrue(result.optString("error"), !result.has("error"));
                 assertEquals("Device location", result.getString("label"));
                 // Android intentionally adds noise when only coarse access is granted.
@@ -92,6 +85,25 @@ public class PrayerLocationInstrumentedTest {
                 shell(automation, "appops set " + packageName + " android:mock_location default");
             }
         }
+    }
+
+    private static JSONObject awaitMockGpsResult(ActivityScenario<MainActivity> app, LocationManager manager) throws Exception {
+        long deadline = SystemClock.elapsedRealtime() + 35_000;
+        while (SystemClock.elapsedRealtime() < deadline) {
+            // The JavaScript bridge registers its native listener asynchronously.
+            // Keep supplying fresh fixes while the zero-cache request is pending.
+            var location = new Location(LocationManager.GPS_PROVIDER);
+            location.setLatitude(48.85);
+            location.setLongitude(2.35);
+            location.setAccuracy(10);
+            location.setTime(System.currentTimeMillis());
+            location.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            manager.setTestProviderLocation(LocationManager.GPS_PROVIDER, location);
+            String result = evaluate(app, "window.prayerLocationTestResult");
+            if (result != null && !"null".equals(result)) return new JSONObject(result);
+            SystemClock.sleep(250);
+        }
+        throw new AssertionError("Prayer location request did not finish after receiving repeated mock GPS fixes");
     }
 
     private static void shell(UiAutomation automation, String command) throws IOException {

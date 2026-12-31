@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{hadeethenc_origin}}/.well-known/api-catalog"
+method: GET
+headers:
+  Accept: application/linkset+json, application/json
+order: 2000

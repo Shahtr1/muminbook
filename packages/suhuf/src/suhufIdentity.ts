@@ -44,6 +44,7 @@ export const suhufBookTreeAppearance = {
   row: {
     ...suhufSidebarTreeAppearance.row,
     gap: '8px',
+    borderRadius: 'md',
   },
 } satisfies FileTreeAppearance;
 

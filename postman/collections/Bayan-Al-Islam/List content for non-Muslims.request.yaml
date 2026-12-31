@@ -1,0 +1,7 @@
+$kind: http-request
+description: Browse the paginated introductory catalog for non-Muslim readers.
+url: "{{bayan_api_base}}/{{bayan_language}}/Api/content/non-muslims/list"
+method: GET
+headers:
+  Accept: application/json
+order: 3000

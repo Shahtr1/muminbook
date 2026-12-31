@@ -58,4 +58,7 @@ USER appuser
 
 EXPOSE 4004
 
+HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '4004') + '/', { redirect: 'error' }).then(response => { process.exitCode = response.status === 200 ? 0 : 1; return response.body?.cancel(); }).catch(() => { process.exitCode = 1; })"]
+
 CMD ["node", "dist/index.js"]

@@ -9,8 +9,8 @@ import { FolderSVG } from '@muminbook/web/ui/icons/FolderSVG';
 import { ReadingSVG } from '@muminbook/web/ui/icons/ReadingSVG';
 import { useSemanticColors } from '@muminbook/web/ui/theme/hooks/useSemanticColors';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useExplorerRoutes } from '../hooks/useExplorerRoutes';
-import type { Resource } from '../types';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
+import type { Resource } from '../files/types';
 import { ResourcesOverview } from './ResourcesOverview';
 import { ResourcesTrash } from './ResourcesTrash';
 

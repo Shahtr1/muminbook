@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import Login from '../pages/Login';
 
 const session = vi.hoisted(() => ({ android: false, login: vi.fn() }));
@@ -14,7 +14,7 @@ vi.mock('@/app/platform/platform', () => ({
     return session.android;
   },
 }));
-vi.mock('@/app/platform/AndroidQuickActions', () => ({
+vi.mock('@/app/platform/android/AndroidQuickActions', () => ({
   AndroidQuickActions: () => null,
 }));
 vi.mock('@/app/platform/useOnline', () => ({ useOnline: () => true }));

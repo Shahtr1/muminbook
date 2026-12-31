@@ -4,9 +4,9 @@ import {
   QURAN_AYAH_COUNT,
   QuranDivisionType,
   type QuranDivisionColors,
-} from '../../packages/platform/core/src/quran';
+} from '../../packages/platform/core/src/reading/quran';
 import type { Suhuf, SuhufConfig } from '../../packages/suhuf/src/types';
-import { readingFileKey } from '../../packages/suhuf/src/workspaceTabs';
+import { readingFileKey } from '../../packages/suhuf/src/workspace/workspaceTabs';
 import { mockNunitoSans } from './fixtures/mock-nunito-sans';
 import { recitationMedia } from './fixtures/recitation-media';
 
@@ -82,16 +82,15 @@ for (const { mode, synced, title } of scenarios) {
       [1, firstAyahMarker],
       [2, secondAyahMarker],
     ]);
-    const legacyLayout = { showReadingToolbars: false };
     const workspace: Suhuf = {
       _id: 'quran-visual',
       title: 'Quran reader',
       config: {
-        layout: {
-          ...legacyLayout,
-          reading: [
-            { direction: 'left', sidebar: 'list', sidebarOpen: !synced },
-          ],
+        readingFiles: {
+          [readingFileKey('indopak')]: {
+            sidebar: 'list',
+            sidebarOpen: !synced,
+          },
         },
         panels: [
           {
@@ -99,13 +98,19 @@ for (const { mode, synced, title } of scenarios) {
             direction: 'left',
             fileType: 'reading',
             source: 'indopak',
-            ...(synced && {
-              activeTabId: 'book:indopak',
-              tabs: [
-                { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
-                { id: 'book:sahih', fileType: 'reading', source: 'sahih' },
-              ],
-            }),
+            activeTabId: 'book:indopak',
+            tabs: [
+              { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+              ...(synced
+                ? [
+                    {
+                      id: 'book:sahih',
+                      fileType: 'reading' as const,
+                      source: 'sahih',
+                    },
+                  ]
+                : []),
+            ],
           },
         ],
       },
@@ -135,6 +140,18 @@ for (const { mode, synced, title } of scenarios) {
         config: {
           panels: [
             {
+              activeTabId: 'book:sahih',
+              tabs: [
+                {
+                  id: 'book:sahih',
+                  fileType: 'reading',
+                  source: 'sahih',
+                  division: {
+                    divisionType: QuranDivisionType.Juz,
+                    divisionNumber: 1,
+                  },
+                },
+              ],
               direction: 'left',
               active: true,
               fileType: 'reading',
@@ -297,7 +314,7 @@ for (const { mode, synced, title } of scenarios) {
       const marker = ayah.locator('[data-reading-ayah-marker]');
       const markerIcon = marker.locator(':scope > span');
       const compact = info.project.name === 'mobile';
-      const expectedFontSize = compact ? '35px' : '44px';
+      const markerFontSize = compact ? 32 : 40;
       const expectedSize = compact ? 28 : 34;
       await expect(ayah.first()).toBeVisible({ timeout: 20_000 });
       await expect
@@ -305,7 +322,7 @@ for (const { mode, synced, title } of scenarios) {
           (await ayah.allTextContents()).join(' ').replace(/\s+/gu, ' ')
         )
         .toBe(`${firstAyahText} ${firstAyahMarker}`);
-      await expect(markerIcon).toHaveCSS('font-size', expectedFontSize);
+      await expect(markerIcon).toHaveCSS('font-size', `${markerFontSize}px`);
       await expect(markerIcon).toHaveCSS('font-family', 'IndoPakNastaleeq');
       const markerSize = () =>
         markerIcon.evaluate((element) => {
@@ -408,6 +425,8 @@ for (const { mode, synced, title } of scenarios) {
       const originalSize = await line.evaluate(textSize);
       const originalHeight = (await line.boundingBox())!.height;
       const headerHeight = (await header.boundingBox())!.height;
+      const title = header.getByRole('heading');
+      const originalTitleSize = await title.evaluate(textSize);
       await tools.getByRole('button', { name: 'Increase text size' }).click();
       await expect
         .poll(() => line.evaluate(textSize))
@@ -415,9 +434,19 @@ for (const { mode, synced, title } of scenarios) {
       await expect
         .poll(async () => (await line.boundingBox())?.height)
         .toBeGreaterThan(originalHeight);
-      expect((await header.boundingBox())!.height).toBe(headerHeight);
-      await expect(markerIcon).toHaveCSS('font-size', expectedFontSize);
-      await expect.poll(markerSize).toEqual(originalMarkerSize);
+      expect((await header.boundingBox())!.height).toBeGreaterThan(
+        headerHeight
+      );
+      await expect
+        .poll(() => title.evaluate(textSize))
+        .toBeGreaterThan(originalTitleSize);
+      await expect(markerIcon).toHaveCSS(
+        'font-size',
+        `${markerFontSize * 1.1}px`
+      );
+      await expect
+        .poll(async () => (await markerSize()).height)
+        .toBeGreaterThan(originalMarkerSize.height);
       await expect(tools.getByText('1:1', { exact: true })).toBeVisible();
 
       await page.getByRole('button', { name: 'List', exact: true }).click();
@@ -464,7 +493,8 @@ for (const { mode, synced, title } of scenarios) {
       await expect
         .poll(
           () =>
-            colors.readingTextScale?.ar === 110 &&
+            workspace.config!.readingFiles?.[readingFileKey('indopak')]
+              ?.textScale === 110 &&
             Object.values(workspace.config!.readingFiles ?? {}).some(
               (file) => file.sidebarOpen
             )

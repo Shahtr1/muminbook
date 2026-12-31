@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{islamhouse_api_base}}/{{islamhouse_public_key}}/main/check-attachment/1891/json"
+method: GET
+headers:
+  Accept: application/json
+order: 2000

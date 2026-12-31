@@ -1,7 +1,7 @@
 import { Spinner } from '@chakra-ui/react';
-import { formatTime, type Recitation } from '../catalog';
+import { formatTime, type Recitation } from '../library/catalog';
 import { LuAudioLines } from '../icons/SadaIcons';
-import { playbackFeedback, type PlaybackStatus } from '../playback';
+import { playbackFeedback, type PlaybackStatus } from '../playback/playback';
 import { RecitationDetails } from './RecitationDetails';
 
 export function SadaTrackRow({

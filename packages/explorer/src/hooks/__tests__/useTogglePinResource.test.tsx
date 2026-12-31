@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { togglePin } from '../../resources.service';
+import { togglePin } from '../../files/resources.service';
 import { useTogglePinResource } from '../useTogglePinResource';
 
 const toast = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ const toast = vi.hoisted(() => ({
 vi.mock('@muminbook/web/ui/toast/useXToast', () => ({
   useXToast: () => toast,
 }));
-vi.mock('../../resources.service', () => ({ togglePin: vi.fn() }));
+vi.mock('../../files/resources.service', () => ({ togglePin: vi.fn() }));
 beforeEach(() => vi.resetAllMocks());
 afterEach(cleanup);
 

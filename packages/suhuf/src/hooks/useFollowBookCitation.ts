@@ -9,8 +9,8 @@ import {
 } from '@muminbook/core';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useEffect, useRef } from 'react';
-import { useSuhufWorkspaceContext } from '../SuhufWorkspaceContext';
-import { getPassageCitation } from '../suhuf.service';
+import { useSuhufWorkspaceContext } from '../workspace/hooks/useSuhufWorkspaceContext';
+import { getPassageCitation } from '../services/suhuf.service';
 import type { ConnectionSource, Direction } from '../types';
 import { getDocument, getFileDetails } from '@muminbook/web/files/resources';
 
@@ -109,7 +109,8 @@ export function useFollowBookCitation() {
       const current = await getPassageCitation(
         address.source,
         Number(address.passage),
-        request.signal
+        request.signal,
+        address.edition.startsWith('hadeethenc:ar:') ? 'ar' : undefined
       );
       if (request.signal.aborted) return;
       if (
@@ -123,7 +124,10 @@ export function useFollowBookCitation() {
         { kind: 'book', source: address.source, name: current.title },
       ];
       const position = {
-        id: `ayah-${current.uuid}`,
+        id:
+          address.kind === 'hadith'
+            ? `hadith-${address.edition.startsWith('hadeethenc:ar:') ? 'ar' : 'en'}-${current.uuid}`
+            : `ayah-${current.uuid}`,
         uuid: current.uuid,
         word: 0,
         offset: 0,

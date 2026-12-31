@@ -98,6 +98,7 @@ describe('Auth Service - Core Flows', () => {
 
         const mockUser = {
           _id: mockUserId,
+          sessionVersion: 'current',
           email: 'user@example.com',
           comparePassword: vi.fn().mockResolvedValue(true),
           omitPassword: vi.fn().mockReturnValue({ _id: mockUserId }),
@@ -181,6 +182,7 @@ describe('Auth Service - Core Flows', () => {
 
         const mockSession = {
           _id: mockSessionId,
+          sessionVersion: 'current',
           userId: mockUserId,
           expiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
           save: vi.fn(),
@@ -217,6 +219,7 @@ describe('Auth Service - Core Flows', () => {
 
       const mockSession = {
         _id: mockSessionId,
+        sessionVersion: 'current',
         userId: new Types.ObjectId(),
         expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000), // 12 hours
         save: vi.fn(),

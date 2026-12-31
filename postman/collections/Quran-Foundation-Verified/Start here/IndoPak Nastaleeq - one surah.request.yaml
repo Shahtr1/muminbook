@@ -1,0 +1,13 @@
+$kind: http-request
+description: Fetch all ayat for one surah.
+url: "{{qf_api_base}}/content/api/v4/quran/verses/indopak_nastaleeq?chapter_number={{qf_chapter_number}}"
+method: GET
+headers:
+  Accept: application/json
+  x-auth-token: "{{qf_app_access_token}}"
+  x-client-id: "{{qf_client_id}}"
+queryParams:
+  chapter_number: "{{qf_chapter_number}}"
+auth:
+  type: noauth
+order: 3000

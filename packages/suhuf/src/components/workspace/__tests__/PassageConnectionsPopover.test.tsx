@@ -1,4 +1,4 @@
-import { DesignProvider } from '@muminbook/web/ui/theme/Provider';
+import { DesignProvider } from '@muminbook/web/ui/theme/DesignProvider';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import {
   act,
@@ -16,7 +16,7 @@ import {
   PassageConnectionsPopover,
   quotationFromPassage,
 } from '../PassageConnectionsPopover';
-import { getPassageCitation } from '../../../suhuf.service';
+import { getPassageCitation } from '../../../services/suhuf.service';
 
 const mocks = vi.hoisted(() => ({
   useContext: vi.fn(),
@@ -25,12 +25,12 @@ const mocks = vi.hoisted(() => ({
   play: vi.fn(),
   openCitationDocument: vi.fn(),
 }));
-vi.mock(import('../../../suhuf.service'), async (importOriginal) => ({
+vi.mock(import('../../../services/suhuf.service'), async (importOriginal) => ({
   ...(await importOriginal()),
   getPassageCitation: vi.fn(),
   createBookAnnotation: vi.fn(),
 }));
-vi.mock('../../../SuhufWorkspaceContext', () => ({
+vi.mock('../../../workspace/hooks/useSuhufWorkspaceContext', () => ({
   useSuhufWorkspaceContext: mocks.useContext,
 }));
 vi.mock('@muminbook/web/reading/hooks/useBooks', () => ({

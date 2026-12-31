@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { updateAccess } from '../resources.service';
+import { updateAccess } from '../files/resources.service';
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 

@@ -60,3 +60,30 @@ jobs:
           QF_CLIENT_SECRET: ${{ secrets.QF_CLIENT_SECRET }}
           QF_SCOPE: ${{ vars.QF_SCOPE || 'content' }}
         run: npm run quran:sync -w @muminbook/backend -- --recitations
+  sync-hadith:
+    if: >-
+      vars.QURAN_IMPORT_ENABLED == 'true' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main'
+    concurrency:
+      group: hadith-import-production
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: quran-import-production
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Sync HadeethEnc Arabic and English editions
+        timeout-minutes: 8
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+        run: npm run hadith:sync -w @muminbook/backend

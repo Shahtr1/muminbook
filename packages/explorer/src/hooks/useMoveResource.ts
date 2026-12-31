@@ -1,9 +1,9 @@
-import { useExplorerRoutes } from './useExplorerRoutes';
+import { useExplorerRoutes } from '../routing/hooks/useExplorerRoutes';
 import { fileDetailsQueryKey } from '@muminbook/web/files/resources';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
 import { useLocation } from 'react-router-dom';
-import { moveResource } from '../resources.service';
+import { moveResource } from '../files/resources.service';
 
 export const useMoveResource = () => {
   const toast = useXToast();

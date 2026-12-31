@@ -1,0 +1,7 @@
+$kind: http-request
+description: The archive contains en.sqlite with entries, categories, and their relationships.
+url: "{{hadeethenc_origin}}/en/browse/download/en/sqlite"
+method: GET
+headers:
+  Accept: "*/*"
+order: 1000

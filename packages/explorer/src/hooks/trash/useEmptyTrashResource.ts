@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { invalidateFileAvailability } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { emptyTrash } from '../../resources.service';
+import { emptyTrash } from '../../files/resources.service';
 
 export const useEmptyTrashResource = () => {
   const toast = useXToast();

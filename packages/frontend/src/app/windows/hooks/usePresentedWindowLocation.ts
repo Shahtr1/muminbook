@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getWindowAppForPath } from '../getWindowAppForPath';
-import type { WindowApp } from '../types';
+import type { WindowAppRegistry } from '../types';
 
 /** Present the requested window while its first screen loads. */
-export function usePresentedWindowLocation(
-  windowApps: Partial<Record<string, WindowApp>>
-) {
+export function usePresentedWindowLocation(windowApps: WindowAppRegistry) {
   const location = useLocation();
   const { pathname } = location;
   const app = getWindowAppForPath(windowApps, pathname);

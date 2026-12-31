@@ -1,5 +1,6 @@
 import {
   createNameSearch,
+  isHadithCollection,
   quranReferenceSource,
   type DocumentCitation,
 } from '@muminbook/core';
@@ -22,13 +23,13 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { fileAvailabilityQueryMeta } from '@muminbook/web/files/resources';
 import { useXToast } from '@muminbook/web/ui/toast/useXToast';
-import { useSuhufWorkspaceContext } from '../../SuhufWorkspaceContext';
+import { useSuhufWorkspaceContext } from '../../workspace/hooks/useSuhufWorkspaceContext';
 import {
   connectionId,
   eligibleConnectionBooks,
   maxConnectionTabs,
   mergeConnectionTabs,
-} from '../../connections';
+} from '../../connections/connections';
 import type { BookCatalogEntry } from '@muminbook/web/reading/types';
 import type { ConnectionSource, Direction, SuhufPosition } from '../../types';
 import {
@@ -45,7 +46,7 @@ import {
   citationQueryKey,
   getPassageCitation,
   type CitationBacklink,
-} from '../../suhuf.service';
+} from '../../services/suhuf.service';
 import {
   nextPendingAnnotationId,
   useCreateBookAnnotation,
@@ -350,15 +351,19 @@ function SelectionConnections({
   const origin = books.find((book) => book.uuid === selection?.source);
   const uuid = selection?.passage?.uuid;
   const source = selection?.source;
+  const language = selection?.language;
+  const hadith = isHadithCollection(source);
   const isReference = source === quranReferenceSource;
   const lookup = useQuery({
-    queryKey: [...citationQueryKey, source, uuid],
-    queryFn: ({ signal }) => getPassageCitation(source!, uuid!, signal),
+    queryKey: [...citationQueryKey, source, uuid, language],
+    queryFn: ({ signal }) =>
+      getPassageCitation(source!, uuid!, signal, language),
     enabled: Boolean(
       connectionPopoverOpen &&
       uuid &&
       source &&
       (isReference ||
+        hadith ||
         (origin?.sourceMetadata?.provider === 'quran-foundation' &&
           isQuranReadingSource(source)))
     ),
@@ -378,22 +383,25 @@ function SelectionConnections({
   const candidates =
     selection?.passage &&
     (isReference ||
+      hadith ||
       (isQuranReadingSource(selection.source) &&
         origin?.sourceMetadata?.provider === 'quran-foundation'))
       ? eligibleConnectionBooks(books).filter(
           (book) =>
             book.uuid !== selection.source &&
-            book.sourceMetadata?.provider ===
-              (isReference
-                ? 'quran-foundation'
-                : origin?.sourceMetadata?.provider)
+            (hadith
+              ? isHadithCollection(book.uuid)
+              : book.sourceMetadata?.provider ===
+                (isReference
+                  ? 'quran-foundation'
+                  : origin?.sourceMetadata?.provider))
         )
       : [];
   const related = useQueries({
     queries: candidates.map((book) => ({
-      queryKey: [...citationQueryKey, book.uuid, uuid],
+      queryKey: [...citationQueryKey, book.uuid, uuid, language],
       queryFn: ({ signal }: { signal: AbortSignal }) =>
-        getPassageCitation(book.uuid, uuid!, signal),
+        getPassageCitation(book.uuid, uuid!, signal, language),
       enabled: connectionPopoverOpen && Boolean(uuid),
       retry: false,
       meta: fileAvailabilityQueryMeta,
@@ -540,7 +548,9 @@ function SelectionConnections({
                 onApply={(sources) => {
                   if (uuid)
                     open(sources, {
-                      id: `ayah-${uuid}`,
+                      id: hadith
+                        ? `hadith-${language ?? 'en'}-${uuid}`
+                        : `ayah-${uuid}`,
                       uuid,
                       word: 0,
                       offset: 0,
@@ -590,13 +600,14 @@ function DirectAnnotationSelection({
       const current = selectedBookAnnotationText(selection.passage.uuid);
       if (
         current?.text === selectedText &&
-        current.textOffset === selection.textOffset
+        current.textOffset === selection.textOffset &&
+        current.section === selection.section
       )
         window.getSelection()?.removeAllRanges();
       return;
     }
     setConnectionPopoverOpen(false);
-    const key = `${selection.source}:${selection.passage.uuid}:${selection.textOffset}:${selectedText}`;
+    const key = `${selection.source}:${selection.passage.uuid}:${selection.language}:${selection.section}:${selection.textOffset}:${selectedText}`;
     const now = Date.now();
     if (
       recentHighlight.current?.key === key &&
@@ -607,7 +618,8 @@ function DirectAnnotationSelection({
     const current = selectedBookAnnotationText(selection.passage.uuid);
     if (
       current?.text === selectedText &&
-      current.textOffset === selection.textOffset
+      current.textOffset === selection.textOffset &&
+      current.section === selection.section
     )
       window.getSelection()?.removeAllRanges();
     void create({
@@ -616,8 +628,10 @@ function DirectAnnotationSelection({
       input: {
         source: selection.source,
         passage: selection.passage.uuid,
+        language: selection.language,
         selectedText,
         textOffset: selection.textOffset,
+        section: selection.section,
         color: 'yellow',
         comment: '',
         requestId: crypto.randomUUID(),
@@ -649,8 +663,10 @@ function DirectAnnotationSelection({
     <BookCommentPopover
       source={selection.source}
       passage={selection.passage.uuid}
+      language={selection.language}
       selectedText={selection.selectedText.trim()}
       textOffset={selection.textOffset}
+      section={selection.section}
       anchorRect={selection.rect}
       label={label}
       onClose={() => {
