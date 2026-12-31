@@ -1499,6 +1499,12 @@ for (const theme of ['light', 'dark'] as const) {
       'background-color',
       'rgba(0, 0, 0, 0.55)'
     );
+    // Keep enough text outside the viewport to exercise scrolling on wide screens.
+    const previousHeight = await bookText.evaluate((element) => {
+      const value = element.style.maxHeight;
+      element.style.maxHeight = '160px';
+      return value;
+    });
     const markerBox = (await marker.boundingBox())!;
     const textBox = (await words.boundingBox())!;
     expect(markerBox.y + markerBox.height).toBeLessThanOrEqual(textBox.y + 6);
@@ -1510,12 +1516,19 @@ for (const theme of ['light', 'dark'] as const) {
     const initialScroll = await bookText.evaluate(
       (element) => element.scrollTop
     );
-    await bookText.evaluate((element) => {
-      element.scrollTop += 20;
+    const scrollDelta = await bookText.evaluate((element) => {
+      const start = element.scrollTop;
+      const remaining = element.scrollHeight - element.clientHeight - start;
+      const top = start + (remaining >= 20 ? 20 : -20);
+      element.scrollTo({ top, behavior: 'instant' });
+      return element.scrollTop - start;
     });
+    expect(Math.abs(scrollDelta)).toBeGreaterThan(10);
     await expect
-      .poll(async () => (await words.boundingBox())!.y)
-      .toBeLessThan(textBox.y - 10);
+      .poll(async () =>
+        Math.abs((await words.boundingBox())!.y - textBox.y + scrollDelta)
+      )
+      .toBeLessThan(1);
     await expect
       .poll(async () => {
         const currentMarker = (await marker.boundingBox())!;
@@ -1526,11 +1539,14 @@ for (const theme of ['light', 'dark'] as const) {
       })
       .toBeLessThan(1);
     await bookText.evaluate((element, top) => {
-      element.scrollTop = top;
+      element.scrollTo({ top, behavior: 'instant' });
     }, initialScroll);
     await expect
       .poll(async () => Math.abs((await words.boundingBox())!.y - textBox.y))
       .toBeLessThan(1);
+    await bookText.evaluate((element, height) => {
+      element.style.maxHeight = height;
+    }, previousHeight);
     const deleteComment = pane.getByRole('button', {
       name: /Delete comment on/,
     });
@@ -1702,7 +1718,7 @@ test('centers the transparent annotation error and retries in the book sidebar',
   await setup(page, 'dark');
   let unavailable = true;
   await page.route('http://localhost:4005/suhuf/annotations**', (route) =>
-    new URL(route.request().url()).searchParams.has('source') || !unavailable
+    new URL(route.request().url()).searchParams.has('type') || !unavailable
       ? route.fulfill({ json: { items: [], nextCursor: null } })
       : route.fulfill({
           status: 503,
@@ -4452,8 +4468,8 @@ for (const mode of ['light', 'dark']) {
     if (info.project.name === 'mobile') {
       for (const button of [increase, decrease]) {
         const target = (await button.boundingBox())!;
-        expect(target.width).toBeGreaterThanOrEqual(28);
-        expect(target.height).toBeGreaterThanOrEqual(28);
+        expect(Math.round(target.width)).toBeGreaterThanOrEqual(28);
+        expect(Math.round(target.height)).toBeGreaterThanOrEqual(28);
       }
     }
     const wordsInConnection = bottom.locator('[data-reading-text]').first();

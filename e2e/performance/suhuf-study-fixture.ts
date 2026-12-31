@@ -32,7 +32,14 @@ export async function mockStudy(
   const config: SuhufConfig = {
     layout: { isSplit: true, isBottomTabOpen: false },
     panels: [
-      { direction: 'left', active: true, fileType: 'reading', source },
+      {
+        direction: 'left',
+        active: true,
+        fileType: 'reading',
+        source,
+        activeTabId: `book:${source}`,
+        tabs: [{ id: `book:${source}`, fileType: 'reading', source }],
+      },
       {
         direction: 'right',
         active: false,

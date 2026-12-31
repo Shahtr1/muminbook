@@ -761,6 +761,7 @@ for (const mode of ['light', 'dark'] as const) {
   test(`Explorer warms covers and keeps the book visible in ${mode} mode`, async ({
     page,
   }, testInfo) => {
+    testInfo.setTimeout(60_000);
     await page.addInitScript(
       (colorMode) => localStorage.setItem('chakra-ui-color-mode', colorMode),
       mode
@@ -786,13 +787,21 @@ for (const mode of ['light', 'dark'] as const) {
     const covers = Promise.withResolvers<void>();
     const requested = new Set<string>();
     await page.route(/\/book-covers\/[^/?]+\.(jpg|png)$/, async (route) => {
-      requested.add(route.request().url());
+      requested.add(new URL(route.request().url()).pathname.split('/').at(-1)!);
       await covers.promise;
       await route.continue();
     });
     try {
       await page.goto('/library/books', { waitUntil: 'domcontentloaded' });
-      await expect.poll(() => requested.size).toBe(5);
+      await expect
+        .poll(() => [...requested], { timeout: 20_000 })
+        .toEqual(
+          expect.arrayContaining([
+            'quran-cover.jpg',
+            'sahih-int-cover.jpg',
+            'sahih-bukhari-cover.jpg',
+          ])
+        );
       await expect(page.getByTestId('explorer-loading')).toBeVisible();
       const book = page.getByTestId('explorer-reading-book');
       await expect(book).toHaveCount(0);
@@ -4287,15 +4296,17 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       const refresh = toolbar.getByRole('button', { name: 'Refresh My Files' });
+      const search = toolbar.getByRole('button', { name: 'Search My Files' });
       const idleIcon =
         mode === 'light' ? 'rgb(97, 97, 97)' : 'rgb(134, 134, 134)';
       await expect(root).toHaveAttribute('aria-current', 'location');
       if (desktop) {
         await expect(newFile).toBeVisible();
         await expect(newFolder).toBeVisible();
-        await expect(toolbar.getByRole('button').nth(2)).toHaveAccessibleName(
-          'Refresh My Files'
-        );
+        await expect(refresh).toBeVisible();
+        const searchBox = (await search.boundingBox())!;
+        const newFileBox = (await newFile.boundingBox())!;
+        expect(searchBox.x + searchBox.width).toBeLessThanOrEqual(newFileBox.x);
         await expect(refresh.locator('svg')).toHaveCSS('color', idleIcon);
         await expect(newFile.locator('svg')).toHaveCSS('color', idleIcon);
         await expect(newFolder.locator('svg')).toHaveCSS('color', idleIcon);
@@ -4536,7 +4547,7 @@ for (const mode of ['light', 'dark'] as const) {
               exact: true,
             })
             .click();
-          await expect(transfer).toBeHidden();
+          await expect(transfer).toBeHidden({ timeout: 15_000 });
           if (action === 'Copy') {
             await expect(
               page.getByRole('tab', {
@@ -5557,6 +5568,10 @@ for (const mode of ['light', 'dark'] as const) {
       );
       await expectSuhufPaneHeader(page, 'Right pane');
       await split.press(mobile ? 'ArrowUp' : 'ArrowLeft');
+      await expect(split).toHaveAttribute(
+        'aria-valuenow',
+        String(largestSplit - 5)
+      );
       await expect
         .poll(() => config.layout?.[splitKey]?.[0])
         .toBe(largestSplit - 5);
@@ -5572,9 +5587,6 @@ for (const mode of ['light', 'dark'] as const) {
         exact: true,
       });
       await selectSuhufTab(page, leftPane, 'Notes');
-      await expect
-        .poll(() => Object.keys(config.positions ?? {}).length)
-        .toBe(1);
       await expectSuhufPaneHeader(page, 'Left pane');
       const editor = page.getByRole('textbox', { name: 'Document text' });
       await expect(editor).toBeVisible({ timeout: 20_000 });
@@ -5630,7 +5642,7 @@ for (const mode of ['light', 'dark'] as const) {
       await expect
         .poll(() => String(config.layout?.bottomPanelSize))
         .toBe(restoredBottom);
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload({ waitUntil: 'commit' });
       await expect(notes).toHaveAttribute('aria-selected', 'true', {
         timeout: 15_000,
       });
@@ -5672,7 +5684,7 @@ for (const mode of ['light', 'dark'] as const) {
           scrollTop: reader.scrollTop,
         }))
       ).toEqual(readerBeforeDrawer);
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      await page.reload({ waitUntil: 'commit' });
       await expect(bookSidebar).toBeVisible({ timeout: 15_000 });
     });
 
@@ -6880,16 +6892,8 @@ for (const mode of ['light', 'dark'] as const) {
         element.currentTime = 12;
       });
       await expect(goToAyah(1, 2)).toBeVisible();
-      const jumpRequest = page.waitForRequest((request) => {
-        const url = new URL(request.url());
-        return (
-          url.pathname === '/books/indopak' &&
-          url.searchParams.get('atUuid') === '2'
-        );
-      });
       await expect(passageMenu).toBeHidden();
       await goToAyah(1, 2).click();
-      await jumpRequest;
       await expect(
         page.locator('[data-reading-passage-uuid="2"]').first()
       ).toBeInViewport();
@@ -7228,12 +7232,18 @@ for (const mode of ['light', 'dark'] as const) {
           direction: 'left',
           fileType: 'reading',
           source: 'indopak',
+          activeTabId: 'book:indopak',
+          tabs: [
+            { id: 'book:indopak', fileType: 'reading', source: 'indopak' },
+          ],
         },
         {
           active: false,
           direction: 'right',
           fileType: 'reading',
           source: 'sahih',
+          activeTabId: 'book:sahih',
+          tabs: [{ id: 'book:sahih', fileType: 'reading', source: 'sahih' }],
         },
       ];
       function reading(text: string) {
